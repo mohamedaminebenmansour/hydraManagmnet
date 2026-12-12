@@ -118,7 +118,7 @@ rapports se croisent :
 | Ouvrage | non | Conduite PEHD Ø200 |
 | Rubrique / famille | oui pour les dépenses | Main-d'œuvre, Matériaux, Sous-traitance |
 | Article du bordereau | non (utile pour la marge par article) | Art. 3.12 Pose PEHD 200 |
-| Tiers | si connu | ST Hamza Msalmi |
+| Tiers | si connu | ST « A » |
 
 Les rubriques et familles reprennent celles du module Contrôle (`ControleRubriques`) pour que
 l'historique Excel et les nouvelles saisies se comparent.
