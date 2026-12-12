@@ -112,8 +112,8 @@ rapports se croisent :
 
 | Axe | Obligatoire | Exemple |
 |---|---|---|
-| Entité (société ou groupement) | oui | SIGAT, Groupement SIGAT-NGNET |
-| Projet | oui (« Bureau » si frais généraux) | Hajeb |
+| Entité (société ou groupement) | oui | SOC-A, Groupement SOC-A + SOC-B |
+| Projet | oui (« Bureau » si frais généraux) | Projet 1 |
 | Chantier | si le projet en a plusieurs | Réservoir RSE 150 |
 | Ouvrage | non | Conduite PEHD Ø200 |
 | Rubrique / famille | oui pour les dépenses | Main-d'œuvre, Matériaux, Sous-traitance |

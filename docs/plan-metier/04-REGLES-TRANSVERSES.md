@@ -35,7 +35,7 @@ stateDiagram-v2
 ## 3. Numérotation
 
 - **BR-X-09** Chaque type de document a une série : préfixe + année + compteur, par entité
-  (ex. `BC-2026-00042`, `DP-HAJ-05` pour le décompte provisoire n°5 du marché Hajeb).
+  (ex. `BC-2026-00042`, `DP-P1-05` pour le décompte provisoire n°5 du marché Projet 1).
 - **BR-X-10** Le numéro est attribué à la **validation**, pas au brouillon (pas de trous dans les
   séries officielles). Le brouillon a un numéro provisoire.
 - **BR-X-11** Les numéros externes (facture du fournisseur, n° de marché du client) sont des

@@ -10,8 +10,8 @@ document propose, et `07` décide.
 
 ## 0. En bref
 
-1. **Sources.** On a lu l'application SIGAT-finance (versions 4 à 42) et ses données réelles, sans rien modifier :
-   le classeur « Caisse des projets » (44 feuilles), 3 829 lignes de relevés UIB et les rapports d'enquête.
+1. **Sources.** On a lu l'application FIN-A (versions 4 à 42) et ses données réelles, sans rien modifier :
+   le classeur « Caisse des projets » (44 feuilles), plusieurs milliers de lignes de relevés bancaires et les rapports d'enquête.
    On a ainsi relevé **31 problèmes réels** (P01–P31, §1). Presque tous viennent de la **structure** du classeur :
    des soldes saisis à la main, un même dinar écrit dans deux feuilles, des transferts écrits d'un seul côté,
    des noms en texte libre, des mois jamais clôturés. La malhonnêteté ou la négligence n'expliquent qu'une petite part.
@@ -35,10 +35,10 @@ document propose, et `07` décide.
 
 ---
 
-## 1. Ce que SIGAT-finance montre : les problèmes réels
+## 1. Ce que FIN-A montre : les problèmes réels
 
-Données : classeur « Caisse des projets » (versions de novembre et décembre 2026), relevés UIB SIGAT,
-UIB NGNET et UIB P1 (janvier 2025 → 11/12/2026), constats écrits par l'application (LISEZ-MOI v5–v41,
+Données : classeur « Caisse des projets » (versions de novembre et décembre 2026), relevés Banque 1 SOC-A,
+Banque 1 SOC-B et banque P1 (janvier 2025 → 11/12/2026), constats écrits par l'application (LISEZ-MOI v5–v41,
 exports « À régler » et « Contrôle banques » du 11/12/2026).
 **Les noms des personnes et des sous-traitants sont volontairement anonymisés ici.**
 
@@ -46,59 +46,59 @@ exports « À régler » et « Contrôle banques » du 11/12/2026).
 
 | # | Problème | Preuve dans les données |
 |---|---|---|
-| P01 | **Un classeur, 44 feuilles, une logique par feuille.** Caisse Central, CAISSE ESP, 4 caisses chantier, environ 25 fiches ST et MO, 4 feuilles partenaires, des traites, une « Caisse à échéance », des tableaux de bord. Les colonnes ne sont pas les mêmes d'une feuille à l'autre. | Les feuilles chantier n'ont ni « Destination » ni « Bon / Facture » : 100 % de leurs lignes sont sans projet ni pièce. |
-| P02 | **Soldes saisis ou recopiés.** La colonne Solde « casse » : solde écrit ≠ solde précédent + crédit − débit. | Contrôle « rupture de la colonne Solde » de SIGAT v22. |
+| P01 | **Un classeur, 44 feuilles, une logique par feuille.** Caisse Central, caisse espèces, 4 caisses chantier, environ 25 fiches ST et MO, 4 feuilles partenaires, des traites, une « Caisse à échéance », des tableaux de bord. Les colonnes ne sont pas les mêmes d'une feuille à l'autre. | Les feuilles chantier n'ont ni « Destination » ni « Bon / Facture » : 100 % de leurs lignes sont sans projet ni pièce. |
+| P02 | **Soldes saisis ou recopiés.** La colonne Solde « casse » : solde écrit ≠ solde précédent + crédit − débit. | Contrôle « rupture de la colonne Solde » de FIN-A v22. |
 | P03 | **Valeurs en texte libre.** Le mode de paiement a 20 orthographes : « Espèce / Espéce / Espéces / espéce », « Virement / virement », « CHQ / cheque / chéque »… | 1 794 lignes sans mode ; 2 592 lignes sans compte (sur les 6 feuilles de caisse). |
-| P04 | **Même tiers écrit de plusieurs façons.** Un sous-traitant a plusieurs fiches, des alias, et un même nom de société dans la banque. | 36 alias de personnes déjà nécessaires dans SIGAT ; feuilles « ST X 1 », « S.T X hajeb », « S.T X zagh ». |
+| P04 | **Même tiers écrit de plusieurs façons.** Un sous-traitant a plusieurs fiches, des alias, et un même nom de société dans la banque. | 36 alias de personnes déjà nécessaires dans SOC-A ; feuilles « ST X 1 », « S.T X projet 1 », « S.T X projet 2 ». |
 | P05 | **Dates fausses.** Lignes sans date, année 2029, jour et mois inversés, 19 dates futures dans une caisse chantier. | Contrôles H9, « Pistes de dates » (v19). |
-| P06 | **Feuille gonflée.** CAISSE ESP a une plage utilisée de **1 045 913 lignes** pour environ 2 200 lignes réelles. | Lecture du fichier. Lenteur et risque de corruption. |
-| P07 | **Historique réécrit.** Entre deux versions de l'Excel, des lignes de fiches ST disparaissent, ou sont ajoutées dans des mois passés, et des montants changent dans des mois « clos ». | Export « Passation » : lignes disparues de 45 000 à 46 680 TND ; une ligne de 70 639 TND ajoutée sans date. |
+| P06 | **Feuille gonflée.** caisse espèces a une plage utilisée de **1 045 913 lignes** pour environ 2 200 lignes réelles. | Lecture du fichier. Lenteur et risque de corruption. |
+| P07 | **Historique réécrit.** Entre deux versions de l'Excel, des lignes de fiches ST disparaissent, ou sont ajoutées dans des mois passés, et des montants changent dans des mois « clos ». | Export « Passation » : des lignes disparues (quelques dizaines de milliers de TND) ; une grosse ligne ajoutée sans date. |
 
 ### 1.2 Banque ↔ livre
 
 | # | Problème | Preuve |
 |---|---|---|
-| P08 | **Mouvements bancaires jamais écrits** (retraits par carte, virements à des porteurs). | 280 mouvements (1 179 638 TND) absents de l'Excel au 29/10/2026 ; 127 170 TND sortis vers les espèces et écrits nulle part. |
-| P09 | **Lignes « banque » qu'aucun relevé ne montre.** | 538 lignes (1 134 401 TND) ; par exemple, un « Encaissement projet » de 73 259 TND n'existe pas dans la banque. |
-| P10 | **Un virement écrit en plusieurs lignes**, le total étant noté en remarque (« Virement Tot … »). Ou plusieurs projets payés par un seul virement. | 138 groupes « notés en remarque », dont 37 incomplets ; 18 virements multi-projets (928 170 TND). |
-| P11 | **Retraits DAB mal écrits.** Frais du distributeur cachés dans le montant ; 9 retraits d'un jour écrits en une ligne ; date du relevé décalée de 1 à 3 jours. | SIGAT v11. |
-| P12 | **Chèques mal écrits.** Notre propre chèque écrit comme une entrée ; un chèque d'un chéquier écrit sur un autre compte ; un chèque compté deux fois (à l'émission puis à l'encaissement). | SIGAT v12 (séries de chéquiers par compte). |
-| P13 | **Virements entre nos comptes pris pour des dépenses ou des espèces.** | 34 000 TND SIGAT → P1 (compte au nom d’une personne). |
-| P14 | **Montant brut écrit, montant net payé** (retenue à la source), ou écart de quelques dinars. | Méthode 8 de SIGAT (écart ≤ 3 %). |
+| P08 | **Mouvements bancaires jamais écrits** (retraits par carte, virements à des porteurs). | Environ 280 mouvements (plus de 1 M TND) absents de l'Excel ; plus de 100 000 TND sortis vers les espèces et écrits nulle part. |
+| P09 | **Lignes « banque » qu'aucun relevé ne montre.** | Environ 540 lignes (plus de 1 M TND) ; par exemple, un « Encaissement projet » de plusieurs dizaines de milliers de TND n'existe pas dans la banque. |
+| P10 | **Un virement écrit en plusieurs lignes**, le total étant noté en remarque (« Virement Tot … »). Ou plusieurs projets payés par un seul virement. | 138 groupes « notés en remarque », dont 37 incomplets ; 18 virements multi-projets (près de 1 M TND). |
+| P11 | **Retraits DAB mal écrits.** Frais du distributeur cachés dans le montant ; 9 retraits d'un jour écrits en une ligne ; date du relevé décalée de 1 à 3 jours. | FIN-A v11. |
+| P12 | **Chèques mal écrits.** Notre propre chèque écrit comme une entrée ; un chèque d'un chéquier écrit sur un autre compte ; un chèque compté deux fois (à l'émission puis à l'encaissement). | FIN-A v12 (séries de chéquiers par compte). |
+| P13 | **Virements entre nos comptes pris pour des dépenses ou des espèces.** | Un virement de plusieurs dizaines de milliers de TND entre deux de nos comptes. |
+| P14 | **Montant brut écrit, montant net payé** (retenue à la source), ou écart de quelques dinars. | Méthode 8 de SOC-A (écart ≤ 3 %). |
 
 ### 1.3 Espèces et caisses
 
 | # | Problème | Preuve |
 |---|---|---|
-| P15 | **Le « trou » des espèces.** Ce qui devrait rester n'est pas en caisse. | 149 555 TND, découpés en : livres (71 678) + banque vers espèces non écrite (75 251) + divers (2 626). |
-| P16 | **Entrées d'espèces sans aucune preuve** (« encaissement projet », « remboursement de prêt », « bénéfice partenaire »). Elles gonflent le livre. | 355 038 TND ; des remboursements de prêt en espèces sans trace (52 590, 75 000). |
+| P15 | **Le « trou » des espèces.** Ce qui devrait rester n'est pas en caisse. | De l'ordre de 150 000 TND, à peu près moitié « livres », moitié « banque vers espèces non écrite », plus un petit reste divers. |
+| P16 | **Entrées d'espèces sans aucune preuve** (« encaissement projet », « remboursement de prêt », « bénéfice partenaire »). Elles gonflent le livre. | Plusieurs centaines de milliers de TND, dont des remboursements de prêt en espèces sans trace. |
 | P17 | **Transferts entre caisses écrits d'un seul côté**, en morceaux, ou vers la mauvaise caisse. | 59 côtés seuls ; des envois inversés entre deux chantiers. |
-| P18 | **Caisse négative** (dépensé avant d'avoir reçu). | CAISSE ESP 4 fois (jusqu'à −9 972) ; une caisse chantier 23 fois (jusqu'à −5 877). Une partie est **normale** : le chef avance de sa poche. |
-| P19 | **La colonne « Compte » sur une dépense en espèces fait croire que l'argent vient de cette banque.** | CAISSE ESP a « dépensé 150 948 TND de UIB P1 » alors que seulement 16 500 TND en sont entrés. En réalité, cette colonne dit **qui porte la charge**, pas d'où vient l'argent. |
-| P20 | **Pas de comptage, pas de PV, pas de fonds fixe**, et pas de clôture. Rien ne prouve le solde réel. | Tables `cash_count` et `period_lock` vides dans SIGAT. |
+| P18 | **Caisse négative** (dépensé avant d'avoir reçu). | La caisse espèces plusieurs fois, et une caisse chantier une vingtaine de fois (jusqu'à quelques milliers de TND négatifs). Une partie est **normale** : le chef avance de sa poche. |
+| P19 | **La colonne « Compte » sur une dépense en espèces fait croire que l'argent vient de cette banque.** | La caisse espèces a « dépensé » environ dix fois plus « depuis » un compte bancaire que ce qui en est réellement entré. En réalité, cette colonne dit **qui porte la charge**, pas d'où vient l'argent. |
+| P20 | **Pas de comptage, pas de PV, pas de fonds fixe**, et pas de clôture. Rien ne prouve le solde réel. | Tables `cash_count` et `period_lock` vides dans SOC-A. |
 
 ### 1.4 Justification et tiers
 
 | # | Problème | Preuve |
 |---|---|---|
-| P21 | **Dépenses sans pièce.** | 45,1 % ont une référence de facture ; 24,7 % seulement un bon interne ; **30,2 % rien** (4 477 438 TND). |
-| P22 | **Sous-traitant payé plus que ses travaux.** | 3 ST : +134 487, +76 878 et +47 555 TND au-delà de « travaux + TVA », hors retenue de garantie. |
-| P23 | **Paiements faits au nom d'un ST mais absents de sa fiche**, et lignes de fiches qu'aucun payeur ne montre. | 791 703 TND payés en leur nom mais absents des fiches ; 198 703 TND retrouvés nulle part. |
-| P24 | **Paiement pour le compte d'un ST** (ses ouvriers, une location d'engin) écrit au nom de quelqu'un d'autre. | Ventilation ✂ de SIGAT v31. |
-| P25 | **Prêts et opérations blanches (OB)** écrits comme dépense ou recette. | Prêts écrits comme dépense : 124 982 TND ; retours écrits comme recette : 71 162 TND. Une personne : 16 paiements de la banque et aucun retour en banque. |
-| P26 | **Argent de l'associé du groupement** (NGNET) mélangé aux recettes, ou payé directement chez lui sans confirmation. | 4,46 M TND payés directement par l'associé (3 feuilles), à faire confirmer ligne par ligne ; virements d'apport non écrits (90 851, 48 390). |
-| P27 | **Même dépense écrite dans deux caisses** (partenaire et Caisse Central) ; doublons possibles. | H3 : 27 431 TND sur 50 lignes. |
+| P21 | **Dépenses sans pièce.** | 45,1 % ont une référence de facture ; 24,7 % seulement un bon interne ; **30,2 % rien** (plusieurs millions de TND). |
+| P22 | **Sous-traitant payé plus que ses travaux.** | 3 ST payés de plusieurs dizaines de milliers de TND au-delà de « travaux + TVA », hors retenue de garantie. |
+| P23 | **Paiements faits au nom d'un ST mais absents de sa fiche**, et lignes de fiches qu'aucun payeur ne montre. | Plusieurs centaines de milliers de TND payés en leur nom mais absents des fiches ; une part importante retrouvée nulle part. |
+| P24 | **Paiement pour le compte d'un ST** (ses ouvriers, une location d'engin) écrit au nom de quelqu'un d'autre. | Ventilation ✂ de FIN-A v31. |
+| P25 | **Prêts et opérations blanches (OB)** écrits comme dépense ou recette. | Prêts écrits comme dépense et retours écrits comme recette (près de 200 000 TND au total). Un même bénéficiaire : de nombreux paiements de la banque et aucun retour en banque. |
+| P26 | **Argent de l'associé du groupement** (SOC-B) mélangé aux recettes, ou payé directement chez lui sans confirmation. | Plusieurs millions de TND payés directement par l'associé, à faire confirmer ligne par ligne ; des virements d'apport non écrits. |
+| P27 | **Même dépense écrite dans deux caisses** (partenaire et Caisse Central) ; doublons possibles. | Contrôle H3 : une cinquantaine de lignes. |
 
 ### 1.5 Cautions et trésorerie
 
 | # | Problème | Preuve |
 |---|---|---|
-| P28 | **Les cautions sont écrites comme des dépenses (Débit), puis comme des recettes quand elles reviennent.** Le coût et le chiffre d'affaires sont gonflés tous les deux, et la destination est souvent « SIGAT » au lieu du marché. | 50 lignes « caution » dans les caisses. Exemple : 12 700 + 12 800 TND sortis le 16/09/2025 (« Caution CRDA »), revenus le 31/10/2025 en recette. |
+| P28 | **Les cautions sont écrites comme des dépenses (Débit), puis comme des recettes quand elles reviennent.** Le coût et le chiffre d'affaires sont gonflés tous les deux, et la destination est souvent « SOC-A » au lieu du marché. | 50 lignes « caution » dans les caisses. Exemple : deux cautions de quelque 12 000 TND chacune, sorties en dépense puis revenues en recette six semaines plus tard. |
 | P29 | **Caution mélangée avec une vraie dépense** dans une même ligne. | « Location maison (1 mois + caution) » : le loyer est un coût, la caution est une créance. |
-| P30 | **Caution qui ne fait que transiter** (reçue pour un partenaire puis reversée), ou dont la forme change (chèque certifié annulé, puis caution payée en espèces le même mois). | Une caution provisoire de 155 885,263 TND entrée le 03/12/2026 puis reversée le 05/12/2026 ; un chèque certifié de 20 395,600 TND annulé, puis une « caution de retenue de garantie » du même montant payée par CAISSE ESP. |
-| P31 | **Pas de vue de trésorerie fiable.** La trésorerie mélange le disponible, le bloqué et le non prouvé ; les traites et les chèques émis non débités sont suivis à part (« TRAITES », « Caisse à échéance »). | Au 29/10/2026, la trésorerie affichée était de 295 034 TND (dont 69 215 d'espèces « dans les livres »), soit 42 jours au rythme des 90 derniers jours. |
+| P30 | **Caution qui ne fait que transiter** (reçue pour un partenaire puis reversée), ou dont la forme change (chèque certifié annulé, puis caution payée en espèces le même mois). | Une grosse caution provisoire entrée puis reversée deux jours plus tard ; un chèque certifié annulé, puis une « caution de retenue de garantie » du même montant payée par la caisse espèces. |
+| P31 | **Pas de vue de trésorerie fiable.** La trésorerie mélange le disponible, le bloqué et le non prouvé ; les traites et les chèques émis non débités sont suivis à part (« TRAITES », « Caisse à échéance »). | La trésorerie affichée comptait environ un quart d'espèces qui n'existent que « dans les livres », et ne couvrait qu'environ six semaines de dépenses. |
 
-**Leçon de SIGAT, à garder telle quelle :** « la banque est la vérité » ; « l'application ne devine
+**Leçon de SOC-A, à garder telle quelle :** « la banque est la vérité » ; « l'application ne devine
 jamais » ; une correction est une opération inverse ; les décisions sont journalisées ; un blocage
 progressif avec une sortie immédiate (la pièce) est mieux respecté qu'un blocage brutal ; un
 « nouveau départ » à une date fixée évite de bloquer tout le monde à cause du passé.
@@ -115,7 +115,7 @@ progressif avec une sortie immédiate (la pièce) est mieux respecté qu'un bloc
 | Délais de paiement publics | Vérification 8 j, mandatement 30 j, comptable 15 j (décret 2014-1039). Dans les faits, les retards poussent les entreprises à se retirer des appels d'offres, et la banque les classe en « client douteux ». | La prévision de trésorerie apprend le délai réel par client (M24). Les décomptes déposés ne sont pas du disponible. | `09-TUNISIE-REGLES.md` ; [Tunisie Numérique, rapport de contrôle des dépenses publiques](https://www.tunisienumerique.com/marches-publics-le-changement-des-regles-regissant-les-transactions-par-cheques-en-2025-a-accentue-la-reticence-des-entreprises-rapport/) |
 | Cautions de marché | Provisoire 0,5–1,5 %, définitive ≤ 3 %, RG ≤ 10 %, RG + cautionnement ≤ 15 %, remplaçables par une caution personnelle et solidaire, restitution datée. | Trois formes à distinguer (§5). Chaque caution est liée à un AO ou à un marché. | `09-TUNISIE-REGLES.md` |
 | Facture | Facture électronique El Fatoora (TTN) pour les services depuis le 01/01/2026. Une charge est déductible si elle est engagée dans l'intérêt de l'exploitation et justifiée (art. 12 du Code IRPP-IS). | Niveaux de preuve (§7) ; fournisseur avec matricule fiscal. | `09` ; [Tunisie Numérique](https://www.tunisienumerique.com/charges-deductibles-la-faille-qui-expose-lentreprise-tunisienne-au-redressement-fiscal/) |
-| Caisse | Pratique des régies d'avances : un acte d'ouverture fixe un fonds, un plafond par opération et un délai de pièces ; le porteur est responsable ; PV de caisse avec billetage et n° de la dernière pièce. | Caisse à fonds fixe (§6). | Rapport SIGAT « Recherche — rôles, caisses, vue du gérant » |
+| Caisse | Pratique des régies d'avances : un acte d'ouverture fixe un fonds, un plafond par opération et un délai de pièces ; le porteur est responsable ; PV de caisse avec billetage et n° de la dernière pièce. | Caisse à fonds fixe (§6). | Rapport SOC-A « Recherche — rôles, caisses, vue du gérant » |
 
 **Non vérifié dans un texte officiel (JORT) :** les numéros d'articles exacts de la non-déductibilité
 au-delà de 5 000 TND et l'état de l'amende de 20 % après la LF 2026 (sources : presse et tribune), la
@@ -132,7 +132,7 @@ durée légale de conservation des pièces de caisse, et les comptes du système
 | ERP de construction (Vista, Sage, Procore : voir `13`) | Coût par projet et par code de coût ; retenue suivie à part ; paiement ST plafonné au certifié ; prévision de trésorerie. |
 | Pratique de trésorerie du BTP ([Corpay](https://www.corpay.com/resources/blog/construction-cash-flow)) | Prévision à **13 semaines** par projet, mise à jour chaque semaine, consolidée chaque mois ; viser une erreur de prévision ≤ 10 % (la plupart des entreprises font 20 à 30 %) ; suivre le délai client (DSO). |
 | Régies d'avances, procédures de caisse des ONG | Fonds fixe, réapprovisionnement = pièces ± écart approuvé, comptage surprise, deux signatures. |
-| SIGAT-finance | Niveaux de preuve N1–N4, rappel → dernier rappel → blocage des ST sans pièce, rapprochement 1:N, ventilation d'un virement, chemin « où va cet argent ? ». |
+| FIN-A | Niveaux de preuve N1–N4, rappel → dernier rappel → blocage des ST sans pièce, rapprochement 1:N, ventilation d'un virement, chemin « où va cet argent ? ». |
 
 ---
 
@@ -141,7 +141,7 @@ durée légale de conservation des pièces de caisse, et les comptes du système
 ### 4.1 Les comptes
 
 Tout ce qui peut avoir un solde est un **compte**. Chaque compte a un numéro HYDRA stable (par exemple
-`CA-CH-HAJEB`, `TI-ST-0042`) et un relevé que l'on peut imprimer et faire signer.
+`CA-CH-PROJET 1`, `TI-ST-0042`) et un relevé que l'on peut imprimer et faire signer.
 
 | Classe | Exemples | Le solde veut dire | Dans la trésorerie ? | Dans le coût du projet ? |
 |---|---|---|---|---|
@@ -156,7 +156,7 @@ Tout ce qui peut avoir un solde est un **compte**. Chaque compte a un numéro HY
 
 Un compte TIERS de type « porteur » est la clé des caisses chantier : quand un chef paie de sa poche,
 **la caisse ne devient pas négative**. C'est le compte du chef qui devient créditeur : la société lui
-doit l'argent (SIGAT v31 l'avait vu).
+doit l'argent (FIN-A v31 l'avait vu).
 
 ### 4.2 L'opération
 
@@ -218,7 +218,7 @@ mais comme commentaire. Il prolonge M15-4 (« mouvements A–G ») sans le contr
   nom y apparaît forcément (P23, P24).
 - Une caution ou un prêt ne touche jamais un compte de coût (P25, P28).
 - Le solde est calculé, jamais saisi (P02).
-- Le relevé de chaque compte tiers peut être signé par le tiers (preuve N2 de SIGAT).
+- Le relevé de chaque compte tiers peut être signé par le tiers (preuve N2 de SOC-A).
 
 ---
 
@@ -226,10 +226,10 @@ mais comme commentaire. Il prolonge M15-4 (« mouvements A–G ») sans le contr
 
 ### 5.1 Trois formes, trois traitements
 
-| Forme | Exemple SIGAT | Argent qui bouge ? | Traitement HYDRA |
+| Forme | Exemple SOC-A | Argent qui bouge ? | Traitement HYDRA |
 |---|---|---|---|
 | **A. Garantie bancaire** (la banque s'engage) | « Frais caution bancaire » 500–1 000 TND | non, sauf la commission | Instrument hors bilan : banque, n°, marché, type (provisoire, définitive, avance, RG), montant, date d'effet, date de mainlevée prévue. La **commission** est un coût du marché (CAU_FRAIS). |
-| **B. Caution en argent** (espèces versées au comptable public, montant bloqué, chèque certifié) | « Blocage montant caution définitive » 12 342 TND ; « Caution provisoire versée au compte de l'agent comptable » 3 000 TND | **oui** | CAU_DEPOT : Banque/Caisse → compte **BLOQUÉ** « Caution n° … » lié au marché ou à l'AO. Le retour (CAU_RETOUR) solde ce compte. Le solde bloqué est affiché dans la trésorerie comme **indisponible**. |
+| **B. Caution en argent** (espèces versées au comptable public, montant bloqué, chèque certifié) | « Blocage montant caution définitive » ; « Caution provisoire versée au compte de l'agent comptable » | **oui** | CAU_DEPOT : Banque/Caisse → compte **BLOQUÉ** « Caution n° … » lié au marché ou à l'AO. Le retour (CAU_RETOUR) solde ce compte. Le solde bloqué est affiché dans la trésorerie comme **indisponible**. |
 | **C. Dépôt de garantie hors marché** (location de la maison du chantier, compteur…) | « Location maison (1 mois + caution) » | oui | L'opération est **découpée** : le loyer va au coût du chantier, le dépôt va au compte BLOQUÉ « dépôt location ». Le dépôt est restitué ou passé en coût, sur décision, à la fin du bail. |
 
 La **retenue de garantie** que le client garde sur nos décomptes n'est pas une caution que nous versons.
@@ -247,10 +247,10 @@ réception → définitive (art. 108) ; réception définitive + 4 mois → RG (
 
 | Cas réel | Avec HYDRA |
 |---|---|
-| 12 700 + 12 800 TND sortis le 16/09/2025, revenus le 31/10/2025 | CAU_DEPOT, puis CAU_RETOUR sur le même compte « Caution CRDA … ». Effet sur le coût et sur les recettes : 0. Durée de blocage : 45 jours, visible. |
-| Caution provisoire de 155 885 TND reçue, puis reversée à un partenaire | Ce n'est pas notre caution : l'argent passe par le compte tiers du partenaire (reçu pour lui, reversé à lui). Solde 0, et la trace reste. |
+| Deux cautions de quelque 12 000 TND sorties, revenues six semaines plus tard | CAU_DEPOT, puis CAU_RETOUR sur le même compte « Caution CRDA … ». Effet sur le coût et sur les recettes : 0. Durée de blocage visible. |
+| Caution provisoire reçue, puis reversée à un partenaire | Ce n'est pas notre caution : l'argent passe par le compte tiers du partenaire (reçu pour lui, reversé à lui). Solde 0, et la trace reste. |
 | Chèque certifié annulé, puis même montant payé en espèces | Une caution = un dossier. Changer de forme passe par une opération « remplacement de forme » liée au même dossier, et la forme B en espèces au-delà du seuil légal est contrôlée. |
-| Destination « SIGAT » au lieu du marché | Une caution en argent doit avoir un AO ou un marché (`CAUTION_NO_CONTRACT`). |
+| Destination « SOC-A » au lieu du marché | Une caution en argent doit avoir un AO ou un marché (`CAUTION_NO_CONTRACT`). |
 
 ### 5.4 Contrôles des cautions
 
@@ -297,7 +297,7 @@ hebdomadaire). Une caisse sans porteur ne peut rien recevoir.
 | `CASH_IN_NO_ORIGIN` | Entrée d'espèces sans origine : il faut un transfert, un encaissement client avec reçu, ou un retour de prêt d'une personne nommée. | BLOCK |
 | `TRANSIT_LATE` | Transit non confirmé après 48 h. | WARN, puis BLOCK des nouvelles alimentations de cette caisse après 7 jours |
 | `TRANSIT_SELF_CONFIRM` | Celui qui a retiré l'argent confirme seul l'arrivée. | WARN (le rapprochement bancaire fait foi) |
-| `BOX_NOT_COUNTED` | Pas de PV depuis 14 jours. | WARN à 7 jours ; BLOCK de toute nouvelle alimentation à 14 jours (déjà prévu dans SIGAT v8) |
+| `BOX_NOT_COUNTED` | Pas de PV depuis 14 jours. | WARN à 7 jours ; BLOCK de toute nouvelle alimentation à 14 jours (déjà prévu dans FIN-A v8) |
 | `BOX_ABOVE_FUND` | Solde au-dessus du fonds fixe. | WARN |
 | `RECEIPT_LATE` | Bons attendus non remis après le délai de la fiche. | WARN, puis BLOCK du réapprovisionnement |
 | `CASH_OVER_LEGAL_LIMIT` | Paiement en espèces ≥ 5 000 TND HT à un même tiers (paramètre daté). | WARN fort (motif obligatoire ; le coût est marqué « non déductible ») |
@@ -314,17 +314,17 @@ hebdomadaire). Une caisse sans porteur ne peut rien recevoir.
 
 - **Import du relevé** (Excel, CSV ou PDF converti), avec trois validations avant d'accepter le fichier :
   solde de départ = solde de fin du relevé précédent ; totaux = ceux du PDF ; pas de doublon de ligne.
-  Deux relevés qui se chevauchent sont dédoublonnés (méthode SIGAT).
+  Deux relevés qui se chevauchent sont dédoublonnés (méthode SOC-A).
 - **Rapprochement** : automatique seulement dans les cas sûrs (même compte, même montant, ± 7 jours, ou
   même n° de chèque). Le reste est proposé (1:N, N:1, N:N, net = brut − RS, frais DAB ≤ 5 TND) puis
   confirmé par une personne.
 - Toute ligne de relevé non rapprochée devient une tâche « à identifier ». **Le mois ne se clôture pas
   tant que l'écart non expliqué ≠ 0,000.**
-- Une ligne de relevé peut être **ventilée** entre plusieurs bénéficiaires, ST ou projets (✂ de SIGAT).
+- Une ligne de relevé peut être **ventilée** entre plusieurs bénéficiaires, ST ou projets (✂ de SOC-A).
 - **Chèques et effets** : un seul objet par instrument : `ÉMIS → REMIS → DÉBITÉ / REJETÉ / ANNULÉ`.
   La série du chéquier est rattachée au compte. Le chèque émis réduit le **disponible** dès l'émission.
 
-### 7.2 Niveaux de preuve (repris de SIGAT)
+### 7.2 Niveaux de preuve (repris de SOC-A)
 
 | Niveau | Sens | Effet |
 |---|---|---|
@@ -368,7 +368,7 @@ Minimum avant le module M16 complet :
 | `ST_PAID_OVER_CERTIFIED` | Payé > certifié + avance autorisée au contrat. | WARN si l'écart est couvert par la RG ; BLOCK au-delà (le gérant peut forcer, motif obligatoire) |
 | `ST_NO_CONTRACT` | Paiement à un ST sans contrat ni bon de commande sur ce projet. | BLOCK |
 | `ST_PAYMENT_UNALLOCATED` | Ligne de banque dont le libellé nomme un ST, non imputée à son compte. | RAPPROCHEMENT (tâche) |
-| `ST_BLOCKED_DOCS` | Pièces manquantes depuis plus de 30 jours. | BLOCK (règle SIGAT v4) |
+| `ST_BLOCKED_DOCS` | Pièces manquantes depuis plus de 30 jours. | BLOCK (règle FIN-A v4) |
 | `ST_PAST_EDIT` | Changement du décompte ST dans un mois clôturé. | IMPOSSIBLE (contre-passation datée du mois ouvert) |
 
 ---
@@ -382,7 +382,7 @@ Le stock complet arrive en R4 (D01). Pour que le coût d'un projet soit juste d�
   pas devoir refaire les données plus tard.
 - **Articles suivis** (liste réglable, au départ : tubes PEHD et fonte, pièces spéciales, ciment, gasoil,
   location d'engins) : **quantité et unité obligatoires** sur le bon ou la facture. Le prix unitaire peut
-  alors être comparé entre projets (vue du gérant de SIGAT v8).
+  alors être comparé entre projets (vue du gérant de FIN-A v8).
 - Une sortie de magasin vers un chantier (R4) transforme le STOCK en COÛT, au coût moyen (Q12).
 - Le BL (M14) rapproche la quantité reçue de la quantité facturée (rapprochement à trois voies en R4).
 
@@ -502,15 +502,15 @@ créent de l'argent à partir de rien.
 
 ---
 
-## 14. Reprise de l'existant SIGAT
+## 14. Reprise de l'existant SOC-A
 
 1. Lire le classeur sans le modifier, et **lister** les anomalies avant tout chargement : textes en
    nombres, dates en texte, soldes qui cassent, lignes sans date, doublons, colonnes « Compte » sur des
    espèces.
-2. Charger les relevés UIB comme vérité (déjà validés au millime par SIGAT pour 2025).
+2. Charger les relevés Banque 1 comme vérité (déjà validés au millime par SOC-A pour 2025).
 3. Créer les soldes d'ouverture par compte à une date choisie : banques = solde du relevé ; caisses =
    **premier comptage réel** (et non le solde du livre) ; l'écart est montré comme « passé non prouvé ».
-4. Reprendre les décisions déjà prises dans SIGAT (regroupements, liens, alias, décisions de prêt) quand
+4. Reprendre les décisions déjà prises dans SOC-A (regroupements, liens, alias, décisions de prêt) quand
    elles sont confirmées par une personne. Les identifiants de lignes restent ceux de `convert.py`
    (règle du module Contrôle).
 
@@ -532,7 +532,7 @@ créent de l'argent à partir de rien.
 |---|---|---|
 | Q23 | Quel fonds fixe et quel porteur pour chaque caisse chantier ? Qui peut confirmer une réception de transit ? | A4 |
 | Q24 | Le comptable peut-il confirmer : non-déductibilité ≥ 5 000 TND en espèces, comptes SCE pour le transit, les écarts et les dépôts, durée de conservation des pièces ? | §2 |
-| Q25 | Les cautions de forme B (blocage, chèque certifié) sont-elles fréquentes, ou presque tout passe-t-il par des garanties bancaires UIB ? | A7 |
+| Q25 | Les cautions de forme B (blocage, chèque certifié) sont-elles fréquentes, ou presque tout passe-t-il par des garanties bancaires Banque 1 ? | A7 |
 | Q26 | Seuil de plancher de trésorerie et jour de mise à jour de la prévision ? | A11 |
 | Q27 | Liste des articles suivis en quantité dès R2 ? | A12 |
 | Q28 | Date de « nouveau départ » pour les contrôles de pièces ? | A8 |
@@ -541,7 +541,7 @@ créent de l'argent à partir de rien.
 
 ## 16. Sources
 
-- Application SIGAT-finance (LISEZ-MOI v4–v41 ; rapports « Recherche — rôles, caisses, vue du gérant »,
+- Application FIN-A (LISEZ-MOI v4–v41 ; rapports « Recherche — rôles, caisses, vue du gérant »,
   « Finance operations and money flow UX », « Recherche — BI et regroupements » ; exports du 11/12/2026),
   dossier local du gérant, lu en lecture seule. **Données confidentielles, jamais copiées dans un dépôt.**
 - [Business News, 04/02/2026 — transactions en espèces après la LF 2026](https://businessnews.com.tn/2026/02/04/transactions-en-especes-en-tunisie-ce-que-change-reellement-la-nouvelle-reglementation-fiscale/1386603/)

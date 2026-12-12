@@ -66,7 +66,7 @@ leur crédit, retenue comptée deux fois). → M16.
 | Caution provisoire | 0,5 % à 1,5 % du montant estimatif | par marché | décret 2014-1039 art. 57 |
 | Cautionnement définitif | max 3 % du montant + avenants | par marché, défaut 3 % | art. 105 |
 | Retenue de garantie client | max 10 % des acomptes, restituée 4 mois après réception définitive ; remplaçable par une caution ; cautionnement + RG ≤ 15 % | par marché, défaut 10 % | art. 109–112 |
-| Retenue de garantie ST | 10 %, 5 % ou 0 % | par contrat ST | données SIGAT |
+| Retenue de garantie ST | 10 %, 5 % ou 0 % | par contrat ST | données SOC-A |
 | Avance de démarrage | 10 % travaux (20 % PME si > 1 an), contre caution, remboursée sur décomptes | par marché | art. 92–96 |
 | Délais de paiement client | vérification 8 j, mandatement 30 j, comptable 15 j ; intérêts moratoires au-delà | par marché | art. 101–103 |
 | Pénalités de retard | taux par jour de retard, plafonnées | par marché | CCAP |

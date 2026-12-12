@@ -63,14 +63,14 @@
 | Q06 | Dans un groupement, qui facture : le mandataire seul ou chaque membre ? Par marché ? | M13-11 |
 | Q07 | Quelles banques et quel format de relevé (Excel, PDF, CSV) ? | M15-7 |
 | Q08 | Combien de caisses chantier, et quel fonds fixe par caisse ? | M15-5 |
-| Q09 | Les cautions sont-elles toutes chez UIB ? Suivez-vous les commissions ? | M15-8 |
+| Q09 | Les cautions sont-elles toutes chez Banque 1 ? Suivez-vous les commissions ? | M15-8 |
 | Q10 | Contrats ST : écrits avec prix par article, ou au forfait ? Le client agrée-t-il les ST ? | M16-1 |
 | Q11 | Le comptable externe veut quel export (format, fréquence) ? | M20-2 |
 | Q12 | Valorisation du stock : coût moyen ou dernier prix ? | M17-2 |
 | Q13 | Faut-il les études de prix (M21) ou les offres se font-elles ailleurs (Excel) ? | D14 |
 | Q14 | Pouvez-vous fournir 2–3 dossiers complets de marchés (bordereau, attachements, décomptes, cautions) ? Les vrais fichiers ne vont jamais dans le dépôt. | M13 tests |
 | Q15 | Taux de retenue à la source appliqué par vos clients publics (1,5 % ?) | M13-5 |
-| Q16 | Le « projet SIGAT finance » épinglé : pouvez-vous le coller ou l'envoyer ici ? | Intégrer son contenu |
+| Q16 | Le « projet SOC-A finance » épinglé : pouvez-vous le coller ou l'envoyer ici ? | Intégrer son contenu |
 | Q17 | Quels départements existent chez vous (administration, finance, technique, achats, magasin, chantier…) ? | SOC-1 |
 | Q18 | Seuil au-dessus duquel une modification d'argent doit être « Validée » et pas seulement « Vue » ? Par qui ? | SOC-4 |
 | Q19 | Donnez 2 chaînes réelles à modéliser en premier (ex. pose de conduite, coulage d'un réservoir, commande) avec leurs contrôles | SOC-7 |
@@ -79,7 +79,7 @@
 | Q22 | Facilités bancaires : découvert autorisé, taux, escompte de décomptes (mobilisation de créances) ? | M24-1 |
 | Q23 | Fonds fixe et porteur de chaque caisse chantier ? Qui peut confirmer une réception de transit ? | `15` A4 |
 | Q24 | Le comptable confirme-t-il : non-déductibilité des paiements en espèces ≥ 5 000 TND, comptes SCE pour le transit, les écarts et les dépôts, durée de conservation des pièces ? | `15` §2 |
-| Q25 | Cautions en argent (blocage, chèque certifié) fréquentes, ou presque tout en garanties bancaires UIB ? | `15` A7 |
+| Q25 | Cautions en argent (blocage, chèque certifié) fréquentes, ou presque tout en garanties bancaires Banque 1 ? | `15` A7 |
 | Q26 | Plancher de trésorerie et jour de mise à jour de la prévision à 13 semaines ? | `15` A11 |
 | Q27 | Articles suivis en quantité dès R2 (tubes, ciment, gasoil, engins…) ? | `15` A12 |
 | Q28 | Date de « nouveau départ » pour les contrôles de pièces ? | `15` A8 |

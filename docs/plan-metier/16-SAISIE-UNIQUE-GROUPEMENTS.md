@@ -2,7 +2,7 @@
 
 Version 0.1 — 12/12/2026. Auteur : Claude (fil « Prevent cash and caisse problems »).
 Statut : **brouillon à relire par le gérant**. Rien n'est codé, rien n'est poussé sur git.
-Fait suite à `15-NOYAU-ARGENT.md` (grand livre type banque). Il ne recopie pas SIGAT : c'est un
+Fait suite à `15-NOYAU-ARGENT.md` (grand livre type banque). Il ne recopie pas SOC-A : c'est un
 modèle neuf, pensé pour la Tunisie et prêt pour l'Afrique.
 
 **Comment lire ce document :**
@@ -62,16 +62,16 @@ transaction** : soit tout est écrit, soit rien ne l'est.
 
 ### 3.2 Exemple : vous payez un sous-traitant par virement
 
-> Payer le ST « A » : 10 000,000 TND brut, depuis UIB SIGAT, projet Hajeb (groupement SIGAT 60 % /
+> Payer le ST « A » : 10 000,000 TND brut, depuis Banque 1 SOC-A, Projet 1 (groupement SOC-A 60 % /
 > partenaire 40 %), retenue à la source de 1,5 %.
 
 | Où ça s'écrit (automatiquement) | Effet |
 |---|---|
-| Compte UIB SIGAT (relevé de la banque) | −9 850,000 (net), « en attente du relevé » jusqu'au rapprochement |
+| Compte Banque 1 SOC-A (relevé de la banque) | −9 850,000 (net), « en attente du relevé » jusqu'au rapprochement |
 | Compte du ST « A » (son relevé) | +10 000,000 payé ; reste à lui payer recalculé |
 | État, RS à reverser (échéance le 28 ou le 20) | +150,000 dû |
-| Vue argent du projet Hajeb | −10 000,000 sorti pour le projet |
-| Groupement Hajeb (selon le mode, §5) | Mode « mandataire » : la part du partenaire (4 000) passe sur son compte courant |
+| Vue argent du Projet 1 | −10 000,000 sorti pour le projet |
+| Groupement Projet 1 (selon le mode, §5) | Mode « mandataire » : la part du partenaire (4 000) passe sur son compte courant |
 | Bon de paiement BP-2026-00123 | Créé, avec QR code, et envoyé pour signature (§6) |
 | Ligne attendue au relevé | Rapprochement automatique quand le relevé arrive (même compte, même montant, ± 7 jours) |
 | Tâche « pièces » | Si le décompte ST signé manque, rappel automatique (`MISSING_RECEIPT`) |
@@ -123,11 +123,11 @@ lui comme porteur.
 
 ```
 Espace HYDRA (votre abonnement)
- ├─ Société SIGAT (matricule fiscal, comptes UIB SIGAT, UIB …, caisses)
+ ├─ Société SOC-A (matricule fiscal, comptes Banque 1 SOC-A, Banque 1 …, caisses)
  ├─ Société partenaire B (si elle utilise HYDRA, ou juste en fiche tiers)
- ├─ Groupement « Hajeb » = SIGAT 60 % + B 40 % (parts datées) → projet Hajeb
- ├─ Groupement « Msalsel » = SIGAT 34 % + B 33 % + C 33 % → projet Msalsel
- └─ Projets propres de SIGAT (100 %)
+ ├─ Groupement « Projet 1 » = SOC-A 60 % + B 40 % (parts datées) → Projet 1
+ ├─ Groupement « Projet 2 » = SOC-A 34 % + B 33 % + C 33 % → projet Projet 2
+ └─ Projets propres de SOC-A (100 %)
 ```
 
 - Une société a **N comptes bancaires** et **N caisses**.
@@ -140,8 +140,8 @@ Espace HYDRA (votre abonnement)
 
 | Choix | Description | Pour | Contre | Qui fait ça |
 |---|---|---|---|---|
-| G-A | Le groupement n'existe pas : seule la part de SIGAT est saisie | Simple | Faux dès que SIGAT paie pour le groupement (c'est le cas des 4,46 M TND payés directement par le partenaire, vus dans SIGAT) | Petits logiciels |
-| G-B | Le groupement est un **projet partagé** avec des parts ; SIGAT saisit tout, et le partenaire a un compte courant | Rapide, proche de la pratique actuelle | Mélange l'argent du groupement et celui de SIGAT | Pratique tunisienne courante |
+| G-A | Le groupement n'existe pas : seule la part de SOC-A est saisie | Simple | Faux dès que SOC-A paie pour le groupement (c'est le cas des millions de TND payés directement par le partenaire, vus dans SOC-A) | Petits logiciels |
+| G-B | Le groupement est un **projet partagé** avec des parts ; SOC-A saisit tout, et le partenaire a un compte courant | Rapide, proche de la pratique actuelle | Mélange l'argent du groupement et celui de SOC-A | Pratique tunisienne courante |
 | **G-C** | **Le groupement est une entité** dans HYDRA (comme une société) : ses comptes, ses projets, ses comptes courants membres ; HYDRA calcule la part de chacun | Juste, transparent, rapports par membre | Un peu plus de paramétrage au début | Sage Intacct (entité séparée), sociétés en participation |
 
 **Recommandation : G-C**, avec un assistant de création en 4 questions (membres, parts, mandataire,
@@ -155,7 +155,7 @@ mode). Il absorbe G-B : un groupement « à la main du mandataire » est simplem
 
 | Mode | Qui encaisse le client | Qui paie les dépenses | Ce que HYDRA écrit | Convient à |
 |---|---|---|---|---|
-| **M1 Mandataire** | Le mandataire, sur son compte | Surtout le mandataire, et parfois un membre directement | Tout dans la comptabilité du groupement ; le compte courant de chaque membre suit ce qu'il a apporté ou reçu | Groupement solidaire géré par une société (cas SIGAT et son partenaire) |
+| **M1 Mandataire** | Le mandataire, sur son compte | Surtout le mandataire, et parfois un membre directement | Tout dans la comptabilité du groupement ; le compte courant de chaque membre suit ce qu'il a apporté ou reçu | Groupement solidaire géré par une société (cas SOC-A et son partenaire) |
 | **M2 Compte unique** | Un compte bancaire **au nom du groupement** | Ce compte, alimenté par des **appels de fonds** | Appels de fonds → apports ; distributions → retraits ; poche propre au groupement | Groupements importants, bailleurs, banques qui l'exigent |
 | **M3 Conjoint (par lot)** | Le client paie chaque membre pour son lot | Chaque membre paie son lot | Chez nous, seulement notre lot, plus un suivi de coordination des autres lots | Groupement conjoint, lots séparés |
 
@@ -176,12 +176,12 @@ les règles métier.
 
 ### 5.3 Une seule saisie dans un groupement
 
-> SIGAT paie 50 000 TND de tubes pour le groupement Hajeb (mode M1).
+> SOC-A paie 50 000 TND de tubes pour le groupement Projet 1 (mode M1).
 
 Le moteur écrit :
-- la banque SIGAT −50 000 ;
-- le coût du projet Hajeb +50 000 HT/TTC, selon la facture ;
-- le compte courant de SIGAT dans le groupement +50 000 (SIGAT a avancé) ;
+- la banque SOC-A −50 000 ;
+- le coût du Projet 1 +50 000 HT/TTC, selon la facture ;
+- le compte courant de SOC-A dans le groupement +50 000 (SOC-A a avancé) ;
 - la part du partenaire, 40 % = 20 000, visible comme « dû par le partenaire » dans le relevé du groupement.
 
 Le partenaire voit son relevé, s'il a un accès en lecture, ou le reçoit en PDF signé.
@@ -265,7 +265,7 @@ taux de TVA 19 / 13 / 7 % ([PwC](https://taxsummaries.pwc.com/Tunisia/Corporate/
 **À faire confirmer par votre comptable (Q-H1 à Q-H5).**
 
 Pour HYDRA, chaque retenue est **une créance**, pas une perte :
-- la RS sur la TVA et la RS sur l'IS sont des **crédits d'impôt** de SIGAT envers l'État (compte tiers État) ;
+- la RS sur la TVA et la RS sur l'IS sont des **crédits d'impôt** de SOC-A envers l'État (compte tiers État) ;
 - la RG est une **créance sur le client**, libérable à une date ;
 - l'avance remboursée diminue une dette.
 
@@ -320,7 +320,7 @@ Une facture sans BL au-delà d'un seuil donne un WARN.
 | **T-B** | **Position du jour** (disponible, bloqué, transit, engagements, à recevoir) **+ prévision à 13 semaines**, par société, groupement et projet, puis consolidée | **Oui, en R2–R3** (`15` §12) |
 | T-C | T-B + scénarios « et si » et délais clients appris | R5 (`12`) |
 
-Règle des groupements : la trésorerie consolidée affiche **la part de SIGAT** dans chaque groupement
+Règle des groupements : la trésorerie consolidée affiche **la part de SOC-A** dans chaque groupement
 (ou 100 % avec la mention « dont part des partenaires »), au choix (Q-T2).
 
 ---
@@ -331,8 +331,8 @@ Règle des groupements : la trésorerie consolidée affiche **la part de SIGAT**
    décompte, verser une caution, rembourser un porteur… Huit boutons couvrent environ 90 % des gestes.
 2. **Zéro compte comptable visible.** Le comptable voit ses comptes dans l'export ; l'utilisateur ne voit
    que des noms.
-3. **Avant d'enregistrer** : une phrase claire (« Payer 10 000,000 TND brut au ST A depuis UIB SIGAT,
-   projet Hajeb ; net viré 9 850,000 ; RS 150,000 à reverser le 20/01 »), plus les soldes **après**.
+3. **Avant d'enregistrer** : une phrase claire (« Payer 10 000,000 TND brut au ST A depuis Banque 1 SOC-A,
+   Projet 1 ; net viré 9 850,000 ; RS 150,000 à reverser le 20/01 »), plus les soldes **après**.
 4. **Contrôles lisibles** : rouge = bloqué (avec la sortie possible), orange = à lire, gris = information.
 5. **Le relevé de chaque compte** : banque, caisse, ST, partenaire, porteur, État. On clique sur une ligne,
    et on voit l'opération, ses pièces et le bon signé.
@@ -371,9 +371,9 @@ Les questions bloquantes pour R2 sont en **gras**.
 
 | # | Question | Choix |
 |---|---|---|
-| **Q-G1** | Combien de sociétés gérez-vous dans HYDRA (SIGAT seule, ou aussi d'autres sociétés à vous) ? | a) 1 · b) 2–3 · c) plus |
+| **Q-G1** | Combien de sociétés gérez-vous dans HYDRA (SOC-A seule, ou aussi d'autres sociétés à vous) ? | a) 1 · b) 2–3 · c) plus |
 | **Q-G2** | Combien de comptes bancaires par société, et dans quelles banques ? | liste |
-| **Q-G3** | Comment représenter un groupement ? | a) part de SIGAT seulement · b) projet partagé · c) ★ entité groupement |
+| **Q-G3** | Comment représenter un groupement ? | a) part de SOC-A seulement · b) projet partagé · c) ★ entité groupement |
 | **Q-G4** | Pour chaque groupement actuel : membres, parts, mandataire, et mode M1 / M2 / M3 ? | tableau |
 | Q-G5 | Les parts peuvent-elles changer pendant le marché (avenant) ? | a) jamais · b) ★ oui, avec une date d'effet |
 | Q-G6 | Le partage se fait-il par parts, par lots, ou par avancement réel de chacun ? | a) ★ parts · b) lots · c) avancement · d) selon le groupement |
@@ -390,7 +390,7 @@ Les questions bloquantes pour R2 sont en **gras**.
 | **Q-U2** | Qui peut saisir un paiement, et qui le valide (montants seuils) ? | tableau rôle × seuil |
 | Q-U3 | Délai maximal accepté entre l'opération et la saisie avant alerte ? | a) ★ 48 h · b) 24 h · c) 7 jours |
 | Q-U4 | Les relevés bancaires : import de fichier, ou lecture du PDF ? Une API bancaire existe-t-elle chez votre banque ? | liste par banque |
-| Q-U5 | Garde-t-on la colonne « à la charge de » (SIGAT, partenaire, associé) sur les dépenses ? | a) ★ oui, champ distinct de « payé depuis » · b) non |
+| Q-U5 | Garde-t-on la colonne « à la charge de » (SOC-A, partenaire, associé) sur les dépenses ? | a) ★ oui, champ distinct de « payé depuis » · b) non |
 
 ### 13.3 Bons de paiement et signature (M14)
 
@@ -429,7 +429,7 @@ Les questions bloquantes pour R2 sont en **gras**.
 | # | Question | Choix |
 |---|---|---|
 | Q-T1 | Plancher de trésorerie en dessous duquel vous voulez une alerte ? | montant |
-| Q-T2 | La trésorerie consolidée montre-t-elle la part de SIGAT dans chaque groupement, ou 100 % ? | a) ★ part de SIGAT, avec le détail · b) 100 % |
+| Q-T2 | La trésorerie consolidée montre-t-elle la part de SOC-A dans chaque groupement, ou 100 % ? | a) ★ part de SOC-A, avec le détail · b) 100 % |
 | **Q-C1** | Quel logiciel ou format utilise votre comptable externe ? | nom ou fichier exemple |
 | Q-C2 | Clôture : chaque mois, ou chaque semaine pour les caisses ? | a) ★ caisses chaque semaine, tout chaque mois |
 | Q-P1 | L'Afrique : quel pays en premier, et quand ? | pays, année |

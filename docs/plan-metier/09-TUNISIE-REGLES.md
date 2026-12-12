@@ -59,7 +59,7 @@ sont suivies dans M11.
   moratoires et l'âge des décomptes déposés est un vrai gain.
 - Groupements fréquents (mandataire + membres) ; chaque membre facture sa part ou le mandataire
   facture tout, selon le marché (paramètre « mode de paiement du groupement », déjà décidé).
-- Retenue sur sous-traitants 10 %, parfois 5 % ou 0 % (données SIGAT).
+- Retenue sur sous-traitants 10 %, parfois 5 % ou 0 % (données SOC-A).
 
 ## Sources ouvertes
 

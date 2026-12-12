@@ -31,7 +31,7 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 12 | `12-ESTIMATION-SIMULATION.md` | Votre objectif final : sous-détail de prix par article, planning, stock type MES, simulation de trésorerie multi-projets, scénarios, optimisation | pour la vision long terme |
 | 13 | `13-BENCHMARK-PAR-MODULE.md` | Pour chaque module : HCSS, Procore, Bluebeam, Fieldwire, Textura, Kojo, Raken, Siteline, ALICE, Autodesk… et les idées reprises | pour enrichir chaque fiche |
 | 14 | `14-INTEGRATION-MODULES.md` | **Guide pour coder** : monolithe modulaire, propriété des données, catalogue d'événements, 8 flux de bout en bout, points d'extension et patrons de conception, recette pour ajouter une fonction | avant chaque prompt |
-| 15 | `15-NOYAU-ARGENT.md` | **Le noyau argent** : 31 problèmes réels relevés dans SIGAT-finance, règles tunisiennes (espèces, chèques, RS), grand livre type banque, cautions, caisse à fonds fixe, banque, liens ST et stock, contrôles WARN / BLOCK, minimum R2 | avant R2 (M15, M16, M17) |
+| 15 | `15-NOYAU-ARGENT.md` | **Le noyau argent** : 31 problèmes réels relevés dans FIN-A, règles tunisiennes (espèces, chèques, RS), grand livre type banque, cautions, caisse à fonds fixe, banque, liens ST et stock, contrôles WARN / BLOCK, minimum R2 | avant R2 (M15, M16, M17) |
 | 16 | `16-SAISIE-UNIQUE-GROUPEMENTS.md` | **Une saisie → tous les effets**, bon de paiement signé (TunTrust), groupements 2–3 sociétés (3 modes, parts datées), HT / TTC / RS TVA 25 %, pack pays Afrique ; **choix par module + toutes les questions (Q-G, Q-U, Q-S, Q-H…)** | à remplir par le gérant avant R2 |
 | — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
 
