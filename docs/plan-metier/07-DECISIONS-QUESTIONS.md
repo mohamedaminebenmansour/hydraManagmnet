@@ -51,6 +51,10 @@
 | D40 | Bon de paiement généré, QR code, signé dans HYDRA ; TunTrust DigiGo au-dessus d'un seuil | Oui (`16` §6) |
 | D41 | Conditions avant paiement (pièces, attestations, RIB, reste dû, disponible) | Oui (`16` §6.3) |
 | D42 | Pack pays daté (taxes, retenues, plan comptable, devise, mobile money) dès R0 | Oui (`16` §12) |
+| D43 | `17-PLAN-CONSOLIDE.md` fixe l'ordre de travail ; `05` et `10` deviennent des références | Oui |
+| D44 | Structure « partie argent seulement » (`19`) avant le moteur d'argent ; compléter les modules ensuite | **Demandé par le gérant** (12/12/2026) |
+| D45 | Règles d'adoption AD-1 à AD-10 (`17` §2.2) obligatoires dans chaque fiche et chaque écran | Oui |
+| D46 | Portes business G1–G5 (`17` §2.3) à la place des chiffres des anciens plans | Oui |
 ## Questions pour le gérant
 
 | # | Question | Bloque |

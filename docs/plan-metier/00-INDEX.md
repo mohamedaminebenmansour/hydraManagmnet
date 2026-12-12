@@ -33,6 +33,10 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 14 | `14-INTEGRATION-MODULES.md` | **Guide pour coder** : monolithe modulaire, propriété des données, catalogue d'événements, 8 flux de bout en bout, points d'extension et patrons de conception, recette pour ajouter une fonction | avant chaque prompt |
 | 15 | `15-NOYAU-ARGENT.md` | **Le noyau argent** : 31 problèmes réels relevés dans FIN-A, règles tunisiennes (espèces, chèques, RS), grand livre type banque, cautions, caisse à fonds fixe, banque, liens ST et stock, contrôles WARN / BLOCK, minimum R2 | avant R2 (M15, M16, M17) |
 | 16 | `16-SAISIE-UNIQUE-GROUPEMENTS.md` | **Une saisie → tous les effets**, bon de paiement signé (TunTrust), groupements 2–3 sociétés (3 modes, parts datées), HT / TTC / RS TVA 25 %, pack pays Afrique ; **choix par module + toutes les questions (Q-G, Q-U, Q-S, Q-H…)** | à remplir par le gérant avant R2 |
+| 17 | `17-PLAN-CONSOLIDE.md` | **L'ordre de travail unique** (phases A socle, A' workflow, B structure pour l'argent, C moteur d'argent, D squelette, E modules, F simulation), regards métier, adoption (psychologie) et business, portes G1–G5 | **à lire en premier** |
+| 18 | `18-EXIGENCES-SOCLE.md` | Exigences 1 : isolation, organisation et droits par rôle, audit et revue façon GitHub, archivage, fichiers et annotations, contrôles, tâches, notifications, grilles, adoption, extensibilité | phase A |
+| 19 | `19-EXIGENCES-STRUCTURE-ARGENT.md` | Exigences 2 : la partie argent seulement de sociétés, groupements, tiers, projets, engagements (ST), catégories, stock, caisses chantier, matériel | phase B |
+| 20 | `20-EXIGENCES-WORKFLOW.md` | Exigences 3 : moteur de workflow séquentiel / parallèle, portes et dossier de suivi, responsables et délais, éditeur, 6 modèles prêts | phase A' |
 | — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
 
 Fiches module (étape 2, après votre relecture) : `modules/M12-…`, `M13-…`, `M14-…`, `M15-…`.
@@ -54,9 +58,11 @@ peut glisser d'une version) · **LATER** (plus tard) · **NEVER** (hors périmè
 
 ## Ordre de lecture conseillé pour le gérant
 
-1. `11-SOCLE-PLATEFORME.md` et `12-ESTIMATION-SIMULATION.md` (votre vision, mise en forme : vérifiez que c'est bien ce que vous voulez)
-2. `05-PRIORITES-FEUILLE-DE-ROUTE.md` (10 minutes, c'est là que se joue la stratégie)
+1. `17-PLAN-CONSOLIDE.md` (l'ordre de travail unique, 15 minutes)
+1b. `18`, `19`, `20` (les exigences des trois premières phases)
+1c. `11-SOCLE-PLATEFORME.md` et `12-ESTIMATION-SIMULATION.md` (votre vision, mise en forme)
+2. `05-PRIORITES-FEUILLE-DE-ROUTE.md` (référence ; l'ordre de travail est désormais dans `17`)
 3. `10-PLAN-PAR-MODULE.md` (les étapes concrètes)
 4. `14-INTEGRATION-MODULES.md` (comment tout s'emboîte)
-5. `07-DECISIONS-QUESTIONS.md` (valider D13–D28, répondre aux questions)
+5. `07-DECISIONS-QUESTIONS.md` (valider D13–D46, répondre aux questions)
 6. Le reste au besoin.
