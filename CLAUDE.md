@@ -21,6 +21,9 @@ docs/core/VIEWS-RULES.md and docs/core/DESIGN-RULES.md, and write docs/modules/<
 docs/product/MODULE-SPEC-TEMPLATE.md before any code.
 At the start of a task: read the task, then use plan mode and show the plan
 (files, migrations, tests) before writing code.
+**Every coding task uses the `hydra-code` skill** (`.claude/skills/hydra-code/SKILL.md`):
+rules to read, plan with rule IDs from docs/plan-metier/22-REGLES-INGENIERIE.md and the
+click budget per role, tests, PR template. Front simple, complexity in the backend.
 Business rules: tools/controle/analyse.py is the reference. The app must give the
 same numbers as that script on the same file.
 The human merges. Claude never merges and never pushes to main.

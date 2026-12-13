@@ -39,6 +39,9 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 20 | `20-EXIGENCES-WORKFLOW.md` | Exigences 3 : moteur de workflow séquentiel / parallèle, portes et dossier de suivi, responsables et délais, éditeur, 6 modèles prêts | phase A' |
 | 21 | `21-REVUE-EXPERTE.md` | Revue experte de 00–20 : risques (terrain trop tard, socle trop gros, contradiction ST), ordre révisé en **tranches par rôle** (D48), décisions D47–D55, questions Q29–Q34 | **à lire avant de valider 17** |
 | 22 | `22-REGLES-INGENIERIE.md` | Règles vérifiables : performance (1 000 utilisateurs), backend, base de données, frontend, design ; définition de « terminé » | avant chaque branche de code |
+| 23 | `23-ECHECS-ET-DANGERS.md` | Pourquoi les logiciels de chantier sont abandonnés (16 causes), ce qui fait réussir, registre des dangers, indicateurs d'échec | avant chaque tranche |
+| 24 | `24-MODULES-ET-ARCHIVE.md` | Modules des grands logiciels, catalogue complet HYDRA, comment tout fonctionne ensemble (L-01…L-06), archive documentaire (DOC-01…DOC-11) | avant une fiche module |
+| 25 | `25-PAGES.md` | Toutes les pages, de la page 0 à la dernière, composants partagés, budget de clics, endpoint « vue » | avant tout écran |
 | — | `docs/product/` | Vision, adoption, rôles et accès, sous-traitance (espace ST, matrice par contrat), avancement automatique et métré, carte du projet, une fiche par rôle (`roles/`) | avant une fiche module |
 | — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
 
