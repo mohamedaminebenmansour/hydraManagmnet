@@ -97,6 +97,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/DB-ROLES.md` — app role `hydra_app` vs owner (Flyway/system), SQL for the owner, system JdbcTemplate allow-list
 - `core/MODULE-RULES.md` — add or remove a feature without breaking the rest: core vs modules, rules MOD-01…12 with their CI check, target folders, steps X1–X5
 - `core/FLOWS.md` — one card per business flow (bordereau, BC, BL, stock, invoice, subcontractor, payment, cash): what it writes, events, effect on the five quantities and the ledger, tests. Update after every delivered flow
+- `core/FOUNDATION-STEPS.md` — **start here for new work**: state on 13/12/2026, step 0 (owner), foundation steps F1–F6 with branch, tests and done criteria, hand-off prompt for a new session
+- `core/maquette/socle.html` — reference copy of the clickable mock-up (shell + 5 page types)
 - `core/FRONT-FOUNDATION.md` — shell, the five page types (Mes actions, Liste, Fiche, Assistant, Tableau de bord), common filter bar, shared components, theme tokens
 - `backend/docs/users.md` — user accounts: password policy, statuses, endpoints
 - `DEMO.md` — how to switch on the « HYDRA Démo » company + scenario pack
