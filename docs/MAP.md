@@ -88,6 +88,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 
 ## Docs — `docs/`
 - `AI-RULES.md` — rules for every change
+- `product/MOBILE-APP.md` — the phone app for every role: icon + word, no typing, never block, never lose, resumable sync, phone vs web split, contract-first build; steps M1–M7
+- `modules/terrain-mobile.md` — plan to connect the Flutter site app hydra_v0 to the backend (mobile login, append-only site entries, change feed) and remove Supabase; steps S0–S8
 - `MAP.md` — this file (update it when a module or big file is added)
 - `BORDEREAU-ANALYSIS.md` — bordereau structure and import rules
 - `SECURITY.md` — what is protected and the owner's security checklist
@@ -99,7 +101,20 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `controle/prototype.html`, `controle/sample.json` — Contrôle UI prototype and FAKE import sample
 - `core/PLAN-CORE.md` — HYDRA core plan: invariants, soft controls, layers, wave 1/2 steps
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
-- `core/ROLES-ROUTINES.md` — what each role does daily to yearly; drives the home page « Mes actions »
+- `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
+- `core/DESIGN-RULES.md` — two faces: Mode Terrain (giant buttons, photo + voice, traffic-light status, offline; from the hydra_v0 Flutter prototype) and Mode Bureau; reserved status colours, pictograms, touch sizes
+- `core/VIEWS-RULES.md` — list views (Tableau, Cartes, Kanban, Calendrier, Planning, Carte, Synthèse) and Excel export/template/import rules
+- `core/ARCHITECTURE-PLAN.md` — performance + structure plan (backend, frontend, database), chore steps
+- `plan-metier/` — business plan before code (00-INDEX first): modules M01–M24, money core (15, 16), consolidated order (17), requirements (18–20), expert review (21), engineering rules (22), failures and dangers (23), modules and document archive (24), all pages (25), lessons from a real project file (26), flexible strategies per company (27), questions for owners (28), site app offline and map memory, review of ChatGPT talks (29), notifications (30), cash, corrections, never delete and no-blame error register (31), second real dossier and document chain with FR/AR/EN questions (32)
+- `.claude/skills/hydra-code/SKILL.md` — the coding workflow every coding task follows; `.github/pull_request_template.md` — PR checklist with rule IDs
+- `product/VISION.md` — who HYDRA is for, product principles, project lifecycle A to Z → modules
+- `product/ROLES-AND-ACCESS.md` — permission model, default roles, packs for small offices, testing roles
+- `product/ADOPTION.md` — why people use it or go back to WhatsApp/Excel; money hook, proof shield, zero typing, onboarding
+- `product/SUBCONTRACT-MODEL.md` — sous-traitance: own private workspace + shared contract, responsibility matrix per contract (paie, pointage, matériaux, stock, matériel) with presets, data classes and grants, relevé de compte, Tunisian legal points to verify
+- `product/PROGRESS-AND-METRE.md` — automatic progress along a tracé (PK, steps in sequence, GPS photos), three quantities (estimée / déclarée / validée), automatic checks, hybrid validation (auto / human / double / contradictoire), attachement + décompte from validated quantities
+- `product/PROJECT-MAP.md` — « Carte du projet »: layers, time slider history, « fiche du lieu », per-role layers, as-built export, PostGIS
+- `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
+- `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>.md`)
 
 ## Tools — `tools/controle/`
 - `convert.py` — converts the company's cash Excel to the import JSON (line ids = sha1 of sheet|date|e|d|designation)
