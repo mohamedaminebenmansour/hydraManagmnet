@@ -90,6 +90,31 @@ Jamais en arrière-plan, jamais en continu.
 la lecture est faite au moment d'enregistrer (après la photo) au lieu de l'ouverture (GPS-01), et
 il n'y a pas de repli sur la dernière position connue (GPS-02). À corriger en M1.
 
+### 4 ter. Seulement ce qui est capturé sur place (confirmé par le propriétaire, 13/12/2026)
+
+C'est ce qui donne son sens à l'application : une photo, une voix ou une vidéo HYDRA est **une
+preuve**, parce qu'elle a été prise à cet instant, à cet endroit, par cette personne.
+
+| ID | Règle |
+|---|---|
+| CAP-01 | Photo, vidéo et voix **uniquement capturées dans l'application**. Pas de galerie, pas de fichier, pas de partage depuis WhatsApp |
+| CAP-02 | Au moment de la capture, le téléphone calcule l'**empreinte SHA-256** du fichier et l'enregistre avec l'heure, le GPS (GPS-01), l'utilisateur et l'appareil. Le serveur refuse un fichier dont l'empreinte ne correspond pas : une photo ne peut pas être remplacée ou retouchée après coup |
+| CAP-03 | Capture et saisie liées : la photo appartient à **une** saisie ; elle ne peut pas être réutilisée dans une autre |
+| CAP-04 | Le bureau voit un badge « **Prise sur place** » avec heure, position (± m) et auteur ; les signaux faibles sont affichés, jamais cachés : position simulée, heure à vérifier, sans position, loin du point |
+| CAP-05 | Les documents papier (BL, ticket de carburant, facture fournisseur) sont **aussi photographiés sur place**, pas importés |
+| CAP-06 | Les fichiers importés (PDF fournisseur, plan, scan) passent **par le web**, dans le registre de documents (`34`), avec la mention « importé » : ils ne portent jamais le badge « Prise sur place » |
+
+**Limites, à dire franchement** : la règle empêche l'erreur et la triche facile (une vieille photo
+de la galerie, une photo d'un autre chantier envoyée par WhatsApp). Elle n'empêche pas tout :
+photographier un écran ou une vieille photo imprimée, ou un téléphone modifié (rooté) avec fausse
+position. Pour cela : les signaux de CAP-04, le contrôle « loin du point » (§7), et plus tard (V3)
+la vérification d'intégrité de l'appareil (Google Play Integrity). Une preuve forte, pas une
+preuve parfaite.
+
+État actuel de `hydra_v0` (lu le 13/12/2026) : **déjà caméra seulement** partout
+(`ImageSource.camera`, 6 endroits ; aucune galerie). Manquent : l'empreinte à la capture (CAP-02)
+et le badge au bureau (CAP-04). À faire en M1 et M4.
+
 ## 5. Le sous-traitant et son argent (mode Gestion)
 
 **V1 — lecture** : ses attachements (saisis, vérifiés, approuvés), ce qui lui est dû, payé, la
@@ -175,7 +200,7 @@ le produit qui porte cette diffusion.
 
 | Étape | Ajout |
 |---|---|
-| M1 (couche de données) | GPS-01…06, MED-01, MED-04 (qualité photo et voix), plusieurs photos par saisie |
+| M1 (couche de données) | CAP-01…03, GPS-01…06, MED-01, MED-04 (qualité photo et voix), plusieurs photos par saisie |
 | M3 (écrans) | Mode Chantier : 6 boutons ; Présence, Engins (photo compteur), Carburant (photo ticket) ; vidéo courte |
 | M3b (nouveau) | Mode Gestion lecture seule : l'argent du sous-traitant |
 | M4 (web) | Liste « voix à écouter » : écouter, transformer en donnée ou en tâche, marquer « traité » |
@@ -193,6 +218,7 @@ le produit qui porte cette diffusion.
 | D118 | Le sous-traitant voit son argent dès la V1 (lecture) |
 | D119 | Voix gardée avec la donnée validée qui en est tirée ; consentement séparé pour l'usage IA ; l'IA ne fait que proposer |
 | D121 | GPS lu une seule fois par saisie, jamais en arrière-plan ; repli sur la dernière position < 5 min (GPS-01…06) |
+| D122 | Médias uniquement capturés dans l'application, empreinte à la capture, badge « Prise sur place » ; les imports passent par le web (CAP-01…06) |
 | D120 | Sous-traitants et utilisateurs de terrain gratuits et illimités ; la société principale paie |
 
 ## 12. Questions
