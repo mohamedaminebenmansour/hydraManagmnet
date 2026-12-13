@@ -128,6 +128,10 @@ money flow starts even if the foundation is not perfect.
 
 ## 5. After the foundation (not to start before F1–F6)
 
+> **Before any money work, open `docs/plan-metier/39-ARGENT-LECONS.md`** (lessons from the lab
+> company's finance data, rules R1–R16, expert adjustments A1–A8, how to reopen it). Everything in it
+> can change: re-check it with the finance team and the accountant first.
+
 1. **V1 money flow** on one real SIGAT project, run beside Excel for one month: purchase order
    → reception → invoice → payment, by article with the cost key (`35` §2–§4, `FLOWS.md`).
    Built **with** the « Saisies de terrain à vérifier » inbox (`35` §11, SAI-01…06) and,
