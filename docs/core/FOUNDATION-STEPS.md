@@ -50,11 +50,36 @@ Decisions behind it: `docs/plan-metier/35-FONDATION-V1-V2-V3.md` §10–§12 (D1
 | 0.4 | Copy the 8 secrets to `hydra-api-fra` on Render, or decide to stay on Oregon for now | ⬜ |
 | 0.5 | Take a database backup in Supabase before step F1 | ⬜ |
 
+## 3b. The foundation modules — what makes HYDRA a system
+
+Business modules (bordereau, purchases, stock, invoices, cash, subcontracting) only **use** these.
+Pillars P1–P8 come from `36`; P9–P14 were added on 13/12/2026 after checking the code.
+
+| # | Foundation module | What it gives every business module | Exists today (main) | Level 1 built in |
+|---|---|---|---|---|
+| P2 | **Security** | Company isolation, login, permissions by tool × scope, segregation of duties | `role`, `permission`, `incompatible_role_pair`; RLS **without policies** | F1, F2, F5 |
+| P3 | **Traceability** | Who changed what, before → after; no hard delete | `event_log`, `domain_event` (by hand) | F3 |
+| P1 | **Centralisation** | One record per real thing: companies, groupings, projects, third parties, users | `organization`, `groupement`, `project`, `party`, `app_user` | F4 |
+| P9 | **Reference data** *(added)* | Units, TVA rates, withholding tax, stamp duty, currencies — **dated** | none | F4 |
+| P6 | **Settings** | What varies by company, dated, frozen into each validated document | `company_profile` only | F4 (minimal), more during V1 |
+| P14 | **Shell, navigation, module registry** *(added)* | One menu built from the modules switched on per company (add / remove a feature, `MODULE-RULES.md`) | menu hard-coded | F6 |
+| P5 | **Search and filters, shared table, Excel export** | Same filter bar, views, totals and export on every list | built screen by screen | F6 (table), global search during V1 |
+| P10 | **Workflow and approvals** *(added)* | Approval circuits (visa), « Mes actions », tasks | `process_*`, `process_step_approval`, `ticket`; branch `feature/approval-rules` not merged | F7 |
+| P4 | **Notifications** | Bell + « Mes actions »: only what needs an action | none | F7 |
+| P11 | **Numbering** *(added)* | Legal, per company, per document type, per year, without gaps (BC-2027-00042) | `ReferenceGenerator` on one global sequence (`PRJ-00001`) | F8 |
+| P12 | **Validation lock and period closing** *(added)* | A validated or paid document is frozen; a correction is a new counter-document; a closed month cannot change | none | F8 |
+| P7 | **Documents** | One register, classified by attributes (`34`) | `document`, `doc_folder`, `tag` | during V1 |
+| P13 | **Import / export engine** *(added)* | One way to import Excel (preview, errors per line, undo) and export any list | `ctl_import` (Contrôle only) | during V1 (bordereau import first) |
+| P8 | **Operations** | Health check, grouped errors, request id in logs, backups and restore test | `/health` on branch `fix/a0-security-deps` | F2 (health), Step 0.5 (backup) |
+
+**Not now, on purpose**: Arabic interface, public API, SSO, SaaS billing and self-service sign-up,
+background job scheduler (added the day the first reminder needs it). Reason: no V1 flow needs them.
+
 ## 4. Foundation steps (code)
 
 Rules for all steps (D126): **level 1 only**; **no new business feature**; each piece is
-**proven on existing code**; time limit **6–8 weeks** for F1–F6 together. After that the V1
-money flow starts even if the foundation is not perfect.
+**proven on existing code**; time limit **6–8 weeks** for F1–F6, then **2–3 weeks** for F7–F8, which open the V1 money
+flow. After that the V1 money flow starts even if the foundation is not perfect.
 
 ### F1 — Database roles and RLS policies (S0, part 1) ⬜
 - **Branch**: `fix/s0-rls-policies`
@@ -126,7 +151,28 @@ money flow starts even if the foundation is not perfect.
 - **Proven on**: the purchase-order list is replaced by the shared component, as in the mock-up.
 - **Tests**: filter in URL survives reload; export gives the filtered rows; `npm run build` green.
 
-## 5. After the foundation (not to start before F1–F6)
+### F7 — Approvals, « Mes actions » and the bell (P10, P4) ⬜
+- **Branch**: `feature/f7-approvals-actions`
+- **Read**: `36` §P4, `docs/core/ROLES-ROUTINES.md`; read branch `feature/approval-rules` first
+  (step 0.3) and reuse the existing `process_*` engine instead of writing a new one.
+- **Do**: one approval mechanism for every document type (circuit by amount and type, approver
+  by role and project, refusal with a reason, owner override traced); « Mes actions » = the
+  filtered list of what waits for me (uses F6 shared table); the bell counts it. In-app only.
+- **Proven on**: purchase-order approval (the « Viser / Refuser » of the mock-up).
+- **Tests**: a BC above the threshold needs two approvals; the approver sees it in « Mes actions »;
+  an approver cannot approve their own request (`incompatible_role_pair`).
+
+### F8 — Numbering and validation lock (P11, P12) ⬜
+- **Branch**: `feature/f8-numbering-lock`
+- **Do**: a numbering table per company × document type × year, taken **inside** the
+  validation transaction (no gap on rollback); format set per company. Validated or paid
+  documents refuse updates in the backend and the database; correction = counter-document
+  linked to the original; month closing per company and project.
+- **Proven on**: purchase orders (number given at validation, then frozen).
+- **Tests**: 100 parallel validations → 100 consecutive numbers, no gap, no duplicate; update of
+  a validated BC refused (API and SQL); a closed month refuses a new entry dated in it.
+
+## 5. After the foundation (not to start before F1–F8)
 
 1. **V1 money flow** on one real SIGAT project, run beside Excel for one month: purchase order
    → reception → invoice → payment, by article with the cost key (`35` §2–§4, `FLOWS.md`).

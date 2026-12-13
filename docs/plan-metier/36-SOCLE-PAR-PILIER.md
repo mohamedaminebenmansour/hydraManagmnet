@@ -185,6 +185,29 @@ premières à recevoir des données réelles ; les créer sans RLS obligerait à
 **Pourquoi la recherche avant les notifications** : « Mes actions » est une liste filtrée ; elle
 réutilise la barre commune.
 
+## Piliers ajoutés le 13/12/2026 (P9–P14)
+
+Après lecture du code et des tables existantes, six piliers manquaient à la liste. Détail, état
+actuel et étape de construction : `docs/core/FOUNDATION-STEPS.md` §3b.
+
+| # | Pilier | Pourquoi c'est du socle |
+|---|---|---|
+| P9 | Référentiels de base (unités, TVA, retenue à la source, timbre, devises), datés | Chaque ligne d'achat, de facture et de paiement en dépend ; une TVA changée ne doit pas modifier les anciens documents |
+| P10 | Circuits de validation (visas) et tâches | Tout document d'argent passe par un visa ; un seul mécanisme pour tous, sinon chaque module refait le sien |
+| P11 | Numérotation légale par société, type et année, sans trou | Factures et BC numérotés en continu ; aujourd'hui une seule séquence globale |
+| P12 | Verrou après validation et clôture de période | Un document validé ou payé ne change plus ; correction par contre-document ; un mois clôturé est figé |
+| P13 | Moteur d'import / export | Un seul import Excel (aperçu, erreurs par ligne, annulation) et un seul export pour toutes les listes |
+| P14 | Coque, navigation, registre des modules | Le menu vient des modules activés par société : ajouter ou retirer une fonction sans casser le reste |
+
+**Ordre révisé** : S0 sécurité (F1–F2) → S1 traçabilité (F3) → S2 centralisation + P9 + P6 minimal
+(F4) → S3 droits (F5) → P14 + table commune (F6) → P10 + P4 (F7) → P11 + P12 (F8) → flux d'argent V1,
+pendant lequel S4 recherche globale, P7 documents et P13 import sont construits (`35` SOC-03).
+
+| # | Décision |
+|---|---|
+| D127 | Six piliers ajoutés au socle : P9 référentiels de base, P10 visas et tâches, P11 numérotation, P12 verrou et clôture, P13 import/export, P14 coque et registre des modules |
+| D128 | F7 (visas, « Mes actions », cloche) et F8 (numérotation, verrou) ouvrent le flux d'argent V1, 2–3 semaines après F1–F6 |
+
 ## Décisions
 
 | # | Décision |
