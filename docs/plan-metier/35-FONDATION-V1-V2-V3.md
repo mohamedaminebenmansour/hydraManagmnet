@@ -206,3 +206,19 @@ ne voyait pas ; nombre de feuilles Excel arrêtées.
 | Q31 | Quand vous commandez du gravier, savez-vous pour quel lot ou quel article il est ? | كي تطلبو الحصى، تعرفو لأي لوت ولا أي فصل؟ | When you order gravel, do you know which lot or item it is for? |
 | Q32 | Quel projet SIGAT pour le premier mois en double (petit, en cours, avec un sous-traitant) ? | أي مشروع متاع SIGAT للشهر الأول بالتوازي (صغير، جاري، فيه مقاول فرعي)؟ | Which SIGAT project for the first parallel month (small, ongoing, with a subcontractor)? |
 | Q33 | La DAF regarde-t-elle la marge par article aujourd'hui ? Comment ? | المدير المالي يتبّع الربح حسب كل فصل اليوم؟ كيفاش؟ | Does finance track margin per item today? How? |
+
+## 10. Repartir de zéro ? Mobile en même temps ? (13/12/2026)
+
+| Partie | Décision | Raison |
+|---|---|---|
+| Serveur + web | **Garder** ; remplacer pièce par pièce (`MODULE-RULES.md` §6) | ~31 000 lignes Java et ~33 000 TS qui marchent, 58 migrations, 68 classes de test, déployé ; les défauts (RLS, frontières, gros fichiers, grille commune) se corrigent sans tout jeter |
+| Modules précis | **Reconstruire** selon les nouvelles règles : documents (`34`), menu et coque, grille commune, flux d'argent V1 | Le modèle actuel ne porte pas la clé d'imputation ni le registre unique |
+| Mobile `hydra_v0` | **Garder les écrans** (rapport, réception, carte, photos, hors ligne) ; **refaire la couche de données** | Aujourd'hui les écrans lisent et écrivent directement une table `reports` d'un projet Supabase séparé, sans connexion ni isolation ; le mobile doit passer par l'API HYDRA (mêmes droits, même journal, une seule vérité) |
+| Mobile en même temps que le web | **Non** : web d'abord (V1), mobile reconnecté en V2 | Un seul développeur ; le mobile dépend de contrats d'API qui n'existent pas encore (OpenAPI A3, idempotence, synchronisation) ; deux clients sur une API qui bouge = double travail |
+| En attendant | Saisies terrain de la V1 (bon de caisse avec photo, réception) en **web adapté au téléphone** (mode Terrain, `DESIGN-RULES.md`) ; l'API est conçue prête pour le mobile dès maintenant (`22` BE-08, PERF-08, PERF-11) ; `hydra_v0` gelé, sans nouvelle fonction | Rien n'est perdu, rien n'est fait deux fois |
+| Exception | Si les chantiers SIGAT n'ont pas de réseau la plupart du temps, le mobile hors ligne avance, limité à **un** flux (réception ou bon de caisse) | Le web ne marche pas sans réseau |
+
+| # | Décision |
+|---|---|
+| D107 | Pas de réécriture complète ; reconstruction module par module derrière les mêmes écrans |
+| D108 | Mobile : écrans gardés, couche de données refaite sur l'API HYDRA, en V2 sauf exception réseau |
