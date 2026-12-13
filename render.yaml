@@ -1,23 +1,41 @@
+# Render blueprint for the HYDRA API (Frankfurt). Same settings as the live service "hydraManagmnet".
+# Secrets and per-environment values are never written here (sync: false):
+# they are typed once in the Render dashboard.
+# Region: frankfurt, close to the Supabase database (eu-west-1). The live service was
+# created in oregon; Render cannot move a service, so a new one must be created (docs/DEPLOY-PLAN.md).
 services:
   - type: web
-    name: hydra-api
-    env: docker
+    name: hydra-api-fra
+    runtime: docker
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: DB_URL
         sync: false
       - key: DB_USER
-        value: postgres
+        sync: false
       - key: DB_PASSWORD
         sync: false
       - key: OWNER_EMAIL
-        value: owner@hydra.tn
+        sync: false
       - key: OWNER_PASSWORD
         sync: false
+      - key: HYDRA_ALLOWED_ORIGINS
+        sync: false
       - key: HYDRA_STORAGE_TYPE
-        value: local
-      - key: HYDRA_STORAGE_ROOT
-        value: /opt/data/files
+        value: s3
+      - key: HYDRA_S3_ENDPOINT
+        sync: false
+      - key: HYDRA_S3_REGION
+        sync: false
+      - key: HYDRA_S3_BUCKET
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
       - key: JAVA_OPTS
         value: "-Xmx512m -Xss256k"
