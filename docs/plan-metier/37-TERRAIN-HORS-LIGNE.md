@@ -128,3 +128,5 @@ interface de dépôt pour pouvoir passer à SQLite (drift) plus tard sans touche
 | Q37 | Combien de sous-traitants et d'équipes sur un chantier en même temps ? | قدّاش من مقاول فرعي وفريق يخدمو في نفس الوقت في الحضيرة؟ | How many subcontractors and teams work on one site at the same time? |
 | Q38 | Les chefs de chantier et sous-traitants ont-ils un téléphone Android ? Qui le paie ? | رؤساء الحضائر والمقاولين الفرعيين عندهم تلفون أندرويد؟ شكون يخلّصو؟ | Do site managers and subcontractors have Android phones? Who pays for them? |
 | Q39 | Le sous-traitant accepterait-il d'être payé seulement sur les quantités qu'il a saisies et qui ont été vérifiées ? | المقاول الفرعي يقبل يتخلّص كان على الكميات اللي دخّلها وتثبّتت؟ | Would a subcontractor accept being paid only on the quantities they entered and that were checked? |
+
+Suite : idées et verdicts pour le mobile (deux modes, médias, voix, carte) dans `38-MOBILE-IDEES-ET-VERDICTS.md`.
