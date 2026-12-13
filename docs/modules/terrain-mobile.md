@@ -1,0 +1,144 @@
+# Module « Terrain mobile » (`terrain`)
+
+> Connect the Flutter site app **hydra_v0** (repo `mohamedaminebenmansour/hydra_v0`)
+> to the HYDRA backend, and remove Supabase step by step.
+> Rules used: 29 (OFF-01..07, VOX-01..02, GPS-01..02, MAP-03), 22 (DB, BE, PERF),
+> 25 §H (screens T1–T7, click budget), DESIGN-RULES « Mode Terrain ».
+> Status: **plan**, nothing coded. Each step in §11 is one branch.
+
+## 1. Purpose
+
+Site staff record what happens on site (photo, voice, GPS, offline) on their phone,
+and the office sees it in HYDRA, on the same project, with the same people and the same history.
+One database, one login, one history.
+
+## 2. Today (before this module)
+
+| Part | What exists |
+|---|---|
+| **hydra_v0** (Flutter) | Capture screen (photo + voice + GPS), team leader dashboard, owner map, report detail with timeline, material reception with dispute, TL validation / rejection with proof photo. Local database **Isar**, offline first, push/pull sync with per-piece status (photo, voice, row), manual sync button, union-only merge (`report_merge.dart`). |
+| hydra_v0 backend | **Supabase**: table `reports`, storage buckets for media. The owner screens call Supabase directly from the screens. Role chosen at build time (`--dart-define=USER_ROLE=…`), no login; default user `tl_1`. |
+| **HYDRA backend** | Tickets (PROBLEME, RESERVE, DEMANDE, TACHE) with photos (`ticket_attachment`, phases BEFORE/AFTER), timeline (`ticket_comment`), ouvrage links, visibility rule `canRead`. Documents with file storage (local or S3). Login with **session cookie + CSRF** (made for the browser). Tenant on every DB connection (V58). No GPS columns, no idempotency key, no token login. |
+
+Correction of an earlier review: the merge in hydra_v0 is **not** a plain "local wins".
+It only adds information (timeline union, newer TL decision wins, media filled only when missing).
+The design is good; it moves to the server side in this plan.
+
+## 3. Roles and routines
+
+| Role | On the phone | Online only |
+|---|---|---|
+| Sous-traitant / ouvrier | Report work done, problem, delivery received; answer a rejection with a photo | — |
+| Chef de chantier (team leader) | Same, plus validate or reject a report with proof photo; see his zone on the map | — |
+| Conducteur / patron (owner) | See the map and the list, open a report | Decide (accept, order a fix, close) |
+
+Click budget (25 §H): problem report ≤ 4 touches, validation ≤ 2.
+
+## 4. Permissions
+
+- New permissions: `TERRAIN_CAPTURE` (send entries), `TERRAIN_VALIDATE` (team leader decision), reuse ticket permissions for the owner decisions.
+- A phone only receives the projects its user is assigned to.
+- A **device** is registered per user; the office can **revoke** a lost phone. After revocation the next sync gets 401 and the app keeps local data but cannot send.
+
+## 5. Records (data)
+
+New tables (V59, V60…; never edit an old migration):
+
+| Table | Main columns | Rule |
+|---|---|---|
+| `mobile_device` | org_id, user_id, name, platform, created_at, last_seen_at, revoked_at | one row per phone |
+| `mobile_refresh_token` | org_id, device_id, token_hash (unique), expires_at, used_at, replaced_by | rotated at each refresh; reuse of an old token revokes the device |
+| `site_entry` | org_id, id, **client_key (unique per org)**, kind, project_id, ouvrage_id?, parent_entry_id?, author_id, device_id, **occurred_at** (phone), **received_at** (server), lat, lng, accuracy_m, text, category, payload jsonb | **append only**: no UPDATE, no DELETE (trigger + grants) |
+| `site_media` | org_id, id, client_key (unique per org), entry_id, document_id, kind PHOTO/VOICE, mime, size, sha256 | file stored by `DocumentService`, never in a public bucket |
+| `site_change` | org_id, **seq** (bigserial), project_id, ref_type, ref_id, kind, created_at | feed for the phones; cursor = seq, never a clock |
+
+`kind` of `site_entry`: `PROBLEM`, `WORK`, `RECEPTION`, `TL_VALIDATE`, `TL_REJECT`, `FIX_DONE`, `NOTE`.
+A correction is a new entry pointing to the first one (`parent_entry_id`), never an edit (OFF-02).
+
+## 6. Business rules
+
+| ID | Rule |
+|---|---|
+| TER-01 | Every entry and every media carries a `client_key` (UUID made on the phone at capture). Same key twice = same result, nothing created twice (OFF-01). |
+| TER-02 | The server answers each item of a batch separately: `created`, `duplicate` (with the existing id) or `rejected` (with a reason the phone shows). One bad item never blocks the others. |
+| TER-03 | Media first, entry second. An entry that references a media not yet received is kept as `waiting_media` and completed when the file arrives. |
+| TER-04 | `occurred_at` comes from the phone, `received_at` from the server; both are shown (OFF-06). An `occurred_at` more than 7 days old or in the future is accepted but flagged. |
+| TER-05 | A `PROBLEM` entry creates a ticket PROBLEME (project, ouvrage, category, GPS) with its photos as phase BEFORE; `FIX_DONE` adds phase AFTER photos; `TL_VALIDATE` / `TL_REJECT` add timeline lines. Done on the server, in the same transaction as the entry. |
+| TER-06 | `WORK` and `RECEPTION` entries are stored now and shown on the map; they feed progress (PROGRESS-AND-METRE) and stock (V30) in later steps, not in this module. |
+| TER-07 | The original audio is the record; any transcription is a separate, optional field (VOX-01). |
+| TER-08 | GPS is snapped to the nearest ouvrage / tronçon when one is within 30 m, otherwise kept as a free point; accuracy stored (GPS-01). |
+| TER-09 | Owner decisions (accept, order a fix, close) are made **online** through the existing ticket endpoints; phones learn them from the change feed. |
+
+## 7. Controls (soft)
+
+- Entry without photo nor voice nor text: refused on the phone (nothing to send).
+- Photo older than the entry by more than 24 h (EXIF): flagged « photo ancienne ».
+- Same author, same place, same category within 10 minutes: shown as « doublon possible » to the team leader, not merged automatically.
+
+## 8. Screens and views
+
+**Phone (hydra_v0):** keep the existing screens. Add: login screen (email + password, once), « Mes appareils » nothing on phone side, a sync bar « 3 en attente · Envoyer maintenant » (OFF-03), « reçu ✓ » per item (OFF-07).
+**Web (HYDRA):** ticket detail shows the GPS point on a small map, the two times, the audio player, and « reçu du terrain »; Users page gets « Appareils » with a Révoquer button.
+
+## 9. Excel in / out
+
+Existing « Exporter Excel » of the ticket list includes: source (terrain / bureau), occurred_at, received_at, lat, lng.
+
+## 10. Events, alerts, links
+
+- Event `SiteEntryAccepted` (after commit, outbox) → notification to the team leader of the project.
+- Ticket status change → row in `site_change` → phones pull it.
+- Links: ticket (now), progress and stock (later), map (`PROJECT-MAP.md`).
+
+### API (all under `/api/mobile`, stateless, bearer token, no CSRF)
+
+| Method | Path | What |
+|---|---|---|
+| POST | `/auth/login` | email, password, device name → access token (15 min) + refresh token (60 days) |
+| POST | `/auth/refresh` | rotate refresh token |
+| POST | `/auth/logout` | revoke this device |
+| GET | `/bootstrap` | me, role, permissions, my projects, ouvrages with geometry, categories |
+| POST | `/media` | multipart, `client_key` → media id (idempotent) |
+| POST | `/entries` | batch of entries → per-item result (TER-02) |
+| GET | `/changes?after=<seq>` | changes for my projects since the cursor, max 200, `next` cursor |
+
+## 11. Steps (one branch each)
+
+| Step | Repo | Branch | Content | Tests |
+|---|---|---|---|---|
+| S0 | hydra_v0 | — (human) | Push the newest local code from the old folder to GitHub (§13 Q1) | — |
+| S1 | hydra_v0 | `chore/api-layer` | Put every Supabase call behind one interface `SiteBackend` (screens stop calling Supabase directly). No behaviour change. | existing tests + one fake backend test |
+| S2 | hydraManagmnet | `feature/mobile-auth` | V59 `mobile_device`, `mobile_refresh_token`; second security chain for `/api/mobile/**` (bearer, stateless, sets `TenantContext`); login / refresh / logout; « Appareils » API | login ok/ko, refresh rotation, reused refresh revokes, revoked device 401, org A cannot use org B token |
+| S3 | hydraManagmnet | `feature/site-entry` | V60 `site_entry`, `site_media`, `site_change`; `/media`, `/entries`, `/changes`; append-only trigger; RLS by org | duplicate key returns same id, bad item does not block batch, update/delete refused, cursor paging, cross-org invisible |
+| S4 | hydraManagmnet | `feature/site-entry-tickets` | TER-05: PROBLEM → ticket + photos + timeline; TL decisions → timeline; ticket status change → `site_change` | end-to-end: entry → ticket visible in web with photos |
+| S5 | hydra_v0 | `feature/hydra-backend` | Login screen, secure token storage, `HydraBackend` implementing `SiteBackend`, outbox of entries with `client_key`, pull with cursor; switch `BACKEND=hydra|supabase` | airplane-mode test, kill app during upload → no duplicate |
+| S6 | hydra_v0 | `feature/owner-on-hydra` | Owner map and list read from `/changes` + bootstrap; decisions call the ticket endpoints | owner decision reaches the subcontractor phone |
+| S7 | hydraManagmnet | `feature/ticket-terrain-view` | Web ticket detail: GPS mini-map, two times, audio player; Users → Appareils | Angular build + one component test |
+| S8 | both | `chore/remove-supabase` | Decide about old Supabase data (§13 Q2); remove `supabase_flutter`, keys and URL from the app; switch off the Supabase project | app builds without Supabase; grep finds no Supabase URL |
+
+Order: S0 → S1 and S2 in parallel (different repos) → S3 → S4 → S5 → S6 → S7 → S8.
+After S8: offline map package (29 §2.4), pointage, `WORK` → progress, `RECEPTION` → stock.
+
+## 12. Acceptance (on a real phone, at SOC-A)
+
+1. Airplane mode, 3 problem reports with photo + voice, reconnect: each appears **once** in HYDRA web, with photo, audio, GPS and both times.
+2. Kill the app during a photo upload, reopen: no duplicate, nothing lost.
+3. Team leader rejects with a photo; the subcontractor's phone shows it after the next sync.
+4. Owner closes the ticket in the web; the phone shows « clos ».
+5. A user of another company sees nothing of it.
+6. Office revokes the phone: next sync refused, local entries kept and visible.
+7. A problem report takes ≤ 4 touches and < 20 s without help (29 §3).
+
+## 13. Open questions
+
+| # | Question | Why it matters |
+|---|---|---|
+| Q1 | Push the newest hydra_v0 code (old folder has commits not on GitHub). | S1 must start from the latest code. |
+| Q2 | Is the data now in Supabase **test data** or **real company data**? | Test → drop it. Real → one-time import into `site_entry` before S8, and personal data rules apply. |
+| Q3 | Which phones: Android only, or iPhone too? | iPhone needs an Apple developer account and TestFlight for distribution. |
+| Q4 | Do subcontractors get their own HYDRA account, or does the team leader report for them? | Accounts, licences, and the private subcontractor space (25 S1–S5). |
+| Q5 | Map tiles: CARTO free tiles have limits for commercial use and offline download. Keep for the pilot, choose a paid or self-hosted source before selling? | Licence risk (29 §2.4). |
+
+
+Checked: `mobileId` in hydra_v0 is the phone model name (« manufacturer model »), **not** a unique key.
+S5 adds a UUID `client_key` per entry and per media, made at capture (TER-01).
