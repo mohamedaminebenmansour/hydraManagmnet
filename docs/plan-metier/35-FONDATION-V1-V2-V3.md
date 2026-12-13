@@ -264,3 +264,33 @@ commune → flux d'argent V1 avec la boîte des saisies → M0 API de synchronis
 | D123 | Le bureau d'abord ; le mobile après le flux d'argent V1. Remplace D109 |
 | D124 | Les saisies de terrain sont un objet à part, vérifié au bureau, alimenté d'abord par le web puis par le mobile (SAI-01…06) |
 | D125 | Limite de 3 mois avant de démarrer le mobile ; maquette vue par 3 utilisateurs SIGAT avant de coder les écrans |
+
+## 12. Le socle avant toute nouvelle logique métier (décision du 13/12/2026)
+
+Aucune **nouvelle** fonction métier tant que le socle niveau 1 n'est pas fait. Le code métier
+existant continue de marcher ; il sert de **terrain d'essai** au socle.
+
+**Le piège évité** : construire une plateforme « parfaite » que rien n'utilise, pensée pour des
+besoins imaginés, trop générale, et fausse là où seul un vrai flux l'aurait montré.
+
+| Pièce du socle (`36`) | Prouvée sur l'existant par |
+|---|---|
+| S0 Sécurité de la base | Test d'isolation sur **toutes** les tables existantes : la société A ne voit rien de la société B |
+| S1 Historique | Les bons de commande existants : qui a changé quoi, avant → après |
+| S2 Référentiels | Les fournisseurs existants dédoublonnés ; création d'un doublon refusée ou proposée |
+| S3 Droits | Les rôles existants reçoivent le bon accès ou un refus (200 / 403) |
+| Coque et grille commune | Remplacent **une** liste existante : les bons de commande, comme dans la maquette |
+
+| ID | Règle |
+|---|---|
+| SOC-01 | Niveau 1 seulement : ce que la V1 demande, rien « au cas où » |
+| SOC-02 | Chaque pièce du socle est utilisée par au moins un écran ou une table existante avant d'être déclarée finie |
+| SOC-03 | S4 recherche, S5 notifications, S6 registre de documents : construits **pendant** le premier flux d'argent, qui dit ce qu'il leur faut (« Mes actions » et la cloche d'abord ; ni courriel ni SMS) |
+| SOC-04 | Limite de temps : **6 à 8 semaines** pour S0–S3 et la coque ; ensuite le flux d'argent V1 démarre même si le socle n'est pas parfait |
+
+Calendrier qui en découle : socle 6–8 semaines → flux d'argent V1 avec la boîte des saisies
+(§11) → mobile au plus tard à 3 mois (D125).
+
+| # | Décision |
+|---|---|
+| D126 | Socle niveau 1 avant toute nouvelle logique métier, prouvé sur le code existant, limité à 6–8 semaines ; S4–S6 construits pendant le premier flux (SOC-01…04) |
