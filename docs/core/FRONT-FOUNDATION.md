@@ -93,7 +93,13 @@ left) works later without rewriting.
 | FE-D | A feature imports only `core/` and `shared/` (`MODULE-RULES.md` MOD-05) |
 | FE-E | Each list states its click budget for the daily task (`UX-RULES.md` §2) |
 
-## 7. Before coding a screen
+## 7. Clickable mock-up
+
+The shell and the five page types, with anonymised data (13/12/2026): private Claude page
+"HYDRA — maquettes du socle" (owner's account). Show it to one SIGAT user per role before coding;
+write what they say in `docs/modules/<module>.md`.
+
+## 8. Before coding a screen
 
 1. Pick the page type (§2) and the default view per role.
 2. Draw it on top of the shell (a clickable mock-up is enough).

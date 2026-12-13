@@ -206,3 +206,91 @@ ne voyait pas ; nombre de feuilles Excel arrêtées.
 | Q31 | Quand vous commandez du gravier, savez-vous pour quel lot ou quel article il est ? | كي تطلبو الحصى، تعرفو لأي لوت ولا أي فصل؟ | When you order gravel, do you know which lot or item it is for? |
 | Q32 | Quel projet SIGAT pour le premier mois en double (petit, en cours, avec un sous-traitant) ? | أي مشروع متاع SIGAT للشهر الأول بالتوازي (صغير، جاري، فيه مقاول فرعي)؟ | Which SIGAT project for the first parallel month (small, ongoing, with a subcontractor)? |
 | Q33 | La DAF regarde-t-elle la marge par article aujourd'hui ? Comment ? | المدير المالي يتبّع الربح حسب كل فصل اليوم؟ كيفاش؟ | Does finance track margin per item today? How? |
+
+## 10. Repartir de zéro ? Mobile en même temps ? (13/12/2026)
+
+| Partie | Décision | Raison |
+|---|---|---|
+| Serveur + web | **Garder** ; remplacer pièce par pièce (`MODULE-RULES.md` §6) | ~31 000 lignes Java et ~33 000 TS qui marchent, 58 migrations, 68 classes de test, déployé ; les défauts (RLS, frontières, gros fichiers, grille commune) se corrigent sans tout jeter |
+| Modules précis | **Reconstruire** selon les nouvelles règles : documents (`34`), menu et coque, grille commune, flux d'argent V1 | Le modèle actuel ne porte pas la clé d'imputation ni le registre unique |
+| Mobile `hydra_v0` | **Garder les écrans** (rapport, réception, carte, photos, hors ligne) ; **refaire la couche de données** | Aujourd'hui les écrans lisent et écrivent directement une table `reports` d'un projet Supabase séparé, sans connexion ni isolation ; le mobile doit passer par l'API HYDRA (mêmes droits, même journal, une seule vérité) |
+| Mobile en même temps que le web | **Non** : web d'abord (V1), mobile reconnecté en V2 | Un seul développeur ; le mobile dépend de contrats d'API qui n'existent pas encore (OpenAPI A3, idempotence, synchronisation) ; deux clients sur une API qui bouge = double travail |
+| En attendant | Saisies terrain de la V1 (bon de caisse avec photo, réception) en **web adapté au téléphone** (mode Terrain, `DESIGN-RULES.md`) ; l'API est conçue prête pour le mobile dès maintenant (`22` BE-08, PERF-08, PERF-11) ; `hydra_v0` gelé, sans nouvelle fonction | Rien n'est perdu, rien n'est fait deux fois |
+| Exception | Si les chantiers SIGAT n'ont pas de réseau la plupart du temps, le mobile hors ligne avance, limité à **un** flux (réception ou bon de caisse) | Le web ne marche pas sans réseau |
+
+| # | Décision |
+|---|---|
+| D107 | Pas de réécriture complète ; reconstruction module par module derrière les mêmes écrans |
+| D108 | Mobile : écrans gardés, couche de données refaite sur l'API HYDRA, en V2 sauf exception réseau |
+
+**Mise à jour 13/12/2026** : les chantiers SIGAT n'ont presque jamais de réseau → **l'exception s'applique**. Le mobile hors ligne entre en V1, limité aux saisies de terrain : voir `37-TERRAIN-HORS-LIGNE.md` (D109–D113).
+
+**Seconde mise à jour 13/12/2026** : remplacée par §11 (le bureau d'abord, avec la boîte des saisies de terrain ; le mobile ensuite).
+
+## 11. Le bureau d'abord, le mobile ensuite (décision du 13/12/2026)
+
+Remplace l'entrée du mobile en V1 (`37` D109). Raison : un seul fondateur ; une donnée de terrain
+ne vaut rien sans le bureau qui l'utilise ; le mobile dépend de la sécurité, des droits et des
+comptes (S0–S3), qui sont du travail de bureau.
+
+**La condition qui rend ce choix sûr : le bureau attend déjà les saisies de terrain.**
+
+| ID | Règle |
+|---|---|
+| SAI-01 | Une **saisie de terrain** est un objet à part : auteur, heure de capture, position (± m), médias avec empreinte, source (`web` ou `mobile`), statut **à vérifier → accepté / refusé (motif)** |
+| SAI-02 | Une saisie ne modifie rien seule. Le bureau la vérifie, puis elle **devient** une réception, une quantité réalisée ou un bon de caisse, liée à sa saisie d'origine |
+| SAI-03 | Le bureau a une boîte « **Saisies de terrain à vérifier** » dans « Mes actions », par chantier |
+| SAI-04 | Au début, le bureau remplit cette boîte lui-même sur le web (ex. la photo du BL reçue par WhatsApp, marquée « importé », sans badge « Prise sur place », `38` CAP-06) |
+| SAI-05 | Plus tard, le mobile devient **un expéditeur de plus** dans la même boîte, via `POST /api/sync/push` (`37` §6). Les écrans du bureau ne changent pas |
+| SAI-06 | Le modèle de la saisie suit dès le début `37` OFF-01…07 (UUID, ajout seul, heure et écart, position) pour que les saisies mobiles y entrent sans migration de données |
+
+**Ordre de travail** : S0 sécurité → S1 historique → S2 référentiels → S3 droits → coque et grille
+commune → flux d'argent V1 avec la boîte des saisies → M0 API de synchronisation → M1–M3 mobile.
+
+**Garde-fous du fondateur seul**
+
+| # | Garde-fou |
+|---|---|
+| G-1 | Montrer la maquette à 3 personnes de SIGAT (DAF, acheteur, chef de chantier) avant de coder les écrans ; observer sans expliquer |
+| G-2 | Poser Q40–Q43 (`38` §12) ; les réponses décident du contenu de la V1 |
+| G-3 | Observer ce que le chef de chantier envoie déjà par WhatsApp et à quelle fréquence : c'est le test d'adoption gratuit du futur mobile |
+| G-4 | **Limite de temps** : 3 mois de travail bureau, puis le mobile démarre, même si le bureau n'est pas parfait |
+
+`hydra_v0` reste gelé (aucune fonction nouvelle) jusqu'à M1. Toutes les règles du mobile
+(`37` OFF, `38` MED, GPS, CAP, deux modes) restent valables, prêtes pour ce moment.
+
+| # | Décision |
+|---|---|
+| D123 | Le bureau d'abord ; le mobile après le flux d'argent V1. Remplace D109 |
+| D124 | Les saisies de terrain sont un objet à part, vérifié au bureau, alimenté d'abord par le web puis par le mobile (SAI-01…06) |
+| D125 | Limite de 3 mois avant de démarrer le mobile ; maquette vue par 3 utilisateurs SIGAT avant de coder les écrans |
+
+## 12. Le socle avant toute nouvelle logique métier (décision du 13/12/2026)
+
+Aucune **nouvelle** fonction métier tant que le socle niveau 1 n'est pas fait. Le code métier
+existant continue de marcher ; il sert de **terrain d'essai** au socle.
+
+**Le piège évité** : construire une plateforme « parfaite » que rien n'utilise, pensée pour des
+besoins imaginés, trop générale, et fausse là où seul un vrai flux l'aurait montré.
+
+| Pièce du socle (`36`) | Prouvée sur l'existant par |
+|---|---|
+| S0 Sécurité de la base | Test d'isolation sur **toutes** les tables existantes : la société A ne voit rien de la société B |
+| S1 Historique | Les bons de commande existants : qui a changé quoi, avant → après |
+| S2 Référentiels | Les fournisseurs existants dédoublonnés ; création d'un doublon refusée ou proposée |
+| S3 Droits | Les rôles existants reçoivent le bon accès ou un refus (200 / 403) |
+| Coque et grille commune | Remplacent **une** liste existante : les bons de commande, comme dans la maquette |
+
+| ID | Règle |
+|---|---|
+| SOC-01 | Niveau 1 seulement : ce que la V1 demande, rien « au cas où » |
+| SOC-02 | Chaque pièce du socle est utilisée par au moins un écran ou une table existante avant d'être déclarée finie |
+| SOC-03 | S4 recherche, S5 notifications, S6 registre de documents : construits **pendant** le premier flux d'argent, qui dit ce qu'il leur faut (« Mes actions » et la cloche d'abord ; ni courriel ni SMS) |
+| SOC-04 | Limite de temps : **6 à 8 semaines** pour S0–S3 et la coque ; ensuite le flux d'argent V1 démarre même si le socle n'est pas parfait |
+
+Calendrier qui en découle : socle 6–8 semaines → flux d'argent V1 avec la boîte des saisies
+(§11) → mobile au plus tard à 3 mois (D125).
+
+| # | Décision |
+|---|---|
+| D126 | Socle niveau 1 avant toute nouvelle logique métier, prouvé sur le code existant, limité à 6–8 semaines ; S4–S6 construits pendant le premier flux (SOC-01…04) |

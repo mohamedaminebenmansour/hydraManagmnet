@@ -14,6 +14,7 @@ task names it, the diff touches it, or a test/compile error points to it.
 
 ## Your role
 Claude Code implements the HYDRA core plan, one prompt = one branch.
+Current work order: docs/core/FOUNDATION-STEPS.md (foundation F1–F6, then V1).
 The plan is docs/core/PLAN-CORE.md. UX rules: docs/core/UX-RULES.md.
 Role routines (home page content): docs/core/ROLES-ROUTINES.md.
 New module or new screen: read docs/product/VISION.md, docs/product/ROLES-AND-ACCESS.md
