@@ -43,6 +43,8 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 24 | `24-MODULES-ET-ARCHIVE.md` | Modules des grands logiciels, catalogue complet HYDRA, comment tout fonctionne ensemble (L-01…L-06), archive documentaire (DOC-01…DOC-11) | avant une fiche module |
 | 25 | `25-PAGES.md` | Toutes les pages, de la page 0 à la dernière, composants partagés, budget de clics, endpoint « vue » | avant tout écran |
 | 26 | `26-DOSSIER-REEL-CHANTIER.md` | Leçons d'un vrai dossier de chantier (anonymisé) : 24 constats R1–R24 (certificat de paiement, métré par dimensions, 4 quantités des conduites, « payé quand payé » ST, courrier FR/AR, compteur de délai, essais, récolement), questions Q35–Q39 | avant M13, M16, achats, caisse |
+| 27 | `27-FLEXIBILITE-STRATEGIES.md` | Chaque entreprise garde sa stratégie : options à trois niveaux (FLX-01..09), le « −21 % » expliqué, contrat ST configurable (5 modèles, alerte précoce du ST en retard, loi 2025-9), caisse chef d'équipe en fonds fixe (CAI-01..08), achats multi-critères, entrée virtuelle en stock (STK-01..05), D56–D60 | avant M16, achats, stock, caisse, paramètres |
+| 28 | `28-QUESTIONS-PATRONS.md` | Fiche de questions à imprimer pour les patrons (remplace Q35–Q39) | avant de coder 26 et 27 |
 | — | `docs/product/` | Vision, adoption, rôles et accès, sous-traitance (espace ST, matrice par contrat), avancement automatique et métré, carte du projet, une fiche par rôle (`roles/`) | avant une fiche module |
 | — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
 
