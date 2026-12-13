@@ -42,6 +42,7 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 23 | `23-ECHECS-ET-DANGERS.md` | Pourquoi les logiciels de chantier sont abandonnés (16 causes), ce qui fait réussir, registre des dangers, indicateurs d'échec | avant chaque tranche |
 | 24 | `24-MODULES-ET-ARCHIVE.md` | Modules des grands logiciels, catalogue complet HYDRA, comment tout fonctionne ensemble (L-01…L-06), archive documentaire (DOC-01…DOC-11) | avant une fiche module |
 | 25 | `25-PAGES.md` | Toutes les pages, de la page 0 à la dernière, composants partagés, budget de clics, endpoint « vue » | avant tout écran |
+| 26 | `26-DOSSIER-REEL-CHANTIER.md` | Leçons d'un vrai dossier de chantier (anonymisé) : 24 constats R1–R24 (certificat de paiement, métré par dimensions, 4 quantités des conduites, « payé quand payé » ST, courrier FR/AR, compteur de délai, essais, récolement), questions Q35–Q39 | avant M13, M16, achats, caisse |
 | — | `docs/product/` | Vision, adoption, rôles et accès, sous-traitance (espace ST, matrice par contrat), avancement automatique et métré, carte du projet, une fiche par rôle (`roles/`) | avant une fiche module |
 | — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
 
