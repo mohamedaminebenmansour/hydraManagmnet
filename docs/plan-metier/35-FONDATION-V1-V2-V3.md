@@ -1,0 +1,208 @@
+# 35 — La fondation : l'article comme fil, l'argent d'abord, V1 → V2 → V3
+
+Date : 13/12/2026. **Remplace l'ordre de `17` §3** là où ils diffèrent (§6 ci-dessous) ;
+garde tout le contenu de `15`, `16`, `18`, `19`, `20`, `12`.
+
+## 0. En bref
+
+1. **L'article du bordereau est le fil** qui relie marché, achats, stock, sous-traitance,
+   travail, factures et argent. Il entre **dès la V1**, pas à la fin : une dépense saisie
+   sans lien vers le projet et l'article est **perdue pour toujours** pour la simulation.
+2. Mais **le coût ne suit pas l'article un pour un** (§2.2). On rattache chaque coût à une
+   **clé d'imputation** à deux axes : *où* (projet → lot/série → article, au niveau connu)
+   et *quoi* (nature : matériaux, main-d'œuvre, matériel, sous-traitance, frais).
+3. Pour chaque article, HYDRA suit **cinq quantités** : prévu, engagé, réalisé, facturé,
+   payé. Le danger se voit dans l'écart entre elles, avant qu'il arrive (§3).
+4. **V1 = une tranche fine de bout en bout utilisée par SIGAT chaque mois**, pas 36 branches de
+   socle avant le premier usage (§4). Le socle se construit **en même temps** que le flux d'argent,
+   juste ce qu'il lui faut.
+5. Après chaque travail : une **fiche de flux** (`docs/core/FLOWS.md`) dit ce qui est écrit,
+   ce qui est émis, ce qui change, ce qu'il faut tester.
+
+## 1. Les trois regards
+
+**Métier BTP.** Une entreprise de travaux gagne ou perd de l'argent **article par article** :
+un article sous-évalué au prix, une quantité réelle qui dépasse le détail estimatif sans
+avenant, un sous-traitant payé au-delà de l'avancement. La DAF ne le voit qu'à la fin du
+chantier, quand il est trop tard. Les logiciels de chantier sérieux (job costing) suivent
+budget, engagé, réalisé et prévision à terminaison **par code de coût** ; c'est ce qui manque
+dans les Excel des trois dossiers réels (`26`, `32`, `33`).
+
+**Architecture.** Ce qui est cher à changer plus tard, ce sont **les clés et les invariants**
+(ce qui identifie une ligne, ce qui ne peut jamais être faux), pas les écrans. Donc on fige
+tôt : identités, clé d'imputation, grand livre en ajout seul, frontières de modules, RLS. Le
+reste (écrans, workflow configurable, rapports) peut venir tard et changer souvent.
+
+**Business B2B.** Un client paie pour **ne pas perdre d'argent** et pour **savoir avant**.
+« Sécurité, traçabilité, notifications » sont attendues mais ne font pas vendre. Ce qui vend :
+« voici les 5 articles où vous perdez de l'argent ce mois-ci » et « votre trésorerie dans 90
+jours ». La V1 doit déjà montrer un morceau de cela sur les vrais chiffres de SIGAT.
+
+## 2. L'article comme fil
+
+### 2.1 Les objets et leurs liens
+
+```mermaid
+flowchart TB
+  ORG[Société] --- GRP[Groupement<br/>membres et parts datées]
+  GRP --> PRJ[Projet / marché]
+  ORG --> PRJ
+  PRJ --> BV[Version du bordereau<br/>initial, avenant 1, 2…]
+  BV --> LOT[Lot / série]
+  LOT --> ART[Article BPU<br/>prix unitaire × quantité DQE]
+  ART -. sous-détail plus tard .-> SD[Ressources prévues]
+
+  subgraph Coûts["Tout coût porte une clé d'imputation (projet, lot ou article, nature)"]
+    BC[Ligne de BC] --> BL[Ligne de BL / entrée stock]
+    BL --> FF[Ligne de facture fournisseur]
+    STK[Sortie de stock vers chantier]
+    STA[Attachement sous-traitant]
+    MO[Pointage main-d'œuvre]
+    CAI[Bon de caisse]
+  end
+  ART --- Coûts
+
+  subgraph Recettes
+    ATT[Attachement client<br/>quantité exécutée par article] --> DEC[Décompte] --> ENC[Encaissement]
+  end
+  ART --- ATT
+
+  Coûts --> GL[Grand livre<br/>ajout seul]
+  Recettes --> GL
+```
+
+### 2.2 Pourquoi pas « un coût = un article »
+
+L'article BPU décrit **ce que le client paie** (« Fourniture et pose PEHD Ø200, le ml »). Les
+coûts décrivent **ce qu'on dépense** : un BC de 40 m³ de gravier sert à cinq articles ; une
+journée d'équipe pose de la conduite et fait des regards. Obliger le chef de chantier à choisir
+un article parmi 300 pour chaque bon donne des **données fausses** (il choisit le premier de la
+liste). D'où trois règles :
+
+| Règle | Contenu |
+|---|---|
+| ART-01 | Clé d'imputation = **projet** (obligatoire) + **niveau du bordereau** le plus fin *connu* (lot, série ou article ; le lot suffit) + **nature** (catégories `19` ST-6) |
+| ART-02 | La clé est choisie **une fois, au plus tôt** (à la ligne de BC, au contrat ST, à l'affectation de l'équipe) et **héritée** par tout ce qui suit (BL, facture, paiement) ; jamais ressaisie |
+| ART-03 | Un coût rattaché à un lot se **répartit** sur ses articles par une règle déclarée (au prorata du prévu, par défaut) pour les calculs ; la répartition est recalculable, jamais saisie à la main |
+| ART-04 | L'identité d'un article est stable entre versions du bordereau (avenant) : même article = même identifiant, nouvelle version de quantité / prix |
+| ART-05 | Les articles « hors bordereau » (travaux supplémentaires sans prix) existent, marqués, pour ne pas forcer une mauvaise imputation ; ils alimentent la liste des avenants à négocier |
+
+## 3. Les cinq quantités par article (le tableau de bord de la DAF)
+
+| Quantité | Vient de | Question à laquelle elle répond |
+|---|---|---|
+| **Prévu** | Bordereau (DQE × prix), puis sous-détail (V3) | Combien ça devait coûter / rapporter ? |
+| **Engagé** | BC validés, contrats ST, locations | Combien on a déjà promis de payer ? |
+| **Réalisé** | BL / sorties de stock, attachements ST, pointages, bons de caisse ; quantités exécutées | Combien c'est réellement en train de coûter ? |
+| **Facturé** | Factures fournisseurs et ST ; décomptes client | Combien est dû, dans chaque sens ? |
+| **Payé** | Grand livre (décaissements, encaissements) | Combien d'argent a vraiment bougé ? |
+
+Alertes qui en découlent (V2) : engagé > prévu ; coût réalisé par unité > prévu ; quantité
+exécutée > quantité DQE sans avenant ; payé ST > réalisé ST ; décompte client en retard sur
+l'exécuté. Ce sont des **règles configurables** (seuils par société), pas du code en dur.
+
+## 4. Les trois versions
+
+### V1 — « L'argent juste, sur un vrai chantier de SIGAT »
+
+But : SIGAT tient **un mois réel d'un projet** dans HYDRA, en double avec l'Excel, et les chiffres
+sont identiques (`tools/controle/analyse.py` reste la référence).
+
+| Bloc | Contenu minimal | Référence |
+|---|---|---|
+| Sécurité | RLS sur toutes les tables + rôle `hydra_app` ; permissions par rôle ; audit A1 | Audit A1 ; `18` S1, S2 |
+| Traçabilité | Journal avant / après / qui / quand / motif ; **aucune suppression** (archiver, contre-passer) | `18` S3, S4 ; `31` |
+| Centralisation | Société, groupement (parts datées), projet, tiers ; **registre de documents** unique | `19` ST-1…4 ; `34` DOC-1…3 |
+| Bordereau | Import, versions, identité stable des articles, lots | ART-01…05 ; `BORDEREAU-ANALYSIS.md` |
+| Argent | Grand livre en ajout seul, caisses chantier à fonds fixe, banque, transferts, contre-passation, clôture du mois | `15` A1–A4, A8–A9 |
+| Achats (partie argent) | BC → BL → facture, **ligne imputée** (ART-02) ; trois rapprochements | `33` K2 |
+| Sous-traitance (partie argent) | Contrat ST, attachement en 3 modes, RG / RS, ordre de paiement à 3 visas | `33` K3, K4 ; `16` §6 |
+| Stock (partie argent) | Destination chantier / magasin ; sortie = coût du chantier ; quelques articles en quantité | `19` ST-7 |
+| Notifications | Seulement « à vous d'agir » (visa en attente, pièce manquante) dans l'application | `30` N1 |
+| Écran DAF | Par projet : prévu / engagé / réalisé / payé **par lot** | §3 |
+| Propagation | `FLOWS.md` rempli pour chaque flux livré ; `IMPACT-MAP.md` ; section Impact des PR | `CHANGE-IMPACT.md` |
+
+**Hors V1 (décidé)** : moteur de workflow configurable (les 3 circuits de visa de la V1 sont
+écrits comme machines à états simples, remplaçables), notifications par mail/SMS, mobile,
+sous-détail de prix, simulation, stock complet, paie.
+
+**Porte V1** : un mois réel, chiffres égaux à l'Excel, zéro suppression, un utilisateur d'une
+autre société ne voit rien (test d'isolation), chaque flux a sa fiche.
+
+### V2 — « Voir le danger avant »
+
+| Bloc | Contenu |
+|---|---|
+| Contrôle | Les cinq quantités **par article** ; alertes §3 ; prévision à terminaison simple (réalisé + reste à faire au coût prévu) |
+| Workflow | Moteur configurable (`20`) : les machines à états de la V1 deviennent des modèles ; circuits par société |
+| Recettes | Attachements client, décomptes, retenues, encaissements (`16` §7, `09`) |
+| Terrain | Rapport journalier, pointage, photos (mobile `hydra_v0` sur les règles RLS) |
+| Notifications | Résumé quotidien, mail, règles par rôle (`30`) |
+| Stock | Quantités, inventaires, écart théorique / réel |
+| Modules | Activation par société (`MODULE-RULES.md` X4) |
+
+**Porte V2** : SIGAT ferme ses mois sans Excel sur tous ses projets ; une deuxième société
+pilote utilise la V1.
+
+### V3 — « Simuler et vendre »
+
+| Bloc | Contenu |
+|---|---|
+| Estimation | Sous-détail de prix, bibliothèque d'ouvrages, rendements appris du réel (`12` §2) |
+| Simulation | Trésorerie projet et multi-projets, scénarios « et si » (`12` §5) |
+| SaaS | Inscription d'une société, modules et prix par société, exports comptables, hébergement en Tunisie possible |
+
+## 5. Les patrons de conception retenus (et pourquoi)
+
+| Patron | Où | Pourquoi |
+|---|---|---|
+| Monolithe modulaire | Tout le serveur | Un seul déploiement (gratuit), frontières vérifiées (`MODULE-RULES.md`) ; découpable plus tard |
+| Grand livre en ajout seul + contre-passation | Argent | Rien ne disparaît ; une erreur se corrige par une écriture inverse (`15`, `31`) |
+| Machine à états | Documents, BC, ordres de paiement | Transitions explicites et testables ; devient un modèle de workflow en V2 |
+| Événements de domaine + boîte d'envoi (outbox) | Entre modules | Un module réagit sans que l'autre le connaisse ; rien n'est perdu si le serveur redémarre |
+| Clé d'imputation (valeur immuable) | Toute ligne de coût | ART-01 ; héritée, jamais ressaisie |
+| Stratégie + valeurs datées | Taxes, RS, RG, règles pays | Pas de `if` sur un taux ; une règle change à une date (`22` BE-11) |
+| Projections de lecture (CQRS léger) | Écran DAF, alertes | Les cinq quantités sont calculées par événement, pas par grosse jointure (`22` PERF-10) |
+| Couche anti-corruption | Imports Excel, bordereau | Le désordre des fichiers ne rentre pas dans le modèle (`analyse.py` comme référence) |
+| Clé d'idempotence | Saisie terrain, imports | Rejouer ne crée pas de doublon (`22` BE-08) |
+
+## 6. Ce qui change par rapport à `17`
+
+| `17` disait | `35` décide | Raison |
+|---|---|---|
+| Phases A (12), A' (6), B (7), C (11) avant le premier flux réel (phase D) | **Tranche fine V1** : de chaque phase, seulement ce que le flux d'argent utilise ; le reste en V2 | 36 branches sans usage réel = risque de construire faux sans le savoir |
+| Bordereau et estimation en phase F (à la fin) | **Bordereau et clé d'imputation en V1** ; sous-détail en V3 | Une dépense non imputée ne se rattrape jamais |
+| Workflow (A') en parallèle du socle | Machines à états simples en V1, moteur en V2 | Le moteur se conçoit mieux après avoir vu 3 circuits réels |
+
+## 7. SIGAT comme laboratoire : bien, avec trois conditions
+
+1. **Accord écrit** avec SIGAT avant d'aller plus loin : à qui appartient le logiciel, droit
+   d'utiliser ses données pour le mettre au point, confidentialité, droit de le vendre à
+   d'autres. Sans cela, le jour où HYDRA vaut quelque chose, la question de la propriété peut
+   tout bloquer. (Conseil d'un juriste tunisien ; ce document n'en tient pas lieu.)
+2. **Rien de propre à SIGAT dans le code** : tout ce qui est « comme chez SIGAT » devient un
+   paramètre (MOD-07). Test : une deuxième société doit pouvoir démarrer sans changer de code.
+3. **Données anonymisées dans le dépôt** (déjà la règle) ; données réelles seulement dans la base,
+   jamais dans Git.
+
+Mesures du succès de la V1 chez SIGAT : jours pour clôturer le mois ; écarts trouvés que l'Excel
+ne voyait pas ; nombre de feuilles Excel arrêtées.
+
+## 8. Décisions
+
+| # | Décision |
+|---|---|
+| D95 | L'article du bordereau et la clé d'imputation (ART-01…05) entrent en V1 |
+| D96 | Cinq quantités par article : prévu, engagé, réalisé, facturé, payé |
+| D97 | V1 = tranche fine de bout en bout sur un projet réel SIGAT ; porte V1 §4 |
+| D98 | Workflow configurable en V2 ; V1 avec machines à états simples remplaçables |
+| D99 | Chaque flux livré a sa fiche dans `docs/core/FLOWS.md` |
+| D100 | Accord écrit SIGAT (propriété, données, confidentialité) avant la V2 |
+
+## 9. Questions
+
+| # | Français | العربية | English |
+|---|---|---|---|
+| Q31 | Quand vous commandez du gravier, savez-vous pour quel lot ou quel article il est ? | كي تطلبو الحصى، تعرفو لأي لوت ولا أي فصل؟ | When you order gravel, do you know which lot or item it is for? |
+| Q32 | Quel projet SIGAT pour le premier mois en double (petit, en cours, avec un sous-traitant) ? | أي مشروع متاع SIGAT للشهر الأول بالتوازي (صغير، جاري، فيه مقاول فرعي)؟ | Which SIGAT project for the first parallel month (small, ongoing, with a subcontractor)? |
+| Q33 | La DAF regarde-t-elle la marge par article aujourd'hui ? Comment ? | المدير المالي يتبّع الربح حسب كل فصل اليوم؟ كيفاش؟ | Does finance track margin per item today? How? |
