@@ -114,7 +114,7 @@ Existing « Exporter Excel » of the ticket list includes: source (terrain / bur
 | S5 | hydra_v0 | `feature/hydra-backend` | Login screen, secure token storage, `HydraBackend` implementing `SiteBackend`, outbox of entries with `client_key`, pull with cursor; switch `BACKEND=hydra|supabase` | airplane-mode test, kill app during upload → no duplicate |
 | S6 | hydra_v0 | `feature/owner-on-hydra` | Owner map and list read from `/changes` + bootstrap; decisions call the ticket endpoints | owner decision reaches the subcontractor phone |
 | S7 | hydraManagmnet | `feature/ticket-terrain-view` | Web ticket detail: GPS mini-map, two times, audio player; Users → Appareils | Angular build + one component test |
-| S8 | both | `chore/remove-supabase` | Decide about old Supabase data (§13 Q2); remove `supabase_flutter`, keys and URL from the app; switch off the Supabase project | app builds without Supabase; grep finds no Supabase URL |
+| S8 | both | `chore/remove-supabase` | Delete the Supabase test data (§13 Q2); remove `supabase_flutter`, keys and URL from the app; switch off the Supabase project | app builds without Supabase; grep finds no Supabase URL |
 
 Order: S0 → S1 and S2 in parallel (different repos) → S3 → S4 → S5 → S6 → S7 → S8.
 After S8: offline map package (29 §2.4), pointage, `WORK` → progress, `RECEPTION` → stock.
@@ -134,7 +134,7 @@ After S8: offline map package (29 §2.4), pointage, `WORK` → progress, `RECEPT
 | # | Question | Why it matters |
 |---|---|---|
 | Q1 | Push the newest hydra_v0 code (old folder has commits not on GitHub). | S1 must start from the latest code. |
-| Q2 | Is the data now in Supabase **test data** or **real company data**? | Test → drop it. Real → one-time import into `site_entry` before S8, and personal data rules apply. |
+| Q2 | ~~Is the data now in Supabase test data or real data?~~ **Answered: test data only.** S8 deletes it with the Supabase project; no import. | — |
 | Q3 | Which phones: Android only, or iPhone too? | iPhone needs an Apple developer account and TestFlight for distribution. |
 | Q4 | Do subcontractors get their own HYDRA account, or does the team leader report for them? | Accounts, licences, and the private subcontractor space (25 S1–S5). |
 | Q5 | Map tiles: CARTO free tiles have limits for commercial use and offline download. Keep for the pilot, choose a paid or self-hosted source before selling? | Licence risk (29 §2.4). |

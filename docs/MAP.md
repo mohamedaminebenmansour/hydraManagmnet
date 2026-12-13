@@ -88,6 +88,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 
 ## Docs — `docs/`
 - `AI-RULES.md` — rules for every change
+- `product/MOBILE-APP.md` — the phone app for every role: icon + word, no typing, never block, never lose, resumable sync, phone vs web split, contract-first build; steps M1–M7
 - `modules/terrain-mobile.md` — plan to connect the Flutter site app hydra_v0 to the backend (mobile login, append-only site entries, change feed) and remove Supabase; steps S0–S8
 - `MAP.md` — this file (update it when a module or big file is added)
 - `BORDEREAU-ANALYSIS.md` — bordereau structure and import rules
