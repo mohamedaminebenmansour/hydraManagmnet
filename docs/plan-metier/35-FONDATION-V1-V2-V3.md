@@ -224,3 +224,43 @@ ne voyait pas ; nombre de feuilles Excel arrêtées.
 | D108 | Mobile : écrans gardés, couche de données refaite sur l'API HYDRA, en V2 sauf exception réseau |
 
 **Mise à jour 13/12/2026** : les chantiers SIGAT n'ont presque jamais de réseau → **l'exception s'applique**. Le mobile hors ligne entre en V1, limité aux saisies de terrain : voir `37-TERRAIN-HORS-LIGNE.md` (D109–D113).
+
+**Seconde mise à jour 13/12/2026** : remplacée par §11 (le bureau d'abord, avec la boîte des saisies de terrain ; le mobile ensuite).
+
+## 11. Le bureau d'abord, le mobile ensuite (décision du 13/12/2026)
+
+Remplace l'entrée du mobile en V1 (`37` D109). Raison : un seul fondateur ; une donnée de terrain
+ne vaut rien sans le bureau qui l'utilise ; le mobile dépend de la sécurité, des droits et des
+comptes (S0–S3), qui sont du travail de bureau.
+
+**La condition qui rend ce choix sûr : le bureau attend déjà les saisies de terrain.**
+
+| ID | Règle |
+|---|---|
+| SAI-01 | Une **saisie de terrain** est un objet à part : auteur, heure de capture, position (± m), médias avec empreinte, source (`web` ou `mobile`), statut **à vérifier → accepté / refusé (motif)** |
+| SAI-02 | Une saisie ne modifie rien seule. Le bureau la vérifie, puis elle **devient** une réception, une quantité réalisée ou un bon de caisse, liée à sa saisie d'origine |
+| SAI-03 | Le bureau a une boîte « **Saisies de terrain à vérifier** » dans « Mes actions », par chantier |
+| SAI-04 | Au début, le bureau remplit cette boîte lui-même sur le web (ex. la photo du BL reçue par WhatsApp, marquée « importé », sans badge « Prise sur place », `38` CAP-06) |
+| SAI-05 | Plus tard, le mobile devient **un expéditeur de plus** dans la même boîte, via `POST /api/sync/push` (`37` §6). Les écrans du bureau ne changent pas |
+| SAI-06 | Le modèle de la saisie suit dès le début `37` OFF-01…07 (UUID, ajout seul, heure et écart, position) pour que les saisies mobiles y entrent sans migration de données |
+
+**Ordre de travail** : S0 sécurité → S1 historique → S2 référentiels → S3 droits → coque et grille
+commune → flux d'argent V1 avec la boîte des saisies → M0 API de synchronisation → M1–M3 mobile.
+
+**Garde-fous du fondateur seul**
+
+| # | Garde-fou |
+|---|---|
+| G-1 | Montrer la maquette à 3 personnes de SIGAT (DAF, acheteur, chef de chantier) avant de coder les écrans ; observer sans expliquer |
+| G-2 | Poser Q40–Q43 (`38` §12) ; les réponses décident du contenu de la V1 |
+| G-3 | Observer ce que le chef de chantier envoie déjà par WhatsApp et à quelle fréquence : c'est le test d'adoption gratuit du futur mobile |
+| G-4 | **Limite de temps** : 3 mois de travail bureau, puis le mobile démarre, même si le bureau n'est pas parfait |
+
+`hydra_v0` reste gelé (aucune fonction nouvelle) jusqu'à M1. Toutes les règles du mobile
+(`37` OFF, `38` MED, GPS, CAP, deux modes) restent valables, prêtes pour ce moment.
+
+| # | Décision |
+|---|---|
+| D123 | Le bureau d'abord ; le mobile après le flux d'argent V1. Remplace D109 |
+| D124 | Les saisies de terrain sont un objet à part, vérifié au bureau, alimenté d'abord par le web puis par le mobile (SAI-01…06) |
+| D125 | Limite de 3 mois avant de démarrer le mobile ; maquette vue par 3 utilisateurs SIGAT avant de coder les écrans |

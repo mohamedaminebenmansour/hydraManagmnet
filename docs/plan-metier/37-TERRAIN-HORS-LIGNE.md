@@ -4,6 +4,10 @@ Date : 13/12/2026. Réponse du propriétaire : **sur les chantiers, le réseau e
 absent ; au bureau, toujours présent.** L'exception prévue dans `35` §10 s'applique : l'application
 mobile hors ligne entre dans la **V1**, limitée aux saisies de terrain.
 
+> **Mise à jour 13/12/2026 (D123)** : le mobile ne démarre plus en V1. Le bureau d'abord, avec
+> une boîte « Saisies de terrain à vérifier » alimentée par le web ; le mobile s'y branche ensuite
+> (`35` §11). Les règles de ce document restent valables et le modèle des saisies les suit dès le début.
+
 ## 1. Qui utilise quoi
 
 | Personne | Où | Outil |
@@ -91,7 +95,7 @@ branche revue ici (`review-branch`).
 
 | Étape | Qui | Livre | Dépend de |
 |---|---|---|---|
-| M0 | Claude Code | S0 sécurité (RLS, `hydra_app`) ; API `devices`, `sync/push`, `sync/pull`, `upload-url` ; tests d'idempotence et d'isolation | `36` S0 |
+| M0 | Claude Code (après le flux d'argent V1, D123) | S0 sécurité (RLS, `hydra_app`) ; API `devices`, `sync/push`, `sync/pull`, `upload-url` ; tests d'idempotence et d'isolation | `36` S0 |
 | M1 | GLM (prompt écrit ici) | Couche de données mobile : interface de dépôt, file d'envoi avec UUID, client API ; plus aucun appel Supabase dans les écrans ; migration de la base locale | M0 |
 | M2 | GLM | Connexion, enregistrement de l'appareil, PIN hors ligne, révocation | M1 |
 | M3 | GLM | Écrans des flux F-T1…T4 sur la nouvelle couche ; découpe des gros écrans | M2 |
@@ -115,7 +119,7 @@ interface de dépôt pour pouvoir passer à SQLite (drift) plus tard sans touche
 
 | # | Décision |
 |---|---|
-| D109 | Application mobile hors ligne en V1, limitée aux saisies de terrain (F-T1…T4) ; décisions sur le web |
+| D109 | ~~Application mobile hors ligne en V1~~ **remplacée par D123** (`35` §11) : limitée aux saisies de terrain (F-T1…T4) ; décisions sur le web |
 | D110 | Saisies de terrain = faits en ajout seul avec UUID ; le serveur fait foi pour les statuts |
 | D111 | Heure du téléphone + heure serveur + écart ; position avec précision et indicateur de simulation ; jamais bloquant |
 | D112 | Comptes sous-traitants externes limités à leur contrat, après S0 |
