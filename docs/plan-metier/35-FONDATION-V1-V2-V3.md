@@ -222,3 +222,5 @@ ne voyait pas ; nombre de feuilles Excel arrêtées.
 |---|---|
 | D107 | Pas de réécriture complète ; reconstruction module par module derrière les mêmes écrans |
 | D108 | Mobile : écrans gardés, couche de données refaite sur l'API HYDRA, en V2 sauf exception réseau |
+
+**Mise à jour 13/12/2026** : les chantiers SIGAT n'ont presque jamais de réseau → **l'exception s'applique**. Le mobile hors ligne entre en V1, limité aux saisies de terrain : voir `37-TERRAIN-HORS-LIGNE.md` (D109–D113).
