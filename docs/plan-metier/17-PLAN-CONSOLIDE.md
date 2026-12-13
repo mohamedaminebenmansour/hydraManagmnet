@@ -1,5 +1,7 @@
 # 17 — Le plan consolidé : un seul ordre de travail
 
+> **13/12/2026** : l'ordre de travail est désormais `35-FONDATION-V1-V2-V3.md` (tranche fine V1, bordereau et clé d'imputation dès la V1). Ce document reste la référence du contenu des phases.
+
 Version 1.0 — 12/12/2026. Statut : **proposition à valider par le gérant**. Rien n'est codé ni poussé.
 
 Ce document **remplace l'ordre de travail** dispersé dans `05`, `10`, `15` §13, `16` et les anciens
