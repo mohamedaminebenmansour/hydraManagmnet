@@ -72,6 +72,24 @@ jamais en permanence. Raison : la loi 2004-63 demande un consentement écrit pou
 données personnelles et la surveillance des employés doit être justifiée ; un suivi permanent
 ferait aussi refuser l'application par les équipes.
 
+### 4 bis. GPS et batterie (confirmé par le propriétaire, 13/12/2026)
+
+Le GPS ne s'allume **que** quand on prend une photo, une note vocale, une vidéo ou une autre saisie.
+Jamais en arrière-plan, jamais en continu.
+
+| ID | Règle |
+|---|---|
+| GPS-01 | Une seule lecture par saisie, lancée **dès l'ouverture** de l'appareil photo ou du micro (le GPS cherche pendant que la personne cadre ou parle), puis coupée |
+| GPS-02 | Délai max 10 s. Si pas de position : on prend la **dernière position connue** si elle a moins de 5 min et on la marque « position approchée » ; sinon « sans position ». Jamais de blocage |
+| GPS-03 | Plusieurs photos d'une même saisie partagent **la même lecture** (pas une lecture par photo) |
+| GPS-04 | Pas de permission « localisation en arrière-plan » (`ACCESS_BACKGROUND_LOCATION`) : l'application ne la demande jamais |
+| GPS-05 | Suivi continu seulement sur l'écran carte **ouvert**, coupé dès qu'on le quitte (déjà le cas : `site_map_screen.dart:180`), et en économie d'énergie : précision moyenne, déplacement minimum 25 m |
+| GPS-06 | On garde la précision (en mètres) avec chaque position ; le bureau voit « ± 8 m » ou « ± 150 m » |
+
+État actuel de `hydra_v0` (lu le 13/12/2026) : GPS-04 et la coupure du suivi sont **déjà bons** ;
+la lecture est faite au moment d'enregistrer (après la photo) au lieu de l'ouverture (GPS-01), et
+il n'y a pas de repli sur la dernière position connue (GPS-02). À corriger en M1.
+
 ## 5. Le sous-traitant et son argent (mode Gestion)
 
 **V1 — lecture** : ses attachements (saisis, vérifiés, approuvés), ce qui lui est dû, payé, la
@@ -157,7 +175,7 @@ le produit qui porte cette diffusion.
 
 | Étape | Ajout |
 |---|---|
-| M1 (couche de données) | MED-01, MED-04 (qualité photo et voix), plusieurs photos par saisie |
+| M1 (couche de données) | GPS-01…06, MED-01, MED-04 (qualité photo et voix), plusieurs photos par saisie |
 | M3 (écrans) | Mode Chantier : 6 boutons ; Présence, Engins (photo compteur), Carburant (photo ticket) ; vidéo courte |
 | M3b (nouveau) | Mode Gestion lecture seule : l'argent du sous-traitant |
 | M4 (web) | Liste « voix à écouter » : écouter, transformer en donnée ou en tâche, marquer « traité » |
@@ -174,6 +192,7 @@ le produit qui porte cette diffusion.
 | D117 | Position prise à la saisie seulement, jamais de suivi continu des personnes |
 | D118 | Le sous-traitant voit son argent dès la V1 (lecture) |
 | D119 | Voix gardée avec la donnée validée qui en est tirée ; consentement séparé pour l'usage IA ; l'IA ne fait que proposer |
+| D121 | GPS lu une seule fois par saisie, jamais en arrière-plan ; repli sur la dernière position < 5 min (GPS-01…06) |
 | D120 | Sous-traitants et utilisateurs de terrain gratuits et illimités ; la société principale paie |
 
 ## 12. Questions
