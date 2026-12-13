@@ -37,6 +37,9 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 18 | `18-EXIGENCES-SOCLE.md` | Exigences 1 : isolation, organisation et droits par rôle, audit et revue façon GitHub, archivage, fichiers et annotations, contrôles, tâches, notifications, grilles, adoption, extensibilité | phase A |
 | 19 | `19-EXIGENCES-STRUCTURE-ARGENT.md` | Exigences 2 : la partie argent seulement de sociétés, groupements, tiers, projets, engagements (ST), catégories, stock, caisses chantier, matériel | phase B |
 | 20 | `20-EXIGENCES-WORKFLOW.md` | Exigences 3 : moteur de workflow séquentiel / parallèle, portes et dossier de suivi, responsables et délais, éditeur, 6 modèles prêts | phase A' |
+| 21 | `21-REVUE-EXPERTE.md` | Revue experte de 00–20 : risques (terrain trop tard, socle trop gros, contradiction ST), ordre révisé en **tranches par rôle** (D48), décisions D47–D55, questions Q29–Q34 | **à lire avant de valider 17** |
+| 22 | `22-REGLES-INGENIERIE.md` | Règles vérifiables : performance (1 000 utilisateurs), backend, base de données, frontend, design ; définition de « terminé » | avant chaque branche de code |
+| — | `docs/product/` | Vision, adoption, rôles et accès, sous-traitance (espace ST, matrice par contrat), avancement automatique et métré, carte du projet, une fiche par rôle (`roles/`) | avant une fiche module |
 | — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
 
 Fiches module (étape 2, après votre relecture) : `modules/M12-…`, `M13-…`, `M14-…`, `M15-…`.

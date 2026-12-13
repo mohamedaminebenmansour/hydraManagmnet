@@ -16,6 +16,9 @@ task names it, the diff touches it, or a test/compile error points to it.
 Claude Code implements the HYDRA core plan, one prompt = one branch.
 The plan is docs/core/PLAN-CORE.md. UX rules: docs/core/UX-RULES.md.
 Role routines (home page content): docs/core/ROLES-ROUTINES.md.
+New module or new screen: read docs/product/VISION.md, docs/product/ROLES-AND-ACCESS.md
+docs/core/VIEWS-RULES.md and docs/core/DESIGN-RULES.md, and write docs/modules/<module>.md from
+docs/product/MODULE-SPEC-TEMPLATE.md before any code.
 At the start of a task: read the task, then use plan mode and show the plan
 (files, migrations, tests) before writing code.
 Business rules: tools/controle/analyse.py is the reference. The app must give the

@@ -99,7 +99,19 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `controle/prototype.html`, `controle/sample.json` — Contrôle UI prototype and FAKE import sample
 - `core/PLAN-CORE.md` — HYDRA core plan: invariants, soft controls, layers, wave 1/2 steps
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
-- `core/ROLES-ROUTINES.md` — what each role does daily to yearly; drives the home page « Mes actions »
+- `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
+- `core/DESIGN-RULES.md` — two faces: Mode Terrain (giant buttons, photo + voice, traffic-light status, offline; from the hydra_v0 Flutter prototype) and Mode Bureau; reserved status colours, pictograms, touch sizes
+- `core/VIEWS-RULES.md` — list views (Tableau, Cartes, Kanban, Calendrier, Planning, Carte, Synthèse) and Excel export/template/import rules
+- `core/ARCHITECTURE-PLAN.md` — performance + structure plan (backend, frontend, database), chore steps
+- `plan-metier/` — business plan before code (00-INDEX first): modules M01–M24, money core (15, 16), consolidated order (17), requirements (18–20), expert review (21), engineering rules (22)
+- `product/VISION.md` — who HYDRA is for, product principles, project lifecycle A to Z → modules
+- `product/ROLES-AND-ACCESS.md` — permission model, default roles, packs for small offices, testing roles
+- `product/ADOPTION.md` — why people use it or go back to WhatsApp/Excel; money hook, proof shield, zero typing, onboarding
+- `product/SUBCONTRACT-MODEL.md` — sous-traitance: own private workspace + shared contract, responsibility matrix per contract (paie, pointage, matériaux, stock, matériel) with presets, data classes and grants, relevé de compte, Tunisian legal points to verify
+- `product/PROGRESS-AND-METRE.md` — automatic progress along a tracé (PK, steps in sequence, GPS photos), three quantities (estimée / déclarée / validée), automatic checks, hybrid validation (auto / human / double / contradictoire), attachement + décompte from validated quantities
+- `product/PROJECT-MAP.md` — « Carte du projet »: layers, time slider history, « fiche du lieu », per-role layers, as-built export, PostGIS
+- `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
+- `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>.md`)
 
 ## Tools — `tools/controle/`
 - `convert.py` — converts the company's cash Excel to the import JSON (line ids = sha1 of sheet|date|e|d|designation)
