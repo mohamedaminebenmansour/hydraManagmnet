@@ -1,4 +1,4 @@
-# HYDRA — database roles (core 1a)
+# HYDRA — database roles (core 1a, policies since V59 / F1)
 
 From core 1a on, the app can run with **two** sets of database credentials:
 
@@ -27,31 +27,15 @@ this list in the same pull request, with the reason. Everything else uses the no
 **Supabase:** keep `DB_URL` on the **direct / session** connection (port 5432). Never the transaction
 pooler (port 6543): session variables are not safe there.
 
-## SQL for the owner (run once, in the Supabase SQL editor, as `postgres`)
-Replace `CHANGE-ME` with a long random password and keep it in the host's secrets only.
+## SQL for the owner (F2 only, once, in the Supabase SQL editor, as `postgres`)
+Since V59 (F1) the role `hydra_app` already exists, with its grants and **no login**. In F2 the owner
+only switches login on. Replace `CHANGE-ME` with a long random password and keep it in the host's
+secrets only (never in the repo, never in a chat).
 
 ```sql
--- 1. The application role
-create role hydra_app login password 'CHANGE-ME'
-  nosuperuser nobypassrls nocreatedb nocreaterole noinherit;
+alter role hydra_app login password 'CHANGE-ME';
 
--- 2. Schema and existing objects
-grant usage on schema public to hydra_app;
-grant select, insert, update, delete on all tables in schema public to hydra_app;
-grant usage, select on all sequences in schema public to hydra_app;
-
--- 3. Objects created later by migrations (run by postgres)
-alter default privileges for role postgres in schema public
-  grant select, insert, update, delete on tables to hydra_app;
-alter default privileges for role postgres in schema public
-  grant usage, select on sequences to hydra_app;
-
--- 4. Tenant functions (V58)
-grant execute on function hydra_current_org()       to hydra_app;
-grant execute on function hydra_current_user()      to hydra_app;
-grant execute on function hydra_login_lookup(text)  to hydra_app;
-
--- 5. Check: must print f, f, f
+-- Check: must print f, f, f
 select rolsuper, rolbypassrls,
        exists (select 1 from pg_tables where schemaname = 'public' and tableowner = 'hydra_app')
   from pg_roles where rolname = 'hydra_app';
@@ -66,11 +50,26 @@ FLYWAY_USER=postgres         FLYWAY_PASSWORD=<the postgres password>
 for the pooler; on the direct host it is plain `hydra_app`.)
 
 ## Notes
-- Do not create roles in Flyway: Supabase permissions differ from local Postgres / CI.
+- V59 creates `hydra_app` only if missing, with NOLOGIN: the same role exists on CI and Supabase, and no
+  password is ever in a migration. Login and password are set by hand (above).
 - Tests and CI connect as `postgres` (superuser) — superusers and table owners bypass RLS, so RLS
-  tests in core 1b must switch to `hydra_app` (or `set role`) to prove anything.
+  tests switch to `hydra_app` with `set local role` (see `TenantIsolationTest`).
 - `spring.session.jdbc.initialize-schema=always`: the `spring_session*` tables already exist, so
   `hydra_app` only needs the DML grants above. In core 1b these tables must stay **without** RLS
   (sessions are read before the user is known).
 - Functions in the public schema: on Supabase, new functions are executable by `anon` /
   `authenticated` by default. V58 revokes that for `hydra_login_lookup` (it returns password hashes).
+
+## RLS policies (V59, F1)
+- Every table with `org_id not null`: policy `tenant_isolation`, `org_id = hydra_current_org()` for all
+  commands, RLS **forced**.
+- `role`, `doc_folder_template`, `process_template`: built-in rows (`org_id` null) readable by all,
+  writes only on the company's own rows. `event_log`: rows without org are never visible.
+- `organization`: a company reads and updates only its own row; create/delete only by the system DataSource.
+- Child tables without `org_id` (`doc_folder`, `project_member`, `user_role`, `document_revision`, …):
+  the policy follows the parent row (D129). Their full list is in `TenantIsolationTest`.
+- Not protected on purpose: `permission`, `incompatible_role_pair` (read-only for `hydra_app`),
+  `flyway_schema_history` (no access), `spring_session*`.
+- Views use `security_invoker = true`, so the policies apply through them.
+- No company set (`app.org_id` = '') → `hydra_app` sees and writes nothing.
+- A new table must get its policy in the same migration: `TenantIsolationTest` fails otherwise.
