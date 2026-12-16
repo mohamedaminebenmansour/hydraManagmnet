@@ -16,7 +16,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | O2 | Merge PR #58 `chore/audit-architecture` (clean, tests green) | todo | Audit corrections |
 | O3 | Merge PR #60 `chore/plan-docs-architecture` (1 conflict in `00-INDEX.md`: keep both, `| 33 |` above `| 34 |`) | todo | Doc 33 |
 | O4 | Merge `chore/shared-work-board` (this file and `AGENTS.md`) | done | PR #57 |
-| O5 | Database backup in Supabase before F1 | todo | Dashboard → Database → Backups |
+| O5 | Database backup in Supabase before F1 | skipped | Free plan has no backups; F1 has no effect on the live app (owner role bypasses RLS). Needed before F2 |
 | O6 | Written agreement with SOC-A (ownership of HYDRA, the analysis tool, data use) | todo | Before any real data is loaded (`35` §7) |
 | O7 | Frankfurt server: copy the 8 secrets to `hydra-api-fra`, or decide to stay on Oregon | todo | Does not block F1 |
 | O8 | Decide keep / finish / close: `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` | blocked | Waits for T1 |
@@ -26,8 +26,8 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | # | Task | Owner | Status | Branch / PR | Depends on |
 |---|---|---|---|---|---|
 | T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each | — | todo | none (report in this file) | — |
-| T2 | **F1** Database roles and RLS policies | — | todo | `fix/s0-rls-policies` | O1, O5 |
-| T3 | **F2** Transaction-scoped tenant context, switch to `hydra_app` | — | todo | `fix/s0-tenant-context` | T2 |
+| T2 | **F1** Database roles and RLS policies | account2 | review | `fix/s0-rls-policies` | O1 |
+| T3 | **F2** Transaction-scoped tenant context, switch to `hydra_app` (+ replace all secrets, owner password, pre-login SECURITY DEFINER functions) | — | todo | `fix/s0-tenant-context` | T2 |
 | T4 | F3 History of every change | — | todo | `feature/s1-history` | T3 |
 | T5 | F4 Companies, third parties, projects, reference data | — | todo | `feature/s2-referentials` | T4 |
 | T6 | F5 Permissions by tool and scope | — | todo | `feature/s3-permissions` | T5 |
@@ -57,6 +57,17 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F1 (T2) coded**, PR from `fix/s0-rls-policies`. Files: `V59__rls_policies.sql`,
+  `TenantIsolationTest.java`, `docs/core/DB-ROLES.md`, `docs/MAP.md`, `docs/core/FOUNDATION-STEPS.md` (D129).
+  Live check before coding: Supabase `postgres` has BYPASSRLS and owns all 64 tables, so V59 changes nothing
+  for the live app until F2 switches to `hydra_app`. For F2: (1) the DB and storage secrets and the owner
+  password were exposed in a chat on 16/12: replace them all in F2; (2) password reset (`password_token`)
+  and events written without a user run before any org is known: give them SECURITY DEFINER functions like
+  `hydra_login_lookup`; (3) run the whole suite as `hydra_app`; (4) take a manual `pg_dump` first (no backups on free plan).
+- 16/12/2026 — account2 — Live Supabase cleaned: all Contrôle data (an import that looked like real company
+  cash books) and all document records deleted on the owner's request; projects, users, cash and tickets kept
+  (test data). The 21 stored files remain (owner checked: random test images). Rule: fake data only in HYDRA until F2.
 
 - 16/12/2026 — account2 — Closed the 6 Dependabot PRs (#64–#69): each jumped the Angular build
   tools 18 → 22 and failed the frontend build. Added `.github/dependabot.yml` (security updates only,

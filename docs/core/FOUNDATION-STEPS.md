@@ -81,7 +81,7 @@ Rules for all steps (D126): **level 1 only**; **no new business feature**; each 
 **proven on existing code**; time limit **6–8 weeks** for F1–F6, then **2–3 weeks** for F7–F8, which open the V1 money
 flow. After that the V1 money flow starts even if the foundation is not perfect.
 
-### F1 — Database roles and RLS policies (S0, part 1) ⬜
+### F1 — Database roles and RLS policies (S0, part 1) 🟡 (PR open, branch `fix/s0-rls-policies`)
 - **Branch**: `fix/s0-rls-policies`
 - **Goal**: the database itself refuses cross-company reads and writes.
 - **Read**: `docs/core/DB-ROLES.md`, `36` §P2, `AUDIT-2026-12.md` A-01b.
@@ -96,6 +96,10 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   and checks, for each, that company A cannot see or change company B's rows. A new table
   without a policy makes the test fail.
 - **Done when**: the isolation test is green on 100 % of tenant tables in CI.
+- **Decision D129 (F1)**: the 13 child tables without `org_id` get a policy **through their parent row**
+  (no Java change). Adding `org_id` to them (DB-01) is left for later. `hydra_app` is created by V59 with
+  **no login**: the owner enables login and sets the password in F2. Pre-login writes (password-reset
+  tokens, events without a user) need SECURITY DEFINER functions in F2.
 
 ### F2 — Transaction-scoped tenant context and switch to `hydra_app` (S0, part 2) ⬜
 - **Branch**: `fix/s0-tenant-context`
