@@ -5,16 +5,17 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (16/12/2026): Step 0 (owner tidy-up), then F1 — company isolation.**
+`main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUNDATION-STEPS.md`.
 
 ## Owner tasks (only the owner can do these)
 
 | # | Task | Status | Note |
 |---|---|---|---|
-| O1 | Merge `fix/a0-security-deps` (CI green; 1 conflict in `docs/MAP.md`: keep both sides) | todo | Security updates, `render.yaml`, change-impact map |
-| O2 | Merge `chore/audit-architecture` (clean) | todo | Audit corrections |
-| O3 | Merge `chore/plan-docs-architecture` (1 conflict in `00-INDEX.md`: keep both, `| 33 |` above `| 34 |`) | todo | Doc 33 |
-| O4 | Merge `chore/shared-work-board` (this file and `AGENTS.md`) | todo | |
+| O1 | Merge PR #59 `fix/a0-security-deps` (tests green; 1 conflict in `docs/MAP.md`: keep both sides) | todo | Security updates, `render.yaml`, change-impact map |
+| O2 | Merge PR #58 `chore/audit-architecture` (clean, tests green) | todo | Audit corrections |
+| O3 | Merge PR #60 `chore/plan-docs-architecture` (1 conflict in `00-INDEX.md`: keep both, `| 33 |` above `| 34 |`) | todo | Doc 33 |
+| O4 | Merge `chore/shared-work-board` (this file and `AGENTS.md`) | done | PR #57 |
 | O5 | Database backup in Supabase before F1 | todo | Dashboard → Database → Backups |
 | O6 | Written agreement with SOC-A (ownership of HYDRA, the analysis tool, data use) | todo | Before any real data is loaded (`35` §7) |
 | O7 | Frankfurt server: copy the 8 secrets to `hydra-api-fra`, or decide to stay on Oregon | todo | Does not block F1 |
@@ -55,6 +56,14 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 16/12/2026 — account2 — GitHub set up with the owner's `gh` login: PRs #58, #59, #60 opened
+  (tests green; #59 and #60 have a doc conflict the owner resolves in the web editor; Claude's
+  local merge was refused by permission). Settings on: Dependabot alerts and security updates,
+  secret scanning with push protection, CodeQL default setup, allow auto-merge, « update branch »
+  button, ruleset `protect-main` (PR required, checks `backend` and `frontend` required, no force
+  push, no deletion). Local commit guard on (`core.hooksPath .githooks`). Next: owner merges
+  #58 → #59 → #60, then O5 backup and the port check (`TASKS` O5, setup step 6).
 
 - 16/12/2026 — account2 — Created `AGENTS.md` (how every AI works, which document wins) and this
   `TASKS.md` from the real state of `main` (`2b21c19`). Merged since 13/12: foundation modules
