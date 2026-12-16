@@ -4,6 +4,8 @@ Use this file to find where things are. Open only the files a task needs.
 Sizes are approximate line counts; files over 1,000 lines must be read by
 section (grep the method, then read around it).
 
+
+**Start here:** `AGENTS.md` (how to work, which document wins) and `TASKS.md` (what now, who, what next), both at the repository root.
 ## Backend — `backend/src/main/java/tn/hydra/`
 
 | Package | Main files | What it does |
@@ -93,7 +95,9 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `MAP.md` — this file (update it when a module or big file is added)
 - `BORDEREAU-ANALYSIS.md` — bordereau structure and import rules
 - `SECURITY.md` — what is protected and the owner's security checklist
+- `AUDIT-2026-12.md` — technical audit of backend, database, Angular and mobile (13/12/2026): problems P0–P3 and fix order A0–A7
 - `core/DB-ROLES.md` — app role `hydra_app` vs owner (Flyway/system), SQL for the owner, system JdbcTemplate allow-list
+
 - `backend/docs/users.md` — user accounts: password policy, statuses, endpoints
 - `DEMO.md` — how to switch on the « HYDRA Démo » company + scenario pack
 - `TEST-CONTROLE.md` — manual test script for the Contrôle de trésorerie module

@@ -1,0 +1,203 @@
+# FOUNDATION-STEPS — fix and build the foundation, step by step
+
+Date: 13/12/2026. **Hand-off document.** A new Claude session (on any account) with no
+memory of earlier conversations can continue the work from this file alone.
+Decisions behind it: `docs/plan-metier/35-FONDATION-V1-V2-V3.md` §10–§12 (D107, D123–D126),
+`36-SOCLE-PAR-PILIER.md` (pillars and order S0–S6), `docs/AUDIT-2026-12.md` (the problems).
+
+## 1. For a new session: read this first
+
+1. `CLAUDE.md` (root), then `docs/MAP.md`, then `docs/AI-RULES.md`.
+2. This file. Find the first step in §4 whose status is not ✅.
+3. Read only the documents that step lists under "Read".
+4. Use the `hydra-code` skill. Enter plan mode and show the plan (files, migrations, tests,
+   rule IDs) to the owner **before** writing code.
+5. One step = one branch = one pull request. The owner merges. Never push to `main`.
+6. When the step is merged, update its status in §4 in the next branch.
+
+**Owner's working preferences** (they are not stored anywhere else in the repo):
+- Act as an expert who **challenges** ideas: say where an idea fails and why, with the
+  reasoning; do not just agree.
+- Never edit `docs/AI-RULES.md` unless the owner asks for that file by name.
+- The owner is a solo founder, French-speaking, not a senior developer: explain in plain words,
+  give click-by-click steps for anything the owner must do in a dashboard.
+- Data in docs, tests and mock-ups stays anonymised (SOC-A, PRJ-B, ST-1…): no real names, CIN,
+  RIB, tax ids, phone numbers or the real company name.
+- Never type passwords or keys into a website; the owner copies secrets between tabs and never
+  pastes them in chat.
+
+## 2. State on 13/12/2026
+
+| Area | Fact |
+|---|---|
+| Database | Supabase project `hydra` (eu-west-1). Flyway V1…V58 applied; **next migration is V59**. Never edit an applied migration |
+| DB user | The app connects as **`postgres`** (owner, bypasses RLS). Role `hydra_app` **does not exist**. 21 tables have RLS enabled with **0 policies** (they protect nothing while the app is owner) |
+| Tenant context | `backend/src/main/java/tn/hydra/tenant/TenantAwareDataSource.java:36` uses `set_config(…, false)` = **session scope**. Safe only with the pooler in session mode (port 5432); leaks between companies in transaction mode (6543). Helpers `hydra_current_org()` / `hydra_current_user()` exist (V58). Role design: `docs/core/DB-ROLES.md` |
+| History | `event_log` table + `audit/EventLogService.java` (business events written by hand). No generic trigger; rows can be deleted |
+| Third parties | Table `party` (with `supplier` flag), referenced by `purchase_order.supplier_party_id` |
+| Front | Menu hard-coded in `frontend/src/app/features/shell/shell.component.ts`; each list built differently |
+| Server | Render `hydraManagmnet` (Oregon, free, Docker). New `hydra-api-fra` (Frankfurt) created, waiting for 8 secrets from the owner; `render.yaml` on branch `fix/a0-security-deps` already targets it. Vercel project `hydra-managmnet` proxies `/api` to Render (`frontend/vercel.json`) |
+| Mobile | `hydra_v0` (separate repo, Flutter) is **frozen**: no new features until step M1 (after the office V1 money flow, D123). Its rules are in docs 37 and 38 |
+| Mock-up | Shell + 5 page types: `docs/core/maquette/socle.html` (reference copy; the clickable version is a private Claude artifact on the owner's first account) |
+
+## 3. Step 0 — tidy up (owner, no code)
+
+| # | Action | Status |
+|---|---|---|
+| 0.1 | Merge `fix/a0-security-deps` once its GitHub Actions CI is green (security updates, `render.yaml`, change-impact map, `tools/impact/impact.py`) | ⬜ |
+| 0.2 | Merge the doc branches: `chore/audit-architecture`, `chore/plan-docs-architecture`, `chore/doc-model-and-extensibility` | ⬜ |
+| 0.3 | Decide for each old branch: keep, finish or close — `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` (Claude can read them first, read-only) | ⬜ |
+| 0.4 | Copy the 8 secrets to `hydra-api-fra` on Render, or decide to stay on Oregon for now | ⬜ |
+| 0.5 | Take a database backup in Supabase before step F1 | ⬜ |
+
+## 3b. The foundation modules — what makes HYDRA a system
+
+Business modules (bordereau, purchases, stock, invoices, cash, subcontracting) only **use** these.
+Pillars P1–P8 come from `36`; P9–P14 were added on 13/12/2026 after checking the code.
+
+| # | Foundation module | What it gives every business module | Exists today (main) | Level 1 built in |
+|---|---|---|---|---|
+| P2 | **Security** | Company isolation, login, permissions by tool × scope, segregation of duties | `role`, `permission`, `incompatible_role_pair`; RLS **without policies** | F1, F2, F5 |
+| P3 | **Traceability** | Who changed what, before → after; no hard delete | `event_log`, `domain_event` (by hand) | F3 |
+| P1 | **Centralisation** | One record per real thing: companies, groupings, projects, third parties, users | `organization`, `groupement`, `project`, `party`, `app_user` | F4 |
+| P9 | **Reference data** *(added)* | Units, TVA rates, withholding tax, stamp duty, currencies — **dated** | none | F4 |
+| P6 | **Settings** | What varies by company, dated, frozen into each validated document | `company_profile` only | F4 (minimal), more during V1 |
+| P14 | **Shell, navigation, module registry** *(added)* | One menu built from the modules switched on per company (add / remove a feature, `MODULE-RULES.md`) | menu hard-coded | F6 |
+| P5 | **Search and filters, shared table, Excel export** | Same filter bar, views, totals and export on every list | built screen by screen | F6 (table), global search during V1 |
+| P10 | **Workflow and approvals** *(added)* | Approval circuits (visa), « Mes actions », tasks | `process_*`, `process_step_approval`, `ticket`; branch `feature/approval-rules` not merged | F7 |
+| P4 | **Notifications** | Bell + « Mes actions »: only what needs an action | none | F7 |
+| P11 | **Numbering** *(added)* | Legal, per company, per document type, per year, without gaps (BC-2027-00042) | `ReferenceGenerator` on one global sequence (`PRJ-00001`) | F8 |
+| P12 | **Validation lock and period closing** *(added)* | A validated or paid document is frozen; a correction is a new counter-document; a closed month cannot change | none | F8 |
+| P7 | **Documents** | One register, classified by attributes (`34`) | `document`, `doc_folder`, `tag` | during V1 |
+| P13 | **Import / export engine** *(added)* | One way to import Excel (preview, errors per line, undo) and export any list | `ctl_import` (Contrôle only) | during V1 (bordereau import first) |
+| P8 | **Operations** | Health check, grouped errors, request id in logs, backups and restore test | `/health` on branch `fix/a0-security-deps` | F2 (health), Step 0.5 (backup) |
+
+**Not now, on purpose**: Arabic interface, public API, SSO, SaaS billing and self-service sign-up,
+background job scheduler (added the day the first reminder needs it). Reason: no V1 flow needs them.
+
+## 4. Foundation steps (code)
+
+Rules for all steps (D126): **level 1 only**; **no new business feature**; each piece is
+**proven on existing code**; time limit **6–8 weeks** for F1–F6, then **2–3 weeks** for F7–F8, which open the V1 money
+flow. After that the V1 money flow starts even if the foundation is not perfect.
+
+### F1 — Database roles and RLS policies (S0, part 1) ⬜
+- **Branch**: `fix/s0-rls-policies`
+- **Goal**: the database itself refuses cross-company reads and writes.
+- **Read**: `docs/core/DB-ROLES.md`, `36` §P2, `AUDIT-2026-12.md` A-01b.
+- **Do**:
+  - Migration V59+: create role `hydra_app` (login, not owner, no BYPASSRLS) with grants on
+    the app tables; the password is **not** in the migration (the owner sets it in Supabase).
+  - A policy on **every** table that has `org_id`: `org_id = hydra_current_org()` for select,
+    insert, update, delete; `FORCE ROW LEVEL SECURITY`. Tables without `org_id`: list them and
+    decide one by one (reference data, or add `org_id`).
+  - Flyway keeps running as the owner (`spring.flyway.user`), the app runs as `hydra_app`.
+- **Tests**: an isolation test that **discovers all tables with `org_id` from the catalogue**
+  and checks, for each, that company A cannot see or change company B's rows. A new table
+  without a policy makes the test fail.
+- **Done when**: the isolation test is green on 100 % of tenant tables in CI.
+
+### F2 — Transaction-scoped tenant context and switch to `hydra_app` (S0, part 2) ⬜
+- **Branch**: `fix/s0-tenant-context`
+- **Goal**: no company context can leak from one request to the next.
+- **Do**: replace `set_config(…, false)` by a context set **inside each transaction**
+  (`set_config(…, true)`), so it disappears at commit/rollback; requests that touch the
+  database without a transaction must get one or fail loudly. Then the owner changes
+  `DB_USER` / `DB_PASSWORD` on Render to `hydra_app` (click-by-click guide in the PR).
+- **Tests**: two requests from two companies on the same pooled connection; a request with
+  no context sees nothing; the existing test suite stays green.
+- **Done when**: production runs as `hydra_app`, checked in the Render logs and with one
+  query in Supabase (`select current_user` from the app's health endpoint or logs).
+
+### F3 — History of every change (S1) ⬜
+- **Branch**: `feature/s1-history`
+- **Read**: `36` §P3 (TRA-01…06).
+- **Do**: one generic trigger writing an **append-only** change table (who, when, table, id,
+  before → after, origin: API / import / SQL); keep `event_log` for business events (hybrid,
+  TRA rules). Block `UPDATE`/`DELETE` on the history table for `hydra_app`. Business tables
+  stop being hard-deleted (archive flag) where V1 needs it.
+- **Proven on**: purchase orders — a « Historique » tab on the purchase-order page.
+- **Tests**: one change by API, one by import, one by direct SQL → three history rows with the
+  right origin; `hydra_app` cannot delete a history row.
+
+### F4 — One list of companies, third parties and projects (S2) ⬜
+- **Branch**: `feature/s2-referentials`
+- **Read**: `36` §P1 (CEN-01…06).
+- **Do**: normalised name + tax id per company; creating a third party that looks like an
+  existing one **proposes** the existing one; a merge tool for existing duplicates (keeps
+  history). Groupings with dated shares only if V1 needs them; otherwise note it for later.
+- **Proven on**: existing `party` rows (suppliers): a report of likely duplicates, merged by
+  the owner.
+- **Tests**: duplicate proposed on create; merge moves all references; nothing lost.
+
+### F5 — Permissions by tool and scope (S3) ⬜
+- **Branch**: `feature/s3-permissions`
+- **Read**: `docs/product/ROLES-AND-ACCESS.md`, `36` §P2 (SEC rules).
+- **Do**: permission = tool × action × scope (company or project); role templates (DAF,
+  buyer, site manager, accountant, owner); checked in the backend on every endpoint, the
+  front only hides what is not allowed. MFA for finance roles is level 2: later.
+- **Proven on**: existing roles and endpoints.
+- **Tests**: for each role, a table of endpoints → expected 200 / 403, including a user of
+  project A calling project B.
+
+### F6 — Page shell and shared table (front) ⬜
+- **Branch**: `feature/front-shell-grid`
+- **Read**: `docs/core/FRONT-FOUNDATION.md`, `docs/core/MODULE-RULES.md`, `UX-RULES.md`,
+  `DESIGN-RULES.md`, the mock-up `docs/core/maquette/socle.html`.
+- **Do**: menu built from a module registry (not hard-coded in `shell.component.ts`), menu
+  items hidden by permission (F5); one shared list component with the common filter bar
+  (FB-01…07): filters in the URL, removable chips, saved views, total of filtered rows,
+  pagination on the server, « Exporter Excel ».
+- **Proven on**: the purchase-order list is replaced by the shared component, as in the mock-up.
+- **Tests**: filter in URL survives reload; export gives the filtered rows; `npm run build` green.
+
+### F7 — Approvals, « Mes actions » and the bell (P10, P4) ⬜
+- **Branch**: `feature/f7-approvals-actions`
+- **Read**: `36` §P4, `docs/core/ROLES-ROUTINES.md`; read branch `feature/approval-rules` first
+  (step 0.3) and reuse the existing `process_*` engine instead of writing a new one.
+- **Do**: one approval mechanism for every document type (circuit by amount and type, approver
+  by role and project, refusal with a reason, owner override traced); « Mes actions » = the
+  filtered list of what waits for me (uses F6 shared table); the bell counts it. In-app only.
+- **Proven on**: purchase-order approval (the « Viser / Refuser » of the mock-up).
+- **Tests**: a BC above the threshold needs two approvals; the approver sees it in « Mes actions »;
+  an approver cannot approve their own request (`incompatible_role_pair`).
+
+### F8 — Numbering and validation lock (P11, P12) ⬜
+- **Branch**: `feature/f8-numbering-lock`
+- **Do**: a numbering table per company × document type × year, taken **inside** the
+  validation transaction (no gap on rollback); format set per company. Validated or paid
+  documents refuse updates in the backend and the database; correction = counter-document
+  linked to the original; month closing per company and project.
+- **Proven on**: purchase orders (number given at validation, then frozen).
+- **Tests**: 100 parallel validations → 100 consecutive numbers, no gap, no duplicate; update of
+  a validated BC refused (API and SQL); a closed month refuses a new entry dated in it.
+
+## 5. After the foundation (not to start before F1–F8)
+
+> **Before any money work, open `docs/plan-metier/39-ARGENT-LECONS.md`** (lessons from the lab
+> company's finance data, rules R1–R16, expert adjustments A1–A8, how to reopen it). Everything in it
+> can change: re-check it with the finance team and the accountant first.
+
+1. **V1 money flow** on one real SIGAT project, run beside Excel for one month: purchase order
+   → reception → invoice → payment, by article with the cost key (`35` §2–§4, `FLOWS.md`).
+   Built **with** the « Saisies de terrain à vérifier » inbox (`35` §11, SAI-01…06) and,
+   during it, level 1 of search (S4), « Mes actions » + bell (S5), document register (S6).
+2. **M0** sync API for mobile (`37` §6), then **M1–M3** mobile client by GLM from prompts
+   written by Claude (`37` §7, `38`), at the latest 3 months after the office work began (D125).
+
+## 6. Prompt to start a new session
+
+Paste this in a new Claude Code session opened on this repository:
+
+> Read CLAUDE.md, docs/MAP.md and docs/core/FOUNDATION-STEPS.md. Take the first step in §4
+> that is not done. Use the hydra-code skill, enter plan mode and show me the plan (files,
+> migrations, tests, rule IDs) before any code. Explain it to me in simple words.
+
+## 7. What a new account does not have
+
+| Missing | What to do |
+|---|---|
+| Earlier conversations and this PC's Claude memory | Not needed: everything decided is in `docs/plan-metier/35…38`, `36`, this file |
+| Connectors (Supabase, Render, Vercel, GitHub) | Connect them in the new account's settings; Claude uses them read-only unless the owner asks |
+| The clickable mock-up | The repo copy `docs/core/maquette/socle.html`, or share the artifact from the first account |
+| Secrets | Only in Render, Vercel and Supabase dashboards; never in the repo or the chat |
