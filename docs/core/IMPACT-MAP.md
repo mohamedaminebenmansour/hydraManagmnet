@@ -1,0 +1,71 @@
+# Carte d'impact des tables (générée)
+
+Générée par `python tools/impact/impact.py map`. **Ne pas modifier à la main.**
+Méthode : `docs/core/CHANGE-IMPACT.md`.
+
+⚠ = table écrite par plus d'un module métier : toute modification doit vérifier chaque module écrivain.
+`config` n'écrit que les données de démarrage et de démo ; il n'est pas compté dans le risque.
+
+| Table | Créée | Écrite par | Lue par | Risque |
+|---|---|---|---|---|
+| `app_user` | V1 | auth, config, user | audit, cash, controle, event, process, project, role, security, stock, ticket | ⚠ |
+| `bon_livraison` | V33 | — | purchase |  |
+| `bon_livraison_line` | V33 | — | purchase |  |
+| `bordereau_line` | V37 | project | — |  |
+| `bordereau_version` | V37 | project | — |  |
+| `cash_movement` | V20 | cash, config | process |  |
+| `cash_movement_document` | V20 | cash | — |  |
+| `cash_pot` | V20 | cash, config | process |  |
+| `company_profile` | V54 | organization | config |  |
+| `ctl_account` | V55 | controle | — |  |
+| `ctl_article_alias` | V56 | controle | — |  |
+| `ctl_import` | V55 | controle | — |  |
+| `ctl_justification` | V55 | controle | — |  |
+| `ctl_line` | V55 | controle | — |  |
+| `ctl_recap` | V57 | controle | — |  |
+| `ctl_st_account` | V55 | controle | — |  |
+| `ctl_st_line` | V55 | controle | — |  |
+| `ctl_validation` | V55 | controle | — |  |
+| `doc_folder` | V8 | cash, config, document, project, stock | purchase, security | ⚠ |
+| `doc_folder_template` | V8 | — | config, document, project |  |
+| `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
+| `document_revision` | V10 | — | cash, document, project, ticket |  |
+| `document_tag` | V10 | — | — | orpheline |
+| `domain_event` | V47 | event | — |  |
+| `event_log` | V1 | audit | cash, user |  |
+| `facture` | V34 | — | cash, purchase |  |
+| `facture_line` | V34 | — | purchase |  |
+| `folder_access` | V15 | security | — |  |
+| `groupement` | V54 | organization | config |  |
+| `groupement_member` | V54 | organization | — |  |
+| `incompatible_role_pair` | V1 | — | security |  |
+| `item_alias` | V30 | — | stock |  |
+| `organization` | V1 | config | organization, user |  |
+| `ouvrage` | V36 | project | ticket |  |
+| `party` | V20 | cash, config | process, purchase, ticket |  |
+| `password_token` | V52 | auth | — |  |
+| `permission` | V1 | — | role, security |  |
+| `process_instance` | V17 | config, process | cash |  |
+| `process_step_approval` | V40 | process | — |  |
+| `process_step_document` | V17 | process | — |  |
+| `process_step_instance` | V17 | process | cash |  |
+| `process_template` | V17 | process | config |  |
+| `process_template_step` | V17 | process | — |  |
+| `project` | V5 | config, project | cash, document, event, organization, process, purchase, security, stock, ticket, user |  |
+| `project_member` | V8 | config, project | cash, document, process, purchase, security, stock, ticket, user |  |
+| `project_process_template` | V18 | process | — |  |
+| `project_role_assignee` | V27 | process | — |  |
+| `purchase_order` | V32 | — | cash, purchase |  |
+| `purchase_order_line` | V32 | — | purchase |  |
+| `role` | V1 | config, role | process, security, ticket, user |  |
+| `role_permission` | V1 | config, role | security |  |
+| `stock_item` | V30 | — | purchase, stock |  |
+| `stock_location` | V30 | — | purchase, stock |  |
+| `stock_move` | V30 | — | purchase, stock |  |
+| `stock_move_document` | V31 | stock | — |  |
+| `tag` | V10 | — | document |  |
+| `ticket` | V1 | config, process, ticket | user | ⚠ |
+| `ticket_attachment` | V49 | ticket | — |  |
+| `ticket_comment` | V50 | ticket | config |  |
+| `toxic_pair_override` | V1 | user | — |  |
+| `user_role` | V1 | config, user | process, role, security, ticket |  |

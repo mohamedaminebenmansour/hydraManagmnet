@@ -12,6 +12,13 @@
 - [ ] DS : budget de clics respecté (quotidien = 1 clic), couleur + icône + mot, états vide / chargement / erreur / hors ligne
 - [ ] La complexité est côté serveur ; l'écran affiche des valeurs prêtes
 
+## Impact (`docs/core/CHANGE-IMPACT.md`)
+- Tables / colonnes touchées, et sortie de `python tools/impact/impact.py who <mot>` :
+- Modules lecteurs vérifiés et testés :
+- Nouvelle écriture dans la table d'un autre module : non / oui (ADR : …)
+- Paramètre configurable ajouté ou changé : non / oui (historisé, figé à la validation)
+- `docs/core/IMPACT-MAP.md` régénéré : oui / sans objet
+
 ## Tests
 - [ ] Permission 200 / 403 sur chaque nouvel endpoint
 - [ ] Isolation des entreprises

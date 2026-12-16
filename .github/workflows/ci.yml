@@ -50,3 +50,15 @@ jobs:
       - name: Build
         working-directory: frontend
         run: npm run build
+
+  impact-map:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Impact map is up to date
+        run: |
+          python3 tools/impact/impact.py map > /tmp/IMPACT-MAP.md
+          if ! diff -u --strip-trailing-cr docs/core/IMPACT-MAP.md /tmp/IMPACT-MAP.md; then
+            echo "::error::docs/core/IMPACT-MAP.md is stale. Run: python tools/impact/impact.py map > docs/core/IMPACT-MAP.md"
+            exit 1
+          fi
