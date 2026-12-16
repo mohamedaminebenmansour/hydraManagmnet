@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>HYDRA — maquettes du socle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F4F6F9;font-family:Inter,system-ui,sans-serif;color:#1B2430}
+a{color:#1F5FAE}a:hover{color:#174A88}
+button{font-family:inherit;cursor:pointer}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;background:#fff;border:1px solid #DCE1E8;border-radius:8px;font-size:14px}
+.t th{background:#F7F8FA;text-align:left;font-weight:600;color:#4A5565;padding:10px 12px;border-bottom:1px solid #DCE1E8}
+.t td{padding:10px 12px;border-bottom:1px solid #EDF0F4}
+.t tbody tr:last-child td{border-bottom:0}
+.t tfoot td{border-top:1px solid #DCE1E8;font-weight:600;background:#F7F8FA;border-bottom:0}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 20px;background:#1B2430;color:#fff">
+  <strong style="font-size:18px;letter-spacing:1px;margin-right:8px">HYDRA</strong>
+  <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#B8C2D0">Société
+    <select style="font:inherit;padding:6px 8px;border-radius:6px;border:0"><option>SOC-A</option><option>Groupement SOC-A / SOC-B</option></select></label>
+  <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:#B8C2D0">Projet
+    <select style="font:inherit;padding:6px 8px;border-radius:6px;border:0"><option>PRJ-B — Adduction eau potable</option><option>PRJ-C — Station de pompage</option><option>Tous les projets</option></select></label>
+  <button onClick="{{ openSearch }}" style="flex:1 1 260px;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid #3A4656;background:#26303E;color:#B8C2D0;font-size:14px;text-align:left">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    Rechercher partout : projet, tiers, BC, document, article… <span style="margin-left:auto;font-size:12px;border:1px solid #4A5565;border-radius:4px;padding:1px 6px">Ctrl K</span></button>
+  <button onClick="{{ goActions }}" aria-label="Mes actions, 5 à faire" style="min-height:40px;padding:0 12px;border-radius:8px;border:0;background:#C2570C;color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21h4"/></svg>5</button>
+  <span style="font-size:13px;color:#B8C2D0">K. Mansour · DAF</span>
+</header>
+
+<sc-if value="{{ searchOpen }}" hint-placeholder-val="{{ false }}">
+<div style="background:#fff;border-bottom:1px solid #DCE1E8;padding:16px 20px;box-shadow:0 6px 16px rgba(27,36,48,.08)">
+  <div style="max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:10px">
+    <label style="font-size:13px;color:#4A5565">Recherche (accents et fautes ignorés)
+      <input value="benslah" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;border:2px solid #1F5FAE;border-radius:8px"></label>
+    <div style="font-size:12px;font-weight:600;color:#6B7585;text-transform:uppercase">Tiers</div>
+    <button onClick="{{ goList }}" style="text-align:left;padding:10px 12px;border:1px solid #DCE1E8;border-radius:8px;background:#F7F8FA;font-size:14px"><strong>Sté Ben Salah</strong> · fournisseur · matricule 1234567/A · 3 BC ouverts</button>
+    <div style="font-size:12px;font-weight:600;color:#6B7585;text-transform:uppercase">Documents</div>
+    <button onClick="{{ goRecord }}" style="text-align:left;padding:10px 12px;border:1px solid #DCE1E8;border-radius:8px;background:#fff;font-size:14px"><strong>PRJB-SOCA-BC-0042</strong> · BC gravier 15/25 · Sté Ben Salah · en visa</button>
+    <button onClick="{{ closeSearch }}" style="align-self:flex-end;min-height:40px;padding:0 14px;border:1px solid #DCE1E8;border-radius:8px;background:#fff">Fermer</button>
+  </div>
+</div>
+</sc-if>
+
+<div style="display:flex;flex-wrap:wrap;flex:1">
+  <nav aria-label="Menu" style="flex:1 1 200px;max-width:240px;background:#fff;border-right:1px solid #DCE1E8;padding:16px 10px;display:flex;flex-direction:column;gap:4px">
+    <div style="font-size:11px;font-weight:600;color:#6B7585;text-transform:uppercase;padding:4px 10px">Cinq types de page</div>
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="5">
+      <button onClick="{{ n.go }}" style="{{ n.style }}">{{ n.label }}<span style="display:block;font-size:12px;font-weight:400;color:#6B7585">{{ n.sub }}</span></button>
+    </sc-for>
+    <div style="margin-top:16px;font-size:12px;color:#6B7585;padding:0 10px;line-height:1.5">Le menu réel est construit à partir des modules activés pour la société et des droits de l'utilisateur.</div>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;padding:20px 28px;display:flex;flex-direction:column;gap:16px">
+
+<sc-if value="{{ isActions }}" hint-placeholder-val="{{ true }}">
+  <div style="font-size:13px;color:#6B7585">Accueil › Mes actions</div>
+  <h1 style="margin:0;font-size:26px">Mes actions</h1>
+  <p style="margin:0;color:#4A5565">Ce qui attend <strong>vous</strong>, et seulement vous. Une ligne disparaît dès que l'action est faite.</p>
+  <div role="tablist" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button style="min-height:40px;padding:0 14px;border-radius:20px;border:0;background:#1F5FAE;color:#fff;font-weight:600">À faire · 5</button>
+    <button style="min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #DCE1E8;background:#fff;color:#C2570C;font-weight:600">En retard · 2</button>
+    <button style="min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #DCE1E8;background:#fff">Fait cette semaine · 14</button>
+  </div>
+  <div style="overflow-x:auto">
+  <table class="t">
+    <thead><tr><th scope="col" style="width:34%">Quoi</th><th scope="col" style="width:16%">Projet</th><th scope="col" style="width:16%;text-align:right">Montant</th><th scope="col" style="width:16%">Depuis</th><th scope="col" style="width:18%">Action</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Viser le BC PRJB-SOCA-BC-0042</strong><div style="font-size:12px;color:#6B7585">Gravier 15/25 · Sté Ben Salah · dépasse le seuil de 10 000 DT</div></td><td>PRJ-B</td><td style="text-align:right">18 450,000 DT</td><td style="color:#C2570C;font-weight:600">⚠ 3 jours</td><td><button onClick="{{ goRecord }}" style="min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#1F5FAE;color:#fff;font-weight:600">Viser</button></td></tr>
+      <tr><td><strong>Ordre de paiement OP-0117 — visa 2 sur 3</strong><div style="font-size:12px;color:#6B7585">ST-3 · attachement n°4 · RG 10 % déduite</div></td><td>PRJ-B</td><td style="text-align:right">41 200,000 DT</td><td style="color:#C2570C;font-weight:600">⚠ 2 jours</td><td><button style="min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#1F5FAE;color:#fff;font-weight:600">Viser</button></td></tr>
+      <tr><td><strong>Justifier le bon de caisse BCA-0391</strong><div style="font-size:12px;color:#6B7585">Carburant engin · pièce manquante</div></td><td>PRJ-C</td><td style="text-align:right">320,500 DT</td><td>aujourd'hui</td><td><button style="min-height:40px;padding:0 14px;border:1px solid #1F5FAE;border-radius:8px;background:#fff;color:#1F5FAE;font-weight:600">Ajouter la pièce</button></td></tr>
+      <tr><td><strong>Valider l'import du bordereau — avenant 1</strong><div style="font-size:12px;color:#6B7585">2 anomalies à vérifier</div></td><td>PRJ-B</td><td style="text-align:right">—</td><td>hier</td><td><button onClick="{{ goWizard }}" style="min-height:40px;padding:0 14px;border:1px solid #1F5FAE;border-radius:8px;background:#fff;color:#1F5FAE;font-weight:600">Ouvrir</button></td></tr>
+      <tr><td><strong>Alerte : lot 2 engagé au-delà du prévu</strong><div style="font-size:12px;color:#6B7585">Engagé 104 % du prévu</div></td><td>PRJ-B</td><td style="text-align:right">+ 6 300,000 DT</td><td>aujourd'hui</td><td><button onClick="{{ goDash }}" style="min-height:40px;padding:0 14px;border:1px solid #1F5FAE;border-radius:8px;background:#fff;color:#1F5FAE;font-weight:600">Voir le lot</button></td></tr>
+    </tbody>
+  </table>
+  </div>
+</sc-if>
+
+<sc-if value="{{ isList }}" hint-placeholder-val="{{ false }}">
+  <div style="font-size:13px;color:#6B7585">PRJ-B › Achats › Bons de commande</div>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+    <h1 style="margin:0;font-size:26px;flex:1">Bons de commande</h1>
+    <label style="font-size:13px;color:#4A5565;display:flex;align-items:center;gap:6px">Vue
+      <select style="font:inherit;padding:8px;border-radius:8px;border:1px solid #DCE1E8"><option>Mes BC à viser</option><option>Tous les BC du projet</option><option>BC non facturés</option><option>+ Enregistrer la vue…</option></select></label>
+    <button style="min-height:40px;padding:0 14px;border:0;border-radius:8px;background:#1F5FAE;color:#fff;font-weight:600">+ Nouveau BC</button>
+  </div>
+  <div style="background:#fff;border:1px solid #DCE1E8;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <input aria-label="Rechercher dans les BC" placeholder="Rechercher : n°, fournisseur, article…" style="flex:1 1 220px;font:inherit;padding:9px 12px;border:1px solid #DCE1E8;border-radius:8px">
+      <button style="min-height:40px;padding:0 12px;border:1px solid #DCE1E8;border-radius:8px;background:#fff">Statut ▾</button>
+      <button style="min-height:40px;padding:0 12px;border:1px solid #DCE1E8;border-radius:8px;background:#fff">Lot ▾</button>
+      <button style="min-height:40px;padding:0 12px;border:1px solid #DCE1E8;border-radius:8px;background:#fff">Période ▾</button>
+      <button style="min-height:40px;padding:0 12px;border:1px solid #DCE1E8;border-radius:8px;background:#fff">Montant ▾</button>
+      <button style="min-height:40px;padding:0 12px;border:0;background:none;color:#1F5FAE">+ Plus de filtres</button>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px">
+      <sc-for list="{{ chips }}" as="c" hint-placeholder-count="2">
+        <button onClick="{{ c.remove }}" aria-label="Retirer le filtre {{ c.label }}" style="min-height:32px;padding:0 10px;border:0;border-radius:16px;background:#E6EEF8;color:#174A88">{{ c.label }} ✕</button>
+      </sc-for>
+      <button onClick="{{ resetChips }}" style="border:0;background:none;color:#1F5FAE">Tout effacer</button>
+      <span style="margin-left:auto;color:#4A5565"><strong>{{ rowCount }}</strong> lignes · <a href="#">Exporter Excel</a> · <a href="#">Copier le lien</a></span>
+    </div>
+  </div>
+  <div style="overflow-x:auto">
+  <table class="t">
+    <thead><tr><th scope="col" style="width:20%">N°</th><th scope="col" style="width:22%">Fournisseur</th><th scope="col" style="width:20%">Imputation</th><th scope="col" style="width:14%;text-align:right">Montant</th><th scope="col" style="width:12%">Statut</th><th scope="col" style="width:12%">Date</th></tr></thead>
+    <tbody>
+      <tr><th scope="row" style="text-align:left;font-weight:600"><button onClick="{{ goRecord }}" style="border:0;background:none;padding:0;color:#1F5FAE;font-weight:600;font-size:14px">PRJB-SOCA-BC-0042</button></th><td>Sté Ben Salah</td><td>Lot 2 · Matériaux</td><td style="text-align:right">18 450,000 DT</td><td style="color:#B45309;font-weight:600">◷ En visa</td><td>10/12/2026</td></tr>
+      <tr><th scope="row" style="text-align:left;font-weight:600;color:#1F5FAE">PRJB-SOCA-BC-0041</th><td>Tuyaux du Nord</td><td>Lot 2 · Art. 2.13</td><td style="text-align:right">62 900,000 DT</td><td style="color:#B45309;font-weight:600">◷ En visa</td><td>09/12/2026</td></tr>
+      <tr><th scope="row" style="text-align:left;font-weight:600;color:#1F5FAE">PRJB-SOCA-BC-0038</th><td>Ciments du Sud</td><td>Lot 3 · Matériaux</td><td style="text-align:right">9 840,000 DT</td><td style="color:#B45309;font-weight:600">◷ En visa</td><td>05/12/2026</td></tr>
+      <tr><th scope="row" style="text-align:left;font-weight:600;color:#1F5FAE">PRJB-SOCA-BC-0035</th><td>Sté Ben Salah</td><td>Lot 1 · Matériaux</td><td style="text-align:right">4 120,000 DT</td><td style="color:#B45309;font-weight:600">◷ En visa</td><td>02/12/2026</td></tr>
+    </tbody>
+  </table>
+  </div>
+</sc-if>
+
+<sc-if value="{{ isRecord }}" hint-placeholder-val="{{ false }}">
+  <div style="font-size:13px;color:#6B7585">PRJ-B › Achats › Bons de commande › PRJB-SOCA-BC-0042</div>
+  <div style="background:#fff;border:1px solid #DCE1E8;border-radius:8px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+    <div style="flex:1 1 280px">
+      <h1 style="margin:0;font-size:24px">PRJB-SOCA-BC-0042</h1>
+      <div style="color:#4A5565;margin-top:4px">Gravier 15/25 · Sté Ben Salah · Lot 2 – Conduite principale</div>
+    </div>
+    <div style="font-size:13px;color:#6B7585">Montant<div style="font-size:20px;font-weight:700;color:#1B2430">18 450,000 DT</div></div>
+    <div style="padding:6px 12px;border-radius:16px;background:#FEF3E2;color:#B45309;font-weight:600">◷ En visa (1 sur 2)</div>
+    <div style="display:flex;gap:8px">
+      <button style="min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#1F7A4D;color:#fff;font-weight:600">✓ Viser</button>
+      <button style="min-height:44px;padding:0 16px;border:1px solid #B42318;border-radius:8px;background:#fff;color:#B42318;font-weight:600">✕ Refuser…</button>
+    </div>
+  </div>
+  <div role="tablist" style="display:flex;gap:4px;border-bottom:1px solid #DCE1E8;flex-wrap:wrap">
+    <sc-for list="{{ tabs }}" as="tb" hint-placeholder-count="5">
+      <button role="tab" onClick="{{ tb.pick }}" style="{{ tb.style }}">{{ tb.label }}</button>
+    </sc-for>
+  </div>
+  <sc-if value="{{ tabLines }}" hint-placeholder-val="{{ true }}">
+  <div style="overflow-x:auto">
+  <table class="t">
+    <thead><tr><th scope="col" style="width:30%">Article de stock</th><th scope="col" style="width:26%">Imputation (héritée par BL, facture, paiement)</th><th scope="col" style="width:14%;text-align:right">Quantité</th><th scope="col" style="width:14%;text-align:right">Prix unitaire</th><th scope="col" style="width:16%;text-align:right">Montant</th></tr></thead>
+    <tbody>
+      <tr><td>Gravier 15/25</td><td>PRJ-B · Lot 2 · Matériaux</td><td style="text-align:right">300 m³</td><td style="text-align:right">45,000 DT</td><td style="text-align:right">13 500,000 DT</td></tr>
+      <tr><td>Sable de lit de pose</td><td>PRJ-B · Lot 2 · Art. 2.13 · Matériaux</td><td style="text-align:right">110 m³</td><td style="text-align:right">45,000 DT</td><td style="text-align:right">4 950,000 DT</td></tr>
+    </tbody>
+    <tfoot><tr><td>Total HT</td><td><br></td><td><br></td><td><br></td><td style="text-align:right">18 450,000 DT</td></tr></tfoot>
+  </table>
+  </div>
+  <p style="margin:0;font-size:13px;color:#4A5565">Lot 2 après ce BC : engagé <strong>104 %</strong> du prévu. <button onClick="{{ goDash }}" style="border:0;background:none;color:#1F5FAE;padding:0;font-size:13px">Voir le tableau de bord du lot</button></p>
+  </sc-if>
+  <sc-if value="{{ tabHistory }}" hint-placeholder-val="{{ false }}">
+  <div style="background:#fff;border:1px solid #DCE1E8;border-radius:8px;padding:8px 16px">
+    <div style="padding:10px 0;border-bottom:1px solid #EDF0F4"><strong>Visa 1 donné</strong> par S. Trabelsi (conducteur de travaux) · 11/12/2026 09:14 · écran</div>
+    <div style="padding:10px 0;border-bottom:1px solid #EDF0F4"><strong>Quantité gravier</strong> 250 m³ → <strong>300 m³</strong> par A. Gharbi · 10/12/2026 16:02 · motif : « métré corrigé après piquetage »</div>
+    <div style="padding:10px 0"><strong>BC créé</strong> par A. Gharbi (acheteur) · 10/12/2026 15:40 · écran</div>
+  </div>
+  </sc-if>
+  <sc-if value="{{ tabOther }}" hint-placeholder-val="{{ false }}">
+  <div style="background:#fff;border:1px dashed #B8C2D0;border-radius:8px;padding:24px;color:#4A5565">Même composant sur toutes les fiches : Détails, Documents (registre unique), Historique, Discussion.</div>
+  </sc-if>
+</sc-if>
+
+<sc-if value="{{ isWizard }}" hint-placeholder-val="{{ false }}">
+  <div style="font-size:13px;color:#6B7585">PRJ-B › Bordereau › Importer une version</div>
+  <h1 style="margin:0;font-size:26px">Importer le bordereau — avenant 1</h1>
+  <ol style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px">
+    <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
+      <li style="{{ s.style }}">{{ s.label }}</li>
+    </sc-for>
+  </ol>
+  <div style="background:#fff;border:1px solid #DCE1E8;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0;font-size:18px">{{ stepTitle }}</h2>
+    <p style="margin:0;color:#4A5565">{{ stepText }}</p>
+    <sc-if value="{{ stepCheck }}" hint-placeholder-val="{{ false }}">
+    <div style="overflow-x:auto">
+    <table class="t">
+      <thead><tr><th scope="col" style="width:16%">Article</th><th scope="col" style="width:44%">Constat</th><th scope="col" style="width:40%">Proposition</th></tr></thead>
+      <tbody>
+        <tr><td>2.13</td><td style="color:#B45309">⚠ Quantité 1 850 ml → 2 140 ml</td><td>Même article (identité gardée), nouvelle quantité</td></tr>
+        <tr><td>4.7 bis</td><td style="color:#B45309">⚠ Article nouveau, absent de la version initiale</td><td>Créer l'article, rattaché au lot 4</td></tr>
+        <tr><td>Total</td><td>✓ 2 418 600,000 DT = total du fichier</td><td>—</td></tr>
+      </tbody>
+    </table>
+    </div>
+    </sc-if>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:space-between">
+    <button onClick="{{ back }}" style="min-height:44px;padding:0 16px;border:1px solid #DCE1E8;border-radius:8px;background:#fff">← Retour (rien n'est perdu)</button>
+    <button onClick="{{ next }}" style="min-height:44px;padding:0 16px;border:0;border-radius:8px;background:#1F5FAE;color:#fff;font-weight:600">{{ nextLabel }}</button>
+  </div>
+</sc-if>
+
+<sc-if value="{{ isDash }}" hint-placeholder-val="{{ false }}">
+  <div style="font-size:13px;color:#6B7585">PRJ-B › Tableau de bord DAF</div>
+  <h1 style="margin:0;font-size:26px">PRJ-B — où va l'argent, lot par lot</h1>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px">
+    <button onClick="{{ goList }}" style="text-align:left;padding:14px;border:1px solid #DCE1E8;border-radius:8px;background:#fff"><div style="font-size:13px;color:#6B7585">Prévu</div><div style="font-size:20px;font-weight:700">2 418 600 DT</div></button>
+    <button onClick="{{ goList }}" style="text-align:left;padding:14px;border:1px solid #DCE1E8;border-radius:8px;background:#fff"><div style="font-size:13px;color:#6B7585">Engagé</div><div style="font-size:20px;font-weight:700">1 317 700 DT</div></button>
+    <button onClick="{{ goList }}" style="text-align:left;padding:14px;border:1px solid #DCE1E8;border-radius:8px;background:#fff"><div style="font-size:13px;color:#6B7585">Réalisé</div><div style="font-size:20px;font-weight:700">968 150 DT</div></button>
+    <button onClick="{{ goList }}" style="text-align:left;padding:14px;border:1px solid #DCE1E8;border-radius:8px;background:#fff"><div style="font-size:13px;color:#6B7585">Payé</div><div style="font-size:20px;font-weight:700">744 900 DT</div></button>
+  </div>
+  <div style="overflow-x:auto">
+  <table class="t">
+    <thead><tr><th scope="col" style="width:28%">Lot</th><th scope="col" style="width:14%;text-align:right">Prévu</th><th scope="col" style="width:14%;text-align:right">Engagé</th><th scope="col" style="width:14%;text-align:right">Réalisé</th><th scope="col" style="width:14%;text-align:right">Payé</th><th scope="col" style="width:16%">Signal</th></tr></thead>
+    <tbody>
+      <tr><th scope="row" style="text-align:left">Lot 1 – Terrassements</th><td style="text-align:right">412 000</td><td style="text-align:right">298 500</td><td style="text-align:right">281 000</td><td style="text-align:right">240 300</td><td style="color:#1F7A4D;font-weight:600">✓ Normal</td></tr>
+      <tr><th scope="row" style="text-align:left">Lot 2 – Conduite principale</th><td style="text-align:right">980 000</td><td style="text-align:right;color:#B42318;font-weight:700">1 019 200</td><td style="text-align:right">512 400</td><td style="text-align:right">398 100</td><td style="color:#B42318;font-weight:600">⚠ Engagé 104 %</td></tr>
+      <tr><th scope="row" style="text-align:left">Lot 3 – Réservoir</th><td style="text-align:right">706 600</td><td style="text-align:right">-</td><td style="text-align:right">174 750</td><td style="text-align:right">106 500</td><td style="color:#B45309;font-weight:600">◷ Pas de BC depuis 30 j</td></tr>
+      <tr><th scope="row" style="text-align:left">Lot 4 – Équipements</th><td style="text-align:right">320 000</td><td style="text-align:right">-</td><td style="text-align:right">-</td><td style="text-align:right">-</td><td style="color:#4A5565">Non démarré</td></tr>
+    </tbody>
+    <tfoot><tr><td>Total (DT)</td><td style="text-align:right">2 418 600</td><td style="text-align:right">1 317 700</td><td style="text-align:right">968 150</td><td style="text-align:right">744 900</td><td><br></td></tr></tfoot>
+  </table>
+  </div>
+  <p style="margin:0;font-size:13px;color:#4A5565">Chaque chiffre ouvre la liste qui le compose. En V2 : le même tableau par article, et la prévision à terminaison.</p>
+</sc-if>
+
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { screen: 'actions', tab: 'lines', step: 2, search: false, chips: ['Statut : En visa', 'Projet : PRJ-B'] }; }
+  renderVals() {
+    const s = this.state;
+    const go = (x) => () => this.setState({ screen: x, search: false });
+    const navItems = [
+      ['actions', 'Mes actions', 'File de travail'],
+      ['list', 'Liste', 'Bons de commande'],
+      ['record', 'Fiche', 'Un BC'],
+      ['wizard', 'Assistant', 'Import du bordereau'],
+      ['dash', 'Tableau de bord', 'Vue DAF par lot']
+    ];
+    const nav = navItems.map(([id, label, sub]) => ({
+      label, sub, go: go(id),
+      style: 'text-align:left;min-height:44px;padding:8px 10px;border:0;border-radius:8px;font-size:14px;font-weight:600;' + (s.screen === id ? 'background:#E6EEF8;color:#174A88' : 'background:none;color:#1B2430')
+    }));
+    const tabNames = [['details','Détails'],['lines','Lignes'],['docs','Documents · 2'],['history','Historique · 3'],['talk','Discussion · 1']];
+    const tabs = tabNames.map(([id, label]) => ({
+      label, pick: () => this.setState({ tab: id }),
+      style: 'min-height:44px;padding:0 14px;border:0;background:none;font-size:14px;' + (s.tab === id ? 'border-bottom:3px solid #1F5FAE;color:#174A88;font-weight:600' : 'color:#4A5565')
+    }));
+    const stepNames = ['1 · Fichier', '2 · Correspondance', '3 · Vérification', '4 · Publication'];
+    const steps = stepNames.map((label, i) => ({
+      label, style: 'padding:8px 12px;border-radius:16px;font-size:13px;font-weight:600;' + (i === s.step ? 'background:#1F5FAE;color:#fff' : i < s.step ? 'background:#E3F1EA;color:#1F7A4D' : 'background:#EDF0F4;color:#4A5565')
+    }));
+    const texts = [
+      ['Choisir le fichier', 'Excel du maître d’ouvrage. Rien n’est écrit avant la publication.'],
+      ['Colonnes reconnues', 'N° d’article, désignation, unité, quantité, prix unitaire : 5 sur 5 reconnues.'],
+      ['Vérifier les écarts avec la version initiale', 'HYDRA garde l’identité de chaque article : les coûts déjà rattachés restent au bon endroit.'],
+      ['Publier la version', 'Le prévu de chaque lot et article est mis à jour ; l’ancienne version reste lisible.']
+    ];
+    return {
+      nav, tabs, steps,
+      isActions: s.screen === 'actions', isList: s.screen === 'list', isRecord: s.screen === 'record',
+      isWizard: s.screen === 'wizard', isDash: s.screen === 'dash',
+      tabLines: s.tab === 'lines', tabHistory: s.tab === 'history', tabOther: s.tab !== 'lines' && s.tab !== 'history',
+      stepTitle: texts[s.step][0], stepText: texts[s.step][1], stepCheck: s.step === 2,
+      nextLabel: s.step === 3 ? 'Publier' : 'Suivant →',
+      next: () => this.setState({ step: Math.min(3, s.step + 1) }),
+      back: () => this.setState({ step: Math.max(0, s.step - 1) }),
+      chips: s.chips.map((label) => ({ label, remove: () => this.setState({ chips: s.chips.filter((c) => c !== label) }) })),
+      resetChips: () => this.setState({ chips: [] }),
+      rowCount: s.chips.length === 2 ? 4 : s.chips.length === 1 ? 23 : 128,
+      searchOpen: s.search,
+      openSearch: () => this.setState({ search: true }), closeSearch: () => this.setState({ search: false }),
+      goActions: go('actions'), goList: go('list'), goRecord: go('record'), goWizard: go('wizard'), goDash: go('dash')
+    };
+  }
+}
+</script>
+</body>
+</html>

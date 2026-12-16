@@ -1,0 +1,63 @@
+# TASKS — what is being done now, by whom, what is next
+
+Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
+How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
+Update this file **in the same branch** as the work. Newest handoff note first.
+
+**Current phase (16/12/2026): Step 0 (owner tidy-up), then F1 — company isolation.**
+No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUNDATION-STEPS.md`.
+
+## Owner tasks (only the owner can do these)
+
+| # | Task | Status | Note |
+|---|---|---|---|
+| O1 | Merge `fix/a0-security-deps` (CI green; 1 conflict in `docs/MAP.md`: keep both sides) | todo | Security updates, `render.yaml`, change-impact map |
+| O2 | Merge `chore/audit-architecture` (clean) | todo | Audit corrections |
+| O3 | Merge `chore/plan-docs-architecture` (1 conflict in `00-INDEX.md`: keep both, `| 33 |` above `| 34 |`) | todo | Doc 33 |
+| O4 | Merge `chore/shared-work-board` (this file and `AGENTS.md`) | todo | |
+| O5 | Database backup in Supabase before F1 | todo | Dashboard → Database → Backups |
+| O6 | Written agreement with SOC-A (ownership of HYDRA, the analysis tool, data use) | todo | Before any real data is loaded (`35` §7) |
+| O7 | Frankfurt server: copy the 8 secrets to `hydra-api-fra`, or decide to stay on Oregon | todo | Does not block F1 |
+| O8 | Decide keep / finish / close: `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` | blocked | Waits for T1 |
+
+## Work tasks
+
+| # | Task | Owner | Status | Branch / PR | Depends on |
+|---|---|---|---|---|---|
+| T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each | — | todo | none (report in this file) | — |
+| T2 | **F1** Database roles and RLS policies | — | todo | `fix/s0-rls-policies` | O1, O5 |
+| T3 | **F2** Transaction-scoped tenant context, switch to `hydra_app` | — | todo | `fix/s0-tenant-context` | T2 |
+| T4 | F3 History of every change | — | todo | `feature/s1-history` | T3 |
+| T5 | F4 Companies, third parties, projects, reference data | — | todo | `feature/s2-referentials` | T4 |
+| T6 | F5 Permissions by tool and scope | — | todo | `feature/s3-permissions` | T5 |
+| T7 | F6 Page shell, module registry, shared table | — | todo | `feature/front-shell-grid` | T6 |
+| T8 | F7 Approvals, « Mes actions », bell | — | todo | `feature/f7-approvals-actions` | T7, O8 |
+| T9 | F8 Numbering and validation lock | — | todo | `feature/f8-numbering-lock` | T8 |
+| T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
+
+Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
+and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
+
+## Shared findings
+
+- 16/12 — The repo is **public**: keep every example anonymised (AGENTS.md §3).
+- 16/12 — Copilot review (unverified, to check in F1): about 190 of 456 SQL queries may lack a
+  company filter; some tables with `org_id` have no protection; some tables have no `org_id`.
+  F1's isolation test must discover these by itself.
+- 16/12 — CI runs the tests as the PostgreSQL superuser, which bypasses RLS. F1–F2 tests must run
+  as `hydra_app`, otherwise they prove nothing.
+- 13/12 — Live database: the app connects as `postgres`; `hydra_app` does not exist; 21 tables
+  have RLS enabled with 0 policies; latest migration V58, next is V59.
+- 13/12 — Mobile `hydra_v0`: direct Supabase access, role chosen at build time (`USER_ROLE`), no
+  login. Its Supabase project was inactive on 13/12. Never connect it to real data; it moves behind
+  the HYDRA API at step M1.
+- Docs 40–42 (bordereau → estimation, lot 2 site analysis, reusable stock and probabilistic
+  simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
+
+## Handoff notes
+
+- 16/12/2026 — account2 — Created `AGENTS.md` (how every AI works, which document wins) and this
+  `TASKS.md` from the real state of `main` (`2b21c19`). Merged since 13/12: foundation modules
+  (#54), money lessons (#55), docs 40–42 (#56). Still unmerged: O1–O3. Next: owner does O1–O5,
+  then any Claude account takes T2 (F1) in plan mode. Files: `AGENTS.md`, `TASKS.md`, `CLAUDE.md`
+  (one line). Branch: `chore/shared-work-board`.

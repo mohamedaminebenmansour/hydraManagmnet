@@ -1,0 +1,69 @@
+# AGENTS.md — how every AI and every person works on HYDRA
+
+Read this first. It applies to the owner, Claude (account1, account2), GitHub Copilot, GLM and
+any future helper. Claude also follows `CLAUDE.md`; GLM also follows `docs/AI-RULES.md`.
+
+HYDRA is a construction ERP for Tunisian hydraulic-works companies. Owner: one solo founder
+(product owner, decides and merges). Users: French-speaking office and site staff.
+
+## 1. Start of every session (any AI)
+
+1. Read `TASKS.md` (root): what is being done now, by whom, and what is next.
+2. Take a task that is `todo` and either unowned or yours. Write your name as owner **in the same
+   branch** before working. Never take a task another helper has in `doing` unless the owner says so.
+3. Read only the documents the task names, using the ladder in §2.
+4. Before code: show the plan (files, migrations, tests, rule IDs) to the owner and wait for « go ».
+5. When you finish or stop: update the task status in `TASKS.md` and add a handoff note
+   (what is done, what is left, files changed, branch/PR). Same branch, same PR.
+
+Conversations are **not** shared between AIs. Anything not written in the repo is lost.
+
+## 2. Which document wins (the ladder)
+
+There are more than 140 Markdown files. Many are history. When two documents disagree, the
+**higher level wins**; at the same level, the **newer decision** (higher D-number or later date)
+wins. If you find a conflict, do not guess: write it under « Shared findings » in `TASKS.md`.
+
+| Level | Documents | Use |
+|---|---|---|
+| 0 | `AGENTS.md`, `TASKS.md` | How to work; what now, who, what next |
+| 1 | `docs/core/FOUNDATION-STEPS.md` | **The work order** (step 0, F1–F8, then the money V1) |
+| 2 | `docs/plan-metier/35-FONDATION-V1-V2-V3.md`, `36-SOCLE-PAR-PILIER.md`, `39-ARGENT-LECONS.md` | Current decisions (V1/V2/V3, foundation pillars, money rules) |
+| 3 | `docs/AI-RULES.md`, `docs/plan-metier/22-REGLES-INGENIERIE.md`, `docs/core/MODULE-RULES.md`, `UX-RULES.md`, `DESIGN-RULES.md`, `FRONT-FOUNDATION.md`, `FLOWS.md`, `DB-ROLES.md` | Rules every change follows |
+| 4 | `docs/plan-metier/37`, `38` (mobile), `40`–`42` (bordereau, estimation, simulation) | Decided directions for **later** phases. Do not build before their phase |
+| 5 | `docs/plan-metier/01`–`34`, `docs/core/PLAN-CORE.md`, root research reports, `worklog.md`, `backend/docs/` | Background and history. Facts can be reused; **never an order of work** |
+
+Map of all files: `docs/MAP.md`. Index of business documents: `docs/plan-metier/00-INDEX.md`.
+
+## 3. Rules that never change
+
+- **Branches**: one task = one branch (`feature/`, `fix/`, `chore/`) = one PR. Never push to
+  `main`, never merge, never force-push. **The owner merges.**
+- **Two helpers never edit the same files at the same time.** If needed, the second waits.
+- **Security comes first**: no new business feature before F1–F2 (company isolation) are merged.
+- **Data**: the repository is public. No real names, CIN, RIB, tax ids, phone numbers, bank
+  details, real amounts or real company names. Use SOC-A, PRJ-B, ST-1, MO-A; amounts as shares.
+  Never commit a real `.xlsx` or import `.json`.
+- **Secrets**: never in the repo, never in chat. Only in the Render, Vercel and Supabase dashboards.
+- **Database**: never edit an applied Flyway migration; add a new one.
+- **Numbers**: money results must match the reference (`tools/controle/analyse.py` for Contrôle;
+  the owner's analysis tool for money, as shares in `39`). Any difference must be explained.
+- **Decisions**: record them with an ID (D-number) in the relevant document. Never silently
+  overwrite an earlier decision: write the new one and say which it replaces.
+- **Everything can change**, but only by a written decision, not by drift.
+
+## 4. Who does what
+
+| Who | Role |
+|---|---|
+| Owner | Explains how the company really works, chooses between options, approves plans, merges PRs, holds credentials |
+| Claude account1 / account2 | Plan and implement one task each, review the other's or GLM's branches, keep `TASKS.md` current |
+| GitHub Copilot (cloud) | Analysis and review on GitHub; same rules, same `TASKS.md` |
+| GLM (z.ai) | Implements tasks from a precise prompt written by Claude; its branches are reviewed by Claude before the owner merges |
+
+Roles are per task, not per tool. Each task names one driver and, if useful, one reviewer.
+
+## 5. Language and tone
+
+Explain to the owner in plain words: the owner is not a senior developer. Challenge ideas when they are
+risky and say why. Business documents are in French; code, commits and technical docs in English.

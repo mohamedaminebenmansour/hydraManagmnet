@@ -5,6 +5,8 @@ Spring Boot 4.1 / Java 21 / PostgreSQL / Flyway in `backend/`,
 Angular 18 + PrimeNG in `frontend/`. Users are French-speaking office and site staff.
 
 ## Read these first, and only these
+- `AGENTS.md` and `TASKS.md` (root) — how every AI works here, which document wins, and the
+  current task board. Read them before anything else; update `TASKS.md` when you stop.
 - `docs/MAP.md` — where everything is. Use it instead of exploring folders.
 - `docs/AI-RULES.md` — rules every change must follow (same rules GLM follows).
 - `docs/BORDEREAU-ANALYSIS.md` — only when the task touches bordereau, ouvrages or import.
@@ -14,6 +16,7 @@ task names it, the diff touches it, or a test/compile error points to it.
 
 ## Your role
 Claude Code implements the HYDRA core plan, one prompt = one branch.
+Current work order: docs/core/FOUNDATION-STEPS.md (foundation F1–F6, then V1).
 The plan is docs/core/PLAN-CORE.md. UX rules: docs/core/UX-RULES.md.
 Role routines (home page content): docs/core/ROLES-ROUTINES.md.
 New module or new screen: read docs/product/VISION.md, docs/product/ROLES-AND-ACCESS.md
