@@ -35,6 +35,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T8 | F7 Approvals, « Mes actions », bell | — | todo | `feature/f7-approvals-actions` | T7, O8 |
 | T9 | F8 Numbering and validation lock | — | todo | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
+| T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
 and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
@@ -56,6 +57,11 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 16/12/2026 — account2 — Closed the 6 Dependabot PRs (#64–#69): each jumped the Angular build
+  tools 18 → 22 and failed the frontend build. Added `.github/dependabot.yml` (security updates only,
+  Angular major jumps ignored until T11) and task T11. The 6 alerts stay visible in the Security tab;
+  build-time tools only. Unpushed-work search: nothing unpushed in HYDRA, `hydra_v0` or `hydra-etudes`.
 
 - 16/12/2026 — account2 — GitHub set up with the owner's `gh` login: PRs #58, #59, #60 opened
   (tests green; #59 and #60 have a doc conflict the owner resolves in the web editor; Claude's
