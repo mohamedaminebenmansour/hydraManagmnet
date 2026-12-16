@@ -1,0 +1,23 @@
+# Dependabot rules (see TASKS.md T11).
+# Version updates are off (limit 0): only security updates open pull requests.
+# Angular major jumps are ignored until the planned Angular 18 -> 22 upgrade (T11),
+# because they break the build when only the build tools jump a major version.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    ignore:
+      - dependency-name: "@angular/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular-devkit/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@angular/cli"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
