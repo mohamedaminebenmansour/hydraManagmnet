@@ -5,6 +5,8 @@ Spring Boot 4.1 / Java 21 / PostgreSQL / Flyway in `backend/`,
 Angular 18 + PrimeNG in `frontend/`. Users are French-speaking office and site staff.
 
 ## Read these first, and only these
+- `AGENTS.md` and `TASKS.md` (root) — how every AI works here, which document wins, and the
+  current task board. Read them before anything else; update `TASKS.md` when you stop.
 - `docs/MAP.md` — where everything is. Use it instead of exploring folders.
 - `docs/AI-RULES.md` — rules every change must follow (same rules GLM follows).
 - `docs/BORDEREAU-ANALYSIS.md` — only when the task touches bordereau, ouvrages or import.

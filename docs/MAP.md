@@ -4,6 +4,8 @@ Use this file to find where things are. Open only the files a task needs.
 Sizes are approximate line counts; files over 1,000 lines must be read by
 section (grep the method, then read around it).
 
+
+**Start here:** `AGENTS.md` (how to work, which document wins) and `TASKS.md` (what now, who, what next), both at the repository root.
 ## Backend — `backend/src/main/java/tn/hydra/`
 
 | Package | Main files | What it does |
