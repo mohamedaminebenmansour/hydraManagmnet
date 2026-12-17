@@ -5,6 +5,7 @@ import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.model';
+import { BankPotDialogComponent } from './bank-pot-dialog.component';
 
 /**
  * PotListComponent — /tresorerie/caisses
@@ -13,7 +14,7 @@ import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.mode
 @Component({
   selector: 'app-pot-list',
   standalone: true,
-  imports: [ButtonModule, RouterLink],
+  imports: [ButtonModule, RouterLink, BankPotDialogComponent],
   styleUrl: './pot-list.component.scss',
   template: `
     <section class="pot-list">
@@ -22,11 +23,18 @@ import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.mode
           <h1><i class="pi pi-building"></i> Caisses</h1>
           <p>Caisse centrale + caisses chantier. Cliquez pour voir l'historique.</p>
         </div>
-        @if (canDraft) {
-          <button pButton label="Nouvelle opération" icon="pi pi-plus" severity="success"
-                  routerLink="/tresorerie/operations/new"></button>
-        }
+        <div class="pl-head-actions">
+          @if (canManage) {
+            <button pButton label="Ajouter un compte bancaire" icon="pi pi-building-columns" [outlined]="true"
+                    (click)="bankVisible.set(true)"></button>
+          }
+          @if (canDraft) {
+            <button pButton label="Nouvelle opération" icon="pi pi-plus" severity="success"
+                    routerLink="/tresorerie/operations/new"></button>
+          }
+        </div>
       </header>
+      <app-bank-pot-dialog [(visible)]="bankVisible" (created)="reload()" />
 
       @if (loading()) {
         <div class="pl-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
@@ -54,6 +62,7 @@ import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.mode
                     <span class="pc-type-chip">{{ pv(p.type).label }}</span>
                     @if (p.currency) { <span class="pc-cur">{{ p.currency }}</span> }
                   </div>
+                  @if (p.type === 'BANK' && p.ribMasked) { <div class="pc-cur">RIB {{ p.ribMasked }}</div> }
                   <div class="pc-balance" [class.neg]="(balances()[p.id] || 0) < 0">
                     {{ fmt(balances()[p.id]) }}
                   </div>
@@ -73,6 +82,8 @@ export class PotListComponent implements OnInit {
 
   // Route only requires CASH_READ — creating operations needs CASH_DRAFT
   canDraft = this.auth.can(PERM.CASH_DRAFT);
+  canManage = this.auth.can(PERM.CASH_POT_MANAGE);
+  bankVisible = signal(false);
 
   pots = this.cashService.pots;
   balances = this.cashService.balances;
@@ -88,6 +99,12 @@ export class PotListComponent implements OnInit {
       for (const p of pots) {
         this.cashService.getBalance(p.id).subscribe();
       }
+    });
+  }
+
+  reload(): void {
+    this.cashService.loadPots(true).subscribe(pots => {
+      for (const p of pots) this.cashService.getBalance(p.id).subscribe();
     });
   }
 

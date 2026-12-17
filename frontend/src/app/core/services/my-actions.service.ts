@@ -37,10 +37,12 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   PURCHASE_ORDER: 'Bon de commande',
   CASH_MOVEMENT: 'Paiement',
   TICKET: 'Signalement',
+  CASH_TRANSIT: 'Argent à réceptionner',
 };
 
 /** Where a line opens: a payment → the approval desk; anything else → the visa page (timeline, Viser / Rejeter). */
-export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 'instanceId'>): string[] {
+export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 'instanceId'> & { subjectId?: string }): string[] {
+  if (a.subjectType === 'CASH_TRANSIT') return ['/tresorerie/operations', a.subjectId ?? ''];   // V1.1: « Reçu »
   return a.subjectType === 'CASH_MOVEMENT'
     ? ['/processus/etapes', a.stepInstanceId, 'validation']
     : ['/processes', a.instanceId];

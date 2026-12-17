@@ -38,7 +38,7 @@ public class MyActionsService {
 
     public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done) {}
 
-    static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET");
+    static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT");
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -129,6 +129,10 @@ public class MyActionsService {
         args.add(owner);
         args.add(me.getId());
         args.add(me.getId());
+        // V1.1 (R3, D139): money on its way to a cash box I hold, and the receipts I confirmed.
+        args.add(me.getOrgId());
+        args.add(me.getId());
+        args.add(me.getId());
         return """
                 with mine as (
                   select psi.id as step_instance_id, pi.id as instance_id, pi.project_id, p.name as project_name,
@@ -183,6 +187,21 @@ public class MyActionsService {
                         and not (? = false and pi.created_by = ? and psi.step_key not in ('DRAFT', 'POST')))
                        or (psi.status in ('DONE', 'REJECTED') and psi.completed_by = ?)
                      )
+                  union all
+                  select cm.id, null::uuid, coalesce(cm.project_id, tp.project_id), coalesce(tpp.name, 'Bureau'),
+                         'CASH_TRANSIT', cm.id, 'Réception d''argent',
+                         'Argent à réceptionner', case when cm.status = 'IN_TRANSIT' then 'PENDING' else 'DONE' end,
+                         null::text, cm.posted_at, cm.received_at,
+                         (cm.status = 'IN_TRANSIT' and cm.posted_at < now() - interval '2 days'),
+                         coalesce(cm.number || ' — ', '') || coalesce(fp.name, '') || ' → ' || tp.name,
+                         cm.amount,
+                         case when cm.status = 'IN_TRANSIT' then 'TODO' else 'DONE' end
+                    from cash_movement cm
+                    join cash_pot tp on tp.id = cm.to_pot_id
+                    left join cash_pot fp on fp.id = cm.from_pot_id
+                    left join project tpp on tpp.id = coalesce(cm.project_id, tp.project_id)
+                   where cm.org_id = ?
+                     and ((cm.status = 'IN_TRANSIT' and tp.holder_id = ?) or cm.received_by = ?)
                 )
                 """;
     }

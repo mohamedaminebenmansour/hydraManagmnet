@@ -41,7 +41,9 @@ export const PERM = {
   PARTY_ADMIN: 'PARTY_ADMIN',
   // F8 (V65): month closing
   PERIOD_CLOSE: 'PERIOD_CLOSE',
-  PERIOD_REOPEN: 'PERIOD_REOPEN'
+  PERIOD_REOPEN: 'PERIOD_REOPEN',
+  // V1.1 (V66): bank accounts, full RIB, holder of a cash box
+  CASH_POT_MANAGE: 'CASH_POT_MANAGE'
 } as const;
 
 export const PERM_LABELS: Record<string, string> = {
@@ -50,6 +52,7 @@ export const PERM_LABELS: Record<string, string> = {
   PARTY_ADMIN: 'Voir les doublons de tiers et les fusionner',
   PERIOD_CLOSE: 'Clôturer un mois',
   PERIOD_REOPEN: 'Rouvrir un mois clôturé',
+  CASH_POT_MANAGE: 'Gérer les comptes bancaires et les détenteurs de caisse',
   USER_UPDATE: 'Modifier des utilisateurs',
   USER_DEACTIVATE: 'Désactiver des utilisateurs',
   ROLE_ASSIGN: 'Attribuer les rôles',
@@ -134,7 +137,7 @@ export const PERM_GROUPS: { key: string; icon: string; title: string; ids: strin
   { key: 'documents',  icon: 'pi pi-file', title: 'Documents',
     ids: ['DOCUMENT_READ','DOCUMENT_UPLOAD','DOCUMENT_DOWNLOAD','DOCUMENT_DELETE','DOCUMENT_APPROVE','FOLDER_MANAGE','FOLDER_GRANT'] },
   { key: 'cash',       icon: 'pi pi-wallet', title: 'Trésorerie',
-    ids: ['CASH_READ','CASH_DRAFT','CASH_SUBMIT','CASH_POST','CASH_VOID','PARTY_MANAGE',
+    ids: ['CASH_READ','CASH_DRAFT','CASH_SUBMIT','CASH_POST','CASH_VOID','CASH_POT_MANAGE','PARTY_MANAGE',
            'CTL_READ','CTL_JUSTIFY','CTL_IMPORT'] },
   { key: 'stock',      icon: 'pi pi-box', title: 'Stock et achats',
     ids: ['STOCK_VIEW','STOCK_MOVE','STOCK_ADMIN'] },

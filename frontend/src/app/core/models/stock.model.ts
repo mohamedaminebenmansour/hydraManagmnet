@@ -428,6 +428,8 @@ export interface PurchaseOrder {
   replacesNumber?: string | null;
   replacedById?: string | null;
   replacedByNumber?: string | null;
+  /** V1.0 (D138): 30-day total with this supplier on this chantier, sent while the BC waits for its visa. */
+  approvalCumul?: number | null;
 }
 
 export interface PurchaseOrderLine {
@@ -561,6 +563,7 @@ export function mapPurchaseOrder(raw: any): PurchaseOrder {
     lineCount: raw?.lineCount ?? raw?.line_count ?? undefined,
     lines: Array.isArray(raw?.lines) ? raw.lines.map(mapPurchaseOrderLine) : undefined,
     number: raw?.number ?? null,
+    approvalCumul: raw?.approvalCumul != null ? Number(raw.approvalCumul) : null,
     replacesId: raw?.replacesId ?? null,
     replacesNumber: raw?.replacesNumber ?? null,
     replacedById: raw?.replacedById ?? null,
