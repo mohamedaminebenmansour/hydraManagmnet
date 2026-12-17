@@ -34,19 +34,18 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 /**
  * F2: the app runs as hydra_app (no BYPASSRLS), Flyway and the system DataSource as the owner.
  * Proves the actions that run before any company is known still work, and that the app's own
- * connection only sees the current company. CI creates hydra_app with LOGIN (ci.yml); where it
- * cannot log in (a developer PC without the role), the class is skipped.
+ * connection only sees the current company. CI creates hydra_app with LOGIN and a random password
+ * per run in HYDRA_APP_TEST_PASSWORD (ci.yml); without it (a developer PC), the class is skipped.
  */
 @SpringBootTest(properties = {
         "spring.datasource.username=" + AppRoleFlowsTest.APP_USER,
-        "spring.datasource.password=" + AppRoleFlowsTest.APP_PASSWORD,
-        "spring.flyway.user=postgres",
-        "spring.flyway.password=hydra"})
+        "spring.datasource.password=${HYDRA_APP_TEST_PASSWORD}",
+        "spring.flyway.user=${DB_USER}",
+        "spring.flyway.password=${DB_PASSWORD}"})
 class AppRoleFlowsTest {
 
     static final String URL = "jdbc:postgresql://127.0.0.1:5432/hydra_test";
     static final String APP_USER = "hydra_app";
-    static final String APP_PASSWORD = "hydra_app";   // CI database only, see ci.yml
 
     @Autowired private JdbcTemplate app;                                    // hydra_app
     @Autowired @Qualifier("system") private JdbcTemplate owner;             // table owner
@@ -59,8 +58,11 @@ class AppRoleFlowsTest {
 
     @BeforeAll
     static void appRoleCanLogIn() {
+        String password = System.getenv("HYDRA_APP_TEST_PASSWORD");
+        assumeTrue(password != null && !password.isBlank() && System.getenv("DB_PASSWORD") != null,
+                "HYDRA_APP_TEST_PASSWORD / DB_PASSWORD not set (CI only): skipped");
         boolean ok;
-        try (Connection c = DriverManager.getConnection(URL, APP_USER, APP_PASSWORD)) {
+        try (Connection c = DriverManager.getConnection(URL, APP_USER, password)) {
             ok = c.isValid(2);
         } catch (SQLException e) {
             ok = false;
