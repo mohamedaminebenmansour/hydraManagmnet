@@ -55,9 +55,8 @@ public class HydraUserDetailsService implements UserDetailsService {
         List<SimpleGrantedAuthority> authorities = new ArrayList<>(
                 perms.stream().map(SimpleGrantedAuthority::new).toList()
         );
-        // Add a ROLE_OWNER authority for isOwner users so @PreAuthorize("hasRole('OWNER')")
-        // works at the controller layer (defense-in-depth on template CRUD etc.).
-        // Non-owner users don't get this authority → they get 403 on owner-only endpoints.
+        // ROLE_OWNER only tells the front « this is the gérant ». Since F5 no endpoint checks it
+        // (BE-12, EndpointPermissionTest): every check is a permission, and the owner holds all of them.
         if (Boolean.TRUE.equals(u.isOwner())) {
             authorities.add(new SimpleGrantedAuthority("ROLE_OWNER"));
         }

@@ -34,6 +34,7 @@ public class ProcessController {
     // ══════════════════════════════════════════════════════════════
 
     /** List all active templates visible to the caller's org (for dropdowns). */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/processes/templates")
     public ResponseEntity<List<ProcessService.TemplateOption>> listTemplates() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -41,6 +42,7 @@ public class ProcessController {
     }
 
     /** List ALL templates (incl. inactive) — owner only. */
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     @GetMapping("/api/processes/templates/admin")
     public ResponseEntity<List<ProcessService.AdminTemplateOption>> listAllTemplates() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -48,6 +50,7 @@ public class ProcessController {
     }
 
     /** Get full template detail with steps — owner only. */
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     @GetMapping("/api/processes/templates/{id}")
     public ResponseEntity<ProcessService.TemplateDetail> getTemplate(@PathVariable UUID id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -56,7 +59,7 @@ public class ProcessController {
 
     /** Create a new org-scoped template — owner only. */
     @PostMapping("/api/processes/templates")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<ProcessService.TemplateDetail> createTemplate(
             @RequestBody ProcessService.CreateTemplateRequest req) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -66,7 +69,7 @@ public class ProcessController {
 
     /** Update name / active flag of an org-scoped template — owner only. */
     @PutMapping("/api/processes/templates/{id}")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<ProcessService.TemplateDetail> updateTemplate(
             @PathVariable UUID id,
             @RequestBody ProcessService.UpdateTemplateRequest req) {
@@ -76,7 +79,7 @@ public class ProcessController {
 
     /** Delete an org-scoped template (system templates with org_id=NULL cannot be deleted). */
     @DeleteMapping("/api/processes/templates/{id}")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<Void> deleteTemplate(@PathVariable UUID id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         svc.deleteTemplate(auth, id);
@@ -88,7 +91,7 @@ public class ProcessController {
      * Returns the full template detail with reordered steps.
      */
     @PutMapping("/api/processes/templates/{id}/steps/reorder")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<ProcessService.TemplateDetail> reorderSteps(
             @PathVariable UUID id,
             @RequestBody List<ProcessService.ReorderStepItem> items) {
@@ -100,7 +103,7 @@ public class ProcessController {
 
     /** Add a step to an org-scoped template — owner only. */
     @PostMapping("/api/processes/templates/{id}/steps")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<ProcessService.TemplateDetail> addStep(
             @PathVariable UUID id,
             @RequestBody ProcessService.CreateStepRequest req) {
@@ -111,7 +114,7 @@ public class ProcessController {
 
     /** Update an existing step — owner only. */
     @PutMapping("/api/processes/templates/{id}/steps/{stepId}")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<ProcessService.TemplateDetail> updateStep(
             @PathVariable UUID id,
             @PathVariable UUID stepId,
@@ -125,7 +128,7 @@ public class ProcessController {
      * Rejected if any RUNNING instance uses the template.
      */
     @DeleteMapping("/api/processes/templates/{id}/steps/{stepId}")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<Void> deleteStep(
             @PathVariable UUID id,
             @PathVariable UUID stepId) {
@@ -140,7 +143,7 @@ public class ProcessController {
      * POST /api/processes/templates/{id}/copy
      */
     @PostMapping("/api/processes/templates/{id}/copy")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<ProcessService.TemplateDetail> copyTemplate(@PathVariable UUID id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return ResponseEntity.status(HttpStatus.CREATED).body(svc.copyTemplate(auth, id));
@@ -151,7 +154,7 @@ public class ProcessController {
      * GET /api/processes/templates/{id}/sentence
      */
     @GetMapping("/api/processes/templates/{id}/sentence")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<String> getTemplateSentence(@PathVariable UUID id) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return ResponseEntity.ok(svc.getTemplateSentence(auth, id));
@@ -164,7 +167,7 @@ public class ProcessController {
      * Body: { projectId, amount, nature, paymentMode }
      */
     @PostMapping("/api/processes/templates/{id}/test")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<ProcessService.TestRuleResponse> testRule(
             @PathVariable UUID id,
             @RequestBody ProcessService.TestRuleRequest req) {
@@ -177,6 +180,7 @@ public class ProcessController {
     // ══════════════════════════════════════════════════════════════
 
     /** List templates and their enabled/default status for a project. */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/projects/{projectId}/process-templates")
     public ResponseEntity<List<ProcessService.ProjectTemplateConfig>> listProjectTemplates(
             @PathVariable UUID projectId) {
@@ -190,7 +194,7 @@ public class ProcessController {
      * Owner only.
      */
     @PutMapping("/api/projects/{projectId}/process-templates")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<Void> assignTemplate(
             @PathVariable UUID projectId,
             @RequestBody ProcessService.AssignTemplateRequest req) {
@@ -204,6 +208,7 @@ public class ProcessController {
      * who, days waiting, due_days, late flag.
      * GET /api/projects/{projectId}/pending-approvals
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/projects/{projectId}/pending-approvals")
     public ResponseEntity<List<ProcessService.PendingApproval>> listPendingApprovals(
             @PathVariable UUID projectId) {
@@ -221,6 +226,7 @@ public class ProcessController {
      * Body: { projectId, templateKey, subjectType, subjectId }
      * Returns 201 with the new instance summary.
      */
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/api/processes/start")
     public ResponseEntity<ProcessService.StartProcessResponse> start(
             @RequestBody ProcessService.StartProcessCommand cmd) {
@@ -234,6 +240,7 @@ public class ProcessController {
      * POST /api/processes/{instanceId}/steps/{stepInstanceId}/complete
      * Body: { comment?, documentIds? }
      */
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/api/processes/{instanceId}/steps/{stepInstanceId}/complete")
     public ResponseEntity<ProcessService.StepResult> completeStep(
             @PathVariable UUID instanceId,
@@ -249,6 +256,7 @@ public class ProcessController {
      * POST /api/processes/{instanceId}/steps/{stepInstanceId}/reject
      * Body: { comment: "required non-blank" }
      */
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/api/processes/{instanceId}/steps/{stepInstanceId}/reject")
     public ResponseEntity<ProcessService.StepResult> rejectStep(
             @PathVariable UUID instanceId,
@@ -264,6 +272,7 @@ public class ProcessController {
      * POST /api/processes/{instanceId}/cancel
      * Body: { reason? }
      */
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/api/processes/{instanceId}/cancel")
     public ResponseEntity<Void> cancelInstance(
             @PathVariable UUID instanceId,
@@ -280,6 +289,7 @@ public class ProcessController {
      * Body: { userId, comment? }
      * Audits PROCESS_STEP_REASSIGNED.
      */
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/api/processes/{instanceId}/steps/{stepInstanceId}/reassign")
     public ResponseEntity<ProcessService.StepResult> reassignStep(
             @PathVariable UUID instanceId,
@@ -298,6 +308,7 @@ public class ProcessController {
      * Returns 400 SUBJECT_NOT_SUPPORTED_FOR_DESK if the step's process subject
      * is not CASH_MOVEMENT (the desk is purpose-built for payment approvals).
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/process/steps/{stepInstanceId}/approval-desk")
     public ResponseEntity<ProcessService.ApprovalDeskResponse> getApprovalDesk(
             @PathVariable UUID stepInstanceId) {
@@ -313,6 +324,7 @@ public class ProcessController {
      * Full traceability timeline for one process instance.
      * GET /api/processes/{instanceId}/timeline
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/processes/{instanceId}/timeline")
     public ResponseEntity<ProcessService.ProcessTimeline> getTimeline(
             @PathVariable UUID instanceId) {
@@ -324,6 +336,7 @@ public class ProcessController {
      * Cross-project pending tasks for the authenticated user.
      * GET /api/processes/my-tasks
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/processes/my-tasks")
     public ResponseEntity<List<ProcessService.MyTaskSummary>> getMyTasks() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -334,6 +347,7 @@ public class ProcessController {
      * All process instances for a project, with optional status filter.
      * GET /api/projects/{projectId}/processes?status=RUNNING
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/projects/{projectId}/processes")
     public ResponseEntity<List<ProcessService.ProcessInstanceSummary>> listByProject(
             @PathVariable UUID projectId,
@@ -353,6 +367,7 @@ public class ProcessController {
      * GET /api/projects/{projectId}/process-role-assignees
      * Returns the current role→user mappings for this project.
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/projects/{projectId}/process-role-assignees")
     public ResponseEntity<List<ProcessService.RoleAssigneeResponse>> listRoleAssignees(
             @PathVariable UUID projectId) {
@@ -367,7 +382,7 @@ public class ProcessController {
      * Returns the full updated mapping list.
      */
     @PutMapping("/api/projects/{projectId}/process-role-assignees")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<List<ProcessService.RoleAssigneeResponse>> upsertRoleAssignees(
             @PathVariable UUID projectId,
             @RequestBody ProcessService.UpsertRoleAssigneesRequest req) {
@@ -381,7 +396,7 @@ public class ProcessController {
      * Auth: org owner OR project ADMIN.
      */
     @DeleteMapping("/api/projects/{projectId}/process-role-assignees/{roleCode}")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PROCESS_ADMIN')")
     public ResponseEntity<Void> deleteRoleAssignee(
             @PathVariable UUID projectId,
             @PathVariable String roleCode) {
@@ -398,6 +413,7 @@ public class ProcessController {
      * each with the current assignee (if any) + the candidate users
      * the owner can pick from.
      */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/api/projects/{projectId}/process-roles-needed")
     public ResponseEntity<List<ProcessService.RoleNeeded>> listRolesNeeded(
             @PathVariable UUID projectId) {

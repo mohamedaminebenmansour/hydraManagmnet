@@ -29,8 +29,8 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T2 | **F1** Database roles and RLS policies | account2 | done | `fix/s0-rls-policies` (PR #71) | O1 |
 | T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | done | `fix/s0-tenant-context` | T2 |
 | T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | done | `feature/s1-history` (PR #80) | T3 |
-| T5 | **F4** One record per third party (tax id, duplicate check, merge) | account2 | doing | `feature/s2-referentials` | T4 |
-| T6 | F5 Permissions by tool and scope | — | todo | `feature/s3-permissions` | T5 |
+| T5 | F4 One record per third party (tax id, duplicate check, merge) | account2 | done (PR #81) | `feature/s2-referentials` | T4 |
+| T6 | **F5** Permissions by tool and scope | account2 | doing | `feature/s3-permissions` | T5 |
 | T7 | F6 Page shell, module registry, shared table | — | todo | `feature/front-shell-grid` | T6 |
 | T8 | F7 Approvals, « Mes actions », bell | — | todo | `feature/f7-approvals-actions` | T7, O8 |
 | T9 | F8 Numbering and validation lock | — | todo | `feature/f8-numbering-lock` | T8 |
@@ -57,6 +57,19 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F5 (T6) coded (backend)**, branch `feature/s3-permissions`, waits for CI and the owner's merge.
+  Files: `V63__permission_scope.sql` (function `hydra_sees_project(project, user, permission)`, permissions
+  `PROCESS_ADMIN` + `PARTY_ADMIN` for OWNER, Direction → ALL, template `COMPTABLE_EXT`); module scope checks switched to
+  that function in `CashService`, `PurchaseOrderService`, `BonLivraisonService`, `FactureService`, `StockService`,
+  `TicketService`, `ProcessService` (`requireProjectAccess` + `requireOwner` → PROCESS_ADMIN), `ProjectService.companyWide`
+  (PROJECT_READ only through an ALL role); every `hasRole('OWNER')` replaced by a permission; endpoints without a check
+  annotated (`AuthController`, `MyProfileController`, `ProcessController`, `CompanyProfileController`,
+  `GroupementController`, `UserController` absence, `/api/events`, `/api/system/storage`); `PartyDuplicateService`
+  → PARTY_ADMIN. Tests `security/EndpointPermissionTest` (no DB; checked locally on the compiled classes: 216
+  endpoints, only the 7 public ones without a check) and `security/RoleMatrixTest` (as hydra_app, CI).
+  Decision D133. Behaviour change: chef de projet / conducteur / ingénieur / QA no longer see every chantier (only
+  their own); Finance, Direction, Achat… (ALL roles) now see every chantier for their permissions.
 
 - 17/12/2026 — account2 — **F4 (T5) coded**, branch `feature/s2-referentials`, waits for CI and the owner's merge.
   Files: `V62__party_identity.sql`, `cash/PartyIdentity`, `cash/PartyDuplicateService`, `cash/PartyService`

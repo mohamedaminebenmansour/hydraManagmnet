@@ -1,5 +1,6 @@
 package tn.hydra.auth;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
@@ -128,6 +129,7 @@ public class AuthController {
         return ResponseEntity.ok(me);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
     public ResponseEntity<?> me() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -154,6 +156,7 @@ public class AuthController {
 
     public record ChangePasswordRequest(String oldPassword, String newPassword) {}
 
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest body,
                                             Authentication auth) {
@@ -161,6 +164,7 @@ public class AuthController {
         return ResponseEntity.ok().build();
     }
 
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/logout")
     public ResponseEntity<?> logout(HttpServletRequest request) {
         audit.log("LOGOUT", null, null, null);

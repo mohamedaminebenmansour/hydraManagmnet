@@ -1,5 +1,6 @@
 package tn.hydra.event;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,7 @@ public class DomainEventController {
         this.events = events;
     }
 
+    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
     @GetMapping("/api/events")
     public DomainEventService.DomainEventPage list(
             @RequestParam(required = false) String type,

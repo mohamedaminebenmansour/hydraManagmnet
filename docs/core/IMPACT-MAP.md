@@ -53,13 +53,13 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | — |  |
 | `project` | V5 | config, project | cash, document, event, organization, process, purchase, security, stock, ticket, user |  |
-| `project_member` | V8 | config, project | cash, document, process, purchase, security, stock, ticket, user |  |
+| `project_member` | V8 | config, project | document, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `purchase_order` | V32 | — | cash, purchase |  |
 | `purchase_order_line` | V32 | — | purchase |  |
-| `role` | V1 | config, role | process, security, ticket, user |  |
-| `role_permission` | V1 | config, role | security |  |
+| `role` | V1 | config, role | process, project, security, ticket, user |  |
+| `role_permission` | V1 | config, role | project, security |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `stock_item` | V30 | — | purchase, stock |  |
@@ -71,4 +71,4 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ticket_attachment` | V49 | ticket | — |  |
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
-| `user_role` | V1 | config, user | process, role, security, ticket |  |
+| `user_role` | V1 | config, user | process, project, role, security, ticket |  |

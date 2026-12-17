@@ -449,7 +449,7 @@ public class ProcessService {
     private void requireProjectAccess(AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
         Integer cnt = jdbc.queryForObject(
-                "select count(*) from project_member where project_id = ? and user_id = ?",
+                "select case when hydra_sees_project(?, ?, 'PROJECT_READ') then 1 else 0 end",
                 Integer.class, projectId, me.getId());
         if (cnt == null || cnt == 0) {
             throw new ResourceNotFoundException("PROJECT_NOT_FOUND",
@@ -461,10 +461,15 @@ public class ProcessService {
      * Enforces: caller is org owner OR is_owner flag.
      * Used for template admin operations.
      */
+    /** F5 (BE-12): permission PROCESS_ADMIN, not the role name; the company owner holds every permission. */
     private void requireOwner(AppUser me) {
-        if (!Boolean.TRUE.equals(me.getIsOwner())) {
+        if (Boolean.TRUE.equals(me.getIsOwner())) return;
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        boolean allowed = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "PERM_PROCESS_ADMIN".equals(a.getAuthority()));
+        if (!allowed) {
             throw new BusinessRuleException("OWNER_ONLY",
-                    "Seul le gérant peut effectuer cette action");
+                    "Permission manquante : configuration des circuits (PROCESS_ADMIN).");
         }
     }
 

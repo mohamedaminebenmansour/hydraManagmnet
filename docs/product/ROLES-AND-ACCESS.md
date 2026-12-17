@@ -14,8 +14,10 @@ project_member / project_role_assignee
 toxic_pair      roles that should not be held together    (segregation of duties)
 ```
 
-Missing pieces to add later (Wave 2 of PLAN-CORE): **scope** on a role assignment
-(whole company · one entity · one project · one site), and owner-defined visibility.
+Scope (F5, D133): each role has a scope. « Toute la société » (`role.scope_type = 'ALL'`) gives its permissions on
+every chantier; « Chantiers affectés » (`ASSIGNED`) only on the chantiers where the person is a member
+(`project_member`). One SQL rule for every module: `hydra_sees_project(project, user, permission)` (V63).
+Still missing (later): scope per assignment (one entity · one site) and owner-defined visibility.
 
 ## 2. Permission naming
 `<MODULE>_<ACTION>`, actions from this short list only:

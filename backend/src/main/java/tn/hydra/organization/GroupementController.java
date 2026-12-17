@@ -23,6 +23,7 @@ public class GroupementController {
         this.service = service;
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public List<GroupementService.GroupementResponse> list(
             @RequestParam(value = "archives", required = false, defaultValue = "false") boolean archives,
@@ -30,6 +31,7 @@ public class GroupementController {
         return service.list(auth, archives);
     }
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/{id}")
     public GroupementService.GroupementResponse getOne(@PathVariable java.util.UUID id, Authentication auth) {
         return service.getOne(auth, id);

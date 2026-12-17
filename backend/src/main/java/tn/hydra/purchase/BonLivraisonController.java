@@ -41,14 +41,14 @@ public class BonLivraisonController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public BonLivraisonService.BlResponse create(@RequestBody BonLivraisonService.CreateBlRequest body,
                                                   Authentication auth) {
         return service.create(auth, body);
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public BonLivraisonService.BlPage list(
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) UUID bcId,
@@ -60,13 +60,13 @@ public class BonLivraisonController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public BonLivraisonService.BlResponse detail(@PathVariable UUID id, Authentication auth) {
         return service.detail(auth, id);
     }
 
     @PostMapping("/{id}/lines")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public BonLivraisonService.BlLineResponse addLine(@PathVariable UUID id,
                                                         @RequestBody BonLivraisonService.CreateBlLineRequest body,
                                                         Authentication auth) {
@@ -74,7 +74,7 @@ public class BonLivraisonController {
     }
 
     @PatchMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public BonLivraisonService.BlLineResponse updateLine(@PathVariable UUID id,
                                                            @PathVariable UUID lineId,
                                                            @RequestBody BonLivraisonService.UpdateBlLineRequest body,
@@ -83,7 +83,7 @@ public class BonLivraisonController {
     }
 
     @DeleteMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public Map<String, Object> removeLine(@PathVariable UUID id, @PathVariable UUID lineId,
                                             Authentication auth) {
         service.removeLine(auth, id, lineId);
@@ -92,13 +92,13 @@ public class BonLivraisonController {
 
     /** DRAFT → POSTED. Fires N stock IN moves in a single transaction. Any failure → full rollback. */
     @PostMapping("/{id}/post")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public BonLivraisonService.BlResponse post(@PathVariable UUID id, Authentication auth) {
         return service.post(auth, id);
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public BonLivraisonService.BlResponse cancel(@PathVariable UUID id,
                                                   @RequestBody(required = false) BonLivraisonService.CancelRequest body,
                                                   Authentication auth) {
@@ -106,7 +106,7 @@ public class BonLivraisonController {
     }
 
     @PostMapping("/{id}/documents")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                               @RequestBody BonLivraisonService.LinkDocumentRequest body,
                                               Authentication auth) {

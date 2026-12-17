@@ -119,6 +119,7 @@ public class UserController {
     /** PUT /api/users/{id}/absence — set or clear the absence (absentUntil = null
      * ends the absence). Allowed for the org owner, or the user for himself.
      */
+    @PreAuthorize("isAuthenticated()")
     @PutMapping("/{id}/absence")
     public ResponseEntity<?> setAbsence(@PathVariable UUID id, @RequestBody AbsenceRequest body,
                                           Authentication auth) {

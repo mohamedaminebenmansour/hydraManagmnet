@@ -29,6 +29,7 @@ public class CompanyProfileController {
 
     // ── GET profile ────────────────────────────────────────────────────
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping
     public CompanyProfileService.CompanyProfileResponse get(Authentication auth) {
         return service.get(auth);
@@ -83,6 +84,7 @@ public class CompanyProfileController {
 
     // ── Logo download ──────────────────────────────────────────────────
 
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/logo")
     public ResponseEntity<byte[]> getLogo(Authentication auth) {
         var logo = service.getLogo(auth);

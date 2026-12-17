@@ -34,7 +34,7 @@ public class PartyController {
 
     /** GET /api/parties/duplicates/check?name=&taxId= — records that look like the one being created. */
     @GetMapping("/duplicates/check")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_PARTY_MANAGE')")
+    @PreAuthorize("hasAuthority('PERM_PARTY_MANAGE')")
     public List<PartyDuplicateService.Candidate> checkDuplicates(
             @RequestParam(required = false, defaultValue = "") String name,
             @RequestParam(required = false) String taxId,
@@ -44,14 +44,14 @@ public class PartyController {
 
     /** GET /api/parties/duplicates — groups of likely duplicates with their usage (owner). */
     @GetMapping("/duplicates")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PARTY_ADMIN')")
     public List<PartyDuplicateService.Group> duplicateReport(Authentication auth) {
         return duplicates.report(auth);
     }
 
     /** POST /api/parties/{id}/merge {mergeIds, reason} — keeps {id}, moves every reference to it (owner). */
     @PostMapping("/{id}/merge")
-    @PreAuthorize("hasRole('OWNER')")
+    @PreAuthorize("hasAuthority('PERM_PARTY_ADMIN')")
     public ResponseEntity<PartyService.PartyResponse> merge(@PathVariable UUID id,
             @RequestBody PartyDuplicateService.MergeRequest req, Authentication auth) {
         duplicates.merge(auth, id, req);
