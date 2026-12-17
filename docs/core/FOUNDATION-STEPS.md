@@ -81,7 +81,7 @@ Rules for all steps (D126): **level 1 only**; **no new business feature**; each 
 **proven on existing code**; time limit **6–8 weeks** for F1–F6, then **2–3 weeks** for F7–F8, which open the V1 money
 flow. After that the V1 money flow starts even if the foundation is not perfect.
 
-### F1 — Database roles and RLS policies (S0, part 1) 🟡 (PR open, branch `fix/s0-rls-policies`)
+### F1 — Database roles and RLS policies (S0, part 1) ✅ (PR #71, V59)
 - **Branch**: `fix/s0-rls-policies`
 - **Goal**: the database itself refuses cross-company reads and writes.
 - **Read**: `docs/core/DB-ROLES.md`, `36` §P2, `AUDIT-2026-12.md` A-01b.
@@ -101,7 +101,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   **no login**: the owner enables login and sets the password in F2. Pre-login writes (password-reset
   tokens, events without a user) need SECURITY DEFINER functions in F2.
 
-### F2 — Transaction-scoped tenant context and switch to `hydra_app` (S0, part 2) ⬜
+### F2 — Transaction-scoped tenant context and switch to `hydra_app` (S0, part 2) 🟡 (branch `fix/s0-tenant-context`)
 - **Branch**: `fix/s0-tenant-context`
 - **Goal**: no company context can leak from one request to the next.
 - **Do**: replace `set_config(…, false)` by a context set **inside each transaction**
@@ -112,6 +112,12 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   no context sees nothing; the existing test suite stays green.
 - **Done when**: production runs as `hydra_app`, checked in the Render logs and with one
   query in Supabase (`select current_user` from the app's health endpoint or logs).
+- **Decision D130 (F2)**: the switch to `hydra_app` is done now; the move to transaction-scoped
+  `set_config(…, true)` is **deferred** to step **F2b**, required **before any switch to the transaction
+  pooler (port 6543)** (rule DB-11). Session scope + reset on return + eviction on failure is safe with
+  Hikari on the session connection (port 5432). F2 fixes what ran before a company is known: login,
+  failed-login audit, forgot/reset password, « email already used » (V60 SECURITY DEFINER functions), and
+  moves the `spring_session*` tables into Flyway (V60). Proof: `AppRoleFlowsTest` runs as `hydra_app` in CI.
 
 ### F3 — History of every change (S1) ⬜
 - **Branch**: `feature/s1-history`

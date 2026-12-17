@@ -59,6 +59,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_order_line` | V32 | — | purchase |  |
 | `role` | V1 | config, role | process, security, ticket, user |  |
 | `role_permission` | V1 | config, role | security |  |
+| `spring_session` | V60 | security | — |  |
+| `spring_session_attributes` | V60 | — | — | orpheline |
 | `stock_item` | V30 | — | purchase, stock |  |
 | `stock_location` | V30 | — | purchase, stock |  |
 | `stock_move` | V30 | — | purchase, stock |  |

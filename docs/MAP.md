@@ -30,8 +30,8 @@ section (grep the method, then read around it).
 | `config` | `DataSourceConfig` (primary tenant-aware DataSource + JdbcTemplate; `systemDataSource` / `@Qualifier("system") JdbcTemplate` with Flyway owner credentials, BootstrapRunner only), `SecurityConfig`, `CorsConfig`, `BootstrapRunner`, `DemoDataRunner` (off by default since T9), `DevDataSeedRunner`, `config/demo/` (`DemoScenarioRunner`, `DemoTachesScenario`, `DemoScenario`, `InMemoryMultipartFile`) | Security, CORS, seeding. `@Profile("demo")` demo pack creates the « HYDRA Démo » company + 9 users + 1 chantier + 11 signalements; never touches the real company. See `docs/DEMO.md`. |
 | `common`, `exception` | `GlobalExceptionHandler`, `BusinessRuleException` | Errors → HTTP |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V59__rls_policies.sql**.
-Never edit an existing migration; the next one is V60.
+Migrations: `backend/src/main/resources/db/migration/`, last = **V60__app_role_prelogin.sql**.
+Never edit an existing migration; the next one is V61.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
 V41 project_member default · V42 role substitute · V43 opt-out seed · V44 absences ·
 V45 bordereau_version.source_document_id / source_revision · V46 two-level folder tree
@@ -62,7 +62,9 @@ ctl_recap (org_id, project, rubrique, amount) = Excel « Récap des dépenses pa
 V58 tenant_context (functions `hydra_current_org()` / `hydra_current_user()` from `app.org_id` / `app.user_id`;
 `hydra_login_lookup(email)` SECURITY DEFINER for login, execute revoked from public/anon/authenticated; no role, no policy) ·
 V59 rls_policies (F1: role `hydra_app` NOLOGIN + grants; forced RLS policy on `hydra_current_org()` for every
-table with `org_id`; child tables follow their parent; `security_invoker` on views. Guard: `TenantIsolationTest`).
+table with `org_id`; child tables follow their parent; `security_invoker` on views. Guard: `TenantIsolationTest`) ·
+V60 app_role_prelogin (F2: `spring_session*` tables in Flyway, `spring.session.jdbc.initialize-schema=never`;
+SECURITY DEFINER `hydra_token_owner(hash)` and `hydra_log_event_without_org(…)`. Guard: `AppRoleFlowsTest` as `hydra_app`).
 
 Key behaviours to remember:
 - A rule is enabled on a chantier unless `project_process_template.enabled = false` (opt-out).

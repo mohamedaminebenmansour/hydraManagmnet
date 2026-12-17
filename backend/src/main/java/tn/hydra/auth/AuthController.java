@@ -22,6 +22,7 @@ import tn.hydra.security.PasswordChangeRequiredFilter;
 import tn.hydra.security.PasswordPolicy;
 import tn.hydra.security.PermissionService;
 import tn.hydra.mail.MailService;
+import tn.hydra.tenant.TenantContext;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -101,23 +102,30 @@ public class AuthController {
         SecurityContextHolder.setContext(context);
         contextRepository.saveContext(context, request, response);
 
-        // U1: set last_login_at = now(), first_login_at = now() if null
-        AppUser u = users.findByEmail(body.email()).orElseThrow();
-        jdbc.update("""
-                update app_user set last_login_at = now(),
-                                    first_login_at = coalesce(first_login_at, now())
-                where id = ?
-                """, u.getId());
+        // F2: no company is known yet in this request (TenantContextFilter ran before login):
+        // run the rest inside the user's company, found through hydra_login_lookup (SECURITY DEFINER).
+        Map<String, Object> ids = jdbc.queryForMap(
+                "select id, org_id from hydra_login_lookup(?)", body.email());
+        MeResponse me = TenantContext.callAs((UUID) ids.get("org_id"), (UUID) ids.get("id"), () -> {
+            // U1: set last_login_at = now(), first_login_at = now() if null
+            AppUser u = users.findByEmail(body.email()).orElseThrow();
+            jdbc.update("""
+                    update app_user set last_login_at = now(),
+                                        first_login_at = coalesce(first_login_at, now())
+                    where id = ?
+                    """, u.getId());
 
-        // U1: store the must_change_password flag in the session so the filter doesn't hit the DB
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            session.setAttribute(PasswordChangeRequiredFilter.SESSION_FLAG,
-                    Boolean.TRUE.equals(u.getMustChangePassword()));
-        }
+            // U1: store the must_change_password flag in the session so the filter doesn't hit the DB
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                session.setAttribute(PasswordChangeRequiredFilter.SESSION_FLAG,
+                        Boolean.TRUE.equals(u.getMustChangePassword()));
+            }
 
-        audit.log("LOGIN_SUCCESS", "app_user", null, "{\"email\":\"" + body.email() + "\"}");
-        return ResponseEntity.ok(meResponse(body.email()));
+            audit.log("LOGIN_SUCCESS", "app_user", null, "{\"email\":\"" + body.email() + "\"}");
+            return meResponse(body.email());
+        });
+        return ResponseEntity.ok(me);
     }
 
     @GetMapping("/me")

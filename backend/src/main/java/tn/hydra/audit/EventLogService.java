@@ -36,6 +36,13 @@ public class EventLogService {
 
     private void insert(UUID orgId, UUID userId, String action,
                         String entityType, UUID entityId, String detailsJson) {
+        if (orgId == null) {
+            // No company known (failed login, forgot password): RLS refuses an org-less row,
+            // so it goes through the SECURITY DEFINER function of V60.
+            jdbc.queryForList("select hydra_log_event_without_org(?, ?, ?, ?, ?::jsonb)",
+                    userId, action, entityType, entityId, detailsJson);
+            return;
+        }
         jdbc.update("""
             insert into event_log (org_id, user_id, action, entity_type, entity_id, details)
             values (?, ?, ?, ?, ?, ?::jsonb)

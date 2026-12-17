@@ -7,7 +7,6 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
@@ -64,7 +63,6 @@ public class PasswordResetController {
     public record ForgotPasswordRequest(String email) {}
 
     @PostMapping("/forgot-password")
-    @Transactional
     public ResponseEntity<?> forgotPassword(@RequestBody ForgotPasswordRequest body,
                                             HttpServletRequest request) {
         long start = System.currentTimeMillis();
@@ -77,16 +75,27 @@ public class PasswordResetController {
         rateLimiter.record(email, ip);
 
         if (!blocked) {
-            // Only send when the user exists, is active, and mail is enabled.
-            AppUser user = email == null ? null : users.findByEmail(email.trim().toLowerCase()).orElse(null);
-            if (user != null && Boolean.TRUE.equals(user.getIsActive()) && mailService.isEnabled()) {
-                String rawToken = tokens.create(user, "RESET", ip);
-                String link = tokens.resetLink(rawToken);
-                String firstName = firstNameOf(user);
-                String html = loadTemplate("templates/mail/reset.html")
-                        .replace("{{firstName}}", firstName)
-                        .replace("{{link}}", link);
-                mailService.sendAfterCommit(user.getEmail(), "Réinitialiser votre mot de passe HYDRA", html);
+            // F2: no company is known yet: find the user through hydra_login_lookup (SECURITY
+            // DEFINER), then work in one transaction inside that user's company.
+            String normalized = email == null ? null : email.trim().toLowerCase();
+            Map<String, Object> ids = normalized == null ? null
+                    : jdbc.queryForList("select id, org_id from hydra_login_lookup(?)", normalized)
+                          .stream().findFirst().orElse(null);
+            if (ids != null) {
+                tokens.inUserCompany((UUID) ids.get("org_id"), (UUID) ids.get("id"), () -> {
+                    // Only send when the user exists, is active, and mail is enabled.
+                    AppUser user = users.findByEmail(normalized).orElse(null);
+                    if (user != null && Boolean.TRUE.equals(user.getIsActive()) && mailService.isEnabled()) {
+                        String rawToken = tokens.create(user, "RESET", ip);
+                        String link = tokens.resetLink(rawToken);
+                        String firstName = firstNameOf(user);
+                        String html = loadTemplate("templates/mail/reset.html")
+                                .replace("{{firstName}}", firstName)
+                                .replace("{{link}}", link);
+                        mailService.sendAfterCommit(user.getEmail(), "Réinitialiser votre mot de passe HYDRA", html);
+                    }
+                    return null;
+                });
             }
             // Always audit (without revealing whether the email exists)
             audit.log("FORGOT_PASSWORD_REQUESTED", null, null,

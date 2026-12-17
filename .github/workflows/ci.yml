@@ -31,6 +31,14 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      # F2: the app role with a CI-only password, before Flyway runs (V59 keeps it as is).
+      # AppRoleFlowsTest starts the app as hydra_app; it is skipped where the role cannot log in.
+      - name: Create hydra_app role
+        env:
+          PGPASSWORD: hydra
+        run: >-
+          psql -h 127.0.0.1 -U postgres -d hydra_test -v ON_ERROR_STOP=1 -c
+          "create role hydra_app login password 'hydra_app' nosuperuser nobypassrls nocreatedb nocreaterole noinherit"
       - name: Test
         working-directory: backend
         run: ./mvnw -B test
