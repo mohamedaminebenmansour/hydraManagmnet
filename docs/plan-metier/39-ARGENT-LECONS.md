@@ -169,6 +169,69 @@ Loi 96-112: books without blanks or alterations, entries day by day, kept 10 yea
 4. One hour with the accountant on A7.
 5. Write `docs/modules/<treasury>.md` from the template, then plan mode, one branch per rule group.
 
+## 9. Owner research of 17/12/2026: what it changes
+
+The owner gathered five research notes (fraud and error controls, Tunisian rules, banks and payment
+instruments, OHADA / Maghreb / Europe rules, contractor cash flow). They are kept outside the repo.
+They **confirm** R1–R16 and A1–A8: two legs, counter-movement instead of edit, closed months, imported
+statements, matching. What they add:
+
+### 9.1 Findings
+
+1. **Where money really leaves in construction** (ACFE 2024 and 2026): billing, corruption and payroll
+   schemes lead; payment fraud mostly changes the **payee's bank details** (business email
+   compromise), not the amount. Control: supplier bank details (RIB) are changed only through an
+   approval by a second person (R9), using the F7 approval engine. HYDRA has **no supplier RIB yet**
+   (only the company's own, V54), so the control is built **with** the field, never after it.
+   The RIB key (modulo 97) was checked on one published example only: a warning, not a block.
+2. **Threshold-hugging.** A limit checked per document is avoided by splitting. The F7 BC visa
+   (5 000 TND per BC, D135) has this hole: two BCs of 4 500 TND pass without visa. Same risk for the
+   cash limit (R14). **Fix (D138):** thresholds are compared with the **total per supplier and
+   chantier over 30 days**, not per document.
+3. **Owner override.** Frauds by owners and managers are 4–10 times larger. HYDRA already logs every
+   owner override (F7, `ownRequest`); the money V1 lists them in the monthly close pack for the
+   external accountant. Nothing more: in a family company the owner is the governing body.
+4. **Ageing of what is unexplained.** « À expliquer » items are aged 0–30, 31–90, over 90 days;
+   over 90 days goes to the gérant. An unexplained amount never counts in a project total.
+5. **Error signatures** (to suggest a likely cause, never to accuse): a gap divisible by 9 →
+   swapped digits or a slid zero; a gap equal to twice an amount → wrong sign; one amount → missing
+   or double line; amount over N times the usual for that payee → extra zero. V2.
+6. **Surprise counts** of a cash box by someone other than the holder (median loss about 50 % lower
+   where surprise checks exist). Built on « Mes actions ». V2, with R12.
+7. **Public-client receivables** are the largest cash risk in Tunisia (the State pays late and in
+   catch-up batches). Each décompte: gross − advance repaid − retention − RS − 25 % RS on TVA =
+   **net expected**, matched with the bank; late-payment interest timer from décret 2014-1039
+   (8 days to record, 30 days to order payment, 15 days to pay). V2, right after treasury.
+8. **TVA on public works is due when money is received**: a monthly export of receipts with their
+   TVA for the accountant (no tax return in HYDRA, A1). V3.
+
+### 9.2 What we do not take
+
+- Fraud-hunting screens aimed at staff. SOC-A's measured problems were structural (`15` §0);
+  controls stay structural (two legs, locked RIB, closed months). Suspicion screens make site staff
+  stop entering data.
+- Withholding tax (RS) rates and certificates in V1: accounting work (A1). Only the supplier's tax
+  status may be stored when the supplier record is extended.
+- Any legal number as a constant. The notes rely partly on blogs that contradict each other
+  (RS deadlines, finance-law article numbers): every legal number is a **dated setting** (D18) and a
+  question for the accountant (A7). Example: the deductibility of cash expenses over 5 000 TND
+  changed in LF 2023 (`15` §2 updated).
+
+### 9.3 Build order of the money V1 (D137, owner 17/12/2026)
+
+`FOUNDATION-STEPS.md` §5 said « BC → reception → invoice → payment » while A8 said « treasury
+first ». Both, in this order, because a payment is a ledger movement and needs the ledger to exist:
+
+| Step | Content | Rules |
+|---|---|---|
+| V1.0 | Cumulative visa threshold per supplier and chantier over 30 days (closes the split hole of F7) | D138 |
+| V1.1 | Ledger core, extending V20: pockets, two-legged movement, nature, in transit, void vs counter-movement, closed months through F8 `hydra_month_closed` | R1, R2, R3, R5, R7, R15, A3, A4 |
+| V1.2 | Bank statement import with a unique key per line, matching, « à expliquer » with ageing | R4, R16, §9.1-4 |
+| V1.3 | Invoice → payment as a ledger movement (BC exists since F7/F8) | R1, R5 |
+| V1.4 | Cash box with fixed float and signed count; surprise count | R12, §9.1-6 (rules moved from V2) |
+
+Building « payment » before the ledger would need a temporary payment table and a rewrite later.
+
 ## Sources
 
 [TigerBeetle transfers](https://docs.tigerbeetle.com/reference/transfer) ·

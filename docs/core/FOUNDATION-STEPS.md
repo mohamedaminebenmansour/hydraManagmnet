@@ -222,7 +222,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   the bell shows the « À faire » count and opens it. Step 0.3: `feature/approval-rules` is closed, not merged — its
   useful parts (owner override, active approvers only, V41) are already in `main`.
 
-### F8 — Numbering and validation lock (P11, P12) 🟡 (coded, PR open, V65)
+### F8 — Numbering and validation lock (P11, P12) ✅ (PR #85, V65)
 - **Branch**: `feature/f8-numbering-lock`
 - **Do**: a numbering table per company × document type × year, taken **inside** the
   validation transaction (no gap on rollback); format set per company. Validated or paid
@@ -248,7 +248,9 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 > company's finance data, rules R1–R16, expert adjustments A1–A8, how to reopen it). Everything in it
 > can change: re-check it with the finance team and the accountant first.
 
-1. **V1 money flow** on one real SIGAT project, run beside Excel for one month: purchase order
+1. **Order of the money V1: `39` §9.3 (D137, 17/12/2026)** — V1.0 cumulative visa threshold (D138), V1.1 ledger
+   core, V1.2 bank import and matching, V1.3 invoice → payment, V1.4 cash box. Then the
+   **V1 money flow** on one real SIGAT project, run beside Excel for one month: purchase order
    → reception → invoice → payment, by article with the cost key (`35` §2–§4, `FLOWS.md`).
    Built **with** the « Saisies de terrain à vérifier » inbox (`35` §11, SAI-01…06) and,
    during it, level 1 of search (S4), « Mes actions » + bell (S5), document register (S6).
