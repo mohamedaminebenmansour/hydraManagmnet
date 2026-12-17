@@ -6,6 +6,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.model';
 import { BankPotDialogComponent } from './bank-pot-dialog.component';
+import { CashSettingsCardComponent } from './cash-settings-card.component';
 
 /**
  * PotListComponent — /tresorerie/caisses
@@ -14,7 +15,7 @@ import { BankPotDialogComponent } from './bank-pot-dialog.component';
 @Component({
   selector: 'app-pot-list',
   standalone: true,
-  imports: [ButtonModule, RouterLink, BankPotDialogComponent],
+  imports: [ButtonModule, RouterLink, BankPotDialogComponent, CashSettingsCardComponent],
   styleUrl: './pot-list.component.scss',
   template: `
     <section class="pot-list">
@@ -35,6 +36,7 @@ import { BankPotDialogComponent } from './bank-pot-dialog.component';
         </div>
       </header>
       <app-bank-pot-dialog [(visible)]="bankVisible" (created)="reload()" />
+      <app-cash-settings-card />
 
       @if (loading()) {
         <div class="pl-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>

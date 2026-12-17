@@ -62,6 +62,11 @@ export interface BankLine {
   matchedAuto: boolean;
   ageDays: number;
   ageBand: AgeBand;
+  /** D141: created from the bank, waits for « Vu » (mode REVIEW). */
+  toReview: boolean;
+  /** D141: proposed by this person, waits for a second person (mode APPROVAL). */
+  proposedBy: string | null;
+  proposedLabel: string | null;
 }
 
 export interface BankLinePage {
@@ -88,6 +93,8 @@ export interface StateLook { label: string; icon: string; color: string; soft: s
 export function bankLineLook(state: string): StateLook {
   switch (state) {
     case 'MATCHED': return { label: 'Rapprochée', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' };
+    case 'TO_REVIEW': return { label: 'À vérifier', icon: 'pi-eye', color: '#7c3aed', soft: '#f5f3ff' };
+    case 'TO_APPROVE': return { label: 'À valider', icon: 'pi-user-plus', color: '#7c3aed', soft: '#f5f3ff' };
     case '0_30': return { label: 'À expliquer (< 30 j)', icon: 'pi-question-circle', color: '#1d4ed8', soft: '#eff6ff' };
     case '31_90': return { label: 'À expliquer (31–90 j)', icon: 'pi-clock', color: '#b45309', soft: '#fffbeb' };
     case 'OVER_90': return { label: 'À expliquer (> 90 j)', icon: 'pi-exclamation-triangle', color: '#b91c1c', soft: '#fef2f2' };
@@ -96,9 +103,27 @@ export function bankLineLook(state: string): StateLook {
 }
 
 /** The value shown in the « État » column. */
-export function bankLineState(l: Pick<BankLine, 'status' | 'ageBand'>): string {
-  return l.status === 'UNMATCHED' ? l.ageBand : 'MATCHED';
+export function bankLineState(l: Pick<BankLine, 'status' | 'ageBand'> & Partial<Pick<BankLine, 'toReview' | 'proposedBy'>>): string {
+  if (l.status === 'UNMATCHED') return l.proposedBy ? 'TO_APPROVE' : l.ageBand;
+  return l.toReview ? 'TO_REVIEW' : 'MATCHED';
 }
+
+/** D141 — how a movement created from a bank line is controlled, chosen by the gérant. */
+export type BankCreateControl = 'NONE' | 'REVIEW' | 'APPROVAL';
+
+export interface CashSettings {
+  selfPostLimit: number;
+  bankCreateControl: BankCreateControl;
+}
+
+export const BANK_CONTROL_OPTIONS: { value: BankCreateControl; label: string; hint: string }[] = [
+  { value: 'NONE', label: 'Aucun contrôle',
+    hint: "L'opération est créée tout de suite. Pour une petite société où une seule personne tient la banque." },
+  { value: 'REVIEW', label: 'Vérification après (recommandé)',
+    hint: "Créée tout de suite ; au-delà du seuil, le gérant ou la Direction la voit dans « Mes actions » et clique « Vu »." },
+  { value: 'APPROVAL', label: 'Deuxième personne avant',
+    hint: "Au-delà du seuil, l'opération est seulement proposée ; une autre personne la valide. Pour les sociétés avec plusieurs trésoriers." },
+];
 
 /** The columns a person can choose for the import, in the order of the picker. */
 export const BANK_FIELDS: { key: keyof Omit<BankProfile, 'headerRow'>; label: string; required: boolean }[] = [

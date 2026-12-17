@@ -1,0 +1,80 @@
+package tn.hydra.cash.ledger;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * D141: the money rules a company chooses, so a one-person company and a company with several treasurers both
+ * work normally. selfPostLimit: above it, another person posts (V1.1, default 1 000 TND). bankCreateControl: how a
+ * movement created from a bank line above that limit is controlled (NONE, REVIEW default, APPROVAL). Read with
+ * CASH_READ, changed with ORG_SETTINGS (the gérant); every change is logged with the old and new values.
+ */
+@Service
+public class CashSettingsService {
+
+    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl) {}
+
+    static final Set<String> CONTROLS = Set.of("NONE", "REVIEW", "APPROVAL");
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final LedgerRules rules;
+    private final EventLogService audit;
+
+    public CashSettingsService(JdbcTemplate jdbc, AppUserRepository users, LedgerRules rules, EventLogService audit) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.rules = rules;
+        this.audit = audit;
+    }
+
+    public CashSettings get(Authentication auth) {
+        AppUser me = me(auth);
+        return new CashSettings(rules.selfPostLimit(me.getOrgId()), rules.bankCreateControl(me.getOrgId()));
+    }
+
+    @Transactional
+    public CashSettings update(Authentication auth, CashSettings req) {
+        AppUser me = me(auth);
+        if (req == null || req.selfPostLimit() == null || req.bankCreateControl() == null) {
+            throw new BadRequestException("SETTINGS_REQUIRED", "Indiquez le seuil et le contrôle des lignes bancaires.");
+        }
+        BigDecimal limit = req.selfPostLimit();
+        if (limit.signum() < 0 || limit.compareTo(new BigDecimal("100000000")) > 0) {
+            throw new BadRequestException("LIMIT_INVALID", "Le seuil doit être entre 0 et 100 000 000 TND.");
+        }
+        String control = req.bankCreateControl().trim().toUpperCase(Locale.ROOT);
+        if (!CONTROLS.contains(control)) {
+            throw new BadRequestException("CONTROL_INVALID", "Contrôle inconnu : " + req.bankCreateControl());
+        }
+        CashSettings before = get(auth);
+        int n = jdbc.update("""
+                update company_profile set cash_self_post_limit = ?, bank_create_control = ?, updated_at = now()
+                 where org_id = ?
+                """, limit, control, me.getOrgId());
+        if (n == 0) {
+            throw new BusinessRuleException("COMPANY_PROFILE_MISSING",
+                    "Complétez d'abord la fiche Entreprise, puis réglez les règles de trésorerie.");
+        }
+        audit.log("CASH_SETTINGS_CHANGED", "company_profile", me.getOrgId(),
+                "{\"selfPostLimit\":[" + before.selfPostLimit() + "," + limit + "],\"bankCreateControl\":[\""
+                        + before.bankCreateControl() + "\",\"" + control + "\"]}");
+        return new CashSettings(limit, control);
+    }
+
+    private AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName())
+                .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+    }
+}

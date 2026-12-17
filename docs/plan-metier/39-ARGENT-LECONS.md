@@ -241,7 +241,14 @@ its full RIB, seen in full only with `CASH_POT_MANAGE`. Module fiche: `docs/modu
 matching only when sure (same account and amount, ±7 days, one candidate on both sides), everything else is
 confirmed by a person; a company month with an unexplained bank line does not close (the gérant may force it,
 logged); a statement that does not start at the previous closing balance is refused (the gérant may accept it,
-logged). « Créer l'opération » from a bank line needs no second person: the bank statement is the second proof.
+logged).
+
+**D141 (owner asked for flexibility, expert choice, 17/12/2026)**: one setting per company, so small, medium and big
+companies all work normally: the amount above which another person validates, and the control of an operation
+created from a bank line above it — none, **check after (default)**, or second person before. Reason for the
+default: the bank already proves amount and date, so a block prevents nothing; what can still be wrong (supplier,
+chantier, type of money) is caught by a check after, without stopping the month close. Not per bank account and not
+per user: each extra option doubles what must be tested and what people must remember.
 
 ## Sources
 

@@ -64,7 +64,9 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   import with overlap / same file / running balance / opening gap checks, sure auto-match, match / unmatch /
   create movement, list + export + per-account summary); month close blocked by unexplained bank lines (D140);
   « Mes actions » > 90 days. Front: import dialog with column picker, bank card on the account, page « À expliquer ».
-  Compiled here, Karma 10/10; DB tests in CI. Not here: splitting a bank line, 1:N matching, cheques (V2).
+  D141 added on the same PR: « Règles de la trésorerie » (limit + control NONE / REVIEW default / APPROVAL, V68,
+  `CashSettingsService`, « Banque à vérifier » / « Banque à valider » in « Mes actions »).
+  Compiled here, Karma 11/11; DB tests in CI. Not here: splitting a bank line, 1:N matching, cheques (V2).
   Next: V1.3 invoice → payment.
 - 17/12/2026 — account2 — **Money V1.0 + V1.1 coded** on `feature/v1-ledger-core` (PR to open, owner merges).
   V1.0: BC visa on the 30-day total per supplier and chantier (`PurchaseOrderApproval.cumulative`, D138).

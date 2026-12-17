@@ -35,7 +35,8 @@ public class BankLineQuery {
 
     public record LineRow(UUID id, UUID potId, String potName, LocalDate opDate, LocalDate valueDate, String label,
                           BigDecimal amount, BigDecimal balance, String status, UUID movementId,
-                          String movementNumber, boolean matchedAuto, int ageDays, String ageBand) {}
+                          String movementNumber, boolean matchedAuto, int ageDays, String ageBand,
+                          boolean toReview, String proposedBy, String proposedLabel) {}
 
     public record LinePage(List<LineRow> items, long total, BigDecimal totalAmount, int page, int size) {}
 
@@ -117,7 +118,9 @@ public class BankLineQuery {
             select l.id, l.pot_id, p.name as pot_name, l.op_date, l.value_date, l.label, l.amount, l.balance,
                    case when """ + UNEXPLAINED + """
              then 'UNMATCHED' else l.status end as eff_status,
-                   l.movement_id, m.number as movement_number, l.matched_auto, (current_date - l.op_date) as age
+                   l.movement_id, m.number as movement_number, l.matched_auto, (current_date - l.op_date) as age,
+                   (l.review_needed and l.reviewed_at is null) as to_review,
+                   (select u.full_name from app_user u where u.id = l.proposed_by) as proposed_by_name, l.proposed_label
             """;
 
     private static final String FROM = """
@@ -135,6 +138,8 @@ public class BankLineQuery {
         switch (status) {
             case "UNEXPLAINED" -> w.append(" and ").append(UNEXPLAINED);
             case "MATCHED" -> w.append(" and not ").append(UNEXPLAINED);
+            case "TO_REVIEW" -> w.append(" and l.review_needed and l.reviewed_at is null and not ").append(UNEXPLAINED);
+            case "TO_APPROVE" -> w.append(" and l.proposed_by is not null and ").append(UNEXPLAINED);
             case "ALL" -> { }
             default -> throw new BadRequestException("STATUS_UNKNOWN", "Statut inconnu : " + f.status());
         }
@@ -167,7 +172,8 @@ public class BankLineQuery {
                 rs.getDate("op_date").toLocalDate(), vd == null ? null : vd.toLocalDate(), rs.getString("label"),
                 rs.getBigDecimal("amount"), rs.getBigDecimal("balance"), rs.getString("eff_status"),
                 "UNMATCHED".equals(rs.getString("eff_status")) ? null : rs.getObject("movement_id", UUID.class),
-                rs.getString("movement_number"), rs.getBoolean("matched_auto"), age, band(age));
+                rs.getString("movement_number"), rs.getBoolean("matched_auto"), age, band(age),
+                rs.getBoolean("to_review"), rs.getString("proposed_by_name"), rs.getString("proposed_label"));
     }
 
     static byte[] workbook(List<LineRow> rows) {

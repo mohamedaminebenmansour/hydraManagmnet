@@ -20,7 +20,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_pot` | V20 | cash, config | process |  |
 | `change_log` | V61 | — | history |  |
-| `company_profile` | V54 | organization | cash, config |  |
+| `company_profile` | V54 | cash, organization | config | ⚠ |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
 | `ctl_import` | V55 | controle | — |  |

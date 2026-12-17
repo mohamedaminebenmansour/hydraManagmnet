@@ -39,15 +39,29 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   TICKET: 'Signalement',
   CASH_TRANSIT: 'Argent à réceptionner',
   BANK_LINE: 'Banque à expliquer',
+  BANK_REVIEW: 'Banque à vérifier',
+  BANK_APPROVAL: 'Banque à valider',
 };
 
 /** Where a line opens: a payment → the approval desk; anything else → the visa page (timeline, Viser / Rejeter). */
 export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 'instanceId'> & { subjectId?: string }): string[] {
   if (a.subjectType === 'CASH_TRANSIT') return ['/tresorerie/operations', a.subjectId ?? ''];   // V1.1: « Reçu »
-  if (a.subjectType === 'BANK_LINE') return ['/tresorerie/a-expliquer'];                        // V1.2: > 90 days
+  if (a.subjectType === 'BANK_LINE' || a.subjectType === 'BANK_REVIEW' || a.subjectType === 'BANK_APPROVAL') {
+    return ['/tresorerie/a-expliquer'];                                                         // V1.2 / D141
+  }
   return a.subjectType === 'CASH_MOVEMENT'
     ? ['/processus/etapes', a.stepInstanceId, 'validation']
     : ['/processes', a.instanceId];
+}
+
+/** D141: the filter « À expliquer » opens with for a bank item of « Mes actions ». */
+export function actionQuery(a: Pick<MyAction, 'subjectType'>): Record<string, string> {
+  switch (a.subjectType) {
+    case 'BANK_LINE': return { age: 'OVER_90' };
+    case 'BANK_REVIEW': return { status: 'TO_REVIEW' };
+    case 'BANK_APPROVAL': return { status: 'TO_APPROVE' };
+    default: return {};
+  }
 }
 
 @Injectable({ providedIn: 'root' })

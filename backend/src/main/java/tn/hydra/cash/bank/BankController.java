@@ -29,7 +29,8 @@ import java.util.UUID;
  *   GET  /api/bank/lines?(filters)&page&size     lines, total of the filtered rows
  *   GET  /api/bank/lines/export?(filters)        Excel of the filtered rows
  *   GET  /api/bank/lines/{id}/proposals          movements that may be linked
- *   POST /api/bank/lines/{id}/match | unmatch | create-movement
+ *   POST /api/bank/lines/{id}/match | unmatch | create-movement | drop-proposal
+ *   POST /api/bank/lines/{id}/reviewed           « Vu » on a movement created from the bank (PERIOD_CLOSE, D141)
  */
 @RestController
 @RequestMapping("/api/bank")
@@ -132,6 +133,18 @@ public class BankController {
             @PathVariable UUID id, @RequestBody(required = false) BankReconcileService.CreateRequest req,
             Authentication auth) {
         return reconcile.createMovement(auth, id, req);
+    }
+
+    @PostMapping("/lines/{id}/drop-proposal")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
+    public BankReconcileService.LineResult dropProposal(@PathVariable UUID id, Authentication auth) {
+        return reconcile.dropProposal(auth, id);
+    }
+
+    @PostMapping("/lines/{id}/reviewed")
+    @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE')")
+    public BankReconcileService.LineResult reviewed(@PathVariable UUID id, Authentication auth) {
+        return reconcile.reviewed(auth, id);
     }
 
     private static byte[] bytes(MultipartFile file) {

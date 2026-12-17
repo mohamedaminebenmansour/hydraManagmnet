@@ -1,4 +1,4 @@
-import { actionLink } from '@app/core/services/my-actions.service';
+import { actionLink, actionQuery } from '@app/core/services/my-actions.service';
 import { bankLineLook, bankLineState, profileUsable } from './bank.model';
 
 /** V1.2 helpers: state of a bank line by age (colour + icon + word), usable column choice, « Mes actions » link. */
@@ -24,5 +24,14 @@ describe('bank V1.2 helpers', () => {
   it('sends old unexplained bank lines to « À expliquer »', () => {
     expect(actionLink({ subjectType: 'BANK_LINE', stepInstanceId: 'l1', instanceId: '', subjectId: 'l1' }))
       .toEqual(['/tresorerie/a-expliquer']);
+  });
+
+  it('shows D141 states and opens « À expliquer » on the right filter', () => {
+    expect(bankLineState({ status: 'UNMATCHED', ageBand: '0_30', proposedBy: 'Trésorier 1' })).toBe('TO_APPROVE');
+    expect(bankLineState({ status: 'MATCHED', ageBand: '0_30', toReview: true })).toBe('TO_REVIEW');
+    expect(bankLineLook('TO_REVIEW').label).toBe('À vérifier');
+    expect(actionQuery({ subjectType: 'BANK_REVIEW' })).toEqual({ status: 'TO_REVIEW' });
+    expect(actionQuery({ subjectType: 'BANK_APPROVAL' })).toEqual({ status: 'TO_APPROVE' });
+    expect(actionQuery({ subjectType: 'TICKET' })).toEqual({});
   });
 });

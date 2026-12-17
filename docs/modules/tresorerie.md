@@ -60,8 +60,13 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   Example: November ends at 9 737,500; a December file starting at 9 600,000 is refused (« écart de 137,500 »).
 - **T8 Matching**: automatic only when sure (same account, same signed amount, ±7 days, one candidate on both
   sides). Otherwise « Rapprocher » with a proposed movement, or « Créer l'opération » for what the bank shows and
-  nobody entered (fees). No free-text « explained »: every bank line moves money. « Créer l'opération » does not
-  need a second person: the bank is the second proof (N1).
+  nobody entered (fees). No free-text « explained »: every bank line moves money.
+- **T10 (D141) Rules per company**: the gérant sets, in « Règles de la trésorerie », the amount above which another
+  person validates (default 1 000 TND) and the control of « Créer l'opération » above it: *Aucun contrôle* (small
+  company, one person), *Vérification après* (default: created, then « Vu » by who closes the month, from « Mes
+  actions »; an error is fixed with « Contre-passer »), *Deuxième personne avant* (only proposed; another person
+  validates). The gérant is never blocked; above the limit it is logged. Example: limit 1 000, mode « après »,
+  the treasurer records 1 200 of bank fees → created at once, Direction sees « Banque à vérifier » and clicks « Vu ».
 - **T9 (R16, `39` §9.1-4) À expliquer**: aged 0–30, 31–90, over 90 days; over 90 days goes to « Mes actions » of
   who closes the month. A company month with an unexplained bank line does not close (gérant may force, logged).
 
@@ -90,7 +95,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | # | Branch | Content | Migration | Tests |
 |---|--------|---------|-----------|-------|
 | V1.0 + V1.1 | `feature/v1-ledger-core` | T1–T6, bank pockets | V66 | BcCumulThreshold, CashKindAndTransit, CashCorrection, CashSelfPost, BankPot, RibKey |
-| V1.2 | `feature/v1-2-bank-import` | T7–T9: import, matching, « à expliquer », close blocked | V67 | BankFileReader, BankReconcile |
+| V1.2 | `feature/v1-2-bank-import` | T7–T10: import, matching, « à expliquer », close blocked, rules per company | V67, V68 | BankFileReader, BankReconcile, BankControlModes |
 | V1.3 | next | invoice → payment as a movement | next | — |
 | V1.4 | next | cash box count, surprise count | next | — |
 

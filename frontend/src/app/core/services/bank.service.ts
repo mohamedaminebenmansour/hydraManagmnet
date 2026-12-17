@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  BankAccountSummary, BankImportResult, BankLinePage, BankPreview, BankProfile, BankProposal,
+  BankAccountSummary, BankImportResult, BankLinePage, BankPreview, BankProfile, BankProposal, CashSettings,
 } from '@app/core/models/bank.model';
 
 /** V1.2 — /api/bank (BANK_RECONCILE). Errors are left to the caller, which shows the server's French message. */
@@ -57,8 +57,26 @@ export class BankService {
     return this.http.post(`/api/bank/lines/${lineId}/unmatch`, {});
   }
 
-  createMovement(lineId: string, body: { nature?: string | null; label?: string | null }): Observable<{ movementId: string }> {
-    return this.http.post<{ movementId: string }>(`/api/bank/lines/${lineId}/create-movement`, body);
+  /** D141: « Vu » on a movement created from the bank (PERIOD_CLOSE). */
+  reviewed(lineId: string): Observable<unknown> {
+    return this.http.post(`/api/bank/lines/${lineId}/reviewed`, {});
+  }
+
+  dropProposal(lineId: string): Observable<unknown> {
+    return this.http.post(`/api/bank/lines/${lineId}/drop-proposal`, {});
+  }
+
+  settings(): Observable<CashSettings> {
+    return this.http.get<CashSettings>('/api/cash/settings');
+  }
+
+  saveSettings(s: CashSettings): Observable<CashSettings> {
+    return this.http.put<CashSettings>('/api/cash/settings', s);
+  }
+
+  createMovement(lineId: string, body: { nature?: string | null; label?: string | null }):
+      Observable<{ status: string; movementId: string | null }> {
+    return this.http.post<{ status: string; movementId: string | null }>(`/api/bank/lines/${lineId}/create-movement`, body);
   }
 }
 

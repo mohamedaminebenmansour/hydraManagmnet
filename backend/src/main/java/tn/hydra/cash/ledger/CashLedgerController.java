@@ -17,13 +17,31 @@ public class CashLedgerController {
     private final TransitService transit;
     private final CorrectionService corrections;
 
-    public CashLedgerController(BankPotService banks, TransitService transit, CorrectionService corrections) {
+    private final CashSettingsService settings;
+
+    public CashLedgerController(BankPotService banks, TransitService transit, CorrectionService corrections,
+                                CashSettingsService settings) {
+        this.settings = settings;
         this.banks = banks;
         this.transit = transit;
         this.corrections = corrections;
     }
 
     /** POST /api/cash/pots/bank — add a bank account (bank, short name, RIB). */
+    /** D141: the company's money rules (limit for a second person, control of bank lines). */
+    @GetMapping("/settings")
+    @PreAuthorize("hasAuthority('PERM_CASH_READ')")
+    public CashSettingsService.CashSettings settings(Authentication auth) {
+        return settings.get(auth);
+    }
+
+    @PutMapping("/settings")
+    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
+    public CashSettingsService.CashSettings updateSettings(@RequestBody CashSettingsService.CashSettings req,
+                                                           Authentication auth) {
+        return settings.update(auth, req);
+    }
+
     @PostMapping("/pots/bank")
     @PreAuthorize("hasAuthority('PERM_CASH_POT_MANAGE')")
     public ResponseEntity<BankPotService.BankPotResponse> createBank(

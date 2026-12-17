@@ -29,6 +29,13 @@ public class LedgerRules {
         this.numbering = numbering;
     }
 
+    /** D141: control of a movement created from a bank line: NONE, REVIEW (default) or APPROVAL. */
+    public String bankCreateControl(UUID orgId) {
+        List<String> r = jdbc.queryForList(
+                "select bank_create_control from company_profile where org_id = ?", String.class, orgId);
+        return r.isEmpty() || r.get(0) == null ? "REVIEW" : r.get(0);
+    }
+
     /** The company's limit above which the author cannot post their own movement. */
     public BigDecimal selfPostLimit(UUID orgId) {
         List<BigDecimal> r = jdbc.queryForList(

@@ -8,6 +8,8 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { Subscription } from 'rxjs';
 import { BankService, serverMessage } from '@app/core/services/bank.service';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { BankLine, BankProposal, bankLineLook, bankLineState } from '@app/core/models/bank.model';
 import { formatAmount, formatDate } from '@app/core/models/cash.model';
@@ -18,6 +20,8 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 const STATUS_OPTIONS = [
   { value: 'UNEXPLAINED', label: 'À expliquer' },
   { value: 'MATCHED', label: 'Rapprochées' },
+  { value: 'TO_REVIEW', label: 'À vérifier (créées depuis la banque)' },
+  { value: 'TO_APPROVE', label: 'À valider (deuxième personne)' },
   { value: 'ALL', label: 'Toutes' },
 ];
 const AGE_OPTIONS = [
@@ -60,7 +64,16 @@ const AGE_OPTIONS = [
                 [modal]="true" [style]="{ width: 'min(640px, 96vw)' }">
         @if (line(); as l) {
           <p><strong>{{ l.label }}</strong> — {{ fmt(l.amount) }} ({{ l.potName }})</p>
-          @if (l.status === 'UNMATCHED') {
+          @if (l.status === 'UNMATCHED' && l.proposedBy) {
+            <div class="prop-wait">
+              <p><i class="pi pi-user-plus" aria-hidden="true"></i> Opération proposée par <strong>{{ l.proposedBy }}</strong>
+                @if (l.proposedLabel) { : « {{ l.proposedLabel }} » }. Une autre personne la valide.</p>
+              <p-button label="Valider l'opération" icon="pi pi-check" severity="success" [loading]="busy()"
+                        (onClick)="create(l)" />
+              <p-button label="Retirer la proposition" icon="pi pi-times" severity="secondary" [text]="true"
+                        [loading]="busy()" (onClick)="drop(l)" />
+            </div>
+          } @else if (l.status === 'UNMATCHED') {
             <h3>Rapprocher avec une opération HYDRA</h3>
             @if (proposals().length === 0) {
               <p class="muted">Aucune opération validée de ce compte avec ce montant à moins d'un mois.</p>
@@ -88,6 +101,13 @@ const AGE_OPTIONS = [
             <p><i class="pi pi-check-circle ok" aria-hidden="true"></i> Rapprochée
               @if (l.matchedAuto) { automatiquement } avec
               <a [routerLink]="['/tresorerie/operations', l.movementId]">{{ l.movementNumber || "l'opération" }}</a>.</p>
+            @if (l.toReview) {
+              <p class="muted"><i class="pi pi-eye" aria-hidden="true"></i> Créée depuis la banque au-delà du seuil :
+                à vérifier (fournisseur, chantier, type d'argent). En cas d'erreur : « Contre-passer » sur l'opération.</p>
+              @if (canReview) {
+                <p-button label="Vu" icon="pi pi-eye" severity="success" [loading]="busy()" (onClick)="reviewed(l)" />
+              }
+            }
             <p-button label="Délier" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="busy()"
                       (onClick)="unmatch(l)" />
           }
@@ -107,6 +127,7 @@ const AGE_OPTIONS = [
                 border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; }
     .muted { color: #64748b; }
     .ok { color: #15803d; }
+    .prop-wait { border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 8px; padding: 8px 12px; }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     h3 { font-size: 14px; margin: 14px 0 6px; }
   `],
@@ -117,11 +138,15 @@ export class BankLinesComponent {
   private router = inject(Router);
   private msgs = inject(MessageService);
   private destroyRef = inject(DestroyRef);
+  private auth = inject(AuthService);
+  canReview = this.auth.can(PERM.PERIOD_CLOSE);
 
   readonly look = bankLineLook;
   readonly views: ListView[] = [
     { name: 'Plus de 90 jours', params: { age: 'OVER_90' } },
     { name: 'Déjà rapprochées', params: { status: 'MATCHED' } },
+    { name: 'À vérifier', params: { status: 'TO_REVIEW' } },
+    { name: 'À valider', params: { status: 'TO_APPROVE' } },
   ];
   readonly columns: GridColumn[] = [
     { key: 'opDate', label: 'Date', kind: 'date' },
@@ -216,7 +241,29 @@ export class BankLinesComponent {
   }
 
   create(l: BankLine): void {
-    this.act(this.bank.createMovement(l.id, { label: this.newLabel.trim() || null }), 'Opération créée et rapprochée');
+    this.busy.set(true);
+    this.bank.createMovement(l.id, { label: this.newLabel.trim() || null }).subscribe({
+      next: r => {
+        this.busy.set(false);
+        this.lineVisible.set(false);
+        this.msgs.add(r.status === 'PROPOSED'
+          ? { severity: 'info', summary: 'Opération proposée', detail: 'Une autre personne doit la valider.' }
+          : { severity: 'success', summary: 'Opération créée et rapprochée' });
+        this.load(this.query());
+      },
+      error: err => {
+        this.busy.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Action impossible', detail: serverMessage(err, 'Réessayez.') });
+      },
+    });
+  }
+
+  reviewed(l: BankLine): void {
+    this.act(this.bank.reviewed(l.id), 'Opération vérifiée');
+  }
+
+  drop(l: BankLine): void {
+    this.act(this.bank.dropProposal(l.id), 'Proposition retirée');
   }
 
   unmatch(l: BankLine): void {
