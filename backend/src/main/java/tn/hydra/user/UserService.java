@@ -210,8 +210,10 @@ public class UserService {
             throw new BusinessRuleException("REQUIRED_FIELDS", "Nom et email sont obligatoires");
         if (!email.contains("@"))
             throw new BusinessRuleException("EMAIL_INVALID", "Format d'email invalide");
-        // F2: hydra_login_lookup sees every company (RLS would hide another company's user).
-        if (!jdbc.queryForList("select id from hydra_login_lookup(?)", UUID.class, email).isEmpty())
+        // F2: own company through the repository, every other company through hydra_login_lookup
+        // (RLS hides another company's users from the repository).
+        if (users.findByEmail(email).isPresent()
+                || !jdbc.queryForList("select id from hydra_login_lookup(?)", UUID.class, email).isEmpty())
             throw new BusinessRuleException("EMAIL_EXISTS", "Un utilisateur avec cet email existe déjà");
         if (roleCodes == null || roleCodes.isEmpty())
             throw new BusinessRuleException("NO_ROLE", "Sélectionnez au moins un rôle");
