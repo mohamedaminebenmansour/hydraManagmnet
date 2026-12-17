@@ -868,7 +868,7 @@ public class TicketService {
         // non-TACHE without project = org-wide (today's rule)
         if (projectId == null) return true;
         Integer cnt = jdbc.queryForObject(
-                "select count(*) from project_member where project_id = ? and user_id = ?",
+                "select case when hydra_sees_project(?, ?, 'TICKET_READ') then 1 else 0 end",
                 Integer.class, projectId, me.getId());
         return cnt != null && cnt > 0;
     }
@@ -882,7 +882,7 @@ public class TicketService {
     String readVisibilityFragment(AppUser me, List<Object> args) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return null;
         Set<UUID> accessible = new HashSet<>(jdbc.queryForList(
-                "select project_id from project_member where user_id = ?", UUID.class, me.getId()));
+                "select p.id from project p where hydra_sees_project(p.id, ?, 'TICKET_READ')", UUID.class, me.getId()));
         StringBuilder sb = new StringBuilder(" and (t.created_by = ? or t.assigned_to = ?");
         args.add(me.getId()); args.add(me.getId());
         sb.append(" or (not (t.type = 'TACHE' and (t.is_private or t.project_id is null))");
@@ -902,7 +902,7 @@ public class TicketService {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
         if (projectId == null) return;
         Integer cnt = jdbc.queryForObject(
-                "select count(*) from project_member where project_id = ? and user_id = ?",
+                "select case when hydra_sees_project(?, ?, 'TICKET_READ') then 1 else 0 end",
                 Integer.class, projectId, me.getId());
         if (cnt == null || cnt == 0)
             throw new AccessDeniedException("Accès non autorisé à ce projet");

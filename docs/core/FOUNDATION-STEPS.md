@@ -142,7 +142,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   replacement of the remaining hard deletes (BC/BL/facture line deletes are DRAFT-only, allowed) → V1; TRA-06
   (project archive) → later.
 
-### F4 — One list of companies, third parties and projects (S2) 🟡 (coded, PR open)
+### F4 — One list of companies, third parties and projects (S2) ✅ (PR #81, V62)
 - **Branch**: `feature/s2-referentials`
 - **Read**: `36` §P1 (CEN-01…06).
 - **Do**: normalised name + tax id per company; creating a third party that looks like an
@@ -160,7 +160,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   never deleted. Exception: `stock_move` is append-only (V30 trigger), so its rows keep pointing to the merged record,
   which resolves to the kept one through `merged_into`. Delete of a used party (any table) = deactivate.
 
-### F5 — Permissions by tool and scope (S3) ⬜
+### F5 — Permissions by tool and scope (S3) 🟡 (coded, PR open)
 - **Branch**: `feature/s3-permissions`
 - **Read**: `docs/product/ROLES-AND-ACCESS.md`, `36` §P2 (SEC rules).
 - **Do**: permission = tool × action × scope (company or project); role templates (DAF,
@@ -169,6 +169,16 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 - **Proven on**: existing roles and endpoints.
 - **Tests**: for each role, a table of endpoints → expected 200 / 403, including a user of
   project A calling project B.
+- **Decision D133 (F5)**: the **role's scope decides** who sees a chantier: a role « Toute la société » (`scope_type`
+  ALL) gives its permissions on every chantier, a role « Chantiers affectés » (ASSIGNED) only where the person is a
+  member; the owner sees everything. One rule = SQL `hydra_sees_project(project, user, permission)` (V63), used by
+  every module (caisse, BC, BL, factures, stock, signalements, processus, chantiers). A chantier the person may not see
+  answers 404 (its existence is not revealed); a tool the person may not use answers 403. No check by role name
+  (BE-12): `hasRole('OWNER')` → permissions `PROCESS_ADMIN` (circuits) and `PARTY_ADMIN` (doublons, fusion), given
+  to OWNER; every endpoint has a `@PreAuthorize` except login / password reset / health (`EndpointPermissionTest`).
+  Direction → ALL. New template « Comptable externe » (ALL, read and download only). Backend first: the
+  « Aucun / Lecture / Standard / Admin » view per tool in the roles screen comes with F6. Who **acts** on a process
+  step, folder rights and the project MANAGER/ADMIN role are unchanged (they are about acting, not seeing).
 
 ### F6 — Page shell and shared table (front) ⬜
 - **Branch**: `feature/front-shell-grid`

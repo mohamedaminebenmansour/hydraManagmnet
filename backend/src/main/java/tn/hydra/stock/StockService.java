@@ -184,16 +184,15 @@ public class StockService {
 
     private boolean isProjectMember(UUID userId, UUID projectId) {
         Integer cnt = jdbc.queryForObject(
-                "select count(*) from project_member where project_id = ? and user_id = ?",
+                "select case when hydra_sees_project(?, ?, 'STOCK_VIEW') then 1 else 0 end",
                 Integer.class, projectId, userId);
         return cnt != null && cnt > 0;
     }
 
     private boolean isMemberOfAnyProject(UUID userId, UUID orgId) {
         Integer cnt = jdbc.queryForObject("""
-                select count(*) from project_member pm
-                join project p on p.id = pm.project_id
-                where pm.user_id = ? and p.org_id = ?
+                select count(*) from project p
+                where hydra_sees_project(p.id, ?, 'STOCK_VIEW') and p.org_id = ?
                 """, Integer.class, userId, orgId);
         return cnt != null && cnt > 0;
     }
@@ -430,9 +429,8 @@ public class StockService {
 
     private List<UUID> myProjectIds(AppUser me) {
         return jdbc.queryForList("""
-                select pm.project_id from project_member pm
-                join project p on p.id = pm.project_id
-                where pm.user_id = ? and p.org_id = ?
+                select p.id from project p
+                where hydra_sees_project(p.id, ?, 'STOCK_VIEW') and p.org_id = ?
                 """, UUID.class, me.getId(), me.getOrgId());
     }
 
@@ -524,8 +522,7 @@ public class StockService {
             // Non-owner: only SITE locations of my projects + CENTRAL.
             where.append("""
                      and (l.type = 'CENTRAL'
-                          or (l.type = 'SITE' and l.project_id in
-                              (select pm.project_id from project_member pm where pm.user_id = ?)))
+                          or (l.type = 'SITE' and hydra_sees_project(l.project_id, ?, 'STOCK_VIEW')))
                      """);
             args.add(me.getId());
         }
@@ -748,7 +745,7 @@ public class StockService {
                      and (exists (select 1 from stock_location cl
                                   where cl.id = coalesce(m.from_location_id, m.to_location_id)
                                     and cl.type = 'CENTRAL')
-                          or m.project_id in (select pm.project_id from project_member pm where pm.user_id = ?))
+                          or hydra_sees_project(m.project_id, ?, 'STOCK_VIEW'))
                      """);
             args.add(me.getId());
         }

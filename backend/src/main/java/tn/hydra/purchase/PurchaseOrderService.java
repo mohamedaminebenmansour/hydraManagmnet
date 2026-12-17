@@ -233,7 +233,7 @@ public class PurchaseOrderService {
         }
         // Non-owner: only BCs on projects they can see
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and po.project_id in (select pm.project_id from project_member pm where pm.user_id = ?) ");
+            sql.append(" and hydra_sees_project(po.project_id, ?, 'STOCK_VIEW') ");
             args.add(me.getId());
         }
         sql.append(" order by po.ordered_at desc, po.created_at desc limit ? offset ?");
@@ -270,7 +270,7 @@ public class PurchaseOrderService {
             countArgs.add(statusFilter.name());
         }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            countSql.append(" and po.project_id in (select pm.project_id from project_member pm where pm.user_id = ?) ");
+            countSql.append(" and hydra_sees_project(po.project_id, ?, 'STOCK_VIEW') ");
             countArgs.add(me.getId());
         }
         Long total = jdbc.queryForObject(countSql.toString(), Long.class, countArgs.toArray());
@@ -575,7 +575,7 @@ public class PurchaseOrderService {
         args.add(me.getOrgId());
         if (projectId != null) { sql.append(" and pol.purchase_order_id in (select id from purchase_order where project_id = ?) "); args.add(projectId); }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and po2.project_id in (select pm.project_id from project_member pm where pm.user_id = ?)) ");
+            sql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'STOCK_VIEW')) ");
             args.add(me.getOrgId()); args.add(me.getId());
         }
         sql.append(" group by pol.id, pol.purchase_order_id, po.reference, pol.item_id, i.name, i.uom, pol.qty_ordered, pol.created_at");
@@ -603,7 +603,7 @@ public class PurchaseOrderService {
         List<Object> cargs = new ArrayList<>(); cargs.add(me.getOrgId());
         if (projectId != null) { csql.append(" and pol.purchase_order_id in (select id from purchase_order where project_id = ?) "); cargs.add(projectId); }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            csql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and po2.project_id in (select pm.project_id from project_member pm where pm.user_id = ?)) ");
+            csql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'STOCK_VIEW')) ");
             cargs.add(me.getOrgId()); cargs.add(me.getId());
         }
         Long total = jdbc.queryForObject(csql.toString(), Long.class, cargs.toArray());
@@ -752,7 +752,7 @@ public class PurchaseOrderService {
 
     private boolean isProjectMember(UUID userId, UUID projectId) {
         Integer cnt = jdbc.queryForObject(
-                "select count(*) from project_member where project_id = ? and user_id = ?",
+                "select case when hydra_sees_project(?, ?, 'STOCK_VIEW') then 1 else 0 end",
                 Integer.class, projectId, userId);
         return cnt != null && cnt > 0;
     }

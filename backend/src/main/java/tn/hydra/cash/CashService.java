@@ -364,7 +364,7 @@ public class CashService {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
         if (projectId == null) return;
         Integer cnt = jdbc.queryForObject(
-                "select count(*) from project_member where project_id = ? and user_id = ?",
+                "select case when hydra_sees_project(?, ?, 'CASH_READ') then 1 else 0 end",
                 Integer.class, projectId, me.getId());
         if (cnt == null || cnt == 0) {
             throw new ResourceNotFoundException("PROJECT_NOT_FOUND",
@@ -404,7 +404,7 @@ public class CashService {
                     from cash_pot cp
                     where cp.org_id = ? and cp.type = 'PROJECT'
                       and exists (
-                        select 1 from project_member pm where pm.project_id = cp.project_id and pm.user_id = ?
+                        select 1 where hydra_sees_project(cp.project_id, ?, 'CASH_READ')
                       )
                     order by cp.active desc, cp.name asc
                     """, me.getOrgId(), me.getId())
@@ -1141,7 +1141,7 @@ public class CashService {
                     UUID.class, me.getOrgId()));
         }
         return new HashSet<>(jdbc.queryForList(
-                "select project_id from project_member where user_id = ?",
+                "select p.id from project p where hydra_sees_project(p.id, ?, 'CASH_READ')",
                 UUID.class, me.getId()));
     }
 

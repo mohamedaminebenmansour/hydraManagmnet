@@ -33,7 +33,7 @@ public class StockController {
     // ── items ───────────────────────────────────────────────────────────
 
     @GetMapping("/items")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<StockService.ItemResponse> items(
             @RequestParam(required = false) Boolean includeInactive,
             @RequestParam(required = false) String q,
@@ -42,14 +42,14 @@ public class StockController {
     }
 
     @PostMapping("/items")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
     public StockService.ItemResponse createItem(@RequestBody StockService.CreateItemRequest body,
                                                 Authentication auth) {
         return service.createItem(auth, body);
     }
 
     @PutMapping("/items/{id}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
     public StockService.ItemResponse updateItem(@PathVariable UUID id,
                                                 @RequestBody StockService.UpdateItemRequest body,
                                                 Authentication auth) {
@@ -59,14 +59,14 @@ public class StockController {
     // ── aliases ─────────────────────────────────────────────────────────
 
     @GetMapping("/items/{id}/aliases")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<StockService.AliasResponse> aliases(@PathVariable UUID id,
                                                     Authentication auth) {
         return service.listAliases(auth, id);
     }
 
     @PostMapping("/items/{id}/aliases")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
     public StockService.AliasResponse createAlias(@PathVariable UUID id,
                                                   @RequestBody StockService.CreateAliasRequest body,
                                                   Authentication auth) {
@@ -74,7 +74,7 @@ public class StockController {
     }
 
     @DeleteMapping("/items/{id}/aliases/{aliasId}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
     public Map<String, Object> deleteAlias(@PathVariable UUID id, @PathVariable UUID aliasId,
                                            Authentication auth) {
         service.deleteAlias(auth, id, aliasId);
@@ -84,7 +84,7 @@ public class StockController {
     // ── locations ───────────────────────────────────────────────────────
 
     @GetMapping("/locations")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<StockService.LocationResponse> locations(
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) Boolean includeInactive,
@@ -93,7 +93,7 @@ public class StockController {
     }
 
     @PostMapping("/locations")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
     public StockService.LocationResponse createLocation(@RequestBody StockService.CreateLocationRequest body,
                                                         Authentication auth) {
         return service.createLocation(auth, body);
@@ -102,7 +102,7 @@ public class StockController {
     // ── balances ────────────────────────────────────────────────────────
 
     @GetMapping("/balances")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<StockService.BalanceRow> balances(
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) UUID locationId,
@@ -115,7 +115,7 @@ public class StockController {
 
     /** Company-wide aggregation — per-item total across all org locations. */
     @GetMapping("/balances/summary")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<StockService.OrgBalanceRow> orgSummary(Authentication auth) {
         return service.orgSummary(auth);
     }
@@ -123,14 +123,14 @@ public class StockController {
     // ── moves ───────────────────────────────────────────────────────────
 
     @PostMapping("/moves")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public StockService.MoveResponse postMove(@RequestBody StockService.PostMoveRequest body,
                                               Authentication auth) {
         return service.postMove(auth, body);
     }
 
     @GetMapping("/moves")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public StockService.MovePage history(
             @RequestParam(required = false) UUID itemId,
             @RequestParam(required = false) UUID locationId,
@@ -143,7 +143,7 @@ public class StockController {
 
     /** Reverse a mistaken move — creates the OPPOSITE move (never edits/deletes). */
     @PostMapping("/moves/{id}/reverse")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public StockService.MoveResponse reverse(@PathVariable UUID id,
                                              @RequestBody(required = false) StockService.ReverseRequest body,
                                              Authentication auth) {
@@ -152,7 +152,7 @@ public class StockController {
 
     /** Link an EXISTING document to an EXISTING move (junction table — no UPDATE of the move). */
     @PostMapping("/moves/{id}/documents")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                             @RequestBody StockService.LinkDocumentRequest body,
                                             Authentication auth) {
@@ -160,7 +160,7 @@ public class StockController {
     }
 
     @GetMapping("/moves/{id}/documents")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<Map<String, Object>> documentsOf(@PathVariable UUID id,
                                                  Authentication auth) {
         return service.documentsOf(auth, id);
@@ -175,7 +175,7 @@ public class StockController {
      * upload path is modified.
      */
     @GetMapping("/doc-folder")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public Map<String, Object> docFolder(@RequestParam UUID projectId,
                                          @RequestParam String kind,
                                          Authentication auth) {

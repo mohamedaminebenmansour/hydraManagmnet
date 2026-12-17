@@ -1,5 +1,6 @@
 package tn.hydra.user;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +26,7 @@ public class MyProfileController {
     }
 
     /** GET /api/me/profile — full profile (name, email, phone, jobTitle, roles, projects, absence). */
+    @PreAuthorize("isAuthenticated()")
     @GetMapping("/profile")
     public ResponseEntity<Map<String, Object>> profile(Authentication auth) {
         return ResponseEntity.ok(users.myProfile(auth));
@@ -33,6 +35,7 @@ public class MyProfileController {
     public record UpdateProfileRequest(String fullName, String phone, String jobTitle) {}
 
     /** PUT /api/me/profile — update fullName/phone/jobTitle. Email cannot be changed. */
+    @PreAuthorize("isAuthenticated()")
     @PutMapping("/profile")
     public ResponseEntity<Map<String, Object>> updateProfile(@RequestBody UpdateProfileRequest body,
                                                               Authentication auth) {
@@ -42,6 +45,7 @@ public class MyProfileController {
     public record AbsenceRequest(LocalDate absentUntil) {}
 
     /** PUT /api/me/absence — set or clear my own absence (reuses the existing service rules). */
+    @PreAuthorize("isAuthenticated()")
     @PutMapping("/absence")
     public ResponseEntity<?> absence(@RequestBody AbsenceRequest body, Authentication auth) {
         // self-absence: the service allows the user to set his own absence
@@ -50,6 +54,7 @@ public class MyProfileController {
     }
 
     /** POST /api/me/sessions/revoke-others — revoke all my sessions except the current one. */
+    @PreAuthorize("isAuthenticated()")
     @PostMapping("/sessions/revoke-others")
     public ResponseEntity<?> revokeOthers(Authentication auth,
                                            org.springframework.web.context.request.ServletRequestAttributes attrs) {

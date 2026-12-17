@@ -263,10 +263,13 @@ public class PartyDuplicateService {
                 .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
     }
 
+    /** F5: permission PARTY_ADMIN (BE-12, no check by role name); the company owner holds every permission. */
     private AppUser requireOwner(Authentication auth) {
         AppUser me = me(auth);
-        if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            throw new BusinessRuleException("FORBIDDEN", "Seul le gérant peut fusionner des tiers.");
+        boolean allowed = Boolean.TRUE.equals(me.getIsOwner()) || auth.getAuthorities().stream()
+                .anyMatch(a -> "PERM_PARTY_ADMIN".equals(a.getAuthority()));
+        if (!allowed) {
+            throw new BusinessRuleException("FORBIDDEN", "Permission manquante : fusion des tiers (PARTY_ADMIN).");
         }
         return me;
     }

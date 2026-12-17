@@ -15,6 +15,8 @@ public class SystemStorageController {
         this.storageStatus = storageStatus;
     }
 
+    // No @PreAuthorize: StorageStatusService.status checks the caller (owner only) from the Authentication
+    // argument, and StorageStatusDbTest calls it that way. Listed in EndpointPermissionTest.CHECKED_IN_SERVICE.
     @GetMapping("/api/system/storage")
     public StorageStatusService.StorageStatus storage(Authentication auth) {
         return storageStatus.status(auth);

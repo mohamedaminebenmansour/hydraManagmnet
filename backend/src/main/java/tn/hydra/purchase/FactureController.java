@@ -35,14 +35,14 @@ public class FactureController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public FactureService.FactureResponse create(@RequestBody FactureService.CreateFactureRequest body,
                                                   Authentication auth) {
         return service.create(auth, body);
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public FactureService.FacturePage list(
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) String status,
@@ -53,13 +53,13 @@ public class FactureController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public FactureService.FactureResponse detail(@PathVariable UUID id, Authentication auth) {
         return service.detail(auth, id);
     }
 
     @PatchMapping("/{id}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public FactureService.FactureResponse update(@PathVariable UUID id,
                                                   @RequestBody FactureService.UpdateFactureRequest body,
                                                   Authentication auth) {
@@ -67,7 +67,7 @@ public class FactureController {
     }
 
     @PostMapping("/{id}/lines")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public FactureService.FactureLineResponse addLine(@PathVariable UUID id,
                                                        @RequestBody FactureService.CreateFactureLineRequest body,
                                                        Authentication auth) {
@@ -75,7 +75,7 @@ public class FactureController {
     }
 
     @PatchMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public FactureService.FactureLineResponse updateLine(@PathVariable UUID id,
                                                           @PathVariable UUID lineId,
                                                           @RequestBody FactureService.UpdateFactureLineRequest body,
@@ -84,7 +84,7 @@ public class FactureController {
     }
 
     @DeleteMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public Map<String, Object> removeLine(@PathVariable UUID id, @PathVariable UUID lineId,
                                             Authentication auth) {
         service.removeLine(auth, id, lineId);
@@ -92,13 +92,13 @@ public class FactureController {
     }
 
     @PostMapping("/{id}/validate")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public FactureService.FactureResponse validate(@PathVariable UUID id, Authentication auth) {
         return service.validate(auth, id);
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public FactureService.FactureResponse cancel(@PathVariable UUID id,
                                                   @RequestBody(required = false) FactureService.CancelRequest body,
                                                   Authentication auth) {
@@ -106,7 +106,7 @@ public class FactureController {
     }
 
     @PostMapping("/{id}/documents")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                               @RequestBody FactureService.LinkDocumentRequest body,
                                               Authentication auth) {

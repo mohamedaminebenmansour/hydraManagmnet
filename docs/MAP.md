@@ -31,7 +31,7 @@ section (grep the method, then read around it).
 | `config` | `DataSourceConfig` (primary tenant-aware DataSource + JdbcTemplate; `systemDataSource` / `@Qualifier("system") JdbcTemplate` with Flyway owner credentials, BootstrapRunner only), `SecurityConfig`, `CorsConfig`, `BootstrapRunner`, `DemoDataRunner` (off by default since T9), `DevDataSeedRunner`, `config/demo/` (`DemoScenarioRunner`, `DemoTachesScenario`, `DemoScenario`, `InMemoryMultipartFile`) | Security, CORS, seeding. `@Profile("demo")` demo pack creates the « HYDRA Démo » company + 9 users + 1 chantier + 11 signalements; never touches the real company. See `docs/DEMO.md`. |
 | `common`, `exception` | `GlobalExceptionHandler`, `BusinessRuleException` | Errors → HTTP |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V62__party_identity.sql**.
+Migrations: `backend/src/main/resources/db/migration/`, last = **V63__permission_scope.sql**.
 Never edit an existing migration; the next one is V63. A new table must call `select hydra_enable_history('t');`
 (or be added to `hydra_history_excluded()`), otherwise `HistoryCoverageTest` fails.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
@@ -72,7 +72,11 @@ V61 change_history (F3: table `change_log`, append-only for `hydra_app` (select 
 UPDATE keeps only changed columns, ignores `updated_at`/`version`/login timestamps, masks `password_hash`/`token_hash`;
 origin API / IMPORT / SYSTEM / SQL from `app.origin`; helper `hydra_enable_history(table, parent_col)`) ·
 V62 party_identity (F4: `party.tax_id` unique per company among non-merged, `name_key` set by trigger from
-`hydra_party_name_key(name)` = `PartyIdentity.nameKey`, `merged_into` / `merge_reason`: a merged party is an inactive alias).
+`hydra_party_name_key(name)` = `PartyIdentity.nameKey`, `merged_into` / `merge_reason`: a merged party is an inactive alias) ·
+V63 permission_scope (F5: `hydra_sees_project(project, user, permission)` = owner, or the permission through a role with
+scope ALL, or member of the chantier — the one chantier-visibility rule of every module; permissions `PROCESS_ADMIN`,
+`PARTY_ADMIN`; Direction → ALL; template `COMPTABLE_EXT`). Every endpoint has a permission check
+(`security/EndpointPermissionTest`); `security/RoleMatrixTest` = role × chantier A/B → OK / 403 / 404.
 
 Key behaviours to remember:
 - A rule is enabled on a chantier unless `project_process_template.enabled = false` (opt-out).

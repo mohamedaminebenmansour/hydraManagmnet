@@ -534,11 +534,24 @@ public class ProjectService {
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• HELPERS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
     /** True if the user can see all org projects: owner, or holds PROJECT_MANAGE / PROJECT_READ. */
+    /**
+     * F5 (SEC-03, D133): sees every chantier = owner, or holds PROJECT_READ / PROJECT_MANAGE through a role
+     * whose scope is « Toute la société » (ALL). Before F5 any holder of PROJECT_READ saw every chantier,
+     * including chefs de chantier whose role is limited to their chantiers (ASSIGNED).
+     */
     private boolean companyWide(Authentication auth, AppUser me) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return true;
-        return auth.getAuthorities().stream()
+        boolean holds = auth.getAuthorities().stream()
                 .anyMatch(a -> "PERM_PROJECT_MANAGE".equals(a.getAuthority())
                         || "PERM_PROJECT_READ".equals(a.getAuthority()));
+        if (!holds) return false;
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from user_role ur
+                                 join role r on r.id = ur.role_id and r.scope_type = 'ALL'
+                                 join role_permission rp on rp.role_id = r.id
+                                  and rp.permission_id in ('PROJECT_READ', 'PROJECT_MANAGE')
+                                where ur.user_id = ?)
+                """, Boolean.class, me.getId()));
     }
 
     /** Owner/admin OR member of the project, else PROJECT_NOT_FOUND (acts as 404/forbidden). */

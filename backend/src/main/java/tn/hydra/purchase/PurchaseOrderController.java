@@ -52,7 +52,7 @@ public class PurchaseOrderController {
     // ── CREATE ───────────────────────────────────────────────────────────
 
     @PostMapping
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcResponse create(@RequestBody PurchaseOrderService.CreateBcRequest body,
                                                    Authentication auth) {
         return service.create(auth, body);
@@ -61,7 +61,7 @@ public class PurchaseOrderController {
     // ── LIST ─────────────────────────────────────────────────────────────
 
     @GetMapping
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public PurchaseOrderService.BcPage list(
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) String status,
@@ -74,7 +74,7 @@ public class PurchaseOrderController {
     // ── DETAIL ───────────────────────────────────────────────────────────
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public PurchaseOrderService.BcResponse detail(@PathVariable UUID id, Authentication auth) {
         return service.detail(auth, id);
     }
@@ -82,7 +82,7 @@ public class PurchaseOrderController {
     // ── HISTORY (F3) ─────────────────────────────────────────────────────
 
     @GetMapping("/{id}/history")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<ChangeHistoryService.Entry> history(@PathVariable UUID id, Authentication auth) {
         service.requireReadable(auth, id);
         return history.purchaseOrder(id);
@@ -91,7 +91,7 @@ public class PurchaseOrderController {
     // ── UPDATE (DRAFT only) ──────────────────────────────────────────────
 
     @PatchMapping("/{id}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcResponse update(@PathVariable UUID id,
                                                    @RequestBody PurchaseOrderService.UpdateBcRequest body,
                                                    Authentication auth) {
@@ -101,7 +101,7 @@ public class PurchaseOrderController {
     // ── LINE CRUD (DRAFT only) ───────────────────────────────────────────
 
     @PostMapping("/{id}/lines")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcLineResponse addLine(@PathVariable UUID id,
                                                         @RequestBody PurchaseOrderService.AddLineRequest body,
                                                         Authentication auth) {
@@ -109,7 +109,7 @@ public class PurchaseOrderController {
     }
 
     @PatchMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcLineResponse updateLine(@PathVariable UUID id,
                                                            @PathVariable UUID lineId,
                                                            @RequestBody PurchaseOrderService.UpdateLineRequest body,
@@ -118,7 +118,7 @@ public class PurchaseOrderController {
     }
 
     @DeleteMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public Map<String, Object> removeLine(@PathVariable UUID id, @PathVariable UUID lineId,
                                             Authentication auth) {
         service.removeLine(auth, id, lineId);
@@ -128,13 +128,13 @@ public class PurchaseOrderController {
     // ── STATUS TRANSITIONS ───────────────────────────────────────────────
 
     @PostMapping("/{id}/confirm")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcResponse confirm(@PathVariable UUID id, Authentication auth) {
         return service.confirm(auth, id);
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcResponse cancel(@PathVariable UUID id,
                                                    @RequestBody(required = false) PurchaseOrderService.CancelRequest body,
                                                    Authentication auth) {
@@ -144,7 +144,7 @@ public class PurchaseOrderController {
     // ── DOCUMENT LINK ────────────────────────────────────────────────────
 
     @PostMapping("/{id}/documents")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                               @RequestBody PurchaseOrderService.LinkDocumentRequest body,
                                               Authentication auth) {
@@ -153,7 +153,7 @@ public class PurchaseOrderController {
 
     /** POST /api/purchase-orders/{id}/close — CONFIRMED → CLOSED (all lines must be MATCHED). */
     @PostMapping("/{id}/close")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcResponse close(@PathVariable UUID id,
                                                   @RequestParam(required = false, defaultValue = "false") boolean force,
                                                   @RequestBody(required = false) PurchaseOrderService.CloseRequest body,
@@ -165,7 +165,7 @@ public class PurchaseOrderController {
 
     /** Match overview across all BCs (filtered by project for non-owners). */
     @GetMapping("/match")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public PurchaseOrderService.MatchPage matchOverview(
             @RequestParam(required = false) UUID projectId,
             @RequestParam(required = false) String status,
@@ -177,7 +177,7 @@ public class PurchaseOrderController {
 
     /** Match for a single BC — one row per BC line. */
     @GetMapping("/{id}/match")
-    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public List<PurchaseOrderService.BcLineMatchRow> matchForBc(@PathVariable UUID id, Authentication auth) {
         return service.matchForBc(auth, id);
     }

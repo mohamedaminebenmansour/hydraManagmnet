@@ -268,7 +268,7 @@ public class FactureService {
         if (projectId != null) { sql.append(" and f.project_id = ? "); args.add(projectId); }
         if (statusFilter != null) { sql.append(" and f.status = ?::text "); args.add(statusFilter.name()); }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and f.project_id in (select pm.project_id from project_member pm where pm.user_id = ?) ");
+            sql.append(" and hydra_sees_project(f.project_id, ?, 'STOCK_VIEW') ");
             args.add(me.getId());
         }
         sql.append(" order by f.invoice_date desc, f.created_at desc limit ? offset ?");
@@ -297,7 +297,7 @@ public class FactureService {
         if (projectId != null) { csql.append(" and f.project_id = ? "); cargs.add(projectId); }
         if (statusFilter != null) { csql.append(" and f.status = ?::text "); cargs.add(statusFilter.name()); }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            csql.append(" and f.project_id in (select pm.project_id from project_member pm where pm.user_id = ?) ");
+            csql.append(" and hydra_sees_project(f.project_id, ?, 'STOCK_VIEW') ");
             cargs.add(me.getId());
         }
         Long total = jdbc.queryForObject(csql.toString(), Long.class, cargs.toArray());
@@ -523,7 +523,7 @@ public class FactureService {
 
     private boolean isProjectMember(UUID userId, UUID projectId) {
         Integer cnt = jdbc.queryForObject(
-                "select count(*) from project_member where project_id = ? and user_id = ?",
+                "select case when hydra_sees_project(?, ?, 'STOCK_VIEW') then 1 else 0 end",
                 Integer.class, projectId, userId);
         return cnt != null && cnt > 0;
     }
