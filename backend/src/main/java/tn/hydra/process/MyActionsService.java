@@ -38,7 +38,7 @@ public class MyActionsService {
 
     public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done) {}
 
-    static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT");
+    static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT", "BANK_LINE");
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -133,6 +133,10 @@ public class MyActionsService {
         args.add(me.getOrgId());
         args.add(me.getId());
         args.add(me.getId());
+        // V1.2 (`39` §9.1-4): bank lines unexplained for more than 90 days go to who closes the month.
+        args.add(me.getOrgId());
+        args.add(owner);
+        args.add(me.getId());
         return """
                 with mine as (
                   select psi.id as step_instance_id, pi.id as instance_id, pi.project_id, p.name as project_name,
@@ -202,6 +206,19 @@ public class MyActionsService {
                     left join project tpp on tpp.id = coalesce(cm.project_id, tp.project_id)
                    where cm.org_id = ?
                      and ((cm.status = 'IN_TRANSIT' and tp.holder_id = ?) or cm.received_by = ?)
+                  union all
+                  select bl.id, null::uuid, null::uuid, bp.name, 'BANK_LINE', bl.id, 'Rapprochement bancaire',
+                         'Ligne bancaire à expliquer depuis plus de 90 jours', 'PENDING', null::text,
+                         bl.op_date::timestamptz, null::timestamptz, true,
+                         to_char(bl.op_date, 'DD/MM/YYYY') || ' — ' || bl.label, bl.amount, 'TODO'
+                    from bank_line bl
+                    join cash_pot bp on bp.id = bl.pot_id
+                    left join cash_movement bm on bm.id = bl.movement_id
+                   where bl.org_id = ? and (bl.status = 'UNMATCHED' or bm.status = 'VOID')
+                     and bl.op_date < current_date - 90
+                     and (? = true or exists (
+                           select 1 from user_role ur3 join role_permission rp3 on rp3.role_id = ur3.role_id
+                            where ur3.user_id = ? and rp3.permission_id = 'PERIOD_CLOSE'))
                 )
                 """;
     }

@@ -36,7 +36,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
-| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | review (V1.0 + V1.1) | `feature/v1-ledger-core` | T9 |
+| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | review (V1.2) | `feature/v1-2-bank-import` | T9 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
 and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
@@ -59,6 +59,13 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
 
 ## Handoff notes
 
+- 17/12/2026 — account2 — **V1.0 + V1.1 merged (PR #86). V1.2 coded** on `feature/v1-2-bank-import` (PR to open).
+  V67 (`bank_import_profile`, `bank_statement`, `bank_line`, BANK_RECONCILE); `cash/bank/*` (reader Excel/CSV,
+  import with overlap / same file / running balance / opening gap checks, sure auto-match, match / unmatch /
+  create movement, list + export + per-account summary); month close blocked by unexplained bank lines (D140);
+  « Mes actions » > 90 days. Front: import dialog with column picker, bank card on the account, page « À expliquer ».
+  Compiled here, Karma 10/10; DB tests in CI. Not here: splitting a bank line, 1:N matching, cheques (V2).
+  Next: V1.3 invoice → payment.
 - 17/12/2026 — account2 — **Money V1.0 + V1.1 coded** on `feature/v1-ledger-core` (PR to open, owner merges).
   V1.0: BC visa on the 30-day total per supplier and chantier (`PurchaseOrderApproval.cumulative`, D138).
   V1.1: V66 (bank pots, type of money, transit, lock, closed month, OP numbers, `cash_pot_leg`), `cash/ledger/*`,

@@ -37,7 +37,15 @@ public class PeriodCloseService {
     public record MonthState(String month, String label, boolean closed, String scope, Instant closedAt,
                              String closedBy, Instant reopenedAt, String reopenedBy, String reopenReason) {}
 
-    public record CloseRequest(String month, UUID projectId) {}
+    /** forceReason (V1.2, D140): the gérant closes a company month that still has bank lines « à expliquer ». */
+    public record CloseRequest(String month, UUID projectId, String forceReason) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public CloseRequest {}
+
+        public CloseRequest(String month, UUID projectId) {
+            this(month, projectId, null);
+        }
+    }
 
     public record ReopenRequest(String month, UUID projectId, String reason) {}
 
@@ -115,11 +123,35 @@ public class PeriodCloseService {
         if (already != null && already > 0) {
             throw new BusinessRuleException("ALREADY_CLOSED", "Le mois de " + monthLabel(month) + " est déjà clôturé.");
         }
+        // V1.2 (D140, `15` I6): the bank is the truth; a company month with unexplained bank lines stays open.
+        String force = req.forceReason() == null ? "" : req.forceReason().trim();
+        boolean forced = false;
+        if (projectId == null) {
+            Object[] open = jdbc.queryForObject("""
+                    select count(*), coalesce(sum(l.amount), 0) from bank_line l
+                      left join cash_movement m on m.id = l.movement_id
+                     where l.org_id = ? and l.op_date >= ? and l.op_date < ?
+                       and (l.status = 'UNMATCHED' or m.status = 'VOID')
+                    """, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)},
+                    me.getOrgId(), month, month.plusMonths(1));
+            long n = open == null ? 0 : (Long) open[0];
+            if (n > 0) {
+                if (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner())) {
+                    throw new BusinessRuleException("BANK_UNEXPLAINED", n + " ligne(s) bancaire(s) de "
+                            + monthLabel(month) + " restent à expliquer (total "
+                            + String.format(java.util.Locale.FRANCE, "%,.3f", (java.math.BigDecimal) open[1])
+                            + " TND). Rapprochez-les avant de clôturer.");
+                }
+                forced = true;
+            }
+        }
         UUID id = jdbc.queryForObject("""
                 insert into period_close (org_id, project_id, month, closed_by) values (?, ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), projectId, month, me.getId());
         audit.log("PERIOD_CLOSED", "period_close", id,
-                "{\"month\":\"" + month + "\",\"projectId\":" + (projectId == null ? "null" : "\"" + projectId + "\"") + "}");
+                "{\"month\":\"" + month + "\",\"projectId\":" + (projectId == null ? "null" : "\"" + projectId + "\"")
+                        + (forced ? ",\"forcedWithBankUnexplained\":true,\"reason\":\""
+                                + force.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" : "") + "}");
         return state(auth, month, projectId);
     }
 

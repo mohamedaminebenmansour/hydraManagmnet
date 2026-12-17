@@ -9,11 +9,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `app_user` | V1 | auth, config, user | audit, cash, controle, event, history, period, process, project, role, security, stock, ticket | ⚠ |
+| `bank_import_profile` | V67 | cash | — |  |
+| `bank_line` | V67 | cash | period, process |  |
+| `bank_statement` | V67 | cash | — |  |
 | `bon_livraison` | V33 | — | purchase |  |
 | `bon_livraison_line` | V33 | — | purchase |  |
 | `bordereau_line` | V37 | project | — |  |
 | `bordereau_version` | V37 | project | — |  |
-| `cash_movement` | V20 | cash, config | process |  |
+| `cash_movement` | V20 | cash, config | period, process |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_pot` | V20 | cash, config | process |  |
 | `change_log` | V61 | — | history |  |
@@ -61,7 +64,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_order` | V32 | purchase | cash, process |  |
 | `purchase_order_line` | V32 | — | process, purchase |  |
 | `role` | V1 | config, role | process, project, security, ticket, user |  |
-| `role_permission` | V1 | config, role | project, security |  |
+| `role_permission` | V1 | config, role | process, project, security |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `stock_item` | V30 | — | purchase, stock |  |
