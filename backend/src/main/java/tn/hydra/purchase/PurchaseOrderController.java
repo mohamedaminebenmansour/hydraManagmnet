@@ -27,6 +27,8 @@ import java.util.UUID;
  * <pre>
  *   POST   /api/purchase-orders                     create BC + initial lines (STOCK_MOVE)
  *   GET    /api/purchase-orders?projectId=&status=  list with lineCount (STOCK_VIEW)
+ *   GET    /api/purchase-orders/search?q=&status=&projectId=&from=&to=&sort=&page=&size=  F6 filter bar (STOCK_VIEW)
+ *   GET    /api/purchase-orders/export?(same filters)  Excel of the filtered rows (STOCK_VIEW)
  *   GET    /api/purchase-orders/{id}                detail with embedded lines (STOCK_VIEW)
  *   PATCH  /api/purchase-orders/{id}                update DRAFT only (STOCK_MOVE)
  *   POST   /api/purchase-orders/{id}/lines          add line to DRAFT (STOCK_MOVE)
@@ -43,10 +45,53 @@ public class PurchaseOrderController {
 
     private final PurchaseOrderService service;
     private final ChangeHistoryService history;
+    private final PurchaseOrderListService listing;
 
-    public PurchaseOrderController(PurchaseOrderService service, ChangeHistoryService history) {
+    public PurchaseOrderController(PurchaseOrderService service, ChangeHistoryService history,
+                                   PurchaseOrderListService listing) {
         this.service = service;
         this.history = history;
+        this.listing = listing;
+    }
+
+    // ── SEARCH + EXPORT (F6, shared filter bar) ──────────────────────────
+
+    @GetMapping("/search")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    public PurchaseOrderListService.BcSearchPage search(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) List<String> status,
+            @RequestParam(required = false) UUID projectId,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
+            Authentication auth) {
+        return listing.search(auth, new PurchaseOrderListService.BcFilter(q, status, projectId, from, to, sort),
+                page, size);
+    }
+
+    @GetMapping("/export")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    public org.springframework.http.ResponseEntity<byte[]> export(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) List<String> status,
+            @RequestParam(required = false) UUID projectId,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate from,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
+            @RequestParam(required = false) String sort,
+            Authentication auth) {
+        byte[] file = listing.export(auth, new PurchaseOrderListService.BcFilter(q, status, projectId, from, to, sort));
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"commandes.xlsx\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType(
+                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
     }
 
     // ── CREATE ───────────────────────────────────────────────────────────

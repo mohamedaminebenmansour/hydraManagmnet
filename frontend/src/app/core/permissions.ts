@@ -35,11 +35,16 @@ export const PERM = {
   STOCK_VIEW: 'STOCK_VIEW',
   STOCK_MOVE: 'STOCK_MOVE',
   STOCK_ADMIN: 'STOCK_ADMIN',
-  ORG_SETTINGS: 'ORG_SETTINGS'
+  ORG_SETTINGS: 'ORG_SETTINGS',
+  // F5 (V63): replace the checks by role name
+  PROCESS_ADMIN: 'PROCESS_ADMIN',
+  PARTY_ADMIN: 'PARTY_ADMIN'
 } as const;
 
 export const PERM_LABELS: Record<string, string> = {
   USER_CREATE: 'Ajouter des utilisateurs',
+  PROCESS_ADMIN: "Configurer les circuits d'approbation",
+  PARTY_ADMIN: 'Voir les doublons de tiers et les fusionner',
   USER_UPDATE: 'Modifier des utilisateurs',
   USER_DEACTIVATE: 'Désactiver des utilisateurs',
   ROLE_ASSIGN: 'Attribuer les rôles',

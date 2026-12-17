@@ -20,6 +20,28 @@ type AnyRaw = any;
  *  Mirrors StockService conventions: signal caches + French error toasts.
  * ============================================================================
  */
+/** F6: one row of the BC list (server search). */
+export interface BcRow {
+  id: string;
+  reference: string | null;
+  projectId: string;
+  projectName: string | null;
+  supplierPartyId: string | null;
+  supplierName: string | null;
+  status: string;
+  orderedAt: string | null;
+  expectedAt: string | null;
+  lineCount: number;
+}
+
+export interface BcSearchPage {
+  items: BcRow[];
+  total: number;
+  page: number;
+  size: number;
+  statusCounts: Record<string, number>;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PurchaseService {
   private http = inject(HttpClient);
@@ -46,14 +68,26 @@ export class PurchaseService {
     let params = new HttpParams();
     if (projectId) params = params.set('projectId', projectId);
     if (status) params = params.set('status', status);
-    return this.http.get<AnyRaw[]>('/api/purchase-orders', { params }).pipe(
-      map(list => {
-        const bcs = (Array.isArray(list) ? list : []).map(mapPurchaseOrder);
+    return this.http.get<AnyRaw[] | { items?: AnyRaw[] }>('/api/purchase-orders', { params }).pipe(
+      map(res => {
+        // The API answers a page { items, total, page, size }; older builds answered a bare array.
+        const list = Array.isArray(res) ? res : (Array.isArray(res?.items) ? res.items : []);
+        const bcs = list.map(mapPurchaseOrder);
         if (!projectId && !status) { this.bcsCache.set(bcs); this.bcsLoaded.set(true); }
         return bcs;
       }),
       catchError(err => { this.toastError(err, 'Impossible de charger les bons de commande'); return of([]); })
     );
+  }
+
+  /** F6: GET /api/purchase-orders/search — filtered, sorted page + count per status (shared filter bar). */
+  searchBcs(params: Record<string, string | string[]>): Observable<BcSearchPage> {
+    return this.http.get<BcSearchPage>('/api/purchase-orders/search', { params });
+  }
+
+  /** F6: GET /api/purchase-orders/export — the Excel file of exactly the filtered rows. */
+  exportBcs(params: Record<string, string | string[]>): Observable<Blob> {
+    return this.http.get('/api/purchase-orders/export', { params, responseType: 'blob' });
   }
 
   getBc(id: string): Observable<PurchaseOrder | null> {

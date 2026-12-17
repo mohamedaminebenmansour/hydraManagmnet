@@ -1,0 +1,12 @@
+import { ModuleManifest } from '@app/core/modules/menu';
+import { PERM } from '@app/core/permissions';
+
+/** F6 (MOD-01): menu entries of the « Trésorerie » module. The route guard uses the same permission. */
+export const CASH_MANIFEST: ModuleManifest = {
+  code: 'cash',
+  label: 'Trésorerie',
+  menu: [
+    { label: 'Trésorerie', icon: 'pi-wallet', path: '/tresorerie', perm: PERM.CASH_READ, color: '#0d9488', order: 30 },
+    { label: 'Espace Finance', icon: 'pi-briefcase', path: '/tresorerie/finance', perm: PERM.CASH_READ, color: '#0891b2', order: 50 },
+  ]
+};

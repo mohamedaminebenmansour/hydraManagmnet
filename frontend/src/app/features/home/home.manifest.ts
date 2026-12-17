@@ -1,0 +1,10 @@
+import { ModuleManifest } from '@app/core/modules/menu';
+
+/** F6 (MOD-01): menu entries of the « Accueil » module. The route guard uses the same permission. */
+export const HOME_MANIFEST: ModuleManifest = {
+  code: 'home',
+  label: 'Accueil',
+  menu: [
+    { label: 'Accueil', icon: 'pi-home', path: '/', perm: '', color: '#0ea5e9', order: 10 },
+  ]
+};

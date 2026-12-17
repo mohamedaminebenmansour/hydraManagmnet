@@ -5,54 +5,12 @@ import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { AuthService } from '@app/core/auth.service';
+import { MODULE_MANIFESTS, buildMenu } from '@app/core/modules/menu';
 import { PERM } from '@app/core/permissions';
 import { ProjectService } from '@app/core/services/project.service';
 import { ProcessService } from '@app/core/services/process.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
-
-interface NavItem {
-  label: string;
-  icon: string;
-  path: string;
-  perm: string;
-  color: string;
-  badge?: 'count';
-  children?: NavItem[]; // expandable sub-items (Part: Achats group)
-  ownerOnly?: boolean;  // shown to the account owner only
-}
-
-const NAV: NavItem[] = [
-  { label: 'Accueil',        icon: 'pi-home',          path: '/',           perm: '',           color: '#0ea5e9' },
-  { label: 'Mes validations',     icon: 'pi-check-square', path: '/mes-taches',  perm: '',           color: '#f59e0b', badge: 'count' },
-  { label: 'Trésorerie',     icon: 'pi-wallet',       path: '/tresorerie',  perm: PERM.CASH_READ, color: '#0d9488' },
-  { label: 'Contrôle caisse', icon: 'pi-verified',    path: '/controle',    perm: PERM.CTL_READ,  color: '#0d5c6e' },
-  // TASK 5 — Espace Finance: caisses + paiements en attente + export mensuel CSV.
-  // Same CASH_READ perm (FINANCE + OWNER both have it); sits under Trésorerie in the nav.
-  { label: 'Espace Finance', icon: 'pi-briefcase',    path: '/tresorerie/finance', perm: PERM.CASH_READ, color: '#0891b2' },
-  { label: 'Processus',      icon: 'pi-sitemap',      path: '/processus',   perm: '',           color: '#7c3aed' },
-  { label: 'Chantiers',      icon: 'pi-briefcase',    path: '/projects',    perm: PERM.PROJECT_READ, color: '#0d9488' },
-  // Stock & matériel (Part 1.3) — visible to anyone with STOCK_VIEW
-  { label: 'Matériel',       icon: 'pi-box',           path: '/stock',       perm: PERM.STOCK_VIEW,   color: '#0d9488' },
-  // Achats — grouped expandable (Commandes / Réceptions / Factures / Rapprochement)
-  { label: 'Achats',  icon: 'pi-shopping-cart',  path: '',  perm: PERM.STOCK_VIEW,  color: '#2563eb',
-    children: [
-      { label: 'Commandes',            icon: 'pi-shopping-cart',  path: '/stock/commandes',    perm: PERM.STOCK_VIEW, color: '#2563eb' },
-      { label: 'Réceptions fournisseur', icon: 'pi-truck',          path: '/stock/receptions',   perm: PERM.STOCK_VIEW, color: '#16a34a' },
-      { label: 'Factures',              icon: 'pi-file',            path: '/stock/factures',      perm: PERM.STOCK_VIEW, color: '#7c3aed' },
-      { label: 'Rapprochement',         icon: 'pi-verify',         path: '/stock/rapprochement', perm: PERM.STOCK_VIEW, color: '#7c3aed' },
-    ]
-  },
-  // Tickets = tâches / signalements simples (assignation, statut, photo) — PAS les validations
-  // de paiement, qui passent par Trésorerie → submit-payment → Mes tâches (process inbox).
-  { label: 'Signalements', icon: 'pi-flag', path: '/tickets',   perm: PERM.TICKET_READ, color: '#d97706' },
-  { label: 'Utilisateurs',   icon: 'pi-users',        path: '/users',       perm: PERM.USER_CREATE, color: '#2563eb' },
-  { label: 'Rôles',          icon: 'pi-id-card',      path: '/roles',       perm: PERM.ROLE_MANAGE, color: '#0891b2' },
-  { label: 'Entreprise',     icon: 'pi-building',     path: '/entreprise',  perm: PERM.ORG_SETTINGS, color: '#0f766e' },
-  { label: 'Journal',        icon: 'pi-history',       path: '/audit',       perm: PERM.AUDIT_VIEW, color: '#64748b' },
-  // Business events (domain_event) — owner only, under Journal.
-  { label: 'Journal des événements', icon: 'pi-bolt', path: '/evenements', perm: '', color: '#64748b', ownerOnly: true },
-];
 
 @Component({
   selector: 'app-shell',
@@ -90,18 +48,19 @@ const NAV: NavItem[] = [
 
         <!-- Navigation (icon-first, color-coded) -->
         <nav>
-          @for (item of menu(); track item.label) {
-            @if (item.children && item.children.length > 0) {
-              <!-- Expandable parent (e.g. Achats) -->
+          @for (line of menu(); track $index) {
+            @if (line.kind === 'group') {
+              <!-- Expandable group (e.g. Achats), built from the module manifests -->
               <button type="button" class="nav-item nav-parent"
-                      [style.--nav-color]="item.color"
-                      (click)="achatsExpanded.set(!achatsExpanded())">
-                <span class="nav-icon"><i class="pi" [class]="item.icon"></i></span>
-                <span class="nav-label">{{ item.label }}</span>
-                <i class="pi nav-chev" [class.pi-chevron-down]="achatsExpanded()" [class.pi-chevron-right]="!achatsExpanded()"></i>
+                      [style.--nav-color]="line.color"
+                      [attr.aria-expanded]="isOpen(line.label)"
+                      (click)="toggle(line.label)">
+                <span class="nav-icon"><i class="pi" [class]="line.icon"></i></span>
+                <span class="nav-label">{{ line.label }}</span>
+                <i class="pi nav-chev" [class.pi-chevron-down]="isOpen(line.label)" [class.pi-chevron-right]="!isOpen(line.label)"></i>
               </button>
-              @if (achatsExpanded()) {
-                @for (child of item.children; track child.path) {
+              @if (isOpen(line.label)) {
+                @for (child of line.children; track child.path) {
                   <a [routerLink]="child.path" routerLinkActive="active"
                      [style.--nav-color]="child.color"
                      class="nav-item nav-child">
@@ -111,15 +70,14 @@ const NAV: NavItem[] = [
                 }
               }
             } @else {
-              <!-- Flat nav item -->
-              <a [routerLink]="item.path" routerLinkActive="active"
-                 [routerLinkActiveOptions]="{ exact: item.path === '/' }"
-                 [style.--nav-color]="item.color"
-                 pTooltip="{{ item.label }}" tooltipPosition="right"
+              <a [routerLink]="line.entry.path" routerLinkActive="active"
+                 [routerLinkActiveOptions]="{ exact: line.entry.path === '/' }"
+                 [style.--nav-color]="line.entry.color"
+                 pTooltip="{{ line.entry.label }}" tooltipPosition="right"
                  class="nav-item">
-                <span class="nav-icon"><i class="pi" [class]="item.icon"></i></span>
-                <span class="nav-label">{{ item.label }}</span>
-                @if (item.badge === 'count' && taskCount() > 0) {
+                <span class="nav-icon"><i class="pi" [class]="line.entry.icon"></i></span>
+                <span class="nav-label">{{ line.entry.label }}</span>
+                @if (line.entry.badge === 'count' && taskCount() > 0) {
                   <span class="nav-badge">{{ taskCount() }}</span>
                 }
               </a>
@@ -406,9 +364,19 @@ export class ShellComponent implements OnInit {
   name = computed(() => this.auth.me()?.fullName ?? '');
   me = this.auth.me;
 
-  menu = computed(() => NAV.filter(i => (!i.perm || this.auth.can(i.perm))
-      && (!i.ownerOnly || !!this.auth.me()?.isOwner)));
-  achatsExpanded = signal(false);
+  /** F6 (SH-01): the menu comes from the module manifests (app.modules.ts) and the user's permissions. */
+  private manifests = inject(MODULE_MANIFESTS);
+  menu = computed(() => buildMenu(this.manifests, e => (!e.perm || this.auth.can(e.perm))
+      && (!e.ownerOnly || !!this.auth.me()?.isOwner)));
+  private openGroups = signal<ReadonlySet<string>>(new Set());
+  isOpen(label: string): boolean { return this.openGroups().has(label); }
+  toggle(label: string): void {
+    this.openGroups.update(set => {
+      const next = new Set(set);
+      if (next.has(label)) next.delete(label); else next.add(label);
+      return next;
+    });
+  }
   avatarMenuOpen = signal(false);
 
   userInitials = computed(() => initials(this.auth.me()?.fullName));
@@ -437,11 +405,10 @@ export class ShellComponent implements OnInit {
     this.loadSideProjects();
 
     // Load pending task count for the bell + sidebar badge
-    // Auto-expand Achats if a child route is active
+    // Open the group whose page is shown (e.g. Achats when a BC is open)
     const url = this.router.url;
-    if (url.includes('/stock/commandes') || url.includes('/stock/receptions') ||
-        url.includes('/stock/factures') || url.includes('/stock/rapprochement')) {
-      this.achatsExpanded.set(true);
+    for (const line of this.menu()) {
+      if (line.kind === 'group' && line.children.some(c => url.startsWith(c.path))) this.toggle(line.label);
     }
 
     this.loadTaskCount();

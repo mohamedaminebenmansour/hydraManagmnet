@@ -1,3 +1,5 @@
+import { MODULE_MANIFESTS } from './core/modules/menu';
+import { MODULES } from './app.modules';
 import { ApplicationConfig } from '@angular/core';
 import { NavigationError, provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
@@ -57,6 +59,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideAnimationsAsync(),
     providePrimeNG({ theme: { preset: Aura }, translation: PRIMENG_FR }),
-    MessageService
+    MessageService,
+    { provide: MODULE_MANIFESTS, useValue: MODULES }
   ]
 };
