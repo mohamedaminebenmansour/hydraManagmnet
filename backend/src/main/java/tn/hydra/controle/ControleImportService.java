@@ -1,5 +1,6 @@
 package tn.hydra.controle;
 
+import tn.hydra.history.ChangeContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,9 +46,12 @@ public class ControleImportService {
     private final ObjectMapper objectMapper;
     private final EventLogService audit;
 
+    private final ChangeContext changeContext;
+
     public ControleImportService(JdbcTemplate jdbc, AppUserRepository users,
-                                  ObjectMapper objectMapper, EventLogService audit) {
-        this.jdbc = jdbc; this.users = users;
+                                  ObjectMapper objectMapper, EventLogService audit,
+                                  ChangeContext changeContext) {
+        this.jdbc = jdbc; this.users = users; this.changeContext = changeContext;
         this.objectMapper = objectMapper; this.audit = audit;
     }
 
@@ -90,6 +94,7 @@ public class ControleImportService {
     @Transactional
     public ImportResult importParsed(java.security.Principal auth, ControleImportFile.ImportFile file) {
         if (auth == null) throw new IllegalStateException("Authentication required");
+        changeContext.asImport();   // F3: changes of this transaction are recorded as « Import »
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         UUID orgId = me.getOrgId();
 

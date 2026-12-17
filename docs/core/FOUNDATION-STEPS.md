@@ -123,7 +123,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   Follow-up fix `fix/session-duplicate-key`: session attributes are upserted (`SessionConfig`), because the
   parallel first requests after login each inserted `HYDRA_TENANT` and all but one answered 500 (bug older than F2).
 
-### F3 — History of every change (S1) ⬜
+### F3 — History of every change (S1) 🟡 (coded, PR open)
 - **Branch**: `feature/s1-history`
 - **Read**: `36` §P3 (TRA-01…06).
 - **Do**: one generic trigger writing an **append-only** change table (who, when, table, id,
@@ -133,6 +133,14 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 - **Proven on**: purchase orders — a « Historique » tab on the purchase-order page.
 - **Tests**: one change by API, one by import, one by direct SQL → three history rows with the
   right origin; `hydra_app` cannot delete a history row.
+- **Decision D131 (F3)**: the history trigger is on **every table** (owner's choice, 17/12/2026), except a
+  written list (`hydra_history_excluded()`, V61: journals, sessions, password tokens, the Contrôle Excel archive
+  rebuilt in bulk at each import). `HistoryCoverageTest` fails for a new table without a decision. `change_log.org_id`
+  is nullable: a direct SQL change with no company set is still recorded, visible only to the owner role. Origin
+  comes from `app.origin` (`API`/`SYSTEM` set on borrow by `TenantAwareDataSource`, `IMPORT` set per transaction by
+  `ChangeContext`, nothing = `SQL`). Not in F3: TRA-02 (domain event carries the history row id) → F7; TRA-04
+  replacement of the remaining hard deletes (BC/BL/facture line deletes are DRAFT-only, allowed) → V1; TRA-06
+  (project archive) → later.
 
 ### F4 — One list of companies, third parties and projects (S2) ⬜
 - **Branch**: `feature/s2-referentials`

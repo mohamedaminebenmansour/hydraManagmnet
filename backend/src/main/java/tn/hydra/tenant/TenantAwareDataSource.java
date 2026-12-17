@@ -33,9 +33,11 @@ public class TenantAwareDataSource extends DelegatingDataSource {
     private static final Logger log = LoggerFactory.getLogger(TenantAwareDataSource.class);
 
     static final String SET_SQL =
-            "select set_config('app.org_id', ?, false), set_config('app.user_id', ?, false)";
+            "select set_config('app.org_id', ?, false), set_config('app.user_id', ?, false),"
+            + " set_config('app.origin', ?, false)";
     static final String RESET_SQL =
-            "select set_config('app.org_id', '', false), set_config('app.user_id', '', false)";
+            "select set_config('app.org_id', '', false), set_config('app.user_id', '', false),"
+            + " set_config('app.origin', '', false)";
 
     public TenantAwareDataSource(DataSource target) {
         super(target);
@@ -55,6 +57,8 @@ public class TenantAwareDataSource extends DelegatingDataSource {
         try (PreparedStatement ps = raw.prepareStatement(SET_SQL)) {
             ps.setString(1, text(TenantContext.orgId()));
             ps.setString(2, text(TenantContext.userId()));
+            // F3: origin of the changes in the history (change_log); an import overrides it per transaction.
+            ps.setString(3, TenantContext.userId() != null ? "API" : "SYSTEM");
             ps.execute();
             // Pool configured without autocommit: make the setting survive a later rollback.
             if (!raw.getAutoCommit()) raw.commit();

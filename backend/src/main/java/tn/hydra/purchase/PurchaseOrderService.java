@@ -291,6 +291,14 @@ public class PurchaseOrderService {
         return toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), 0);
     }
 
+    /** F3: same access rule as {@link #detail}; 404 for another company's BC. */
+    public void requireReadable(Authentication auth, UUID bcId) {
+        AppUser me = currentUser(auth);
+        requirePermission(auth, "STOCK_VIEW", "bc-history");
+        PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
+        requireProjectVisible(me, po.getProjectId());
+    }
+
     // ══════════════════════════════════════════════════════════════
     //  PATCH (DRAFT only) — reference / supplierPartyId / dates / notes / documentId
     // ══════════════════════════════════════════════════════════════
