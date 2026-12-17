@@ -101,7 +101,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   **no login**: the owner enables login and sets the password in F2. Pre-login writes (password-reset
   tokens, events without a user) need SECURITY DEFINER functions in F2.
 
-### F2 — Transaction-scoped tenant context and switch to `hydra_app` (S0, part 2) 🟡 (branch `fix/s0-tenant-context`)
+### F2 — Transaction-scoped tenant context and switch to `hydra_app` (S0, part 2) ✅ (PR #72, live as `hydra_app` since 17/12/2026)
 - **Branch**: `fix/s0-tenant-context`
 - **Goal**: no company context can leak from one request to the next.
 - **Do**: replace `set_config(…, false)` by a context set **inside each transaction**
@@ -118,6 +118,10 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   Hikari on the session connection (port 5432). F2 fixes what ran before a company is known: login,
   failed-login audit, forgot/reset password, « email already used » (V60 SECURITY DEFINER functions), and
   moves the `spring_session*` tables into Flyway (V60). Proof: `AppRoleFlowsTest` runs as `hydra_app` in CI.
+- **Done 17/12/2026**: Render runs with `DB_USER=hydra_app.<ref>` and `FLYWAY_USER=postgres.<ref>`
+  (Flyway migrates with the owner role, the app pool connects as `hydra_app`), checked in `pg_stat_activity`.
+  Follow-up fix `fix/session-duplicate-key`: session attributes are upserted (`SessionConfig`), because the
+  parallel first requests after login each inserted `HYDRA_TENANT` and all but one answered 500 (bug older than F2).
 
 ### F3 — History of every change (S1) ⬜
 - **Branch**: `feature/s1-history`
