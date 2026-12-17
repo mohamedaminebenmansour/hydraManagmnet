@@ -90,6 +90,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> dataIntegrity(DataIntegrityViolationException e) {
+        ResponseEntity<ApiError> rule = hydraRule(e);
+        if (rule != null) return rule;
         String msg = e.getMostSpecificCause() != null ? e.getMostSpecificCause().getMessage() : e.getMessage();
         log.warn("Data integrity violation: {}", msg);
         // Common case: unique constraint on (document_id, rev_label) or FK violation
@@ -175,7 +177,34 @@ public class GlobalExceptionHandler {
      * stack trace, SQL or package name in the body. The full exception is logged at
      * ERROR level with the same reference, so support can find it from the user's toast.
      */
+    /**
+     * F8: a database rule (trigger) refused the write with « HYDRA:CODE:French message » — a business refusal, not a
+     * crash: 409 with that code and message. Null when the error is something else.
+     */
+    static ResponseEntity<ApiError> hydraRule(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            String m = t.getMessage();
+            int i = m == null ? -1 : m.indexOf("HYDRA:");
+            if (i >= 0) {
+                String rest = m.substring(i + "HYDRA:".length());
+                int colon = rest.indexOf(':');
+                if (colon > 0) {
+                    String code = rest.substring(0, colon);
+                    String text = rest.substring(colon + 1);
+                    int nl = text.indexOf('\n');
+                    if (nl >= 0) text = text.substring(0, nl);
+                    int where = text.indexOf("  Where:");
+                    if (where >= 0) text = text.substring(0, where);
+                    return ResponseEntity.status(HttpStatus.CONFLICT).body(new ApiError(code, text.trim()));
+                }
+            }
+        }
+        return null;
+    }
+
     private ResponseEntity<ApiError> internalError(Throwable e, HttpServletRequest request, String what) {
+        ResponseEntity<ApiError> rule = hydraRule(e);
+        if (rule != null) return rule;
         String ref = newReference();
         Throwable root = rootCause(e);
         log.error("[{}] {} on {} {} — type={} rootType={} rootMsg={}",

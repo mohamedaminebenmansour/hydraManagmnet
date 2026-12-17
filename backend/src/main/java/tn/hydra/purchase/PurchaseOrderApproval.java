@@ -36,9 +36,12 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
     private final ApprovalRuleService rules;
     private final ObjectProvider<ProcessService> processes;
     private final EventLogService audit;
+    private final tn.hydra.common.numbering.DocumentNumbering numbering;
 
     public PurchaseOrderApproval(JdbcTemplate jdbc, ApprovalRuleService rules,
-                                 ObjectProvider<ProcessService> processes, EventLogService audit) {
+                                 ObjectProvider<ProcessService> processes, EventLogService audit,
+                                 tn.hydra.common.numbering.DocumentNumbering numbering) {
+        this.numbering = numbering;
         this.jdbc = jdbc;
         this.rules = rules;
         this.processes = processes;
@@ -73,12 +76,19 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
 
     @Override
     public void onApproved(UUID subjectId, UUID orgId, UUID approvedBy) {
+        // F8 (D136): the legal number is given now, inside the last visa's transaction.
+        java.util.List<java.time.LocalDate> day = jdbc.queryForList(
+                "select ordered_at from purchase_order where id = ? and org_id = ? and status = 'PENDING_APPROVAL' for update",
+                java.time.LocalDate.class, subjectId, orgId);
+        if (day.isEmpty()) return;
+        String number = numbering.next(orgId, "BC", day.get(0).getYear());
         int n = jdbc.update("""
-                update purchase_order set status = 'CONFIRMED', updated_at = now()
+                update purchase_order set status = 'CONFIRMED', number = ?, updated_at = now()
                  where id = ? and org_id = ? and status = 'PENDING_APPROVAL'
-                """, subjectId, orgId);
+                """, number, subjectId, orgId);
         if (n > 0) {
-            audit.log("STOCK_BC_APPROVED", "purchase_order", subjectId, "{\"approvedBy\":\"" + approvedBy + "\"}");
+            audit.log("STOCK_BC_APPROVED", "purchase_order", subjectId,
+                    "{\"approvedBy\":\"" + approvedBy + "\",\"number\":\"" + number + "\"}");
         }
     }
 

@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, controle, event, history, process, project, role, security, stock, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, controle, event, history, period, process, project, role, security, stock, ticket | ⚠ |
 | `bon_livraison` | V33 | — | purchase |  |
 | `bon_livraison_line` | V33 | — | purchase |  |
 | `bordereau_line` | V37 | project | — |  |
@@ -29,6 +29,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_validation` | V55 | controle | — |  |
 | `doc_folder` | V8 | cash, config, document, project, stock | purchase, security | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project |  |
+| `doc_number_series` | V65 | — | — | orpheline |
 | `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
 | `document_revision` | V10 | — | cash, document, project, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
@@ -45,6 +46,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | process, purchase, ticket |  |
 | `password_token` | V52 | auth | — |  |
+| `period_close` | V65 | period | — |  |
 | `permission` | V1 | — | role, security |  |
 | `process_instance` | V17 | config, process, purchase | cash | ⚠ |
 | `process_step_approval` | V40 | process | — |  |
@@ -52,7 +54,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | — |  |
-| `project` | V5 | config, project | cash, document, event, organization, process, purchase, security, stock, ticket, user |  |
+| `project` | V5 | config, project | cash, document, event, organization, period, process, purchase, security, stock, ticket, user |  |
 | `project_member` | V8 | config, project | document, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |

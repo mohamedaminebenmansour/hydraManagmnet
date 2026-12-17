@@ -38,13 +38,18 @@ export const PERM = {
   ORG_SETTINGS: 'ORG_SETTINGS',
   // F5 (V63): replace the checks by role name
   PROCESS_ADMIN: 'PROCESS_ADMIN',
-  PARTY_ADMIN: 'PARTY_ADMIN'
+  PARTY_ADMIN: 'PARTY_ADMIN',
+  // F8 (V65): month closing
+  PERIOD_CLOSE: 'PERIOD_CLOSE',
+  PERIOD_REOPEN: 'PERIOD_REOPEN'
 } as const;
 
 export const PERM_LABELS: Record<string, string> = {
   USER_CREATE: 'Ajouter des utilisateurs',
   PROCESS_ADMIN: "Configurer les circuits d'approbation",
   PARTY_ADMIN: 'Voir les doublons de tiers et les fusionner',
+  PERIOD_CLOSE: 'Clôturer un mois',
+  PERIOD_REOPEN: 'Rouvrir un mois clôturé',
   USER_UPDATE: 'Modifier des utilisateurs',
   USER_DEACTIVATE: 'Désactiver des utilisateurs',
   ROLE_ASSIGN: 'Attribuer les rôles',
@@ -134,7 +139,8 @@ export const PERM_GROUPS: { key: string; icon: string; title: string; ids: strin
   { key: 'stock',      icon: 'pi pi-box', title: 'Stock et achats',
     ids: ['STOCK_VIEW','STOCK_MOVE','STOCK_ADMIN'] },
   { key: 'admin',      icon: 'pi pi-shield', title: 'Administration',
-    ids: ['USER_CREATE','USER_UPDATE','USER_DEACTIVATE','ROLE_ASSIGN','ROLE_MANAGE','AUDIT_VIEW','ORG_SETTINGS'] },
+    ids: ['USER_CREATE','USER_UPDATE','USER_DEACTIVATE','ROLE_ASSIGN','ROLE_MANAGE','AUDIT_VIEW','ORG_SETTINGS',
+          'PERIOD_CLOSE','PERIOD_REOPEN'] },
 ];
 
 /**

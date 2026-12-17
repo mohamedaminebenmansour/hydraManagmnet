@@ -50,7 +50,7 @@ const STATUS_OPTIONS = [
 
       <hydra-filter-bar listKey="bc" [query]="query()" [filters]="filters()" [counts]="counts()"
                         [total]="total()" [defaultViews]="views" [defaultSort]="defaultSort"
-                        searchPlaceholder="Référence, fournisseur ou chantier…" [exporting]="exporting()"
+                        searchPlaceholder="N°, référence, fournisseur ou chantier…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
 
       <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
@@ -93,7 +93,8 @@ export class BcListComponent {
     { name: 'Commandes en cours', params: { status: 'CONFIRMED' } },
   ];
   readonly columns: GridColumn[] = [
-    { key: 'reference', label: 'Référence', kind: 'mono', sortKey: 'reference' },
+    { key: 'number', label: 'N°', kind: 'mono', sortKey: 'number' },
+    { key: 'reference', label: 'Réf. fournisseur', kind: 'mono', sortKey: 'reference' },
     { key: 'supplierName', label: 'Fournisseur', sortKey: 'supplier' },
     { key: 'projectName', label: 'Chantier', sortKey: 'project' },
     { key: 'status', label: 'Statut', kind: 'status', sortKey: 'status' },

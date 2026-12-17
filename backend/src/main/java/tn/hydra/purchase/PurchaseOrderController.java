@@ -36,6 +36,7 @@ import java.util.UUID;
  *   DELETE /api/purchase-orders/{id}/lines/{lineId} remove line in DRAFT (STOCK_MOVE)
  *   POST   /api/purchase-orders/{id}/confirm        DRAFT → CONFIRMED (STOCK_MOVE)
  *   POST   /api/purchase-orders/{id}/cancel         DRAFT/CONFIRMED → CANCELLED (STOCK_MOVE)
+ *   POST   /api/purchase-orders/{id}/correct        F8: CONFIRMED → CANCELLED + new linked DRAFT (STOCK_MOVE)
  *   POST   /api/purchase-orders/{id}/documents       link BC PDF document (STOCK_MOVE)
  * </pre>
  */
@@ -184,6 +185,15 @@ public class PurchaseOrderController {
                                                    @RequestBody(required = false) PurchaseOrderService.CancelRequest body,
                                                    Authentication auth) {
         return service.cancel(auth, id, body);
+    }
+
+    /** F8 (D136): « Corriger » a validated BC — returns the new draft that replaces it. */
+    @PostMapping("/{id}/correct")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    public PurchaseOrderService.BcResponse correct(@PathVariable UUID id,
+                                                    @RequestBody(required = false) PurchaseOrderService.CorrectRequest body,
+                                                    Authentication auth) {
+        return service.correct(auth, id, body);
     }
 
     // ── DOCUMENT LINK ────────────────────────────────────────────────────
