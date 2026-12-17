@@ -27,7 +27,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 |---|---|---|---|---|---|
 | T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each | — | todo | none (report in this file) | — |
 | T2 | **F1** Database roles and RLS policies | account2 | done | `fix/s0-rls-policies` (PR #71) | O1 |
-| T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | review | `fix/s0-tenant-context` | T2 |
+| T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | done | `fix/s0-tenant-context` | T2 |
 | T4 | F3 History of every change | — | todo | `feature/s1-history` | T3 |
 | T5 | F4 Companies, third parties, projects, reference data | — | todo | `feature/s2-referentials` | T4 |
 | T6 | F5 Permissions by tool and scope | — | todo | `feature/s3-permissions` | T5 |
@@ -57,6 +57,12 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F2 live.** Production switched: Render has `DB_USER=hydra_app.<ref>`,
+  `FLYWAY_USER`/`FLYWAY_PASSWORD` = owner role; `pg_stat_activity` shows the app pool as `hydra_app`. Owner
+  tested login, projects, caisse, tâches, users with a test account. Branch `fix/session-duplicate-key`:
+  `SessionConfig` (PostgreSQL upsert for session attributes) + `SessionConfigTest`. Still open (owner):
+  rotate the `postgres` password (then `FLYWAY_PASSWORD`), new S3 keys, `OWNER_PASSWORD` in Render.
 
 - 17/12/2026 — account2 — **F2 (T3) coded**, branch `fix/s0-tenant-context`. Files: `V60__app_role_prelogin.sql`,
   `AuthController` (login runs inside the user's company), `PasswordTokenService` + `PasswordResetController`
