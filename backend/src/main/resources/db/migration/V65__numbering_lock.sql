@@ -21,6 +21,8 @@ alter table doc_number_series force row level security;
 drop policy if exists tenant_isolation on doc_number_series;
 create policy tenant_isolation on doc_number_series for all
   using (org_id = (select hydra_current_org())) with check (org_id = (select hydra_current_org()));
+-- History (F3): every number taken leaves a dated trace in change_log — the proof that the series has no gap.
+select hydra_enable_history('doc_number_series');
 
 -- Next number of a series (1, 2, …). Invoker rights: runs under the caller's RLS.
 create or replace function hydra_next_number(p_org uuid, p_type text, p_year int, p_prefix text)
