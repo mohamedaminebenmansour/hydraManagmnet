@@ -64,9 +64,17 @@ public class PurchaseOrder implements Persistable<UUID> {
     @Column(name = "status", nullable = false)
     private PurchaseOrderStatus status;
 
-    /** Human-readable reference, e.g. "BC-2026-001". Optional. */
+    /** Free reference typed by the buyer (« Réf. fournisseur / interne »). Optional; the legal number is {@link #number}. */
     @Column(name = "reference")
     private String reference;
+
+    /** F8: legal number (BC-2026-0001), given at validation; null while draft / en visa. */
+    @Column(name = "number")
+    private String number;
+
+    /** F8: the BC this one corrects (« Corriger »). */
+    @Column(name = "replaces_id")
+    private UUID replacesId;
 
     @Column(name = "ordered_at", nullable = false)
     private LocalDate orderedAt;

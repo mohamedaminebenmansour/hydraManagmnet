@@ -3,6 +3,8 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { DialogModule } from 'primeng/dialog';
+import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TabsModule } from 'primeng/tabs';
 import { HistoryTimelineComponent } from '@app/shared/history-timeline.component';
 import { HistoryEntry } from '@app/core/models/history.model';
@@ -16,14 +18,24 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
 @Component({
   selector: 'app-bc-detail',
   standalone: true,
-  imports: [RouterLink, ButtonModule, DialogModule, TabsModule, HistoryTimelineComponent,
+  imports: [RouterLink, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
   DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
   template: `
     <section class="bc-detail">
       @if (bc()) {
         <header class="head">
           <div>
-            <h1><i class="pi pi-shopping-cart"></i> {{ bc()?.reference || 'BC sans référence' }}</h1>
+            <h1><i class="pi pi-shopping-cart" aria-hidden="true"></i> {{ bc()?.number || bc()?.reference || 'BC sans numéro' }}</h1>
+            @if (bc()?.number && bc()?.reference) { <p class="ref">Réf. fournisseur : {{ bc()?.reference }}</p> }
+            @if (!bc()?.number && bc()?.status === 'DRAFT') { <p class="ref">Le numéro sera donné à la validation.</p> }
+            @if (bc()?.replacesId) {
+              <p class="link-bc"><i class="pi pi-replay" aria-hidden="true"></i> Remplace
+                <a [routerLink]="['/stock/commandes', bc()?.replacesId]">{{ bc()?.replacesNumber }}</a></p>
+            }
+            @if (bc()?.replacedById) {
+              <p class="link-bc"><i class="pi pi-arrow-right" aria-hidden="true"></i> Remplacé par
+                <a [routerLink]="['/stock/commandes', bc()?.replacedById]">{{ bc()?.replacedByNumber }}</a></p>
+            }
             <p>{{ bc()?.projectName }} — <span class="chip" [style.--c]="sv(bc()!.status).color" [style.--s]="sv(bc()!.status).soft"><i class="pi" [class]="sv(bc()!.status).icon"></i> {{ sv(bc()!.status).label }}</span></p>
           </div>
           <a class="back" [routerLink]="'/stock/commandes'"><i class="pi pi-arrow-left"></i> Retour</a>
@@ -71,7 +83,12 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
                 <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
               }
             }
+            @if (bc()?.status === 'CONFIRMED' || bc()?.status === 'CLOSED') {
+              <p class="visa-hint"><i class="pi pi-lock" aria-hidden="true"></i>
+                Bon de commande validé : il ne change plus. En cas d'erreur, utilisez « Corriger ».</p>
+            }
             @if (bc()?.status === 'CONFIRMED' && canMove()) {
+              <button pButton label="Corriger" icon="pi pi-pencil" severity="secondary" [outlined]="true" (click)="correctVisible.set(true)"></button>
               <button pButton label="Réceptionner (BL)" icon="pi pi-truck" severity="info" [routerLink]="'/stock/receptions/new?bcId=' + bc()?.id"></button>
               <button pButton label="Clôturer la commande" icon="pi pi-lock" severity="warn" (click)="closeVisible.set(true)"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
@@ -89,6 +106,19 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
       } @else if (loading()) {
         <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
       }
+      <p-dialog header="Corriger le bon de commande" [(visible)]="correctVisible" [modal]="true" [style]="{ width: '460px' }">
+        <div class="close-hint">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          {{ bc()?.number }} sera annulé et un nouveau brouillon, avec les mêmes lignes, le remplacera.
+          Le nouveau bon recevra son propre numéro à la validation.
+        </div>
+        <label class="reason-label" for="correct-reason">Motif de la correction (obligatoire)</label>
+        <textarea id="correct-reason" class="reason" rows="3" [(ngModel)]="correctReason"></textarea>
+        <ng-template pTemplate="footer">
+          <p-button label="Annuler" [text]="true" (onClick)="correctVisible.set(false)" />
+          <p-button label="Corriger" icon="pi pi-pencil" [disabled]="!correctReason.trim()" [loading]="correcting()" (onClick)="confirmCorrect()" />
+        </ng-template>
+      </p-dialog>
       <p-dialog header="Clôturer la commande" [(visible)]="closeVisible" [modal]="true" [style]="{ width: '420px' }">
         <div class="close-hint">
           <i class="pi pi-info-circle"></i>
@@ -104,6 +134,10 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
     </section>
   `,
   styles: [`.bc-detail { max-width: 800px; }
+    .ref, .link-bc { margin: 2px 0 0; color: #64748b; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+    .link-bc a { color: #2563eb; font-weight: 600; }
+    .reason-label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: #334155; }
+    .reason { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font: inherit; }
     .visa-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: #b45309; font-size: 14px; flex-basis: 100%; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
@@ -169,9 +203,36 @@ export class BcDetailComponent implements OnInit {
     });
   }
 
+  // F8: « Corriger » opens the new draft on the same page, so the page follows the route parameter.
+  private params = this.route.paramMap.pipe(takeUntilDestroyed());
+
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) this.purchase.getBc(id).subscribe(bc => { this.bc.set(bc); this.loading.set(false); });
+    this.params.subscribe(p => {
+      const id = p.get('id');
+      if (!id) return;
+      this.loading.set(true);
+      this.historyLoaded = false;
+      this.tab.set('details');
+      this.purchase.getBc(id).subscribe(bc => { this.bc.set(bc); this.loading.set(false); });
+    });
+  }
+
+  correctVisible = signal(false);
+  correcting = signal(false);
+  correctReason = '';
+
+  confirmCorrect(): void {
+    const bc = this.bc(); if (!bc || !this.correctReason.trim()) return;
+    this.correcting.set(true);
+    this.purchase.correctBc(bc.id, this.correctReason.trim()).subscribe(created => {
+      this.correcting.set(false);
+      if (!created) return;
+      this.correctVisible.set(false);
+      this.correctReason = '';
+      this.msgs.add({ severity: 'success', summary: 'Nouveau brouillon créé',
+        detail: (bc.number ?? 'Le bon') + ' est annulé. Vérifiez puis confirmez le brouillon qui le remplace.' });
+      void this.router.navigate(['/stock/commandes', created.id]);
+    });
   }
 
   confirm(): void {

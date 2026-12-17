@@ -32,6 +32,8 @@ export interface BcRow {
   orderedAt: string | null;
   expectedAt: string | null;
   lineCount: number;
+  /** F8: legal number, null until validated. */
+  number: string | null;
 }
 
 export interface BcSearchPage {
@@ -120,6 +122,14 @@ export class PurchaseService {
     return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/confirm`, {}).pipe(
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Confirmation impossible'); return of(null); })
+    );
+  }
+
+  /** F8: « Corriger » — cancels the validated BC and returns the new draft that replaces it. */
+  correctBc(id: string, reason: string): Observable<PurchaseOrder | null> {
+    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/correct`, { reason }).pipe(
+      map(raw => mapPurchaseOrder(raw)),
+      catchError(err => { this.toastError(err, 'Correction impossible'); return of(null); })
     );
   }
 

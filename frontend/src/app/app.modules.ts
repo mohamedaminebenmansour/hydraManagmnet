@@ -9,6 +9,7 @@ import { TICKETS_MANIFEST } from './features/tickets/tickets.manifest';
 import { USERS_MANIFEST } from './features/users/users.manifest';
 import { ROLES_MANIFEST } from './features/roles/roles.manifest';
 import { ENTREPRISE_MANIFEST } from './features/entreprise/entreprise.manifest';
+import { PERIODS_MANIFEST } from './features/periods/periods.manifest';
 import { AUDIT_MANIFEST } from './features/audit/audit.manifest';
 import { EVENTS_MANIFEST } from './features/events/events.manifest';
 
@@ -27,6 +28,7 @@ export const MODULES: ModuleManifest[] = [
   USERS_MANIFEST,
   ROLES_MANIFEST,
   ENTREPRISE_MANIFEST,
+  PERIODS_MANIFEST,
   AUDIT_MANIFEST,
   EVENTS_MANIFEST,
 ];

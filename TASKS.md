@@ -32,8 +32,8 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T5 | F4 One record per third party (tax id, duplicate check, merge) | account2 | done (PR #81) | `feature/s2-referentials` | T4 |
 | T6 | **F5** Permissions by tool and scope | account2 | done (PR #82) | `feature/s3-permissions` | T5 |
 | T7 | **F6** Page shell, module registry, shared table | account2 | done (PR #83) | `feature/front-shell-grid` | T6 |
-| T8 | **F7** Approvals, « Mes actions », bell | account2 | doing (PR open) | `feature/f7-approvals-actions` | T7, O8 |
-| T9 | F8 Numbering and validation lock | — | todo | `feature/f8-numbering-lock` | T8 |
+| T8 | **F7** Approvals, « Mes actions », bell | account2 | done (PR #84) | `feature/f7-approvals-actions` | T7, O8 |
+| T9 | **F8** Numbering and validation lock | account2 | doing (PR open) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
 
@@ -57,6 +57,18 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F8 (T9) coded**, branch `feature/f8-numbering-lock`, waits for CI and the owner's merge.
+  Owner decisions (D136): number `BC-2026-0001` per company and year, given at validation; Direction closes a month,
+  only the gérant re-opens (reason required); closed months guard BCs now, caisse in V1.
+  Files: `V65__numbering_lock.sql` (`doc_number_series` + `hydra_next_number`, `purchase_order.number` / `replaces_id`,
+  `period_close` + `hydra_month_closed`, triggers `hydra_po_guard` / `hydra_po_line_guard`, permissions PERIOD_CLOSE /
+  PERIOD_REOPEN); `common/numbering/DocumentNumbering`; `PurchaseOrderService` (number at direct confirm, month checks,
+  `correct`), `PurchaseOrderApproval.onApproved` (number after visas); `period/PeriodCloseService` + `PeriodController`
+  (`/api/periods`, `/close`, `/reopen`); `GlobalExceptionHandler.hydraRule` (trigger « HYDRA:CODE:msg » → 409);
+  list / export: « N° » column (last in Excel). Front: BC number, « Corriger », lock note; page « Clôtures »
+  (`/clotures`). Tests: `purchase/BcNumberingLockTest`, `period/PeriodCloseTest` (CI only), `periods.component.spec.ts`
+  (3 pass locally). Left: numbers for BL / factures (same function), company prefix screen, caisse under the month lock.
 
 - 17/12/2026 — account2 — **F7 (T8) coded**, branch `feature/f7-approvals-actions`, waits for CI and the owner's merge.
   Owner decisions (D135): BC visa only from 5 000 TND (chef de projet, then Direction); below, confirmed directly;

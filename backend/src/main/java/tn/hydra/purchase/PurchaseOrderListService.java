@@ -39,7 +39,14 @@ public class PurchaseOrderListService {
 
     public record BcRow(UUID id, String reference, UUID projectId, String projectName, UUID supplierPartyId,
                         String supplierName, String status, LocalDate orderedAt, LocalDate expectedAt,
-                        int lineCount) {}
+                        int lineCount, String number) {
+        /** Row without a legal number (drafts, and the F6 callers). */
+        public BcRow(UUID id, String reference, UUID projectId, String projectName, UUID supplierPartyId,
+                     String supplierName, String status, LocalDate orderedAt, LocalDate expectedAt, int lineCount) {
+            this(id, reference, projectId, projectName, supplierPartyId, supplierName, status, orderedAt, expectedAt,
+                    lineCount, null);
+        }
+    }
 
     /** {@code statusCounts}: rows per status with every filter except the status itself (FB-03). */
     public record BcSearchPage(List<BcRow> items, long total, int page, int size, Map<String, Long> statusCounts) {}
@@ -49,6 +56,7 @@ public class PurchaseOrderListService {
     static final Map<String, String> SORTS = Map.of(
             "date", "po.ordered_at",
             "reference", "po.reference",
+            "number", "po.number",
             "supplier", "party.name",
             "project", "p.name",
             "status", "po.status::text",
@@ -117,7 +125,8 @@ public class PurchaseOrderListService {
             String like = "%" + f.q().trim().toLowerCase(Locale.ROOT)
                     .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
             sql.append(" and (lower(coalesce(po.reference, '')) like ? or lower(coalesce(party.name, '')) like ?"
-                    + " or lower(p.name) like ?)");
+                    + " or lower(p.name) like ? or lower(coalesce(po.number, '')) like ?)");
+            args.add(like);
             args.add(like);
             args.add(like);
             args.add(like);
@@ -163,7 +172,7 @@ public class PurchaseOrderListService {
 
     private static String select() {
         return """
-                select po.id, po.reference, po.project_id, p.name as project_name, po.supplier_party_id,
+                select po.id, po.reference, po.number, po.project_id, p.name as project_name, po.supplier_party_id,
                        party.name as supplier_name, po.status::text as status, po.ordered_at, po.expected_at,
                        (select count(*) from purchase_order_line l where l.purchase_order_id = po.id) as line_count
                 """;
@@ -176,11 +185,12 @@ public class PurchaseOrderListService {
                 rs.getObject("project_id", UUID.class), rs.getString("project_name"),
                 rs.getObject("supplier_party_id", UUID.class), rs.getString("supplier_name"),
                 rs.getString("status"), ordered == null ? null : ordered.toLocalDate(),
-                expected == null ? null : expected.toLocalDate(), rs.getInt("line_count"));
+                expected == null ? null : expected.toLocalDate(), rs.getInt("line_count"), rs.getString("number"));
     }
 
     private static final Map<String, String> STATUS_FR = Map.of(
-            "DRAFT", "Brouillon", "CONFIRMED", "Confirmé", "CANCELLED", "Annulé", "CLOSED", "Clôturé");
+            "DRAFT", "Brouillon", "PENDING_APPROVAL", "En visa", "CONFIRMED", "Confirmé", "CANCELLED", "Annulé",
+            "CLOSED", "Clôturé");
 
     static byte[] workbook(List<BcRow> rows) {
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -189,7 +199,7 @@ public class PurchaseOrderListService {
             CellStyle date = wb.createCellStyle();
             date.setDataFormat(helper.createDataFormat().getFormat("dd/mm/yyyy"));
             String[] head = {"Référence", "Fournisseur", "Chantier", "Statut", "Lignes", "Date de commande",
-                    "Livraison prévue"};
+                    "Livraison prévue", "N°"};
             Row h = sheet.createRow(0);
             for (int i = 0; i < head.length; i++) h.createCell(i).setCellValue(head[i]);
             int r = 1;
@@ -208,9 +218,10 @@ public class PurchaseOrderListService {
                     x.createCell(6).setCellValue(b.expectedAt());
                     x.getCell(6).setCellStyle(date);
                 }
+                x.createCell(7).setCellValue(b.number() == null ? "" : b.number());
             }
             sheet.createFreezePane(0, 1);
-            int[] widths = {18, 30, 30, 14, 8, 16, 16};   // fixed: autoSize needs fonts on the server
+            int[] widths = {18, 30, 30, 14, 8, 16, 16, 16};   // fixed: autoSize needs fonts on the server
             for (int i = 0; i < widths.length; i++) sheet.setColumnWidth(i, widths[i] * 256);
             wb.write(out);
             return out.toByteArray();

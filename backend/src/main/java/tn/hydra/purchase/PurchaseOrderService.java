@@ -62,15 +62,19 @@ public class PurchaseOrderService {
 
     /** F7: visa of a BC above the threshold (D135). */
     private final PurchaseOrderApproval approval;
+    /** F8: legal number given at validation (D136). */
+    private final tn.hydra.common.numbering.DocumentNumbering numbering;
 
     public PurchaseOrderService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                                 PurchaseOrderRepository pos,
                                 PurchaseOrderLineRepository lines,
                                 StockItemRepository items,
             DomainEventService domainEvents,
-            PurchaseOrderApproval approval) {
+            PurchaseOrderApproval approval,
+            tn.hydra.common.numbering.DocumentNumbering numbering) {
         this.domainEvents = domainEvents;
         this.approval = approval;
+        this.numbering = numbering;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -92,7 +96,10 @@ public class PurchaseOrderService {
                               String status, String reference, LocalDate orderedAt,
                               LocalDate expectedAt, String notes, UUID documentId,
                               UUID createdBy, Instant createdAt, Instant updatedAt,
-                              Integer lineCount, List<BcLineResponse> lines) {}
+                              Integer lineCount, List<BcLineResponse> lines,
+                              // F8: legal number, and the correction links (« Corriger »)
+                              String number, UUID replacesId, String replacesNumber,
+                              UUID replacedById, String replacedByNumber) {}
 
     /** Compact list row — lineCount via single SQL (no N+1); lines omitted. */
     public record BcListRow(UUID id, UUID projectId, String projectName,
@@ -120,6 +127,9 @@ public class PurchaseOrderService {
                                     String notes) {}
 
     public record CancelRequest(String reason) {}
+
+    /** F8: « Corriger » a validated BC — the reason is required. */
+    public record CorrectRequest(String reason) {}
 
     public record LinkDocumentRequest(UUID documentId) {}
 
@@ -165,6 +175,7 @@ public class PurchaseOrderService {
         po.setStatus(PurchaseOrderStatus.DRAFT);
         po.setReference(req.reference());
         po.setOrderedAt(req.orderedAt() != null ? req.orderedAt() : LocalDate.now());
+        requireMonthOpen(me.getOrgId(), req.projectId(), po.getOrderedAt());
         po.setExpectedAt(req.expectedAt());
         po.setNotes(req.notes());
         po.setDocumentId(req.documentId());
@@ -322,7 +333,10 @@ public class PurchaseOrderService {
             validateSupplier(req.supplierPartyId(), me.getOrgId());
             po.setSupplierPartyId(req.supplierPartyId());
         }
-        if (req.orderedAt() != null) po.setOrderedAt(req.orderedAt());
+        if (req.orderedAt() != null && !req.orderedAt().equals(po.getOrderedAt())) {
+            requireMonthOpen(me.getOrgId(), po.getProjectId(), req.orderedAt());
+            po.setOrderedAt(req.orderedAt());
+        }
         po.setExpectedAt(req.expectedAt()); // nullable, can be cleared
         if (req.notes() != null) po.setNotes(req.notes().isBlank() ? null : req.notes());
         if (req.documentId() != null) {
@@ -432,6 +446,7 @@ public class PurchaseOrderService {
             throw new BusinessRuleException("BC_NO_LINES",
                     "Impossible de confirmer un bon de commande sans lignes");
         }
+        requireMonthOpen(me.getOrgId(), po.getProjectId(), po.getOrderedAt());
         // F7 (D135): from the visa threshold, the BC waits for its visas (« En visa ») instead of being confirmed.
         if (approval.submit(auth, po)) {
             po.setStatus(PurchaseOrderStatus.PENDING_APPROVAL);
@@ -440,10 +455,12 @@ public class PurchaseOrderService {
             return toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), (int) lineCount);
         }
         po.setStatus(PurchaseOrderStatus.CONFIRMED);
+        // F8 (D136): the legal number is taken inside this transaction (no gap, no duplicate).
+        po.setNumber(numbering.next(me.getOrgId(), "BC", po.getOrderedAt().getYear()));
         po.setUpdatedAt(Instant.now());
         pos.save(po);
         audit.log("STOCK_BC_CONFIRMED", "purchase_order", po.getId(),
-                "{\"lineCount\":" + lineCount + "}");
+                "{\"lineCount\":" + lineCount + ",\"number\":\"" + po.getNumber() + "\"}");
         return toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), (int) lineCount);
     }
 
@@ -459,6 +476,9 @@ public class PurchaseOrderService {
             throw new BusinessRuleException("BC_INVALID_STATUS",
                     "Annulation impossible depuis le statut " + po.getStatus());
         }
+        if (po.getStatus() != PurchaseOrderStatus.DRAFT) {
+            requireMonthOpen(me.getOrgId(), po.getProjectId(), po.getOrderedAt());
+        }
         if (po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL) {
             approval.withdraw(me.getOrgId(), po.getId(), me.getId());
         }
@@ -470,6 +490,73 @@ public class PurchaseOrderService {
                 "{\"previousStatus\":\"" + (po.getStatus() == PurchaseOrderStatus.CANCELLED ? "DRAFT/CONFIRMED" : po.getStatus()) + "\""
                 + ",\"reason\":" + jsonOrNull(reason) + "}");
         return toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), 0);
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    //  CORRECT — POST /api/purchase-orders/{id}/correct (F8, D136)
+    // ══════════════════════════════════════════════════════════════
+
+    /**
+     * A validated BC never changes (P12). « Corriger » = the original is cancelled with the reason and a new DRAFT
+     * copy (same chantier, supplier, lines; today's date) is created with {@code replaces_id}; the new one gets its own
+     * number when validated. Refused once goods were received on it (the BL refer to it).
+     */
+    @Transactional
+    public BcResponse correct(Authentication auth, UUID bcId, CorrectRequest req) {
+        AppUser me = currentUser(auth);
+        requirePermission(auth, "STOCK_MOVE", "correct-bc");
+        PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
+        requireProjectVisible(me, po.getProjectId());
+        if (po.getStatus() != PurchaseOrderStatus.CONFIRMED) {
+            throw new BusinessRuleException("BC_INVALID_STATUS",
+                    "Seul un bon de commande confirmé se corrige ; un brouillon se modifie directement.");
+        }
+        String reason = req == null || req.reason() == null ? "" : req.reason().trim();
+        if (reason.isEmpty()) {
+            throw new BadRequestException("REASON_REQUIRED", "Indiquez le motif de la correction.");
+        }
+        Integer received = jdbc.queryForObject(
+                "select count(*) from bon_livraison where bc_id = ? and org_id = ? and status <> 'CANCELLED'",
+                Integer.class, po.getId(), me.getOrgId());
+        if (received != null && received > 0) {
+            throw new BusinessRuleException("BC_RECEIVED",
+                    "Des marchandises ont déjà été réceptionnées sur ce bon de commande : il ne peut plus être corrigé.");
+        }
+        LocalDate today = LocalDate.now();
+        requireMonthOpen(me.getOrgId(), po.getProjectId(), po.getOrderedAt());
+        requireMonthOpen(me.getOrgId(), po.getProjectId(), today);
+        List<BcLineResponse> oldLines = loadLines(po);
+
+        po.setStatus(PurchaseOrderStatus.CANCELLED);
+        po.setUpdatedAt(Instant.now());
+        pos.save(po);
+
+        Instant now = Instant.now();
+        PurchaseOrder copy = new PurchaseOrder();
+        copy.markNew();
+        copy.setOrgId(me.getOrgId());
+        copy.setProjectId(po.getProjectId());
+        copy.setSupplierPartyId(po.getSupplierPartyId());
+        copy.setStatus(PurchaseOrderStatus.DRAFT);
+        copy.setReference(po.getReference());
+        copy.setOrderedAt(today);
+        copy.setExpectedAt(po.getExpectedAt());
+        copy.setNotes(po.getNotes());
+        copy.setDocumentId(po.getDocumentId());
+        copy.setReplacesId(po.getId());
+        copy.setCreatedBy(me.getId());
+        copy.setCreatedAt(now);
+        copy.setUpdatedAt(now);
+        pos.save(copy);
+        List<BcLineResponse> newLines = new ArrayList<>();
+        for (BcLineResponse l : oldLines) {
+            newLines.add(createLineInternal(copy,
+                    new CreateBcLineRequest(l.itemId(), l.qtyOrdered(), l.uom(), l.unitPrice(), l.notes()), me, now));
+        }
+        audit.log("STOCK_BC_CORRECTED", "purchase_order", po.getId(),
+                "{\"number\":" + jsonOrNull(po.getNumber()) + ",\"newBcId\":\"" + copy.getId()
+                        + "\",\"reason\":" + jsonOrNull(reason) + "}");
+        return toBcResponse(copy, projectName(copy.getProjectId()), supplierName(copy), newLines, newLines.size());
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -895,12 +982,43 @@ public class PurchaseOrderService {
     private BcResponse toBcResponse(PurchaseOrder po, String projectName, String supplierName,
                                      List<BcLineResponse> lineList, int lineCountHint) {
         int lineCount = lineCountHint > 0 ? lineCountHint : lineList.size();
+        UUID replacedBy = replacedBy(po);
         return new BcResponse(po.getId(), po.getOrgId(), po.getProjectId(), projectName,
                 po.getSupplierPartyId(), supplierName,
                 po.getStatus().name(), po.getReference(), po.getOrderedAt(),
                 po.getExpectedAt(), po.getNotes(), po.getDocumentId(),
                 po.getCreatedBy(), po.getCreatedAt(), po.getUpdatedAt(),
-                lineCount, lineList);
+                lineCount, lineList,
+                po.getNumber(), po.getReplacesId(), numberOf(po.getReplacesId(), po.getOrgId()),
+                replacedBy, replacedBy == null ? null : numberOf(replacedBy, po.getOrgId()));
+    }
+
+    /** F8: the number (or, for a draft, the typed reference) of a BC, for the correction links. */
+    private String numberOf(UUID bcId, UUID orgId) {
+        if (bcId == null) return null;
+        List<String> r = jdbc.queryForList(
+                "select coalesce(number, reference, 'Brouillon') from purchase_order where id = ? and org_id = ?",
+                String.class, bcId, orgId);
+        return r.isEmpty() ? null : r.get(0);
+    }
+
+    /** F8: the newest BC that corrects this one, or null. */
+    private UUID replacedBy(PurchaseOrder po) {
+        if (po.getId() == null) return null;
+        List<UUID> r = jdbc.queryForList(
+                "select id from purchase_order where replaces_id = ? and org_id = ? order by created_at desc limit 1",
+                UUID.class, po.getId(), po.getOrgId());
+        return r.isEmpty() ? null : r.get(0);
+    }
+
+    /** F8 (BR-X-16): a closed month refuses a BC dated in it — same rule as the database trigger. */
+    private void requireMonthOpen(UUID orgId, UUID projectId, LocalDate day) {
+        Boolean closed = jdbc.queryForObject("select hydra_month_closed(?, ?, ?)", Boolean.class, orgId, projectId, day);
+        if (Boolean.TRUE.equals(closed)) {
+            throw new BusinessRuleException("PERIOD_CLOSED", "Le mois de "
+                    + tn.hydra.period.PeriodCloseService.monthLabel(day)
+                    + " est clôturé : choisissez une date dans un mois ouvert.");
+        }
     }
 
     private PurchaseOrderStatus parseStatus(String s) {

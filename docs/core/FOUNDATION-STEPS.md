@@ -200,7 +200,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   sort comes from an allow-list; the export uses the same WHERE as the page, so it gives exactly the filtered rows
   (max 10,000). Proven on « Commandes » (`/stock/commandes`).
 
-### F7 — Approvals, « Mes actions » and the bell (P10, P4) 🟡 (coded, PR open, V64)
+### F7 — Approvals, « Mes actions » and the bell (P10, P4) ✅ (PR #84, V64)
 - **Branch**: `feature/f7-approvals-actions`
 - **Read**: `36` §P4, `docs/core/ROLES-ROUTINES.md`; read branch `feature/approval-rules` first
   (step 0.3) and reuse the existing `process_*` engine instead of writing a new one.
@@ -222,7 +222,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   the bell shows the « À faire » count and opens it. Step 0.3: `feature/approval-rules` is closed, not merged — its
   useful parts (owner override, active approvers only, V41) are already in `main`.
 
-### F8 — Numbering and validation lock (P11, P12) ⬜
+### F8 — Numbering and validation lock (P11, P12) 🟡 (coded, PR open, V65)
 - **Branch**: `feature/f8-numbering-lock`
 - **Do**: a numbering table per company × document type × year, taken **inside** the
   validation transaction (no gap on rollback); format set per company. Validated or paid
@@ -231,6 +231,16 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 - **Proven on**: purchase orders (number given at validation, then frozen).
 - **Tests**: 100 parallel validations → 100 consecutive numbers, no gap, no duplicate; update of
   a validated BC refused (API and SQL); a closed month refuses a new entry dated in it.
+- **Decision D136 (F8, owner 17/12/2026)**: BC number `BC-2026-0001` — per company, document type and year (year of
+  the BC date), given when the BC becomes CONFIRMED (direct, or after its last visa), inside that transaction
+  (`hydra_next_number` locks the counter row: no gap, no duplicate; a rollback gives the number back). The typed
+  reference stays as « Réf. fournisseur ». Out of draft, a BC is frozen by trigger (number, chantier, supplier, date,
+  reference, lines; no delete); expected date, notes, document and status moves stay allowed. Correction =
+  « Corriger »: the BC is cancelled with a reason and a new linked draft (`replaces_id`) is created; refused after a
+  reception. Month closing `period_close` per company or chantier: Direction closes (`PERIOD_CLOSE`), only the gérant
+  re-opens (`PERIOD_REOPEN`, reason required, history kept). `hydra_month_closed` guards BCs now (create, validate,
+  change; CONFIRMED → CLOSED and a visa refusal still pass); caisse joins in V1 with its counting and PV steps.
+  Trigger refusals are « HYDRA:CODE:message » and become a 409 in French.
 
 ## 5. After the foundation (not to start before F1–F8)
 

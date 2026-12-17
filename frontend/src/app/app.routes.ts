@@ -40,6 +40,9 @@ export const routes: Routes = [
         loadComponent: () => import('./features/roles/roles-matrix.component').then(m => m.RolesMatrixComponent) },
       { path: 'roles/:id', canActivate: [permGuard(PERM.ROLE_MANAGE)],
         loadComponent: () => import('./features/roles/role-detail.component').then(m => m.RoleDetailComponent) },
+      // F8: month closing (Direction closes, gérant re-opens).
+      { path: 'clotures', canActivate: [permGuard(PERM.PERIOD_CLOSE)],
+        loadComponent: () => import('./features/periods/periods.component').then(m => m.PeriodsComponent) },
       { path: 'entreprise', canActivate: [permGuard(PERM.ORG_SETTINGS)],
         loadComponent: () => import('./features/entreprise/entreprise.component').then(m => m.EntrepriseComponent) },
       { path: 'audit', canActivate: [permGuard(PERM.AUDIT_VIEW)],

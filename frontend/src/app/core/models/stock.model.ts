@@ -422,6 +422,12 @@ export interface PurchaseOrder {
   updatedAt?: string | null;
   lineCount?: number;
   lines?: PurchaseOrderLine[];
+  /** F8: legal number (BC-2026-0001), given at validation. */
+  number?: string | null;
+  replacesId?: string | null;
+  replacesNumber?: string | null;
+  replacedById?: string | null;
+  replacedByNumber?: string | null;
 }
 
 export interface PurchaseOrderLine {
@@ -554,6 +560,11 @@ export function mapPurchaseOrder(raw: any): PurchaseOrder {
     updatedAt: raw?.updatedAt ?? raw?.updated_at ?? null,
     lineCount: raw?.lineCount ?? raw?.line_count ?? undefined,
     lines: Array.isArray(raw?.lines) ? raw.lines.map(mapPurchaseOrderLine) : undefined,
+    number: raw?.number ?? null,
+    replacesId: raw?.replacesId ?? null,
+    replacesNumber: raw?.replacesNumber ?? null,
+    replacedById: raw?.replacedById ?? null,
+    replacedByNumber: raw?.replacedByNumber ?? null,
   };
 }
 
