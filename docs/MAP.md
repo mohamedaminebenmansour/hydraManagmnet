@@ -11,7 +11,7 @@ section (grep the method, then read around it).
 | Package | Main files | What it does |
 |---------|-----------|--------------|
 | `project` | `ProjectService` (~670), `ProjectController`, `OuvrageService`, `OuvrageController`, `OuvrageType`, `BordereauService` (~650), `BordereauController`, `BordereauImportService` (~1,075 — read by section) | Chantiers, their ouvrages, bordereau versions. `BordereauImportService.importExcel` imports an Excel bordereau (multi-sheet, warnings, specs, ouvrage suggestion — réservoir by `capacite_m3`, brise-charge by `sous_type`, other types only if exactly one — fourniture ↔ pose pairs saved both ways in `paired_line_id`, one fourniture per pose). The Excel file is kept as ONE document "Bordereau des prix" (ETUDE) in folder `02_TECH.BORDEREAUX` (via `FolderFilingService`), one revision per import, via `DocumentService.upload` / `RevisionService.uploadNewRevision`; storage failure cancels the import. `PUT /api/projects/{id}/bordereau/versions/{vid}/lines/ouvrage` = `BordereauService.assignOuvrage` (bulk ouvrage on DRAFT lines) |
-| `cash` | `CashService` (~2,000), `CashController`, `PaymentFacade`, `PartyService`, `PaymentMode`, `MovementNature` | Caisses, cash movements, parties (fournisseurs, sous-traitants), payment submission. `PaymentFacade.submitPayment` asks `ApprovalRuleService` which rule applies |
+| `cash` | `CashService` (~2,000), `CashController`, `PaymentFacade`, `PartyService`, `PartyIdentity` (F4: name key + similarity, pure Java), `PartyDuplicateService` (F4: candidates, duplicate report, merge), `PaymentMode`, `MovementNature` | Caisses, cash movements, parties (fournisseurs, sous-traitants), payment submission. F4: `GET /api/parties/duplicates/check` (PARTY_MANAGE), `GET /api/parties/duplicates` and `POST /api/parties/{id}/merge` (owner); create refuses a likely duplicate without `forceReason` (409 `PARTY_DUPLICATE`) and a used tax id always (409 `PARTY_TAX_ID_USED`); merge moves every column referencing `party` (catalogue) except append-only `stock_move`. `PaymentFacade.submitPayment` asks `ApprovalRuleService` which rule applies |
 | `process` | `ProcessService` (~3,200, pure JdbcTemplate — never read it whole), `ProcessController`, `ApprovalRuleService` (~210), `RuleMatcher` (~225, pure Java) | Approval engine: templates (= rules with conditions, priority), steps (ANY/ALL, due days), instances, approval desk, my-tasks, per-chantier rules (opt-out), role assignees with substitute, absences |
 | `purchase` | `PurchaseOrderService` (~900), `BonLivraisonService` (~780), `FactureService` (~700) + domain/, repository/ | BC → BL → facture, match overview |
 | `stock` | `StockService` (~1,130), `StockController` + domain/, repository/ | Items, locations, moves, balances, reversals |
@@ -31,8 +31,8 @@ section (grep the method, then read around it).
 | `config` | `DataSourceConfig` (primary tenant-aware DataSource + JdbcTemplate; `systemDataSource` / `@Qualifier("system") JdbcTemplate` with Flyway owner credentials, BootstrapRunner only), `SecurityConfig`, `CorsConfig`, `BootstrapRunner`, `DemoDataRunner` (off by default since T9), `DevDataSeedRunner`, `config/demo/` (`DemoScenarioRunner`, `DemoTachesScenario`, `DemoScenario`, `InMemoryMultipartFile`) | Security, CORS, seeding. `@Profile("demo")` demo pack creates the « HYDRA Démo » company + 9 users + 1 chantier + 11 signalements; never touches the real company. See `docs/DEMO.md`. |
 | `common`, `exception` | `GlobalExceptionHandler`, `BusinessRuleException` | Errors → HTTP |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V61__change_history.sql**.
-Never edit an existing migration; the next one is V62. A new table must call `select hydra_enable_history('t');`
+Migrations: `backend/src/main/resources/db/migration/`, last = **V62__party_identity.sql**.
+Never edit an existing migration; the next one is V63. A new table must call `select hydra_enable_history('t');`
 (or be added to `hydra_history_excluded()`), otherwise `HistoryCoverageTest` fails.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
 V41 project_member default · V42 role substitute · V43 opt-out seed · V44 absences ·
@@ -70,7 +70,9 @@ SECURITY DEFINER `hydra_token_owner(hash)` and `hydra_log_event_without_org(…)
 V61 change_history (F3: table `change_log`, append-only for `hydra_app` (select only, RLS by company); trigger
 `hydra_history` → SECURITY DEFINER `hydra_record_change()` on every table except `hydra_history_excluded()`;
 UPDATE keeps only changed columns, ignores `updated_at`/`version`/login timestamps, masks `password_hash`/`token_hash`;
-origin API / IMPORT / SYSTEM / SQL from `app.origin`; helper `hydra_enable_history(table, parent_col)`).
+origin API / IMPORT / SYSTEM / SQL from `app.origin`; helper `hydra_enable_history(table, parent_col)`) ·
+V62 party_identity (F4: `party.tax_id` unique per company among non-merged, `name_key` set by trigger from
+`hydra_party_name_key(name)` = `PartyIdentity.nameKey`, `merged_into` / `merge_reason`: a merged party is an inactive alias).
 
 Key behaviours to remember:
 - A rule is enabled on a chantier unless `project_process_template.enabled = false` (opt-out).
@@ -88,7 +90,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 | `core/services/` | one service per backend module (`project`, `cash`, `stock`, `purchase`, `process`, `document`, …) | HTTP calls |
 | `core/` | `auth.service.ts`, `perm.guard.ts`, `permissions.ts`, `api.interceptor.ts` | Auth, permission constants and guards |
 | `features/projects/` | `projects.component` (list + creation wizard), `project-detail.component` (~535 ts; tabs 0 Dossiers, 3 Ouvrages, 1 Équipe, 2 Processus, 4 Règles, 5 Bordereau), `ouvrages-tab.component`, `bordereau-tab.component` (~390: Excel import + preview, Ouvrage column: dropdown + "Affecter à…" while DRAFT, read-only name otherwise), `project-rules-tab.component` (~415: rôles + remplaçants + absences, règles actives, en attente), `project-role-assignees` (read-only), `folder-access-dialog` | Chantiers |
-| `features/cash/` | `movement-form` (~875), `movement-detail`, `finance-hub`, `cash-hub`, pots, parties | Trésorerie |
+| `features/cash/` | `movement-form` (~875), `movement-detail`, `finance-hub`, `cash-hub`, pots, parties (`party-list`: duplicate warning on create, `party-merge-dialog`: « Doublons probables », owner) | Trésorerie |
 | `features/controle/` | `controle-layout` (tabs), `lines-table` (~440, columns Article / Pièce), `controle-articles` (« Regroupement des articles », `/controle/articles-regroupement`, CTL_JUSTIFY), `controle-synthese` (~650, « Synthèse », `/controle/synthese?g=&p=&tab=`: cards per account by source, « Dépenses par famille » tree, comparison with the Excel recap; constants in `controle-groups.ts`), import, comptes, projets, sous-traitants, justificatifs; behaviour reference in `docs/controle/prototype.html` | Contrôle de trésorerie — archive of the company's cash Excel |
 | `features/stock/` | `move-form` (~720), `stock-list`, `stock-moves`, BC / BL / facture list-form-detail, `match-overview` | Stock and achats |
 | `features/process/` | `process-builder` (~640: 4-screen rule builder Quoi/Quand/Qui/Aperçu), `process-hub` ("Modèles prêts"), `my-tasks` ("Remplace …"), `approval-desk`, `process-timeline`, `start-process` | Rules and approvals |

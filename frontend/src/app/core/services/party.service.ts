@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 
-import { Party, PartyType, mapParty } from '@app/core/models/cash.model';
+import { Party, PartyCandidate, PartyDuplicateGroup, PartyType, mapParty } from '@app/core/models/cash.model';
 
 type AnyRaw = Record<string, any>;
 
@@ -58,8 +58,36 @@ export class PartyService {
     );
   }
 
-  /** POST /api/parties — create {name, type, phone}. */
-  createParty(body: { name: string; type: PartyType; phone?: string }): Observable<Party | null> {
+  /** F4: GET /api/parties/duplicates/check — records that look like this name / tax id. Errors: none shown. */
+  checkDuplicates(name: string, taxId?: string): Observable<PartyCandidate[]> {
+    const params: Record<string, string> = { name };
+    if (taxId) params['taxId'] = taxId;
+    return this.http.get<PartyCandidate[]>('/api/parties/duplicates/check', { params }).pipe(
+      catchError(() => of([]))
+    );
+  }
+
+  /** F4: GET /api/parties/duplicates — groups of likely duplicates (owner). Errors go to the caller. */
+  duplicateReport(): Observable<PartyDuplicateGroup[]> {
+    return this.http.get<PartyDuplicateGroup[]>('/api/parties/duplicates');
+  }
+
+  /** F4: POST /api/parties/{keepId}/merge — moves every reference to keepId (owner). */
+  mergeParties(keepId: string, mergeIds: string[], reason: string): Observable<Party | null> {
+    return this.http.post<AnyRaw>(`/api/parties/${keepId}/merge`, { mergeIds, reason }).pipe(
+      map(raw => {
+        this.partiesLoaded.set(false);   // the list changed: reload it next time
+        return mapParty(raw);
+      }),
+      catchError(err => {
+        this.toastError(err, 'Fusion impossible');
+        return of(null);
+      })
+    );
+  }
+
+  /** POST /api/parties — create {name, type, phone, taxId?, forceReason?}. */
+  createParty(body: { name: string; type: PartyType; phone?: string; taxId?: string; forceReason?: string }): Observable<Party | null> {
     return this.http.post<AnyRaw>('/api/parties', body).pipe(
       map(raw => {
         const p = mapParty(raw);

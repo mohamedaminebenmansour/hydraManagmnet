@@ -54,9 +54,17 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
             <div class="pd-meta">
               <span class="pd-chip"><i class="pi" [class]="pv(p.type).icon"></i> {{ pv(p.type).label }}</span>
               @if (p.phone) { <span class="pd-phone"><i class="pi pi-phone"></i> {{ p.phone }}</span> }
+              @if (p.taxId) { <span class="pd-phone"><i class="pi pi-id-card" aria-hidden="true"></i> MF {{ p.taxId }}</span> }
             </div>
+            @if (p.mergedInto) {
+              <!-- F4: this record was merged; it stays as an alias of the kept one -->
+              <div class="pd-phone">
+                <i class="pi pi-link" aria-hidden="true"></i> Fusionné dans
+                <a [routerLink]="['/tresorerie/parties', p.mergedInto]">{{ p.mergedIntoName || 'la fiche gardée' }}</a>
+              </div>
+            }
           </div>
-          @if (canDraft) {
+          @if (canDraft && !p.mergedInto) {
             <div class="pd-cta">
               <button pButton label="Payer ce sous-traitant" icon="pi pi-arrow-circle-up"
                       severity="danger"

@@ -28,8 +28,8 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each | — | todo | none (report in this file) | — |
 | T2 | **F1** Database roles and RLS policies | account2 | done | `fix/s0-rls-policies` (PR #71) | O1 |
 | T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | done | `fix/s0-tenant-context` | T2 |
-| T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | doing | `feature/s1-history` | T3 |
-| T5 | F4 Companies, third parties, projects, reference data | — | todo | `feature/s2-referentials` | T4 |
+| T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | done | `feature/s1-history` (PR #80) | T3 |
+| T5 | **F4** One record per third party (tax id, duplicate check, merge) | account2 | doing | `feature/s2-referentials` | T4 |
 | T6 | F5 Permissions by tool and scope | — | todo | `feature/s3-permissions` | T5 |
 | T7 | F6 Page shell, module registry, shared table | — | todo | `feature/front-shell-grid` | T6 |
 | T8 | F7 Approvals, « Mes actions », bell | — | todo | `feature/f7-approvals-actions` | T7, O8 |
@@ -57,6 +57,14 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F4 (T5) coded**, branch `feature/s2-referentials`, waits for CI and the owner's merge.
+  Files: `V62__party_identity.sql`, `cash/PartyIdentity`, `cash/PartyDuplicateService`, `cash/PartyService`
+  (tax id, duplicate check, delete checks every reference), `cash/PartyController` (3 endpoints), tests
+  `PartyIdentityTest` + `PartyDuplicateTest`; front `party-list` (matricule field, duplicate warning),
+  new `party-merge-dialog`, `party-detail` (matricule, « Fusionné dans »), `cash.model.ts`, `party.service.ts`.
+  Decision D132. Local: frontend build green, backend compiles, name rule checked with jshell; DB tests → CI.
+  After merge, owner: open Sous-traitants → « Doublons probables » and merge the real duplicates.
 
 - 17/12/2026 — account2 — **F3 (T4) coded**, branch `feature/s1-history`, waits for CI and the owner's merge.
   Files: `V61__change_history.sql` (table `change_log`, trigger `hydra_history` on every table except

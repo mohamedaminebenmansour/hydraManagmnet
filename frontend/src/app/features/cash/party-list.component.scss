@@ -153,3 +153,11 @@
   .active { color: #16a34a; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
   .inactive { color: #94a3b8; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
 }
+
+// F4 — duplicate warning in the create dialog, owner actions in the header
+.pl-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.dup-warn { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.dup-title { font-weight: 700; color: #b45309; font-size: 13px; i { margin-inline-end: 6px; } }
+.dup-row { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; small { color: #64748b; } a { color: #2563eb; font-weight: 600; white-space: nowrap; } }
+.dup-reason { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #475569; }
+.dup-block { color: #b91c1c; }
