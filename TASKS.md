@@ -30,9 +30,9 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | done | `fix/s0-tenant-context` | T2 |
 | T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | done | `feature/s1-history` (PR #80) | T3 |
 | T5 | F4 One record per third party (tax id, duplicate check, merge) | account2 | done (PR #81) | `feature/s2-referentials` | T4 |
-| T6 | **F5** Permissions by tool and scope | account2 | doing | `feature/s3-permissions` | T5 |
-| T7 | **F6** Page shell, module registry, shared table | account2 | doing | `feature/front-shell-grid` | T6 |
-| T8 | F7 Approvals, « Mes actions », bell | — | todo | `feature/f7-approvals-actions` | T7, O8 |
+| T6 | **F5** Permissions by tool and scope | account2 | done (PR #82) | `feature/s3-permissions` | T5 |
+| T7 | **F6** Page shell, module registry, shared table | account2 | done (PR #83) | `feature/front-shell-grid` | T6 |
+| T8 | **F7** Approvals, « Mes actions », bell | account2 | doing (PR open) | `feature/f7-approvals-actions` | T7, O8 |
 | T9 | F8 Numbering and validation lock | — | todo | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
@@ -57,6 +57,20 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F7 (T8) coded**, branch `feature/f7-approvals-actions`, waits for CI and the owner's merge.
+  Owner decisions (D135): BC visa only from 5 000 TND (chef de projet, then Direction); below, confirmed directly;
+  nobody approves their own request, the gérant may (recorded `STEP_OWNER_OVERRIDE`, `ownRequest:true`).
+  Files: `V64__approvals_bc.sql` (BC status `PENDING_APPROVAL`, system rule `PURCHASE_ORDER_APPROVAL`);
+  `process/ProcessSubjectHandler` (what a document becomes when its visa ends; BC is the first, cash and ticket keep
+  their old hooks); `purchase/PurchaseOrderApproval` (submit / approve / refuse → DRAFT / withdraw on cancel);
+  `ProcessService` (own-request rule in `completeStep`, handler calls, `startByTemplateId(..., visibilityPermission)`);
+  `process/MyActionsService` + `MyActionsController` (`GET /api/my-actions?tab=TODO|LATE|DONE`, `/count`).
+  Front: `features/process/my-actions.component` (`/mes-actions`, `/mes-taches` redirects), bell links to it,
+  BC « En visa » in model / list / detail. Tests: `purchase/BcApprovalTest` (CI only), `my-actions.component.spec.ts`
+  (3 pass locally). Left for later: the approval desk only handles payments, so a BC line opens the visa page
+  (`/processes/:id`, Viser / Rejeter); old `my-tasks.component` is unused (delete in a cleanup);
+  notification switch per type (NOT-E) and mail (NOT-C) not done. Step 0.3: close `feature/approval-rules`.
 
 - 17/12/2026 — account2 — **F6 (T7) coded**, branch `feature/front-shell-grid`, **stacked on F5** (`feature/s3-permissions`,
   PR #82): merge #82 first. Files: front `core/modules/menu.ts` + `app.modules.ts` + one `features/<module>/<module>.manifest.ts`

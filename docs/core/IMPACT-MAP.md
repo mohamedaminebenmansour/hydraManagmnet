@@ -46,18 +46,18 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `party` | V20 | cash, config | process, purchase, ticket |  |
 | `password_token` | V52 | auth | — |  |
 | `permission` | V1 | — | role, security |  |
-| `process_instance` | V17 | config, process | cash |  |
+| `process_instance` | V17 | config, process, purchase | cash | ⚠ |
 | `process_step_approval` | V40 | process | — |  |
 | `process_step_document` | V17 | process | — |  |
-| `process_step_instance` | V17 | process | cash |  |
+| `process_step_instance` | V17 | process, purchase | cash | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | — |  |
 | `project` | V5 | config, project | cash, document, event, organization, process, purchase, security, stock, ticket, user |  |
 | `project_member` | V8 | config, project | document, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
-| `purchase_order` | V32 | — | cash, purchase |  |
-| `purchase_order_line` | V32 | — | purchase |  |
+| `purchase_order` | V32 | purchase | cash, process |  |
+| `purchase_order_line` | V32 | — | process, purchase |  |
 | `role` | V1 | config, role | process, project, security, ticket, user |  |
 | `role_permission` | V1 | config, role | project, security |  |
 | `spring_session` | V60 | security | — |  |

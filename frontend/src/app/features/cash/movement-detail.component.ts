@@ -212,7 +212,7 @@ import {
             <div class="md-note info">
               <i class="pi pi-clock"></i>
               Un processus d'approbation est en cours — l'opération sera comptabilisée automatiquement à la validation.
-              <a [routerLink]="['/mes-taches']">Mes tâches</a>
+              <a [routerLink]="['/mes-actions']">Mes actions</a>
             </div>
           } @else if (m.status === 'DRAFT') {
             @if (canDraft) {

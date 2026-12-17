@@ -48,8 +48,10 @@ export const routes: Routes = [
         loadComponent: () => import('./features/events/events.component').then(m => m.EventsComponent) },
       { path: 'processus',
         loadComponent: () => import('./features/process/process-hub.component').then(m => m.ProcessHubComponent) },
-      { path: 'mes-taches',
-        loadComponent: () => import('./features/process/my-tasks.component').then(m => m.MyTasksComponent) },
+      // F7: « Mes actions » is everyone's worklist (doc 36 NOT-B); the bell opens it. The old page redirects.
+      { path: 'mes-actions',
+        loadComponent: () => import('./features/process/my-actions.component').then(m => m.MyActionsComponent) },
+      { path: 'mes-taches', redirectTo: 'mes-actions', pathMatch: 'full' },
       { path: 'processes/start',
         loadComponent: () => import('./features/process/start-process.component').then(m => m.StartProcessComponent) },
       { path: 'processes/builder', canActivate: [ownerGuard],

@@ -60,12 +60,17 @@ public class PurchaseOrderService {
 
     private final DomainEventService domainEvents;
 
+    /** F7: visa of a BC above the threshold (D135). */
+    private final PurchaseOrderApproval approval;
+
     public PurchaseOrderService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                                 PurchaseOrderRepository pos,
                                 PurchaseOrderLineRepository lines,
                                 StockItemRepository items,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents,
+            PurchaseOrderApproval approval) {
         this.domainEvents = domainEvents;
+        this.approval = approval;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -427,6 +432,13 @@ public class PurchaseOrderService {
             throw new BusinessRuleException("BC_NO_LINES",
                     "Impossible de confirmer un bon de commande sans lignes");
         }
+        // F7 (D135): from the visa threshold, the BC waits for its visas (« En visa ») instead of being confirmed.
+        if (approval.submit(auth, po)) {
+            po.setStatus(PurchaseOrderStatus.PENDING_APPROVAL);
+            po.setUpdatedAt(Instant.now());
+            pos.save(po);
+            return toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), (int) lineCount);
+        }
         po.setStatus(PurchaseOrderStatus.CONFIRMED);
         po.setUpdatedAt(Instant.now());
         pos.save(po);
@@ -441,10 +453,14 @@ public class PurchaseOrderService {
         requirePermission(auth, "STOCK_MOVE", "cancel-bc");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
-        // Cancel allowed only from DRAFT or CONFIRMED
-        if (po.getStatus() != PurchaseOrderStatus.DRAFT && po.getStatus() != PurchaseOrderStatus.CONFIRMED) {
+        // Cancel allowed from DRAFT, PENDING_APPROVAL (F7: the visa stops) or CONFIRMED
+        if (po.getStatus() != PurchaseOrderStatus.DRAFT && po.getStatus() != PurchaseOrderStatus.CONFIRMED
+                && po.getStatus() != PurchaseOrderStatus.PENDING_APPROVAL) {
             throw new BusinessRuleException("BC_INVALID_STATUS",
                     "Annulation impossible depuis le statut " + po.getStatus());
+        }
+        if (po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL) {
+            approval.withdraw(me.getOrgId(), po.getId(), me.getId());
         }
         String reason = req != null && req.reason() != null ? req.reason().trim() : null;
         po.setStatus(PurchaseOrderStatus.CANCELLED);

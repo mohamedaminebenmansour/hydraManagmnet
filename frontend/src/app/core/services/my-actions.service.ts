@@ -1,0 +1,61 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+
+/** F7 « Mes actions »: one line = one visa waiting for me (or one I gave). */
+export interface MyAction {
+  stepInstanceId: string;
+  instanceId: string;
+  projectId: string;
+  projectName: string;
+  subjectType: 'PURCHASE_ORDER' | 'CASH_MOVEMENT' | 'TICKET' | string;
+  subjectId: string;
+  subjectLabel: string | null;
+  subjectAmount: number | null;
+  templateName: string;
+  stepName: string;
+  stepStatus: string;
+  assigneeRole: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  late: boolean;
+}
+
+export interface MyActionPage {
+  items: MyAction[];
+  total: number;
+  page: number;
+  size: number;
+  todo: number;
+  late: number;
+  done: number;
+}
+
+export type MyActionTab = 'TODO' | 'LATE' | 'DONE';
+
+export const ACTION_TYPE_LABELS: Record<string, string> = {
+  PURCHASE_ORDER: 'Bon de commande',
+  CASH_MOVEMENT: 'Paiement',
+  TICKET: 'Signalement',
+};
+
+/** Where a line opens: a payment → the approval desk; anything else → the visa page (timeline, Viser / Rejeter). */
+export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 'instanceId'>): string[] {
+  return a.subjectType === 'CASH_MOVEMENT'
+    ? ['/processus/etapes', a.stepInstanceId, 'validation']
+    : ['/processes', a.instanceId];
+}
+
+@Injectable({ providedIn: 'root' })
+export class MyActionsService {
+  private http = inject(HttpClient);
+
+  list(params: Record<string, string | string[]>): Observable<MyActionPage> {
+    return this.http.get<MyActionPage>('/api/my-actions', { params });
+  }
+
+  /** The bell: actions waiting for me. */
+  count(): Observable<number> {
+    return this.http.get<{ todo: number }>('/api/my-actions/count').pipe(map(r => r?.todo ?? 0));
+  }
+}

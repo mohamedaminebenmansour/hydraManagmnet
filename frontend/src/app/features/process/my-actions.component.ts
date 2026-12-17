@@ -1,0 +1,181 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
+import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import {
+  ACTION_TYPE_LABELS, MyAction, MyActionTab, MyActionsService, actionLink,
+} from '@app/core/services/my-actions.service';
+
+const TABS: { key: MyActionTab; label: string; icon: string }[] = [
+  { key: 'TODO', label: 'À faire', icon: 'pi-inbox' },
+  { key: 'LATE', label: 'En retard', icon: 'pi-clock' },
+  { key: 'DONE', label: 'Fait', icon: 'pi-check' },
+];
+
+const STATE_LOOK: Record<string, StatusLook> = {
+  TODO: { label: 'À viser', icon: 'pi-hourglass', color: '#d97706', soft: '#fffbeb' },
+  LATE: { label: 'En retard', icon: 'pi-clock', color: '#dc2626', soft: '#fef2f2' },
+  DONE: { label: 'Visé', icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4' },
+  REJECTED: { label: 'Refusé', icon: 'pi-times-circle', color: '#dc2626', soft: '#fef2f2' },
+  SKIPPED: { label: 'Annulé', icon: 'pi-ban', color: '#64748b', soft: '#f1f5f9' },
+};
+
+/** Line state shown in the « État » column. */
+export function actionState(a: Pick<MyAction, 'stepStatus' | 'late'>): string {
+  if (a.stepStatus === 'PENDING') return a.late ? 'LATE' : 'TODO';
+  return a.stepStatus === 'REJECTED' ? 'REJECTED' : a.stepStatus === 'SKIPPED' ? 'SKIPPED' : 'DONE';
+}
+
+export function tabFrom(raw: string | null): MyActionTab {
+  return raw === 'LATE' || raw === 'DONE' ? raw : 'TODO';
+}
+
+const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/**
+ * F7 « Mes actions » (doc 36 NOT-B, FRONT-FOUNDATION §2): everyone's worklist — what waits for my visa, what is
+ * late, what I did. An action leaves the list as soon as anyone authorised does it (NOT-D). 1 click on a line opens
+ * the document's visa page (Viser / Rejeter).
+ */
+@Component({
+  selector: 'app-my-actions',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FilterBarComponent, GridComponent],
+  template: `
+    <section class="my-actions">
+      <header class="head">
+        <h1><i class="pi pi-inbox" aria-hidden="true"></i> Mes actions</h1>
+        <p>Les visas qui vous attendent. Une action disparaît dès qu'une personne autorisée l'a faite.</p>
+      </header>
+
+      <div class="tabs" role="tablist" aria-label="Onglets de Mes actions">
+        @for (t of tabs; track t.key) {
+          <button type="button" role="tab" class="tab" [class.on]="tab() === t.key"
+                  [attr.aria-selected]="tab() === t.key" (click)="toTab(t.key)">
+            <i class="pi" [class]="t.icon" aria-hidden="true"></i> {{ t.label }}
+            <span class="n" [class.warn]="t.key === 'LATE' && counts()[t.key] > 0">{{ counts()[t.key] }}</span>
+          </button>
+        }
+      </div>
+
+      <hydra-filter-bar listKey="my-actions" [query]="query()" [filters]="filters" [total]="total()"
+                        searchPlaceholder="Document, chantier ou étape…" (queryChange)="go($event)" />
+
+      <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
+                  [size]="query().size" [loading]="loading()" [error]="error()" [statusVisual]="look"
+                  [emptyText]="emptyText()" (rowClick)="open($event)" (pageChange)="toPage($event)"
+                  (retry)="load(query(), tab())" />
+    </section>
+  `,
+  styles: [`
+    .my-actions { display: flex; flex-direction: column; gap: 16px; }
+    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .head h1 i { color: #d97706; }
+    .head p { margin: 0; color: #64748b; font-size: 14px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+           border: 1px solid #cbd5e1; background: #fff; color: #334155; font: inherit; font-weight: 600; cursor: pointer; }
+    .tab.on { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .tab:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    .n { min-width: 22px; padding: 0 6px; border-radius: 999px; background: #e2e8f0; color: #0f172a; font-size: 12px; text-align: center; }
+    .tab.on .n { background: #fff; }
+    .n.warn { background: #dc2626; color: #fff; }
+  `]
+})
+export class MyActionsComponent {
+  private svc = inject(MyActionsService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  readonly tabs = TABS;
+  readonly look = (s: string): StatusLook => STATE_LOOK[s] ?? STATE_LOOK['TODO'];
+  readonly columns: GridColumn[] = [
+    { key: 'state', label: 'État', kind: 'status' },
+    { key: 'typeLabel', label: 'Type' },
+    { key: 'subjectLabel', label: 'Document' },
+    { key: 'amountText', label: 'Montant (TND)', kind: 'mono' },
+    { key: 'projectName', label: 'Chantier' },
+    { key: 'stepName', label: 'Étape' },
+    { key: 'since', label: 'Depuis le', kind: 'date' },
+  ];
+  readonly filters: FilterDef[] = [
+    { key: 'type', label: 'Type', icon: 'pi-tag', kind: 'select',
+      options: Object.entries(ACTION_TYPE_LABELS).map(([value, label]) => ({ value, label })) },
+  ];
+
+  tab = signal<MyActionTab>('TODO');
+  query = signal<ListQuery>(emptyQuery());
+  rows = signal<Record<string, unknown>[]>([]);
+  total = signal(0);
+  counts = signal<Record<MyActionTab, number>>({ TODO: 0, LATE: 0, DONE: 0 });
+  loading = signal(true);
+  error = signal(false);
+
+  private pending: Subscription | null = null;
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      const q = fromParams(p, ['type']);
+      const t = tabFrom(p.get('tab'));
+      this.query.set(q);
+      this.tab.set(t);
+      this.load(q, t);
+    });
+  }
+
+  emptyText(): string {
+    return this.tab() === 'DONE' ? 'Aucune action faite pour le moment.' : 'Rien à faire. Tout est à jour.';
+  }
+
+  go(q: ListQuery, tab: MyActionTab = this.tab()): void {
+    const params = toParams(q);
+    if (tab !== 'TODO') params['tab'] = tab;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: params });
+  }
+
+  toTab(tab: MyActionTab): void {
+    this.go({ ...this.query(), page: 0 }, tab);
+  }
+
+  toPage(page: number): void {
+    this.go({ ...this.query(), page });
+  }
+
+  load(q: ListQuery, tab: MyActionTab): void {
+    this.pending?.unsubscribe();
+    this.loading.set(true);
+    this.error.set(false);
+    const params = toApiParams(q);
+    params['tab'] = tab;
+    this.pending = this.svc.list(params).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: page => {
+        this.rows.set(page.items.map(a => ({
+          ...a,
+          state: actionState(a),
+          typeLabel: ACTION_TYPE_LABELS[a.subjectType] ?? a.templateName,
+          subjectLabel: a.subjectLabel || a.templateName,
+          amountText: a.subjectAmount == null ? '—' : AMOUNT.format(a.subjectAmount),
+          since: tab === 'DONE' ? a.completedAt : a.startedAt,
+        }) as unknown as Record<string, unknown>));
+        this.total.set(page.total);
+        this.counts.set({ TODO: page.todo, LATE: page.late, DONE: page.done });
+        this.loading.set(false);
+      },
+      error: () => {
+        this.rows.set([]);
+        this.total.set(0);
+        this.error.set(true);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  open(row: Record<string, unknown>): void {
+    void this.router.navigate(actionLink(row as unknown as MyAction));
+  }
+}

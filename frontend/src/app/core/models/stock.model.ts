@@ -411,7 +411,7 @@ export interface PurchaseOrder {
   projectName?: string | null;
   supplierPartyId?: string | null;
   supplierName?: string | null;
-  status: 'DRAFT' | 'CONFIRMED' | 'CANCELLED' | 'CLOSED';
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'CONFIRMED' | 'CANCELLED' | 'CLOSED';
   reference?: string | null;
   orderedAt?: string | null;
   expectedAt?: string | null;
@@ -511,6 +511,8 @@ export function matchStatusVisual(status: string | null | undefined) {
 // BC status → French label + color
 export const BC_STATUS_VISUAL: Record<string, { label: string; color: string; soft: string; icon: string }> = {
   DRAFT:     { label: 'Brouillon',   color: '#64748b', soft: '#f1f5f9', icon: 'pi-pencil' },
+  // F7 (D135): waits for its visas (from the threshold).
+  PENDING_APPROVAL: { label: 'En visa', color: '#d97706', soft: '#fffbeb', icon: 'pi-hourglass' },
   CONFIRMED: { label: 'Confirmé',    color: '#16a34a', soft: '#f0fdf4', icon: 'pi-check-circle' },
   CANCELLED: { label: 'Annulé',       color: '#dc2626', soft: '#fef2f2', icon: 'pi-ban' },
   CLOSED:    { label: 'Clôturé',      color: '#7c3aed', soft: '#f5f3ff', icon: 'pi-lock' },

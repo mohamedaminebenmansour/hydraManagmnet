@@ -44,7 +44,7 @@ import {
   template: `
     <section class="desk">
       <nav class="desk-bc">
-        <a routerLink="/mes-taches"><i class="pi pi-check-square"></i> Mes tâches</a>
+        <a routerLink="/mes-actions"><i class="pi pi-check-square"></i> Mes actions</a>
         <i class="pi pi-angle-right"></i>
         <span>Dossier de validation</span>
       </nav>
@@ -268,7 +268,7 @@ import {
             }
           }
           <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary"
-                  [text]="true" routerLink="/mes-taches"></button>
+                  [text]="true" routerLink="/mes-actions"></button>
         </section>
       } @else {
         <div class="desk-error">
@@ -358,7 +358,7 @@ export class ApprovalDeskComponent implements OnInit {
           severity: 'success', summary: 'Paiement approuvé',
           detail: 'L\'étape a été validée.',
         });
-        this.router.navigate(['/mes-taches']);
+        this.router.navigate(['/mes-actions']);
       },
       error: () => {
         this.acting.set(false);
@@ -388,7 +388,7 @@ export class ApprovalDeskComponent implements OnInit {
           detail: 'Le paiement a été rejeté avec votre commentaire.',
         });
         this.closeRejectDialog();
-        this.router.navigate(['/mes-taches']);
+        this.router.navigate(['/mes-actions']);
       },
       error: () => {
         this.acting.set(false);

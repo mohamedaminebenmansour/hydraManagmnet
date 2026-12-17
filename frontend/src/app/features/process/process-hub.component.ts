@@ -31,10 +31,10 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
       </header>
 
       <nav class="hub-quicknav">
-        <a routerLink="/mes-taches" class="quicknav-card">
+        <a routerLink="/mes-actions" class="quicknav-card">
           <i class="pi pi-check-square"></i>
           <div>
-            <div class="qn-title">Mes tâches</div>
+            <div class="qn-title">Mes actions</div>
             <div class="qn-desc">Vos étapes en attente</div>
           </div>
         </a>
