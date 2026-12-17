@@ -23,9 +23,39 @@ import java.util.UUID;
 public class PartyController {
 
     private final PartyService svc;
+    private final PartyDuplicateService duplicates;
 
-    public PartyController(PartyService svc) {
+    public PartyController(PartyService svc, PartyDuplicateService duplicates) {
         this.svc = svc;
+        this.duplicates = duplicates;
+    }
+
+    // ── F4: one record per real company (CEN-05) ─────────────────────────
+
+    /** GET /api/parties/duplicates/check?name=&taxId= — records that look like the one being created. */
+    @GetMapping("/duplicates/check")
+    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_PARTY_MANAGE')")
+    public List<PartyDuplicateService.Candidate> checkDuplicates(
+            @RequestParam(required = false, defaultValue = "") String name,
+            @RequestParam(required = false) String taxId,
+            Authentication auth) {
+        return duplicates.candidates(auth, name, taxId);
+    }
+
+    /** GET /api/parties/duplicates — groups of likely duplicates with their usage (owner). */
+    @GetMapping("/duplicates")
+    @PreAuthorize("hasRole('OWNER')")
+    public List<PartyDuplicateService.Group> duplicateReport(Authentication auth) {
+        return duplicates.report(auth);
+    }
+
+    /** POST /api/parties/{id}/merge {mergeIds, reason} — keeps {id}, moves every reference to it (owner). */
+    @PostMapping("/{id}/merge")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<PartyService.PartyResponse> merge(@PathVariable UUID id,
+            @RequestBody PartyDuplicateService.MergeRequest req, Authentication auth) {
+        duplicates.merge(auth, id, req);
+        return ResponseEntity.ok(svc.get(auth, id));
     }
 
     /** GET /api/parties?type=SUB&includeInactive=false */

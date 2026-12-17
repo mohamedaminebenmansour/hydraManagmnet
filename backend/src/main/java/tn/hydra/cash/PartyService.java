@@ -8,6 +8,8 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.history.ChangeContext;
+import tn.hydra.organization.TunisianIds;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -33,12 +35,23 @@ public class PartyService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final PartyDuplicateService duplicates;
+    private final ChangeContext changeContext;
 
-    public PartyService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
+    public PartyService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
+                        PartyDuplicateService duplicates, ChangeContext changeContext) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
+        this.duplicates = duplicates;
+        this.changeContext = changeContext;
     }
+
+    /** Columns read for a party; merged_into_name = the record it was merged into (F4). */
+    private static final String PARTY_COLUMNS = """
+            p.id, p.org_id, p.name, p.type, p.phone, p.active, p.created_at, p.updated_at,
+            p.tax_id, p.merged_into, (select m.name from party m where m.id = p.merged_into) as merged_into_name
+            """;
 
     // ══════════════════════════════════════════════════════════════
     //  RESPONSE / REQUEST RECORDS
@@ -46,10 +59,12 @@ public class PartyService {
 
     public record PartyResponse(UUID id, UUID orgId, String name, String type,
                                   String phone, boolean active,
-                                  Instant createdAt, Instant updatedAt) {}
+                                  Instant createdAt, Instant updatedAt,
+                                  String taxId, UUID mergedInto, String mergedIntoName) {}
 
-    public record CreatePartyRequest(String name, String type, String phone) {}
-    public record UpdatePartyRequest(String name, String type, String phone, Boolean active) {}
+    /** forceReason: « créer quand même » despite a possible duplicate (CEN-05), kept in the history. */
+    public record CreatePartyRequest(String name, String type, String phone, String taxId, String forceReason) {}
+    public record UpdatePartyRequest(String name, String type, String phone, Boolean active, String taxId) {}
 
     /**
      * Fiche tiers — money summary for one party.
@@ -128,22 +143,19 @@ public class PartyService {
      *  By default returns only active parties; pass includeInactive=true to see all. */
     public List<PartyResponse> list(Authentication auth, String type, boolean includeInactive) {
         AppUser me = currentUser(auth);
-        StringBuilder sql = new StringBuilder("""
-                select id, org_id, name, type, phone, active, created_at, updated_at
-                from party
-                where org_id = ?
-                """);
+        StringBuilder sql = new StringBuilder("select " + PARTY_COLUMNS
+                + " from party p where p.org_id = ? and p.merged_into is null");
         List<Object> args = new ArrayList<>();
         args.add(me.getOrgId());
 
         if (type != null && !type.isBlank()) {
-            sql.append(" and type = ?");
+            sql.append(" and p.type = ?");
             args.add(type.trim());
         }
         if (!includeInactive) {
-            sql.append(" and active = true");
+            sql.append(" and p.active = true");
         }
-        sql.append(" order by active desc, name asc");
+        sql.append(" order by p.active desc, p.name asc");
 
         return jdbc.queryForList(sql.toString(), args.toArray())
                 .stream().map(PartyService::toResponse).toList();
@@ -152,11 +164,8 @@ public class PartyService {
     /** Single party by id — must belong to caller's org. */
     public PartyResponse get(Authentication auth, UUID id) {
         AppUser me = currentUser(auth);
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, name, type, phone, active, created_at, updated_at
-                from party
-                where id = ? and org_id = ?
-                """, id, me.getOrgId());
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select " + PARTY_COLUMNS + " from party p where p.id = ? and p.org_id = ?", id, me.getOrgId());
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("PARTY_NOT_FOUND", "Tiers introuvable");
         }
@@ -306,13 +315,26 @@ public class PartyService {
             throw new BadRequestException("NAME_REQUIRED", "Le nom du tiers est obligatoire");
         }
         String type = normalizeType(req.type());
+        String taxId = taxIdOrNull(req.taxId());
+
+        // F4 (CEN-05): look for the same company first. Same tax id = refused; similar name = needs a reason.
+        List<PartyDuplicateService.Candidate> found = duplicates.candidates(me.getOrgId(), req.name(), taxId, null);
+        refuseSameTaxId(found);
+        if (!found.isEmpty()) {
+            if (req.forceReason() == null || req.forceReason().isBlank()) {
+                throw new BusinessRuleException("PARTY_DUPLICATE", "Ce tiers existe peut-être déjà : "
+                        + String.join(", ", found.stream().map(PartyDuplicateService.Candidate::name).toList())
+                        + ". Donnez un motif pour le créer quand même.");
+            }
+            changeContext.reason("Créé malgré un doublon possible : " + req.forceReason().trim());
+        }
 
         UUID id = UUID.randomUUID();
         jdbc.update("""
-                insert into party (id, org_id, name, type, phone, active, created_at, updated_at)
-                values (?, ?, ?, ?, ?, true, now(), now())
+                insert into party (id, org_id, name, type, phone, active, created_at, updated_at, tax_id)
+                values (?, ?, ?, ?, ?, true, now(), now(), ?)
                 """, id, me.getOrgId(), req.name().trim(), type,
-                blankToNull(req.phone()));
+                blankToNull(req.phone()), taxId);   // name_key: set by the database (V62 trigger)
 
         audit.log("PARTY_CREATED", "party", id,
                 "{\"name\":\"" + jsonEscape(req.name().trim()) +
@@ -337,6 +359,11 @@ public class PartyService {
         List<Object> args = new ArrayList<>();
         if (req.name() != null && !req.name().isBlank()) {
             sets.add("name = ?"); args.add(req.name().trim());
+        }
+        if (req.taxId() != null) {
+            String taxId = taxIdOrNull(req.taxId());
+            if (taxId != null) refuseSameTaxId(duplicates.candidates(me.getOrgId(), "", taxId, id));
+            sets.add("tax_id = ?"); args.add(taxId);
         }
         if (req.type() != null && !req.type().isBlank()) {
             sets.add("type = ?"); args.add(normalizeType(req.type()));
@@ -375,10 +402,9 @@ public class PartyService {
             throw new ResourceNotFoundException("PARTY_NOT_FOUND", "Tiers introuvable");
         }
 
-        Integer refCount = jdbc.queryForObject(
-                "select count(*) from cash_movement where party_id = ?",
-                Integer.class, id);
-        if (refCount != null && refCount > 0) {
+        // F4 (CEN-04): never delete a party something points to (any table, read from the catalogue).
+        int refCount = duplicates.usageCount(id);
+        if (refCount > 0) {
             // Soft-deactivate to preserve movement history
             jdbc.update("update party set active = false, updated_at = now() where id = ?", id);
         } else {
@@ -400,6 +426,22 @@ public class PartyService {
         };
     }
 
+    /** Normalised matricule fiscal, or null when empty; refuses a malformed one. */
+    private static String taxIdOrNull(String raw) {
+        if (raw == null || raw.isBlank()) return null;
+        TunisianIds.validateMf(raw).ifPresent(msg -> {
+            throw new BadRequestException("PARTY_TAX_ID_INVALID", "Matricule fiscal invalide. " + msg);
+        });
+        return TunisianIds.normalizeMf(raw);
+    }
+
+    private static void refuseSameTaxId(List<PartyDuplicateService.Candidate> found) {
+        found.stream().filter(c -> "Même matricule fiscal".equals(c.reason())).findFirst().ifPresent(c -> {
+            throw new BusinessRuleException("PARTY_TAX_ID_USED",
+                    "Ce matricule fiscal est déjà celui de « " + c.name() + " ».");
+        });
+    }
+
     private static String blankToNull(String s) {
         return (s == null || s.isBlank()) ? null : s.trim();
     }
@@ -418,7 +460,10 @@ public class PartyService {
                 (String) row.get("phone"),
                 Boolean.TRUE.equals(row.get("active")),
                 toInstant(row.get("created_at")),
-                toInstant(row.get("updated_at"))
+                toInstant(row.get("updated_at")),
+                PartyDuplicateService.formatTax((String) row.get("tax_id")),
+                (UUID) row.get("merged_into"),
+                (String) row.get("merged_into_name")
         );
     }
 

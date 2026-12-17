@@ -13,6 +13,8 @@ import { PERM } from '@app/core/permissions';
 import { ViewModeService } from '@app/core/view-mode.service';
 import { Party, PartyType, partyTypeVisual } from '@app/core/models/cash.model';
 import { avatarGradient, initials } from '@app/shared/hydra-design';
+import { PartyCandidate } from '@app/core/models/cash.model';
+import { PartyMergeDialogComponent } from './party-merge-dialog.component';
 
 /**
  * PartyListComponent — /tresorerie/parties
@@ -21,7 +23,8 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
 @Component({
   selector: 'app-party-list',
   standalone: true,
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, SelectModule, RouterLink, TooltipModule],
+  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, SelectModule, RouterLink, TooltipModule,
+            PartyMergeDialogComponent],
   styleUrl: './party-list.component.scss',
   template: `
     <section class="party-list">
@@ -30,10 +33,16 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           <h1><i class="pi pi-users"></i> Sous-traitants</h1>
           <p>Répertoire des tiers + historique des paiements par personne.</p>
         </div>
-        @if (canManageParty) {
-          <button pButton label="Nouveau sous-traitant" icon="pi pi-user-plus"
-                  severity="success" (click)="openAdd()"></button>
-        }
+        <div class="pl-head-actions">
+          @if (isOwner()) {
+            <button pButton label="Doublons probables" icon="pi pi-clone" [outlined]="true"
+                    severity="warn" (click)="mergeVisible = true"></button>
+          }
+          @if (canManageParty) {
+            <button pButton label="Nouveau sous-traitant" icon="pi pi-user-plus"
+                    severity="success" (click)="openAdd()"></button>
+          }
+        </div>
       </header>
 
       <!-- Search + type filter + view toggle -->
@@ -129,7 +138,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
         <div class="add-form">
           <div class="field">
             <label>Nom <span class="req">*</span></label>
-            <input pInputText [(ngModel)]="addName" placeholder="Ex: Pipetech SARL" />
+            <input pInputText [(ngModel)]="addName" placeholder="Ex: Pipetech SARL" (ngModelChange)="candidates.set([])" />
           </div>
           <div class="field">
             <label>Type</label>
@@ -140,14 +149,39 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
             <label>Téléphone</label>
             <input pInputText [(ngModel)]="addPhone" placeholder="+216 …" />
           </div>
+          <div class="field">
+            <label>Matricule fiscal (facultatif)</label>
+            <input pInputText [(ngModel)]="addTaxId" placeholder="1234567/A/B/M/000" (ngModelChange)="candidates.set([])" />
+          </div>
+          @if (candidates().length) {
+            <!-- F4 (CEN-05): the same company probably exists already -->
+            <div class="dup-warn" role="alert">
+              <div class="dup-title"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Ce tiers existe peut-être déjà</div>
+              @for (c of candidates(); track c.id) {
+                <div class="dup-row">
+                  <span><strong>{{ c.name }}</strong> <small>{{ c.reason }}{{ c.taxId ? ' · ' + c.taxId : '' }}</small></span>
+                  <a [routerLink]="['/tresorerie/parties', c.id]" (click)="addVisible = false">Ouvrir ce tiers</a>
+                </div>
+              }
+              @if (sameTaxId()) {
+                <small class="dup-block">Ce matricule fiscal appartient déjà à un tiers : impossible de le créer une deuxième fois.</small>
+              } @else {
+                <label class="dup-reason">Motif pour créer quand même
+                  <input pInputText [(ngModel)]="forceReason" placeholder="Ex. : deux sociétés différentes au même nom" />
+                </label>
+              }
+            </div>
+          }
         </div>
         <ng-template pTemplate="footer">
           <p-button label="Annuler" [text]="true" (onClick)="addVisible = false" />
-          <p-button label="Créer" icon="pi pi-check" severity="success"
-                    [disabled]="!addName.trim()" [loading]="saving()"
-                    (onClick)="saveAdd()" />
+          <p-button [label]="candidates().length ? 'Créer quand même' : 'Créer'" icon="pi pi-check" severity="success"
+                    [disabled]="!addName.trim() || (candidates().length > 0 && (sameTaxId() || !forceReason.trim()))"
+                    [loading]="saving()" (onClick)="saveAdd()" />
         </ng-template>
       </p-dialog>
+
+      <app-party-merge-dialog [(visible)]="mergeVisible" (merged)="reload()" />
     </section>
   `,
 })
@@ -175,6 +209,13 @@ export class PartyListComponent implements OnInit {
   addName = '';
   addType: PartyType = 'SUB';
   addPhone = '';
+  addTaxId = '';
+  forceReason = '';
+  /** F4: records that look like the one being created (shown before creating). */
+  candidates = signal<PartyCandidate[]>([]);
+  sameTaxId = computed(() => this.candidates().some(c => c.reason === 'Même matricule fiscal'));
+  isOwner = computed(() => !!this.auth.me()?.isOwner);
+  mergeVisible = false;
 
   pv = partyTypeVisual;
   grad = (p: Party) => avatarGradient(p.id);
@@ -204,16 +245,35 @@ export class PartyListComponent implements OnInit {
     this.addName = '';
     this.addType = 'SUB';
     this.addPhone = '';
+    this.addTaxId = '';
+    this.forceReason = '';
+    this.candidates.set([]);
     this.addVisible = true;
   }
 
+  reload(): void {
+    this.partyService.loadParties(undefined, false, true).subscribe();
+  }
+
+  /** First click: look for the same company. Nothing similar → created at once; otherwise the dialog shows it. */
   saveAdd(): void {
     if (!this.addName.trim()) return;
+    if (this.candidates().length) { this.create(this.forceReason.trim()); return; }
+    this.saving.set(true);
+    this.partyService.checkDuplicates(this.addName.trim(), this.addTaxId.trim() || undefined).subscribe(found => {
+      if (found.length) { this.saving.set(false); this.candidates.set(found); return; }
+      this.create();
+    });
+  }
+
+  private create(forceReason?: string): void {
     this.saving.set(true);
     this.partyService.createParty({
       name: this.addName.trim(),
       type: this.addType,
       phone: this.addPhone.trim() || undefined,
+      taxId: this.addTaxId.trim() || undefined,
+      forceReason: forceReason || undefined,
     }).subscribe(p => {
       this.saving.set(false);
       if (p) {

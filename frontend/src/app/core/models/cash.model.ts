@@ -88,6 +88,27 @@ export interface Party {
   type: PartyType;
   phone?: string;
   active?: boolean;
+  /** F4: matricule fiscal, formatted « 1234567/A/B/M/000 ». */
+  taxId?: string;
+  /** F4: set when this record was merged into another one (it is then an alias). */
+  mergedInto?: string;
+  mergedIntoName?: string;
+}
+
+/** F4: an existing record that looks like the one being created, and why. */
+export interface PartyCandidate {
+  id: string;
+  name: string;
+  type: PartyType;
+  taxId?: string;
+  reason: string;   // « Même matricule fiscal », « Même nom », « Nom proche »
+}
+
+/** F4: a group of likely duplicates (owner report). usage = French label → count. */
+export interface PartyDuplicateGroup {
+  reason: string;
+  members: { id: string; name: string; type: PartyType; taxId?: string; phone?: string;
+             usage: Record<string, number> }[];
 }
 
 /** One money event. DRAFT → POSTED → VOID (immutable after POSTED). */
@@ -427,6 +448,9 @@ export function mapParty(raw: any): Party {
     type: String(raw?.type ?? raw?.partyType ?? 'OTHER').toUpperCase() as PartyType,
     phone: raw?.phone ?? undefined,
     active: Boolean(raw?.active ?? true),
+    taxId: raw?.taxId ?? undefined,
+    mergedInto: raw?.mergedInto ?? undefined,
+    mergedIntoName: raw?.mergedIntoName ?? undefined,
   };
 }
 

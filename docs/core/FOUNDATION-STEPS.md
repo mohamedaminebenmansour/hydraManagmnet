@@ -123,7 +123,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   Follow-up fix `fix/session-duplicate-key`: session attributes are upserted (`SessionConfig`), because the
   parallel first requests after login each inserted `HYDRA_TENANT` and all but one answered 500 (bug older than F2).
 
-### F3 — History of every change (S1) 🟡 (coded, PR open)
+### F3 — History of every change (S1) ✅ (PR #80, V61)
 - **Branch**: `feature/s1-history`
 - **Read**: `36` §P3 (TRA-01…06).
 - **Do**: one generic trigger writing an **append-only** change table (who, when, table, id,
@@ -142,7 +142,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   replacement of the remaining hard deletes (BC/BL/facture line deletes are DRAFT-only, allowed) → V1; TRA-06
   (project archive) → later.
 
-### F4 — One list of companies, third parties and projects (S2) ⬜
+### F4 — One list of companies, third parties and projects (S2) 🟡 (coded, PR open)
 - **Branch**: `feature/s2-referentials`
 - **Read**: `36` §P1 (CEN-01…06).
 - **Do**: normalised name + tax id per company; creating a third party that looks like an
@@ -151,6 +151,14 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 - **Proven on**: existing `party` rows (suppliers): a report of likely duplicates, merged by
   the owner.
 - **Tests**: duplicate proposed on create; merge moves all references; nothing lost.
+- **Decision D132 (F4)**: scope = `party` only. The company's own tax id already exists (`company_profile`, V54);
+  groupements with dated shares wait until a V1 flow needs them; projects unchanged. Same company = same tax id
+  (refused, cannot be forced) or same / close normalised name (proposed; « créer quand même » needs a reason, kept in
+  the history). Name rule: lower case, no accents, no punctuation, legal forms and small words removed
+  (`PartyIdentity.nameKey` = SQL `hydra_party_name_key`). A merge is owner-only, needs a reason, moves every column
+  that references `party` (read from the catalogue) and keeps the merged record as an inactive alias (`merged_into`),
+  never deleted. Exception: `stock_move` is append-only (V30 trigger), so its rows keep pointing to the merged record,
+  which resolves to the kept one through `merged_into`. Delete of a used party (any table) = deactivate.
 
 ### F5 — Permissions by tool and scope (S3) ⬜
 - **Branch**: `feature/s3-permissions`

@@ -1,0 +1,281 @@
+package tn.hydra.cash;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.history.ChangeContext;
+import tn.hydra.organization.TunisianIds;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * F4 (CEN-01, CEN-04, CEN-05): finds third parties that are probably the same company and merges them.
+ * A merge moves every reference to the kept record (found in the database catalogue, so a new table that
+ * points to party is covered without code), keeps the merged record as an inactive alias, never deletes.
+ */
+@Service
+public class PartyDuplicateService {
+
+    /** A record that probably is the company being typed, and why. */
+    public record Candidate(UUID id, String name, String type, String taxId, String reason) { }
+
+    /** One active record inside a group of likely duplicates, with what points to it. */
+    public record Member(UUID id, String name, String type, String taxId, String phone,
+                         Map<String, Integer> usage) { }
+
+    public record Group(String reason, List<Member> members) { }
+
+    public record MergeRequest(List<UUID> mergeIds, String reason) { }
+
+    /** A column that points to party(id). */
+    record Reference(String table, String column) { }
+
+    /**
+     * Append-only ledgers: a database trigger refuses any update. Their rows keep pointing to the merged
+     * record, which stays as an alias of the kept one (merged_into). Decision D132.
+     */
+    static final Set<String> FROZEN_TABLES = Set.of("stock_move");
+
+    private static final Map<String, String> LABELS = Map.of(
+            "purchase_order", "Bons de commande",
+            "bon_livraison", "Bons de livraison",
+            "facture", "Factures",
+            "cash_movement", "Mouvements de caisse",
+            "stock_move", "Mouvements de stock",
+            "ticket", "Signalements",
+            "party", "Tiers déjà fusionnés");
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final EventLogService audit;
+    private final ChangeContext changeContext;
+
+    public PartyDuplicateService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
+                                 ChangeContext changeContext) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.audit = audit;
+        this.changeContext = changeContext;
+    }
+
+    // ── Candidates while creating ────────────────────────────────────────────
+
+    /** Records of my company that look like (name, taxId); a merged record proposes the one it was merged into. */
+    public List<Candidate> candidates(Authentication auth, String name, String taxId) {
+        return candidates(me(auth).getOrgId(), name, taxId, null);
+    }
+
+    List<Candidate> candidates(UUID orgId, String name, String taxId, UUID excludeId) {
+        String key = PartyIdentity.nameKey(name);
+        String tax = taxId == null || taxId.isBlank() ? null : TunisianIds.normalizeMf(taxId);
+        Map<UUID, Map<String, Object>> byId = new HashMap<>();
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select id, name, type, tax_id, name_key, merged_into from party where org_id = ?
+                """, orgId);
+        rows.forEach(r -> byId.put((UUID) r.get("id"), r));
+
+        Map<UUID, Candidate> out = new LinkedHashMap<>();
+        for (Map<String, Object> r : rows) {
+            String reason = tax != null && tax.equals(r.get("tax_id")) ? "Même matricule fiscal"
+                    : PartyIdentity.similarity(key, (String) r.get("name_key"));
+            if (reason == null) continue;
+            Map<String, Object> target = r.get("merged_into") != null ? byId.get((UUID) r.get("merged_into")) : r;
+            if (target == null) continue;
+            UUID id = (UUID) target.get("id");
+            if (id.equals(excludeId)) continue;
+            Candidate c = new Candidate(id, (String) target.get("name"), (String) target.get("type"),
+                    formatTax((String) target.get("tax_id")), reason);
+            Candidate old = out.get(id);
+            if (old == null || rank(reason) < rank(old.reason())) out.put(id, c);
+        }
+        return out.values().stream().sorted((a, b) -> rank(a.reason()) - rank(b.reason())).toList();
+    }
+
+    private static int rank(String reason) {
+        return switch (reason) {
+            case "Même matricule fiscal" -> 0;
+            case "Même nom" -> 1;
+            default -> 2;
+        };
+    }
+
+    // ── Report of existing duplicates (owner) ────────────────────────────────
+
+    public List<Group> report(Authentication auth) {
+        AppUser me = requireOwner(auth);
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select id, name, type, tax_id, phone, name_key from party
+                 where org_id = ? and merged_into is null and active = true
+                 order by name
+                """, me.getOrgId());
+        int n = rows.size();
+        int[] parent = new int[n];
+        String[] why = new String[n];
+        for (int i = 0; i < n; i++) parent[i] = i;
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {
+                String reason = PartyIdentity.similarity((String) rows.get(i).get("name_key"),
+                        (String) rows.get(j).get("name_key"));
+                if (reason == null) continue;
+                int ri = root(parent, i), rj = root(parent, j);
+                if (ri != rj) parent[rj] = ri;
+                int r = root(parent, i);
+                if (why[r] == null || rank(reason) < rank(why[r])) why[r] = reason;
+            }
+        }
+        Map<Integer, List<Integer>> groups = new LinkedHashMap<>();
+        for (int i = 0; i < n; i++) groups.computeIfAbsent(root(parent, i), k -> new ArrayList<>()).add(i);
+
+        List<Reference> refs = references();
+        List<Group> out = new ArrayList<>();
+        for (Map.Entry<Integer, List<Integer>> g : groups.entrySet()) {
+            if (g.getValue().size() < 2) continue;
+            List<Member> members = new ArrayList<>();
+            for (int i : g.getValue()) {
+                Map<String, Object> r = rows.get(i);
+                UUID id = (UUID) r.get("id");
+                members.add(new Member(id, (String) r.get("name"), (String) r.get("type"),
+                        formatTax((String) r.get("tax_id")), (String) r.get("phone"), usage(refs, id)));
+            }
+            String reason = why[g.getKey()] != null ? why[g.getKey()] : "Nom proche";
+            out.add(new Group(reason, members));
+        }
+        return out;
+    }
+
+    private static int root(int[] parent, int i) {
+        while (parent[i] != i) i = parent[i] = parent[parent[i]];
+        return i;
+    }
+
+    /** What points to this record, by French label (only non-zero counts). */
+    Map<String, Integer> usage(List<Reference> refs, UUID id) {
+        Map<String, Integer> out = new LinkedHashMap<>();
+        for (Reference ref : refs) {
+            Integer c = jdbc.queryForObject("select count(*) from " + quote(ref.table()) + " where "
+                    + quote(ref.column()) + " = ?", Integer.class, id);
+            if (c != null && c > 0) out.merge(LABELS.getOrDefault(ref.table(), ref.table()), c, Integer::sum);
+        }
+        return out;
+    }
+
+    /** Total number of rows that point to this record (any table). */
+    int usageCount(UUID id) {
+        return usage(references(), id).values().stream().mapToInt(Integer::intValue).sum();
+    }
+
+    // ── Merge (owner) ───────────────────────────────────────────────────────
+
+    @Transactional
+    public void merge(Authentication auth, UUID keepId, MergeRequest req) {
+        AppUser me = requireOwner(auth);
+        if (req == null || req.mergeIds() == null || req.mergeIds().isEmpty()) {
+            throw new BadRequestException("MERGE_EMPTY", "Choisissez au moins un tiers à fusionner.");
+        }
+        if (req.reason() == null || req.reason().isBlank()) {
+            throw new BadRequestException("MERGE_REASON_REQUIRED", "Le motif de la fusion est obligatoire.");
+        }
+        Set<UUID> merged = new LinkedHashSet<>(req.mergeIds());
+        if (merged.contains(keepId)) {
+            throw new BusinessRuleException("MERGE_SELF", "Un tiers ne peut pas être fusionné avec lui-même.");
+        }
+        Map<String, Object> keep = row(me.getOrgId(), keepId);
+        if (keep.get("merged_into") != null) {
+            throw new BusinessRuleException("MERGE_INTO_MERGED", "Ce tiers a déjà été fusionné dans un autre.");
+        }
+        String taxId = (String) keep.get("tax_id");
+        String phone = (String) keep.get("phone");
+        List<String> names = new ArrayList<>();
+        for (UUID id : merged) {
+            Map<String, Object> r = row(me.getOrgId(), id);
+            if (r.get("merged_into") != null) {
+                throw new BusinessRuleException("MERGE_ALREADY_MERGED", "« " + r.get("name") + " » est déjà fusionné.");
+            }
+            String otherTax = (String) r.get("tax_id");
+            if (otherTax != null && taxId != null && !otherTax.equals(taxId)) {
+                throw new BusinessRuleException("MERGE_TAX_ID_DIFFERENT",
+                        "« " + r.get("name") + " » a un autre matricule fiscal : ce n'est pas la même société.");
+            }
+            if (taxId == null) taxId = otherTax;
+            if (phone == null) phone = (String) r.get("phone");
+            names.add((String) r.get("name"));
+        }
+
+        changeContext.reason("Fusion de tiers : " + req.reason().trim());
+        List<Reference> refs = references();
+        for (UUID id : merged) {
+            for (Reference ref : refs) {
+                if (FROZEN_TABLES.contains(ref.table())) continue;
+                jdbc.update("update " + quote(ref.table()) + " set " + quote(ref.column()) + " = ? where "
+                        + quote(ref.column()) + " = ?", keepId, id);
+            }
+            jdbc.update("""
+                    update party set active = false, merged_into = ?, merge_reason = ?, updated_at = now()
+                     where id = ? and org_id = ?
+                    """, keepId, req.reason().trim(), id, me.getOrgId());
+        }
+        jdbc.update("update party set tax_id = ?, phone = ?, updated_at = now() where id = ? and org_id = ?",
+                taxId, phone, keepId, me.getOrgId());
+
+        audit.log("PARTY_MERGED", "party", keepId, "{\"merged\":" + merged.stream()
+                .map(u -> "\"" + u + "\"").toList() + ",\"count\":" + names.size() + "}");
+    }
+
+    // ── Helpers ─────────────────────────────────────────────────────────────
+
+    /** Every column that references party(id), read from the database catalogue. */
+    List<Reference> references() {
+        return jdbc.query("""
+                select cl.relname as tbl, a.attname as col
+                  from pg_constraint c
+                  join pg_class cl on cl.oid = c.conrelid
+                  join pg_namespace n on n.oid = cl.relnamespace and n.nspname = 'public'
+                  join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
+                 where c.contype = 'f' and c.confrelid = 'public.party'::regclass
+                   and array_length(c.conkey, 1) = 1
+                 order by 1, 2
+                """, (rs, i) -> new Reference(rs.getString("tbl"), rs.getString("col")));
+    }
+
+    private Map<String, Object> row(UUID orgId, UUID id) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select id, name, tax_id, phone, merged_into from party where id = ? and org_id = ?", id, orgId);
+        if (rows.isEmpty()) throw new ResourceNotFoundException("PARTY_NOT_FOUND", "Tiers introuvable");
+        return rows.get(0);
+    }
+
+    private AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName())
+                .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+    }
+
+    private AppUser requireOwner(Authentication auth) {
+        AppUser me = me(auth);
+        if (!Boolean.TRUE.equals(me.getIsOwner())) {
+            throw new BusinessRuleException("FORBIDDEN", "Seul le gérant peut fusionner des tiers.");
+        }
+        return me;
+    }
+
+    private static String quote(String identifier) {
+        return "\"" + identifier.replace("\"", "\"\"") + "\"";
+    }
+
+    static String formatTax(String normalized) {
+        return normalized == null ? null : TunisianIds.formatMf(normalized);
+    }
+}
