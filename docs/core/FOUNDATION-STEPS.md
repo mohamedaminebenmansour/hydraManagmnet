@@ -46,7 +46,7 @@ Decisions behind it: `docs/plan-metier/35-FONDATION-V1-V2-V3.md` §10–§12 (D1
 |---|---|---|
 | 0.1 | Merge `fix/a0-security-deps` once its GitHub Actions CI is green (security updates, `render.yaml`, change-impact map, `tools/impact/impact.py`) | ⬜ |
 | 0.2 | Merge the doc branches: `chore/audit-architecture`, `chore/plan-docs-architecture`, `chore/doc-model-and-extensibility` | ⬜ |
-| 0.3 | Decide for each old branch: keep, finish or close — `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` (Claude can read them first, read-only) | ⬜ |
+| 0.3 | Decide for each old branch: keep, finish or close — `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` (Claude can read them first, read-only). `feature/approval-rules`: close (D135) | 🟡 |
 | 0.4 | Copy the 8 secrets to `hydra-api-fra` on Render, or decide to stay on Oregon for now | ⬜ |
 | 0.5 | Take a database backup in Supabase before step F1 | ⬜ |
 
@@ -160,7 +160,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   never deleted. Exception: `stock_move` is append-only (V30 trigger), so its rows keep pointing to the merged record,
   which resolves to the kept one through `merged_into`. Delete of a used party (any table) = deactivate.
 
-### F5 — Permissions by tool and scope (S3) 🟡 (coded, PR open)
+### F5 — Permissions by tool and scope (S3) ✅ (PR #82, V63)
 - **Branch**: `feature/s3-permissions`
 - **Read**: `docs/product/ROLES-AND-ACCESS.md`, `36` §P2 (SEC rules).
 - **Do**: permission = tool × action × scope (company or project); role templates (DAF,
@@ -180,7 +180,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   « Aucun / Lecture / Standard / Admin » view per tool in the roles screen comes with F6. Who **acts** on a process
   step, folder rights and the project MANAGER/ADMIN role are unchanged (they are about acting, not seeing).
 
-### F6 — Page shell and shared table (front) 🟡 (coded, PR open, after F5)
+### F6 — Page shell and shared table (front) ✅ (PR #83)
 - **Branch**: `feature/front-shell-grid`
 - **Read**: `docs/core/FRONT-FOUNDATION.md`, `docs/core/MODULE-RULES.md`, `UX-RULES.md`,
   `DESIGN-RULES.md`, the mock-up `docs/core/maquette/socle.html`.
@@ -200,7 +200,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   sort comes from an allow-list; the export uses the same WHERE as the page, so it gives exactly the filtered rows
   (max 10,000). Proven on « Commandes » (`/stock/commandes`).
 
-### F7 — Approvals, « Mes actions » and the bell (P10, P4) ⬜
+### F7 — Approvals, « Mes actions » and the bell (P10, P4) 🟡 (coded, PR open, V64)
 - **Branch**: `feature/f7-approvals-actions`
 - **Read**: `36` §P4, `docs/core/ROLES-ROUTINES.md`; read branch `feature/approval-rules` first
   (step 0.3) and reuse the existing `process_*` engine instead of writing a new one.
@@ -210,6 +210,17 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 - **Proven on**: purchase-order approval (the « Viser / Refuser » of the mock-up).
 - **Tests**: a BC above the threshold needs two approvals; the approver sees it in « Mes actions »;
   an approver cannot approve their own request (`incompatible_role_pair`).
+- **Decision D135 (F7, owner 17/12/2026)**: a BC needs a visa only from **5 000 TND** (system rule
+  `PURCHASE_ORDER_APPROVAL`, `amount_min` 5000, changeable per chantier with `amount_threshold_override` or per company
+  with its own rule): chef de projet, then Direction; below, « Confirmer » confirms as before. While waiting the BC is
+  `PENDING_APPROVAL` (« En visa »); refused → back to DRAFT with the reason; cancelled → its visa stops.
+  **Own request**: whoever started a visa cannot approve it (checked on `process_instance.created_by` in
+  `completeStep`, for every document, payments included; the steps `DRAFT` / `POST` are not visas); the owner may,
+  recorded as `STEP_OWNER_OVERRIDE` with `ownRequest:true`. This replaces the `incompatible_role_pair` idea for visas.
+  What a document becomes when its visa ends is its module's `ProcessSubjectHandler` (BC first; cash and ticket keep
+  their older hooks). « Mes actions » = `GET /api/my-actions` (À faire / En retard / Fait, server page and counts);
+  the bell shows the « À faire » count and opens it. Step 0.3: `feature/approval-rules` is closed, not merged — its
+  useful parts (owner override, active approvers only, V41) are already in `main`.
 
 ### F8 — Numbering and validation lock (P11, P12) ⬜
 - **Branch**: `feature/f8-numbering-lock`

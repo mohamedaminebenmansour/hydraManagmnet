@@ -64,6 +64,13 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
               <button pButton label="Confirmer" icon="pi pi-check" severity="success" (click)="confirm()"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
+            @if (bc()?.status === 'PENDING_APPROVAL') {
+              <p class="visa-hint"><i class="pi pi-hourglass" aria-hidden="true"></i>
+                En attente de visa (chef de projet, puis Direction). Suivez l'avancement dans l'onglet Historique ou dans « Mes actions ».</p>
+              @if (canMove()) {
+                <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
+              }
+            }
             @if (bc()?.status === 'CONFIRMED' && canMove()) {
               <button pButton label="Réceptionner (BL)" icon="pi pi-truck" severity="info" [routerLink]="'/stock/receptions/new?bcId=' + bc()?.id"></button>
               <button pButton label="Clôturer la commande" icon="pi pi-lock" severity="warn" (click)="closeVisible.set(true)"></button>
@@ -97,6 +104,7 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
     </section>
   `,
   styles: [`.bc-detail { max-width: 800px; }
+    .visa-hint { display: flex; align-items: center; gap: 8px; margin: 0; color: #b45309; font-size: 14px; flex-basis: 100%; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #2563eb; }
@@ -168,7 +176,9 @@ export class BcDetailComponent implements OnInit {
 
   confirm(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.confirmBc(bc.id).subscribe(updated => { if (updated) { this.bc.set(updated); this.historyLoaded = false; this.msgs.add({ severity: 'success', summary: 'BC confirmé' }); } });
+    this.purchase.confirmBc(bc.id).subscribe(updated => { if (updated) { this.bc.set(updated); this.historyLoaded = false; this.msgs.add(updated.status === 'PENDING_APPROVAL'
+        ? { severity: 'info', summary: 'BC envoyé au visa', detail: 'Montant au-dessus du seuil : le chef de projet puis la Direction doivent le viser.' }
+        : { severity: 'success', summary: 'BC confirmé' }); } });
   }
 
   closing = signal(false);

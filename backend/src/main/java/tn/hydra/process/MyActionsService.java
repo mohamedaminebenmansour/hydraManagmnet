@@ -1,0 +1,207 @@
+package tn.hydra.process;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * F7 (doc 36 NOT-B, FRONT-FOUNDATION « Mes actions »): what waits for me, as a server-side list.
+ * <ul>
+ *   <li>TODO = pending visas I may give (same rules as {@code ProcessService.listMyTasks}: assigned to me, or to my
+ *       role on a chantier where I am a member, or as the substitute of an absent person; the owner sees all),
+ *       <b>minus my own requests</b> (D135: nobody approves their own request).</li>
+ *   <li>LATE = TODO past the step's {@code due_days}. DONE = steps I approved or refused.</li>
+ * </ul>
+ * An action disappears for everyone as soon as one person does it (NOT-D): it is read from the step status.
+ */
+@Service
+public class MyActionsService {
+
+    public enum Tab { TODO, LATE, DONE }
+
+    public record Action(UUID stepInstanceId, UUID instanceId, UUID projectId, String projectName,
+                         String subjectType, UUID subjectId, String subjectLabel, BigDecimal subjectAmount,
+                         String templateName, String stepName, String stepStatus, String assigneeRole,
+                         Instant startedAt, Instant completedAt, boolean late) {}
+
+    public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done) {}
+
+    static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET");
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+
+    public MyActionsService(JdbcTemplate jdbc, AppUserRepository users) {
+        this.jdbc = jdbc;
+        this.users = users;
+    }
+
+    public ActionPage list(Authentication auth, String tab, String q, String type, int page, int size) {
+        AppUser me = me(auth);
+        Tab t = tab(tab);
+        if (page < 0) page = 0;
+        if (size <= 0 || size > 200) size = 50;
+
+        List<Object> args = new ArrayList<>();
+        String base = base(me, args);
+        StringBuilder filter = new StringBuilder(" where true");
+        List<Object> fargs = new ArrayList<>();
+        if (type != null && !type.isBlank()) {
+            String ty = type.trim().toUpperCase(Locale.ROOT);
+            if (!TYPES.contains(ty)) throw new BadRequestException("TYPE_UNKNOWN", "Type inconnu : " + type);
+            filter.append(" and subject_type = ?");
+            fargs.add(ty);
+        }
+        if (q != null && !q.isBlank()) {
+            filter.append(" and lower(coalesce(subject_label, '') || ' ' || project_name || ' ' || step_name) like ?");
+            fargs.add("%" + q.trim().toLowerCase(Locale.ROOT)
+                    .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+        }
+
+        List<Object> countArgs = new ArrayList<>(args);
+        countArgs.addAll(fargs);
+        long[] counts = jdbc.queryForObject(base + """
+                select count(*) filter (where bucket = 'TODO'),
+                       count(*) filter (where bucket = 'TODO' and late),
+                       count(*) filter (where bucket = 'DONE')
+                  from mine""" + filter,
+                (rs, i) -> new long[] {rs.getLong(1), rs.getLong(2), rs.getLong(3)}, countArgs.toArray());
+        if (counts == null) counts = new long[3];
+
+        String tabCond = switch (t) {
+            case TODO -> " and bucket = 'TODO'";
+            case LATE -> " and bucket = 'TODO' and late";
+            case DONE -> " and bucket = 'DONE'";
+        };
+        String order = t == Tab.DONE ? " order by completed_at desc nulls last" : " order by started_at asc nulls last";
+        List<Object> pageArgs = new ArrayList<>(countArgs);
+        pageArgs.add(size);
+        pageArgs.add((long) page * size);
+        List<Action> items = jdbc.query(base + " select * from mine" + filter + tabCond + order + ", step_instance_id"
+                        + " limit ? offset ?",
+                (rs, i) -> new Action(
+                        rs.getObject("step_instance_id", UUID.class), rs.getObject("instance_id", UUID.class),
+                        rs.getObject("project_id", UUID.class), rs.getString("project_name"),
+                        rs.getString("subject_type"), rs.getObject("subject_id", UUID.class),
+                        rs.getString("subject_label"), rs.getBigDecimal("subject_amount"),
+                        rs.getString("template_name"), rs.getString("step_name"), rs.getString("step_status"),
+                        rs.getString("assignee_role"), instant(rs.getTimestamp("started_at")),
+                        instant(rs.getTimestamp("completed_at")), rs.getBoolean("late")),
+                pageArgs.toArray());
+
+        long total = switch (t) {
+            case TODO -> counts[0];
+            case LATE -> counts[1];
+            case DONE -> counts[2];
+        };
+        return new ActionPage(items, total, page, size, counts[0], counts[1], counts[2]);
+    }
+
+    /** The bell: number of actions waiting for me (TODO). */
+    public long count(Authentication auth) {
+        AppUser me = me(auth);
+        List<Object> args = new ArrayList<>();
+        Long n = jdbc.queryForObject(base(me, args) + " select count(*) from mine where bucket = 'TODO'",
+                Long.class, args.toArray());
+        return n == null ? 0 : n;
+    }
+
+    /** CTE « mine »: my pending visas (minus my own requests) and the steps I completed. Fills {@code args}. */
+    private static String base(AppUser me, List<Object> args) {
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        args.add(me.getOrgId());
+        args.add(owner);
+        args.add(me.getId());
+        args.add(me.getId());
+        args.add(me.getId());
+        args.add(owner);
+        args.add(me.getId());
+        args.add(me.getId());
+        return """
+                with mine as (
+                  select psi.id as step_instance_id, pi.id as instance_id, pi.project_id, p.name as project_name,
+                         pi.subject_type, pi.subject_id, pt.name as template_name,
+                         psi.name as step_name, psi.status as step_status, psi.assignee_role,
+                         psi.started_at, psi.completed_at,
+                         (psi.status = 'PENDING' and psi.started_at is not null and pts.due_days is not null
+                              and psi.started_at < now() - (pts.due_days * interval '1 day')) as late,
+                         case pi.subject_type
+                              when 'CASH_MOVEMENT' then cm.label
+                              when 'PURCHASE_ORDER' then coalesce(po.reference, 'Bon de commande')
+                                                         || coalesce(' — ' || sp.name, '')
+                              when 'TICKET' then tk.title
+                         end as subject_label,
+                         case pi.subject_type
+                              when 'CASH_MOVEMENT' then cm.amount
+                              when 'PURCHASE_ORDER' then (select coalesce(sum(l.qty_ordered * coalesce(l.unit_price, 0)), 0)
+                                                            from purchase_order_line l where l.purchase_order_id = po.id)
+                         end as subject_amount,
+                         case when psi.status = 'PENDING' and pi.status = 'RUNNING' then 'TODO' else 'DONE' end as bucket
+                    from process_step_instance psi
+                    join process_instance pi on pi.id = psi.instance_id
+                    join project p on p.id = pi.project_id
+                    join process_template pt on pt.id = pi.template_id
+                    left join process_template_step pts
+                           on pts.template_id = pi.template_id and pts.step_order = psi.step_order
+                    left join cash_movement cm on pi.subject_type = 'CASH_MOVEMENT' and cm.id = pi.subject_id
+                    left join purchase_order po on pi.subject_type = 'PURCHASE_ORDER' and po.id = pi.subject_id
+                    left join party sp on sp.id = po.supplier_party_id
+                    left join ticket tk on pi.subject_type = 'TICKET' and tk.id = pi.subject_id
+                   where pi.org_id = ?
+                     and (
+                       (psi.status = 'PENDING' and pi.status = 'RUNNING'
+                        and (
+                          ? = true
+                          or psi.assignee_user_id = ?
+                          or (psi.assignee_user_id is null and exists (
+                                select 1 from project_member pm2
+                                  join user_role ur2 on ur2.user_id = pm2.user_id
+                                  join role r2 on r2.id = ur2.role_id
+                                 where pm2.project_id = pi.project_id and pm2.user_id = ?
+                                   and r2.code = psi.assignee_role))
+                          or (psi.assignee_user_id is not null and exists (
+                                select 1 from project_role_assignee pra
+                                  join app_user au on au.id = pra.user_id
+                                 where pra.project_id = pi.project_id
+                                   and upper(pra.role_code) = upper(psi.assignee_role)
+                                   and pra.substitute_user_id = ? and pra.user_id = psi.assignee_user_id
+                                   and (au.is_active = false
+                                        or (au.absent_until is not null and au.absent_until >= current_date))))
+                        )
+                        and not (? = false and pi.created_by = ? and psi.step_key not in ('DRAFT', 'POST')))
+                       or (psi.status in ('DONE', 'REJECTED') and psi.completed_by = ?)
+                     )
+                )
+                """;
+    }
+
+    private static Tab tab(String tab) {
+        if (tab == null || tab.isBlank()) return Tab.TODO;
+        try {
+            return Tab.valueOf(tab.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("TAB_UNKNOWN", "Onglet inconnu : " + tab);
+        }
+    }
+
+    private static Instant instant(Timestamp t) {
+        return t == null ? null : t.toInstant();
+    }
+
+    private AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName())
+                .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+    }
+}

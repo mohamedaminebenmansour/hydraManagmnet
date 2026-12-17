@@ -128,8 +128,8 @@ import {
           </div>
         }
         <div class="fhpen-link-row">
-          <a routerLink="/mes-taches" class="fhpen-tasks-link">
-            <i class="pi pi-check-square"></i> Voir Mes tâches pour les validations
+          <a routerLink="/mes-actions" class="fhpen-tasks-link">
+            <i class="pi pi-check-square"></i> Voir Mes actions pour les validations
           </a>
         </div>
       </section>

@@ -17,6 +17,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 const DEFAULT_SORT = '-date';
 const STATUS_OPTIONS = [
   { value: 'DRAFT', label: 'Brouillon' },
+  { value: 'PENDING_APPROVAL', label: 'En visa' },
   { value: 'CONFIRMED', label: 'Confirmé' },
   { value: 'CANCELLED', label: 'Annulé' },
   { value: 'CLOSED', label: 'Clôturé' },
@@ -88,6 +89,7 @@ export class BcListComponent {
   readonly sv = bcStatusVisual;
   readonly views: ListView[] = [
     { name: 'Brouillons à confirmer', params: { status: 'DRAFT' } },
+    { name: 'En attente de visa', params: { status: 'PENDING_APPROVAL' } },
     { name: 'Commandes en cours', params: { status: 'CONFIRMED' } },
   ];
   readonly columns: GridColumn[] = [

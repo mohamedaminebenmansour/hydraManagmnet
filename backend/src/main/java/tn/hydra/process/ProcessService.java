@@ -409,6 +409,12 @@ public class ProcessService {
     private final ApprovalRuleService approvalRuleService; // for the /test endpoint
 
     private final DomainEventService domainEvents;
+    /** F7 (D135): what happens to the document when its visa ends (BC, later BL / facture). Looked up lazily:
+     *  a handler (e.g. the BC module) itself starts processes through this service. */
+    private final org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers;
+
+    /** F7: steps that prepare or execute a request (not a visa): its author may complete them. */
+    static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST");
 
     public ProcessService(JdbcTemplate jdbc,
                           AppUserRepository users,
@@ -416,8 +422,10 @@ public class ProcessService {
                           tn.hydra.cash.CashService cashService,
                           ObjectMapper objectMapper,
                           ApprovalRuleService approvalRuleService,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents,
+            org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers) {
         this.domainEvents = domainEvents;
+        this.subjectHandlers = subjectHandlers;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -429,6 +437,12 @@ public class ProcessService {
     // ═══════════════════════════════════════════════════════════════
     // AUTH HELPERS  — all use plain JDBC to avoid Hibernate autoflush
     // ═══════════════════════════════════════════════════════════════
+
+    /** F7: the handler of a document type, or null (cash and tickets keep their own hooks above). */
+    private ProcessSubjectHandler subjectHandler(String subjectType) {
+        if (subjectType == null) return null;
+        return subjectHandlers.orderedStream().filter(h -> subjectType.equals(h.subjectType())).findFirst().orElse(null);
+    }
 
     /** Returns the authenticated user from app_user via plain JDBC. */
     private AppUser currentUser(Authentication auth) {
@@ -447,10 +461,15 @@ public class ProcessService {
      * to non-members.
      */
     private void requireProjectAccess(AppUser me, UUID projectId) {
+        requireProjectAccess(me, projectId, "PROJECT_READ");
+    }
+
+    /** F7: same rule, for the tool that starts the visa (e.g. STOCK_VIEW for a BC). */
+    private void requireProjectAccess(AppUser me, UUID projectId, String permission) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
         Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, 'PROJECT_READ') then 1 else 0 end",
-                Integer.class, projectId, me.getId());
+                "select case when hydra_sees_project(?, ?, ?) then 1 else 0 end",
+                Integer.class, projectId, me.getId(), permission);
         if (cnt == null || cnt == 0) {
             throw new ResourceNotFoundException("PROJECT_NOT_FOUND",
                     "Projet introuvable ou accès refusé");
@@ -678,12 +697,21 @@ public class ProcessService {
     @Transactional
     public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId,
                                                    UUID templateId, String subjectType, UUID subjectId) {
+        return startByTemplateId(auth, projectId, templateId, subjectType, subjectId, "PROJECT_READ");
+    }
+
+    /**
+     * F7: a module starts the visa of its document; {@code visibilityPermission} is the permission of that
+     * module's tool used for the chantier check (F5 rule), e.g. STOCK_VIEW for a BC.
+     */
+    public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId,
+                                                   String subjectType, UUID subjectId, String visibilityPermission) {
         AppUser me = currentUser(auth);
         UUID orgId = me.getOrgId();
         if (orgId == null) throw new IllegalStateException("User has no org");
 
         // (1) Project membership
-        requireProjectAccess(me, projectId);
+        requireProjectAccess(me, projectId, visibilityPermission);
 
         // (2) Load template by id (confirm active + visible to the org) + fetch
         //     key for the response/audit.
@@ -813,7 +841,7 @@ public class ProcessService {
                        psi.step_key, psi.assignee_user_id, psi.assignee_role,
                        psi.requires_attachment,
                        pi.template_id, pi.project_id, pi.status as instance_status,
-                       pi.subject_type, pi.subject_id, pi.org_id,
+                       pi.subject_type, pi.subject_id, pi.org_id, pi.created_by as requested_by,
                        coalesce(pts.approval_mode, 'ANY') as approval_mode
                 from process_step_instance psi
                 join process_instance pi on pi.id = psi.instance_id
@@ -850,6 +878,21 @@ public class ProcessService {
 
         // Permission
         requireStepAccess(me, stepInstanceId, assigneeUserId, assigneeRole, projectId);
+
+        // ── F7 (D135, segregation of duties): nobody approves their own request. The owner may, and it is
+        //    recorded (STEP_OWNER_OVERRIDE, ownRequest = true). Preparation / execution steps are not visas.
+        boolean ownRequest = Objects.equals(step.get("requested_by"), me.getId())
+                && !NON_APPROVAL_STEP_KEYS.contains(stepKey);
+        if (ownRequest) {
+            if (!Boolean.TRUE.equals(me.getIsOwner())) {
+                throw new BusinessRuleException("OWN_REQUEST",
+                        "Vous ne pouvez pas viser votre propre demande : un autre valideur doit le faire.");
+            }
+            // ALL steps already write one STEP_OWNER_OVERRIDE below (with ownRequest): one record per decision.
+            if (!"ALL".equals(approvalMode)) audit.log("STEP_OWNER_OVERRIDE", "process_step_instance", stepInstanceId,
+                    "{\"instanceId\":\"" + instanceId + "\",\"stepKey\":\"" + jsonEscape(stepKey)
+                            + "\",\"approver\":\"" + me.getId() + "\",\"ownRequest\":true}");
+        }
 
         // ── TASK 1: Attachment guard ──────────────────────────────────
         // The step requires a proof document. The proof may be:
@@ -921,6 +964,7 @@ public class ProcessService {
                         (subjectId != null ? ",\"subjectId\":\"" + subjectId + "\"" : "") +
                         ",\"hasAttachment\":" + hasAttachment +
                         (assessedAmount != null ? ",\"assessedAmount\":" + assessedAmount : "") +
+                        (ownRequest ? ",\"ownRequest\":true" : "") +
                         "}");
                 // fall through to DONE + proceed.
             } else {
@@ -1115,6 +1159,11 @@ public class ProcessService {
                 audit.log("TICKET_APPROVED_BY_PROCESS", "ticket", subjectId,
                         "{\"instanceId\":\"" + instanceId + "\",\"approvedBy\":\"" + me.getId() + "\"}");
             }
+            // F7: other documents (BC…) — their module decides what « approved » means.
+            ProcessSubjectHandler handler = subjectHandler(subjectType);
+            if (handler != null && subjectId != null && orgId != null) {
+                handler.onApproved(subjectId, orgId, me.getId());
+            }
         }
 
         // Domain event: the step is DONE (an ALL-mode approval still waiting for others returned above).
@@ -1228,6 +1277,11 @@ public class ProcessService {
         // ──────────────────────────────────────────────────────────────
         if ("CASH_MOVEMENT".equals(subjectType) && subjectId != null && orgId != null) {
             cashService.handleProcessRejected(subjectId, orgId, me.getId());
+        }
+        // F7: other documents (BC…) — their module decides what « refused » means.
+        ProcessSubjectHandler handler = subjectHandler(subjectType);
+        if (handler != null && subjectId != null && orgId != null) {
+            handler.onRejected(subjectId, orgId, me.getId(), req.comment());
         }
 
         return new StepResult(stepInstanceId, "REJECTED");

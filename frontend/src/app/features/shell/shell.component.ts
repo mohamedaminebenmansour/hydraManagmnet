@@ -8,7 +8,7 @@ import { AuthService } from '@app/core/auth.service';
 import { MODULE_MANIFESTS, buildMenu } from '@app/core/modules/menu';
 import { PERM } from '@app/core/permissions';
 import { ProjectService } from '@app/core/services/project.service';
-import { ProcessService } from '@app/core/services/process.service';
+import { MyActionsService } from '@app/core/services/my-actions.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 
@@ -115,13 +115,16 @@ import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
       <div class="col">
         <header class="topbar">
           <div class="who">
-            <i class="pi pi-bell" [class.has-tasks]="taskCount() > 0" aria-hidden="true"></i>
             @if (tasksError()) {
-              <app-load-error message="Impossible de charger vos tâches." (retry)="loadTaskCount()" />
-            } @else if (taskCount() > 0) {
-              <span class="who-tasks">{{ taskCount() }} tâche(s) en attente</span>
+              <i class="pi pi-bell" aria-hidden="true"></i>
+              <app-load-error message="Impossible de charger vos actions." (retry)="loadTaskCount()" />
             } @else {
-              <span class="who-tasks">Aucune tâche en attente</span>
+              <!-- F7: the bell is a shortcut to « Mes actions » (doc 36 NOT-B). -->
+              <a class="bell-link" routerLink="/mes-actions"
+                 [attr.aria-label]="taskCount() > 0 ? 'Mes actions : ' + taskCount() + ' à faire' : 'Mes actions : rien à faire'">
+                <i class="pi pi-bell" [class.has-tasks]="taskCount() > 0" aria-hidden="true"></i>
+                <span class="who-tasks">{{ taskCount() > 0 ? taskCount() + ' action(s) à faire' : 'Rien à faire' }}</span>
+              </a>
             }
           </div>
           <!-- U3: avatar menu (top right) -->
@@ -311,6 +314,9 @@ import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
       font-size: 13px; color: #475569;
     }
     .who i.pi-bell { font-size: 18px; color: #94a3b8; }
+    .bell-link { display: inline-flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; border-radius: 8px; padding: 4px 8px; }
+    .bell-link:hover { background: #f1f5f9; }
+    .bell-link:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
     .who i.pi-bell.has-tasks { color: #dc2626; animation: pulse 1.6s infinite; }
     @keyframes pulse {
       0%, 100% { transform: scale(1); }
@@ -350,7 +356,7 @@ export class ShellComponent implements OnInit {
   private auth = inject(AuthService);
   private router = inject(Router);
   private projectService = inject(ProjectService);
-  private processService = inject(ProcessService);
+  private myActions = inject(MyActionsService);
   private http = inject(HttpClient);
 
   /** Owner only: red banner when files are on non-persistent storage (GET /api/system/storage). */
@@ -425,8 +431,8 @@ export class ShellComponent implements OnInit {
   /** Pending task count for the bell + sidebar badge. */
   loadTaskCount(): void {
     this.tasksError.set(false);
-    this.processService.myTasks().subscribe({
-      next: list => this.taskCount.set((list ?? []).length),
+    this.myActions.count().subscribe({
+      next: n => this.taskCount.set(n),
       error: () => { this.taskCount.set(0); this.tasksError.set(true); },
     });
   }
