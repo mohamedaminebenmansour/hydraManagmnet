@@ -1,67 +1,67 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TooltipModule } from 'primeng/tooltip';
-import { PurchaseService } from '@app/core/services/purchase.service';
+import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
+import { bcStatusVisual } from '@app/core/models/stock.model';
+import { BcRow, PurchaseService } from '@app/core/services/purchase.service';
+import { ProjectService } from '@app/core/services/project.service';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
+import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 
+const DEFAULT_SORT = '-date';
+const STATUS_OPTIONS = [
+  { value: 'DRAFT', label: 'Brouillon' },
+  { value: 'CONFIRMED', label: 'Confirmé' },
+  { value: 'CANCELLED', label: 'Annulé' },
+  { value: 'CLOSED', label: 'Clôturé' },
+];
+
+/**
+ * F6 — « Commandes » (type Liste, FRONT-FOUNDATION §2) on the shared filter bar and grid.
+ * Daily task « find a BC and open it »: 1 click on the row (filters stay in the URL, FB-05).
+ */
 @Component({
   selector: 'app-bc-list',
   standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, TooltipModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, ButtonModule, FilterBarComponent, GridComponent],
   template: `
     <section class="bc-list">
       <header class="head">
         <div>
-          <h1><i class="pi pi-shopping-cart"></i> Commandes</h1>
+          <h1><i class="pi pi-shopping-cart" aria-hidden="true"></i> Commandes</h1>
           <p>Bons de commande (BC) par chantier.</p>
         </div>
         <div class="actions">
-          <a class="back" [routerLink]="'/stock'"><i class="pi pi-arrow-left"></i> Hub</a>
+          <a class="back" [routerLink]="'/stock'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Hub</a>
           @if (canMove()) {
-            <button pButton label="Nouveau BC" icon="pi pi-plus" severity="success" [routerLink]="'/stock/commandes/new'"></button>
+            <button pButton label="Nouveau BC" icon="pi pi-plus" severity="success"
+                    [routerLink]="'/stock/commandes/new'"></button>
           }
         </div>
       </header>
-      <div class="filters">
-        <p-select [options]="statusOptions" [(ngModel)]="statusFilter" placeholder="Tous les statuts"
-                  optionLabel="label" optionValue="value" [showClear]="true"
-                  (onChange)="reload()" styleClass="filter-sel" />
-      </div>
-      @if (loading()) {
-        <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-      } @else if (bcs().length === 0) {
-        <div class="empty">
-          <i class="pi pi-shopping-cart"></i>
-          <h3>Aucune commande</h3>
-          <p>Créez votre premier bon de commande.</p>
-          @if (canMove()) {
-            <button pButton label="Nouveau BC" icon="pi pi-plus" severity="success" [routerLink]="'/stock/commandes/new'"></button>
-          }
-        </div>
-      } @else {
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>Référence</th><th>Projet</th><th>Statut</th><th>Lignes</th><th>Date</th></tr></thead>
-            <tbody>
-              @for (bc of bcs(); track bc.id) {
-                <tr [routerLink]="'/stock/commandes/' + bc.id">
-                  <td class="ref">{{ bc.reference || '—' }}</td>
-                  <td>{{ bc.projectName || '—' }}</td>
-                  <td><span class="chip" [style.--c]="sv(bc.status).color" [style.--s]="sv(bc.status).soft"><i class="pi" [class]="sv(bc.status).icon"></i> {{ sv(bc.status).label }}</span></td>
-                  <td class="num">{{ bc.lineCount ?? 0 }}</td>
-                  <td>{{ bc.orderedAt || '—' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      }
+
+      <hydra-filter-bar listKey="bc" [query]="query()" [filters]="filters()" [counts]="counts()"
+                        [total]="total()" [defaultViews]="views" [defaultSort]="defaultSort"
+                        searchPlaceholder="Référence, fournisseur ou chantier…" [exporting]="exporting()"
+                        (queryChange)="go($event)" (exportClick)="exportExcel()" />
+
+      <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
+                  [size]="query().size" [sort]="query().sort" [loading]="loading()" [error]="error()"
+                  [statusVisual]="sv" emptyText="Aucune commande ne correspond aux filtres."
+                  (rowClick)="open($event)" (sortChange)="sortBy($event)"
+                  (pageChange)="toPage($event)" (retry)="load(query())">
+        @if (canMove()) {
+          <button empty pButton label="Nouveau BC" icon="pi pi-plus" severity="success"
+                  [routerLink]="'/stock/commandes/new'"></button>
+        }
+      </hydra-grid>
     </section>
   `,
   styles: [`
@@ -73,42 +73,115 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
     .actions { display: flex; align-items: center; gap: 12px; }
     .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
     .back:hover { color: #2563eb; }
-    .filters { display: flex; gap: 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
-    :host ::ng-deep .filter-sel { min-width: 200px; }
-    .table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
-    .table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .table th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: 12px 16px; border-bottom: 1px solid #e2e8f0; }
-    .table td { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; }
-    .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .table tr { cursor: pointer; }
-    .table tr:last-child td { border-bottom: none; }
-    .table tr:hover td { background: #f8fafc; }
-    .ref { font-family: 'Courier New', monospace; font-weight: 600; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
-    .loading, .empty { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 50px 20px; text-align: center; color: #64748b; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .loading i, .empty i { font-size: 2.4rem; color: #94a3b8; }
-    .empty h3 { margin: 0; }
-    .empty p { margin: 0 0 6px; }
   `]
 })
-export class BcListComponent implements OnInit {
+export class BcListComponent {
   private purchase = inject(PurchaseService);
+  private projects = inject(ProjectService);
   private auth = inject(AuthService);
-  loading = signal(true);
-  bcs = computed(() => this.purchase.bcs());
-  statusFilter: string | null = null;
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
-  sv = bcStatusVisual;
-  readonly statusOptions = [
-    { label: 'Brouillon', value: 'DRAFT' },
-    { label: 'Confirmé', value: 'CONFIRMED' },
-    { label: 'Annulé', value: 'CANCELLED' },
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private msgs = inject(MessageService);
+  private destroyRef = inject(DestroyRef);
+
+  readonly defaultSort = DEFAULT_SORT;
+  readonly sv = bcStatusVisual;
+  readonly views: ListView[] = [
+    { name: 'Brouillons à confirmer', params: { status: 'DRAFT' } },
+    { name: 'Commandes en cours', params: { status: 'CONFIRMED' } },
   ];
-  ngOnInit(): void {
-    this.reload();
+  readonly columns: GridColumn[] = [
+    { key: 'reference', label: 'Référence', kind: 'mono', sortKey: 'reference' },
+    { key: 'supplierName', label: 'Fournisseur', sortKey: 'supplier' },
+    { key: 'projectName', label: 'Chantier', sortKey: 'project' },
+    { key: 'status', label: 'Statut', kind: 'status', sortKey: 'status' },
+    { key: 'lineCount', label: 'Lignes', kind: 'num' },
+    { key: 'orderedAt', label: 'Date', kind: 'date', sortKey: 'date' },
+    { key: 'expectedAt', label: 'Livraison prévue', kind: 'date', sortKey: 'expected' },
+  ];
+
+  private projectOptions = signal<{ value: string; label: string }[]>([]);
+  filters = computed<FilterDef[]>(() => [
+    { key: 'status', label: 'Statut', icon: 'pi-tag', kind: 'multi', options: STATUS_OPTIONS },
+    { key: 'projectId', label: 'Chantier', icon: 'pi-briefcase', kind: 'select', options: this.projectOptions() },
+    { key: 'from', label: 'Du', icon: 'pi-calendar', kind: 'date' },
+    { key: 'to', label: 'Au', icon: 'pi-calendar', kind: 'date' },
+  ]);
+
+  query = signal<ListQuery>(emptyQuery(DEFAULT_SORT));
+  rows = signal<Record<string, unknown>[]>([]);
+  total = signal(0);
+  counts = signal<Record<string, Record<string, number>>>({});
+  loading = signal(true);
+  error = signal(false);
+  exporting = signal(false);
+  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE));
+
+  private pending: Subscription | null = null;
+
+  constructor() {
+    const keys = ['status', 'projectId', 'from', 'to'];
+    // FB-05: the URL is the source of truth; a reload or a copied link gives the same list.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      const q = fromParams(p, keys, DEFAULT_SORT);
+      this.query.set(q);
+      this.load(q);
+    });
+    this.projects.options().pipe(takeUntilDestroyed()).subscribe({
+      next: list => this.projectOptions.set(list.map(p => ({ value: p.id, label: p.name }))),
+      error: () => this.projectOptions.set([]),
+    });
   }
-  reload(): void {
+
+  go(q: ListQuery): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: toParams(q, DEFAULT_SORT) });
+  }
+
+  sortBy(sort: string): void {
+    this.go({ ...this.query(), sort, page: 0 });
+  }
+
+  toPage(page: number): void {
+    this.go({ ...this.query(), page });
+  }
+
+  load(q: ListQuery): void {
+    this.pending?.unsubscribe();
     this.loading.set(true);
-    this.purchase.loadBcs(true, undefined, this.statusFilter ?? undefined).subscribe(() => this.loading.set(false));
+    this.error.set(false);
+    this.pending = this.purchase.searchBcs(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: page => {
+        this.rows.set(page.items as unknown as Record<string, unknown>[]);
+        this.total.set(page.total);
+        this.counts.set({ status: page.statusCounts });
+        this.loading.set(false);
+      },
+      error: () => {
+        this.rows.set([]);
+        this.total.set(0);
+        this.error.set(true);
+        this.loading.set(false);
+      },
+    });
+  }
+
+  open(row: Record<string, unknown>): void {
+    void this.router.navigate(['/stock/commandes', (row as unknown as BcRow).id]);
+  }
+
+  exportExcel(): void {
+    this.exporting.set(true);
+    this.purchase.exportBcs(toApiParams(this.query(), false)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        triggerBrowserDownload(url, `commandes-${new Date().toISOString().slice(0, 10)}.xlsx`);
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.exporting.set(false);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Export impossible', detail: 'Réessayez dans un instant.' });
+      },
+    });
   }
 }

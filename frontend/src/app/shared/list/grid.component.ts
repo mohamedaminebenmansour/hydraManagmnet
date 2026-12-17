@@ -1,0 +1,166 @@
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+
+/** How a cell is shown. 'status' uses the list's statusVisual (colour + icon + word, DESIGN-RULES §4). */
+export interface GridColumn {
+  key: string;
+  label: string;
+  kind?: 'text' | 'mono' | 'date' | 'num' | 'status';
+  /** Sort key sent to the server (must be in the server allow-list, FB-07). No key = not sortable. */
+  sortKey?: string;
+}
+
+export interface StatusLook { label: string; icon: string; color: string; soft: string }
+
+/**
+ * F6 — the shared table of every « Liste » page (FRONT-FOUNDATION §4 hydra-grid): rows come already filtered,
+ * sorted and paged by the server; it shows them, the sort arrows, the pager and the empty / loading / error states.
+ */
+@Component({
+  selector: 'hydra-grid',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ButtonModule],
+  template: `
+    @if (error()) {
+      <div class="state error" role="alert">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <p>Impossible de charger la liste.</p>
+        <button pButton type="button" label="Réessayer" icon="pi pi-refresh" size="small" (click)="retry.emit()"></button>
+      </div>
+    } @else if (loading() && rows().length === 0) {
+      <div class="state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</div>
+    } @else if (rows().length === 0) {
+      <div class="state">
+        <i class="pi pi-inbox" aria-hidden="true"></i>
+        <p>{{ emptyText() }}</p>
+        <ng-content select="[empty]" />
+      </div>
+    } @else {
+      <div class="wrap" [class.busy]="loading()">
+        <table>
+          <thead>
+            <tr>
+              @for (c of columns(); track c.key) {
+                <th [class.num]="c.kind === 'num'" [attr.aria-sort]="ariaSort(c)">
+                  @if (c.sortKey) {
+                    <button type="button" class="sort" (click)="sortBy(c)">
+                      {{ c.label }}
+                      <i class="pi" [class]="sortIcon(c)" aria-hidden="true"></i>
+                    </button>
+                  } @else {
+                    {{ c.label }}
+                  }
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of rows(); track $index) {
+              <tr tabindex="0" (click)="rowClick.emit(r)" (keydown.enter)="rowClick.emit(r)">
+                @for (c of columns(); track c.key) {
+                  @switch (c.kind) {
+                    @case ('status') {
+                      <td>
+                        @if (look(r[c.key]); as s) {
+                          <span class="chip" [style.--c]="s.color" [style.--s]="s.soft">
+                            <i class="pi" [class]="s.icon" aria-hidden="true"></i> {{ s.label }}
+                          </span>
+                        }
+                      </td>
+                    }
+                    @case ('date') { <td>{{ frDate(r[c.key]) }}</td> }
+                    @case ('num') { <td class="num">{{ r[c.key] ?? 0 }}</td> }
+                    @case ('mono') { <td class="mono">{{ r[c.key] || '—' }}</td> }
+                    @default { <td>{{ r[c.key] || '—' }}</td> }
+                  }
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <nav class="pager" aria-label="Pages">
+        <span>Lignes {{ firstRow() }}–{{ lastRow() }} sur {{ total() }}</span>
+        <button pButton type="button" label="Précédent" icon="pi pi-chevron-left" size="small" [text]="true"
+                [disabled]="page() === 0" (click)="pageChange.emit(page() - 1)"></button>
+        <span>Page {{ page() + 1 }} / {{ pageCount() }}</span>
+        <button pButton type="button" label="Suivant" icon="pi pi-chevron-right" iconPos="right" size="small"
+                [text]="true" [disabled]="page() + 1 >= pageCount()" (click)="pageChange.emit(page() + 1)"></button>
+      </nav>
+    }
+  `,
+  styles: [`
+    .wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: auto; }
+    .wrap.busy { opacity: .6; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase;
+         letter-spacing: .04em; text-align: start; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+    td { padding: 11px 16px; border-bottom: 1px solid #f1f5f9; }
+    .num { text-align: end; font-variant-numeric: tabular-nums; }
+    .mono { font-family: 'Courier New', monospace; font-weight: 600; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td, tbody tr:focus td { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+    .sort { border: 0; background: transparent; font: inherit; color: inherit; text-transform: inherit;
+            letter-spacing: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+            font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
+    .state { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 40px 20px; text-align: center;
+             color: #64748b; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .state i { font-size: 2rem; color: #94a3b8; }
+    .state.error i { color: #dc2626; }
+    .state p { margin: 0; }
+    .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 13px; color: #475569; }
+  `]
+})
+export class GridComponent {
+  columns = input.required<GridColumn[]>();
+  rows = input.required<Record<string, unknown>[]>();
+  total = input(0);
+  page = input(0);
+  size = input(50);
+  sort = input('');
+  loading = input(false);
+  error = input(false);
+  emptyText = input('Aucune ligne ne correspond aux filtres.');
+  statusVisual = input<(status: string) => StatusLook>(s => ({ label: s, icon: 'pi-circle', color: '#475569', soft: '#f1f5f9' }));
+
+  rowClick = output<Record<string, unknown>>();
+  sortChange = output<string>();
+  pageChange = output<number>();
+  retry = output<void>();
+
+  pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
+  firstRow = computed(() => (this.total() === 0 ? 0 : this.page() * this.size() + 1));
+  lastRow = computed(() => Math.min(this.total(), (this.page() + 1) * this.size()));
+
+  look(v: unknown): StatusLook | null {
+    return typeof v === 'string' && v ? this.statusVisual()(v) : null;
+  }
+
+  sortBy(c: GridColumn): void {
+    if (!c.sortKey) return;
+    // first click: ascending; on the sorted column: flip
+    this.sortChange.emit(this.sort() === c.sortKey ? `-${c.sortKey}` : c.sortKey);
+  }
+
+  sortIcon(c: GridColumn): string {
+    if (this.sort() === c.sortKey) return 'pi-sort-amount-up-alt';
+    if (this.sort() === `-${c.sortKey}`) return 'pi-sort-amount-down';
+    return 'pi-sort-alt';
+  }
+
+  ariaSort(c: GridColumn): string | null {
+    if (!c.sortKey) return null;
+    if (this.sort() === c.sortKey) return 'ascending';
+    if (this.sort() === `-${c.sortKey}`) return 'descending';
+    return 'none';
+  }
+
+  frDate(v: unknown): string {
+    if (typeof v !== 'string' || !v) return '—';
+    const [y, m, d] = v.slice(0, 10).split('-');
+    return d && m && y ? `${d}/${m}/${y}` : v;
+  }
+}

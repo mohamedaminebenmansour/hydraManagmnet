@@ -180,7 +180,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   « Aucun / Lecture / Standard / Admin » view per tool in the roles screen comes with F6. Who **acts** on a process
   step, folder rights and the project MANAGER/ADMIN role are unchanged (they are about acting, not seeing).
 
-### F6 — Page shell and shared table (front) ⬜
+### F6 — Page shell and shared table (front) 🟡 (coded, PR open, after F5)
 - **Branch**: `feature/front-shell-grid`
 - **Read**: `docs/core/FRONT-FOUNDATION.md`, `docs/core/MODULE-RULES.md`, `UX-RULES.md`,
   `DESIGN-RULES.md`, the mock-up `docs/core/maquette/socle.html`.
@@ -190,6 +190,15 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
   pagination on the server, « Exporter Excel ».
 - **Proven on**: the purchase-order list is replaced by the shared component, as in the mock-up.
 - **Tests**: filter in URL survives reload; export gives the filtered rows; `npm run build` green.
+- **Decision D134 (F6)**: the menu registry is front-only for now: each module has `features/<module>/<module>.manifest.ts`
+  (entries, icon, permission, order, group), listed once in `app.modules.ts`; the shell builds the menu with
+  `buildMenu` and the user's permissions. Per-company activation (`org_module`, MOD-04) comes later. The shared list
+  = `shared/list/`: `hydra-filter-bar` (search with 300 ms wait, 3–5 promoted filters, count per status, chips,
+  « Tout effacer », total, « Exporter Excel ») + `hydra-grid` (server sort and pages) + URL state (`list-query.ts`).
+  Saved views: HYDRA ships default views per list; personal views are kept **in the browser** (localStorage) —
+  views shared with a role need a table and wait for a V1 need. The server receives a filter object, never SQL; the
+  sort comes from an allow-list; the export uses the same WHERE as the page, so it gives exactly the filtered rows
+  (max 10,000). Proven on « Commandes » (`/stock/commandes`).
 
 ### F7 — Approvals, « Mes actions » and the bell (P10, P4) ⬜
 - **Branch**: `feature/f7-approvals-actions`

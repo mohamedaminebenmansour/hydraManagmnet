@@ -31,7 +31,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | done | `feature/s1-history` (PR #80) | T3 |
 | T5 | F4 One record per third party (tax id, duplicate check, merge) | account2 | done (PR #81) | `feature/s2-referentials` | T4 |
 | T6 | **F5** Permissions by tool and scope | account2 | doing | `feature/s3-permissions` | T5 |
-| T7 | F6 Page shell, module registry, shared table | — | todo | `feature/front-shell-grid` | T6 |
+| T7 | **F6** Page shell, module registry, shared table | account2 | doing | `feature/front-shell-grid` | T6 |
 | T8 | F7 Approvals, « Mes actions », bell | — | todo | `feature/f7-approvals-actions` | T7, O8 |
 | T9 | F8 Numbering and validation lock | — | todo | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
@@ -57,6 +57,17 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F6 (T7) coded**, branch `feature/front-shell-grid`, **stacked on F5** (`feature/s3-permissions`,
+  PR #82): merge #82 first. Files: front `core/modules/menu.ts` + `app.modules.ts` + one `features/<module>/<module>.manifest.ts`
+  per module (the shell menu is built from them and the permissions; `shell.component.ts` lists no page any more),
+  `shared/list/` (`list-query.ts`, `filter-bar.component.ts`, `grid.component.ts`), `stock/bc-list` rewritten on them,
+  `purchase.service.ts` (`searchBcs`, `exportBcs`; `loadBcs` now reads the `{items}` page the API answers — the BC
+  list and the BC pickers in caisse / BL were empty before), `permissions.ts` (PROCESS_ADMIN, PARTY_ADMIN);
+  back `purchase/PurchaseOrderListService` + 2 endpoints in `PurchaseOrderController`. Tests: `list-query.spec`,
+  `menu.spec` (run locally: 7/7 green), `BcFilterTest` (no DB), `BcListExportTest` (as hydra_app, CI).
+  Decision D134. Not done: views shared with a role (FB-04 second half: needs a table), company / project selectors
+  in the top bar (SH-02), `org_module` (MOD-04), other lists on the shared component (one by one during V1).
 
 - 17/12/2026 — account2 — **F5 (T6) coded (backend)**, branch `feature/s3-permissions`, waits for CI and the owner's merge.
   Files: `V63__permission_scope.sql` (function `hydra_sees_project(project, user, permission)`, permissions

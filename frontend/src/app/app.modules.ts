@@ -1,0 +1,32 @@
+import { ModuleManifest } from '@app/core/modules/menu';
+import { HOME_MANIFEST } from './features/home/home.manifest';
+import { PROCESS_MANIFEST } from './features/process/process.manifest';
+import { CASH_MANIFEST } from './features/cash/cash.manifest';
+import { CONTROLE_MANIFEST } from './features/controle/controle.manifest';
+import { PROJECTS_MANIFEST } from './features/projects/projects.manifest';
+import { STOCK_MANIFEST } from './features/stock/stock.manifest';
+import { TICKETS_MANIFEST } from './features/tickets/tickets.manifest';
+import { USERS_MANIFEST } from './features/users/users.manifest';
+import { ROLES_MANIFEST } from './features/roles/roles.manifest';
+import { ENTREPRISE_MANIFEST } from './features/entreprise/entreprise.manifest';
+import { AUDIT_MANIFEST } from './features/audit/audit.manifest';
+import { EVENTS_MANIFEST } from './features/events/events.manifest';
+
+/**
+ * F6 (SH-01): the modules of HYDRA. Add a module = add its manifest here; remove it = remove the line.
+ * The shell builds the menu from this list and the user's permissions (MOD-04: later, per company).
+ */
+export const MODULES: ModuleManifest[] = [
+  HOME_MANIFEST,
+  PROCESS_MANIFEST,
+  CASH_MANIFEST,
+  CONTROLE_MANIFEST,
+  PROJECTS_MANIFEST,
+  STOCK_MANIFEST,
+  TICKETS_MANIFEST,
+  USERS_MANIFEST,
+  ROLES_MANIFEST,
+  ENTREPRISE_MANIFEST,
+  AUDIT_MANIFEST,
+  EVENTS_MANIFEST,
+];
