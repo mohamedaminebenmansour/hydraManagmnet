@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, controle, event, process, project, role, security, stock, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, controle, event, history, process, project, role, security, stock, ticket | ⚠ |
 | `bon_livraison` | V33 | — | purchase |  |
 | `bon_livraison_line` | V33 | — | purchase |  |
 | `bordereau_line` | V37 | project | — |  |
@@ -16,6 +16,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_movement` | V20 | cash, config | process |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_pot` | V20 | cash, config | process |  |
+| `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | organization | config |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
