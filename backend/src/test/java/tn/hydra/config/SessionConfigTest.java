@@ -3,6 +3,8 @@ package tn.hydra.config;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.JdbcIndexedSessionRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -20,22 +22,28 @@ class SessionConfigTest {
 
     @Test
     void twoParallelRequestsCanAddTheSameSessionAttribute() {
-        var created = sessions.createSession();
-        sessions.save(created);
+        saveSameAttributeTwice(sessions);
+    }
+
+    /** Generic so the test only uses the public Session API (JdbcSession is not public). */
+    private static <S extends Session> void saveSameAttributeTwice(SessionRepository<S> repo) {
+        S created = repo.createSession();
+        repo.save(created);
         String id = created.getId();
         try {
             // Both requests loaded the session before either one saved.
-            var first = sessions.findById(id);
-            var second = sessions.findById(id);
+            S first = repo.findById(id);
+            S second = repo.findById(id);
             first.setAttribute("HYDRA_TENANT", "first");
             second.setAttribute("HYDRA_TENANT", "second");
 
-            sessions.save(first);
-            assertThatCode(() -> sessions.save(second)).doesNotThrowAnyException();
+            repo.save(first);
+            assertThatCode(() -> repo.save(second)).doesNotThrowAnyException();
 
-            assertThat((String) sessions.findById(id).getAttribute("HYDRA_TENANT")).isEqualTo("second");
+            String saved = repo.findById(id).getAttribute("HYDRA_TENANT");
+            assertThat(saved).isEqualTo("second");
         } finally {
-            sessions.deleteById(id);
+            repo.deleteById(id);
         }
     }
 }
