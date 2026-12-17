@@ -5,12 +5,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.mail.MailService;
 import tn.hydra.security.PasswordPolicy;
 import tn.hydra.security.SessionRevoker;
+import tn.hydra.tenant.TenantContext;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -27,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 /**
  * Password reset + invitation tokens (U2).
@@ -59,10 +63,13 @@ public class PasswordTokenService {
     @Value("${hydra.app-url:http://localhost:4200}")
     private String appUrl;
 
+    private final TransactionTemplate tx;
+
     public PasswordTokenService(JdbcTemplate jdbc, AppUserRepository users,
                                 PasswordEncoder encoder, PasswordPolicy passwordPolicy,
                                 SessionRevoker sessions, EventLogService audit,
-                                MailService mailService) {
+                                MailService mailService, PlatformTransactionManager txManager) {
+        this.tx = new TransactionTemplate(txManager);
         this.jdbc = jdbc; this.users = users;
         this.encoder = encoder; this.passwordPolicy = passwordPolicy;
         this.sessions = sessions; this.audit = audit;
@@ -108,6 +115,13 @@ public class PasswordTokenService {
 
     /** {valid, purpose, firstName} for the page title; invalid → {valid:false}. */
     public Map<String, Object> check(String rawToken) {
+        // F2: no company is known before the link is opened: find it through hydra_token_owner.
+        UUID[] owner = ownerOf(rawToken);
+        if (owner == null) return Map.of("valid", false);
+        return TenantContext.callAs(owner[0], owner[1], () -> checkInCompany(rawToken));
+    }
+
+    private Map<String, Object> checkInCompany(String rawToken) {
         Map<String, Object> row = findByHash(rawToken);
         if (row == null || !isValid(row)) {
             return Map.of("valid", false);
@@ -130,12 +144,32 @@ public class PasswordTokenService {
      * One transaction. A weak password rolls the claim back (so the link stays usable).
      * Never logs the raw token.
      */
-    @Transactional
     public void consume(String rawToken, String newPassword) {
         if (rawToken == null || rawToken.isBlank()) {
             throw new BusinessRuleException("TOKEN_INVALID",
                     "Ce lien n'est plus valide. Demandez-en un nouveau.");
         }
+        // F2: find the token's company first, then do everything in one transaction inside it.
+        UUID[] owner = ownerOf(rawToken);
+        if (owner == null) {
+            throw new BusinessRuleException("TOKEN_INVALID",
+                    "Ce lien n'est plus valide. Demandez-en un nouveau.");
+        }
+        inUserCompany(owner[0], owner[1], () -> {
+            consumeInCompany(rawToken, newPassword);
+            return null;
+        });
+    }
+
+    /**
+     * Runs {@code work} in one transaction inside the given company. The transaction must start
+     * inside {@link TenantContext#callAs}: the connection takes the company when it is borrowed.
+     */
+    public <T> T inUserCompany(UUID orgId, UUID userId, Supplier<T> work) {
+        return TenantContext.callAs(orgId, userId, () -> tx.execute(status -> work.get()));
+    }
+
+    private void consumeInCompany(String rawToken, String newPassword) {
         String hash = sha256Hex(rawToken);
 
         // Step 1: ATOMIC CLAIM — only one thread can win; the others get 0 rows.
@@ -210,6 +244,15 @@ public class PasswordTokenService {
     }
 
     // ── helpers ────────────────────────────────────────────────────────
+
+    /** {orgId, userId} of the token through hydra_token_owner (SECURITY DEFINER, V60), or null. */
+    private UUID[] ownerOf(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) return null;
+        List<UUID[]> rows = jdbc.query("select org_id, user_id from hydra_token_owner(?)",
+                (rs, i) -> new UUID[]{rs.getObject("org_id", UUID.class), rs.getObject("user_id", UUID.class)},
+                sha256Hex(rawToken));
+        return rows.isEmpty() ? null : rows.get(0);
+    }
 
     private Map<String, Object> findByHash(String rawToken) {
         if (rawToken == null || rawToken.isBlank()) return null;

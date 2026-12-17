@@ -26,8 +26,8 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | # | Task | Owner | Status | Branch / PR | Depends on |
 |---|---|---|---|---|---|
 | T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each | — | todo | none (report in this file) | — |
-| T2 | **F1** Database roles and RLS policies | account2 | review | `fix/s0-rls-policies` | O1 |
-| T3 | **F2** Transaction-scoped tenant context, switch to `hydra_app` (+ replace all secrets, owner password, pre-login SECURITY DEFINER functions) | — | todo | `fix/s0-tenant-context` | T2 |
+| T2 | **F1** Database roles and RLS policies | account2 | done | `fix/s0-rls-policies` (PR #71) | O1 |
+| T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | review | `fix/s0-tenant-context` | T2 |
 | T4 | F3 History of every change | — | todo | `feature/s1-history` | T3 |
 | T5 | F4 Companies, third parties, projects, reference data | — | todo | `feature/s2-referentials` | T4 |
 | T6 | F5 Permissions by tool and scope | — | todo | `feature/s3-permissions` | T5 |
@@ -57,6 +57,15 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F2 (T3) coded**, branch `fix/s0-tenant-context`. Files: `V60__app_role_prelogin.sql`,
+  `AuthController` (login runs inside the user's company), `PasswordTokenService` + `PasswordResetController`
+  (token/email lookup through SECURITY DEFINER, then one transaction inside the company), `EventLogService`
+  (org-less events through `hydra_log_event_without_org`), `UserService` (email check across companies),
+  `application.properties` (`initialize-schema=never`), `ci.yml` (creates `hydra_app` with LOGIN), new
+  `AppRoleFlowsTest`. Decision D130: transaction-scoped context deferred to F2b (needed only before port 6543).
+  Manual backup taken 17/12 (owner's Documents folder, 64 tables). The production switch is the owner's
+  step, guide in the PR; undo = put the old `DB_USER`/`DB_PASSWORD` back in Render.
 
 - 17/12/2026 — account2 — **F1 (T2) coded**, PR from `fix/s0-rls-policies`. Files: `V59__rls_policies.sql`,
   `TenantIsolationTest.java`, `docs/core/DB-ROLES.md`, `docs/MAP.md`, `docs/core/FOUNDATION-STEPS.md` (D129).

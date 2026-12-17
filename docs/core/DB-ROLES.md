@@ -54,8 +54,8 @@ for the pooler; on the direct host it is plain `hydra_app`.)
   password is ever in a migration. Login and password are set by hand (above).
 - Tests and CI connect as `postgres` (superuser) — superusers and table owners bypass RLS, so RLS
   tests switch to `hydra_app` with `set local role` (see `TenantIsolationTest`).
-- `spring.session.jdbc.initialize-schema=always`: the `spring_session*` tables already exist, so
-  `hydra_app` only needs the DML grants above. In core 1b these tables must stay **without** RLS
+- `spring_session*` tables are created by Flyway (V60) and `spring.session.jdbc.initialize-schema=never`:
+  `hydra_app` may not create tables, it only has the DML grants. In core 1b these tables must stay **without** RLS
   (sessions are read before the user is known).
 - Functions in the public schema: on Supabase, new functions are executable by `anon` /
   `authenticated` by default. V58 revokes that for `hydra_login_lookup` (it returns password hashes).
@@ -73,3 +73,27 @@ for the pooler; on the direct host it is plain `hydra_app`.)
 - Views use `security_invoker = true`, so the policies apply through them.
 - No company set (`app.org_id` = '') → `hydra_app` sees and writes nothing.
 - A new table must get its policy in the same migration: `TenantIsolationTest` fails otherwise.
+
+## Before a company is known (V60, F2)
+Only these SECURITY DEFINER functions may read or write across companies. Each returns or writes only
+what its action needs, `execute` is revoked from public / anon / authenticated and granted to `hydra_app`:
+
+| Function | Used by | Then |
+|---|---|---|
+| `hydra_login_lookup(email)` (V58) | login, `TenantContextFilter`, forgot password, « email already used » | the action continues inside the user's company (`TenantContext.callAs`) |
+| `hydra_token_owner(token_hash)` | reset-password check and consume | one transaction inside the token's company (`PasswordTokenService.inUserCompany`) |
+| `hydra_log_event_without_org(…)` | `EventLogService` when no company is known (failed login, forgot password) | writes only rows with `org_id` null |
+
+A transaction must **start inside** `TenantContext.callAs`: the connection takes the company when it is
+borrowed, so a transaction opened before `callAs` keeps "no company" (see `PasswordTokenService.inUserCompany`).
+Any new public endpoint that touches the database follows the same pattern, and `AppRoleFlowsTest` gets a case.
+
+## Session scope stays until F2b (D130)
+The company is set with `set_config(…, false)` when a connection is borrowed and reset when it is returned
+(evicted if the reset fails). This is safe with Hikari on the **session** connection (port 5432).
+Before any move to the transaction pooler (port 6543), step F2b must switch to `set_config(…, true)` inside
+each transaction.
+
+## Supabase user names
+Through the Supabase pooler the user name carries the project suffix: `hydra_app.<project-ref>` for the app,
+`postgres.<project-ref>` for Flyway (`FLYWAY_USER`).
