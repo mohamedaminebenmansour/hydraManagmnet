@@ -1,3 +1,4 @@
+import { HistoryEntry } from '@app/core/models/history.model';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
@@ -60,6 +61,11 @@ export class PurchaseService {
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Bon de commande introuvable'); return of(null); })
     );
+  }
+
+  /** F3: who changed what on this BC and its lines, newest first. Errors are shown by the caller. */
+  getBcHistory(id: string): Observable<HistoryEntry[]> {
+    return this.http.get<HistoryEntry[]>(`/api/purchase-orders/${id}/history`);
   }
 
   createBc(body: any): Observable<PurchaseOrder | null> {

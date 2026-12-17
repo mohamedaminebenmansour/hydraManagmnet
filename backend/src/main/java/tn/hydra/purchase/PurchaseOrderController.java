@@ -1,6 +1,7 @@
 package tn.hydra.purchase;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import tn.hydra.history.ChangeHistoryService;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 
@@ -41,9 +42,11 @@ import java.util.UUID;
 public class PurchaseOrderController {
 
     private final PurchaseOrderService service;
+    private final ChangeHistoryService history;
 
-    public PurchaseOrderController(PurchaseOrderService service) {
+    public PurchaseOrderController(PurchaseOrderService service, ChangeHistoryService history) {
         this.service = service;
+        this.history = history;
     }
 
     // ── CREATE ───────────────────────────────────────────────────────────
@@ -74,6 +77,15 @@ public class PurchaseOrderController {
     @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
     public PurchaseOrderService.BcResponse detail(@PathVariable UUID id, Authentication auth) {
         return service.detail(auth, id);
+    }
+
+    // ── HISTORY (F3) ─────────────────────────────────────────────────────
+
+    @GetMapping("/{id}/history")
+    @PreAuthorize("hasRole('OWNER') or hasAuthority('PERM_STOCK_VIEW')")
+    public List<ChangeHistoryService.Entry> history(@PathVariable UUID id, Authentication auth) {
+        service.requireReadable(auth, id);
+        return history.purchaseOrder(id);
     }
 
     // ── UPDATE (DRAFT only) ──────────────────────────────────────────────

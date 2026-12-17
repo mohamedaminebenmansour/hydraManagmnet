@@ -3,6 +3,9 @@ import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { DialogModule } from 'primeng/dialog';
+import { TabsModule } from 'primeng/tabs';
+import { HistoryTimelineComponent } from '@app/shared/history-timeline.component';
+import { HistoryEntry } from '@app/core/models/history.model';
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
@@ -13,7 +16,7 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
 @Component({
   selector: 'app-bc-detail',
   standalone: true,
-  imports: [RouterLink, ButtonModule, DialogModule,
+  imports: [RouterLink, ButtonModule, DialogModule, TabsModule, HistoryTimelineComponent,
   DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
   template: `
     <section class="bc-detail">
@@ -25,6 +28,13 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
           </div>
           <a class="back" [routerLink]="'/stock/commandes'"><i class="pi pi-arrow-left"></i> Retour</a>
         </header>
+        <p-tabs [value]="tab()" (valueChange)="openTab($event)">
+          <p-tablist>
+            <p-tab value="details"><i class="pi pi-file"></i> Détails</p-tab>
+            <p-tab value="history"><i class="pi pi-history"></i> Historique</p-tab>
+          </p-tablist>
+          <p-tabpanels>
+          <p-tabpanel value="details">
         <div class="card">
           <div class="info-grid">
             <div class="info"><label>Date</label><span>{{ bc()?.orderedAt || '—' }}</span></div>
@@ -61,6 +71,14 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
             }
           </div>
         </div>
+          </p-tabpanel>
+          <p-tabpanel value="history">
+            <div class="card">
+              <app-history-timeline [entries]="history()" [loading]="historyLoading()" [error]="historyError()" (retry)="loadHistory()" />
+            </div>
+          </p-tabpanel>
+          </p-tabpanels>
+        </p-tabs>
       } @else if (loading()) {
         <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
       }
@@ -121,6 +139,28 @@ export class BcDetailComponent implements OnInit {
   closeVisible = signal(false);
   sv = bcStatusVisual;
 
+  // F3 — « Historique » tab, loaded the first time it is opened (and again after each action).
+  tab = signal<string | number>('details');
+  history = signal<HistoryEntry[]>([]);
+  historyLoading = signal(false);
+  historyError = signal(false);
+  private historyLoaded = false;
+
+  openTab(value: string | number | undefined): void {
+    this.tab.set(value ?? 'details');
+    if (value === 'history' && !this.historyLoaded) this.loadHistory();
+  }
+
+  loadHistory(): void {
+    const bc = this.bc(); if (!bc) return;
+    this.historyLoading.set(true);
+    this.historyError.set(false);
+    this.purchase.getBcHistory(bc.id).subscribe({
+      next: h => { this.history.set(h); this.historyLoading.set(false); this.historyLoaded = true; },
+      error: () => { this.historyLoading.set(false); this.historyError.set(true); }
+    });
+  }
+
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) this.purchase.getBc(id).subscribe(bc => { this.bc.set(bc); this.loading.set(false); });
@@ -128,7 +168,7 @@ export class BcDetailComponent implements OnInit {
 
   confirm(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.confirmBc(bc.id).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add({ severity: 'success', summary: 'BC confirmé' }); } });
+    this.purchase.confirmBc(bc.id).subscribe(updated => { if (updated) { this.bc.set(updated); this.historyLoaded = false; this.msgs.add({ severity: 'success', summary: 'BC confirmé' }); } });
   }
 
   closing = signal(false);
@@ -140,7 +180,7 @@ export class BcDetailComponent implements OnInit {
       this.closing.set(false);
       this.closeVisible.set(false);
       if (updated) {
-        this.bc.set(updated);
+        this.bc.set(updated); this.historyLoaded = false;
         this.msgs.add({ severity: 'success', summary: 'Commande clôturée', detail: 'Le bon de commande est maintenant clos.' });
       }
     });
@@ -148,7 +188,7 @@ export class BcDetailComponent implements OnInit {
 
   cancel(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.cancelBc(bc.id, 'Annulé depuis le détail').subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
+    this.purchase.cancelBc(bc.id, 'Annulé depuis le détail').subscribe(updated => { if (updated) { this.bc.set(updated); this.historyLoaded = false; this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
   }
 
 

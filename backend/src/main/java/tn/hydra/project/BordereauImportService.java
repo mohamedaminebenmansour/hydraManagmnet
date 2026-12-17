@@ -1,5 +1,6 @@
 package tn.hydra.project;
 
+import tn.hydra.history.ChangeContext;
 import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import jakarta.persistence.EntityManager;
@@ -75,13 +76,15 @@ public class BordereauImportService {
             "Le fichier n'a pas pu être enregistré dans les documents du chantier. Import annulé.";
 
     private final DomainEventService domainEvents;
+    private final ChangeContext changeContext;
 
     public BordereauImportService(JdbcTemplate jdbc, AppUserRepository users,
                                   ProjectService projects, EventLogService audit,
                                   DocumentService documents, RevisionService revisions,
                                   FolderFilingService folderFiling, FileStorage storage,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents, ChangeContext changeContext) {
         this.domainEvents = domainEvents;
+        this.changeContext = changeContext;
         this.jdbc = jdbc; this.users = users; this.projects = projects; this.audit = audit;
         this.documents = documents; this.revisions = revisions;
         this.folderFiling = folderFiling; this.storage = storage;
@@ -334,6 +337,7 @@ public class BordereauImportService {
 
     @Transactional
     public ImportPreview importExcel(Authentication auth, UUID projectId, MultipartFile file) {
+        changeContext.asImport();   // F3: changes of this transaction are recorded as « Import »
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         projects.requireManageableForOuvrage(auth, me, projectId);
 

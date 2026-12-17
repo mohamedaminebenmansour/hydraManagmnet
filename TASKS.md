@@ -28,7 +28,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each | — | todo | none (report in this file) | — |
 | T2 | **F1** Database roles and RLS policies | account2 | done | `fix/s0-rls-policies` (PR #71) | O1 |
 | T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | done | `fix/s0-tenant-context` | T2 |
-| T4 | F3 History of every change | — | todo | `feature/s1-history` | T3 |
+| T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | doing | `feature/s1-history` | T3 |
 | T5 | F4 Companies, third parties, projects, reference data | — | todo | `feature/s2-referentials` | T4 |
 | T6 | F5 Permissions by tool and scope | — | todo | `feature/s3-permissions` | T5 |
 | T7 | F6 Page shell, module registry, shared table | — | todo | `feature/front-shell-grid` | T6 |
@@ -57,6 +57,16 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 17/12/2026 — account2 — **F3 (T4) coded**, branch `feature/s1-history`, waits for CI and the owner's merge.
+  Files: `V61__change_history.sql` (table `change_log`, trigger `hydra_history` on every table except
+  `hydra_history_excluded()`, helper `hydra_enable_history`), `history/ChangeContext`, `history/ChangeHistoryService`,
+  `TenantAwareDataSource` (sets `app.origin`), `PurchaseOrderController/Service` (`GET /{id}/history`),
+  `BordereauImportService` + `ControleImportService` (`asImport()`), tests `ChangeHistoryTest` + `HistoryCoverageTest`,
+  front `shared/history-timeline.component.ts`, `stock/bc-detail` (tabs Détails | Historique), `history.model.ts`.
+  Decision D131 in FOUNDATION-STEPS. Local: frontend build green, backend compiles; tests need PostgreSQL → CI.
+  Left for later: TRA-02 (F7), other hard deletes (V1), « Historique » on other pages (one component, one endpoint each).
+  **Rule for every next migration**: a new table calls `select hydra_enable_history('t');`.
 
 - 17/12/2026 — account2 — **F2 live.** Production switched: Render has `DB_USER=hydra_app.<ref>`,
   `FLYWAY_USER`/`FLYWAY_PASSWORD` = owner role; `pg_stat_activity` shows the app pool as `hydra_app`. Owner

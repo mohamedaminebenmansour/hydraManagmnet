@@ -26,12 +26,14 @@ section (grep the method, then read around it).
 | `mail` | `MailService` (interface), `MailServiceSmtp`, `MailServiceDisabled`, `MailConfig` | Optional email: SMTP when `HYDRA_MAIL_HOST` + `HYDRA_MAIL_FROM` set, disabled otherwise. `sendAfterCommit` defers to after-commit. 3 templates (reset/invite/changed). |
 | `security` | `PermissionService`, `FolderAccessService`, `ToxicPairService`, `HydraUserDetailsService`, `SessionRevoker`, `PasswordPolicy` (U1), `TemporaryPasswordGenerator` (U1), `PasswordChangeRequiredFilter` (U1) | Permissions, folder ACL, segregation of duties, password policy (min 12, blocklist, personal info), temp password generation, forced change at first login |
 | `user`, `role`, `auth` | `UserService` (~690), `UserController`, `MyProfileController` (U1, `/api/me`), `RoleService` (~250), `RoleController`, `AuthController` (login + last_login_at/first_login_at + password-policy + mail-status), `PasswordTokenService` (U2), `PasswordResetController` (U2), `ForgotPasswordRateLimiter` (U2) | Users (incl. absence, phone, job_title, last_login_at, password_changed_at, first_login_at), roles (with userCount + moduleKeys + confirm-impact + duplicate), login, my profile, forgotten password + invitation tokens. See `backend/docs/users.md`. |
-| `tenant` | `TenantContext` (ThreadLocal org/user, `runAs`/`callAs`), `TenantContextFilter` (security chain, after auth; ids cached in session `HYDRA_TENANT`), `TenantAwareDataSource` (primary DataSource: `set_config('app.org_id'/'app.user_id')` on borrow, reset on close) | Core 1a: tenant on every DB connection (JPA + JdbcTemplate, transactional or autocommit). RLS policies since V59 (F1), active once the app runs as `hydra_app` (F2). See `docs/core/DB-ROLES.md` |
+| `history` | `ChangeContext` (`asImport()`, `reason(…)`: transaction-local `app.origin` / `app.reason`), `ChangeHistoryService` (~180: reads `change_log`, returns French ready-to-display entries) | F3 (V61): database history of every change. `GET /api/purchase-orders/{id}/history` (STOCK_VIEW + project visible). Imports (`BordereauImportService`, `ControleImportService`) call `asImport()`. Tests: `ChangeHistoryTest` (as `hydra_app`: API / IMPORT / SQL origins, append-only, isolation), `HistoryCoverageTest` (every table has the trigger or is excluded) |
+| `tenant` | `TenantContext` (ThreadLocal org/user, `runAs`/`callAs`), `TenantContextFilter` (security chain, after auth; ids cached in session `HYDRA_TENANT`), `TenantAwareDataSource` (primary DataSource: `set_config('app.org_id'/'app.user_id'/'app.origin')` on borrow, reset on close) | Core 1a: tenant on every DB connection (JPA + JdbcTemplate, transactional or autocommit). RLS policies since V59 (F1), active once the app runs as `hydra_app` (F2). See `docs/core/DB-ROLES.md` |
 | `config` | `DataSourceConfig` (primary tenant-aware DataSource + JdbcTemplate; `systemDataSource` / `@Qualifier("system") JdbcTemplate` with Flyway owner credentials, BootstrapRunner only), `SecurityConfig`, `CorsConfig`, `BootstrapRunner`, `DemoDataRunner` (off by default since T9), `DevDataSeedRunner`, `config/demo/` (`DemoScenarioRunner`, `DemoTachesScenario`, `DemoScenario`, `InMemoryMultipartFile`) | Security, CORS, seeding. `@Profile("demo")` demo pack creates the « HYDRA Démo » company + 9 users + 1 chantier + 11 signalements; never touches the real company. See `docs/DEMO.md`. |
 | `common`, `exception` | `GlobalExceptionHandler`, `BusinessRuleException` | Errors → HTTP |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V60__app_role_prelogin.sql**.
-Never edit an existing migration; the next one is V61.
+Migrations: `backend/src/main/resources/db/migration/`, last = **V61__change_history.sql**.
+Never edit an existing migration; the next one is V62. A new table must call `select hydra_enable_history('t');`
+(or be added to `hydra_history_excluded()`), otherwise `HistoryCoverageTest` fails.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
 V41 project_member default · V42 role substitute · V43 opt-out seed · V44 absences ·
 V45 bordereau_version.source_document_id / source_revision · V46 two-level folder tree
@@ -64,7 +66,11 @@ V58 tenant_context (functions `hydra_current_org()` / `hydra_current_user()` fro
 V59 rls_policies (F1: role `hydra_app` NOLOGIN + grants; forced RLS policy on `hydra_current_org()` for every
 table with `org_id`; child tables follow their parent; `security_invoker` on views. Guard: `TenantIsolationTest`) ·
 V60 app_role_prelogin (F2: `spring_session*` tables in Flyway, `spring.session.jdbc.initialize-schema=never`;
-SECURITY DEFINER `hydra_token_owner(hash)` and `hydra_log_event_without_org(…)`. Guard: `AppRoleFlowsTest` as `hydra_app`).
+SECURITY DEFINER `hydra_token_owner(hash)` and `hydra_log_event_without_org(…)`. Guard: `AppRoleFlowsTest` as `hydra_app`) ·
+V61 change_history (F3: table `change_log`, append-only for `hydra_app` (select only, RLS by company); trigger
+`hydra_history` → SECURITY DEFINER `hydra_record_change()` on every table except `hydra_history_excluded()`;
+UPDATE keeps only changed columns, ignores `updated_at`/`version`/login timestamps, masks `password_hash`/`token_hash`;
+origin API / IMPORT / SYSTEM / SQL from `app.origin`; helper `hydra_enable_history(table, parent_col)`).
 
 Key behaviours to remember:
 - A rule is enabled on a chantier unless `project_process_template.enabled = false` (opt-out).
@@ -89,7 +95,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 | `features/home/` | `home.component` (~510) | Home page |
 | `features/events/` | `events.component` | "Journal des événements" (owner only, `/evenements`) |
 | `features/shell/` | `shell.component.ts` | Sidebar menu (MENU array) and top bar |
-| `shared/` | `hydra-design.ts`, `chantier-visual.ts`, `document-file-actions.component.ts`, `empty-state.component.ts` | Design system and shared components |
+| `shared/` | `hydra-design.ts`, `chantier-visual.ts`, `document-file-actions.component.ts`, `empty-state.component.ts`, `history-timeline.component.ts` (F3 « Historique » list) | Design system and shared components |
 | root | `app.routes.ts`, `app.config.ts` | Routes and providers |
 
 ## Docs — `docs/`
