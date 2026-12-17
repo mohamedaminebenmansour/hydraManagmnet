@@ -10,6 +10,7 @@ import { PartyService } from '@app/core/services/party.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { ViewModeService } from '@app/core/view-mode.service';
+import { PotLedgerPanelComponent } from './pot-ledger-panel.component';
 import {
   CashMovement, CashPot, StatementLine,
   PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON, NATURE_LABEL,
@@ -30,7 +31,7 @@ import {
 @Component({
   selector: 'app-pot-detail',
   standalone: true,
-  imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule],
+  imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent],
   styleUrl: './pot-detail.component.scss',
   template: `
     <section class="pot-detail">
@@ -64,6 +65,10 @@ import {
             <div class="pd-balance" [class.neg]="balance() < 0">{{ fmt(balance()) }}</div>
           </div>
         </header>
+        @if (p.type === 'BANK' && (p.bankName || p.ribMasked)) {
+          <p class="pd-bank">{{ p.bankName }} @if (p.ribMasked) { · RIB {{ p.ribMasked }} }</p>
+        }
+        <app-pot-ledger-panel [pot]="p" />
 
         <!-- CTAs -->
         @if (canDraft) {

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
 import tn.hydra.document.dto.DocumentResponse;
@@ -114,11 +115,13 @@ public class CashService {
     private final PurchaseOrderService purchaseOrders;
 
     private final DomainEventService domainEvents;
+    private final LedgerRules ledger;
 
     public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                        DocumentService documentService, PurchaseOrderService purchaseOrders,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents, LedgerRules ledger) {
         this.domainEvents = domainEvents;
+        this.ledger = ledger;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -132,9 +135,17 @@ public class CashService {
 
     public record PotResponse(UUID id, UUID orgId, String type, UUID projectId,
                               String name, String currency, boolean active,
-                              Instant createdAt) {}
+                              Instant createdAt,
+                              // V1.1: bank account (RIB masked « •••• 1234 ») and holder of a cash box
+                              String bankName, String ribMasked, UUID holderId) {}
 
-    public record BalanceResponse(UUID potId, BigDecimal balance, String currency) {}
+    /**
+     * V1.1 (R2, R3): balance = written; nonReal + real = balance (only REAL is income or cost);
+     * transitOut = sent from this pocket and not yet received; transitIn = on its way to this pocket.
+     */
+    public record BalanceResponse(UUID potId, BigDecimal balance, String currency,
+                                  BigDecimal nonReal, BigDecimal real,
+                                  BigDecimal transitOut, BigDecimal transitIn) {}
 
     public record MovementResponse(UUID id, UUID orgId, String movementType,
                                     BigDecimal amount, String currency, LocalDate movementDate,
@@ -148,7 +159,10 @@ public class CashService {
                                     // V26 enriched fields — Tunisian état de caisse (all nullable)
                                     String paymentMode, String paymentRef,
                                     String voucherNo, String nature, String invoiceRef,
-                                    UUID bcId, UUID factureId) {}
+                                    UUID bcId, UUID factureId,
+                                    // V1.1: type of money, number, receipt of a transfer, reversal link
+                                    String moneyKind, String number, BigDecimal receivedAmount,
+                                    UUID reversesId) {}
 
     /**
      * Richer movement response — includes the human-readable names of the
@@ -177,7 +191,11 @@ public class CashService {
             // V28 (TASK 6) — void request flag (finance asks, owner voids)
             Instant voidRequestedAt, String voidRequestReason,
             UUID bcId, String bcReference, UUID factureId, String factureReference,
-            java.util.List<String> materialWarnings) {}
+            java.util.List<String> materialWarnings,
+            // V1.1: type of money, number, transit receipt, reversal links, can the viewer click « Reçu »
+            String moneyKind, String number, BigDecimal receivedAmount, Instant receivedAt,
+            UUID reversesId, String reversesNumber, UUID reversedById, String reversedByNumber,
+            boolean canConfirm) {}
 
     /** One event in the movement timeline. */
     public record MovementTimelineEvent(
@@ -239,7 +257,26 @@ public class CashService {
                                          String varianceReason,
                                          String paymentMode, String paymentRef,
                                          String voucherNo, String nature, String invoiceRef,
-                                         UUID bcId, UUID factureId) {}
+                                         UUID bcId, UUID factureId,
+                                         // V1.1 (R2): type of money, REAL by default, INTERNAL for a transfer
+                                         String moneyKind) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public CreateMovementRequest {}
+
+        /** Before V1.1 (callers without a type of money). */
+        public CreateMovementRequest(String movementType, BigDecimal amount,
+                                     LocalDate movementDate, UUID fromPotId, UUID toPotId,
+                                     UUID projectId, UUID partyId, String label, String note,
+                                     UUID processInstanceId,
+                                     BigDecimal claimedAmount, BigDecimal assessedAmount, String varianceReason,
+                                     String paymentMode, String paymentRef,
+                                     String voucherNo, String nature, String invoiceRef,
+                                     UUID bcId, UUID factureId) {
+            this(movementType, amount, movementDate, fromPotId, toPotId, projectId, partyId, label, note,
+                    processInstanceId, claimedAmount, assessedAmount, varianceReason, paymentMode, paymentRef,
+                    voucherNo, nature, invoiceRef, bcId, factureId, null);
+        }
+    }
 
     /**
      * Update DRAFT movement. Same shape as create minus processInstanceId
@@ -255,7 +292,24 @@ public class CashService {
                                          String voucherNo, String nature, String invoiceRef,
                                          // TASK 1 — claimed/assessed/variance allowed on DRAFT update
                                          BigDecimal claimedAmount, BigDecimal assessedAmount,
-                                         String varianceReason) {}
+                                         String varianceReason,
+                                         // V1.1 (R2): type of money (null keeps the current one)
+                                         String moneyKind) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public UpdateMovementRequest {}
+
+        /** Before V1.1. */
+        public UpdateMovementRequest(String movementType, BigDecimal amount,
+                                     LocalDate movementDate, UUID fromPotId, UUID toPotId,
+                                     UUID projectId, UUID partyId, String label, String note,
+                                     String paymentMode, String paymentRef,
+                                     String voucherNo, String nature, String invoiceRef,
+                                     BigDecimal claimedAmount, BigDecimal assessedAmount, String varianceReason) {
+            this(movementType, amount, movementDate, fromPotId, toPotId, projectId, partyId, label, note,
+                    paymentMode, paymentRef, voucherNo, nature, invoiceRef,
+                    claimedAmount, assessedAmount, varianceReason, null);
+        }
+    }
 
     public record PostResponse(UUID id, String status, BigDecimal fromPotBalanceAfter) {}
 
@@ -382,17 +436,17 @@ public class CashService {
 
         // COMPANY pots — visible to anyone in the org
         List<PotResponse> result = new ArrayList<>(jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at
+                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
                 from cash_pot
-                where org_id = ? and type = 'COMPANY'
-                order by active desc, name asc
+                where org_id = ? and type in ('COMPANY', 'BANK')
+                order by active desc, type desc, name asc
                 """, me.getOrgId())
                 .stream().map(CashService::toPotResponse).toList());
 
         // PROJECT pots — only for projects the caller is a member of (or owner)
         if (Boolean.TRUE.equals(me.getIsOwner())) {
             result.addAll(jdbc.queryForList("""
-                    select id, org_id, type, project_id, name, currency, active, created_at
+                    select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
                     from cash_pot
                     where org_id = ? and type = 'PROJECT'
                     order by active desc, name asc
@@ -400,7 +454,8 @@ public class CashService {
                     .stream().map(CashService::toPotResponse).toList());
         } else {
             result.addAll(jdbc.queryForList("""
-                    select cp.id, cp.org_id, cp.type, cp.project_id, cp.name, cp.currency, cp.active, cp.created_at
+                    select cp.id, cp.org_id, cp.type, cp.project_id, cp.name, cp.currency, cp.active, cp.created_at,
+                           cp.bank_name, cp.rib, cp.holder_id
                     from cash_pot cp
                     where cp.org_id = ? and cp.type = 'PROJECT'
                       and exists (
@@ -425,7 +480,7 @@ public class CashService {
 
         // Try to fetch existing active company pot
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at
+                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
                 from cash_pot
                 where org_id = ? and type = 'COMPANY' and active = true
                 limit 1
@@ -468,7 +523,7 @@ public class CashService {
 
         // Check existing
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at
+                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
                 from cash_pot
                 where org_id = ? and project_id = ? and type = 'PROJECT'
                 limit 1
@@ -507,7 +562,7 @@ public class CashService {
     public PotResponse getPot(Authentication auth, UUID id) {
         AppUser me = currentUser(auth);
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at
+                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
                 from cash_pot
                 where id = ? and org_id = ?
                 """, id, me.getOrgId());
@@ -526,8 +581,20 @@ public class CashService {
         AppUser me = currentUser(auth);
         PotResponse pot = getPot(auth, potId); // validates access
 
-        BigDecimal bal = computeBalance(pot.id());
-        return new BalanceResponse(pot.id(), bal, pot.currency());
+        Map<String, Object> b = jdbc.queryForMap("""
+                select coalesce(sum(signed_amount), 0) as balance,
+                       coalesce(sum(signed_amount) filter (where money_kind <> 'REAL'), 0) as non_real,
+                       coalesce(sum(signed_amount) filter (where money_kind = 'REAL'), 0) as real_amount
+                  from cash_pot_leg where pot_id = ?
+                """, pot.id());
+        Map<String, Object> t = jdbc.queryForMap("""
+                select coalesce(sum(amount) filter (where from_pot_id = ?), 0) as transit_out,
+                       coalesce(sum(amount) filter (where to_pot_id = ?), 0) as transit_in
+                  from cash_movement where status = 'IN_TRANSIT' and (from_pot_id = ? or to_pot_id = ?)
+                """, pot.id(), pot.id(), pot.id(), pot.id());
+        return new BalanceResponse(pot.id(), (BigDecimal) b.get("balance"), pot.currency(),
+                (BigDecimal) b.get("non_real"), (BigDecimal) b.get("real_amount"),
+                (BigDecimal) t.get("transit_out"), (BigDecimal) t.get("transit_in"));
     }
 
     /**
@@ -536,17 +603,10 @@ public class CashService {
      * Visible to the service only — used by post() to enforce the no-overdraft rule.
      */
     private BigDecimal computeBalance(UUID potId) {
-        BigDecimal bal = jdbc.queryForObject("""
-                select coalesce(sum(amount), 0) from cash_movement
-                where status = 'POSTED' and to_pot_id = ? and movement_type in ('IN','TRANSFER')
-                """, BigDecimal.class, potId);
-        BigDecimal out = jdbc.queryForObject("""
-                select coalesce(sum(amount), 0) from cash_movement
-                where status = 'POSTED' and from_pot_id = ? and movement_type in ('OUT','TRANSFER')
-                """, BigDecimal.class, potId);
-        if (bal == null) bal = BigDecimal.ZERO;
-        if (out == null) out = BigDecimal.ZERO;
-        return bal.subtract(out);
+        // V1.1: legs of view cash_pot_leg (V66) — money in transit has left the sender, not reached the box yet.
+        BigDecimal bal = jdbc.queryForObject(
+                "select coalesce(sum(signed_amount), 0) from cash_pot_leg where pot_id = ?", BigDecimal.class, potId);
+        return bal == null ? BigDecimal.ZERO : bal;
     }
 
     /**
@@ -572,6 +632,17 @@ public class CashService {
                             + formatTnd(amount) + " TND demandés.");
         }
         return after;
+    }
+
+    /** V1.1 (R2): the stored type of money; 400 MONEY_KIND_INVALID for an unknown code. */
+    private String validateMoneyKind(String movementType, String code) {
+        MoneyKind requested;
+        try {
+            requested = MoneyKind.from(code);
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("MONEY_KIND_INVALID", "Type d'argent inconnu : " + code);
+        }
+        return MoneyKind.forMovement(normalizeType(movementType), requested).name();
     }
 
     /** French amount: "63 000,000". New DecimalFormat per call (not thread-safe). */
@@ -614,6 +685,7 @@ public class CashService {
         String paymentRef  = blankToNull(req.paymentRef());
         String voucherNo   = blankToNull(req.voucherNo());
         String invoiceRef  = blankToNull(req.invoiceRef());
+        String moneyKind   = validateMoneyKind(req.movementType(), req.moneyKind());
 
         // Resolve project_id: from request, or from PROJECT pot (when from/to is project pot)
         UUID resolvedProjectId = req.projectId();
@@ -650,12 +722,12 @@ public class CashService {
                    from_pot_id, to_pot_id, project_id, party_id, label, note,
                    claimed_amount, assessed_amount, variance_reason,
                    payment_mode, payment_ref, voucher_no, nature, invoice_ref,
-                   bc_id, facture_id,
+                   bc_id, facture_id, money_kind,
                    status, process_instance_id, created_by, created_at)
                 values (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?, ?,
                         ?, ?, ?,
                         ?, ?, ?, ?, ?,
-                        ?, ?,
+                        ?, ?, ?,
                         'DRAFT', ?, ?, now())
                 """, id, me.getOrgId(), normalizeType(req.movementType()), effectiveAmount,
                 Date.valueOf(req.movementDate()),
@@ -663,7 +735,7 @@ public class CashService {
                 blankToNull(req.label()), blankToNull(req.note()),
                 claimed, assessed, varianceReason,
                 paymentMode, paymentRef, voucherNo, nature, invoiceRef,
-                req.bcId(), req.factureId(),
+                req.bcId(), req.factureId(), moneyKind,
                 req.processInstanceId(),
                 me.getId());
 
@@ -746,7 +818,9 @@ public class CashService {
                   label = ?, note = ?,
                   claimed_amount = ?, assessed_amount = ?, variance_reason = ?,
                   payment_mode = ?, payment_ref = ?, voucher_no = ?,
-                  nature = ?, invoice_ref = ?
+                  nature = ?, invoice_ref = ?,
+                  money_kind = coalesce(?, case when ? = 'TRANSFER' then 'INTERNAL'
+                                                when movement_type = 'TRANSFER' then 'REAL' else money_kind end)
                 where id = ? and org_id = ?
                 """,
                 normalizeType(req.movementType()), effectiveAmount, Date.valueOf(req.movementDate()),
@@ -754,6 +828,9 @@ public class CashService {
                 blankToNull(req.label()), blankToNull(req.note()),
                 claimed, assessed, varianceReason,
                 paymentMode, paymentRef, voucherNo, nature, invoiceRef,
+                req.moneyKind() == null || req.moneyKind().isBlank() ? null
+                        : validateMoneyKind(req.movementType(), req.moneyKind()),
+                normalizeType(req.movementType()),
                 id, me.getOrgId());
 
         return getMovement(auth, id);
@@ -789,7 +866,12 @@ public class CashService {
                        m.void_reason, m.void_requested_at, m.void_request_reason,
                        m.payment_mode, m.payment_ref, m.voucher_no, m.nature, m.invoice_ref,
                        m.bc_id, bc.reference as bc_reference,
-                       m.facture_id, fac.reference as facture_reference
+                       m.facture_id, fac.reference as facture_reference,
+                       m.money_kind, m.number, m.received_amount, m.received_at, m.reverses_id,
+                       (select r.number from cash_movement r where r.id = m.reverses_id) as reverses_number,
+                       (select r.id from cash_movement r where r.reverses_id = m.id) as reversed_by_id,
+                       (select r.number from cash_movement r where r.reverses_id = m.id) as reversed_by_number,
+                       tp.holder_id as to_pot_holder_id
                 from cash_movement m
                 left join cash_pot fp  on fp.id = m.from_pot_id
                 left join cash_pot tp  on tp.id = m.to_pot_id
@@ -820,7 +902,7 @@ public class CashService {
         if (bcId != null) {
             materialWarnings = purchaseOrders.computeMaterialWarnings(auth, bcId);
         }
-        return toMovementDetailResponse(row, materialWarnings);
+        return toMovementDetailResponse(row, materialWarnings, me);
     }
 
     /**
@@ -1172,7 +1254,12 @@ public class CashService {
                        m.void_reason, m.void_requested_at, m.void_request_reason,
                        m.payment_mode, m.payment_ref, m.voucher_no, m.nature, m.invoice_ref,
                        m.bc_id, bc.reference as bc_reference,
-                       m.facture_id, fac.reference as facture_reference
+                       m.facture_id, fac.reference as facture_reference,
+                       m.money_kind, m.number, m.received_amount, m.received_at, m.reverses_id,
+                       (select r.number from cash_movement r where r.id = m.reverses_id) as reverses_number,
+                       (select r.id from cash_movement r where r.reverses_id = m.id) as reversed_by_id,
+                       (select r.number from cash_movement r where r.reverses_id = m.id) as reversed_by_number,
+                       tp.holder_id as to_pot_holder_id
                 from cash_movement m
                 left join cash_pot fp  on fp.id = m.from_pot_id
                 left join cash_pot tp  on tp.id = m.to_pot_id
@@ -1218,7 +1305,7 @@ public class CashService {
         Set<UUID> accessible = accessibleProjectIds(me);
         return jdbc.queryForList(sql.toString(), args.toArray())
                 .stream()
-                .map(row -> toMovementDetailResponse(row, java.util.List.of()))
+                .map(row -> toMovementDetailResponse(row, java.util.List.of(), me))
                 .filter(m -> m.projectId() == null || accessible.contains(m.projectId()))
                 .toList();
     }
@@ -1451,17 +1538,23 @@ public class CashService {
             }
         }
 
+        // V1.1 T4 (BR-X-07): above the company's limit, the author does not post their own movement.
+        boolean ownPost = ledger.checkSelfPost(me, (UUID) row.get("created_by"), amount);
+
         // Negative balance guard for OUT / TRANSFER (pot row locked)
         BigDecimal fromPotBalanceAfter = null;
         if ("OUT".equals(type) || "TRANSFER".equals(type)) {
             fromPotBalanceAfter = requireSufficientBalance(fromPotId, me.getOrgId(), amount, true);
         }
 
+        // V1.1 T2 (R3): a transfer to a box held by someone else waits for « Reçu »; number given now (F8).
+        String newStatus = ledger.statusOnPost(type, toPotId, me.getId());
+        String number = ledger.nextNumber(me.getOrgId(), ((Date) row.get("movement_date")).toLocalDate());
         jdbc.update("""
                 update cash_movement set
-                  status = 'POSTED', posted_by = ?, posted_at = now()
+                  status = ?, number = ?, posted_by = ?, posted_at = now()
                 where id = ? and org_id = ?
-                """, me.getId(), id, me.getOrgId());
+                """, newStatus, number, me.getId(), id, me.getOrgId());
 
         audit.log("CASH_MOVEMENT_POSTED", "cash_movement", id,
                 "{\"type\":\"" + type + "\",\"amount\":" + amount +
@@ -1470,13 +1563,15 @@ public class CashService {
                 (fromPotId != null ? ",\"fromPot\":\"" + fromPotId + "\"" : "") +
                 (toPotId != null ? ",\"toPot\":\"" + toPotId + "\"" : "") +
                 (force ? ",\"force\":true" : "") +
+                (ownPost ? ",\"ownPost\":true" : "") +
+                ",\"number\":\"" + number + "\",\"status\":\"" + newStatus + "\"" +
                 "}");
 
         domainEvents.publish(me.getOrgId(), EventType.CASH_MOVEMENT_POSTED, "cash_movement", id, projectId,
                 DomainEventService.payload("movementId", id, "movementType", type, "amount", amount,
                         "fromPotId", fromPotId, "toPotId", toPotId, "force", force ? "true" : null));
 
-        return new PostResponse(id, "POSTED", fromPotBalanceAfter);
+        return new PostResponse(id, newStatus, fromPotBalanceAfter);
     }
 
     /** Backward-compat overload — defaults force=false. */
@@ -1644,12 +1739,13 @@ public class CashService {
             requireSufficientBalance(fromPotId, orgId, amount, true);
         }
 
-        // 6. Flip status → POSTED
+        // 6. Flip status → POSTED, with its number (V1.1, F8 series « OP »)
+        String number = ledger.nextNumber(orgId, ((Date) row.get("movement_date")).toLocalDate());
         jdbc.update("""
                 update cash_movement set
-                  status = 'POSTED', posted_by = ?, posted_at = now()
+                  status = 'POSTED', number = ?, posted_by = ?, posted_at = now()
                 where id = ? and org_id = ?
-                """, postedBy, movementId, orgId);
+                """, number, postedBy, movementId, orgId);
 
         // 7. Audit (system-triggered, no auth context — use logAs)
         audit.logAs(orgId, postedBy, "CASH_MOVEMENT_POSTED", "cash_movement", movementId,
@@ -1855,7 +1951,7 @@ public class CashService {
                        voided_by, voided_at, void_reason,
                        claimed_amount, assessed_amount, variance_reason, document_id,
                        payment_mode, payment_ref, voucher_no, nature, invoice_ref,
-                       bc_id, facture_id
+                       bc_id, facture_id, money_kind, number, received_amount, reverses_id
                 from cash_movement
                 where id = ? and org_id = ?
                 for update
@@ -1890,7 +1986,7 @@ public class CashService {
                        voided_by, voided_at, void_reason,
                        claimed_amount, assessed_amount, variance_reason, document_id,
                        payment_mode, payment_ref, voucher_no, nature, invoice_ref,
-                       bc_id, facture_id
+                       bc_id, facture_id, money_kind, number, received_amount, reverses_id
                 from cash_movement
                 where id = ? and org_id = ?
                 """, id, orgId);
@@ -1910,7 +2006,10 @@ public class CashService {
                 (String) row.get("name"),
                 (String) row.get("currency"),
                 Boolean.TRUE.equals(row.get("active")),
-                toInstant(row.get("created_at"))
+                toInstant(row.get("created_at")),
+                (String) row.get("bank_name"),
+                tn.hydra.common.RibKey.masked((String) row.get("rib")),
+                (UUID) row.get("holder_id")
         );
     }
 
@@ -1948,12 +2047,21 @@ public class CashService {
                 (String) row.get("nature"),
                 (String) row.get("invoice_ref"),
                 (UUID) row.get("bc_id"),
-                (UUID) row.get("facture_id")
+                (UUID) row.get("facture_id"),
+                (String) row.get("money_kind"),
+                (String) row.get("number"),
+                (BigDecimal) row.get("received_amount"),
+                (UUID) row.get("reverses_id")
         );
     }
 
     /** Mapper for the richer response — uses JOIN'd columns (from_pot_name, etc.). */
-    private static MovementDetailResponse toMovementDetailResponse(Map<String, Object> row, java.util.List<String> materialWarnings) {
+    private static MovementDetailResponse toMovementDetailResponse(Map<String, Object> row,
+                                                                   java.util.List<String> materialWarnings,
+                                                                   AppUser viewer) {
+        UUID holder = (UUID) row.get("to_pot_holder_id");
+        boolean canConfirm = "IN_TRANSIT".equals(row.get("status")) && viewer != null
+                && (viewer.getId().equals(holder) || Boolean.TRUE.equals(viewer.getIsOwner()));
         Object movementDateObj = row.get("movement_date");
         LocalDate movementDate = movementDateObj == null ? null
                 : (movementDateObj instanceof Date d ? d.toLocalDate()
@@ -2005,7 +2113,16 @@ public class CashService {
                 (String) row.get("bc_reference"),
                 (UUID) row.get("facture_id"),
                 (String) row.get("facture_reference"),
-                materialWarnings != null ? materialWarnings : java.util.List.of()
+                materialWarnings != null ? materialWarnings : java.util.List.of(),
+                (String) row.get("money_kind"),
+                (String) row.get("number"),
+                (BigDecimal) row.get("received_amount"),
+                toInstant(row.get("received_at")),
+                (UUID) row.get("reverses_id"),
+                (String) row.get("reverses_number"),
+                (UUID) row.get("reversed_by_id"),
+                (String) row.get("reversed_by_number"),
+                canConfirm
         );
     }
 

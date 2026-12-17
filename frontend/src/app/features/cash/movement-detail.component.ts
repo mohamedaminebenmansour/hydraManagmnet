@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageService } from 'primeng/api';
 import { CashService } from '@app/core/services/cash.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
@@ -19,7 +20,7 @@ import {
   CashMovement, MovementTimeline, formatAmount, formatDate,
   movementTypeVisual, movementStatusVisual, movementPending,
   timelineActionVisual, parseTimelineDetails,
-  REJECTED_VISUAL, movementRejected,
+  REJECTED_VISUAL, movementRejected, moneyKindLabel,
 } from '@app/core/models/cash.model';
 
 /**
@@ -37,7 +38,7 @@ import {
 @Component({
   selector: 'app-movement-detail',
   standalone: true,
-  imports: [ButtonModule, DialogModule, InputTextModule, TextareaModule, FormsModule, DatePipe, RouterLink,
+  imports: [ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
   DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
   styleUrl: './movement-detail.component.scss',
   template: `
@@ -104,6 +105,46 @@ import {
             <div class="mdf-label">Devise</div>
             <div class="mdf-value">{{ m.currency || 'TND' }}</div>
           </div>
+          <!-- V1.1: number, type of money (R2), receipt (R3), « Contre-passer » links (A3) -->
+          @if (m.number) {
+            <div class="md-field">
+              <div class="mdf-label">Numéro</div>
+              <div class="mdf-value">{{ m.number }}</div>
+            </div>
+          }
+          <div class="md-field">
+            <div class="mdf-label">Type d'argent</div>
+            <div class="mdf-value">{{ kindLabel(m.moneyKind) }}</div>
+          </div>
+          @if (m.receivedAmount != null) {
+            <div class="md-field">
+              <div class="mdf-label">Montant reçu</div>
+              <div class="mdf-value" [class.neg]="m.receivedAmount < m.amount">
+                {{ fmt(m.receivedAmount) }}
+                @if (m.receivedAmount < m.amount) { <small>(écart {{ fmt(m.amount - m.receivedAmount) }})</small> }
+              </div>
+            </div>
+          }
+          @if (m.reversesId) {
+            <div class="md-field md-field-wide">
+              <div class="mdf-label">Contre-passe</div>
+              <div class="mdf-value">
+                <a href="" (click)="$event.preventDefault(); open(m.reversesId)">
+                  <i class="pi pi-replay" aria-hidden="true"></i> {{ m.reversesNumber || 'opération d’origine' }}
+                </a>
+              </div>
+            </div>
+          }
+          @if (m.reversedById) {
+            <div class="md-field md-field-wide">
+              <div class="mdf-label">Contre-passée par</div>
+              <div class="mdf-value">
+                <a href="" (click)="$event.preventDefault(); open(m.reversedById)">
+                  <i class="pi pi-replay" aria-hidden="true"></i> {{ m.reversedByNumber || 'la correction' }}
+                </a>
+              </div>
+            </div>
+          }
           @if (m.claimedAmount != null || m.assessedAmount != null) {
             <!-- TASK 5 — claimed vs assessed (« where every dinar went ») -->
             <div class="md-field">
@@ -249,15 +290,31 @@ import {
                 Seul un utilisateur autorisé peut comptabiliser cette opération — soumettez-la via un processus d'approbation.
               </div>
             }
+          } @else if (m.status === 'IN_TRANSIT') {
+            <div class="md-note warn">
+              <i class="pi pi-truck" aria-hidden="true"></i>
+              En transit : l'argent a quitté « {{ potName(m.fromPotId) }} » mais n'est pas encore reçu dans
+              « {{ potName(m.toPotId) }} ». Le détenteur de la caisse confirme la réception.
+            </div>
+            @if (m.canConfirm) {
+              <button pButton label="Reçu" icon="pi pi-check" severity="success"
+                      [loading]="acting()" (click)="confirmReceived(null)"></button>
+              <button pButton label="Reçu en partie" icon="pi pi-percentage" severity="warn" [outlined]="true"
+                      (click)="showPartialDialog(m)"></button>
+            }
           } @else if (m.status === 'POSTED') {
             <div class="md-note info">
               <i class="pi pi-lock"></i>
-              Opération comptabilisée — le solde de la caisse est à jour.
-              @if (canVoid) { Utilisez « Annuler » pour la corriger. }
+              Opération comptabilisée — elle ne change plus.
+              @if (canVoid && !m.reversedById && !m.reversesId) {
+                Mois ouvert : « Annuler ». Mois clôturé : « Contre-passer » (une opération inverse liée, datée d'aujourd'hui).
+              }
             </div>
-            @if (canVoid) {
+            @if (canVoid && !m.reversedById && !m.reversesId) {
               <button pButton label="Annuler (void)" icon="pi pi-ban" severity="danger" [outlined]="true"
                       (click)="showVoidDialog()"></button>
+              <button pButton label="Contre-passer" icon="pi pi-replay" severity="secondary" [outlined]="true"
+                      (click)="showReverseDialog()"></button>
             }
           } @else {
             <div class="md-note muted">
@@ -328,6 +385,44 @@ import {
                     (onClick)="confirmVoid()" />
         </ng-template>
       </p-dialog>
+
+      <!-- V1.1 (A3): « Contre-passer » -->
+      <p-dialog header="Contre-passer l'opération" [(visible)]="reverseVisible" [modal]="true"
+                [style]="{ width: '440px' }">
+        <p>Une opération inverse, liée à celle-ci, est créée et comptabilisée aujourd'hui.
+           L'opération d'origine reste visible.</p>
+        <div class="field">
+          <label for="rev-reason">Motif (obligatoire)</label>
+          <textarea id="rev-reason" pInputTextarea [(ngModel)]="reverseReason" rows="3"
+                    placeholder="Ex : montant saisi deux fois"></textarea>
+        </div>
+        <ng-template pTemplate="footer">
+          <p-button label="Retour" [text]="true" (onClick)="reverseVisible = false" />
+          <p-button label="Contre-passer" icon="pi pi-replay" severity="danger"
+                    [disabled]="!reverseReason.trim()" [loading]="acting()" (onClick)="confirmReverse()" />
+        </ng-template>
+      </p-dialog>
+
+      <!-- V1.1 (R3): « Reçu en partie » -->
+      <p-dialog header="Reçu en partie" [(visible)]="partialVisible" [modal]="true"
+                [style]="{ width: '420px' }">
+        <div class="field">
+          <label for="rcv-amount">Montant reçu (TND)</label>
+          <p-inputNumber inputId="rcv-amount" [(ngModel)]="partialAmount" mode="decimal"
+                         [minFractionDigits]="0" [maxFractionDigits]="3" [min]="0" />
+        </div>
+        <div class="field">
+          <label for="rcv-note">Note</label>
+          <textarea id="rcv-note" pInputTextarea [(ngModel)]="partialNote" rows="2"
+                    placeholder="Ex : il manque 500 TND"></textarea>
+        </div>
+        <ng-template pTemplate="footer">
+          <p-button label="Retour" [text]="true" (onClick)="partialVisible = false" />
+          <p-button label="Enregistrer" icon="pi pi-check" severity="success"
+                    [disabled]="partialAmount == null" [loading]="acting()"
+                    (onClick)="confirmReceived(partialAmount)" />
+        </ng-template>
+      </p-dialog>
     </section>
   `,
 })
@@ -348,6 +443,12 @@ export class MovementDetailComponent implements OnInit {
   loading = signal(true);
   acting = signal(false);
   voidVisible = false;
+  reverseVisible = false;
+  reverseReason = '';
+  partialVisible = false;
+  partialAmount: number | null = null;
+  partialNote = '';
+  kindLabel = moneyKindLabel;
 
   // Permission gates (route only requires CASH_READ — actions re-checked here)
   canDraft = this.auth.can(PERM.CASH_DRAFT);
@@ -500,6 +601,57 @@ export class MovementDetailComponent implements OnInit {
           detail: 'Le solde de la caisse est à jour.' });
         this.cashService.invalidatePots();
         this.load();
+      }
+    });
+  }
+
+  /** Open another movement (the link « Contre-passe » / « Contre-passée par ») in this same page. */
+  open(id: string | null | undefined): void {
+    if (!id) return;
+    this.router.navigate(['/tresorerie/operations', id]).then(() => {
+      this.id = id;
+      this.load();
+    });
+  }
+
+  showPartialDialog(m: CashMovement): void {
+    this.partialAmount = m.amount;
+    this.partialNote = '';
+    this.partialVisible = true;
+  }
+
+  confirmReceived(amount: number | null): void {
+    this.acting.set(true);
+    const note = amount != null ? (this.partialNote.trim() || null) : null;
+    this.cashService.confirmReceipt(this.id, amount, note).subscribe(m => {
+      this.acting.set(false);
+      if (m) {
+        this.msgs.add({ severity: 'success', summary: 'Réception enregistrée',
+          detail: 'Le solde de la caisse est à jour.' });
+        this.partialVisible = false;
+        this.cashService.invalidatePots();
+        this.load();
+      }
+    });
+  }
+
+  showReverseDialog(): void {
+    this.reverseReason = '';
+    this.reverseVisible = true;
+  }
+
+  confirmReverse(): void {
+    const reason = this.reverseReason.trim();
+    if (!reason) return;
+    this.acting.set(true);
+    this.cashService.reverseMovement(this.id, reason).subscribe(rev => {
+      this.acting.set(false);
+      if (rev) {
+        this.msgs.add({ severity: 'success', summary: 'Opération contre-passée',
+          detail: rev.number ? 'Correction ' + rev.number + ' créée.' : 'Correction créée.' });
+        this.reverseVisible = false;
+        this.cashService.invalidatePots();
+        this.open(rev.id);
       }
     });
   }

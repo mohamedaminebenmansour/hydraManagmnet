@@ -216,6 +216,8 @@ public class PartyDuplicateService {
         }
 
         changeContext.reason("Fusion de tiers : " + req.reason().trim());
+        // V66: locked BCs and movements accept a new party id during this merge only (same company).
+        jdbc.queryForObject("select set_config('hydra.party_merge', 'on', true)", String.class);
         List<Reference> refs = references();
         for (UUID id : merged) {
             for (Reference ref : refs) {

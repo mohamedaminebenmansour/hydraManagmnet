@@ -99,7 +99,9 @@ public class PurchaseOrderService {
                               Integer lineCount, List<BcLineResponse> lines,
                               // F8: legal number, and the correction links (« Corriger »)
                               String number, UUID replacesId, String replacesNumber,
-                              UUID replacedById, String replacedByNumber) {}
+                              UUID replacedById, String replacedByNumber,
+                              // V1.0 (D138): 30-day total with this supplier on this chantier, only « En visa »
+                              BigDecimal approvalCumul) {}
 
     /** Compact list row — lineCount via single SQL (no N+1); lines omitted. */
     public record BcListRow(UUID id, UUID projectId, String projectName,
@@ -990,7 +992,8 @@ public class PurchaseOrderService {
                 po.getCreatedBy(), po.getCreatedAt(), po.getUpdatedAt(),
                 lineCount, lineList,
                 po.getNumber(), po.getReplacesId(), numberOf(po.getReplacesId(), po.getOrgId()),
-                replacedBy, replacedBy == null ? null : numberOf(replacedBy, po.getOrgId()));
+                replacedBy, replacedBy == null ? null : numberOf(replacedBy, po.getOrgId()),
+                po.getStatus() == PurchaseOrderStatus.PENDING_APPROVAL ? approval.cumulative(po) : null);
     }
 
     /** F8: the number (or, for a draft, the typed reference) of a BC, for the correction links. */

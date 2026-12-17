@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { MoneyKindSelectComponent } from './money-kind-select.component';
 import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
@@ -16,7 +17,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import {
   CashMovement, MovementBody, MovementType,
-  PaymentMode, MovementNature,
+  PaymentMode, MovementNature, MoneyKind,
   PAYMENT_MODE_OPTIONS, NATURE_OPTIONS,
   PAYMENT_MODE_LABEL, NATURE_LABEL,
   paymentModeNeedsRef,
@@ -44,7 +45,7 @@ import {
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    ButtonModule, InputTextModule, InputNumberModule,
+    ButtonModule, InputTextModule, InputNumberModule, MoneyKindSelectComponent,
     DatePickerModule, SelectModule, TextareaModule, RouterLink,
   ],
   styleUrl: './movement-form.component.scss',
@@ -406,6 +407,9 @@ import {
       <!-- V26 (TASK 3) — Mode + nature + bon (optional for IN / TRANSFER) -->
       <div class="mf-section">
         <h2><span class="s-num">5</span> Mode et nature <small>(optionnel)</small></h2>
+        @if (movementType === 'IN') {
+          <app-money-kind-select [(kind)]="moneyKind" />
+        }
         <div class="field-row">
           <div class="field">
             <label>Mode de règlement <small>(facultatif)</small></label>
@@ -523,7 +527,9 @@ export class MovementFormComponent implements OnInit {
   paymentMode: PaymentMode | null = null; // required for OUT short form
   paymentRef = '';                        // n° chèque / réf virement (shown when mode needs it)
   voucherNo = '';                         // Bon N°
-  nature: MovementNature | null = null;   // SOUS_TRAITANCE / MATERIEL / …
+  nature: MovementNature | null = null;
+  /** V1.1 (R2) — only for IN; a TRANSFER is INTERNAL (server), an OUT payment stays REAL. */
+  moneyKind: MoneyKind = 'REAL';   // SOUS_TRAITANCE / MATERIEL / …
   invoiceRef = '';                        // réf facture / situation (optional)
 
   /** Select option lists for the form (French labels). */
@@ -618,6 +624,7 @@ export class MovementFormComponent implements OnInit {
         this.voucherNo = m.voucherNo ?? '';
         this.nature = (m.nature as MovementNature | null) ?? null;
         this.invoiceRef = m.invoiceRef ?? '';
+        this.moneyKind = (m.moneyKind as MoneyKind | null) ?? 'REAL';
         // TASK 1 — prefill claimed/assessed/variance too (DRAFT can be enriched)
         this.claimedAmount = m.claimedAmount ?? null;
         this.varianceReason = m.varianceReason ?? '';
@@ -719,6 +726,7 @@ export class MovementFormComponent implements OnInit {
       voucherNo: this.voucherNo.trim() || undefined,
       nature: this.nature ?? undefined,
       invoiceRef: this.invoiceRef.trim() || undefined,
+      moneyKind: this.movementType === 'IN' ? this.moneyKind : null,
     };
 
     if (this.isEdit() && this.editId) {

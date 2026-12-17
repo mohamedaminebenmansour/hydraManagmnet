@@ -25,6 +25,9 @@ import java.util.UUID;
  *       reason stays in the visa history.</li>
  *   <li>{@link #withdraw}: the BC is cancelled while waiting → its visa stops.</li>
  * </ul>
+ * V1.0 (D138, owner research 17/12/2026): the amount compared with the threshold is the <b>30-day total</b> of the
+ * same supplier on the same chantier ({@link #cumulative}), so splitting a purchase into small BCs does not
+ * avoid the visa.
  * The engine is looked up lazily: it calls this class back when a visa ends.
  */
 @Component
@@ -62,15 +65,38 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
         return total == null ? BigDecimal.ZERO : total;
     }
 
+    /** Days looked back for the cumulative threshold (D138). */
+    public static final int CUMUL_DAYS = 30;
+
+    /**
+     * D138: this BC + the other BCs of the same supplier and chantier dated in the {@value #CUMUL_DAYS} days up to
+     * this BC's date that are waiting for a visa, confirmed or closed. A BC without supplier counts alone.
+     */
+    public BigDecimal cumulative(PurchaseOrder po) {
+        BigDecimal own = amount(po.getOrgId(), po.getId());
+        if (po.getSupplierPartyId() == null) return own;
+        BigDecimal others = jdbc.queryForObject("""
+                select coalesce(sum(l.qty_ordered * coalesce(l.unit_price, 0)), 0)
+                  from purchase_order p join purchase_order_line l on l.purchase_order_id = p.id
+                 where p.org_id = ? and p.project_id = ? and p.supplier_party_id = ? and p.id <> ?
+                   and p.status in ('PENDING_APPROVAL', 'CONFIRMED', 'CLOSED')
+                   and p.ordered_at between ?::date - ? and ?::date
+                """, BigDecimal.class, po.getOrgId(), po.getProjectId(), po.getSupplierPartyId(), po.getId(),
+                po.getOrderedAt(), CUMUL_DAYS, po.getOrderedAt());
+        return others == null ? own : own.add(others);
+    }
+
     /** @return true if a visa was started (the BC must go to PENDING_APPROVAL), false to confirm directly. */
     public boolean submit(Authentication auth, PurchaseOrder po) {
         BigDecimal amount = amount(po.getOrgId(), po.getId());
+        BigDecimal cumulative = cumulative(po);
         Optional<UUID> rule = rules.findRule(po.getOrgId(), SUBJECT,
-                new RuleMatcher.PaymentFacts(po.getProjectId(), amount, null, null));
+                new RuleMatcher.PaymentFacts(po.getProjectId(), cumulative, null, null));
         if (rule.isEmpty()) return false;
         processes.getObject().startByTemplateId(auth, po.getProjectId(), rule.get(), SUBJECT, po.getId(), "STOCK_VIEW");
         audit.log("STOCK_BC_SUBMITTED", "purchase_order", po.getId(),
-                "{\"amount\":" + amount + ",\"templateId\":\"" + rule.get() + "\"}");
+                "{\"amount\":" + amount + ",\"cumulative\":" + cumulative
+                        + ",\"templateId\":\"" + rule.get() + "\"}");
         return true;
     }
 

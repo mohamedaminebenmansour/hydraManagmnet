@@ -232,6 +232,11 @@ first ». Both, in this order, because a payment is a ledger movement and needs 
 
 Building « payment » before the ledger would need a temporary payment table and a rewrite later.
 
+**D139 (owner, 17/12/2026, V1.1)**: transit is confirmed by the holder of the receiving cash box (the gérant may
+confirm for them, logged); void only while the month is open, then « Contre-passer »; above a per-company limit
+(default 1 000 TND) another person posts the movement (the gérant may post their own, logged); a bank account keeps
+its full RIB, seen in full only with `CASH_POT_MANAGE`. Module fiche: `docs/modules/tresorerie.md`.
+
 ## Sources
 
 [TigerBeetle transfers](https://docs.tigerbeetle.com/reference/transfer) ·

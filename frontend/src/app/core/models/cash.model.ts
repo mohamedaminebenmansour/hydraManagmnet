@@ -7,9 +7,9 @@
  * ============================================================================
  */
 
-export type PotType = 'COMPANY' | 'PROJECT';
+export type PotType = 'COMPANY' | 'PROJECT' | 'BANK';
 export type MovementType = 'IN' | 'OUT' | 'TRANSFER';
-export type MovementStatus = 'DRAFT' | 'POSTED' | 'VOID';
+export type MovementStatus = 'DRAFT' | 'POSTED' | 'VOID' | 'IN_TRANSIT';
 export type PartyType = 'SUB' | 'SUPPLIER' | 'OTHER';
 
 /**
@@ -79,6 +79,10 @@ export interface CashPot {
   currency?: string;
   active?: boolean;
   balance?: number; // filled from balance endpoint
+  /** V1.1: bank account (type BANK) and the person who holds a cash box. */
+  bankName?: string | null;
+  ribMasked?: string | null;
+  holderId?: string | null;
 }
 
 /** Sous-traitant / fournisseur directory entry. */
@@ -141,6 +145,17 @@ export interface CashMovement {
   invoiceRef?: string | null;
   /** Part 3.3 — link to a Bon de Commande for material-proof warnings. */
   bcId?: string | null;
+  /** V1.1 — type of money (R2), number OP-2026-00001, transit and « Contre-passer » links. */
+  moneyKind?: MoneyKind | string | null;
+  number?: string | null;
+  receivedAmount?: number | null;
+  receivedAt?: string | null;
+  reversesId?: string | null;
+  reversesNumber?: string | null;
+  reversedById?: string | null;
+  reversedByNumber?: string | null;
+  /** True when I may click « Reçu » (holder of the receiving cash box, or the gérant). */
+  canConfirm?: boolean;
 }
 
 /** Create/edit body for POST/PUT /api/cash/movements. */
@@ -166,13 +181,61 @@ export interface MovementBody {
   nature?: MovementNature | string | null;
   invoiceRef?: string | null;
   bcId?: string | null;
+  moneyKind?: MoneyKind | null;
 }
 
-/** GET /api/cash/pots/{id}/balance response. */
+/** GET /api/cash/pots/{id}/balance response. V1.1: written = balance; real = written − non-real (R2). */
 export interface BalanceResponse {
   potId: string;
   balance: number;
   currency: string;
+  nonReal: number;
+  real: number;
+  transitOut: number;
+  transitIn: number;
+}
+
+/** R2 — the type of money. Only REAL is real money of the company; the others must be given back or are internal. */
+export type MoneyKind = 'REAL' | 'INTERNAL' | 'LOAN' | 'CAUTION' | 'ADVANCE' | 'RETENTION' | 'PARTNER' | 'ASSOCIATE';
+
+export const MONEY_KIND_LABELS: Record<MoneyKind, string> = {
+  REAL: 'Argent réel',
+  INTERNAL: 'Mouvement interne',
+  LOAN: 'Prêt',
+  CAUTION: 'Caution',
+  ADVANCE: 'Avance',
+  RETENTION: 'Retenue de garantie',
+  PARTNER: 'Argent d\'un partenaire',
+  ASSOCIATE: 'Apport d\'associé',
+};
+
+export function moneyKindLabel(k: string | null | undefined): string {
+  return MONEY_KIND_LABELS[(k ?? 'REAL') as MoneyKind] ?? String(k);
+}
+
+/**
+ * Tunisian RIB key (same rule as RibKey.java): key = 97 − ((first 18 digits × 100) mod 97).
+ * Computed piece by piece so no number goes above 2^53.
+ */
+export function ribKeyMatches(rib: string): boolean {
+  if (!/^[0-9]{20}$/.test(rib)) return false;
+  let rest = 0;
+  for (const c of rib.substring(0, 18) + '00') rest = (rest * 10 + Number(c)) % 97;
+  return 97 - rest === Number(rib.substring(18));
+}
+
+/** Map GET /api/cash/pots/{id}/balance. */
+export function mapBalance(raw: any): BalanceResponse {
+  const n = (v: any) => Number(v ?? 0);
+  return {
+    potId: String(raw?.potId ?? ''),
+    balance: n(raw?.balance),
+    currency: String(raw?.currency ?? 'TND'),
+    nonReal: n(raw?.nonReal),
+    real: raw?.real != null ? n(raw.real) : n(raw?.balance),
+    transitOut: n(raw?.transitOut),
+    transitIn: n(raw?.transitIn),
+  };
 }
 
 /** POST /api/cash/movements/{id}/post response. */
@@ -326,6 +389,7 @@ export const MOVEMENT_STATUS_VISUAL: Record<MovementStatus, MovementStatusVisual
   DRAFT:  { icon: 'pi-pencil',       color: '#64748b', soft: '#f1f5f9',  label: 'Brouillon' },
   POSTED: { icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4',  label: 'Comptabilisé' },
   VOID:   { icon: 'pi-ban',          color: '#b91c1c', soft: '#fef2f2',  label: 'Annulé' },
+  IN_TRANSIT: { icon: 'pi-truck',    color: '#b45309', soft: '#fffbeb',  label: 'En transit' },
 };
 
 /** Visual used while an approval process is running on a DRAFT movement. */
@@ -383,6 +447,7 @@ export function movementStatusVisual(
 export const POT_TYPE_VISUAL: Record<PotType, { icon: string; color: string; soft: string; label: string }> = {
   COMPANY: { icon: 'pi-building', color: '#b45309', soft: '#fffbeb', label: 'Centrale' },
   PROJECT: { icon: 'pi-briefcase', color: '#0d9488', soft: '#f0fdfa', label: 'Chantier' },
+  BANK:    { icon: 'pi-building-columns', color: '#1d4ed8', soft: '#eff6ff', label: 'Banque' },
 };
 
 export function potTypeVisual(t: PotType | string | null | undefined) {
@@ -437,6 +502,9 @@ export function mapPot(raw: any): CashPot {
     currency: String(raw?.currency ?? 'TND'),
     active: Boolean(raw?.active ?? true),
     balance: raw?.balance ?? undefined,
+    bankName: raw?.bankName ?? null,
+    ribMasked: raw?.ribMasked ?? null,
+    holderId: raw?.holderId ?? null,
   };
 }
 
@@ -481,6 +549,15 @@ export function mapMovement(raw: any): CashMovement {
     voucherNo: raw?.voucherNo ?? raw?.voucher_no ?? null,
     nature: raw?.nature ?? null,
     invoiceRef: raw?.invoiceRef ?? raw?.invoice_ref ?? null,
+    moneyKind: raw?.moneyKind ?? null,
+    number: raw?.number ?? null,
+    receivedAmount: raw?.receivedAmount != null ? Number(raw.receivedAmount) : null,
+    receivedAt: raw?.receivedAt ?? null,
+    reversesId: raw?.reversesId ?? null,
+    reversesNumber: raw?.reversesNumber ?? null,
+    reversedById: raw?.reversedById ?? null,
+    reversedByNumber: raw?.reversedByNumber ?? null,
+    canConfirm: Boolean(raw?.canConfirm ?? false),
   };
 }
 

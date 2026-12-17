@@ -79,6 +79,10 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
             @if (bc()?.status === 'PENDING_APPROVAL') {
               <p class="visa-hint"><i class="pi pi-hourglass" aria-hidden="true"></i>
                 En attente de visa (chef de projet, puis Direction). Suivez l'avancement dans l'onglet Historique ou dans « Mes actions ».</p>
+              @if (cumulAbove(); as cumul) {
+                <p class="visa-hint"><i class="pi pi-calculator" aria-hidden="true"></i>
+                  Visa requis : cumul de {{ cumul }} TND sur 30 jours avec ce fournisseur.</p>
+              }
               @if (canMove()) {
                 <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
               }
@@ -176,6 +180,15 @@ export class BcDetailComponent implements OnInit {
   private msgs = inject(MessageService);
 
   bc = signal<PurchaseOrder | null>(null);
+  /** V1.0 (D138): the 30-day total, shown only when other BCs of this supplier are added to this one. */
+  cumulAbove(): string | null {
+    const b = this.bc();
+    if (!b || b.approvalCumul == null) return null;
+    const own = (b.lines ?? []).reduce((t, l) => t + (l.qtyOrdered ?? 0) * (l.unitPrice ?? 0), 0);
+    return b.approvalCumul > own + 0.0005
+      ? b.approvalCumul.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
+      : null;
+  }
   loading = signal(true);
   canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
   closeVisible = signal(false);

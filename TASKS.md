@@ -36,7 +36,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
-| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | doing (plan) | `feature/v1-ledger-core` | T9 |
+| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | review (V1.0 + V1.1) | `feature/v1-ledger-core` | T9 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
 and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
@@ -59,6 +59,14 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
 
 ## Handoff notes
 
+- 17/12/2026 — account2 — **Money V1.0 + V1.1 coded** on `feature/v1-ledger-core` (PR to open, owner merges).
+  V1.0: BC visa on the 30-day total per supplier and chantier (`PurchaseOrderApproval.cumulative`, D138).
+  V1.1: V66 (bank pots, type of money, transit, lock, closed month, OP numbers, `cash_pot_leg`), `cash/ledger/*`,
+  `MoneyKind`, `RibKey`, « Mes actions » « Argent à réceptionner », party merge flag; front: balance cards, bank
+  account dialog, holder, « Reçu » / « Reçu en partie » / « Contre-passer », type of money on IN, BC hint.
+  Compiled here (`mvnd test-compile`, `npm run build`, Karma 7/7); DB tests run in CI only.
+  Known limit: an OUT payment (submit-payment) is always « Argent réel »; choose the type of a loan repayment in
+  V1.3. Next: V1.2 bank import (`39` §9.3).
 - 17/12/2026 — account2 — **F8 merged (PR #85). Money V1 (T12) started** on `feature/v1-ledger-core`.
   Owner research on money read and recorded in `39` §9 (findings, what we do not take, build order D137,
   cumulative threshold D138); `15` §2 cash-deductibility line marked « to confirm with the accountant ».

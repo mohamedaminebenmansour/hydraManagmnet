@@ -7,7 +7,7 @@ import {
   CashPot, CashMovement, MovementBody, BalanceResponse, PostResponse,
   SubmitPaymentBody, SubmitPaymentResponse, MovementTimeline,
   StatementLine, CashSummary,
-  mapPot, mapMovement, mapStatementLine, mapCashSummary,
+  mapPot, mapMovement, mapStatementLine, mapCashSummary, mapBalance,
   formatAmount,
 } from '@app/core/models/cash.model';
 
@@ -160,6 +160,47 @@ export class CashService {
   }
 
   /** POST /api/cash/movements/{id}/void — POSTED → VOID (reason required). */
+  /** V1.1 — GET /api/cash/pots/{id}/balance with written / non-real / real / in transit. */
+  getBalanceDetail(potId: string): Observable<BalanceResponse | null> {
+    return this.http.get<AnyRaw>(`/api/cash/pots/${potId}/balance`).pipe(
+      map(raw => mapBalance(raw)),
+      catchError(() => of(null))
+    );
+  }
+
+  /** V1.1 — POST /api/cash/pots/bank (CASH_POT_MANAGE). */
+  createBankPot(body: { bankName: string; name: string; rib: string | null }):
+      Observable<{ id: string; ribKeyWarning: boolean } | null> {
+    return this.http.post<AnyRaw>('/api/cash/pots/bank', body).pipe(
+      map(raw => ({ id: String(raw?.['id'] ?? ''), ribKeyWarning: Boolean(raw?.['ribKeyWarning']) })),
+      catchError(err => { this.toastError(err, 'Compte bancaire non créé'); return of(null); })
+    );
+  }
+
+  /** V1.1 — PUT /api/cash/pots/{id}/holder (CASH_POT_MANAGE). userId null = no holder. */
+  setHolder(potId: string, userId: string | null): Observable<boolean> {
+    return this.http.put<AnyRaw>(`/api/cash/pots/${potId}/holder`, { userId }).pipe(
+      map(() => true),
+      catchError(err => { this.toastError(err, 'Détenteur non enregistré'); return of(false); })
+    );
+  }
+
+  /** V1.1 (R3) — POST /api/cash/movements/{id}/confirm: « Reçu » or « Reçu en partie ». */
+  confirmReceipt(id: string, receivedAmount: number | null, note: string | null): Observable<CashMovement | null> {
+    return this.http.post<AnyRaw>(`/api/cash/movements/${id}/confirm`, { receivedAmount, note }).pipe(
+      map(raw => mapMovement(raw)),
+      catchError(err => { this.toastError(err, 'Réception non enregistrée'); return of(null); })
+    );
+  }
+
+  /** V1.1 (A3) — POST /api/cash/movements/{id}/reverse: linked counter-movement, reason required. */
+  reverseMovement(id: string, reason: string): Observable<CashMovement | null> {
+    return this.http.post<AnyRaw>(`/api/cash/movements/${id}/reverse`, { reason }).pipe(
+      map(raw => mapMovement(raw)),
+      catchError(err => { this.toastError(err, 'Contre-passation impossible'); return of(null); })
+    );
+  }
+
   voidMovement(id: string, reason: string): Observable<CashMovement | null> {
     return this.http.post<AnyRaw>(`/api/cash/movements/${id}/void`, { reason }).pipe(
       map(raw => mapMovement(raw)),
