@@ -35,7 +35,8 @@ class EndpointPermissionTest {
 
     /** Class#method checked inside the service from the Authentication argument (owner only), by name on purpose. */
     private static final Set<String> CHECKED_IN_SERVICE = Set.of(
-            "SystemStorageController#storage");
+            "SystemStorageController#storage",
+            "DomainEventController#list");
 
     private static List<Class<?>> controllers() throws ClassNotFoundException {
         var scanner = new ClassPathScanningCandidateComponentProvider(false);

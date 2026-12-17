@@ -1,6 +1,5 @@
 package tn.hydra.event;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +19,8 @@ public class DomainEventController {
         this.events = events;
     }
 
-    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
+    // No @PreAuthorize: DomainEventService.list checks the caller (owner only) from the Authentication
+    // argument, and DomainEventDbTest calls it that way. Listed in EndpointPermissionTest.CHECKED_IN_SERVICE.
     @GetMapping("/api/events")
     public DomainEventService.DomainEventPage list(
             @RequestParam(required = false) String type,
