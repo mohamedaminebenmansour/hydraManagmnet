@@ -97,7 +97,7 @@ class RoleMatrixTest {
                     """, id, role);
         }
         if (memberOf != null) {
-            owner.update("insert into project_member (project_id, user_id, project_role) values (?, ?, 'MEMBER')",
+            owner.update("insert into project_member (project_id, user_id, project_role) values (?, ?, 'VIEWER')",
                     memberOf, id);
         }
         return new Person(id, email);

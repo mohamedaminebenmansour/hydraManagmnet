@@ -33,6 +33,10 @@ class EndpointPermissionTest {
             "PasswordResetController#resetPassword",
             "HealthController#health");
 
+    /** Class#method checked inside the service from the Authentication argument (owner only), by name on purpose. */
+    private static final Set<String> CHECKED_IN_SERVICE = Set.of(
+            "SystemStorageController#storage");
+
     private static List<Class<?>> controllers() throws ClassNotFoundException {
         var scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(RestController.class));
@@ -60,7 +64,7 @@ class EndpointPermissionTest {
                 PreAuthorize rule = AnnotatedElementUtils.findMergedAnnotation(m, PreAuthorize.class);
                 if (rule == null) rule = onClass;
                 if (rule == null) {
-                    if (!PUBLIC.contains(name)) missing.add(name);
+                    if (!PUBLIC.contains(name) && !CHECKED_IN_SERVICE.contains(name)) missing.add(name);
                 } else if (rule.value().contains("hasRole(")) {
                     roleName.add(name + " → " + rule.value());
                 }

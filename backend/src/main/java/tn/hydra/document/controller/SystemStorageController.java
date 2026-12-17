@@ -1,6 +1,5 @@
 package tn.hydra.document.controller;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,7 +15,8 @@ public class SystemStorageController {
         this.storageStatus = storageStatus;
     }
 
-    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
+    // No @PreAuthorize: StorageStatusService.status checks the caller (owner only) from the Authentication
+    // argument, and StorageStatusDbTest calls it that way. Listed in EndpointPermissionTest.CHECKED_IN_SERVICE.
     @GetMapping("/api/system/storage")
     public StorageStatusService.StorageStatus storage(Authentication auth) {
         return storageStatus.status(auth);
