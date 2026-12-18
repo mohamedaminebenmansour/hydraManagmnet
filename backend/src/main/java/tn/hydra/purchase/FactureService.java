@@ -68,12 +68,16 @@ public class FactureService {
     private final StockItemRepository items;
 
     private final DomainEventService domainEvents;
+    private final FactureRules rules;
+    private final FactureQuery query;
 
     public FactureService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                           FactureRepository factures, FactureLineRepository facLines,
                           PurchaseOrderRepository pos, BonLivraisonRepository bls,
                           StockItemRepository items,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents, FactureRules rules, FactureQuery query) {
+        this.rules = rules;
+        this.query = query;
         this.domainEvents = domainEvents;
         this.jdbc = jdbc;
         this.users = users;
@@ -101,15 +105,9 @@ public class FactureService {
                                    BigDecimal amountHt, BigDecimal amountTva, BigDecimal amountTtc,
                                    UUID documentId, String notes,
                                    UUID createdBy, Instant createdAt, Instant updatedAt,
-                                   Integer lineCount, List<FactureLineResponse> lines) {}
-
-    public record FactureListRow(UUID id, UUID projectId, String projectName,
-                                  UUID supplierPartyId, String supplierName,
-                                  UUID bcId, String bcReference, UUID blId,
-                                  String status, String reference, LocalDate invoiceDate,
-                                  UUID createdBy, Instant createdAt, Integer lineCount) {}
-
-    public record FacturePage(List<FactureListRow> items, long total, int page, int size) {}
+                                   Integer lineCount, List<FactureLineResponse> lines,
+                                   BigDecimal withheldAmount, FactureQuery.Balance balance,
+                                   List<FactureQuery.Payment> payments) {}
 
     public record CreateFactureLineRequest(UUID itemId, UUID bcLineId, UUID blLineId,
                                             String description, BigDecimal qty, String uom,
@@ -119,11 +117,24 @@ public class FactureService {
                                         String reference, LocalDate invoiceDate, LocalDate dueDate,
                                         BigDecimal amountHt, BigDecimal amountTva, BigDecimal amountTtc,
                                         UUID documentId, String notes,
-                                        List<CreateFactureLineRequest> lines) {}
+                                        List<CreateFactureLineRequest> lines, BigDecimal withheldAmount) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public CreateFactureRequest {}
+
+        /** Before V1.3 (no withheld amount). */
+        public CreateFactureRequest(UUID projectId, UUID supplierPartyId, UUID bcId, UUID blId, String reference,
+                                    LocalDate invoiceDate, LocalDate dueDate, BigDecimal amountHt, BigDecimal amountTva,
+                                    BigDecimal amountTtc, UUID documentId, String notes,
+                                    List<CreateFactureLineRequest> lines) {
+            this(projectId, supplierPartyId, bcId, blId, reference, invoiceDate, dueDate, amountHt, amountTva,
+                    amountTtc, documentId, notes, lines, null);
+        }
+    }
 
     public record UpdateFactureRequest(String reference, UUID supplierPartyId, LocalDate invoiceDate,
                                         LocalDate dueDate, BigDecimal amountHt, BigDecimal amountTva,
-                                        BigDecimal amountTtc, UUID documentId, String notes) {}
+                                        BigDecimal amountTtc, UUID documentId, String notes,
+                                        BigDecimal withheldAmount) {}
 
     public record UpdateFactureLineRequest(BigDecimal qty, String uom, BigDecimal unitPrice,
                                             BigDecimal lineHt, String notes) {}
@@ -180,10 +191,11 @@ public class FactureService {
                     "Le fournisseur de la facture ne correspond pas à celui du bon de commande");
         }
 
-        // Validate supplier (org-scoped party)
+        // Validate supplier (org-scoped party); V1.3: the BC gives it when the form does not
+        UUID supplierId = req.supplierPartyId() != null ? req.supplierPartyId() : bcSupplier;
         String supplierName = null;
-        if (req.supplierPartyId() != null) {
-            supplierName = validateSupplier(req.supplierPartyId(), me.getOrgId());
+        if (supplierId != null) {
+            supplierName = validateSupplier(supplierId, me.getOrgId());
         }
 
         // Validate document access (if provided)
@@ -196,7 +208,7 @@ public class FactureService {
         f.markNew();
         f.setOrgId(me.getOrgId());
         f.setProjectId(req.projectId());
-        f.setSupplierPartyId(req.supplierPartyId());
+        f.setSupplierPartyId(supplierId);
         f.setBcId(req.bcId());
         f.setBlId(req.blId());
         f.setStatus(FactureStatus.DRAFT);
@@ -206,12 +218,14 @@ public class FactureService {
         f.setAmountHt(req.amountHt());
         f.setAmountTva(req.amountTva());
         f.setAmountTtc(req.amountTtc());
+        f.setWithheldAmount(withheld(req.withheldAmount()));
         f.setDocumentId(req.documentId());
         f.setNotes(req.notes());
         f.setCreatedBy(me.getId());
         f.setCreatedAt(now);
         f.setUpdatedAt(now);
-        factures.save(f);
+        rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
+        factures.saveAndFlush(f);
 
         List<FactureLineResponse> lineResps = new ArrayList<>();
         if (req.lines() != null) {
@@ -241,69 +255,17 @@ public class FactureService {
     //  LIST
     // ══════════════════════════════════════════════════════════════
 
-    public FacturePage list(Authentication auth, UUID projectId, String statusStr, int page, int size) {
+    public FactureQuery.FacturePage list(Authentication auth, FactureQuery.Filter filter, int page, int size) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "STOCK_VIEW", "list-facture");
-        if (page < 0) page = 0;
-        if (size <= 0 || size > 200) size = 50;
-        if (projectId != null) requireProjectVisible(me, projectId);
+        if (filter.projectId() != null) requireProjectVisible(me, filter.projectId());
+        return query.list(me, "STOCK_VIEW", filter, page, size);
+    }
 
-        FactureStatus statusFilter = parseStatus(statusStr);
-
-        StringBuilder sql = new StringBuilder("""
-                select f.id, f.project_id, p.name as project_name,
-                       f.supplier_party_id, party.name as supplier_name,
-                       f.bc_id, po.reference as bc_reference, f.bl_id,
-                       f.status::text as status, f.reference, f.invoice_date,
-                       f.created_by, f.created_at,
-                       (select count(*) from facture_line fl where fl.facture_id = f.id) as line_count
-                from facture f
-                join project p on p.id = f.project_id
-                left join party on party.id = f.supplier_party_id
-                left join purchase_order po on po.id = f.bc_id
-                where f.org_id = ?
-                """);
-        List<Object> args = new ArrayList<>();
-        args.add(me.getOrgId());
-        if (projectId != null) { sql.append(" and f.project_id = ? "); args.add(projectId); }
-        if (statusFilter != null) { sql.append(" and f.status = ?::text "); args.add(statusFilter.name()); }
-        if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and hydra_sees_project(f.project_id, ?, 'STOCK_VIEW') ");
-            args.add(me.getId());
-        }
-        sql.append(" order by f.invoice_date desc, f.created_at desc limit ? offset ?");
-        args.add(size); args.add(page * size);
-
-        List<Map<String, Object>> rows = jdbc.queryForList(sql.toString(), args.toArray());
-        List<FactureListRow> items = rows.stream().map(r -> new FactureListRow(
-                (UUID) r.get("id"),
-                (UUID) r.get("project_id"),
-                (String) r.get("project_name"),
-                (UUID) r.get("supplier_party_id"),
-                (String) r.get("supplier_name"),
-                (UUID) r.get("bc_id"),
-                (String) r.get("bc_reference"),
-                (UUID) r.get("bl_id"),
-                (String) r.get("status"),
-                (String) r.get("reference"),
-                ((java.sql.Date) r.get("invoice_date")).toLocalDate(),
-                (UUID) r.get("created_by"),
-                toInstant(r.get("created_at")),
-                ((Number) r.get("line_count")).intValue()
-        )).toList();
-
-        StringBuilder csql = new StringBuilder("select count(*) from facture f where f.org_id = ? ");
-        List<Object> cargs = new ArrayList<>(); cargs.add(me.getOrgId());
-        if (projectId != null) { csql.append(" and f.project_id = ? "); cargs.add(projectId); }
-        if (statusFilter != null) { csql.append(" and f.status = ?::text "); cargs.add(statusFilter.name()); }
-        if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            csql.append(" and hydra_sees_project(f.project_id, ?, 'STOCK_VIEW') ");
-            cargs.add(me.getId());
-        }
-        Long total = jdbc.queryForObject(csql.toString(), Long.class, cargs.toArray());
-        if (total == null) total = 0L;
-
-        return new FacturePage(items, total, page, size);
+    public byte[] export(Authentication auth, FactureQuery.Filter filter) {
+        AppUser me = currentUser(auth);
+        requirePermission(auth, "STOCK_VIEW", "export-facture");
+        return query.export(me, "STOCK_VIEW", filter);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -342,13 +304,15 @@ public class FactureService {
         if (req.amountHt() != null) f.setAmountHt(req.amountHt());
         if (req.amountTva() != null) f.setAmountTva(req.amountTva());
         if (req.amountTtc() != null) f.setAmountTtc(req.amountTtc());
+        if (req.withheldAmount() != null) f.setWithheldAmount(withheld(req.withheldAmount()));
         if (req.notes() != null) f.setNotes(req.notes().isBlank() ? null : req.notes());
         if (req.documentId() != null) {
             assertDocumentAccessible(me, req.documentId());
             f.setDocumentId(req.documentId());
         }
         f.setUpdatedAt(Instant.now());
-        factures.save(f);
+        rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
+        factures.saveAndFlush(f);
 
         audit.log("STOCK_FACTURE_UPDATED", "facture", f.getId(),
                 "{\"reference\":" + jsonOrNull(f.getReference()) + "}");
@@ -438,9 +402,11 @@ public class FactureService {
             throw new BusinessRuleException("FACTURE_NO_LINES",
                     "Impossible de valider une facture sans lignes");
         }
+        rules.checkComplete(f);
+        rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
         f.setStatus(FactureStatus.VALIDATED);
         f.setUpdatedAt(Instant.now());
-        factures.save(f);
+        factures.saveAndFlush(f);
         audit.log("STOCK_FACTURE_VALIDATED", "facture", f.getId(),
                 "{\"lineCount\":" + lineCount + "}");
         return toFactureResponse(f, projectName(f.getProjectId()),
@@ -461,9 +427,10 @@ public class FactureService {
         }
         String reason = req != null && req.reason() != null ? req.reason().trim() : null;
         String previousStatus = f.getStatus().name();
+        rules.refuseCancelIfPaid(me.getOrgId(), factureId);
         f.setStatus(FactureStatus.CANCELLED);
         f.setUpdatedAt(Instant.now());
-        factures.save(f);
+        factures.saveAndFlush(f);
         audit.log("STOCK_FACTURE_CANCELLED", "facture", f.getId(),
                 "{\"previousStatus\":\"" + previousStatus + "\""
                 + ",\"reason\":" + jsonOrNull(reason) + "}");
@@ -675,25 +642,14 @@ public class FactureService {
                 f.getAmountHt(), f.getAmountTva(), f.getAmountTtc(),
                 f.getDocumentId(), f.getNotes(),
                 f.getCreatedBy(), f.getCreatedAt(), f.getUpdatedAt(),
-                lineCount, lineList);
+                lineCount, lineList,
+                f.getWithheldAmount(), query.balance(f.getOrgId(), f.getId()), query.payments(f.getOrgId(), f.getId()));
     }
 
-    private FactureStatus parseStatus(String s) {
-        if (s == null || s.isBlank()) return null;
-        try { return FactureStatus.valueOf(s.trim().toUpperCase()); }
-        catch (IllegalArgumentException e) {
-            throw new BadRequestException("INVALID_STATUS",
-                    "Statut invalide: " + s + " (valeurs: DRAFT, VALIDATED, CANCELLED)");
-        }
-    }
-
-    private static java.time.Instant toInstant(Object o) {
-        if (o == null) return null;
-        if (o instanceof java.time.Instant i) return i;
-        if (o instanceof java.sql.Timestamp ts) return ts.toInstant();
-        if (o instanceof java.time.OffsetDateTime odt) return odt.toInstant();
-        if (o instanceof java.time.LocalDateTime ldt) return ldt.toInstant(java.time.ZoneOffset.UTC);
-        return java.time.Instant.parse(o.toString());
+    private static BigDecimal withheld(BigDecimal amount) {
+        if (amount == null) return BigDecimal.ZERO;
+        if (amount.signum() < 0) throw new BadRequestException("WITHHELD_INVALID", "La retenue ne peut pas être négative.");
+        return amount;
     }
 
     private static String esc(String s) {

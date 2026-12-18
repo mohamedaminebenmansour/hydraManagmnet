@@ -33,8 +33,9 @@ public class GlobalExceptionHandler {
 
     /** reference: only for unexpected errors (INTERNAL_ERROR), also written in the log. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record ApiError(String code, String message, String reference) {
-        public ApiError(String code, String message) { this(code, message, null); }
+    public record ApiError(String code, String message, String reference, java.util.UUID existingId) {
+        public ApiError(String code, String message) { this(code, message, null, null); }
+        public ApiError(String code, String message, String reference) { this(code, message, reference, null); }
     }
 
     private static final String REF_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -43,7 +44,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessRuleException.class)
     public ResponseEntity<ApiError> businessRule(BusinessRuleException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ApiError(e.getCode(), e.getMessage()));
+                .body(new ApiError(e.getCode(), e.getMessage(), null, e.getExistingId()));
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

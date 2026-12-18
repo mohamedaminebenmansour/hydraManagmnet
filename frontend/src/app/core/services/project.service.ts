@@ -20,7 +20,12 @@ export class ProjectService {
 
   /** Backend GET /api/projects/options → [{ id, name, projectType }] (lightweight). */
   options(): Observable<{ id: string; name: string; projectType?: string | null }[]> {
-    return this.http.get<{ id: string; name: string; projectType?: string | null }[]>(
+    return this.carriers().pipe(map(list => list.filter(p => p.kind !== 'SIEGE')));
+  }
+
+  /** V1.3 (D143): chantiers plus « Siège » (office costs), first in the list. For invoices, orders and payments. */
+  carriers(): Observable<{ id: string; name: string; projectType?: string | null; kind?: 'CHANTIER' | 'SIEGE' }[]> {
+    return this.http.get<{ id: string; name: string; projectType?: string | null; kind?: 'CHANTIER' | 'SIEGE' }[]>(
       '/api/projects/options');
   }
 

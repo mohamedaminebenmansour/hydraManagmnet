@@ -87,6 +87,10 @@ public class Facture implements Persistable<UUID> {
     @Column(name = "amount_ttc", precision = 18, scale = 3)
     private BigDecimal amountTtc;
 
+    /** V1.3: withholding tax or guarantee kept back, typed by a person (not computed). */
+    @Column(name = "withheld_amount", precision = 18, scale = 3, nullable = false)
+    private BigDecimal withheldAmount = BigDecimal.ZERO;
+
     @Column(name = "document_id")
     private UUID documentId;
 

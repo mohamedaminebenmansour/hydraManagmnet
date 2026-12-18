@@ -16,7 +16,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bon_livraison_line` | V33 | — | purchase |  |
 | `bordereau_line` | V37 | project | — |  |
 | `bordereau_version` | V37 | project | — |  |
-| `cash_movement` | V20 | cash, config | period, process |  |
+| `cash_movement` | V20 | cash, config | period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_pot` | V20 | cash, config | process |  |
 | `change_log` | V61 | — | history |  |
@@ -49,6 +49,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | process, purchase, ticket |  |
 | `password_token` | V52 | auth | — |  |
+| `payment_allocation` | V70 | cash | — |  |
 | `period_close` | V65 | period | — |  |
 | `permission` | V1 | — | role, security |  |
 | `process_instance` | V17 | config, process, purchase | cash | ⚠ |

@@ -75,7 +75,8 @@ public class ProjectService {
                                   BigDecimal contractValue, String currency,
                                   Integer memberCount, String ouvrageSummary, Instant createdAt) {}
 
-    public record ProjectOption(UUID id, String name, String projectType) {}
+    /** kind: CHANTIER or SIEGE (V1.3: office costs; the screens choose whether to offer it). */
+    public record ProjectOption(UUID id, String name, String projectType, String kind) {}
 
     /** documentCount = documents directly in this folder (not deleted); the UI adds sub-folders. */
     public record FolderResponse(UUID id, UUID projectId, UUID parentId,
@@ -105,12 +106,12 @@ public class ProjectService {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         if (companyWide(auth, me)) {
             return jdbc.queryForList(PROJECT_COLUMNS +
-                            " where p.org_id = ? order by p.name", me.getOrgId())
+                            " where p.org_id = ? and p.kind = 'CHANTIER' order by p.name", me.getOrgId())
                     .stream().map(r -> toResponse(r)).toList();
         }
         // non-admin: only projects the user belongs to
         return jdbc.queryForList(PROJECT_COLUMNS +
-                        " where p.org_id = ? and exists (select 1 from project_member pm " +
+                        " where p.org_id = ? and p.kind = 'CHANTIER' and exists (select 1 from project_member pm " +
                         " where pm.project_id = p.id and pm.user_id = ?) order by p.name",
                 me.getOrgId(), me.getId())
                 .stream().map(r -> toResponse(r)).toList();
@@ -118,25 +119,30 @@ public class ProjectService {
 
     public List<ProjectOption> projectOptions(Authentication auth) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        if (Boolean.TRUE.equals(me.getIsOwner())) {
+            // V1.3 (D143): a company created after V70 gets its « Siège », with its folders, on the gérant's first use.
+            UUID siege = jdbc.queryForObject("select hydra_ensure_head_office(?)", UUID.class, me.getOrgId());
+            if (siege != null && folderCount(siege) == 0) repairFoldersIfEmpty(siege, me.getOrgId());
+        }
         if (companyWide(auth, me)) {
             return jdbc.queryForList("""
-                    select p.id, p.name, p.project_type from project p
+                    select p.id, p.name, p.project_type, p.kind from project p
                     where p.org_id = ? and p.status = 'ACTIF'
-                    order by p.name
+                    order by p.kind desc, p.name
                     """, me.getOrgId()).stream()
                     .map(r -> new ProjectOption((UUID) r.get("id"), (String) r.get("name"),
-                            (String) r.get("project_type")))
+                            (String) r.get("project_type"), (String) r.get("kind")))
                     .toList();
         }
         return jdbc.queryForList("""
-                select p.id, p.name, p.project_type from project p
+                select p.id, p.name, p.project_type, p.kind from project p
                 where p.org_id = ? and p.status = 'ACTIF'
                   and exists (select 1 from project_member pm
                               where pm.project_id = p.id and pm.user_id = ?)
-                order by p.name
+                order by p.kind desc, p.name
                 """, me.getOrgId(), me.getId()).stream()
                 .map(r -> new ProjectOption((UUID) r.get("id"), (String) r.get("name"),
-                        (String) r.get("project_type")))
+                        (String) r.get("project_type"), (String) r.get("kind")))
                 .toList();
     }
 

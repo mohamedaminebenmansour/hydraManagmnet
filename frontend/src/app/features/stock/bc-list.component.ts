@@ -130,7 +130,7 @@ export class BcListComponent {
       this.query.set(q);
       this.load(q);
     });
-    this.projects.options().pipe(takeUntilDestroyed()).subscribe({
+    this.projects.carriers().pipe(takeUntilDestroyed()).subscribe({
       next: list => this.projectOptions.set(list.map(p => ({ value: p.id, label: p.name }))),
       error: () => this.projectOptions.set([]),
     });

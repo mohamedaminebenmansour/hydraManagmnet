@@ -8,6 +8,7 @@ export const CASH_MANIFEST: ModuleManifest = {
   menu: [
     { label: 'Trésorerie', icon: 'pi-wallet', path: '/tresorerie', perm: PERM.CASH_READ, color: '#0d9488', order: 30 },
     { label: 'Espace Finance', icon: 'pi-briefcase', path: '/tresorerie/finance', perm: PERM.CASH_READ, color: '#0891b2', order: 50 },
+    { label: 'À payer', icon: 'pi-money-bill', path: '/tresorerie/a-payer', perm: PERM.CASH_SUBMIT, color: '#b45309', order: 52 },
     { label: 'À expliquer (banque)', icon: 'pi-question-circle', path: '/tresorerie/a-expliquer', perm: PERM.BANK_RECONCILE, color: '#1d4ed8', order: 55 },
   ]
 };

@@ -271,6 +271,8 @@ export interface SubmitPaymentBody {
   invoiceRef?: string | null;
   bcId?: string | null;
   factureId?: string | null;
+  /** V1.3 (D143): why a supplier is paid without an invoice. */
+  noInvoiceReason?: string | null;
 }
 
 /** Response of submit-payment: the new DRAFT movement + the running process. */

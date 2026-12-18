@@ -1,9 +1,13 @@
 package tn.hydra.purchase;
 
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.UUID;
 
@@ -14,6 +18,7 @@ import java.util.UUID;
  * <pre>
  *   POST   /api/factures                     create DRAFT facture + initial lines (STOCK_MOVE)
  *   GET    /api/factures?projectId=&status=  list with lineCount (STOCK_VIEW)
+ *   GET    /api/factures/export              Excel of the filtered rows (STOCK_VIEW)
  *   GET    /api/factures/{id}               detail with embedded lines (STOCK_VIEW)
  *   PATCH  /api/factures/{id}               update DRAFT only (STOCK_MOVE)
  *   POST   /api/factures/{id}/lines         add line to DRAFT (STOCK_MOVE)
@@ -43,13 +48,33 @@ public class FactureController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
-    public FactureService.FacturePage list(
-            @RequestParam(required = false) UUID projectId,
-            @RequestParam(required = false) String status,
+    public FactureQuery.FacturePage list(
+            @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID supplierId,
+            @RequestParam(required = false) String status, @RequestParam(required = false) String due,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String q,
             @RequestParam(required = false, defaultValue = "0") int page,
             @RequestParam(required = false, defaultValue = "50") int size,
             Authentication auth) {
-        return service.list(auth, projectId, status, page, size);
+        return service.list(auth, new FactureQuery.Filter(projectId, supplierId, status, due, from, to, q, false),
+                page, size);
+    }
+
+    @GetMapping("/export")
+    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    public ResponseEntity<byte[]> export(
+            @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID supplierId,
+            @RequestParam(required = false) String status, @RequestParam(required = false) String due,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String q, Authentication auth) {
+        byte[] file = service.export(auth,
+                new FactureQuery.Filter(projectId, supplierId, status, due, from, to, q, false));
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"factures.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(file);
     }
 
     @GetMapping("/{id}")

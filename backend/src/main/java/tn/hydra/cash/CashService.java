@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
 import tn.hydra.document.dto.DocumentResponse;
@@ -116,10 +117,12 @@ public class CashService {
 
     private final DomainEventService domainEvents;
     private final LedgerRules ledger;
+    private final AllocationService allocations;
 
     public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                        DocumentService documentService, PurchaseOrderService purchaseOrders,
-            DomainEventService domainEvents, LedgerRules ledger) {
+            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations) {
+        this.allocations = allocations;
         this.domainEvents = domainEvents;
         this.ledger = ledger;
         this.jdbc = jdbc;
@@ -743,6 +746,10 @@ public class CashService {
                 req.bcId(), req.factureId(), moneyKind,
                 req.processInstanceId(),
                 me.getId());
+        // V1.3 (R7): a payment of an invoice never exceeds what is left to pay on it.
+        if (req.factureId() != null && "OUT".equals(normalizeType(req.movementType()))) {
+            allocations.allocateNew(me, id, req.factureId(), req.partyId(), effectiveAmount);
+        }
 
         audit.log("CASH_MOVEMENT_CREATED", "cash_movement", id,
                 "{\"type\":\"" + normalizeType(req.movementType()) +
@@ -780,6 +787,7 @@ public class CashService {
             throw new BusinessRuleException("MOVEMENT_NOT_DRAFT",
                     "Seul un mouvement DRAFT peut être modifié (statut actuel: " + currentStatus + ")");
         }
+        allocations.refuseIfInVisa(me.getOrgId(), id);
 
         UUID projectId = (UUID) row.get("project_id");
         requireCanWrite(auth, me, projectId, "update-movement");
@@ -837,6 +845,7 @@ public class CashService {
                         : validateMoneyKind(req.movementType(), req.moneyKind()),
                 normalizeType(req.movementType()),
                 id, me.getOrgId());
+        allocations.followDraft(me.getOrgId(), id, effectiveAmount);
 
         return getMovement(auth, id);
     }
@@ -1545,6 +1554,7 @@ public class CashService {
 
         // V1.1 T4 (BR-X-07): above the company's limit, the author does not post their own movement.
         boolean ownPost = ledger.checkSelfPost(me, (UUID) row.get("created_by"), amount);
+        allocations.checkAtPosting(me.getOrgId(), id);
 
         // Negative balance guard for OUT / TRANSFER (pot row locked)
         BigDecimal fromPotBalanceAfter = null;
@@ -1758,6 +1768,8 @@ public class CashService {
         BigDecimal claimed = (BigDecimal) row.get("claimed_amount");
         BigDecimal assessedAmt = (BigDecimal) row.get("assessed_amount");
 
+        allocations.checkAtPosting(orgId, movementId);
+
         // 5. Negative balance guard for OUT / TRANSFER (same as manual post, pot row locked)
         if ("OUT".equals(type) || "TRANSFER".equals(type)) {
             requireSufficientBalance(fromPotId, orgId, amount, true);
@@ -1786,6 +1798,22 @@ public class CashService {
                         "fromPotId", fromPotId, "toPotId", toPotId, "autoPostedViaProcess", "true"));
 
         return "POSTED";
+    }
+
+    /**
+     * V1.3 (D143): keeps the reason of a payment made without an invoice. The amount stays in « Sans facture ».
+     * @return true when the beneficiary is a supplier, whose invoice is expected.
+     */
+    @Transactional
+    public boolean noteSupplierWithoutInvoice(UUID movementId, UUID orgId, String reason) {
+        if (blankToNull(reason) != null) {
+            jdbc.update("update cash_movement set no_invoice_reason = ? where id = ? and org_id = ?",
+                    reason.trim(), movementId, orgId);
+        }
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from cash_movement m join party p on p.id = m.party_id
+                                where m.id = ? and m.org_id = ? and p.type = 'SUPPLIER')
+                """, Boolean.class, movementId, orgId));
     }
 
     /**

@@ -287,8 +287,9 @@ export class PurchaseService {
     let params = new HttpParams();
     if (projectId) params = params.set('projectId', projectId);
     if (status) params = params.set('status', status);
-    return this.http.get<AnyRaw[]>('/api/factures', { params }).pipe(
-      map(list => (Array.isArray(list) ? list : []).map(mapFacture)),
+    return this.http.get<AnyRaw[] | { items?: AnyRaw[] }>('/api/factures', { params: params.set('size', '200') }).pipe(
+      // The API answers a page { items, total, … }.
+      map(res => (Array.isArray(res) ? res : (Array.isArray(res?.items) ? res.items : [])).map(mapFacture)),
       catchError(err => { this.toastError(err, 'Impossible de charger les factures'); return of([]); })
     );
   }
@@ -305,6 +306,11 @@ export class PurchaseService {
       map(raw => mapFacture(raw)),
       catchError(err => { this.toastError(err, 'Impossible de créer la facture'); return of(null); })
     );
+  }
+
+  /** Like createFacture, but the caller handles the refusal (FACTURE_DUPLICATE carries the existing invoice). */
+  createFactureOrFail(body: any): Observable<Facture> {
+    return this.http.post<AnyRaw>('/api/factures', body).pipe(map(raw => mapFacture(raw)));
   }
 
   updateFacture(id: string, body: any): Observable<Facture | null> {

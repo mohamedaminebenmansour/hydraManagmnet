@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D143 (18/12/2026, owner, V1.3, branch `feature/v1-3-invoice-payment`)**: (a) a supplier may be paid without an invoice,
+with a reason; the payment stays in « Sans facture » until an invoice is linked; (b) every company has one permanent
+« Siège » for office costs (D-IM1 of `46`), seen by the gérant and the people who validate payments, not by site managers;
+(c) the same supplier invoice (supplier + number + year) is refused, with a link to the first one; a cancelled invoice
+does not count; (d) finance prepares, the gérant approves: the existing payment visa is the voucher, no second object.
+The withheld amount (tax, guarantee) is typed, not computed, until the accountant confirms the rules.
+
 ## Sources
 
 [TigerBeetle transfers](https://docs.tigerbeetle.com/reference/transfer) ·
