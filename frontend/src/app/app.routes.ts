@@ -77,6 +77,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/finance-hub.component').then(m => m.FinanceHubComponent) },
       { path: 'tresorerie/caisses', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/pot-list.component').then(m => m.PotListComponent) },
+      { path: 'tresorerie/a-expliquer', canActivate: [permGuard(PERM.BANK_RECONCILE)],
+        loadComponent: () => import('./features/cash/bank/bank-lines.component').then(m => m.BankLinesComponent) },
       { path: 'tresorerie/caisses/:potId', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/pot-detail.component').then(m => m.PotDetailComponent) },
       { path: 'tresorerie/operations/new', canActivate: [permGuard(PERM.CASH_READ)],

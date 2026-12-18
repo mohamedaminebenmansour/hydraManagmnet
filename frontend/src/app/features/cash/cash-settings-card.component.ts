@@ -1,0 +1,92 @@
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { RadioButtonModule } from 'primeng/radiobutton';
+import { MessageService } from 'primeng/api';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { BankService, serverMessage } from '@app/core/services/bank.service';
+import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.model';
+
+/**
+ * D141 — « Règles de la trésorerie », for the gérant (ORG_SETTINGS): the amount above which another person
+ * validates, and how an operation created from a bank line is controlled. One setting per company, so a small
+ * company and a big one both work normally. Every change is logged.
+ */
+@Component({
+  selector: 'app-cash-settings-card',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, ButtonModule, InputNumberModule, RadioButtonModule],
+  template: `
+    @if (can && loaded()) {
+      <details class="csc">
+        <summary><i class="pi pi-sliders-h" aria-hidden="true"></i> Règles de la trésorerie</summary>
+        <div class="csc-field">
+          <label for="csc-limit">Au-delà de ce montant, une autre personne valide (TND)</label>
+          <p-inputNumber inputId="csc-limit" [(ngModel)]="limit" mode="decimal" [min]="0"
+                         [minFractionDigits]="0" [maxFractionDigits]="3" />
+        </div>
+        <fieldset class="csc-field">
+          <legend>Opération créée depuis une ligne de la banque, au-delà de ce montant</legend>
+          @for (o of options; track o.value) {
+            <div class="csc-opt">
+              <p-radioButton [inputId]="'csc-' + o.value" name="csc-control" [value]="o.value" [(ngModel)]="control" />
+              <label [for]="'csc-' + o.value"><strong>{{ o.label }}</strong><br /><small>{{ o.hint }}</small></label>
+            </div>
+          }
+        </fieldset>
+        <p class="csc-note">Le gérant n'est jamais bloqué ; ce qu'il fait au-delà du seuil est journalisé.</p>
+        <p-button label="Enregistrer" icon="pi pi-save" [loading]="saving()" (onClick)="save()" />
+      </details>
+    }
+  `,
+  styles: [`
+    .csc { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; background: #fff; margin: 12px 0; }
+    .csc summary { cursor: pointer; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+    .csc-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; border: 0; padding: 0; }
+    .csc-field legend { font-weight: 600; margin-bottom: 6px; }
+    .csc-opt { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
+    .csc-opt small, .csc-note { color: #64748b; }
+  `],
+})
+export class CashSettingsCardComponent implements OnInit {
+  private bank = inject(BankService);
+  private msgs = inject(MessageService);
+  private auth = inject(AuthService);
+
+  readonly options = BANK_CONTROL_OPTIONS;
+  can = this.auth.can(PERM.ORG_SETTINGS);
+  loaded = signal(false);
+  saving = signal(false);
+  limit: number | null = 1000;
+  control: BankCreateControl = 'REVIEW';
+
+  ngOnInit(): void {
+    if (!this.can) return;
+    this.bank.settings().subscribe({
+      next: s => {
+        this.limit = s.selfPostLimit;
+        this.control = s.bankCreateControl;
+        this.loaded.set(true);
+      },
+      error: () => this.loaded.set(false),
+    });
+  }
+
+  save(): void {
+    if (this.limit == null) return;
+    this.saving.set(true);
+    this.bank.saveSettings({ selfPostLimit: this.limit, bankCreateControl: this.control }).subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.msgs.add({ severity: 'success', summary: 'Règles enregistrées' });
+      },
+      error: err => {
+        this.saving.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Enregistrement impossible', detail: serverMessage(err, 'Réessayez.') });
+      },
+    });
+  }
+}

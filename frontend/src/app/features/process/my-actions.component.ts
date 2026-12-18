@@ -6,7 +6,7 @@ import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.compo
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 import {
-  ACTION_TYPE_LABELS, MyAction, MyActionTab, MyActionsService, actionLink,
+  ACTION_TYPE_LABELS, MyAction, MyActionTab, MyActionsService, actionLink, actionQuery,
 } from '@app/core/services/my-actions.service';
 
 const TABS: { key: MyActionTab; label: string; icon: string }[] = [
@@ -176,6 +176,7 @@ export class MyActionsComponent {
   }
 
   open(row: Record<string, unknown>): void {
-    void this.router.navigate(actionLink(row as unknown as MyAction));
+    const a = row as unknown as MyAction;
+    void this.router.navigate(actionLink(a), { queryParams: actionQuery(a) });
   }
 }

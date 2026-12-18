@@ -28,6 +28,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `CASH_READ`, `CASH_DRAFT`, `CASH_POST`, `CASH_VOID`, `CASH_SUBMIT` | existing | existing |
 | `CASH_POT_MANAGE` (new, V1.1) | Gérer les comptes bancaires et les porteurs de caisse | OWNER, DIRECTION |
 | `PERIOD_CLOSE` / `PERIOD_REOPEN` | existing (F8) | DIRECTION + OWNER / OWNER |
+| `BANK_RECONCILE` (new, V1.2) | Importer les relevés bancaires et rapprocher les lignes | OWNER, DIRECTION, FINANCE |
 
 ## 5. Records
 - **Pocket** (`cash_pot`): type COMPANY (caisse bureau), PROJECT (caisse chantier) or **BANK** (V1.1: bank name,
@@ -52,6 +53,22 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   checked by the service and by the database.
 - **T6 (D138) Visa on purchases**: the BC visa threshold is compared with the total of the same supplier and
   chantier over 30 days (3 000 + 3 000 → the second BC needs a visa at 5 000).
+- **T7 (R4, D140) The bank is the truth**: a statement (Excel or CSV) is imported with the columns chosen once per
+  account. The same file twice is refused; lines already imported (overlap) are skipped by their key; the file's
+  running balance must be consistent; the first new line must start at the previous statement's closing balance
+  (else refused; the gérant may import it with a reason, logged).
+  Example: November ends at 9 737,500; a December file starting at 9 600,000 is refused (« écart de 137,500 »).
+- **T8 Matching**: automatic only when sure (same account, same signed amount, ±7 days, one candidate on both
+  sides). Otherwise « Rapprocher » with a proposed movement, or « Créer l'opération » for what the bank shows and
+  nobody entered (fees). No free-text « explained »: every bank line moves money.
+- **T10 (D141) Rules per company**: the gérant sets, in « Règles de la trésorerie », the amount above which another
+  person validates (default 1 000 TND) and the control of « Créer l'opération » above it: *Aucun contrôle* (small
+  company, one person), *Vérification après* (default: created, then « Vu » by who closes the month, from « Mes
+  actions »; an error is fixed with « Contre-passer »), *Deuxième personne avant* (only proposed; another person
+  validates). The gérant is never blocked; above the limit it is logged. Example: limit 1 000, mode « après »,
+  the treasurer records 1 200 of bank fees → created at once, Direction sees « Banque à vérifier » and clicks « Vu ».
+- **T9 (R16, `39` §9.1-4) À expliquer**: aged 0–30, 31–90, over 90 days; over 90 days goes to « Mes actions » of
+  who closes the month. A company month with an unexplained bank line does not close (gérant may force, logged).
 
 ## 7. Controls
 | Control | Checks | Mode | Message FR |
@@ -78,7 +95,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | # | Branch | Content | Migration | Tests |
 |---|--------|---------|-----------|-------|
 | V1.0 + V1.1 | `feature/v1-ledger-core` | T1–T6, bank pockets | V66 | BcCumulThreshold, CashKindAndTransit, CashCorrection, CashSelfPost, BankPot, RibKey |
-| V1.2 | next | bank statement import, matching, « à expliquer » with ageing | next | — |
+| V1.2 | `feature/v1-2-bank-import` | T7–T10: import, matching, « à expliquer », close blocked, rules per company | V67, V68 | BankFileReader, BankReconcile, BankControlModes |
 | V1.3 | next | invoice → payment as a movement | next | — |
 | V1.4 | next | cash box count, surprise count | next | — |
 
@@ -87,6 +104,10 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 2. Envoyer 2 000 TND de BQ-1 vers la caisse d'un chantier qui a un porteur → « En transit ».
 3. Le porteur clique « Reçu » → la caisse monte de 2 000 ; « Réel » ne bouge pas.
 4. Clôturer le mois dernier → une annulation dans ce mois est refusée ; « Contre-passer » fonctionne.
+5. (V1.2) Sur BQ-1, « Importer un relevé » (export Excel ou CSV de la banque), choisir les colonnes une fois →
+   lignes rapprochées et « À expliquer ». Importer le mois suivant : un clic, la reprise du solde est vérifiée.
+6. (V1.2) Clôturer un mois qui a une ligne « à expliquer » → refusé ; « Créer l'opération » sur la ligne → la
+   clôture passe.
 
 ## 13. Open questions (accountant, A7)
 Tunisian equivalent of the transit account; whether a partial receipt gap goes to the holder or to a loss

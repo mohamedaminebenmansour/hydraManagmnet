@@ -11,6 +11,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { ViewModeService } from '@app/core/view-mode.service';
 import { PotLedgerPanelComponent } from './pot-ledger-panel.component';
+import { BankAccountCardComponent } from './bank/bank-account-card.component';
 import {
   CashMovement, CashPot, StatementLine,
   PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON, NATURE_LABEL,
@@ -31,7 +32,7 @@ import {
 @Component({
   selector: 'app-pot-detail',
   standalone: true,
-  imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent],
+  imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, BankAccountCardComponent],
   styleUrl: './pot-detail.component.scss',
   template: `
     <section class="pot-detail">
@@ -69,6 +70,7 @@ import {
           <p class="pd-bank">{{ p.bankName }} @if (p.ribMasked) { · RIB {{ p.ribMasked }} }</p>
         }
         <app-pot-ledger-panel [pot]="p" />
+        @if (p.type === 'BANK') { <app-bank-account-card [potId]="p.id" /> }
 
         <!-- CTAs -->
         @if (canDraft) {

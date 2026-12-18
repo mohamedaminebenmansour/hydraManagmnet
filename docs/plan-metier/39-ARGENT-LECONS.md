@@ -237,6 +237,19 @@ confirm for them, logged); void only while the month is open, then « Contre-pas
 (default 1 000 TND) another person posts the movement (the gérant may post their own, logged); a bank account keeps
 its full RIB, seen in full only with `CASH_POT_MANAGE`. Module fiche: `docs/modules/tresorerie.md`.
 
+**D140 (owner, 17/12/2026, V1.2)**: bank statement columns are chosen once per bank account and kept; automatic
+matching only when sure (same account and amount, ±7 days, one candidate on both sides), everything else is
+confirmed by a person; a company month with an unexplained bank line does not close (the gérant may force it,
+logged); a statement that does not start at the previous closing balance is refused (the gérant may accept it,
+logged).
+
+**D141 (owner asked for flexibility, expert choice, 17/12/2026)**: one setting per company, so small, medium and big
+companies all work normally: the amount above which another person validates, and the control of an operation
+created from a bank line above it — none, **check after (default)**, or second person before. Reason for the
+default: the bank already proves amount and date, so a block prevents nothing; what can still be wrong (supplier,
+chantier, type of money) is caught by a check after, without stopping the month close. Not per bank account and not
+per user: each extra option doubles what must be tested and what people must remember.
+
 ## Sources
 
 [TigerBeetle transfers](https://docs.tigerbeetle.com/reference/transfer) ·
