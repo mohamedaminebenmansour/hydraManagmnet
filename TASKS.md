@@ -4,17 +4,18 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (16/12/2026): Step 0 (owner tidy-up), then F1 — company isolation.**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1 (T12): V1.0, V1.1, V1.2 merged, next V1.3.**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
-No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUNDATION-STEPS.md`.
+Work order: `docs/core/FOUNDATION-STEPS.md`, then `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
+One account works on the money code at a time (T12). Free tasks for the other account: T1, then T10.
 
 ## Owner tasks (only the owner can do these)
 
 | # | Task | Status | Note |
 |---|---|---|---|
-| O1 | Merge PR #59 `fix/a0-security-deps` (tests green; 1 conflict in `docs/MAP.md`: keep both sides) | todo | Security updates, `render.yaml`, change-impact map |
-| O2 | Merge PR #58 `chore/audit-architecture` (clean, tests green) | todo | Audit corrections |
-| O3 | Merge PR #60 `chore/plan-docs-architecture` (1 conflict in `00-INDEX.md`: keep both, `| 33 |` above `| 34 |`) | todo | Doc 33 |
+| O1 | Merge PR #59 `fix/a0-security-deps` (tests green; 1 conflict in `docs/MAP.md`: keep both sides) | done | Security updates, `render.yaml`, change-impact map |
+| O2 | Merge PR #58 `chore/audit-architecture` (clean, tests green) | done | Audit corrections |
+| O3 | Merge PR #60 `chore/plan-docs-architecture` (1 conflict in `00-INDEX.md`: keep both, `| 33 |` above `| 34 |`) | done | Doc 33 |
 | O4 | Merge `chore/shared-work-board` (this file and `AGENTS.md`) | done | PR #57 |
 | O5 | Database backup in Supabase before F1 | skipped | Free plan has no backups; F1 has no effect on the live app (owner role bypasses RLS). Needed before F2 |
 | O6 | Written agreement with SOC-A (ownership of HYDRA, the analysis tool, data use) | todo | Before any real data is loaded (`35` §7) |
@@ -36,7 +37,7 @@ No new business feature until F1 and F2 are merged. Work order: `docs/core/FOUND
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
-| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | review (V1.2) | `feature/v1-2-bank-import` | T9 |
+| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.2 done (PR #86, #87); V1.3 todo | — | T9 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
 and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
@@ -59,6 +60,15 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
 
 ## Handoff notes
 
+- 18/12/2026 — account2 — **V1.2 merged (PR #87, all checks green, database tests included).** Last migration V68,
+  next V69. **Next: V1.3 invoice → payment** (plan first, owner's OK before code). What exists already:
+  `FactureService` / `FactureController` (`/api/factures`, V34: DRAFT → VALIDATED / CANCELLED, lines, link to BC and BL),
+  `cash_movement.facture_id` + `bc_id` (V35), `PaymentFacade.submitPayment` takes a `factureId`.
+  To check or build: paid / left to pay per invoice, refuse paying more than what is left, same supplier reference
+  twice, « à payer » list by due date, invoice endpoints use STOCK_VIEW / STOCK_MOVE (finance may lack them), an OUT
+  payment is always « Argent réel » (loan repayment must choose its type).
+  Owner test still to do by hand: `docs/modules/tresorerie.md` §12, steps 1–6.
+  Free for the other account: T1 (read-only verdict on the old branches), then T10 (docs only). Not T12.
 - 17/12/2026 — account2 — **V1.0 + V1.1 merged (PR #86). V1.2 coded** on `feature/v1-2-bank-import` (PR to open).
   V67 (`bank_import_profile`, `bank_statement`, `bank_line`, BANK_RECONCILE); `cash/bank/*` (reader Excel/CSV,
   import with overlap / same file / running balance / opening gap checks, sure auto-match, match / unmatch /
