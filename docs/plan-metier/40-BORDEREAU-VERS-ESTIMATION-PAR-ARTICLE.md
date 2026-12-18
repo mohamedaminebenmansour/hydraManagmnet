@@ -229,6 +229,9 @@ flowchart TB
 
 ### 6.1 Objets (première version, à valider)
 
+> **Mise à jour 18/12/2026** : `RepartitionArticleOuvrage` et le sous-détail servent aussi à **suggérer l'article** d'un achat (ressource + ouvrage + période) : voir `46` §2.2.
+
+
 | Objet | Champs principaux | Règle |
 |---|---|---|
 | `Bordereau` (version) | marché ou offre, source (fichier, hash, date de téléchargement, site), version (initial, rectificatif, avenant) | Le PDF source est gardé |

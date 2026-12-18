@@ -32,6 +32,7 @@ marchés, délais), attendue au JORT début 2027.
 | Sujet | Règle | Effet dans HYDRA | Statut |
 |---|---|---|---|
 | Facture électronique | Loi de finances 2026 : facture via la plateforme **El Fatoora (TTN)**, signature électronique, horodatage, identifiant unique ; étendue aux services au 01/01/2026, déploiement progressif ; 0,190 TND par facture + 10 TND/mois | M14 : la facture client doit pouvoir être émise ou exportée au format TTN ; numéro TTN conservé | sourcé ; calendrier précis à suivre |
+| Certificats de retenue à la source (TEJ) | Plateforme TEJ obligatoire pour tous les contribuables au 01/01/2026 ; saisie ou dépôt XML ; certificat hors TEJ : amende 30 % de la retenue, minimum 50 TND (mise à jour 18/12/2026) | Export XML depuis les bons de paiement (V2, `45` §2.2) | sources : presse, idaraty.tn |
 | Suspension de TVA et droits | Projets financés par **emprunts extérieurs affectés** : TVA suspendue sur achats de biens, services et travaux, sur attestation préalable de suspension ; contrats à partir du 01/01/2026 (LF 2026 art. 44, note commune n° 9/2026) | M13 : marché marqué « TVA suspendue » + n° d'attestation ; décompte sans TVA ; achats rattachés avec attestation | sourcé — **très fréquent en hydraulique (bailleurs étrangers)** |
 | TVA taux normal | 19 % | paramètre daté | à confirmer avec le comptable |
 | Retenue à la source sur paiements des marchés publics | 1,5 % des montants TTC (seuil 1 000 TND) | M13 : ligne RS du décompte ; certificat de retenue à collecter | **non confirmé par une source ouverte** (Q15) |

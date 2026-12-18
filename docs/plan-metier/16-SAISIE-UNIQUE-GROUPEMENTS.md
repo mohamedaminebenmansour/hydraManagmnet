@@ -202,6 +202,9 @@ Le partenaire voit son relevé, s'il a un accès en lecture, ou le reçoit en PD
 
 ## 6. M14 : le bon de paiement sans papier
 
+> **Mise à jour 18/12/2026** : validation hybride en couloirs vert / orange / rouge (réutilise les modes D141), qui signe selon le moyen de paiement (le bénéficiaire seulement pour espèces et chèque remis), états Autorisé → Émis → Confirmé par la banque : voir `44` §3–4. Ventilation projet / article affichée sur le bon : `46` §4. Prix 2026 : DigiGo 50 TND HT / 2 ans, cachet Enterprise-ID 1 150 TND HT / an (`44` §7).
+
+
 ### 6.1 Ce que HYDRA produit
 
 Chaque sortie d'argent (virement, chèque, espèces, traite) produit un **bon de paiement** :

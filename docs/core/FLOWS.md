@@ -77,6 +77,9 @@ Tests : liste minimale
 | Tests | Deux sorties simultanées ; valeur au coût moyen |
 
 ## F-05 — Enregistrer une facture fournisseur
+
+> **Mise à jour 18/12/2026** : entrée par la boîte de réception (M25 proposé), lecture du XML El Fatoora sans saisie, contrôle `EINVOICE_EXPECTED`, tolérances prix / quantité : `45` §4.3 et `44` §5.3. La facture hérite la clé d'imputation du BC ou du contrat : `46` §3.
+
 | | |
 |---|---|
 | Propriétaire | `purchase` |
@@ -98,6 +101,9 @@ Tests : liste minimale
 | Tests | RG et RS calculées par stratégie datée ; dépassement de quantité du contrat |
 
 ## F-07 — Ordre de paiement (3 visas) puis paiement
+
+> **Mise à jour 18/12/2026** : « 3 visas » devient « visas selon le couloir (0, 1 ou 2 personnes) » ; état « Confirmé » (ligne de relevé rapprochée) après « Payé » ; voir `44` §3–4. Corriger d'abord les points de `47`.
+
 | | |
 |---|---|
 | Propriétaire | `money` |

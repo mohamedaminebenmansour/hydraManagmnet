@@ -312,6 +312,9 @@ hebdomadaire). Une caisse sans porteur ne peut rien recevoir.
 
 ### 7.1 La banque fait foi
 
+> **Mise à jour 18/12/2026** : règles de rapprochement ordonnées R-1 à R-7 (n° de chèque, n° `BP-…` dans le libellé, cas sûr, 1:N proposé, frais, « paiement sans bon », encaissements) et écran « Valider le mois » qui ne montre que les écarts : voir `44` §6. La V1.2 (D140) a codé le cas sûr et « Créer l'opération ».
+
+
 - **Import du relevé** (Excel, CSV ou PDF converti), avec trois validations avant d'accepter le fichier :
   solde de départ = solde de fin du relevé précédent ; totaux = ceux du PDF ; pas de doublon de ligne.
   Deux relevés qui se chevauchent sont dédoublonnés (méthode SOC-A).

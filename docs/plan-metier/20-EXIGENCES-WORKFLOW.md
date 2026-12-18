@@ -99,6 +99,9 @@ Règle : **séquence par défaut** ; le parallèle est un choix explicite. On ne
 
 ## 9. Les six modèles prêts livrés avec HYDRA
 
+> **Mise à jour 18/12/2026** : le modèle 3 « Bon de paiement » prend le couloir calculé (0, 1 ou 2 personnes) et la validation par lot ; un modèle 7 « Proposition de paiement hebdomadaire » est proposé ; le modèle 6 « Clôture du mois » devient l'écran « Valider le mois » : voir `44` §5–6.
+
+
 | # | Modèle | Déclencheur | Forme | Lien |
 |---|---|---|---|---|
 | 1 | **Démarrage de projet** | ProjetCree | Parallèle : administratif (caution, assurances, OS) · finance (budget, avance, comptes) · technique (bordereau, plans) · achats / ST (engagements) → jonction « tout fini » → statut « En cours » | `11` §4.2, `14` W1 |

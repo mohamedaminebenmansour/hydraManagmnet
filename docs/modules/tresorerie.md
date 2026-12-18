@@ -71,6 +71,9 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   who closes the month. A company month with an unexplained bank line does not close (gérant may force, logged).
 
 ## 7. Controls
+
+> **Mise à jour 18/12/2026** : bank-matching rules R-1 to R-7 and the one-page « Valider le mois » screen: `44` §6; known holes in V1.0/V1.1 to fix before V1.3: `47`.
+
 | Control | Checks | Mode | Message FR |
 |---------|--------|------|-----------|
 | `SELF_POST_LIMIT` | author posts own movement above the limit | BLOCK (owner logged) | « Au-delà de X TND, une autre personne doit valider ce mouvement. » |

@@ -219,6 +219,9 @@ statements, matching. What they add:
 
 ### 9.3 Build order of the money V1 (D137, owner 17/12/2026)
 
+> **Mise à jour 18/12/2026** : before V1.3, fix the money-code holes listed in `47` (void after reversal, no balance check on void, reversal without second person, transit gap, DB lock). V1.3 plan inputs: `44` (payment voucher, lanes reusing D141, signatures), `45` (invoices, El Fatoora, TEJ export in V2, not V1), `46` (cost key, project or company).
+
+
 `FOUNDATION-STEPS.md` §5 said « BC → reception → invoice → payment » while A8 said « treasury
 first ». Both, in this order, because a payment is a ledger movement and needs the ledger to exist:
 
