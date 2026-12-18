@@ -42,7 +42,7 @@ public class FactureRules {
         List<Map<String, Object>> same = jdbc.queryForList("""
                 select id, reference, invoice_date from facture
                  where org_id = ? and supplier_party_id = ? and hydra_invoice_key(reference) = ?
-                   and status <> 'CANCELLED' and id <> ?
+                   and status <> 'CANCELLED' and id is distinct from ?::uuid
                    and extract(year from invoice_date) = ?
                  order by created_at limit 1
                 """, orgId, supplierId, key, factureId, date.getYear());
