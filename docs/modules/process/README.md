@@ -1,0 +1,47 @@
+# Module « Circuits de visa, Mes actions » (`process`)
+
+> Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §4.
+
+## 1. What it does
+One approval engine for every document: rules, steps, who approves, absences. « Mes actions » lists what waits for me.
+
+## 2. Where the code is
+| What | Where |
+|---|---|
+| Backend | `backend/src/main/java/tn/hydra/process/` |
+| Screens | `frontend/src/app/features/process/` |
+| Pages | `/mes-actions`, `/processus` |
+| API | `/api/my-actions`, `/api/process`, `/api/processes`, `/api/projects/{projectId}/pending-approvals`, `/api/projects/{projectId}/process-role-assignees`, `/api/projects/{projectId}/process-roles-needed`, `/api/projects/{projectId}/process-templates`, `/api/projects/{projectId}/processes` |
+| Tables | `process_template`, `process_template_step`, `process_instance`, `process_step_instance`, `process_step_approval`, `process_step_document`, `project_process_template`, `project_role_assignee` |
+| Permissions | `PROCESS_ADMIN` |
+| Tests | `backend/src/test/java/tn/hydra/process/` |
+
+## 3. Rules not to break
+- Never write a second approval engine: implement `ProcessSubjectHandler` in your module.
+- Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135).
+- Who may act on a step = SQL `hydra_holds_role`.
+- Never read `ProcessService` whole: search the method, read around it.
+
+## 4. Read next, in this order
+1. `docs/core/FOUNDATION-STEPS.md` F7 — D135
+2. `docs/core/ROLES-ROUTINES.md`
+
+Older notes from November 2026, useful for detail; **the code and the documents above win**:
+- `backend/docs/process-engine.md`
+- `backend/docs/process-project-assignees.md`
+- `backend/docs/process-security.md`
+- `backend/docs/PAYMENT_APPROVAL_DESK.md`
+- `frontend/docs/ui-process-templates.md`
+
+## 5. State and next step
+Split `ProcessService` in small steps (T14).
+
+Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
+
+| File | Lines |
+|---|---|
+| `ProcessService.java` | 3334 |
+| `process-builder.component.ts` | 643 |
+| `approval-desk.component.ts` | 444 |
+| `ProcessController.java` | 423 |
+| `start-process.component.ts` | 411 |

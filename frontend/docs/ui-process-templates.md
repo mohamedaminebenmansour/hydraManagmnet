@@ -1,5 +1,7 @@
 # UI Process Templates
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 ## Pages
 
 ### Process Builder (`/processes/builder` + `/processes/builder/:id`)

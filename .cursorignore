@@ -9,6 +9,6 @@ scripts/
 tool-results/
 *.pdf
 frontend/package-lock.json
-worklog.md
+docs/archive/
 .env
 .env.*

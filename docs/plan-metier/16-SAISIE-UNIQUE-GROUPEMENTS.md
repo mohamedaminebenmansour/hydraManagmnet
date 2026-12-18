@@ -1,5 +1,7 @@
 # 16 — Une seule saisie, des bons signés, des groupements : les choix par module
 
+> **État au 18/12/2026** : contexte. L'argent V1 est codé (voir `docs/modules/cash/README.md`) ; les décisions de `39` §9.3 gagnent sur ce document.
+
 Version 0.1 — 12/12/2026. Auteur : Claude (fil « Prevent cash and caisse problems »).
 Statut : **brouillon à relire par le gérant**. Rien n'est codé, rien n'est poussé sur git.
 Fait suite à `15-NOYAU-ARGENT.md` (grand livre type banque). Il ne recopie pas SOC-A : c'est un

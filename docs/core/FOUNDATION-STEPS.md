@@ -1,5 +1,8 @@
 # FOUNDATION-STEPS — fix and build the foundation, step by step
 
+> **18/12/2026: F1–F8 are done and merged.** This file now serves to read the decisions D129–D136. **What to do next is in
+> `TASKS.md`**; the state in §2 and the checklist in §3 are those of 13/12/2026.
+
 Date: 13/12/2026. **Hand-off document.** A new Claude session (on any account) with no
 memory of earlier conversations can continue the work from this file alone.
 Decisions behind it: `docs/plan-metier/35-FONDATION-V1-V2-V3.md` §10–§12 (D107, D123–D126),
@@ -7,13 +10,13 @@ Decisions behind it: `docs/plan-metier/35-FONDATION-V1-V2-V3.md` §10–§12 (D1
 
 ## 1. For a new session: read this first
 
-1. `CLAUDE.md` (root), then `docs/MAP.md`, then `docs/AI-RULES.md`.
-2. This file. Find the first step in §4 whose status is not ✅.
-3. Read only the documents that step lists under "Read".
+1. `AGENTS.md`, then `TASKS.md` (what is next), then `CLAUDE.md` if you are Claude.
+2. `docs/modules/<module>/README.md` of the module the task touches.
+3. Read only the documents it names.
 4. Use the `hydra-code` skill. Enter plan mode and show the plan (files, migrations, tests,
    rule IDs) to the owner **before** writing code.
 5. One step = one branch = one pull request. The owner merges. Never push to `main`.
-6. When the step is merged, update its status in §4 in the next branch.
+6. When the task is merged, update its status in `TASKS.md` in the next branch.
 
 **Owner's working preferences** (they are not stored anywhere else in the repo):
 - Act as an expert who **challenges** ideas: say where an idea fails and why, with the
@@ -259,11 +262,10 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 
 ## 6. Prompt to start a new session
 
-Paste this in a new Claude Code session opened on this repository:
+Paste this in a new session, with any AI, opened on this repository:
 
-> Read CLAUDE.md, docs/MAP.md and docs/core/FOUNDATION-STEPS.md. Take the first step in §4
-> that is not done. Use the hydra-code skill, enter plan mode and show me the plan (files,
-> migrations, tests, rule IDs) before any code. Explain it to me in simple words.
+> Read AGENTS.md and TASKS.md. Take the first task that is todo and free. Open the README of its module in docs/modules/.
+> Show me the plan (files, migrations, tests, rule IDs) before any code. Explain it to me in simple words.
 
 ## 7. What a new account does not have
 

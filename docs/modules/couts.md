@@ -1,6 +1,6 @@
 # Module « Coûts par lot » (`costs`)
 
-Status: V1.7 coded on `feature/v1-7-couts-par-lot` (18/12/2026, D147).
+Status: V1.7 merged (PR #96, 18/12/2026, D147). Start page of the module: `docs/modules/cost/README.md`.
 Sources: `docs/plan-metier/46` §1–3 and §9 (cost key), `35` §2–4 (ART-01…05), `19` ST-6. This fiche does not repeat them.
 
 ## 1. Purpose

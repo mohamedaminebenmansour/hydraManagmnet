@@ -1,6 +1,6 @@
 # Module « Saisies de terrain » (`field`)
 
-Status: V1.8 coded on `feature/v1-8-field-entries` (18/12/2026, D148).
+Status: V1.8 merged (PR #97, 18/12/2026, D148). Start page of the module: `docs/modules/field/README.md`.
 Sources: `docs/plan-metier/35` §11 (SAI-01…06), `37` (OFF-01…07), `docs/modules/terrain-mobile.md`. This fiche does not repeat them.
 
 ## 1. Purpose

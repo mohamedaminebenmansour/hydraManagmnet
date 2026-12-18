@@ -1,5 +1,7 @@
 # Payment Approval Desk
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 > Single-payload API for an approver to decide on a `CASH_MOVEMENT`-linked
 > payment step. Built on top of the existing `ProcessService` + `CashService` —
 > no second workflow engine, no second ledger.

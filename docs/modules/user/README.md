@@ -1,0 +1,45 @@
+# Module « Utilisateurs, rôles, connexion » (`user`)
+
+> Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §4.
+
+## 1. What it does
+Accounts, roles, permissions, login, passwords, absences.
+
+## 2. Where the code is
+| What | Where |
+|---|---|
+| Backend | `backend/src/main/java/tn/hydra/user/`, `backend/src/main/java/tn/hydra/role/`, `backend/src/main/java/tn/hydra/auth/`, `backend/src/main/java/tn/hydra/security/` |
+| Screens | `frontend/src/app/features/users/`, `frontend/src/app/features/roles/`, `frontend/src/app/features/account/`, `frontend/src/app/features/login/` |
+| Pages | `/users`, `/roles`, `/mon-compte`, `/login` |
+| API | `/api/auth`, `/api/me`, `/api/projects/{projectId}/folders`, `/api/roles`, `/api/users` |
+| Tables | `app_user`, `user_role`, `role`, `role_permission`, `permission`, `password_token`, `incompatible_role_pair`, `toxic_pair_override`, `folder_access` |
+| Permissions | `CASH_POT_MANAGE`, `FOLDER_MANAGE`, `PROJECT_ASSIGN`, `PROJECT_READ`, `PROJECT_WRITE`, `ROLE_ASSIGN`, `ROLE_MANAGE`, `TICKET_ASSIGN`, `TICKET_WRITE`, `USER_CREATE`, `USER_DEACTIVATE`, `USER_UPDATE` |
+| Tests | `backend/src/test/java/tn/hydra/user/`, `backend/src/test/java/tn/hydra/role/`, `backend/src/test/java/tn/hydra/auth/`, `backend/src/test/java/tn/hydra/security/` |
+
+## 3. Rules not to break
+- Check a permission (`hasAuthority('PERM_X')`), never a role name (BE-12).
+- Every endpoint has a `@PreAuthorize` (`EndpointPermissionTest`).
+- After a migration that adds permissions, everyone signs in again.
+
+## 4. Read next, in this order
+1. `docs/product/ROLES-AND-ACCESS.md`
+2. `docs/core/FOUNDATION-STEPS.md` F5 — D133
+3. `docs/SECURITY.md`
+
+Older notes from November 2026, useful for detail; **the code and the documents above win**:
+- `backend/docs/users.md`
+
+## 5. State and next step
+Owner to decide: a site manager with `CASH_READ` sees the bank balance.
+
+Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
+
+| File | Lines |
+|---|---|
+| `UserService.java` | 869 |
+| `role-detail.component.ts` | 575 |
+| `users.component.ts` | 510 |
+| `FolderAccessService.java` | 447 |
+| `roles-matrix.component.ts` | 433 |
+| `user-panel.component.ts` | 420 |
+| `my-account.component.ts` | 401 |

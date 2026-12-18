@@ -1,5 +1,7 @@
 # 10 — Le grand plan : étapes par module
 
+> **État au 18/12/2026** : contexte, ce n'est plus l'ordre de travail. Voir `TASKS.md` et `docs/modules/`.
+
 Chaque étape ≈ **une branche / un prompt** pour Claude Code ou GLM. Les numéros donnent
 l'ordre **dans** un module ; l'ordre **entre** modules suit les versions R0 → R6
 (`05-PRIORITES-FEUILLE-DE-ROUTE.md`). « Dépend de » liste ce qui doit être fusionné avant.

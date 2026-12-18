@@ -1,5 +1,7 @@
 # Comptes utilisateurs — reference (U1)
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 ## Password policy
 
 `GET /api/auth/password-policy` (public) → `{minLength, maxLength, rules}`.

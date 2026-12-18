@@ -1,0 +1,36 @@
+# Module « Signalements » (`ticket`)
+
+> Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §4.
+
+## 1. What it does
+Problems, reserves, requests, office tasks and document visas, with photos and a timeline.
+
+## 2. Where the code is
+| What | Where |
+|---|---|
+| Backend | `backend/src/main/java/tn/hydra/ticket/` |
+| Screens | `frontend/src/app/features/tickets/` |
+| Pages | `/tickets` |
+| API | `/api/tickets` |
+| Tables | `ticket`, `ticket_attachment`, `ticket_comment` |
+| Permissions | `TICKET_READ`, `TICKET_WRITE` |
+| Tests | `backend/src/test/java/tn/hydra/ticket/` |
+
+## 3. Rules not to break
+- One visibility rule: `canRead` + `readVisibilityFragment`, used by every query.
+- Status changes only through `TicketWorkflow`.
+
+## 4. Read next, in this order
+1. `docs/TEST-SIGNALEMENTS.md` — hand test
+
+Older notes from November 2026, useful for detail; **the code and the documents above win**:
+- `backend/docs/tickets.md`
+
+## 5. State and next step
+Nothing planned before the trial month.
+
+Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
+
+| File | Lines |
+|---|---|
+| `TicketService.java` | 1065 |

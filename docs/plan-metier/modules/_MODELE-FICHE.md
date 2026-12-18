@@ -1,5 +1,7 @@
 # Mxx — <Nom du module>
 
+> **Ne plus utiliser (D149)** : le modèle est `docs/product/MODULE-SPEC-TEMPLATE.md`, la fiche va dans `docs/modules/<module>/spec.md`.
+
 Version, date, auteur. Statut : brouillon / relu / validé par le gérant.
 
 ## 1. But

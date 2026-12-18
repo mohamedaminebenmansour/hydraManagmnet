@@ -1,7 +1,19 @@
 # HYDRA — Plan métier (phase « documents avant code »)
 
-Version 0.3 — 12/12/2026 (vision du gérant, benchmark par module, guide d'intégration). Auteur : Claude (fil « Planifier la doc métier des modules »).
-Statut : **brouillon à relire par le gérant**. Rien n'est poussé sur git. Rien n'est codé.
+Mis à jour le 18/12/2026.
+
+> **Ce dossier explique le métier ; il ne dit pas quoi faire maintenant.** Le travail en cours est dans `TASKS.md`, l'état de chaque
+> module dans `docs/modules/`. Un document qui dit « rien n'est codé » parle du jour où il a été écrit.
+
+## Quel document suivre
+
+| Documents | Valeur aujourd'hui |
+|---|---|
+| `39` (argent, décisions D137 et suivantes), `35`, `36` | **Décisions en vigueur** |
+| `22` | **Règles en vigueur** pour le code |
+| `44`, `45`, `46`, `47` | Études du 17/12 : une partie est codée (V1.3 à V1.8, voir `39` §9.3), le reste est pour la version 2 |
+| `37`, `38`, `40`, `41`, `42` | Directions pour plus tard : ne pas coder maintenant |
+| `01` à `21`, `23` à `34` | Contexte métier. Utile pour comprendre, **jamais un ordre de travail** |
 
 ## But de ce dossier
 
@@ -33,7 +45,7 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 14 | `14-INTEGRATION-MODULES.md` | **Guide pour coder** : monolithe modulaire, propriété des données, catalogue d'événements, 8 flux de bout en bout, points d'extension et patrons de conception, recette pour ajouter une fonction | avant chaque prompt |
 | 15 | `15-NOYAU-ARGENT.md` | **Le noyau argent** : 31 problèmes réels relevés dans FIN-A, règles tunisiennes (espèces, chèques, RS), grand livre type banque, cautions, caisse à fonds fixe, banque, liens ST et stock, contrôles WARN / BLOCK, minimum R2 | avant R2 (M15, M16, M17) |
 | 16 | `16-SAISIE-UNIQUE-GROUPEMENTS.md` | **Une saisie → tous les effets**, bon de paiement signé (TunTrust), groupements 2–3 sociétés (3 modes, parts datées), HT / TTC / RS TVA 25 %, pack pays Afrique ; **choix par module + toutes les questions (Q-G, Q-U, Q-S, Q-H…)** | à remplir par le gérant avant R2 |
-| 17 | `17-PLAN-CONSOLIDE.md` | **L'ordre de travail unique** (phases A socle, A' workflow, B structure pour l'argent, C moteur d'argent, D squelette, E modules, F simulation), regards métier, adoption (psychologie) et business, portes G1–G5 | **à lire en premier** |
+| 17 | `17-PLAN-CONSOLIDE.md` | Ancien ordre de travail, remplacé par `35` puis `TASKS.md` (phases A socle, A' workflow, B structure pour l'argent, C moteur d'argent, D squelette, E modules, F simulation), regards métier, adoption (psychologie) et business, portes G1–G5 | **à lire en premier** |
 | 18 | `18-EXIGENCES-SOCLE.md` | Exigences 1 : isolation, organisation et droits par rôle, audit et revue façon GitHub, archivage, fichiers et annotations, contrôles, tâches, notifications, grilles, adoption, extensibilité | phase A |
 | 19 | `19-EXIGENCES-STRUCTURE-ARGENT.md` | Exigences 2 : la partie argent seulement de sociétés, groupements, tiers, projets, engagements (ST), catégories, stock, caisses chantier, matériel | phase B |
 | 20 | `20-EXIGENCES-WORKFLOW.md` | Exigences 3 : moteur de workflow séquentiel / parallèle, portes et dossier de suivi, responsables et délais, éditeur, 6 modèles prêts | phase A' |
@@ -49,15 +61,24 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 30 | `30-NOTIFICATIONS.md` | Notifications sans fatigue : niveaux P1–P4, P1 verrouillés, escalade en escalier (appli → WhatsApp → SMS → personne suivante), défauts par rôle → société → personne, regroupement, heures calmes, canaux et coûts, D68–D72 | avant le module notification |
 | 31 | `31-ARGENT-ERREURS-ET-VERITE.md` | Corrections à la manière d'une banque (contre-passation, ajustement, compte d'attente), journée d'espèces et arrêté du soir, rien n'est effacé (conservation 10 ans), registre des écarts avec temps de correction, culture sans accusation, D73–D77 | avec le noyau argent (15) |
 | 32 | `32-DEUXIEME-DOSSIER-ET-CHAINE-DOCUMENTS.md` | Deuxième vrai dossier (anonymisé, 1 316 fichiers) : chaîne complète des documents de l'appel d'offres à la réception, constats R25–R44, états de document et « chez qui » (ISO 19650, Procore, Autodesk, Aconex), fonctions F1–F13, 15 questions FR/AR/EN, D78–D82 | avant le module documents et attachements |
-
+| 33 | `33-TROISIEME-DOSSIER-ET-QUOI-CONSTRUIRE.md` | Troisième vrai dossier (anonymisé) et ce qu'il faut construire | contexte |
+| 34 | `34-DOCUMENTS-CLASSEMENT.md` | Classement des documents par attributs (DOC-1…8) | avant de changer le module documents |
+| 35 | `35-FONDATION-V1-V2-V3.md` | Fondation et périmètre V1 / V2 / V3 | **en vigueur** |
+| 36 | `36-SOCLE-PAR-PILIER.md` | Le socle, pilier par pilier, par niveaux | **en vigueur** |
+| 37 | `37-TERRAIN-HORS-LIGNE.md` | Terrain hors ligne et synchronisation | plus tard (mobile) |
+| 38 | `38-MOBILE-IDEES-ET-VERDICTS.md` | Idées pour le mobile et verdicts | plus tard (mobile) |
+| 39 | `39-ARGENT-LECONS.md` | Règles de l'argent R1–R16 et décisions D137 et suivantes (§9.3) | **en vigueur, avant tout travail sur l'argent** |
+| 40 | `40-BORDEREAU-VERS-ESTIMATION-PAR-ARTICLE.md` | Du bordereau à l'estimation par article | plus tard |
+| 41 | `41-LOT2-ANALYSE-EXPERT-CHANTIER.md` | Analyse d'un lot réel par un expert chantier | plus tard |
+| 42 | `42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` | Stock réutilisable, rôles, simulation probabiliste | plus tard |
 | — | `docs/product/` | Vision, adoption, rôles et accès, sous-traitance (espace ST, matrice par contrat), avancement automatique et métré, carte du projet, une fiche par rôle (`roles/`) | avant une fiche module |
 | 44 | `44-CHAINE-ACHAT-PAIEMENT-VALIDATION-HYBRIDE.md` | BC → BL → facture → bon de paiement → paiement → relevé ; validation hybride vert / orange / rouge (modes D141) ; signatures selon le moyen ; écran « Valider le mois » ; ERP et BTP comparés | avant V1.3 |
 | 45 | `45-FACTURES-RECUES-EMISES-EL-FATOORA.md` | Factures reçues et émises, El Fatoora (TEIF, TTN), TEJ (certificats RS), module proposé M25 | avant les achats et la facture électronique |
 | 46 | `46-IMPUTATION-PROJET-SOCIETE-ARTICLE.md` | Projet ou société (porteur « Siège »), article du bordereau sans fatiguer l'utilisateur, clé à 4 segments, bon de paiement redessiné | avant V1.3 et les achats |
 | 47 | `47-REVUE-CODE-ARGENT-V1.md` | Revue du code argent V1.0 + V1.1 : constats vérifiés et trous à corriger avant V1.3 | **avant de coder V1.3** |
-| — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
+| — | `modules/_MODELE-FICHE.md` | Ancien modèle de fiche, remplacé par `docs/product/MODULE-SPEC-TEMPLATE.md` (D149) | ne plus utiliser |
 
-Fiches module (étape 2, après votre relecture) : `modules/M12-…`, `M13-…`, `M14-…`, `M15-…`.
+Fiches module : `docs/modules/<module>/` (D149).
 
 ## Identifiants utilisés partout
 
@@ -76,11 +97,7 @@ peut glisser d'une version) · **LATER** (plus tard) · **NEVER** (hors périmè
 
 ## Ordre de lecture conseillé pour le gérant
 
-1. `17-PLAN-CONSOLIDE.md` (l'ordre de travail unique, 15 minutes)
-1b. `18`, `19`, `20` (les exigences des trois premières phases)
-1c. `11-SOCLE-PLATEFORME.md` et `12-ESTIMATION-SIMULATION.md` (votre vision, mise en forme)
-2. `05-PRIORITES-FEUILLE-DE-ROUTE.md` (référence ; l'ordre de travail est désormais dans `17`)
-3. `10-PLAN-PAR-MODULE.md` (les étapes concrètes)
-4. `14-INTEGRATION-MODULES.md` (comment tout s'emboîte)
-5. `07-DECISIONS-QUESTIONS.md` (valider D13–D46, répondre aux questions)
-6. Le reste au besoin.
+1. `TASKS.md` (ce qui est fait, ce qui vient ensuite)
+2. `docs/modules/README.md` (les modules)
+3. `35` (périmètre V1 / V2 / V3), puis `39` §9.3 (décisions sur l'argent)
+4. Le reste seulement au besoin.

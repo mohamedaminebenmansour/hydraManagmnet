@@ -1,5 +1,7 @@
 # Cash Immutability — POSTED + Formal Void
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 > STANDING RULE 7: POSTED is immutable except formal VOID by authorized role.
 
 ## Lifecycle

@@ -1,5 +1,7 @@
 # Process Engine — Templates, Steps, Project Enablement
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 > Architecture: one linear workflow engine (no BPMN, no parallel branches).
 > A template = ordered steps. Each step has a role (FINANCE, OWNER, etc.).
 > Projects enable templates + map roles to users.

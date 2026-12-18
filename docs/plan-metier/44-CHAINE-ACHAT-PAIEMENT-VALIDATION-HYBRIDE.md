@@ -1,5 +1,7 @@
 # 44 — De la commande au relevé de banque : bon de paiement, chaîne des pièces et validation hybride
 
+> **État au 18/12/2026** : codé en partie (facture → paiement V1.3, RIB V1.5, « Valider le mois » V1.6 ; choix exacts : `39` §9.3, D143, D145, D146). Le reste est pour la version 2.
+
 Version 0.1 du 17/12/2026. Recherche et plan seulement : **rien n'est codé**. Publié le 18/12/2026 à la demande du gérant. Suite de `15` §7 (banque et justification),
 `16` §6 (bon de paiement sans papier), `20` §9 (modèles de flux prêts), `43` §3 (valeur légale de
 la signature) et, dans le dépôt, `39` §9.3 (ordre V1.0 → V1.4, D137) et `core/FLOWS.md` F-02 à F-08.

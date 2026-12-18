@@ -97,7 +97,7 @@ left) works later without rewriting.
 
 The shell and the five page types, with anonymised data (13/12/2026): private Claude page
 "HYDRA — maquettes du socle" (owner's account). Show it to one SIGAT user per role before coding;
-write what they say in `docs/modules/<module>.md`.
+write what they say in `docs/modules/<module>/spec.md`.
 
 ## 8. Before coding a screen
 

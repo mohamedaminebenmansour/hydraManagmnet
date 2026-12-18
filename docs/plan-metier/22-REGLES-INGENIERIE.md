@@ -32,8 +32,8 @@ sur 1 à 2 serveurs applicatifs et une base PostgreSQL, avec les temps du §1.
 | Id | Règle | Vérification |
 |---|---|---|
 | BE-01 | Un module = `tn.hydra.<module>` ; API publique à la racine, le reste dans `internal` ; dépendances vers le bas seulement ; pas de cycle | Test de frontières (Spring Modulith `verify` ou ArchUnit) en CI |
-| BE-02 | Organisation interne : `api` (contrôleurs + DTO records) · `application` (cas d'usage, transactions) · `domain` (règles en Java pur) · `infra` (SQL, JPA, adaptateurs) | Revue |
-| BE-03 | **SQL seulement dans `infra`** ; un contrôleur n'injecte jamais `JdbcTemplate` ni un dépôt | ArchUnit |
+| BE-02 | Organisation interne **(D149, 18/12/2026)** : un sous-paquet par sujet, comme `cash/bank/` ; dedans, des classes courtes nommées par leur rôle : `…Controller` (HTTP seulement), `…Service` (écrit, transactions), `…Query` (lit), `…Rules` (règles en Java pur). Remplace `api / application / domain / infra`, qu'aucun module n'a utilisé | Revue |
+| BE-03 | **SQL seulement dans `…Service`, `…Query` ou un dépôt** (D149) ; un contrôleur n'injecte jamais `JdbcTemplate` ni un dépôt | ArchUnit |
 | BE-04 | Taille : classe ≤ 400 lignes (avertissement), ≤ 800 (refus) ; méthode ≤ 60 lignes ; les grosses classes existantes se découpent par façade (`ARCHITECTURE-PLAN.md` §3.2) | Contrôle de taille en CI |
 | BE-05 | Commande (écriture) et requête (lecture) séparées : `…Service` écrit, `…Query` lit avec `@Transactional(readOnly = true)` et des projections DTO | Revue |
 | BE-06 | Une action utilisateur = une transaction ; les réactions des autres modules par **événement après commit** | Revue (AI-RULES 14, `14` I-06) |

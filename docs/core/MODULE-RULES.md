@@ -42,7 +42,7 @@ compilation et les tests des autres modules restent verts.
 
 | ID | Règle | Contrôle |
 |---|---|---|
-| MOD-01 | Un module = un paquet `tn.hydra.<module>` + un dossier `frontend/src/app/features/<module>` + des tables à préfixe propre + une fiche `docs/modules/<module>.md` + un **manifeste** (code, nom, dépendances, permissions, entrées de menu) | Test : chaque paquet a son manifeste et sa fiche |
+| MOD-01 | Un module = un paquet `tn.hydra.<module>` + un dossier `frontend/src/app/features/<module>` + des tables à préfixe propre + un dossier `docs/modules/<module>/` + un **manifeste** (code, nom, dépendances, permissions, entrées de menu) | Test : chaque paquet a son manifeste et sa fiche |
 | MOD-02 | Un module dépend **du cœur seulement**. Vers un autre module : **événement** (après validation de la transaction, BE-06) ou API publique **déclarée** dans le manifeste. Jamais de cycle | Spring Modulith `ApplicationModules.verify()` en CI, avec ligne de base |
 | MOD-03 | Une table a **un seul module propriétaire**, seul à l'écrire (`CHANGE-IMPACT.md`). Clé étrangère permise **vers le cœur** ; vers un autre module : un identifiant + un événement | `IMPACT-MAP.md` : le nombre de ⚠ ne peut pas augmenter ; requête de contrôle des clés étrangères entre préfixes |
 | MOD-04 | Activation **par société** : table `org_module (org_id, module, enabled)`. Le serveur refuse les appels d'un module désactivé ; le menu est construit depuis les modules activés et les permissions | Test 200 / 403 « module non activé » par module |
@@ -53,7 +53,7 @@ compilation et les tests des autres modules restent verts.
 | MOD-09 | Contrats publics versionnés : API décrite en OpenAPI (audit A3) ; un événement porte une version ; retirer un champ = étendre puis contracter | Comparaison OpenAPI en CI |
 | MOD-10 | Base de données **étendre puis contracter** : ajouter (colonne, table) → le code utilise le nouveau → le code n'utilise plus l'ancien → **dans une version suivante**, retirer l'ancien. Jamais renommer ni supprimer dans la même version que le changement de code | Revue des migrations ; `impact.py who <colonne>` = 0 avant suppression |
 | MOD-11 | Chaque module se teste **seul** (`@ApplicationModuleTest`), en plus des tests d'ensemble | CI |
-| MOD-12 | Nouveau module : fiche `docs/modules/<module>.md` (déjà exigé par `CLAUDE.md`) + manifeste + ligne dans `IMPACT-MAP.md` régénérée | PR template |
+| MOD-12 | Nouveau module : fiche `docs/modules/<module>/spec.md` (déjà exigé par `CLAUDE.md`) + `README.md` + manifeste + ligne dans `IMPACT-MAP.md` régénérée | PR template |
 
 ## 4. Où en est HYDRA (mesuré le 13/12/2026)
 
@@ -72,7 +72,7 @@ backend/src/main/java/tn/hydra/
   <module>/        cash, purchase, stock, process, ticket, controle, …
     package-info.java      @ApplicationModule(allowedDependencies = "core")
     <Module>Module.java    manifeste : code, permissions, menu
-    api/  application/  domain/  infra/      (BE-02)
+    <sujet>/               …Controller, …Service, …Query, …Rules (BE-02, D149 ; modèle : cash/bank/)
 frontend/src/app/
   core/  shared/
   features/<module>/

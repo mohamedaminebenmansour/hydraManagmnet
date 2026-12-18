@@ -2,11 +2,11 @@
 
 How a module is built:
 1. The owner explains the module in conversation (how the company works today, their Excel files).
-2. Claude writes `docs/modules/<module>.md` from this template, asks the open questions,
+2. Claude writes `docs/modules/<module>/spec.md` from this template, asks the open questions,
    the owner answers. **No code before the spec is accepted.**
 3. Claude cuts the spec into steps (one branch each) and shows the plan for step 1.
 
-Copy everything below into `docs/modules/<module>.md`.
+Copy everything below into `docs/modules/<module>/spec.md`.
 
 ---
 
@@ -17,7 +17,7 @@ One paragraph: what problem, for whom, which lifecycle phase (`docs/product/VISI
 
 ## 2. Today (before HYDRA)
 How the company does it now: Excel files (columns, sheets), paper, WhatsApp. Pain points.
-Attach a **fake** sample in `docs/modules/<module>-sample.*` (never real company data).
+Attach a **fake** sample in `docs/modules/<module>/sample.*` (never real company data).
 
 ## 3. Roles and routines
 | Role | Daily | Weekly | Monthly | Quarterly | Semester | Yearly |

@@ -1,5 +1,7 @@
 # 45 — Les factures, reçues et émises : automatiser, El Fatoora, TEJ, et un module à part
 
+> **État au 18/12/2026** : non codé, version 2. Ne pas commencer sans une tâche dans `TASKS.md`.
+
 Version 0.1 du 17/12/2026. Recherche et plan seulement : **rien n'est codé**. Publié le 18/12/2026.
 Doc frère de `44` (chaîne commande → relevé, validation hybride). S'appuie sur `09` (facture
 électronique), `15` §7 (justification, doublons), `16` §6.2 (cachet S3), `35` ART-02 (clé

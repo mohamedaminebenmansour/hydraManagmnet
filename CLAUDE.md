@@ -7,7 +7,9 @@ Angular 18 + PrimeNG in `frontend/`. Users are French-speaking office and site s
 ## Read these first, and only these
 - `AGENTS.md` and `TASKS.md` (root) — how every AI works here, which document wins, and the
   current task board. Read them before anything else; update `TASKS.md` when you stop.
+- `docs/modules/<module>/README.md` — start page of the module the task touches (list: `docs/modules/README.md`).
 - `docs/MAP.md` — where everything is. Use it instead of exploring folders.
+- `docs/rules/README.md` — which rules apply to your kind of work.
 - `docs/AI-RULES.md` — rules every change must follow (same rules GLM follows).
 - `docs/BORDEREAU-ANALYSIS.md` — only when the task touches bordereau, ouvrages or import.
 
@@ -15,12 +17,12 @@ Do not read other files "to understand the project". Open a file only when the
 task names it, the diff touches it, or a test/compile error points to it.
 
 ## Your role
-Claude Code implements the HYDRA core plan, one prompt = one branch.
-Current work order: docs/core/FOUNDATION-STEPS.md (foundation F1–F6, then V1).
-The plan is docs/core/PLAN-CORE.md. UX rules: docs/core/UX-RULES.md.
+Claude Code implements the tasks of `TASKS.md`, one task = one branch.
+Foundation F1–F8 and money V1.0–V1.8 are done; `TASKS.md` says what is next. Money decisions:
+docs/plan-metier/39-ARGENT-LECONS.md §9.3. UX rules: docs/core/UX-RULES.md.
 Role routines (home page content): docs/core/ROLES-ROUTINES.md.
 New module or new screen: read docs/product/VISION.md, docs/product/ROLES-AND-ACCESS.md
-docs/core/VIEWS-RULES.md and docs/core/DESIGN-RULES.md, and write docs/modules/<module>.md from
+docs/core/VIEWS-RULES.md and docs/core/DESIGN-RULES.md, and write docs/modules/<module>/spec.md from
 docs/product/MODULE-SPEC-TEMPLATE.md before any code.
 At the start of a task: read the task, then use plan mode and show the plan
 (files, migrations, tests) before writing code.
@@ -46,7 +48,7 @@ The human merges. Claude never merges and never pushes to main.
   if a hunk cannot be understood alone.
 - Never read: `node_modules/`, `target/`, `dist/`, `.angular/`, `upload/`,
   `download/`, `scripts/`, `tool-results/`, `backend/data/`, PDFs, images, lock files.
-- Large files (`ProcessService.java` 2,200+ lines, `CashService.java` 2,000 lines):
+- Large files (`ProcessService.java` 3,300 lines, `CashService.java` 2,200 lines):
   use Grep to find the method, then Read with offset/limit around it.
 - Show command output with `| tail -40`, test output with failures only.
 - Prefer CI results (GitHub Actions) over running the full test suite locally.

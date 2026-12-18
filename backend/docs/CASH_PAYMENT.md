@@ -1,5 +1,7 @@
 # CASH_PAYMENT — Postman / curl steps
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 Payment flow: **submit-payment → PAYMENT_APPROVAL (sequential steps) → auto-post of the
 ASSESSED amount**. Tickets never start payments; naked `POST` of OUT movements is blocked.
 
