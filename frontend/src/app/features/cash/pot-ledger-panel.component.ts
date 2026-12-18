@@ -1,5 +1,8 @@
 import { Component, OnChanges, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { DialogModule } from 'primeng/dialog';
+import { serverMessage } from '@app/core/services/bank.service';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
@@ -18,7 +21,7 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
 @Component({
   selector: 'app-pot-ledger-panel',
   standalone: true,
-  imports: [FormsModule, SelectModule, ButtonModule],
+  imports: [FormsModule, RouterLink, SelectModule, ButtonModule, DialogModule],
   template: `
     @if (b(); as b) {
       <div class="plp-cards" role="group" aria-label="Soldes de la caisse">
@@ -47,7 +50,7 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
           <div class="plp-card transit">
             <div class="plp-label"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Écart de transit</div>
             <div class="plp-value">{{ fmt(b.transitGap) }}</div>
-            <small>envoyé mais pas reçu : à décider</small>
+            <small>envoyé mais pas reçu : <a [routerLink]="'/tresorerie/ecarts'" [queryParams]="{ state: 'OPEN' }">à décider</a></small>
           </div>
         }
       </div>
@@ -62,6 +65,17 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
                 [disabled]="holderId === (pot().holderId ?? null)" (click)="saveHolder()"></button>
         <small>Il confirme « Reçu » quand de l'argent arrive dans cette caisse.</small>
       </div>
+      <p-dialog header="Changer le détenteur sans comptage ?" [(visible)]="forceVisible" [modal]="true"
+                [style]="{ width: 'min(440px, 96vw)' }">
+        <p>{{ forceMessage() }}</p>
+        <label for="plp-force">Motif (obligatoire, enregistré)</label>
+        <textarea id="plp-force" rows="2" class="plp-reason" [(ngModel)]="forceReason" maxlength="300"></textarea>
+        <div class="plp-holder">
+          <button pButton label="Retour" [text]="true" (click)="forceVisible.set(false)"></button>
+          <button pButton label="Changer quand même" icon="pi pi-user-edit" severity="warn" [disabled]="!forceReason.trim()"
+                  (click)="saveHolder(forceReason.trim())"></button>
+        </div>
+      </p-dialog>
     }
   `,
   styles: [`
@@ -74,11 +88,14 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
     .plp-value.muted { color: #64748b; }
     .plp-value.neg { color: #b91c1c; }
     .plp-card small, .plp-holder small { color: #64748b; font-size: 11px; }
+    .plp-reason { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
     .plp-holder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
   `],
 })
 export class PotLedgerPanelComponent implements OnChanges {
   pot = input.required<CashPot>();
+  /** Changes when the box was counted: the balances are read again. */
+  refresh = input(0);
 
   private cash = inject(CashService);
   private userService = inject(UserService);
@@ -89,6 +106,9 @@ export class PotLedgerPanelComponent implements OnChanges {
   b = signal<BalanceResponse | null>(null);
   users = signal<UserOptionDto[]>([]);
   holderId: string | null = null;
+  forceVisible = signal(false);
+  forceMessage = signal('');
+  forceReason = '';
   fmt = (a: number) => formatAmount(a);
 
   ngOnChanges(): void {
@@ -100,12 +120,24 @@ export class PotLedgerPanelComponent implements OnChanges {
     }
   }
 
-  saveHolder(): void {
-    this.cash.setHolder(this.pot().id, this.holderId).subscribe(ok => {
-      if (ok) {
+  saveHolder(forceReason: string | null = null): void {
+    this.cash.setHolder(this.pot().id, this.holderId, forceReason).subscribe({
+      next: () => {
+        this.forceVisible.set(false);
         this.msgs.add({ severity: 'success', summary: 'Détenteur enregistré' });
         this.cash.invalidatePots();
-      }
+      },
+      error: err => {
+        const message = serverMessage(err, 'Réessayez.');
+        // D144: a box with money changes hands on a count; only the gérant may go on without one.
+        if (err?.error?.code === 'HANDOVER_COUNT_REQUIRED' && this.auth.me()?.isOwner) {
+          this.forceReason = '';
+          this.forceMessage.set(message);
+          this.forceVisible.set(true);
+          return;
+        }
+        this.msgs.add({ severity: 'error', summary: 'Détenteur non enregistré', detail: message });
+      },
     });
   }
 }

@@ -177,12 +177,12 @@ export class CashService {
     );
   }
 
-  /** V1.1 — PUT /api/cash/pots/{id}/holder (CASH_POT_MANAGE). userId null = no holder. */
-  setHolder(potId: string, userId: string | null): Observable<boolean> {
-    return this.http.put<AnyRaw>(`/api/cash/pots/${potId}/holder`, { userId }).pipe(
-      map(() => true),
-      catchError(err => { this.toastError(err, 'Détenteur non enregistré'); return of(false); })
-    );
+  /**
+   * V1.1 — PUT /api/cash/pots/{id}/holder (CASH_POT_MANAGE). userId null = no holder. Errors are left to the caller:
+   * HANDOVER_COUNT_REQUIRED (D144) may be forced by the gérant with a reason.
+   */
+  setHolder(potId: string, userId: string | null, forceReason: string | null = null): Observable<unknown> {
+    return this.http.put<AnyRaw>(`/api/cash/pots/${potId}/holder`, { userId, forceReason });
   }
 
   /** V1.1 (R3) — POST /api/cash/movements/{id}/confirm: « Reçu » or « Reçu en partie ». */

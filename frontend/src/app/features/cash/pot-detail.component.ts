@@ -11,6 +11,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { ViewModeService } from '@app/core/view-mode.service';
 import { PotLedgerPanelComponent } from './pot-ledger-panel.component';
+import { CashBoxCardComponent } from './count/cash-box-card.component';
 import { BankAccountCardComponent } from './bank/bank-account-card.component';
 import {
   CashMovement, CashPot, StatementLine,
@@ -32,7 +33,7 @@ import {
 @Component({
   selector: 'app-pot-detail',
   standalone: true,
-  imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, BankAccountCardComponent],
+  imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
   styleUrl: './pot-detail.component.scss',
   template: `
     <section class="pot-detail">
@@ -69,7 +70,8 @@ import {
         @if (p.type === 'BANK' && (p.bankName || p.ribMasked)) {
           <p class="pd-bank">{{ p.bankName }} @if (p.ribMasked) { · RIB {{ p.ribMasked }} }</p>
         }
-        <app-pot-ledger-panel [pot]="p" />
+        <app-pot-ledger-panel [pot]="p" [refresh]="counted()" />
+        @if (p.type !== 'BANK') { <app-cash-box-card [pot]="p" (changed)="afterCount()" /> }
         @if (p.type === 'BANK') { <app-bank-account-card [potId]="p.id" /> }
 
         <!-- CTAs -->
@@ -348,6 +350,16 @@ export class PotDetailComponent implements OnInit {
     });
 
     this.partyService.loadParties().subscribe();
+    this.loadMovements();
+    this.reloadStatement();
+  }
+
+  counted = signal(0);
+
+  /** V1.4: a count may post a small gap, so the balance and the statement are read again. */
+  afterCount(): void {
+    this.counted.update(n => n + 1);
+    this.cashService.getBalance(this.potId).subscribe(b => this.balance.set(b ?? 0));
     this.loadMovements();
     this.reloadStatement();
   }

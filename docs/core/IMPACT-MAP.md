@@ -16,6 +16,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bon_livraison_line` | V33 | — | purchase |  |
 | `bordereau_line` | V37 | project | — |  |
 | `bordereau_version` | V37 | project | — |  |
+| `cash_count` | V71 | cash | process |  |
+| `cash_gap` | V71 | cash | process |  |
 | `cash_movement` | V20 | cash, config | period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_pot` | V20 | cash, config | process |  |
@@ -65,7 +67,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_order` | V32 | purchase | cash, process |  |
 | `purchase_order_line` | V32 | — | process, purchase |  |
 | `role` | V1 | config, role | process, project, security, ticket, user |  |
-| `role_permission` | V1 | config, role | process, project, security |  |
+| `role_permission` | V1 | config, role | cash, process, project, security |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `stock_item` | V30 | — | purchase, stock |  |
@@ -77,4 +79,4 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ticket_attachment` | V49 | ticket | — |  |
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
-| `user_role` | V1 | config, user | process, project, role, security, ticket |  |
+| `user_role` | V1 | config, user | cash, process, project, role, security, ticket |  |

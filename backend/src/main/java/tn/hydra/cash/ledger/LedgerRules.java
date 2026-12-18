@@ -21,6 +21,9 @@ public class LedgerRules {
     /** Default self-post limit when the company has no profile row (D139). */
     public static final BigDecimal DEFAULT_SELF_POST_LIMIT = new BigDecimal("1000.000");
 
+    /** Default tolerance of a count when the company has no profile row (D144). */
+    public static final BigDecimal DEFAULT_GAP_TOLERANCE = new BigDecimal("1.000");
+
     private final JdbcTemplate jdbc;
     private final DocumentNumbering numbering;
 
@@ -34,6 +37,13 @@ public class LedgerRules {
         List<String> r = jdbc.queryForList(
                 "select bank_create_control from company_profile where org_id = ?", String.class, orgId);
         return r.isEmpty() || r.get(0) == null ? "REVIEW" : r.get(0);
+    }
+
+    /** D144: a count gap up to this amount is written off at once (default 1 TND). */
+    public BigDecimal gapTolerance(UUID orgId) {
+        List<BigDecimal> r = jdbc.queryForList(
+                "select cash_gap_tolerance from company_profile where org_id = ?", BigDecimal.class, orgId);
+        return r.isEmpty() || r.get(0) == null ? DEFAULT_GAP_TOLERANCE : r.get(0);
     }
 
     /** The company's limit above which the author cannot post their own movement. */

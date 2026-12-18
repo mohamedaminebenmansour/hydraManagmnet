@@ -259,6 +259,15 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D144 (18/12/2026, V1.4, branch `feature/v1-4-cash-count`; the owner was away and asked for the best recommendation at each
+choice, so each point can still be changed)**: (a) the count is blind: HYDRA shows the expected balance only after the count
+is saved (the balance stays readable on other pages: the surprise count is the real control); (b) a gap up to a per-company
+tolerance, default 1 TND, is a cost at once; above, only the gérant decides (`CASH_GAP_DECIDE`, may be given to a role, never
+for one's own box); (c) money owed by a person is an ADVANCE, not a cost; (d) a transfer received in part follows the same
+decision, so the missing money always ends in a pocket, a cost or a debt; (e) fixed float and count frequency are optional
+per box: a small company that sets nothing is never blocked; (f) a box with money changes holder on a count of the same day,
+and the gérant may go on without it, with a reason; (g) a box without a holder still receives money (`47` M7), with a notice.
+
 **D143 (18/12/2026, owner, V1.3, branch `feature/v1-3-invoice-payment`)**: (a) a supplier may be paid without an invoice,
 with a reason; the payment stays in « Sans facture » until an invoice is linked; (b) every company has one permanent
 « Siège » for office costs (D-IM1 of `46`), seen by the gérant and the people who validate payments, not by site managers;

@@ -1,0 +1,139 @@
+import { StatusLook } from '@app/shared/list/grid.component';
+
+/** V1.4 (D144) — the cash box: count « PV », gap, decision. Mirrors tn.hydra.cash.count. */
+export interface BoxState {
+  potId: string;
+  floatAmount: number | null;
+  countEveryDays: number | null;
+  lastCountAt: string | null;
+  lastNumber: string | null;
+  dueAt: string | null;
+  overdue: boolean;
+  holderName: string | null;
+  balance: number;
+  toRefill: number | null;
+  openGaps: number;
+  canCount: boolean;
+  requestId: string | null;
+}
+
+export interface CountBody {
+  denominations?: Record<string, number>;
+  countedAmount?: number;
+  note?: string | null;
+  requestId?: string | null;
+}
+
+export interface CountResult {
+  id: string;
+  number: string;
+  counted: number;
+  expected: number;
+  gap: number;
+  gapId: string | null;
+  gapStatus: 'OPEN' | 'DECIDED' | null;
+}
+
+export interface CountRow {
+  id: string;
+  number: string | null;
+  kind: 'REGULAR' | 'SURPRISE';
+  status: 'REQUESTED' | 'COUNTED' | 'CANCELLED';
+  potId: string;
+  potName: string;
+  holderName: string | null;
+  countedByName: string | null;
+  countedAt: string | null;
+  counted: number | null;
+  expected: number | null;
+  gap: number | null;
+  denominations: string | null;
+  lastNumber: string | null;
+  note: string | null;
+  signature: 'SELF' | 'WAITING' | 'AGREED' | 'DISPUTED' | null;
+  signNote: string | null;
+  handoverToName: string | null;
+  handoverSigned: boolean;
+  toSign: 'HOLDER' | 'HANDOVER' | null;
+  requestNote: string | null;
+  canCancel: boolean;
+}
+
+export interface CountPage { items: CountRow[]; total: number; totalGap: number; page: number; size: number }
+
+export interface GapRow {
+  id: string;
+  source: 'COUNT' | 'TRANSIT';
+  reference: string | null;
+  potId: string;
+  potName: string;
+  holderId: string | null;
+  holderName: string | null;
+  amount: number;
+  state: 'OPEN' | 'DECIDED' | 'REPLACED';
+  createdAt: string;
+  explanation: string | null;
+  decision: GapDecision | null;
+  decisionNote: string | null;
+  chargedToName: string | null;
+  automatic: boolean;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  firstCount: boolean;
+  mine: boolean;
+}
+
+export interface GapPage { items: GapRow[]; total: number; missing: number; surplus: number; page: number; size: number }
+
+export type GapDecision = 'COMPANY' | 'HOLDER' | 'EXPLAINED' | 'OPENING' | 'RECEIVED' | 'RETURNED';
+
+/** Notes and coins of Tunisia, biggest first. Same list as the server. */
+export const DENOMINATIONS = ['50', '20', '10', '5', '2', '1', '0.5', '0.2', '0.1', '0.05', '0.02', '0.01', '0.005'];
+
+/** Total in millimes first, so 3 × 0.1 is exactly 0.3. */
+export function countTotal(pieces: Record<string, number | null | undefined>): number {
+  const millimes = Object.entries(pieces)
+    .reduce((sum, [value, n]) => sum + Math.round(Number(value) * 1000) * (n ?? 0), 0);
+  return millimes / 1000;
+}
+
+export const DECISION_LABELS: Record<GapDecision, string> = {
+  COMPANY: 'Coût de la société',
+  HOLDER: 'À la charge d\'une personne',
+  EXPLAINED: 'Expliqué : la pièce manquante sera saisie',
+  OPENING: 'Solde de départ de la caisse',
+  RECEIVED: 'L\'argent est arrivé plus tard',
+  RETURNED: 'L\'argent est revenu à l\'envoyeur',
+};
+
+/** The decisions that make sense for this gap; the server checks them again. */
+export function decisionsFor(g: Pick<GapRow, 'source' | 'amount' | 'firstCount'>): GapDecision[] {
+  if (g.source === 'TRANSIT') return ['COMPANY', 'HOLDER', 'RECEIVED', 'RETURNED'];
+  const list: GapDecision[] = g.amount < 0 ? ['COMPANY', 'HOLDER', 'EXPLAINED'] : ['COMPANY', 'EXPLAINED'];
+  return g.firstCount ? ['OPENING', ...list] : list;
+}
+
+/** A debt or an explanation is never accepted without words. */
+export function decisionNeedsNote(d: GapDecision | null): boolean {
+  return d === 'HOLDER' || d === 'EXPLAINED';
+}
+
+/** What the « État » column shows for a count. */
+export function countState(c: Pick<CountRow, 'status' | 'signature' | 'handoverToName' | 'handoverSigned'>): string {
+  if (c.status !== 'COUNTED') return c.status;
+  if (c.signature === 'WAITING' || (c.handoverToName && !c.handoverSigned)) return 'TO_SIGN';
+  return c.signature === 'DISPUTED' ? 'DISPUTED' : 'DONE';
+}
+
+const LOOKS: Record<string, StatusLook> = {
+  REQUESTED: { label: 'Surprise à faire', icon: 'pi-eye', color: '#7c3aed', soft: '#f5f3ff' },
+  CANCELLED: { label: 'Demande annulée', icon: 'pi-ban', color: '#64748b', soft: '#f1f5f9' },
+  TO_SIGN: { label: 'À signer', icon: 'pi-pencil', color: '#d97706', soft: '#fffbeb' },
+  DISPUTED: { label: 'Pas d\'accord', icon: 'pi-exclamation-triangle', color: '#dc2626', soft: '#fef2f2' },
+  DONE: { label: 'Compté', icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4' },
+  OPEN: { label: 'À décider', icon: 'pi-hourglass', color: '#d97706', soft: '#fffbeb' },
+  DECIDED: { label: 'Décidé', icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4' },
+  REPLACED: { label: 'Remplacé', icon: 'pi-refresh', color: '#64748b', soft: '#f1f5f9' },
+};
+
+export const countLook = (s: string): StatusLook => LOOKS[s] ?? LOOKS['DONE'];

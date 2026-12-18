@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.common.BusinessRuleException;
@@ -118,10 +119,13 @@ public class CashService {
     private final DomainEventService domainEvents;
     private final LedgerRules ledger;
     private final AllocationService allocations;
+    private final CashCountRules counts;
 
     public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                        DocumentService documentService, PurchaseOrderService purchaseOrders,
-            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations) {
+            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations,
+                       CashCountRules counts) {
+        this.counts = counts;
         this.allocations = allocations;
         this.domainEvents = domainEvents;
         this.ledger = ledger;
@@ -595,10 +599,10 @@ public class CashService {
                        coalesce(sum(amount) filter (where to_pot_id = ?), 0) as transit_in
                   from cash_movement where status = 'IN_TRANSIT' and (from_pot_id = ? or to_pot_id = ?)
                 """, pot.id(), pot.id(), pot.id(), pot.id());
-        // `47` B: sent but not received (« Reçu en partie »): in no box, shown on both until someone decides (V1.4).
+        // `47` B: sent but not received (« Reçu en partie »): in no box, shown on both until the gérant decides (D144).
         BigDecimal gap = jdbc.queryForObject("""
-                select coalesce(sum(amount - received_amount), 0) from cash_movement
-                 where status = 'POSTED' and received_amount < amount and (from_pot_id = ? or to_pot_id = ?)
+                select coalesce(sum(-g.amount), 0) from cash_gap g join cash_movement m on m.id = g.movement_id
+                 where g.status = 'OPEN' and (m.from_pot_id = ? or m.to_pot_id = ?)
                 """, BigDecimal.class, pot.id(), pot.id());
         return new BalanceResponse(pot.id(), (BigDecimal) b.get("balance"), pot.currency(),
                 (BigDecimal) b.get("non_real"), (BigDecimal) b.get("real_amount"),
@@ -1555,6 +1559,7 @@ public class CashService {
         // V1.1 T4 (BR-X-07): above the company's limit, the author does not post their own movement.
         boolean ownPost = ledger.checkSelfPost(me, (UUID) row.get("created_by"), amount);
         allocations.checkAtPosting(me.getOrgId(), id);
+        counts.checkBeforeFeeding(me, type, toPotId);
 
         // Negative balance guard for OUT / TRANSFER (pot row locked)
         BigDecimal fromPotBalanceAfter = null;
