@@ -5,9 +5,16 @@ import { ButtonModule } from 'primeng/button';
 export interface GridColumn {
   key: string;
   label: string;
-  kind?: 'text' | 'mono' | 'date' | 'num' | 'status';
+  kind?: 'text' | 'mono' | 'date' | 'num' | 'money' | 'status';
   /** Sort key sent to the server (must be in the server allow-list, FB-07). No key = not sortable. */
   sortKey?: string;
+}
+
+const MONEY = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+
+/** A money cell: always 3 decimals; « — » when there is no value (never 0, which would be a lie). */
+export function moneyCell(v: unknown): string {
+  return typeof v === 'number' && !isNaN(v) ? MONEY.format(v) : '—';
 }
 
 export interface StatusLook { label: string; icon: string; color: string; soft: string }
@@ -42,7 +49,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
           <thead>
             <tr>
               @for (c of columns(); track c.key) {
-                <th [class.num]="c.kind === 'num'" [attr.aria-sort]="ariaSort(c)">
+                <th [class.num]="c.kind === 'num' || c.kind === 'money'" [attr.aria-sort]="ariaSort(c)">
                   @if (c.sortKey) {
                     <button type="button" class="sort" (click)="sortBy(c)">
                       {{ c.label }}
@@ -70,6 +77,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                       </td>
                     }
                     @case ('date') { <td>{{ frDate(r[c.key]) }}</td> }
+                    @case ('money') { <td class="num">{{ money(r[c.key]) }}</td> }
                     @case ('num') { <td class="num">{{ r[c.key] ?? 0 }}</td> }
                     @case ('mono') { <td class="mono">{{ r[c.key] || '—' }}</td> }
                     @default { <td>{{ r[c.key] || '—' }}</td> }
@@ -97,7 +105,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase;
          letter-spacing: .04em; text-align: start; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
     td { padding: 11px 16px; border-bottom: 1px solid #f1f5f9; }
-    .num { text-align: end; font-variant-numeric: tabular-nums; }
+    .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .mono { font-family: 'Courier New', monospace; font-weight: 600; }
     tbody tr { cursor: pointer; }
     tbody tr:hover td, tbody tr:focus td { background: #f8fafc; }
@@ -131,6 +139,7 @@ export class GridComponent {
   pageChange = output<number>();
   retry = output<void>();
 
+  money = moneyCell;
   pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
   firstRow = computed(() => (this.total() === 0 ? 0 : this.page() * this.size() + 1));
   lastRow = computed(() => Math.min(this.total(), (this.page() + 1) * this.size()));

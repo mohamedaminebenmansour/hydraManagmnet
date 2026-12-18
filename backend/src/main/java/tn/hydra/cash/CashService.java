@@ -372,7 +372,8 @@ public class CashService {
             String status,
             UUID projectId,
             String projectName,
-            UUID processInstanceId
+            UUID processInstanceId,
+            UUID toPotId
     ) {}
 
     // ══════════════════════════════════════════════════════════════
@@ -1363,7 +1364,7 @@ public class CashService {
                        m.payment_mode, m.payment_ref, m.invoice_ref,
                        m.amount, m.currency, m.status,
                        m.project_id,  p.name   as project_name,
-                       m.process_instance_id
+                       m.process_instance_id, m.to_pot_id
                 from cash_movement m
                 left join party   py on py.id  = m.party_id
                 left join project p  on p.id   = m.project_id
@@ -1427,7 +1428,7 @@ public class CashService {
                        m.payment_mode, m.payment_ref, m.invoice_ref,
                        m.amount, m.currency, m.status,
                        m.project_id,  p.name   as project_name,
-                       m.process_instance_id
+                       m.process_instance_id, m.to_pot_id
                 from cash_movement m
                 left join party   py on py.id  = m.party_id
                 left join project p  on p.id   = m.project_id
@@ -1487,7 +1488,8 @@ public class CashService {
                 (String) row.get("status"),
                 (UUID) row.get("project_id"),
                 (String) row.get("project_name"),
-                (UUID) row.get("process_instance_id")
+                (UUID) row.get("process_instance_id"),
+                (UUID) row.get("to_pot_id")
         );
     }
 

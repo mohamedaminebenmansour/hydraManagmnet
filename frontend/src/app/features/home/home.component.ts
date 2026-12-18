@@ -8,6 +8,7 @@ import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error.component';
 import { ProjectService } from '../../core/services/project.service';
 import { ProcessService } from '../../core/services/process.service';
+import { MyActionsService } from '../../core/services/my-actions.service';
 import { TicketService } from '../../core/services/ticket.service';
 import { TicketSummary } from '../../core/models/ticket.model';
 import { MyTask } from '../../core/models/process.model';
@@ -59,8 +60,8 @@ const TILES: Tile[] = [
           </div>
           <div class="hero-stats">
             <div class="hs-stat">
-              <span class="hs-n">{{ tasks().length }}</span>
-              <span class="hs-l">Tâches en attente</span>
+              <span class="hs-n">{{ actionsTodo() ?? '…' }}</span>
+              <span class="hs-l">Actions à faire</span>
             </div>
             <div class="hs-stat">
               <span class="hs-n">{{ blockedProcesses().length }}</span>
@@ -96,6 +97,15 @@ const TILES: Tile[] = [
             }
           </div>
         </section>
+      }
+
+      <!-- Same number as the bell: visas, money to receive, boxes to count, RIB to approve… -->
+      @if ((actionsTodo() ?? 0) > 0) {
+        <a routerLink="/mes-actions" class="todo-card">
+          <i class="pi pi-inbox" aria-hidden="true"></i>
+          <strong>{{ actionsTodo() }} action(s) vous attendent</strong>
+          <span>Voir « Mes actions » <i class="pi pi-arrow-right" aria-hidden="true"></i></span>
+        </a>
       }
 
       <!-- ✅ PRIORITY 2: Mes tâches en attente -->
@@ -137,7 +147,7 @@ const TILES: Tile[] = [
             }
           </div>
         </section>
-      } @else if (!tasksLoading()) {
+      } @else if (!tasksLoading() && actionsTodo() === 0) {
         <section class="home-section">
           <div class="empty-good">
             <i class="pi pi-check-circle"></i>
@@ -418,6 +428,9 @@ const TILES: Tile[] = [
     }
 
     /* EMPTY GOOD */
+    .todo-card { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; padding: 14px 18px; border-radius: 12px;
+      border: 1px solid #fcd34d; background: #fffbeb; color: #92400e; text-decoration: none; }
+    .todo-card span { margin-inline-start: auto; font-weight: 600; }
     .empty-good {
       background: #f0fdf4;
       border: 1px solid #bbf7d0;
@@ -544,6 +557,9 @@ export class HomeComponent implements OnInit {
   });
 
   showProjects = computed(() => this.auth.can(PERM.PROJECT_READ));
+  private myActions = inject(MyActionsService);
+  /** null until the server answers. */
+  actionsTodo = signal<number | null>(null);
   tasks = signal<MyTask[]>([]);
   tasksLoading = signal(true);
   tasksError = signal(false);
@@ -585,6 +601,10 @@ export class HomeComponent implements OnInit {
   loadTasks(): void {
     this.tasksLoading.set(true);
     this.tasksError.set(false);
+    this.myActions.count().subscribe({
+      next: n => this.actionsTodo.set(n),
+      error: () => this.tasksError.set(true),   // never « rien à faire » when we do not know
+    });
     this.processService.myTasks().subscribe({
       next: list => { this.tasks.set(list ?? []); this.tasksLoading.set(false); },
       error: () => { this.tasks.set([]); this.tasksError.set(true); this.tasksLoading.set(false); },

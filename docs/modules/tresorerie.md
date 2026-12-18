@@ -1,7 +1,7 @@
 # Module « Trésorerie » (`cash`)
 
-Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box coded (PR #92). V1.5 supplier RIB coded (PR #93). V1.6 « Valider le mois »
-coded (18/12/2026), PR to merge last.
+Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box (PR #92) and V1.5 supplier RIB (PR #93) merged. V1.6 « Valider le mois »
+merged (PR #94). All screens tried by hand on 18/12/2026 (§12).
 Sources: `docs/plan-metier/15-NOYAU-ARGENT.md` (model), `31` (corrections), `39` (rules R1–R16, A1–A8, §9 research,
 D137–D139). This fiche does not repeat them; it says what each step builds.
 
@@ -105,7 +105,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   later · given back to the sender. Missing and surplus are totalled apart (ESP-04). A new count replaces an open gap.
 
 ### Supplier RIB (V1.5, D145)
-- **T19 (R9) Second person**: one person proposes the RIB of a third party (`PARTY_MANAGE`), another checks it with the third
+- **T19 (R9) Second person**: one person proposes the RIB of a third party (`PARTY_MANAGE`, or `CASH_POST`: the treasurer), another checks it with the third
   party and approves (`RIB_APPROVE`), saying how: phone, bank document, in person. Only the gérant may approve their own
   proposal (recorded `own_approval`). Until then the old RIB stays in use. A RIB is never edited or deleted: a change is a new
   line with a reason. The approver is warned of a wrong key (modulo 97), the same RIB on another third party, or one of

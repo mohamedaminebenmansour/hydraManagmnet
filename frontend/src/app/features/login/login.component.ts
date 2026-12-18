@@ -5,6 +5,13 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../core/auth.service';
 
+/** Only a 401 means a wrong password. 429 = too many attempts: the server's French message. */
+export function loginError(err: { status?: number; error?: { message?: string } } | null): string {
+  if (err?.status === 401) return 'Email ou mot de passe incorrect';
+  if (err?.status === 429 && err.error?.message) return err.error.message;
+  return 'Connexion impossible pour le moment. Réessayez dans un instant.';
+}
+
 @Component({
   selector: 'app-login',
   standalone: true,
@@ -66,9 +73,7 @@ export class LoginComponent {
     this.auth.login(this.email, this.password).subscribe({
       next: () => this.router.navigate(['/']),
       error: (err) => {
-        // 429 = too many attempts: show the server's French message.
-        this.error = err?.status === 429 && err?.error?.message
-          ? err.error.message : 'Email ou mot de passe incorrect';
+        this.error = loginError(err);
         this.loading = false;
       }
     });

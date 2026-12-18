@@ -200,12 +200,8 @@ public class MyActionsService {
                         and (
                           ? = true
                           or psi.assignee_user_id = ?
-                          or (psi.assignee_user_id is null and exists (
-                                select 1 from project_member pm2
-                                  join user_role ur2 on ur2.user_id = pm2.user_id
-                                  join role r2 on r2.id = ur2.role_id
-                                 where pm2.project_id = pi.project_id and pm2.user_id = ?
-                                   and r2.code = psi.assignee_role))
+                          or (psi.assignee_user_id is null
+                              and hydra_holds_role(pi.project_id, ?, psi.assignee_role))
                           or (psi.assignee_user_id is not null and exists (
                                 select 1 from project_role_assignee pra
                                   join app_user au on au.id = pra.user_id

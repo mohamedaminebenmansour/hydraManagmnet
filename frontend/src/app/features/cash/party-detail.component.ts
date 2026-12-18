@@ -133,7 +133,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
                   </div>
                   <div class="mv-right">
                     <div class="mv-amount" [class.in]="m.movementType === 'IN'" [class.out]="m.movementType === 'OUT'">
-                      {{ m.movementType === 'IN' ? '+' : '−' }}{{ fmt(m.amount) }}
+                      {{ m.movementType === 'IN' ? '+' : m.movementType === 'OUT' ? '−' : '' }}{{ fmt(m.amount) }}
                     </div>
                     <span class="mv-status" [style.--st-color]="sv(m.status, pd(m)).color" [style.--st-soft]="sv(m.status, pd(m)).soft">
                       <i class="pi" [class]="sv(m.status, pd(m)).icon"></i> {{ sv(m.status, pd(m)).label }}

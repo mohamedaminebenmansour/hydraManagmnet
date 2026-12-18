@@ -138,7 +138,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
         <div class="add-form">
           <div class="field">
             <label>Nom <span class="req">*</span></label>
-            <input pInputText [(ngModel)]="addName" placeholder="Ex: Pipetech SARL" (ngModelChange)="candidates.set([])" />
+            <input pInputText [(ngModel)]="addName" placeholder="Ex: Société de pose A" (ngModelChange)="candidates.set([])" />
           </div>
           <div class="field">
             <label>Type</label>

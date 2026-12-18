@@ -127,7 +127,7 @@ interface SubjectTypeOption {
             <div class="field">
               <label>Libellé (optionnel)</label>
               <input pInputText formControlName="subjectLabel"
-                     placeholder="Ex: Paiement sous-traitant Pipetech Tronçon 3" />
+                     placeholder="Ex: Paiement sous-traitant ST-1 Tronçon 3" />
               <small class="hint">Pour vous aider à identifier ce processus plus tard.</small>
             </div>
           </div>

@@ -159,7 +159,8 @@ export class PartyRibCardComponent {
   readonly status = RIB_STATUS;
   readonly format = formatRib;
   readonly problem = ribProblem;
-  canPropose = inject(AuthService).can(PERM.PARTY_MANAGE);
+  private auth = inject(AuthService);
+  canPropose = this.auth.can(PERM.PARTY_MANAGE) || this.auth.can(PERM.CASH_POST);
   state = signal<RibState | null>(null);
   formVisible = signal(false);
   decisionVisible = signal(false);

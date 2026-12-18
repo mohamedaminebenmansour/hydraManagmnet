@@ -82,7 +82,8 @@ import { CashCountService } from '@app/core/services/cash-count.service';
   styles: [`
     .hint { color: #475569; margin: 0 0 12px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
-    .cell { display: flex; flex-direction: column; gap: 4px; }
+    .cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .cell ::ng-deep .p-inputnumber, .cell ::ng-deep input { width: 100%; min-width: 0; }
     .cell label { font-size: 13px; font-weight: 600; color: #475569; }
     .total { font-size: 18px; margin: 12px 0; }
     .link { background: none; border: 0; color: #0f766e; font: inherit; font-weight: 600; cursor: pointer; padding: 10px 0 0; }

@@ -86,8 +86,8 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
                   <td>{{ line.description }}</td>
                   <td class="num">{{ line.qty }}</td>
                   <td>{{ line.uom || '—' }}</td>
-                  <td class="num">{{ line.unitPrice != null ? line.unitPrice : '—' }}</td>
-                  <td class="num">{{ line.lineHt != null ? line.lineHt : '—' }}</td>
+                  <td class="num">{{ line.unitPrice != null ? money(line.unitPrice) : '—' }}</td>
+                  <td class="num">{{ line.lineHt != null ? money(line.lineHt) : '—' }}</td>
                 </tr>
               }
             </tbody>

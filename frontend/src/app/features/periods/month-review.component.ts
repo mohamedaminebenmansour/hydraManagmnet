@@ -83,8 +83,8 @@ export function checkLink(code: string): { path: string; query: Record<string, s
           @if (!r.overrides.length) { <p class="muted">Aucune : chaque contrôle a été respecté.</p> }
           <ul class="ov">
             @for (o of r.overrides; track $index) {
-              <li>{{ date(o.at) }} — <strong>{{ o.person }}</strong> : {{ o.kind }} @if (o.subject) { ({{ o.subject }}) }
-                @if (o.amount != null) { , {{ fmt(o.amount) }} } @if (o.reason) { — « {{ o.reason }} » }</li>
+              <li>{{ date(o.at) }} — <strong>{{ o.person }}</strong> : {{ o.kind }}{{ o.subject ? ' (' + o.subject + ')' : '' }}{{ o.amount != null ? ', ' + fmt(o.amount) : '' }}
+                @if (o.reason) { — « {{ o.reason }} » }</li>
             }
           </ul>
           @if (r.overrideCount > r.overrides.length) { <p class="muted">Les {{ r.overrides.length }} dernières. La liste complète est dans l'Excel.</p> }
@@ -120,6 +120,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
     h2 { margin: 14px 0 0; font-size: 16px; }
     .muted { color: #64748b; margin: 0; }
     .box { margin: 0; border: 1px solid; border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+    .box i { margin-inline-end: 4px; }
     .box a { font-weight: 600; color: inherit; }
     .ok { border-color: #bbf7d0; background: #f0fdf4; color: #166534; justify-content: flex-start; align-items: center; }
     .bad { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }

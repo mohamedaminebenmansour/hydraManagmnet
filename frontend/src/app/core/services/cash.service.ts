@@ -122,9 +122,9 @@ export class CashService {
     );
   }
 
-  /** GET /api/cash/movements/{id}. */
+  /** GET /api/cash/movements/{id}/detail: the only read that says whether « Reçu » is allowed and lists the material warnings. */
   getMovement(id: string): Observable<CashMovement | null> {
-    return this.http.get<AnyRaw>(`/api/cash/movements/${id}`).pipe(
+    return this.http.get<AnyRaw>(`/api/cash/movements/${id}/detail`).pipe(
       map(raw => mapMovement(raw)),
       catchError(err => {
         this.toastError(err, 'Opération introuvable');

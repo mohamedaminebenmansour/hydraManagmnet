@@ -1,7 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 
 export interface Me {
   // NOTE (optional backend gap): /api/auth/me currently returns no id, so
@@ -41,8 +41,10 @@ export class AuthService {
   }
 
   login(email: string, password: string): Observable<Me> {
-    return this.http.post<Me>('/api/auth/login', { email, password })
+    const send = () => this.http.post<Me>('/api/auth/login', { email, password })
       .pipe(tap(me => this.meSignal.set(me)));
+    // /login opened directly (bookmark): no request was made yet, so the XSRF cookie is missing and the POST gets a 403.
+    return document.cookie.includes('XSRF-TOKEN=') ? send() : this.check().pipe(switchMap(send));
   }
 
   logout(): void {

@@ -80,10 +80,10 @@ export class PayablesComponent {
     { key: 'supplierName', label: 'Fournisseur' },
     { key: 'reference', label: 'N° facture', kind: 'mono' },
     { key: 'projectName', label: 'Chantier' },
-    { key: 'netToPay', label: 'Net à payer', kind: 'num' },
-    { key: 'paid', label: 'Payé', kind: 'num' },
-    { key: 'inProgress', label: 'En validation', kind: 'num' },
-    { key: 'leftToPay', label: 'Reste', kind: 'num' },
+    { key: 'netToPay', label: 'Net à payer', kind: 'money' },
+    { key: 'paid', label: 'Payé', kind: 'money' },
+    { key: 'inProgress', label: 'En validation', kind: 'money' },
+    { key: 'leftToPay', label: 'Reste', kind: 'money' },
   ];
 
   private projectOptions = signal<{ value: string; label: string }[]>([]);
