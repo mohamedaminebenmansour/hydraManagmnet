@@ -1,6 +1,6 @@
 # Module « Trésorerie » (`cash`)
 
-Status: steps V1.0 + V1.1 accepted by the owner on 17/12/2026 (plan of branch `feature/v1-ledger-core`).
+Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87, 18/12/2026). Next: V1.3 invoice → payment.
 Sources: `docs/plan-metier/15-NOYAU-ARGENT.md` (model), `31` (corrections), `39` (rules R1–R16, A1–A8, §9 research,
 D137–D139). This fiche does not repeat them; it says what each step builds.
 
