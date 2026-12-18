@@ -127,9 +127,9 @@ export class CashCountsComponent {
     { key: 'potName', label: 'Caisse' },
     { key: 'kindLabel', label: 'Type' },
     { key: 'countedByName', label: 'Compté par' },
-    { key: 'counted', label: 'Compté', kind: 'num' },
-    { key: 'expected', label: 'Attendu', kind: 'num' },
-    { key: 'gap', label: 'Écart', kind: 'num' },
+    { key: 'counted', label: 'Compté', kind: 'money' },
+    { key: 'expected', label: 'Attendu', kind: 'money' },
+    { key: 'gap', label: 'Écart', kind: 'money' },
   ];
   filters = computed<FilterDef[]>(() => [
     { key: 'potId', label: 'Caisse', icon: 'pi-wallet', kind: 'select',

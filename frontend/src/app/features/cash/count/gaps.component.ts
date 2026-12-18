@@ -140,7 +140,7 @@ export class CashGapsComponent {
     { key: 'createdAt', label: 'Date', kind: 'date' },
     { key: 'potName', label: 'Caisse' },
     { key: 'holderName', label: 'Détenteur' },
-    { key: 'amount', label: 'Écart', kind: 'num' },
+    { key: 'amount', label: 'Écart', kind: 'money' },
     { key: 'explanation', label: 'Explication' },
     { key: 'decisionLabel', label: 'Décision' },
   ];

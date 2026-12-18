@@ -152,7 +152,7 @@ export class BankLinesComponent {
     { key: 'opDate', label: 'Date', kind: 'date' },
     { key: 'potName', label: 'Compte' },
     { key: 'label', label: 'Libellé' },
-    { key: 'amount', label: 'Montant', kind: 'num' },
+    { key: 'amount', label: 'Montant', kind: 'money' },
     { key: 'state', label: 'État', kind: 'status' },
     { key: 'movementNumber', label: 'Opération', kind: 'mono' },
   ];

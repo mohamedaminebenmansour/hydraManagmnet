@@ -343,3 +343,5 @@
 
 // V1.1
 .pd-bank { color: #475569; font-size: 13px; margin: 6px 0 0; }
+
+@media (max-width: 600px) { .pd-hero { flex-wrap: wrap; } }

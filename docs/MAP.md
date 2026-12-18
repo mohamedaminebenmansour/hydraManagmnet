@@ -32,7 +32,7 @@ section (grep the method, then read around it).
 | `common`, `exception` | `GlobalExceptionHandler` (F8: trigger « HYDRA:CODE:msg » → 409), `BusinessRuleException`, F8 `common/numbering/DocumentNumbering`, V1.1 `RibKey` (RIB key modulo 97, mask) | Errors → HTTP; legal numbers |
 | `period` | F8 `PeriodCloseService`, `PeriodController` (`/api/periods`, `/close`, `/reopen`), V1.6 `MonthChecks` (blocks and warnings, used by the close too), `MonthReviewService` (`/review`, `/review/export`: « Valider le mois », overrides, Excel pack) | Month closing per company or chantier |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V72__party_rib.sql**.
+Migrations: `backend/src/main/resources/db/migration/`, last = **V74__step_role_company_wide.sql**.
 Never edit an existing migration; the next one is V66. A new table must call `select hydra_enable_history('t');`
 (or be added to `hydra_history_excluded()`), otherwise `HistoryCoverageTest` fails.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
@@ -106,6 +106,8 @@ float and frequency, `company_profile.cash_gap_tolerance`, nature ECART_CAISSE, 
 V72 party_rib (D145: `party_rib` one approved and one waiting RIB per third party, `cash_movement.party_rib_id` stamped by
 trigger when a transfer is posted, `company_profile.require_rib`, permission RIB_APPROVE; front `features/cash/rib/`; test
 `cash/rib/PartyRibTest`).
+V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
+(member of the chantier, or a role that covers the whole company).
 
 Key behaviours to remember:
 - A rule is enabled on a chantier unless `project_process_template.enabled = false` (opt-out).

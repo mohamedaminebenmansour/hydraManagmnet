@@ -80,8 +80,8 @@ export class FactureListComponent {
     { key: 'invoiceDate', label: 'Date', kind: 'date' },
     { key: 'dueDate', label: 'Échéance', kind: 'date' },
     { key: 'status', label: 'Statut', kind: 'status' },
-    { key: 'amountTtc', label: 'Montant TTC', kind: 'num' },
-    { key: 'leftToPay', label: 'Reste', kind: 'num' },
+    { key: 'amountTtc', label: 'Montant TTC', kind: 'money' },
+    { key: 'leftToPay', label: 'Reste', kind: 'money' },
   ];
 
   private projectOptions = signal<{ value: string; label: string }[]>([]);

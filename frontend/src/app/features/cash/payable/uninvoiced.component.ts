@@ -99,8 +99,8 @@ export class UninvoicedComponent {
     { key: 'supplierName', label: 'Fournisseur' },
     { key: 'projectName', label: 'Chantier' },
     { key: 'potName', label: 'Payé depuis' },
-    { key: 'amount', label: 'Montant payé', kind: 'num' },
-    { key: 'notInvoiced', label: 'Sans facture', kind: 'num' },
+    { key: 'amount', label: 'Montant payé', kind: 'money' },
+    { key: 'notInvoiced', label: 'Sans facture', kind: 'money' },
     { key: 'reason', label: 'Motif' },
     { key: 'state', label: 'État', kind: 'status' },
   ];

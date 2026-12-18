@@ -27,7 +27,7 @@ public class PartyRibController {
     }
 
     @PostMapping("/api/parties/{id}/rib")
-    @PreAuthorize("hasAuthority('PERM_PARTY_MANAGE')")
+    @PreAuthorize("hasAnyAuthority('PERM_PARTY_MANAGE', 'PERM_CASH_POST')")   // a proposal pays nobody: T19 needs a second person
     public PartyRibService.RibState propose(@PathVariable UUID id, @RequestBody PartyRibService.ProposeRequest req,
                                             Authentication auth) {
         return ribs.propose(auth, id, req);
@@ -41,7 +41,7 @@ public class PartyRibController {
     }
 
     @PostMapping("/api/party-ribs/{ribId}/cancel")
-    @PreAuthorize("hasAuthority('PERM_PARTY_MANAGE')")
+    @PreAuthorize("hasAnyAuthority('PERM_PARTY_MANAGE', 'PERM_CASH_POST')")   // a proposal pays nobody: T19 needs a second person
     public PartyRibService.RibState cancel(@PathVariable UUID ribId, Authentication auth) {
         return ribs.cancel(auth, ribId);
     }

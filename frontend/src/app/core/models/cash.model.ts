@@ -158,6 +158,7 @@ export interface CashMovement {
   reversedByNumber?: string | null;
   /** True when I may click « Reçu » (holder of the receiving cash box, or the gérant). */
   canConfirm?: boolean;
+  materialWarnings?: string[];
 }
 
 /** Create/edit body for POST/PUT /api/cash/movements. */
@@ -334,6 +335,10 @@ export const TIMELINE_ACTION_VISUAL: Record<string, { label: string; icon: strin
   STEP_COMPLETED:          { label: 'Étape validée',               icon: 'pi-check',        color: '#16a34a' },
   STEP_REJECTED:           { label: 'Étape refusée',               icon: 'pi-times',        color: '#b91c1c' },
   // TASK 3 — proof document attached (Finance folder)
+  CASH_TRANSIT_CONFIRMED:  { label: 'Argent reçu',                 icon: 'pi-inbox',        color: '#16a34a' },
+  CASH_MOVEMENT_REVERSED:  { label: 'Contre-passée',               icon: 'pi-replay',       color: '#b91c1c' },
+  CASH_VOID_REQUESTED:     { label: 'Annulation demandée',         icon: 'pi-question-circle', color: '#d97706' },
+  PAYMENT_LINKED_TO_FACTURE: { label: 'Liée à une facture',        icon: 'pi-link',         color: '#0891b2' },
   DOCUMENT_ATTACHED_TO_MOVEMENT: { label: 'Pièce justificative jointe', icon: 'pi-paperclip', color: '#7c3aed' },
 };
 
@@ -565,6 +570,7 @@ export function mapMovement(raw: any): CashMovement {
     reversedById: raw?.reversedById ?? null,
     reversedByNumber: raw?.reversedByNumber ?? null,
     canConfirm: Boolean(raw?.canConfirm ?? false),
+    materialWarnings: Array.isArray(raw?.materialWarnings) ? raw.materialWarnings : [],
   };
 }
 
@@ -591,6 +597,12 @@ export interface StatementLine {
   projectId?: string | null;
   projectName?: string | null;
   processInstanceId?: string | null;
+  toPotId?: string | null;
+}
+
+/** Money in or out, seen from one box: a transfer that arrives in this box is money in. */
+export function potDirection(m: { movementType: string; toPotId?: string | null }, potId: string): 'IN' | 'OUT' {
+  return m.movementType === 'IN' || (m.movementType === 'TRANSFER' && !!potId && m.toPotId === potId) ? 'IN' : 'OUT';
 }
 
 /** Map any raw backend row defensively into a StatementLine. */
@@ -613,6 +625,7 @@ export function mapStatementLine(raw: any): StatementLine {
     projectId: raw?.projectId ?? raw?.project_id ?? null,
     projectName: raw?.projectName ?? raw?.project_name ?? null,
     processInstanceId: raw?.processInstanceId ?? raw?.process_instance_id ?? null,
+    toPotId: raw?.toPotId ?? raw?.to_pot_id ?? null,
   };
 }
 

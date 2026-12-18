@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
@@ -18,8 +19,8 @@ import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, ToastModule, TooltipModule, LoadErrorComponent],
   template: `
     <p-toast position="top-right" />
-    <div class="shell">
-      <aside>
+    <div class="shell" (keydown.escape)="navOpen.set(false)">
+      <aside id="app-menu" [class.open]="navOpen()">
         <!-- Brand -->
         <div class="brand">
           <div class="brand-disc"><i class="pi pi-shield"></i></div>
@@ -112,9 +113,15 @@ import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
                   size="small" [text]="true" (click)="logout()" class="logout-btn"></button>
         </div>
       </aside>
+      @if (navOpen()) { <div class="nav-backdrop" (click)="navOpen.set(false)"></div> }
       <div class="col">
         <header class="topbar">
           <div class="who">
+            <!-- Narrow screens: the menu is a drawer, so the page keeps the whole width. -->
+            <button type="button" class="menu-btn" (click)="navOpen.set(true)"
+                    [attr.aria-expanded]="navOpen()" aria-controls="app-menu">
+              <i class="pi pi-bars" aria-hidden="true"></i> Menu
+            </button>
             @if (tasksError()) {
               <i class="pi pi-bell" aria-hidden="true"></i>
               <app-load-error message="Impossible de charger vos actions." (retry)="loadTaskCount()" />
@@ -350,6 +357,27 @@ import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
       background: #b91c1c; color: #fff;
     }
     .storage-banner i { margin-top: 2px; }
+
+    .menu-btn, .nav-backdrop { display: none; }
+    @media (max-width: 860px) {
+      .menu-btn {
+        display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px;
+        border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #0f172a;
+        font: inherit; font-weight: 600; cursor: pointer;
+      }
+      .menu-btn:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+      aside {
+        position: fixed; inset: 0 auto 0 0; width: min(280px, 85vw); box-sizing: border-box;
+        overflow-y: auto; z-index: 1000; visibility: hidden; transform: translateX(-100%);
+        transition: transform .18s ease, visibility .18s;
+      }
+      aside.open { visibility: visible; transform: none; }
+      nav { flex: none; }
+      .nav-backdrop { display: block; position: fixed; inset: 0; background: rgba(15, 23, 42, .5); z-index: 999; }
+      .topbar { padding: 8px 12px; }
+      main { padding: 16px 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { aside { transition: none; } }
   `]
 })
 export class ShellComponent implements OnInit {
@@ -384,6 +412,8 @@ export class ShellComponent implements OnInit {
     });
   }
   avatarMenuOpen = signal(false);
+  /** The menu drawer on narrow screens; it closes when a page opens. */
+  navOpen = signal(false);
 
   userInitials = computed(() => initials(this.auth.me()?.fullName));
   userGradient = computed(() => {
@@ -395,6 +425,9 @@ export class ShellComponent implements OnInit {
   private storageChecked = false;
 
   constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(e => {
+      if (e instanceof NavigationEnd) this.navOpen.set(false);
+    });
     // Once the current user is known to be the owner, ask the backend (no banner for others).
     effect(() => {
       if (this.storageChecked || !this.auth.me()?.isOwner) return;

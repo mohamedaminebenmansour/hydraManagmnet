@@ -17,7 +17,7 @@ import {
   CashMovement, CashPot, StatementLine,
   PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON, NATURE_LABEL,
   formatAmount, formatDate,
-  movementTypeVisual, movementStatusVisual, movementPending, potTypeVisual,
+  movementTypeVisual, movementStatusVisual, movementPending, potDirection, potTypeVisual,
 } from '@app/core/models/cash.model';
 
 /**
@@ -152,8 +152,8 @@ import {
                         } @else { — }
                       </td>
                       <td class="c-amt num"
-                          [class.in]="s.movementType === 'IN'"
-                          [class.out]="s.movementType === 'OUT'">
+                          [class.in]="incoming(s)"
+                          [class.out]="!incoming(s)">
                         {{ mvSign(s) }}{{ fmt(s.amount) }}
                       </td>
                       <td class="c-status">
@@ -232,8 +232,8 @@ import {
                           } @else { — }
                         </td>
                         <td class="c-amt num"
-                            [class.in]="m.movementType === 'IN'"
-                            [class.out]="m.movementType === 'OUT'">
+                            [class.in]="incoming(m)"
+                            [class.out]="!incoming(m)">
                           {{ mvSign(m) }}{{ fmt(m.amount) }}
                         </td>
                         <td class="c-status">
@@ -276,7 +276,7 @@ import {
                       </div>
                     </div>
                     <div class="mv-right">
-                      <div class="mv-amount" [class.in]="m.movementType === 'IN'" [class.out]="m.movementType === 'OUT'">
+                      <div class="mv-amount" [class.in]="incoming(m)" [class.out]="!incoming(m)">
                         {{ mvSign(m) }}{{ fmt(m.amount) }}
                       </div>
                       <span class="mv-status" [style.--st-color]="sv(m.status, pd(m)).color" [style.--st-soft]="sv(m.status, pd(m)).soft">
@@ -385,9 +385,12 @@ export class PotDetailComponent implements OnInit {
     });
   }
 
-  /** Sign prefix for the statement amount column (+ for IN, − for OUT/TRANSFER). */
-  mvSign(s: { movementType: string }): string {
-    return s.movementType === 'IN' ? '+' : '−';
+  /** Seen from this box: a transfer that arrives here is money in. */
+  incoming(m: { movementType: string; toPotId?: string | null }): boolean {
+    return potDirection(m, this.potId) === 'IN';
+  }
+  mvSign(m: { movementType: string; toPotId?: string | null }): string {
+    return this.incoming(m) ? '+' : '−';
   }
 
   // V26 label helpers for the statement table
@@ -412,10 +415,6 @@ export class PotDetailComponent implements OnInit {
   potName(id: string | null | undefined): string {
     if (!id) return '';
     return this.cashService.potById(id)?.name ?? '';
-  }
-
-  sign(m: CashMovement): string {
-    return m.movementType === 'IN' ? '+' : '−';
   }
 
   private toYmd(d: Date): string {

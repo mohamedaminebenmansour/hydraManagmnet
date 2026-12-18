@@ -21,6 +21,17 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { formatAmount } from '@app/core/models/cash.model';
 import { localDay } from '@app/core/models/payable.model';
 
+/** What an invoice still needs before it can be created. The supplier may come from the order. */
+export function factureMissing(f: { projectId: string | null; supplierId: string | null; bcId: string | null;
+                                    reference: string; ttc: number }): string[] {
+  const out: string[] = [];
+  if (!f.projectId) out.push('le projet');
+  if (!f.supplierId && !f.bcId) out.push('le fournisseur');
+  if (!f.reference.trim()) out.push('le numéro de la facture');
+  if (!(f.ttc > 0)) out.push('le montant');
+  return out;
+}
+
 @Component({
   selector: 'app-facture-form',
   standalone: true,
@@ -129,9 +140,12 @@ import { localDay } from '@app/core/models/payable.model';
           </div>
         }
 
+        @if (missing().length) {
+          <p class="field-hint" id="fac-missing">Il manque : {{ missing().join(', ') }}.</p>
+        }
         <div class="actions">
           <p-button label="Annuler" [text]="true" routerLink="/stock/factures" />
-          <p-button label="Créer la facture" icon="pi pi-check" severity="success" [disabled]="!projectId" [loading]="saving()" (onClick)="submit()"></p-button>
+          <p-button label="Créer la facture" icon="pi pi-check" severity="success" [disabled]="missing().length > 0" [loading]="saving()" (onClick)="submit()"></p-button>
         </div>
       </div>
     </section>
@@ -266,8 +280,14 @@ export class FactureFormComponent implements OnInit {
     });
   }
 
+  /** A draft cannot be edited later, so what the validation needs is asked here. */
+  missing(): string[] {
+    return factureMissing({ projectId: this.projectId, supplierId: this.supplierId, bcId: this.bcId,
+      reference: this.reference, ttc: this.ttc() });
+  }
+
   async submit(): Promise<void> {
-    if (!this.projectId) return;
+    if (!this.projectId || this.missing().length) return;
     this.existing.set(null);
     this.saving.set(true);
 
@@ -308,7 +328,7 @@ export class FactureFormComponent implements OnInit {
       })),
     }).subscribe({ next: f => {
       this.saving.set(false);
-      this.msgs.add({ severity: 'success', summary: 'Facture créée', detail: f.reference || f.id });
+      this.msgs.add({ severity: 'success', summary: 'Facture créée', detail: f.reference ?? undefined });
       this.router.navigate(['/stock/factures', f.id]);
     }, error: err => {
       this.saving.set(false);

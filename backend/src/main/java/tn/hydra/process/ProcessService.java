@@ -496,7 +496,7 @@ public class ProcessService {
      * Can the caller complete or reject the given step?
      *  1. Org owner → always yes.
      *  2. assignee_user_id = me → yes.
-     *  3. role-based fallback: I am a project member AND I hold the business role
+     *  3. role-based fallback: I hold the business role, as a project member or with a company-wide role (V74)
      *    (via user_role join — project_role is ADMIN/MANAGER/ENGINEER/VIEWER which
      *    is the project-level permission, not the business role).
      */
@@ -504,17 +504,8 @@ public class ProcessService {
                                    UUID assigneeUserId, String assigneeRole, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
         if (Objects.equals(me.getId(), assigneeUserId)) return;
-        // role-based fallback: I'm a project member AND I hold the business role
-        List<UUID> roleMatch = jdbc.queryForList(
-                """
-                select pm.user_id from project_member pm
-                join user_role ur on ur.user_id = pm.user_id
-                join role r on r.id = ur.role_id
-                where pm.project_id = ? and pm.user_id = ? and r.code = ?
-                limit 1
-                """,
-                UUID.class, projectId, me.getId(), assigneeRole);
-        if (!roleMatch.isEmpty()) return;
+        // role-based fallback: I hold the business role on this chantier (member, or company-wide role)
+        if (holdsRole(projectId, me.getId(), assigneeRole)) return;
         // Substitute path: if the step's assignee is absent or inactive, the
         // substitute for that role on the chantier may act.
         if (assigneeUserId != null) {
@@ -631,6 +622,19 @@ public class ProcessService {
                 """,
                 UUID.class, projectId, assigneeRole);
         return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    /** V74: the role on this chantier, as a member or with a role that covers the whole company (F5). */
+    private boolean holdsRole(UUID projectId, UUID userId, String role) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select hydra_holds_role(?, ?, ?)", Boolean.class, projectId, userId, role));
+    }
+
+    /** Somebody of the company can act on a step of this role, even when no member of the chantier holds it. */
+    private boolean anyoneHoldsRole(UUID projectId, String role) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from app_user u join project p on p.org_id = u.org_id "
+                        + "where p.id = ? and hydra_holds_role(p.id, u.id, ?))", Boolean.class, projectId, role));
     }
 
     /** A user is absent when absent_until >= today (null = not absent). */
@@ -778,7 +782,7 @@ public class ProcessService {
             String role = (String) s.get("assignee_role");
             if (role == null || role.isBlank()) continue;
             UUID resolved = resolveAssigneeByRole(projectId, role);
-            if (resolved == null) {
+            if (resolved == null && !anyoneHoldsRole(projectId, role)) {
                 warnings.add("Aucun utilisateur pour le rôle " + role.toUpperCase()
                         + " sur ce projet — étape '" + s.get("name") + "' (rôle seul).");
             }
@@ -1622,17 +1626,8 @@ public class ProcessService {
         if (Boolean.TRUE.equals(me.getIsOwner())) return true;
         if (Objects.equals(me.getId(), assigneeUserId)) return true;
         if (projectId == null || assigneeRole == null) return false;
-        // role-based fallback: I'm a project member AND I hold the business role
-        List<UUID> roleMatch = jdbc.queryForList(
-                """
-                select pm.user_id from project_member pm
-                join user_role ur on ur.user_id = pm.user_id
-                join role r on r.id = ur.role_id
-                where pm.project_id = ? and pm.user_id = ? and r.code = ?
-                limit 1
-                """,
-                UUID.class, projectId, me.getId(), assigneeRole);
-        return !roleMatch.isEmpty();
+        // role-based fallback: I hold the business role on this chantier (member, or company-wide role)
+        return holdsRole(projectId, me.getId(), assigneeRole);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1685,14 +1680,7 @@ public class ProcessService {
                     ? = true                                                 -- owner sees all
                     or psi.assignee_user_id = ?                             -- directly assigned
                     or (psi.assignee_user_id is null                        -- role fallback
-                        and exists (
-                            select 1 from project_member pm2
-                            join user_role ur2 on ur2.user_id = pm2.user_id
-                            join role r2 on r2.id = ur2.role_id
-                            where pm2.project_id = pi.project_id
-                              and pm2.user_id = ?
-                              and r2.code = psi.assignee_role
-                        ))
+                        and hydra_holds_role(pi.project_id, ?, psi.assignee_role))
                     or (psi.assignee_user_id is not null                    -- substitute path
                         and exists (
                             select 1 from project_role_assignee pra
@@ -3306,7 +3294,7 @@ public class ProcessService {
             Integer pmCnt = jdbc.queryForObject(
                     "select count(*) from project_member where project_id = ? and user_id = ?",
                     Integer.class, projectId, targetUserId);
-            if (pmCnt == null || pmCnt == 0) {
+            if ((pmCnt == null || pmCnt == 0) && !holdsRole(projectId, targetUserId, assigneeRole)) {
                 throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
                         "L'utilisateur n'est pas membre de ce projet (rôle " + assigneeRole + ")");
             }

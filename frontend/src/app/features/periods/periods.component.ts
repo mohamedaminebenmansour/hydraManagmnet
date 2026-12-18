@@ -47,7 +47,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
     <section class="periods">
       <header class="head">
         <h1><i class="pi pi-lock" aria-hidden="true"></i> Clôtures</h1>
-        <p>Un mois clôturé est figé : plus aucun bon de commande daté de ce mois ne peut être créé, validé ou modifié.</p>
+        <p>Un mois clôturé est figé : plus aucune opération, facture ou commande datée de ce mois ne peut être créée, validée ou modifiée.</p>
       </header>
 
       <div class="bar">

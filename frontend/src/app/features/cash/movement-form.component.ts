@@ -136,7 +136,7 @@ import {
           <div class="field">
             <label>Libellé <small>(court)</small></label>
             <input pInputText [(ngModel)]="label" maxlength="120"
-                   placeholder="Ex: Paiement Pipetech — Tronçon 3" />
+                   placeholder="Ex: Paiement ST-1 — Tronçon 3" />
           </div>
           <div class="field">
             <label>Pièce justificative <small>(facultatif — facture, bon de livraison, situation)</small></label>
@@ -405,7 +405,7 @@ import {
         <div class="field">
           <label>Libellé <small>(court)</small></label>
           <input pInputText [(ngModel)]="label" maxlength="120"
-                 placeholder="Ex: Paiement Pipetech — Tronçon 3" />
+                 placeholder="Ex: Paiement ST-1 — Tronçon 3" />
         </div>
         <div class="field">
           <label>Note <small>(optionnel)</small></label>
@@ -607,7 +607,8 @@ export class MovementFormComponent implements OnInit {
   tv = movementTypeVisual;
   fmt = formatAmount;
 
-  currentVisual = computed(() => movementTypeVisual(this.movementType));
+  /** Not a computed: movementType is a plain field, a computed would keep the first value. */
+  currentVisual = () => movementTypeVisual(this.movementType);
 
   ngOnInit(): void {
     // Edit mode?

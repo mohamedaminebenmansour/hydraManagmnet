@@ -68,7 +68,7 @@ import {
           </div>
           <div class="md-right">
             <div class="md-amount" [class.in]="m.movementType === 'IN'" [class.out]="m.movementType === 'OUT'">
-              {{ m.movementType === 'IN' ? '+' : '−' }}{{ fmt(m.amount) }}
+              {{ m.movementType === 'IN' ? '+' : m.movementType === 'OUT' ? '−' : '' }}{{ fmt(m.amount) }}
             </div>
             <span class="md-status" [style.--st-color]="chip(m).color" [style.--st-soft]="chip(m).soft">
               <i class="pi" [class]="chip(m).icon"></i> {{ chip(m).label }}
@@ -317,7 +317,7 @@ import {
               }
             </div>
             @if (canVoid && !m.reversedById && !m.reversesId) {
-              <button pButton label="Annuler (void)" icon="pi pi-ban" severity="danger" [outlined]="true"
+              <button pButton label="Annuler" icon="pi pi-ban" severity="danger" [outlined]="true"
                       (click)="showVoidDialog()"></button>
               <button pButton label="Contre-passer" icon="pi pi-replay" severity="secondary" [outlined]="true"
                       (click)="showReverseDialog()"></button>
@@ -399,7 +399,7 @@ import {
            L'opération d'origine reste visible.</p>
         <div class="field">
           <label for="rev-reason">Motif (obligatoire)</label>
-          <textarea id="rev-reason" pInputTextarea [(ngModel)]="reverseReason" rows="3"
+          <textarea id="rev-reason" style="display:block; width:100%; margin-top:4px" pInputTextarea [(ngModel)]="reverseReason" rows="3"
                     placeholder="Ex : montant saisi deux fois"></textarea>
         </div>
         <ng-template pTemplate="footer">
@@ -551,7 +551,7 @@ export class MovementDetailComponent implements OnInit {
     this.cashService.getMovement(this.id).subscribe(m => {
       this.movement.set(m);
       // Part 4.2 — extract material warnings from detail response
-      this.materialWarnings.set((m as any)?.materialWarnings ?? []);
+      this.materialWarnings.set(m?.materialWarnings ?? []);
       this.voidReason = '';
       this.loading.set(false);
       // If the movement has a linked process, fetch the process timeline
