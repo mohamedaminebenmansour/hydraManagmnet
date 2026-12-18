@@ -9,8 +9,10 @@ import { SelectModule } from 'primeng/select';
 import { serverMessage } from '@app/core/services/bank.service';
 import { CashService } from '@app/core/services/cash.service';
 import { PayableService } from '@app/core/services/payable.service';
-import { PAYMENT_MODE_OPTIONS, formatAmount } from '@app/core/models/cash.model';
+import { formatAmount } from '@app/core/models/cash.model';
 import { InvoiceToPay, localDay, payProblem } from '@app/core/models/payable.model';
+import { PayChoiceState } from '@app/core/models/voucher.model';
+import { PaymentModeFieldsComponent } from '../voucher/payment-mode-fields.component';
 
 const LAST_POT = 'hydra.pay.lastPot';
 
@@ -22,7 +24,7 @@ const LAST_POT = 'hydra.pay.lastPot';
   selector: 'app-pay-invoice-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule],
+  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, PaymentModeFieldsComponent],
   template: `
     <p-dialog header="Payer la facture" [(visible)]="visible" [modal]="true" [style]="{ width: 'min(520px, 96vw)' }">
       @if (invoice(); as f) {
@@ -45,17 +47,7 @@ const LAST_POT = 'hydra.pay.lastPot';
             <input id="pay-date" type="date" pInputText [ngModel]="day()" (ngModelChange)="day.set($event)" />
           </div>
         </div>
-        <div class="row">
-          <div class="field">
-            <label for="pay-mode">Mode de règlement</label>
-            <p-select inputId="pay-mode" [options]="modes" optionLabel="label" optionValue="value" [ngModel]="mode()"
-                      (ngModelChange)="mode.set($event)" appendTo="body" styleClass="w-100" />
-          </div>
-          <div class="field">
-            <label for="pay-ref">Référence <small>(n° chèque, virement)</small></label>
-            <input id="pay-ref" pInputText [ngModel]="ref()" (ngModelChange)="ref.set($event)" maxlength="100" />
-          </div>
-        </div>
+        <app-payment-mode-fields preferred="VIREMENT" [resetKey]="opened()" (changed)="mode.set($event)" />
         @if (problem(); as p) { <p class="warn"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ p }}</p> }
         <div class="actions">
           <p-button label="Fermer" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
@@ -86,16 +78,16 @@ export class PayInvoiceDialogComponent {
   visible = model(false);
   paid = output<void>();
 
-  readonly modes = PAYMENT_MODE_OPTIONS;
   readonly fmt = (a: number) => formatAmount(a);
   pots = computed(() => this.cash.pots().filter(p => p.active !== false));
   potId = signal<string | null>(null);
   amount = signal<number | null>(null);
   day = signal(localDay(new Date()));
-  mode = signal<string>('VIREMENT');
-  ref = signal('');
+  mode = signal<PayChoiceState | null>(null);
+  opened = signal(0);
   busy = signal(false);
-  problem = computed(() => payProblem(this.amount(), this.invoice()?.leftToPay ?? 0, this.potId()));
+  problem = computed(() => payProblem(this.amount(), this.invoice()?.leftToPay ?? 0, this.potId())
+    ?? (this.mode() ? this.mode()!.problem : 'Choisissez le mode de paiement.'));
 
   constructor() {
     // Opening the dialog fills it again: an amount left from another invoice must never be sent.
@@ -105,7 +97,7 @@ export class PayInvoiceDialogComponent {
       untracked(() => {
         this.amount.set(f.leftToPay);
         this.day.set(localDay(new Date()));
-        this.ref.set('');
+        this.opened.update(n => n + 1);
         this.cash.loadPots(true).subscribe(list => {
           const usable = list.filter(p => p.active !== false);
           const last = localStorage.getItem(LAST_POT);
@@ -118,11 +110,12 @@ export class PayInvoiceDialogComponent {
   send(f: InvoiceToPay): void {
     const potId = this.potId();
     const amount = this.amount();
-    if (!potId || amount == null || this.problem()) return;
+    const mode = this.mode();
+    if (!potId || amount == null || !mode || this.problem()) return;
     this.busy.set(true);
     this.payables.pay(f.id, {
-      fromPotId: potId, amount, movementDate: this.day() || localDay(new Date()), paymentMode: this.mode(),
-      paymentRef: this.ref().trim() || null, note: null,
+      fromPotId: potId, amount, movementDate: this.day() || localDay(new Date()), paymentMode: mode.kind,
+      paymentRef: mode.reference || null, note: null, mode: mode.choice,
     }).subscribe({
       next: r => {
         localStorage.setItem(LAST_POT, potId);

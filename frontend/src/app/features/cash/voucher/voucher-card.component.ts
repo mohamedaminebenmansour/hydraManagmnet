@@ -1,0 +1,109 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { VoucherCard, missingLabel, voucherLook } from '@app/core/models/voucher.model';
+import { serverMessage } from '@app/core/services/bank.service';
+import { VoucherService } from '@app/core/services/voucher.service';
+import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
+
+/** V1.9 (D150) — the « bon pour paiement » of a payment. Hidden when there is none (payments before V1.9, transfers). */
+@Component({
+  selector: 'app-voucher-card',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ButtonModule, DocumentFileActionsComponent],
+  template: `
+    @if (card(); as c) {
+      @let k = look(c.state);
+      <section class="vc" aria-label="Bon pour paiement">
+        <div class="top">
+          <strong><i class="pi pi-receipt" aria-hidden="true"></i> Bon pour paiement {{ c.number }}</strong>
+          <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ k.label }}</span>
+          <span class="btns">
+            <button pButton type="button" label="Voir le bon" icon="pi pi-file-pdf" size="small" [loading]="opening()" (click)="open(c)"></button>
+            @if (canAttach && (c.state === 'PENDING' || c.state === 'PAID')) {
+              <button pButton type="button" icon="pi pi-paperclip" size="small" [outlined]="true" [loading]="sending()"
+                      [label]="c.proofDocumentId ? 'Remplacer le justificatif' : c.proof === 'SIGNED' ? 'Joindre le bon signé' : 'Joindre le justificatif'"
+                      (click)="file.click()"></button>
+            }
+            <input #file type="file" hidden accept=".pdf,image/*" (change)="attach(file)" />
+          </span>
+        </div>
+        <p class="line">
+          {{ c.modeLabel ?? 'Mode non précisé' }}@for (d of c.details; track d.label) { · {{ d.label }} : <b>{{ d.value }}</b> }
+        </p>
+        @if (c.missing.length) {
+          <p class="todo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> Il manque : {{ missing(c.missing) }}</p>
+        }
+        @if (c.proofDocumentId && canReadDocs) {
+          <p class="line">Justificatif : <app-document-file-actions [documentId]="c.proofDocumentId" [autoLoadLatest]="true" /></p>
+        }
+      </section>
+    }
+  `,
+  styles: [`
+    .vc { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; background: #fff; }
+    .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .btns { margin-inline-start: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px;
+            font-weight: 700; background: var(--s); color: var(--c); }
+    .line { margin: 8px 0 0; font-size: 14px; color: #475569; }
+    .todo { margin: 8px 0 0; color: #b45309; font-weight: 600; font-size: 14px; }
+  `],
+})
+export class VoucherCardComponent {
+  private svc = inject(VoucherService);
+  private auth = inject(AuthService);
+  private msgs = inject(MessageService);
+  private destroyRef = inject(DestroyRef);
+
+  movementId = input.required<string>();
+  card = signal<VoucherCard | null>(null);
+  opening = signal(false);
+  sending = signal(false);
+  readonly look = voucherLook;
+  readonly missing = missingLabel;
+  canAttach = this.auth.can(PERM.CASH_DRAFT);
+  canReadDocs = this.auth.can(PERM.DOCUMENT_READ);
+
+  constructor() {
+    effect(onCleanup => {
+      const id = this.movementId();
+      if (!this.auth.can(PERM.CASH_READ)) return;
+      const sub = this.svc.card(id).subscribe({ next: c => this.card.set(c), error: () => this.card.set(null) });
+      onCleanup(() => sub.unsubscribe());
+    });
+  }
+
+  open(c: VoucherCard): void {
+    this.opening.set(true);
+    this.svc.openPdf(c.movementId, c.number).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.opening.set(false),
+      error: () => {
+        this.opening.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Bon indisponible', detail: 'Réessayez dans un instant.' });
+      },
+    });
+  }
+
+  attach(field: HTMLInputElement): void {
+    const f = field.files?.[0];
+    field.value = '';
+    if (!f) return;
+    this.sending.set(true);
+    this.svc.attachProof(this.movementId(), f).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: c => {
+        this.sending.set(false);
+        this.card.set(c);
+        this.msgs.add({ severity: 'success', summary: 'Justificatif joint', detail: 'Rangé dans le dossier Finance du projet.' });
+      },
+      error: err => {
+        this.sending.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Envoi impossible', detail: serverMessage(err, 'Réessayez.') });
+      },
+    });
+  }
+}

@@ -1,3 +1,4 @@
+import { PayChoice } from './voucher.model';
 /**
  * ============================================================================
  *  CASH MODELS — trésorerie (caisses, mouvements, sous-traitants)
@@ -276,6 +277,8 @@ export interface SubmitPaymentBody {
   factureId?: string | null;
   /** V1.3 (D143): why a supplier is paid without an invoice. */
   noInvoiceReason?: string | null;
+  /** V1.9 (D150): the company's payment mode and its fields. */
+  mode?: PayChoice | null;
 }
 
 /** Response of submit-payment: the new DRAFT movement + the running process. */

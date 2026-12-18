@@ -1,3 +1,4 @@
+import { PayChoice } from './voucher.model';
 /** V1.3 (D143) — supplier invoices to pay: types of /api/payables and /api/factures, and their labels. */
 
 export type DueBand = 'LATE' | 'WEEK' | 'LATER' | 'NONE';
@@ -64,6 +65,7 @@ export interface PayInvoiceBody {
   paymentMode: string;
   paymentRef: string | null;
   note: string | null;
+  mode?: PayChoice | null;
 }
 
 /** What the payment dialog needs to know about the invoice. */

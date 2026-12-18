@@ -259,6 +259,14 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D150 (18/12/2026, V1.9, branch `feature/v1-9-bon-paiement`; plan approved by the owner, point e asked by the owner)**: (a) HYDRA
+makes the « bon pour paiement »: one series per company and year (D136), the project is written on the bon; (b) the number is given
+when the request is sent, so it is on the paper before the signatures; a refused bon keeps it; (c) the bon is not a second payment:
+no amount is copied (D143 d); (d) the old paper number stays possible, « N° du carnet papier »; (e) payment modes, their fields,
+their proof and the look of the bon belong to each company, with ready-made defaults. Limit chosen on purpose: settings, not a
+free form builder, and six fixed families underneath, because the controls, the RIB and the bank matching must mean the same thing
+in every company; (f) one PDF library (OpenPDF 3.0.8, LGPL / MPL) and the free DejaVu font, for French and Arabic names.
+
 **D149 (18/12/2026, documents, branch `chore/docs-one-path`; proposed by Claude when the owner asked to fix the documents, the
 owner can change it)**: two rules disagreed and are settled. (a) Code folders: one sub-package per subject with short
 `…Controller`, `…Service`, `…Query`, `…Rules` classes, as in `cash/bank/`; it replaces `api / application / domain / infra`,

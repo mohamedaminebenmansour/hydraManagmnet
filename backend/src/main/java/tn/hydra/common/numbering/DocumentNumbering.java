@@ -16,7 +16,7 @@ import java.util.UUID;
 public class DocumentNumbering {
 
     /** Document type → default prefix. A company prefix screen comes later; the prefix is stored per series. */
-    static final Map<String, String> PREFIXES = Map.of("BC", "BC", "OP", "OP", "PV", "PV");
+    static final Map<String, String> PREFIXES = Map.of("BC", "BC", "OP", "OP", "PV", "PV", "BP", "BP");
 
     private final JdbcTemplate jdbc;
 
