@@ -95,6 +95,12 @@ public class MonthChecks {
                  where f.org_id = ? and f.invoice_date >= ? and f.invoice_date < ? and f.status = 'DRAFT'
                    and (?::uuid is null or f.project_id = ?::uuid)
                 """, orgId, month, next, projectId);
+        // V1.8 (D148): what happened on site this month and is not in the books yet.
+        money(out, "FIELD_TODO", " saisie(s) de terrain du mois à vérifier", """
+                select count(*), coalesce(sum(e.amount), 0) from site_entry e
+                 where e.org_id = ? and e.captured_at >= ? and e.captured_at < ? and e.status = 'PENDING'
+                   and (?::uuid is null or e.project_id = ?::uuid)
+                """, orgId, month, next, projectId);
         // V1.7 (D147): the money is right without it, the costs by lot are not.
         money(out, "COST_TODO", " dépense(s) du mois à imputer (chantier, lot ou nature)", """
                 select count(distinct c.id), coalesce(sum(c.cost), 0) from cost_part c
@@ -132,7 +138,8 @@ public class MonthChecks {
         Object[] r = jdbc.queryForObject(sql, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)},
                 orgId, from, to, projectId, projectId);
         if (r != null && (Long) r[0] > 0) {
-            out.add(new Check(code, "WARN", r[0] + text + " (" + tnd((BigDecimal) r[1]) + " TND).", (Long) r[0]));
+            BigDecimal sum = (BigDecimal) r[1];
+            out.add(new Check(code, "WARN", r[0] + text + (sum.signum() == 0 ? "." : " (" + tnd(sum) + " TND)."), (Long) r[0]));
         }
     }
 

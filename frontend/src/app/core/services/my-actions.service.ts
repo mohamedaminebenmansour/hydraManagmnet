@@ -45,6 +45,7 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   CASH_SIGN: 'Comptage à signer',
   CASH_GAP: 'Écart de caisse à décider',
   PARTY_RIB: 'RIB à valider',
+  SITE_ENTRY: 'Saisie de terrain',
 };
 
 /** Where a line opens: a payment → the approval desk; anything else → the visa page (timeline, Viser / Rejeter). */
@@ -57,6 +58,7 @@ export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 
   if (a.subjectType === 'CASH_SIGN') return ['/tresorerie/comptages'];
   if (a.subjectType === 'CASH_GAP') return ['/tresorerie/ecarts'];
   if (a.subjectType === 'PARTY_RIB') return ['/tresorerie/parties', a.subjectId ?? ''];          // V1.5
+  if (a.subjectType === 'SITE_ENTRY') return ['/terrain', a.subjectId ?? ''];                    // V1.8
   return a.subjectType === 'CASH_MOVEMENT'
     ? ['/processus/etapes', a.stepInstanceId, 'validation']
     : ['/processes', a.instanceId];

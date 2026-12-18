@@ -101,6 +101,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/party-list.component').then(m => m.PartyListComponent) },
       { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party-detail.component').then(m => m.PartyDetailComponent) },
+      // Saisies de terrain (V76)
+      { path: 'terrain', canActivate: [permGuard(PERM.FIELD_CREATE)],
+        loadComponent: () => import('./features/field/field-list.component').then(m => m.FieldListComponent) },
+      { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE)],
+        loadComponent: () => import('./features/field/field-detail.component').then(m => m.FieldDetailComponent) },
       // Coûts par lot (V75)
       { path: 'couts', canActivate: [permGuard(PERM.COST_READ)],
         loadComponent: () => import('./features/costs/costs.component').then(m => m.CostsComponent) },

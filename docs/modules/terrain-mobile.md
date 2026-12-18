@@ -42,6 +42,10 @@ Click budget (25 §H): problem report ≤ 4 touches, validation ≤ 2.
 
 ## 5. Records (data)
 
+> 18/12/2026 (V76, D148): `site_entry` and `site_media` **exist**, created with the inbox of the office
+> (`docs/modules/saisies-terrain.md`). The id made by the phone is the primary key, so there is no `client_key`; the
+> correction is `corrects_id`; kinds today: RECEPTION, WORK, CASH. Step S3 adds to these tables, it does not create them.
+
 New tables (V59, V60…; never edit an old migration):
 
 | Table | Main columns | Rule |

@@ -32,7 +32,7 @@ section (grep the method, then read around it).
 | `common`, `exception` | `GlobalExceptionHandler` (F8: trigger « HYDRA:CODE:msg » → 409), `BusinessRuleException`, F8 `common/numbering/DocumentNumbering`, V1.1 `RibKey` (RIB key modulo 97, mask) | Errors → HTTP; legal numbers |
 | `period` | F8 `PeriodCloseService`, `PeriodController` (`/api/periods`, `/close`, `/reopen`), V1.6 `MonthChecks` (blocks and warnings, used by the close too), `MonthReviewService` (`/review`, `/review/export`: « Valider le mois », overrides, Excel pack) | Month closing per company or chantier |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V75__cost_key.sql**.
+Migrations: `backend/src/main/resources/db/migration/`, last = **V76__site_entry.sql**.
 Never edit an existing migration; the next one is V66. A new table must call `select hydra_enable_history('t');`
 (or be added to `hydra_history_excluded()`), otherwise `HistoryCoverageTest` fails.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
@@ -108,6 +108,9 @@ trigger when a transfer is posted, `company_profile.require_rib`, permission RIB
 `cash/rib/PartyRibTest`).
 V75 cost_key (D147: `cost_key` the shares of an order, invoice or payment, views `bordereau_article`, `cost_document`,
 `cost_part`, permissions COST_READ / COST_ASSIGN; back `cost/`, front `features/costs/`; test `cost/CostKeyTest`).
+V76 site_entry (D148: `site_entry` what was seen on site and its one decision, `site_media` its photos, function
+`hydra_can_check_entry`, view `site_work_done`, permissions FIELD_CREATE / FIELD_CHECK; back `field/`, front `features/field/`,
+route `/terrain`; test `field/SiteEntryTest`).
 V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
 (member of the chantier, or a role that covers the whole company).
 

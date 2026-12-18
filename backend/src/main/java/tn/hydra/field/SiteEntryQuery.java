@@ -1,0 +1,340 @@
+package tn.hydra.field;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import tn.hydra.common.ExcelTable;
+import tn.hydra.document.service.DownloadFile;
+import tn.hydra.document.service.FileStorage;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * V1.8 (D148) reads of the field entries. A person sees their own entries, and those of their chantiers when they check
+ * (FIELD_CHECK). The warnings are shown, never hidden and never blocking (CAP-04).
+ */
+@Service
+public class SiteEntryQuery {
+
+    private static final Set<String> STATUSES = Set.of("PENDING", "ACCEPTED", "REFUSED");
+    private static final Set<String> SOURCES = Set.of("web", "mobile");
+    private static final Filter ALL = new Filter(null, null, null, null, null);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Africa/Tunis"));
+
+    public record Filter(UUID projectId, String status, String kind, String source, String q) {}
+
+    /** warnings: NO_PHOTO, PHOTO_REUSED, LATE, CLOCK, NO_POSITION, MOCKED. resultStatus: state of the receipt or payment. */
+    public record EntryRow(UUID id, UUID projectId, String projectName, String kind, String source, String status, String authorName,
+                           String reportedBy, Instant capturedAt, Instant receivedAt, String note, String partyName, String paperRef,
+                           BigDecimal quantity, String uom, BigDecimal amount, long photos, List<String> warnings, boolean canCheck,
+                           String decidedByName, Instant decidedAt, String refuseReason, UUID blId, UUID movementId, String resultRef,
+                           String resultStatus, String lot, String article, BigDecimal doneQuantity, String doneUom,
+                           BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, UUID correctsId, UUID correctedById,
+                           boolean mine, boolean sameChecker) {}
+
+    public record EntryPage(List<EntryRow> items, long total, int page, int size, BigDecimal totalAmount, long pending) {}
+
+    public record Media(UUID id, boolean imported, String mimeType, String url) {}
+
+    public record Detail(EntryRow entry, List<Media> media) {}
+
+    public record Choice(UUID id, String label) {}
+
+    public record OrderLine(UUID id, UUID itemId, String item, String uom, BigDecimal ordered, BigDecimal left) {}
+
+    public record Order(UUID id, String label, UUID partyId, List<OrderLine> lines) {}
+
+    public record Item(UUID id, String label, String uom) {}
+
+    public record Article(String key, String label, String lot, String unit, BigDecimal market, BigDecimal done) {}
+
+    /** What the decision form needs, for the kind of the entry only. */
+    public record Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
+                          List<Choice> pots, List<Article> articles) {}
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final FileStorage storage;
+
+    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.storage = storage;
+    }
+
+    public EntryPage list(AppUser me, Filter f, int page, int size) {
+        int p = Math.max(page, 0);
+        int s = size <= 0 || size > 200 ? 50 : size;
+        List<Object> args = new ArrayList<>();
+        String where = where(me, f, args);
+        List<EntryRow> items = read(me, where + ORDER + " limit " + s + " offset " + (long) p * s, args);
+        return jdbc.queryForObject("select count(*), coalesce(sum(e.amount), 0), count(*) filter (where e.status = 'PENDING')" + FROM + where,
+                (rs, i) -> new EntryPage(items, rs.getLong(1), p, s, rs.getBigDecimal(2), rs.getLong(3)), args.toArray());
+    }
+
+    public byte[] export(AppUser me, Filter f) {
+        List<Object> args = new ArrayList<>();
+        String where = where(me, f, args);
+        List<Object[]> rows = new ArrayList<>();
+        for (EntryRow r : read(me, where + ORDER + " limit 20000", args)) {
+            rows.add(new Object[] {TIME.format(r.capturedAt()), TIME.format(r.receivedAt()), r.projectName(), kindLabel(r.kind()),
+                    statusLabel(r.status()), "web".equals(r.source()) ? "Importé (bureau)" : "Téléphone", r.authorName(), r.reportedBy(),
+                    r.partyName(), r.paperRef(), r.quantity(), r.uom(), r.amount(), r.note(), r.photos(), r.decidedByName(),
+                    r.refuseReason(), r.resultRef(), r.article(), r.doneQuantity(), r.doneUom(), r.lat(), r.lng()});
+        }
+        return ExcelTable.write("Saisies de terrain", new String[] {"Capturé le", "Reçu le", "Chantier", "Type", "État", "Source",
+                "Saisi par", "Envoyé par", "Tiers", "N° papier", "Quantité", "Unité", "Montant", "Note", "Photos", "Vérifié par",
+                "Motif du refus", "Devenu", "Article", "Quantité retenue", "Unité retenue", "Latitude", "Longitude"}, rows);
+    }
+
+    public Detail detail(AppUser me, UUID id) {
+        List<Object> args = new ArrayList<>();
+        String where = where(me, ALL, args) + " and e.id = ?";
+        args.add(id);
+        EntryRow entry = read(me, where, args).stream().findFirst().orElseThrow(SiteEntryQuery::notFound);
+        return new Detail(entry, jdbc.query("""
+                select m.id, m.imported, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
+                 where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
+                """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
+                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()));
+    }
+
+    /** The right to see the photo comes from the entry, not from its folder in the register. */
+    public DownloadFile media(AppUser me, UUID entryId, UUID mediaId) {
+        requireVisible(me, entryId);
+        return jdbc.query("""
+                select r.storage_key, r.file_name, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
+                 where m.id = ? and m.entry_id = ? and m.org_id = ? order by r.id limit 1
+                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2), rs.getString(3)),
+                mediaId, entryId, me.getOrgId()).stream().findFirst().orElseThrow(SiteEntryQuery::notFound);
+    }
+
+    /** Chantiers where this person may add an entry with its photo. */
+    public List<Choice> carriers(AppUser me) {
+        return jdbc.query("select p.id, p.name from project p where p.org_id = ? and p.kind = 'CHANTIER' and " + CARRIER + " order by p.name",
+                CHOICE, me.getOrgId(), me.getId(), me.getId());
+    }
+
+    public Options options(AppUser me, UUID id) {
+        requireVisible(me, id);
+        Map<String, Object> e = jdbc.queryForMap("select kind, project_id, party_name from site_entry where id = ?", id);
+        UUID org = me.getOrgId();
+        UUID project = (UUID) e.get("project_id");
+        String kind = (String) e.get("kind");
+        requireChecker(me, project, kind);
+        if ("WORK".equals(kind)) {
+            return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project));
+        }
+        List<Choice> parties = jdbc.query("select id, name from party where org_id = ? and active order by name", CHOICE, org);
+        String name = (String) e.get("party_name");
+        UUID guess = guess(parties, name);
+        if ("CASH".equals(kind)) {
+            List<Choice> pots = jdbc.query("""
+                    select id, name from cash_pot where org_id = ? and active and (type = 'COMPANY' or type = 'PROJECT' and project_id = ?)
+                     order by type = 'COMPANY', name
+                    """, CHOICE, org, project);
+            return new Options(parties, guess, List.of(), List.of(), List.of(), pots, List.of());
+        }
+        List<Choice> locations = jdbc.query("""
+                select id, name from stock_location where org_id = ? and active and (project_id = ? or type = 'CENTRAL')
+                 order by type = 'CENTRAL', name
+                """, CHOICE, org, project);
+        List<Item> items = jdbc.query(
+                "select id, concat_ws(' — ', nullif(code, ''), name), uom from stock_item where org_id = ? and active order by name",
+                (rs, i) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), org);
+        return new Options(parties, guess, locations, orders(org, project), items, List.of(), List.of());
+    }
+
+    public AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new AccessDeniedException("Unknown user"));
+    }
+
+    void requireVisible(AppUser me, UUID id) {
+        List<Object> args = new ArrayList<>();
+        String where = where(me, ALL, args) + " and e.id = ?";
+        args.add(id);
+        if (jdbc.queryForList("select 1" + FROM + where, args.toArray()).isEmpty()) throw notFound();
+    }
+
+    void requireChecker(AppUser me, UUID projectId, String kind) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_can_check_entry(?, ?, ?)", Boolean.class, projectId, kind, me.getId()))) {
+            throw new AccessDeniedException("Entry not checkable by this person");
+        }
+    }
+
+    void requireCarrier(AppUser me, UUID projectId) {
+        if (jdbc.queryForList("select 1 from project p where p.id = ? and p.org_id = ? and p.kind = 'CHANTIER' and " + CARRIER,
+                projectId, me.getOrgId(), me.getId(), me.getId()).isEmpty()) {
+            throw new ResourceNotFoundException("PROJECT_NOT_FOUND", "Chantier introuvable, ou vous ne pouvez pas y déposer de photo.");
+        }
+    }
+
+    // ---- SQL ----
+
+    /** Same rule as the upload of a document: the owner, or a member who may upload. */
+    private static final String CARRIER = """
+            (exists (select 1 from app_user u where u.id = ? and u.is_owner)
+             or exists (select 1 from project_member pm where pm.project_id = p.id and pm.user_id = ?
+                           and (pm.can_upload or pm.project_role in ('ADMIN', 'MANAGER'))))""";
+    private static final String FROM = " from site_entry e join project p on p.id = e.project_id join app_user a on a.id = e.author_id";
+    private static final String ORDER = " order by e.received_at desc, e.id";
+    private static final RowMapper<Choice> CHOICE = (rs, i) -> new Choice(rs.getObject(1, UUID.class), rs.getString(2));
+
+    private static final String COLUMNS = """
+            select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
+                   (select count(*) from site_media m where m.entry_id = e.id) as photos,
+                   e.status = 'PENDING' and hydra_can_check_entry(e.project_id, e.kind, ?) as can_check,
+                   coalesce(bl.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, cm.status) as result_status,
+                   (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,
+                   array_remove(array[
+                     case when not exists (select 1 from site_media m where m.entry_id = e.id) then 'NO_PHOTO' end,
+                     case when exists (select 1 from site_media m
+                                         join site_media o on o.org_id = m.org_id and o.sha256 = m.sha256 and o.entry_id <> m.entry_id
+                                         join site_entry x on x.id = o.entry_id
+                                        where m.entry_id = e.id and x.id is distinct from e.corrects_id
+                                          and x.corrects_id is distinct from e.id) then 'PHOTO_REUSED' end,
+                     case when e.received_at - e.captured_at > interval '7 days' then 'LATE' end,
+                     case when abs(e.clock_gap_seconds) > 600 then 'CLOCK' end,
+                     case when e.source = 'mobile' and e.lat is null then 'NO_POSITION' end,
+                     case when e.position_mocked then 'MOCKED' end], null) as warnings
+            """;
+
+    private List<EntryRow> read(AppUser me, String tail, List<Object> args) {
+        List<Object> all = new ArrayList<>(args.size() + 1);
+        all.add(me.getId());
+        all.addAll(args);
+        return jdbc.query(COLUMNS + FROM + " left join app_user d on d.id = e.decided_by left join bon_livraison bl on bl.id = e.bl_id"
+                + " left join cash_movement cm on cm.id = e.movement_id" + tail, (rs, i) -> row(rs, me), all.toArray());
+    }
+
+    private static EntryRow row(ResultSet rs, AppUser me) throws SQLException {
+        UUID author = rs.getObject("author_id", UUID.class);
+        return new EntryRow(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project_name"),
+                rs.getString("kind"), rs.getString("source"), rs.getString("status"), rs.getString("author_name"), rs.getString("reported_by"),
+                at(rs, "captured_at"), at(rs, "received_at"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
+                rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getLong("photos"),
+                List.of((String[]) rs.getArray("warnings").getArray()), rs.getBoolean("can_check"), rs.getString("decided_name"),
+                at(rs, "decided_at"), rs.getString("refuse_reason"), rs.getObject("bl_id", UUID.class), rs.getObject("movement_id", UUID.class),
+                rs.getString("result_ref"), rs.getString("result_status"), rs.getString("lot"), rs.getString("article_label"),
+                rs.getBigDecimal("done_quantity"), rs.getString("done_uom"), rs.getBigDecimal("lat"), rs.getBigDecimal("lng"),
+                rs.getBigDecimal("accuracy_m"), rs.getObject("corrects_id", UUID.class), rs.getObject("corrected_by", UUID.class),
+                me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)));
+    }
+
+    /** Same name, or the only one that contains what is written on the paper. A suggestion: the person sees it and can change it. */
+    static UUID guess(List<Choice> parties, String written) {
+        if (SiteEntryService.blank(written) == null) return null;
+        String name = written.trim().toLowerCase(Locale.ROOT);
+        List<Choice> same = parties.stream().filter(p -> p.label().trim().toLowerCase(Locale.ROOT).equals(name)).toList();
+        List<Choice> found = !same.isEmpty() || name.length() < 3 ? same
+                : parties.stream().filter(p -> p.label().toLowerCase(Locale.ROOT).contains(name)).toList();
+        return found.size() == 1 ? found.get(0).id() : null;
+    }
+
+    private List<Article> articles(UUID org, UUID project) {
+        return jdbc.query("""
+                select b.article_key, min(b.article_label) as label, min(b.lot) as lot, min(b.unit) as unit, sum(b.quantity) as market,
+                       coalesce((select sum(w.done_quantity) from site_work_done w
+                                  where w.org_id = b.org_id and w.project_id = b.project_id and w.article_key = b.article_key), 0) as done
+                  from bordereau_article b where b.org_id = ? and b.project_id = ?
+                 group by b.org_id, b.project_id, b.article_key order by min(b.sort_order)
+                """, (rs, i) -> new Article(rs.getString("article_key"), rs.getString("label"), rs.getString("lot"), rs.getString("unit"),
+                rs.getBigDecimal("market"), rs.getBigDecimal("done")), org, project);
+    }
+
+    private List<Order> orders(UUID org, UUID project) {
+        Map<UUID, Order> out = new LinkedHashMap<>();
+        jdbc.query("""
+                select po.id, coalesce(po.number, po.reference, 'Commande') || coalesce(' — ' || t.name, '') as label, po.supplier_party_id,
+                       l.id as line_id, l.item_id, i.name as item, l.uom, l.qty_ordered,
+                       greatest(l.qty_ordered - coalesce((select sum(r.qty_received) from bon_livraison_line r
+                                   join bon_livraison b on b.id = r.bon_livraison_id and b.status = 'POSTED'
+                                  where r.bc_line_id = l.id), 0), 0) as qty_left
+                  from purchase_order po join purchase_order_line l on l.purchase_order_id = po.id
+                  join stock_item i on i.id = l.item_id left join party t on t.id = po.supplier_party_id
+                 where po.org_id = ? and po.project_id = ? and po.status = 'CONFIRMED' order by po.created_at desc, l.created_at
+                """, (rs, i) -> {
+            UUID id = rs.getObject("id", UUID.class);
+            Order o = out.get(id);
+            if (o == null) {
+                o = new Order(id, rs.getString("label"), rs.getObject("supplier_party_id", UUID.class), new ArrayList<>());
+                out.put(id, o);
+            }
+            o.lines().add(new OrderLine(rs.getObject("line_id", UUID.class), rs.getObject("item_id", UUID.class), rs.getString("item"),
+                    rs.getString("uom"), rs.getBigDecimal("qty_ordered"), rs.getBigDecimal("qty_left")));
+            return o;
+        }, org, project);
+        return new ArrayList<>(out.values());
+    }
+
+    private static String where(AppUser me, Filter f, List<Object> args) {
+        StringBuilder w = new StringBuilder(" where e.org_id = ?");
+        args.add(me.getOrgId());
+        if (!Boolean.TRUE.equals(me.getIsOwner())) {
+            w.append(" and (e.author_id = ? or (hydra_sees_project(e.project_id, ?, 'FIELD_CHECK') and exists ("
+                    + "select 1 from user_role ur join role_permission rp on rp.role_id = ur.role_id"
+                    + " where ur.user_id = ? and rp.permission_id = 'FIELD_CHECK')))");
+            for (int i = 0; i < 3; i++) args.add(me.getId());
+        }
+        if (f.projectId() != null) { w.append(" and e.project_id = ?"); args.add(f.projectId()); }
+        one(w, args, "status", f.status(), STATUSES);
+        one(w, args, "kind", f.kind(), SiteEntryService.KINDS);
+        one(w, args, "source", f.source(), SOURCES);
+        if (SiteEntryService.blank(f.q()) != null) {
+            w.append(" and lower(concat_ws(' ', e.note, e.party_name, e.paper_ref, e.reported_by, e.article_label, p.name, a.full_name)) like ?");
+            args.add("%" + f.q().trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+        }
+        return w.toString();
+    }
+
+    private static void one(StringBuilder w, List<Object> args, String column, String value, Set<String> allowed) {
+        if (SiteEntryService.blank(value) == null) return;
+        if (!allowed.contains(value)) throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + value);
+        w.append(" and e.").append(column).append(" = ?");
+        args.add(value);
+    }
+
+    private static Instant at(ResultSet rs, String column) throws SQLException {
+        Timestamp t = rs.getTimestamp(column);
+        return t == null ? null : t.toInstant();
+    }
+
+    private static ResourceNotFoundException notFound() {
+        return new ResourceNotFoundException("ENTRY_NOT_FOUND", "Saisie introuvable.");
+    }
+
+    static String kindLabel(String kind) {
+        return switch (kind) {
+            case "RECEPTION" -> "Livraison reçue";
+            case "WORK" -> "Travaux réalisés";
+            default -> "Bon de caisse";
+        };
+    }
+
+    private static String statusLabel(String status) {
+        return switch (status) {
+            case "PENDING" -> "À vérifier";
+            case "ACCEPTED" -> "Acceptée";
+            default -> "Refusée";
+        };
+    }
+}

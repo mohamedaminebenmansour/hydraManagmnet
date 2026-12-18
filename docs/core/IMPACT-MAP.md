@@ -8,19 +8,19 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, controle, event, history, period, process, project, role, security, stock, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, controle, event, field, history, period, process, project, role, security, stock, ticket | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_statement` | V67 | cash | period |  |
-| `bon_livraison` | V33 | — | purchase |  |
-| `bon_livraison_line` | V33 | — | purchase |  |
+| `bon_livraison` | V33 | — | field, purchase |  |
+| `bon_livraison_line` | V33 | — | field, purchase |  |
 | `bordereau_line` | V37 | project | — |  |
 | `bordereau_version` | V37 | project | cost |  |
 | `cash_count` | V71 | cash | process |  |
 | `cash_gap` | V71 | cash | period, process |  |
-| `cash_movement` | V20 | cash, config | cost, period, process, purchase |  |
+| `cash_movement` | V20 | cash, config | cost, field, period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
-| `cash_pot` | V20 | cash, config | period, process |  |
+| `cash_pot` | V20 | cash, config | field, period, process |  |
 | `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | cash, organization | config | ⚠ |
 | `cost_key` | V75 | cost | — |  |
@@ -37,7 +37,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `doc_folder_template` | V8 | — | config, document, project |  |
 | `doc_number_series` | V65 | — | — | orpheline |
 | `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
-| `document_revision` | V10 | — | cash, document, project, ticket |  |
+| `document_revision` | V10 | — | cash, document, field, project, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
@@ -50,7 +50,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `item_alias` | V30 | — | stock |  |
 | `organization` | V1 | config | organization, user |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config | cost, period, process, purchase, ticket |  |
+| `party` | V20 | cash, config | cost, field, period, process, purchase, ticket |  |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | cost, period |  |
@@ -62,18 +62,20 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | — |  |
-| `project` | V5 | config, project | cash, cost, document, event, organization, period, process, purchase, security, stock, ticket, user |  |
-| `project_member` | V8 | config, project | document, process, security, ticket, user |  |
+| `project` | V5 | config, project | cash, cost, document, event, field, organization, period, process, purchase, security, stock, ticket, user |  |
+| `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
-| `purchase_order` | V32 | purchase | cash, cost, period, process |  |
-| `purchase_order_line` | V32 | — | cost, process, purchase |  |
+| `purchase_order` | V32 | purchase | cash, cost, field, period, process |  |
+| `purchase_order_line` | V32 | — | cost, field, process, purchase |  |
 | `role` | V1 | config, role | process, project, security, ticket, user |  |
-| `role_permission` | V1 | config, role | cash, process, project, security |  |
+| `role_permission` | V1 | config, role | cash, field, process, project, security |  |
+| `site_entry` | V76 | field | period, process |  |
+| `site_media` | V76 | field | — |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
-| `stock_item` | V30 | — | purchase, stock |  |
-| `stock_location` | V30 | — | purchase, stock |  |
+| `stock_item` | V30 | — | field, purchase, stock |  |
+| `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | purchase, stock |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `tag` | V10 | — | document |  |
@@ -81,4 +83,4 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ticket_attachment` | V49 | ticket | — |  |
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
-| `user_role` | V1 | config, user | cash, process, project, role, security, ticket |  |
+| `user_role` | V1 | config, user | cash, field, process, project, role, security, ticket |  |
