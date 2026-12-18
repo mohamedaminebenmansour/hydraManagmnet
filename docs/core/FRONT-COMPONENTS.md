@@ -1,0 +1,119 @@
+# Components, the money form and the filters
+
+> **Status 18/12/2026: plan (D151), no code yet.** Part of `FRONT-V2.md`. Build a component only when the first screen needs it.
+
+## 1. Catalogue
+
+All are standalone, `OnPush`, with `input()` / `output()`. States to show on the « Modèles » page: normal, empty, loading, error, not allowed.
+
+### `shared/ui` — no business word, no HTTP
+| Component | Job | Receives | Replaces |
+|---|---|---|---|
+| `hydra-page` | Title, one main button, tabs, content | `title`, `tabs`, slot `action` | Coloured banners, own layouts |
+| `hydra-button` | `main`, `plain`, `danger`; busy state blocks the double click | `icon`, `label`, `busy` | Raw buttons |
+| `hydra-panel` | Side panel, closes with Échap, asks before losing typing | `title`, `dirty` | Dialogs and full-page forms |
+| `hydra-status` | Colour + icon + word | `state` code | Local tags |
+| `hydra-money` | `12 345,678`, red with sign if negative | `value`, `signed` | Local pipes |
+| `hydra-list-row` | Icon, title, detail, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `count` | Tiles and cards |
+| `hydra-empty`, `hydra-error` | What happened, what to do, one button | `text`, `action` | `empty-state`, `load-error` |
+| `hydra-steps` | Who approved, who is next, since when | `steps` | Process timelines |
+| `hydra-next` | Box « Ce qui va se passer » | `lines` from the server | — |
+
+### `shared/forms` — fields that know how to help
+| Component | Help given |
+|---|---|
+| `money-input` | Accepts `1250,5` and `1 250,500`; shows 3 decimals; never rounds silently |
+| `party-picker` | One search on name, tax number and invoice number; recent ones first; « Nouveau fournisseur » at the end |
+| `project-picker` | Only the chantiers the person sees; last ones first; « Siège » if allowed |
+| `account-picker` | Banks and boxes the person may use, with balance if allowed |
+| `label-suggest` | Suggestions of designation (§3), free typing always possible |
+| `date-input` | Today; accepts `18/12`; refuses a closed month at once, with the reason |
+| `file-input` | Photo on a phone, drag on a PC; reduces photos |
+
+### `shared/list` — exists, to extend
+`hydra-filter-bar`, `hydra-grid`, saved views. To add: status buttons with counts, default view per role (§4), several rows → one action.
+
+## 2. One pattern for all lists and all forms
+- A list row opens the **panel**, not a page. The list stays behind, with its filters.
+- A form is a **panel in one column**. Two fields share a line only if they are read together (amount and account).
+- Errors are shown under the field, in one sentence that says what to do. If HYDRA already knows it will refuse, it says so before typing.
+- The main button says what happens: « Envoyer pour validation », « Enregistrer », « Payer ». Never « OK ».
+- Each save sends a unique key, so a double click or a lost network never creates two operations.
+
+## 3. « Nouvelle opération » — one form for all money
+
+Opened from anywhere (« Nouvelle opération »), from an invoice (« Payer »), from a box (« Transférer »). Three choices on top:
+**Payer · Encaisser · Transférer**. From an invoice the choice is already made and not shown.
+
+### Fields
+| Field | Payer | Encaisser | Transférer | Filled by HYDRA from |
+|---|---|---|---|---|
+| Who | yes | yes | — | Never guessed. Typing an invoice number finds its supplier |
+| Invoice | through « who » | — | — | If one open invoice: proposed, not chosen |
+| Amount | yes | yes | yes | Left to pay of the invoice. **Without an invoice: empty, always** |
+| From / to | yes | yes | two accounts | Last account used **by this person** for this kind |
+| Chantier | yes | yes | — | The invoice, then the order. Otherwise empty: to choose |
+| Designation | yes | yes | automatic | See below |
+| Date, means, reference, lot, file | « Plus d'options » | same | same | Today; usual means of this supplier; lot of the order |
+
+A file stays visible, not folded, when the company's rules ask for a proof (no invoice).
+
+**Rule of the sure value.** People rarely correct a value already written. So HYDRA writes a value only when it comes from a document
+(invoice, order); a habit (last account) is written with its origin beside it; a guess is only a **suggestion to click**.
+A wrong chantier typed by HYDRA would be worse than an empty field.
+
+### Designation
+1. With an invoice: « Facture F-112, solde » or « Facture F-112, versement 2 ». Written, can be changed.
+2. Without: up to 5 suggestions from 2 letters, from the operations of the same supplier, then of the same chantier, then of the company.
+   Most recent and most frequent first. Only from operations this person may read.
+3. Free text always possible. No artificial intelligence here: the company's own history is enough, and it can be explained.
+
+### What the server does, not the person
+Number of the bon, who must approve, control of the RIB, money left on the invoice, month open, second person above the limit.
+All shown in « Ce qui va se passer » **before** sending. Two warnings, never blocking: same supplier and same amount within 7 days;
+a request already waiting on the same invoice.
+
+### API (proposed)
+- `GET /api/cash/operations/prepare?kind&partyId&factureId&projectId` → values, origin of each value, approver, balance after, warnings.
+- `GET /api/cash/operations/labels?q&partyId&projectId` → suggestions.
+- Sending uses the **existing** services (payment request, receipt, transfer). No second way to write money.
+- Balance after and account balances only with the right to read that account.
+
+### Click budget
+| Task | Today | Target |
+|---|---|---|
+| Pay an invoice in full, from « À payer » | to count by hand before S5 | 2 (Payer, Envoyer) |
+| Pay without an invoice | same | 5 fields (who, amount, account, chantier, designation), account already filled, + 1 click |
+| Transfer bank → box | same | 3 fields + 1 click |
+| Cash voucher of a site, on a phone | Terrain mode | photo + amount + 1 tap |
+
+### Accepted when
+The new form does everything the old one does (list checked line by line against `movement-form`), then the old one is deleted in the same step.
+Tests: prepared values per case, right 403, other company, double sending, closed month, approval unchanged. Existing money tests untouched.
+
+## 4. Filters: the right view already open
+
+Each list opens on the **default view that fits the person's rights**, shown as ordinary filters they can remove. Search is always first.
+
+| List | Status buttons | Promoted filters | Opens on |
+|---|---|---|---|
+| À payer | À payer · En validation · Payées | Chantier, échéance | Finance: « À payer », late first. Gérant: « En validation » |
+| Opérations | Toutes · À compléter · À valider | Account, chantier, period, kind | This month |
+| Banque | À expliquer · Rapprochées | Account, period | « À expliquer », oldest first |
+| Caisses | — | Chantier | Own box for a holder, all for finance |
+| Commandes | À valider · En cours · Reçues | Supplier, chantier, period | Achats: « En cours ». Chef de projet: « À valider » |
+| Factures | Brouillon · Validées · Payées | Supplier, chantier, period | Finance: « Brouillon ». Comptable: last month |
+| Réceptions, stock | — | Chantier, article, period | Chef de chantier: their chantier |
+| Saisies de terrain | À vérifier · Acceptées · Refusées | Chantier, kind, person | « À vérifier », oldest first |
+| Signalements | Ouverts · Fermés | Chantier, priority, person | HSE, QA: « Ouverts », their chantiers |
+| Documents | — | Type, date, state | Folder last opened |
+| Journaux | — | Person, action, period | Today |
+
+The view is chosen from **permissions** (example: who may approve opens on « En validation »), since the code never reads a role name.
+A person can save their own view as the default. Filter rules FB-01 to FB-07 of `FRONT-FOUNDATION.md` §3 apply.
+The chosen chantier stays the same from one list to the next until removed.
+
+## 5. Search everywhere (Ctrl K)
+One field: pages (old names too), suppliers, invoices, orders, bons, chantiers, documents. An exact amount finds operations.
+8 answers, grouped, only what the person may read. It also starts the main acts (« payer », « réceptionner »).
+Pages and acts come with S3. Records come after S5: they need the rights of S0 on each kind of object.

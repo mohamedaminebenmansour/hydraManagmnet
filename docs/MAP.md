@@ -166,6 +166,11 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/PLAN-CORE.md` — HYDRA core plan: invariants, soft controls, layers, wave 1/2 steps
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
 - `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
+- `core/FRONT-V2.md` — plan of the new front: menu in 6 places, look, Angular architecture, performance, order of the steps (D151)
+- `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role
+- `core/ACCESS-MATRIX.md` — who sees what (menu, pages, data, folders), session rules, the test that proves it
+- `core/maquette/v2.html` — clickable mock-up of the new front, per role (invented data)
+- `modules/cash/QUI-FAIT-FOI.md` — money: one source per question, invariants and their tests, gaps before the trial month
 - `core/DESIGN-RULES.md` — two faces: Mode Terrain (giant buttons, photo + voice, traffic-light status, offline; from the hydra_v0 Flutter prototype) and Mode Bureau; reserved status colours, pictograms, touch sizes
 - `core/VIEWS-RULES.md` — list views (Tableau, Cartes, Kanban, Calendrier, Planning, Carte, Synthèse) and Excel export/template/import rules
 - `core/ARCHITECTURE-PLAN.md` — performance + structure plan (backend, frontend, database), chore steps

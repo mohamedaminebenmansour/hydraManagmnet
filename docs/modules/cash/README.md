@@ -24,6 +24,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - Copy the layout of `cash/bank/`. Do not add logic to `CashService`: one-line calls only.
 
 ## 4. Read next, in this order
+0. `docs/modules/cash/QUI-FAIT-FOI.md` — one page: which figure is true, what is always true and its test, what is missing
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T26, screens, hand test
 2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D150 (wins over `15`, `16`, `31`)
 
@@ -33,7 +34,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `frontend/docs/payment-process-ux.md`
 
 ## 5. State and next step
-V1.9 step 2, the short payment form (T15). Then: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`.
+Gaps to close before the trial (V1.10, T17), then the single money form (T21; it replaces V1.9 step 2, T15). Then: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
