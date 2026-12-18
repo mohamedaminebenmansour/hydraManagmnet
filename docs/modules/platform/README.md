@@ -28,7 +28,7 @@ What every module uses: company isolation, history of every change, events, numb
 3. `docs/core/FRONT-FOUNDATION.md`
 
 ## 5. State and next step
-Size and architecture check in GitHub (T13); Angular 18 → 22 (T11).
+Angular 18 → 22 (T11). File size is checked by GitHub (`tools/size/size.py`, T13); module boundaries are not yet.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
