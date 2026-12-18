@@ -41,6 +41,8 @@ export const routes: Routes = [
       { path: 'roles/:id', canActivate: [permGuard(PERM.ROLE_MANAGE)],
         loadComponent: () => import('./features/roles/role-detail.component').then(m => m.RoleDetailComponent) },
       // F8: month closing (Direction closes, gérant re-opens).
+      { path: 'clotures/:month', canActivate: [permGuard(PERM.PERIOD_CLOSE)],
+        loadComponent: () => import('./features/periods/month-review.component').then(m => m.MonthReviewComponent) },
       { path: 'clotures', canActivate: [permGuard(PERM.PERIOD_CLOSE)],
         loadComponent: () => import('./features/periods/periods.component').then(m => m.PeriodsComponent) },
       { path: 'entreprise', canActivate: [permGuard(PERM.ORG_SETTINGS)],

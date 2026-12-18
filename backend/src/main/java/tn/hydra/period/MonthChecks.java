@@ -1,0 +1,145 @@
+package tn.hydra.period;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import tn.hydra.cash.count.CashCountRules;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+/**
+ * V1.6 (D146): what stops the close of a month, and what deserves a look. The page « Valider le mois » and the close
+ * itself read the same list, so the page never says « ready » for a month that the close refuses.
+ */
+@Component
+public class MonthChecks {
+
+    /** level: BLOCK (the gérant may go on with a reason) or WARN. code also tells the screen where to fix it. */
+    public record Check(String code, String level, String message, long count) {}
+
+    private final JdbcTemplate jdbc;
+    private final CashCountRules counts;
+
+    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts) {
+        this.jdbc = jdbc;
+        this.counts = counts;
+    }
+
+    public List<Check> blocking(UUID orgId, LocalDate month, UUID projectId) {
+        List<Check> out = new ArrayList<>();
+        LocalDate next = month.plusMonths(1);
+        // D142 (`47` M5): money still in transit would change the closed month when it is received.
+        long transit = count("""
+                select count(*) from cash_movement m
+                 where m.org_id = ? and m.status = 'IN_TRANSIT' and m.movement_date >= ? and m.movement_date < ?
+                   and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)
+                """, orgId, month, next, projectId, projectId);
+        if (transit > 0) {
+            out.add(block("TRANSIT_OPEN", transit + " envoi(s) d'argent de " + PeriodCloseService.monthLabel(month)
+                    + " ne sont pas encore reçus. Confirmez la réception ou annulez l'envoi avant de clôturer.", transit));
+        }
+        // V1.4 (D144): gaps to decide and boxes to count.
+        for (CashCountRules.Problem p : counts.beforeClosing(orgId, month, projectId)) {
+            out.add(block(p.code(), p.message(), p.count()));
+        }
+        // V1.2 (D140, `15` I6): the bank is the truth; a company month with unexplained bank lines stays open.
+        if (projectId == null) {
+            Object[] bank = jdbc.queryForObject("""
+                    select count(*), coalesce(sum(l.amount), 0) from bank_line l
+                      left join cash_movement m on m.id = l.movement_id
+                     where l.org_id = ? and l.op_date >= ? and l.op_date < ?
+                       and (l.status = 'UNMATCHED' or m.status = 'VOID')
+                    """, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)}, orgId, month, next);
+            long n = bank == null ? 0 : (Long) bank[0];
+            if (n > 0) {
+                out.add(block("BANK_UNEXPLAINED", n + " ligne(s) bancaire(s) de " + PeriodCloseService.monthLabel(month)
+                        + " restent à expliquer (total " + tnd((BigDecimal) bank[1]) + " TND). Rapprochez-les avant de clôturer.", n));
+            }
+        }
+        return out;
+    }
+
+    /** Never blocks: a small company closes its month with these, knowing it. */
+    public List<Check> warnings(UUID orgId, LocalDate month, UUID projectId) {
+        List<Check> out = new ArrayList<>();
+        LocalDate next = month.plusMonths(1);
+        money(out, "DRAFT_LEFT", " opération(s) en brouillon dans ce mois : elles ne pourront plus être validées à cette date", """
+                select count(*), coalesce(sum(m.amount), 0) from cash_movement m
+                 where m.org_id = ? and m.movement_date >= ? and m.movement_date < ? and m.status = 'DRAFT'
+                   and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)
+                """, orgId, month, next, projectId);
+        money(out, "NO_INVOICE", " paiement(s) de fournisseur sans facture", """
+                select count(*), coalesce(sum(m.amount - a.linked), 0) from cash_movement m
+                  join party py on py.id = m.party_id and py.type = 'SUPPLIER'
+                 cross join lateral (select coalesce(sum(x.amount), 0) as linked
+                                       from payment_allocation x where x.movement_id = m.id) a
+                 where m.org_id = ? and m.movement_date >= ? and m.movement_date < ? and m.status = 'POSTED'
+                   and m.movement_type = 'OUT' and m.money_kind = 'REAL' and m.reverses_id is null and m.amount > a.linked
+                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
+                   and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)
+                """, orgId, month, next, projectId);
+        money(out, "NO_RIB", " virement(s) vers un tiers sans RIB validé", """
+                select count(*), coalesce(sum(m.amount), 0) from cash_movement m
+                 where m.org_id = ? and m.movement_date >= ? and m.movement_date < ? and m.status = 'POSTED'
+                   and m.movement_type = 'OUT' and m.payment_mode = 'VIREMENT' and m.party_id is not null
+                   and m.party_rib_id is null and m.reverses_id is null
+                   and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)
+                """, orgId, month, next, projectId);
+        money(out, "INVOICE_DRAFT", " facture(s) du mois non validée(s)", """
+                select count(*), coalesce(sum(f.amount_ttc), 0) from facture f
+                 where f.org_id = ? and f.invoice_date >= ? and f.invoice_date < ? and f.status = 'DRAFT'
+                   and (?::uuid is null or f.project_id = ?::uuid)
+                """, orgId, month, next, projectId);
+        if (projectId == null) {
+            List<String> banks = jdbc.queryForList("""
+                    select p.name from cash_pot p
+                     where p.org_id = ? and p.type = 'BANK' and p.active and p.created_at < ?
+                       and not exists (select 1 from bank_statement s where s.pot_id = p.id and s.last_date >= ?)
+                     order by p.name
+                    """, String.class, orgId, Date.valueOf(next), Date.valueOf(month));
+            if (!banks.isEmpty()) {
+                out.add(new Check("NO_STATEMENT", "WARN", "Aucun relevé bancaire importé pour ce mois : "
+                        + String.join(", ", banks) + ".", banks.size()));
+            }
+        }
+        LocalDate before = month.minusMonths(1);
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from period_close c where c.org_id = ? and c.month = ? and c.reopened_at is null
+                                 and (c.project_id is null or c.project_id = ?::uuid))
+                    or not exists (select 1 from cash_movement m where m.org_id = ? and m.status = 'POSTED'
+                                 and m.movement_date >= ? and m.movement_date < ?
+                                 and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid))
+                """, Boolean.class, orgId, before, projectId, orgId, before, month, projectId, projectId))) {
+            out.add(new Check("PREVIOUS_OPEN", "WARN", "Le mois de " + PeriodCloseService.monthLabel(before)
+                    + " n'est pas clôturé.", 1));
+        }
+        return out;
+    }
+
+    private void money(List<Check> out, String code, String text, String sql, UUID orgId, LocalDate from, LocalDate to,
+                       UUID projectId) {
+        Object[] r = jdbc.queryForObject(sql, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)},
+                orgId, from, to, projectId, projectId);
+        if (r != null && (Long) r[0] > 0) {
+            out.add(new Check(code, "WARN", r[0] + text + " (" + tnd((BigDecimal) r[1]) + " TND).", (Long) r[0]));
+        }
+    }
+
+    private long count(String sql, Object... args) {
+        Long n = jdbc.queryForObject(sql, Long.class, args);
+        return n == null ? 0 : n;
+    }
+
+    private static Check block(String code, String message, long count) {
+        return new Check(code, "BLOCK", message, count);
+    }
+
+    private static String tnd(BigDecimal amount) {
+        return String.format(Locale.FRANCE, "%,.3f", amount);
+    }
+}

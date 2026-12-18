@@ -259,6 +259,12 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D146 (18/12/2026, V1.6, branch `feature/v1-6-month-review`; same condition as D144)**: (a) `44` §6.3 without the parts that do
+not exist yet (green lane, sampling, certified signature); (b) warnings never block, so a small company closes its month
+knowing what is missing; (c) overrides are read from the log, by the day they were done, and shown for the company only;
+(d) the pack is an Excel file, read again at each export and not frozen at the close: a frozen signed pack comes with the
+signature (`16`).
+
 **D145 (18/12/2026, V1.5, branch `feature/v1-5-supplier-rib`; same condition as D144: the owner was away)**: (a) R9 is built now,
 with the field; (b) the approver must say how the RIB was checked, and the screen says not to call the number written in the
 message that announces the change; (c) the gérant may approve their own proposal (one-person office), recorded; (d) a transfer

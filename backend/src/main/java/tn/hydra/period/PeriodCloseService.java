@@ -5,7 +5,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
-import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -53,14 +52,14 @@ public class PeriodCloseService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
-    private final CashCountRules counts;
+    private final MonthChecks checks;
 
     public PeriodCloseService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                              CashCountRules counts) {
+                              MonthChecks checks) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
-        this.counts = counts;
+        this.checks = checks;
     }
 
     /** « mars 2026 ». */
@@ -127,52 +126,21 @@ public class PeriodCloseService {
         if (already != null && already > 0) {
             throw new BusinessRuleException("ALREADY_CLOSED", "Le mois de " + monthLabel(month) + " est déjà clôturé.");
         }
-        // V1.2 (D140, `15` I6): the bank is the truth; a company month with unexplained bank lines stays open.
+        // V1.6 (D146): the same list as the page « Valider le mois ». Only the gérant goes on, with a reason.
         String force = req.forceReason() == null ? "" : req.forceReason().trim();
-        boolean forced = false;
-        // D142 (`47` M5): money still in transit would change the closed month when it is received.
-        Integer transit = jdbc.queryForObject("""
-                select count(*) from cash_movement m
-                 where m.org_id = ? and m.status = 'IN_TRANSIT' and m.movement_date >= ? and m.movement_date < ?
-                   and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)
-                """, Integer.class, me.getOrgId(), month, month.plusMonths(1), projectId, projectId);
-        boolean transitOpen = transit != null && transit > 0;
-        if (transitOpen && (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner()))) {
-            throw new BusinessRuleException("TRANSIT_OPEN", transit + " envoi(s) d'argent de " + monthLabel(month)
-                    + " ne sont pas encore reçus. Confirmez la réception ou annulez l'envoi avant de clôturer.");
-        }
-        // V1.4 (D144): boxes to count and gaps to decide.
-        BusinessRuleException box = counts.beforeClosing(me.getOrgId(), month, projectId);
-        if (box != null && (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner()))) throw box;
-        if (projectId == null) {
-            Object[] open = jdbc.queryForObject("""
-                    select count(*), coalesce(sum(l.amount), 0) from bank_line l
-                      left join cash_movement m on m.id = l.movement_id
-                     where l.org_id = ? and l.op_date >= ? and l.op_date < ?
-                       and (l.status = 'UNMATCHED' or m.status = 'VOID')
-                    """, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)},
-                    me.getOrgId(), month, month.plusMonths(1));
-            long n = open == null ? 0 : (Long) open[0];
-            if (n > 0) {
-                if (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner())) {
-                    throw new BusinessRuleException("BANK_UNEXPLAINED", n + " ligne(s) bancaire(s) de "
-                            + monthLabel(month) + " restent à expliquer (total "
-                            + String.format(java.util.Locale.FRANCE, "%,.3f", (java.math.BigDecimal) open[1])
-                            + " TND). Rapprochez-les avant de clôturer.");
-                }
-                forced = true;
-            }
+        List<MonthChecks.Check> blocks = checks.blocking(me.getOrgId(), month, projectId);
+        if (!blocks.isEmpty() && (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner()))) {
+            throw new BusinessRuleException(blocks.get(0).code(), blocks.get(0).message());
         }
         UUID id = jdbc.queryForObject("""
                 insert into period_close (org_id, project_id, month, closed_by) values (?, ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), projectId, month, me.getId());
         audit.log("PERIOD_CLOSED", "period_close", id,
                 "{\"month\":\"" + month + "\",\"projectId\":" + (projectId == null ? "null" : "\"" + projectId + "\"")
-                        + (forced ? ",\"forcedWithBankUnexplained\":true" : "")
-                        + (transitOpen ? ",\"forcedWithTransit\":" + transit : "")
-                        + (box != null ? ",\"forcedWith\":\"" + box.getCode() + "\"" : "")
-                        + (forced || transitOpen || box != null ? ",\"reason\":\""
-                                + force.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" : "") + "}");
+                        + (blocks.isEmpty() ? "" : ",\"forcedWith\":["
+                                + String.join(",", blocks.stream().map(b -> "\"" + b.code() + "\"").toList())
+                                + "],\"reason\":\"" + force.replace("\\", "\\\\").replace("\"", "\\\"")
+                                        .replaceAll("\\s", " ") + "\"") + "}");
         return state(auth, month, projectId);
     }
 
@@ -200,7 +168,7 @@ public class PeriodCloseService {
         return state(auth, month, projectId);
     }
 
-    private MonthState state(Authentication auth, LocalDate month, UUID projectId) {
+    MonthState state(Authentication auth, LocalDate month, UUID projectId) {
         return year(auth, month.getYear(), projectId).get(month.getMonthValue() - 1);
     }
 

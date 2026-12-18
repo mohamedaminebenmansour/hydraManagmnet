@@ -15,6 +15,19 @@ export interface MonthState {
   reopenReason: string | null;
 }
 
+/** V1.6: one control of the month. */
+export interface MonthCheck { code: string; level: 'BLOCK' | 'WARN'; message: string; count: number }
+
+export interface MonthReview {
+  state: MonthState;
+  canForce: boolean;
+  blocks: MonthCheck[];
+  warnings: MonthCheck[];
+  pots: { id: string; name: string; type: string; opening: number; in: number; out: number; closing: number }[];
+  overrides: { at: string; person: string | null; kind: string; subject: string | null; amount: number | null; reason: string | null }[];
+  overrideCount: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PeriodService {
   private http = inject(HttpClient);
@@ -23,6 +36,15 @@ export class PeriodService {
     let params = new HttpParams().set('year', String(year));
     if (projectId) params = params.set('projectId', projectId);
     return this.http.get<MonthState[]>('/api/periods', { params });
+  }
+
+  /** V1.6: « Valider le mois » (PERIOD_CLOSE and CASH_READ). */
+  review(month: string, projectId: string | null): Observable<MonthReview> {
+    return this.http.get<MonthReview>('/api/periods/review', { params: projectId ? { month, projectId } : { month } });
+  }
+
+  exportReview(month: string, projectId: string | null): Observable<Blob> {
+    return this.http.get('/api/periods/review/export', { params: projectId ? { month, projectId } : { month }, responseType: 'blob' });
   }
 
   /** forceReason: only the gérant may close with money in transit or unexplained bank lines (logged). */

@@ -11,16 +11,16 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `app_user` | V1 | auth, config, user | audit, cash, controle, event, history, period, process, project, role, security, stock, ticket | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
-| `bank_statement` | V67 | cash | — |  |
+| `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | purchase |  |
 | `bon_livraison_line` | V33 | — | purchase |  |
 | `bordereau_line` | V37 | project | — |  |
 | `bordereau_version` | V37 | project | — |  |
 | `cash_count` | V71 | cash | process |  |
-| `cash_gap` | V71 | cash | process |  |
+| `cash_gap` | V71 | cash | period, process |  |
 | `cash_movement` | V20 | cash, config | period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
-| `cash_pot` | V20 | cash, config | process |  |
+| `cash_pot` | V20 | cash, config | period, process |  |
 | `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | cash, organization | config | ⚠ |
 | `ctl_account` | V55 | controle | — |  |
@@ -39,8 +39,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_revision` | V10 | — | cash, document, project, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
-| `event_log` | V1 | audit | cash, user |  |
-| `facture` | V34 | — | cash, purchase |  |
+| `event_log` | V1 | audit | cash, period, user |  |
+| `facture` | V34 | — | cash, period, purchase |  |
 | `facture_line` | V34 | — | purchase |  |
 | `folder_access` | V15 | security | — |  |
 | `groupement` | V54 | organization | config |  |
@@ -49,23 +49,23 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `item_alias` | V30 | — | stock |  |
 | `organization` | V1 | config | organization, user |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config | process, purchase, ticket |  |
+| `party` | V20 | cash, config | period, process, purchase, ticket |  |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
-| `payment_allocation` | V70 | cash | — |  |
+| `payment_allocation` | V70 | cash | period |  |
 | `period_close` | V65 | period | — |  |
 | `permission` | V1 | — | role, security |  |
-| `process_instance` | V17 | config, process, purchase | cash | ⚠ |
+| `process_instance` | V17 | config, process, purchase | cash, period | ⚠ |
 | `process_step_approval` | V40 | process | — |  |
 | `process_step_document` | V17 | process | — |  |
-| `process_step_instance` | V17 | process, purchase | cash | ⚠ |
+| `process_step_instance` | V17 | process, purchase | cash, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | — |  |
 | `project` | V5 | config, project | cash, document, event, organization, period, process, purchase, security, stock, ticket, user |  |
 | `project_member` | V8 | config, project | document, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
-| `purchase_order` | V32 | purchase | cash, process |  |
+| `purchase_order` | V32 | purchase | cash, period, process |  |
 | `purchase_order_line` | V32 | — | process, purchase |  |
 | `role` | V1 | config, role | process, project, security, ticket, user |  |
 | `role_permission` | V1 | config, role | cash, process, project, security |  |
