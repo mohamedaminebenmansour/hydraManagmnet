@@ -15,14 +15,15 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bon_livraison` | V33 | — | purchase |  |
 | `bon_livraison_line` | V33 | — | purchase |  |
 | `bordereau_line` | V37 | project | — |  |
-| `bordereau_version` | V37 | project | — |  |
+| `bordereau_version` | V37 | project | cost |  |
 | `cash_count` | V71 | cash | process |  |
 | `cash_gap` | V71 | cash | period, process |  |
-| `cash_movement` | V20 | cash, config | period, process, purchase |  |
+| `cash_movement` | V20 | cash, config | cost, period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_pot` | V20 | cash, config | period, process |  |
 | `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | cash, organization | config | ⚠ |
+| `cost_key` | V75 | cost | — |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
 | `ctl_import` | V55 | controle | — |  |
@@ -40,8 +41,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
-| `facture` | V34 | — | cash, period, purchase |  |
-| `facture_line` | V34 | — | purchase |  |
+| `facture` | V34 | — | cash, cost, period, purchase |  |
+| `facture_line` | V34 | — | cost, purchase |  |
 | `folder_access` | V15 | security | — |  |
 | `groupement` | V54 | organization | config |  |
 | `groupement_member` | V54 | organization | — |  |
@@ -49,10 +50,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `item_alias` | V30 | — | stock |  |
 | `organization` | V1 | config | organization, user |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config | period, process, purchase, ticket |  |
+| `party` | V20 | cash, config | cost, period, process, purchase, ticket |  |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
-| `payment_allocation` | V70 | cash | period |  |
+| `payment_allocation` | V70 | cash | cost, period |  |
 | `period_close` | V65 | period | — |  |
 | `permission` | V1 | — | role, security |  |
 | `process_instance` | V17 | config, process, purchase | cash, period | ⚠ |
@@ -61,12 +62,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | — |  |
-| `project` | V5 | config, project | cash, document, event, organization, period, process, purchase, security, stock, ticket, user |  |
+| `project` | V5 | config, project | cash, cost, document, event, organization, period, process, purchase, security, stock, ticket, user |  |
 | `project_member` | V8 | config, project | document, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
-| `purchase_order` | V32 | purchase | cash, period, process |  |
-| `purchase_order_line` | V32 | — | process, purchase |  |
+| `purchase_order` | V32 | purchase | cash, cost, period, process |  |
+| `purchase_order_line` | V32 | — | cost, process, purchase |  |
 | `role` | V1 | config, role | process, project, security, ticket, user |  |
 | `role_permission` | V1 | config, role | cash, process, project, security |  |
 | `spring_session` | V60 | security | — |  |

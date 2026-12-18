@@ -6,6 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TabsModule } from 'primeng/tabs';
+import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
 import { HistoryTimelineComponent } from '@app/shared/history-timeline.component';
 import { HistoryEntry } from '@app/core/models/history.model';
 import { MessageService } from 'primeng/api';
@@ -19,7 +20,7 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
   selector: 'app-bc-detail',
   standalone: true,
   imports: [RouterLink, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
-  DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
+  DocumentFileActionsComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
   template: `
     <section class="bc-detail">
       @if (bc()) {
@@ -63,6 +64,7 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
               <app-document-file-actions [documentId]="bc()?.documentId" [autoLoadLatest]="true" />
             </div>
           }
+          @if (bc()!.status !== 'CANCELLED') { <app-cost-key-card kind="BC" [docId]="bc()!.id" /> }
           <table class="lines-table">
             <thead><tr><th>Article</th><th class="num">Qté</th><th>Unité</th></tr></thead>
             <tbody>

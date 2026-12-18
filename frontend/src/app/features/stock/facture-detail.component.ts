@@ -4,6 +4,7 @@ import { DocumentPickerDialogComponent } from './document-picker-dialog.componen
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { ButtonModule } from 'primeng/button';
 import { PayInvoiceDialogComponent } from '@app/features/cash/payable/pay-invoice-dialog.component';
+import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
 import { formatAmount } from '@app/core/models/cash.model';
 import { InvoiceToPay, invoicePaymentLook } from '@app/core/models/payable.model';
 import { MessageService } from 'primeng/api';
@@ -17,7 +18,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
   selector: 'app-facture-detail',
   standalone: true,
   imports: [RouterLink, ButtonModule, DocumentPickerDialogComponent,
-  DocumentFileActionsComponent, PayInvoiceDialogComponent], // PHASE-B-DOC-ACTIONS
+  DocumentFileActionsComponent, PayInvoiceDialogComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
   template: `
     <section class="fac-detail">
       @if (fac()) {
@@ -78,6 +79,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
             </div>
           }
           @if (fac()?.notes) { <div class="notes"><i class="pi pi-info-circle"></i> {{ fac()?.notes }}</div> }
+          @if (fac()!.status !== 'CANCELLED') { <app-cost-key-card kind="FACTURE" [docId]="fac()!.id" /> }
           <table class="lines-table">
             <thead><tr><th>Description</th><th class="num">Qté</th><th>Unité</th><th class="num">Prix unit.</th><th class="num">Ligne HT</th></tr></thead>
             <tbody>

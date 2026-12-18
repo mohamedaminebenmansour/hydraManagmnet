@@ -21,6 +21,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
     case 'NO_INVOICE': return { path: '/tresorerie/a-payer/sans-facture', query: {}, label: 'Lier les factures' };
     case 'TRANSIT_OPEN': case 'DRAFT_LEFT': return { path: '/tresorerie', query: {}, label: 'Voir les opérations' };
     case 'NO_RIB': return { path: '/tresorerie/parties', query: {}, label: 'Voir les tiers' };
+    case 'COST_TODO': return { path: '/couts/depenses', query: { place: 'TODO' }, label: 'Imputer les dépenses' };
     case 'PREVIOUS_OPEN': return { path: '/clotures', query: {}, label: 'Voir les mois' };
     default: return null;
   }
