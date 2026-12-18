@@ -24,12 +24,17 @@ import java.util.Set;
 public class CashSettingsService {
 
     /** gapTolerance (D144): a count gap up to this amount is written off at once; null on update = unchanged. */
-    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance) {
+    /** requireRib (D145): a bank transfer needs an approved RIB; null on update = unchanged. */
+    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance, Boolean requireRib) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public CashSettings {}
 
         public CashSettings(BigDecimal selfPostLimit, String bankCreateControl) {
-            this(selfPostLimit, bankCreateControl, null);
+            this(selfPostLimit, bankCreateControl, null, null);
+        }
+
+        public CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance) {
+            this(selfPostLimit, bankCreateControl, gapTolerance, null);
         }
     }
 
@@ -50,7 +55,8 @@ public class CashSettingsService {
     public CashSettings get(Authentication auth) {
         AppUser me = me(auth);
         return new CashSettings(rules.selfPostLimit(me.getOrgId()), rules.bankCreateControl(me.getOrgId()),
-                rules.gapTolerance(me.getOrgId()));
+                rules.gapTolerance(me.getOrgId()), jdbc.queryForObject(
+                        "select exists (select 1 from company_profile where org_id = ? and require_rib)", Boolean.class, me.getOrgId()));
     }
 
     @Transactional
@@ -72,11 +78,12 @@ public class CashSettingsService {
         if (tolerance.signum() < 0 || tolerance.compareTo(new BigDecimal("1000")) > 0) {
             throw new BadRequestException("TOLERANCE_INVALID", "La tolérance d'écart de caisse doit être entre 0 et 1 000 TND.");
         }
+        boolean requireRib = req.requireRib() == null ? before.requireRib() : req.requireRib();
         int n = jdbc.update("""
                 update company_profile set cash_self_post_limit = ?, bank_create_control = ?, cash_gap_tolerance = ?,
-                       updated_at = now()
+                       require_rib = ?, updated_at = now()
                  where org_id = ?
-                """, limit, control, tolerance, me.getOrgId());
+                """, limit, control, tolerance, requireRib, me.getOrgId());
         if (n == 0) {
             throw new BusinessRuleException("COMPANY_PROFILE_MISSING",
                     "Complétez d'abord la fiche Entreprise, puis réglez les règles de trésorerie.");
@@ -84,8 +91,8 @@ public class CashSettingsService {
         audit.log("CASH_SETTINGS_CHANGED", "company_profile", me.getOrgId(),
                 "{\"selfPostLimit\":[" + before.selfPostLimit() + "," + limit + "],\"bankCreateControl\":[\""
                         + before.bankCreateControl() + "\",\"" + control + "\"],\"gapTolerance\":[" + before.gapTolerance()
-                        + "," + tolerance + "]}");
-        return new CashSettings(limit, control, tolerance);
+                        + "," + tolerance + "],\"requireRib\":[" + before.requireRib() + "," + requireRib + "]}");
+        return new CashSettings(limit, control, tolerance, requireRib);
     }
 
     private AppUser me(Authentication auth) {

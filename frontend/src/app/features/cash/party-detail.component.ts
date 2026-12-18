@@ -12,6 +12,7 @@ import {
   formatAmount, formatDate,
   movementTypeVisual, movementStatusVisual, movementPending, partyTypeVisual,
 } from '@app/core/models/cash.model';
+import { PartyRibCardComponent } from './rib/party-rib-card.component';
 import { avatarGradient, initials } from '@app/shared/hydra-design';
 
 /**
@@ -27,7 +28,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
 @Component({
   selector: 'app-party-detail',
   standalone: true,
-  imports: [ButtonModule, RouterLink, DatePipe],
+  imports: [ButtonModule, RouterLink, DatePipe, PartyRibCardComponent],
   styleUrl: './party-detail.component.scss',
   template: `
     <section class="party-detail">
@@ -92,6 +93,8 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
             </div>
           </div>
         }
+
+        @if (!p.mergedInto) { <app-party-rib-card [partyId]="p.id" [phone]="p.phone ?? null" /> }
 
         <!-- Movement history (full list — broader than cash-summary recent) -->
         <section class="pd-movements">

@@ -220,6 +220,13 @@ public class PartyDuplicateService {
         jdbc.queryForObject("select set_config('hydra.party_merge', 'on', true)", String.class);
         List<Reference> refs = references();
         for (UUID id : merged) {
+            // V1.5 (D145): one approved and one waiting RIB per third party; those of the kept record win.
+            jdbc.update("""
+                    update party_rib r set status = case r.status when 'ACTIVE' then 'REPLACED' else 'CANCELLED' end,
+                           replaced_at = case r.status when 'ACTIVE' then now() end
+                     where r.party_id = ? and r.status in ('ACTIVE', 'PROPOSED')
+                       and exists (select 1 from party_rib k where k.party_id = ? and k.status = r.status)
+                    """, id, keepId);
             for (Reference ref : refs) {
                 if (FROZEN_TABLES.contains(ref.table())) continue;
                 jdbc.update("update " + quote(ref.table()) + " set " + quote(ref.column()) + " = ? where "

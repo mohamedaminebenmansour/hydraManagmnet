@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
+import { PaymentRibComponent } from '@app/features/cash/rib/payment-rib.component';
 import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
 import {
@@ -38,7 +39,7 @@ import {
   standalone: true,
   imports: [
     CommonModule, FormsModule, RouterLink,
-    ButtonModule, DialogModule, TextareaModule,
+    ButtonModule, DialogModule, TextareaModule, PaymentRibComponent,
   ],
   styleUrl: './approval-desk.component.scss',
   template: `
@@ -110,6 +111,8 @@ import {
             <i class="pi pi-external-link"></i> Fiche mouvement complète
           </a>
         }
+
+        @if (d.movementId) { <app-payment-rib [movementId]="d.movementId" /> }
 
         <!-- ── BAND: Demandé / À payer / Écart + motif ── -->
         <section class="desk-amounts">

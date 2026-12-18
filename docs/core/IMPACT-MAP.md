@@ -50,6 +50,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `organization` | V1 | config | organization, user |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | process, purchase, ticket |  |
+| `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | — |  |
 | `period_close` | V65 | period | — |  |

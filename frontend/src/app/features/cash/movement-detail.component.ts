@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { PaymentRibComponent } from './rib/payment-rib.component';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
@@ -39,7 +40,7 @@ import {
   selector: 'app-movement-detail',
   standalone: true,
   imports: [ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
-  DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
+  DocumentFileActionsComponent, PaymentRibComponent], // PHASE-B-DOC-ACTIONS
   styleUrl: './movement-detail.component.scss',
   template: `
     <section class="mv-detail">
@@ -76,6 +77,7 @@ import {
         </header>
 
         <!-- Details grid -->
+        @if (m.paymentMode === 'VIREMENT' && m.partyId) { <app-payment-rib [movementId]="m.id" /> }
         <div class="md-grid">
           <div class="md-field">
             <div class="mdf-label">Caisse source</div>
