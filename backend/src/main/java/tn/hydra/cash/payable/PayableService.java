@@ -9,6 +9,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.cash.PaymentFacade;
+import tn.hydra.cash.voucher.PaymentModes;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.FactureQuery;
@@ -37,7 +38,16 @@ public class PayableService {
 
     /** amount: what is left when empty. */
     public record PayRequest(UUID fromPotId, BigDecimal amount, LocalDate movementDate, String paymentMode,
-                             String paymentRef, String note) {}
+                             String paymentRef, String note, PaymentModes.Choice mode) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public PayRequest {}
+
+        /** Before V1.9 (the family of the mode only). */
+        public PayRequest(UUID fromPotId, BigDecimal amount, LocalDate movementDate, String paymentMode,
+                          String paymentRef, String note) {
+            this(fromPotId, amount, movementDate, paymentMode, paymentRef, note, null);
+        }
+    }
 
     public record LinkRequest(UUID factureId) {}
 
@@ -89,7 +99,8 @@ public class PayableService {
                 req.fromPotId(), amount, req.movementDate() == null ? LocalDate.now() : req.movementDate(),
                 (UUID) f.get("project_id"), (UUID) f.get("supplier_party_id"),
                 "Facture " + (reference == null ? "" : reference), req.note(), null, null, null,
-                req.paymentMode(), req.paymentRef(), null, null, reference, (UUID) f.get("bc_id"), factureId));
+                req.paymentMode(), req.paymentRef(), null, null, reference, (UUID) f.get("bc_id"), factureId,
+                null, req.mode()));
     }
 
     @Transactional

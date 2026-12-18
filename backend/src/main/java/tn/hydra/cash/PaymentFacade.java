@@ -6,6 +6,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.voucher.PaymentModes;
+import tn.hydra.cash.voucher.VoucherService;
 import tn.hydra.process.ApprovalRuleService;
 import tn.hydra.process.ProcessService;
 import tn.hydra.process.RuleMatcher;
@@ -54,6 +56,7 @@ public class PaymentFacade {
 
     private final DomainEventService domainEvents;
     private final tn.hydra.cash.rib.PartyRibRules ribs;
+    private final VoucherService vouchers;
 
     public PaymentFacade(CashService cashService,
                          ProcessService processService,
@@ -62,7 +65,9 @@ public class PaymentFacade {
                          EventLogService audit,
                          PurchaseOrderService purchaseOrders,
             DomainEventService domainEvents,
-                         tn.hydra.cash.rib.PartyRibRules ribs) {
+                         tn.hydra.cash.rib.PartyRibRules ribs,
+                         VoucherService vouchers) {
+        this.vouchers = vouchers;
         this.ribs = ribs;
         this.domainEvents = domainEvents;
         this.cashService = cashService;
@@ -120,10 +125,22 @@ public class PaymentFacade {
             UUID bcId,
             UUID factureId,
             // V1.3 (D143): why a supplier is paid without an invoice
-            String noInvoiceReason
+            String noInvoiceReason,
+            // V1.9 (D150): the company's own payment mode and its fields; wins over paymentMode / paymentRef
+            PaymentModes.Choice mode
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public SubmitPaymentRequest {}
+
+        /** Before V1.9 (the family of the mode only). */
+        public SubmitPaymentRequest(UUID fromPotId, java.math.BigDecimal amount, java.time.LocalDate movementDate,
+                                    UUID projectId, UUID partyId, String label, String note,
+                                    java.math.BigDecimal claimedAmount, java.math.BigDecimal assessedAmount,
+                                    String varianceReason, String paymentMode, String paymentRef, String voucherNo,
+                                    String nature, String invoiceRef, UUID bcId, UUID factureId, String noInvoiceReason) {
+            this(fromPotId, amount, movementDate, projectId, partyId, label, note, claimedAmount, assessedAmount,
+                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, noInvoiceReason, null);
+        }
 
         /** Before V1.3 (no reason). */
         public SubmitPaymentRequest(UUID fromPotId, java.math.BigDecimal amount, java.time.LocalDate movementDate,
@@ -132,7 +149,7 @@ public class PaymentFacade {
                                     String varianceReason, String paymentMode, String paymentRef, String voucherNo,
                                     String nature, String invoiceRef, UUID bcId, UUID factureId) {
             this(fromPotId, amount, movementDate, projectId, partyId, label, note, claimedAmount, assessedAmount,
-                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, null);
+                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, null, null);
         }
     }
 
@@ -170,6 +187,7 @@ public class PaymentFacade {
      */
     @Transactional
     public SubmitPaymentResponse submitPayment(Authentication auth, SubmitPaymentRequest req) {
+        PaymentModes.Resolved mode = vouchers.resolve(auth, req.mode(), req.paymentMode(), req.paymentRef(), req.fromPotId());
         // (a) Create the DRAFT OUT movement — CashService does all validation
         //     (pot in org, project access, amount > 0, date set, type=OUT)
         CashService.CreateMovementRequest draftReq = new CashService.CreateMovementRequest(
@@ -187,8 +205,8 @@ public class PaymentFacade {
                 req.assessedAmount(),
                 req.varianceReason(),
                 // V26 enriched fields — Tunisian état de caisse (pass-through; CashService validates)
-                req.paymentMode(),
-                req.paymentRef(),
+                mode.kind(),
+                mode.reference(),
                 req.voucherNo(),
                 req.nature(),
                 req.invoiceRef(),
@@ -264,6 +282,9 @@ public class PaymentFacade {
             warnings.add("Fournisseur payé sans facture : le paiement reste dans « Sans facture » jusqu'à ce que la "
                     + "facture soit liée.");
         }
+
+        // V1.9 (D150): the « bon pour paiement » takes its number last, so the counter is locked for a moment only.
+        vouchers.open(me, movement.id(), movement.movementDate(), mode);
 
         // Domain event (same transaction): the payment exists and its approval has started.
         domainEvents.publish(movement.orgId(), EventType.PAYMENT_SUBMITTED, "cash_movement", movement.id(),

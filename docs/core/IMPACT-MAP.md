@@ -23,7 +23,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_pot` | V20 | cash, config | field, period, process |  |
 | `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | cash, organization | config | ⚠ |
-| `cost_key` | V75 | cost | — |  |
+| `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
 | `ctl_import` | V55 | controle | — |  |
@@ -48,12 +48,15 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | stock |  |
-| `organization` | V1 | config | organization, user |  |
+| `organization` | V1 | config | cash, organization, user |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | cost, field, period, process, purchase, ticket |  |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | cost, period |  |
+| `payment_mode_def` | V77 | cash | — |  |
+| `payment_voucher` | V77 | cash | — |  |
+| `payment_voucher_setting` | V77 | cash | — |  |
 | `period_close` | V65 | period | — |  |
 | `permission` | V1 | — | role, security |  |
 | `process_instance` | V17 | config, process, purchase | cash, period | ⚠ |
@@ -61,7 +64,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, period | ⚠ |
 | `process_template` | V17 | process | config |  |
-| `process_template_step` | V17 | process | — |  |
+| `process_template_step` | V17 | process | cash |  |
 | `project` | V5 | config, project | cash, cost, document, event, field, organization, period, process, purchase, security, stock, ticket, user |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
