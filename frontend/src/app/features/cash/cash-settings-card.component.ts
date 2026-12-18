@@ -37,6 +37,12 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
             </div>
           }
         </fieldset>
+        <div class="csc-field">
+          <label for="csc-gap">Écart de caisse accepté sans décision (TND)</label>
+          <p-inputNumber inputId="csc-gap" [(ngModel)]="tolerance" mode="decimal" [min]="0" [max]="1000"
+                         [minFractionDigits]="0" [maxFractionDigits]="3" />
+          <small class="csc-note">Jusqu'à ce montant, l'écart d'un comptage devient un coût tout de suite. Au-delà, le gérant décide.</small>
+        </div>
         <p class="csc-note">Le gérant n'est jamais bloqué ; ce qu'il fait au-delà du seuil est journalisé.</p>
         <p-button label="Enregistrer" icon="pi pi-save" [loading]="saving()" (onClick)="save()" />
       </details>
@@ -62,6 +68,7 @@ export class CashSettingsCardComponent implements OnInit {
   saving = signal(false);
   limit: number | null = 1000;
   control: BankCreateControl = 'REVIEW';
+  tolerance: number | null = 1;
 
   ngOnInit(): void {
     if (!this.can) return;
@@ -69,6 +76,7 @@ export class CashSettingsCardComponent implements OnInit {
       next: s => {
         this.limit = s.selfPostLimit;
         this.control = s.bankCreateControl;
+        this.tolerance = s.gapTolerance;
         this.loaded.set(true);
       },
       error: () => this.loaded.set(false),
@@ -78,7 +86,7 @@ export class CashSettingsCardComponent implements OnInit {
   save(): void {
     if (this.limit == null) return;
     this.saving.set(true);
-    this.bank.saveSettings({ selfPostLimit: this.limit, bankCreateControl: this.control }).subscribe({
+    this.bank.saveSettings({ selfPostLimit: this.limit, bankCreateControl: this.control, gapTolerance: this.tolerance ?? 0 }).subscribe({
       next: () => {
         this.saving.set(false);
         this.msgs.add({ severity: 'success', summary: 'Règles enregistrées' });

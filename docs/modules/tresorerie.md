@@ -1,6 +1,6 @@
 # Module « Trésorerie » (`cash`)
 
-Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 invoice → payment coded (18/12/2026), PR to merge. Next: V1.4 cash box.
+Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box coded (18/12/2026), PR to merge.
 Sources: `docs/plan-metier/15-NOYAU-ARGENT.md` (model), `31` (corrections), `39` (rules R1–R16, A1–A8, §9 research,
 D137–D139). This fiche does not repeat them; it says what each step builds.
 
@@ -28,6 +28,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `CASH_READ`, `CASH_DRAFT`, `CASH_POST`, `CASH_VOID`, `CASH_SUBMIT` | existing | existing |
 | `CASH_POT_MANAGE` (new, V1.1) | Gérer les comptes bancaires et les porteurs de caisse | OWNER, DIRECTION |
 | `PERIOD_CLOSE` / `PERIOD_REOPEN` | existing (F8) | DIRECTION + OWNER / OWNER |
+| `CASH_GAP_DECIDE` (new, V1.4) | Décider des écarts de caisse | OWNER (the gérant may give it to a role; never for one's own box) |
 | `BANK_RECONCILE` (new, V1.2) | Importer les relevés bancaires et rapprocher les lignes | OWNER, DIRECTION, FINANCE |
 
 ## 5. Records
@@ -86,6 +87,21 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 
 ## 7. Controls
 
+### Cash box (V1.4, D144)
+- **T15 (R12) Count**: the holder counts notes and coins (or types the total). Blind: the expected balance is shown after
+  saving. Number `PV-2026-0001`. A count never changes; counted wrong = count again. Without a holder, whoever posts the
+  money (`CASH_POST`) counts. Example: expected 1 000, counted 940 → gap −60.
+- **T16 (§9.1-6) Surprise count**: asked to someone who does not hold the box; it waits in their « Mes actions », the holder
+  does not see it. Afterwards the holder signs: « d'accord », or « pas d'accord » with a reason.
+- **T17 Fixed float and frequency**: both optional per box. Reminder to the holder when the frequency is passed; after
+  twice the frequency the box receives no more money (the gérant may). A month does not close with a box of this kind not
+  counted in the month, or with a gap to decide (the gérant may force it, with a reason).
+  A box with money changes holder on a count of the same day, signed by the new holder (`19` EX-ST8.1).
+- **T18 Gap**: a gap up to the company's tolerance (default 1 TND) becomes a cost at once; above, the gérant decides:
+  cost of the company (REAL, nature « Écart de caisse ») · owed by a person (ADVANCE, not a cost) · explained (the missing
+  expense is then typed) · opening balance (first count only). Same for a transfer received in part: cost · owed · arrived
+  later · given back to the sender. Missing and surplus are totalled apart (ESP-04). A new count replaces an open gap.
+
 > **Mise à jour 18/12/2026** : bank-matching rules R-1 to R-7 and the one-page « Valider le mois » screen: `44` §6; known holes in V1.0/V1.1 to fix before V1.3: `47`.
 
 | Control | Checks | Mode | Message FR |
@@ -98,6 +114,10 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `FACTURE_HAS_PAYMENT` | cancel an invoice paid or being paid | BLOCK | « Cette facture a un paiement validé ou en cours : contre-passez-le d'abord. » |
 | `MOVEMENT_IN_VISA` | edit a payment in approval | BLOCK | « Ce paiement est en cours de validation : faites-le refuser pour pouvoir le corriger. » |
 | supplier without invoice | payment to a supplier with no invoice | WARN + list (reason required on screen) | « Fournisseur payé sans facture… » |
+| `BOX_NOT_COUNTED` | money sent to a box not counted for twice its frequency; month close | BLOCK (gérant may) | « La caisse « … » n'a pas été comptée depuis trop longtemps… » |
+| `GAP_OPEN` | month close with a gap to decide | BLOCK (gérant may, reason) | « … écart(s) de caisse attendent une décision » |
+| `HANDOVER_COUNT_REQUIRED` | new holder of a box with money, no count today | BLOCK (gérant may, reason) | « … elle doit être comptée aujourd'hui avant de changer de détenteur. » |
+| `COUNT_LOCKED`, `GAP_LOCKED` | change of a count or of a decided gap | BLOCK (database) | « Un comptage ne se modifie pas… » |
 | `RIB_KEY` | RIB key (modulo 97) | WARN | « La clé du RIB ne correspond pas : vérifiez le numéro. » |
 
 ## 8. Screens
@@ -107,6 +127,9 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - « À payer » (V1.3, `/tresorerie/a-payer`, `CASH_SUBMIT`): invoices left to pay, oldest due date first; a click on the
   line opens « Payer », pre-filled (amount left, today, last account used): 3 clicks from the menu. Second tab « Sans facture ».
 - Invoice page: net à payer, payé, en validation, reste, list of payments, « Payer ».
+- Cash box page (V1.4): last count, « Compter la caisse » (2 clicks from « Mes actions »), « Réapprovisionner » (pre-filled:
+  fixed float − balance), « Comptage surprise », « Réglages ».
+- « Comptages » and « Écarts » (V1.4, `/tresorerie/comptages`, `/tresorerie/ecarts`, `CASH_READ`): filters, total, Excel.
 - « Mes actions »: « Argent à réceptionner » for the holder (1 click from home, DS-03).
 
 ## 9. Excel
@@ -123,7 +146,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.2 | `feature/v1-2-bank-import` | T7–T10: import, matching, « à expliquer », close blocked, rules per company | V67, V68 | BankFileReader, BankReconcile, BankControlModes |
 | V1.2b | `fix/money-v1-guards` | T11: holes of `47` closed | V69 | MoneyGuards |
 | V1.3 | `feature/v1-3-invoice-payment` | T12–T14: invoice → payment, « À payer », « Sans facture », « Siège » | V70 | InvoicePayment |
-| V1.4 | next | cash box count, surprise count | next | — |
+| V1.4 | `feature/v1-4-cash-count` | T15–T18: blind count, surprise count, gaps decided, handover | V71 | CashCount |
 
 ## 12. Acceptance (owner, by hand)
 1. Ajouter un compte bancaire « BQ-1 » avec un RIB de 20 chiffres.
@@ -139,7 +162,10 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 8. (V1.3) Saisir le même numéro pour le même fournisseur → refusé, avec le lien vers la première facture.
 9. (V1.3) Payer un fournisseur sans facture, avec un motif → visible dans « Sans facture » ; saisir la facture, « Lier ».
 10. (V1.3) Saisir le loyer du bureau sur « Siège » et le payer ; un chef de chantier ne voit pas cette facture.
+11. (V1.4) Le porteur ouvre sa caisse, « Compter la caisse », tape les billets → l'écart s'affiche après l'enregistrement.
+12. (V1.4) Le gérant ouvre « Écart de caisse à décider » dans « Mes actions » et choisit « À la charge d'une personne » → le
+    solde de la caisse devient le montant compté, « Réel » ne bouge pas.
+13. (V1.4) « Comptage surprise » demandé au trésorier : le porteur ne voit rien avant le comptage, puis il le signe.
 
 ## 13. Open questions (accountant, A7)
-Tunisian equivalent of the transit account; whether a partial receipt gap goes to the holder or to a loss
-(V1.4 decides); whether the self-post limit should be per role.
+Tunisian equivalent of the transit account; the account of « écarts de caisse » (cost or income); whether the self-post limit should be per role.

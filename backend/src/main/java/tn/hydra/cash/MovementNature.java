@@ -24,6 +24,7 @@ package tn.hydra.cash;
  *   <li>{@link #LABO}           — Laboratoire (essais / contrôles)</li>
  *   <li>{@link #CARBURANT}      — Carburant (gas-oil / essence)</li>
  *   <li>{@link #DIVERS}         — Divers (jachère pour cas non couverts)</li>
+ *   <li>{@link #ECART_CAISSE}   — Écart de caisse (V1.4 : posé par la décision d'un écart, jamais saisi)</li>
  * </ul>
  *
  * <p>NULL-safe: {@link #from(String)} returns {@code null} for null/blank input.
@@ -37,7 +38,8 @@ public enum MovementNature {
     LOCATION("Location"),
     LABO("Laboratoire"),
     CARBURANT("Carburant"),
-    DIVERS("Divers");
+    DIVERS("Divers"),
+    ECART_CAISSE("Écart de caisse");
 
     private final String label;
 

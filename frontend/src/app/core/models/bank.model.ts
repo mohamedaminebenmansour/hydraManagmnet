@@ -114,6 +114,8 @@ export type BankCreateControl = 'NONE' | 'REVIEW' | 'APPROVAL';
 export interface CashSettings {
   selfPostLimit: number;
   bankCreateControl: BankCreateControl;
+  /** D144: a count gap up to this amount is written off at once. */
+  gapTolerance: number;
 }
 
 export const BANK_CONTROL_OPTIONS: { value: BankCreateControl; label: string; hint: string }[] = [

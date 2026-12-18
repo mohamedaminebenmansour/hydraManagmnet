@@ -38,7 +38,8 @@ public class MyActionsService {
 
     public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done) {}
 
-    static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT", "BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL");
+    static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT", "BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL",
+            "CASH_COUNT", "CASH_SIGN", "CASH_GAP");
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -145,6 +146,18 @@ public class MyActionsService {
         args.add(me.getOrgId());
         args.add(me.getId());
         args.add(owner);
+        args.add(me.getId());
+        // V1.4 (D144): surprise count asked to me, my box to count, a count to sign, gaps to decide.
+        args.add(me.getOrgId());
+        args.add(me.getId());
+        args.add(me.getOrgId());
+        args.add(me.getId());
+        args.add(me.getOrgId());
+        args.add(me.getId());
+        args.add(me.getId());
+        args.add(me.getOrgId());
+        args.add(owner);
+        args.add(me.getId());
         args.add(me.getId());
         return """
                 with mine as (
@@ -253,6 +266,44 @@ public class MyActionsService {
                      and (? = true or exists (
                            select 1 from user_role ur5 join role_permission rp5 on rp5.role_id = ur5.role_id
                             where ur5.user_id = ? and rp5.permission_id = 'BANK_RECONCILE'))
+                  union all
+                  select sc.id, null::uuid, sp1.project_id, coalesce(sj.name, 'Bureau'), 'CASH_COUNT', sp1.id,
+                         'Comptage de caisse', 'Comptage surprise à faire', 'PENDING', null::text,
+                         sc.requested_at, null::timestamptz, sc.requested_at < now() - interval '2 days',
+                         sp1.name || coalesce(' — ' || sc.request_note, ''), null::numeric, 'TODO'
+                    from cash_count sc join cash_pot sp1 on sp1.id = sc.pot_id left join project sj on sj.id = sp1.project_id
+                   where sc.org_id = ? and sc.status = 'REQUESTED' and sc.assigned_to = ?
+                  union all
+                  select dp.id, null::uuid, dp.project_id, coalesce(dj.name, 'Bureau'), 'CASH_COUNT', dp.id,
+                         'Comptage de caisse', 'Compter ma caisse', 'PENDING', null::text, d.due_at, null::timestamptz,
+                         d.due_at < now() - dp.count_every_days * interval '1 day', dp.name, null::numeric, 'TODO'
+                    from cash_pot dp left join project dj on dj.id = dp.project_id
+                    cross join lateral (
+                      select greatest(dp.count_since, (select max(lc.counted_at) from cash_count lc
+                                                        where lc.pot_id = dp.id and lc.status = 'COUNTED'))
+                             + dp.count_every_days * interval '1 day' as due_at) d
+                   where dp.org_id = ? and dp.holder_id = ? and dp.active and dp.count_every_days is not null
+                     and d.due_at < now()
+                  union all
+                  select gc.id, null::uuid, gp.project_id, coalesce(gj.name, 'Bureau'), 'CASH_SIGN', gc.id,
+                         'Comptage de caisse', case when gc.handover_to is not null and gc.handover_signed_at is null
+                              then 'Signer la remise de caisse' else 'Signer le comptage de ma caisse' end,
+                         'PENDING', null::text, gc.counted_at, null::timestamptz,
+                         gc.counted_at < now() - interval '2 days', gc.number || ' — ' || gp.name, gc.counted_amount, 'TODO'
+                    from cash_count gc join cash_pot gp on gp.id = gc.pot_id left join project gj on gj.id = gp.project_id
+                   where gc.org_id = ? and gc.status = 'COUNTED'
+                     and (gc.holder_id = ? and gc.counted_by <> gc.holder_id and gc.signed_at is null
+                          or gc.handover_to = ? and gc.handover_signed_at is null)
+                  union all
+                  select eg.id, null::uuid, ep.project_id, coalesce(ej.name, 'Bureau'), 'CASH_GAP', eg.id,
+                         'Écart de caisse', 'Écart à décider', 'PENDING', null::text, eg.created_at, null::timestamptz,
+                         eg.created_at < now() - interval '7 days', ep.name, eg.amount, 'TODO'
+                    from cash_gap eg join cash_pot ep on ep.id = eg.pot_id left join project ej on ej.id = ep.project_id
+                   where eg.org_id = ? and eg.status = 'OPEN'
+                     and (? = true or (exists (
+                           select 1 from user_role ur6 join role_permission rp6 on rp6.role_id = ur6.role_id
+                            where ur6.user_id = ? and rp6.permission_id = 'CASH_GAP_DECIDE')
+                          and eg.holder_id is distinct from ?))
                 )
                 """;
     }

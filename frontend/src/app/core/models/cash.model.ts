@@ -18,7 +18,7 @@ export type PartyType = 'SUB' | 'SUPPLIER' | 'OTHER';
  */
 export type PaymentMode = 'ESPECE' | 'CHEQUE' | 'VIREMENT' | 'VERSEMENT' | 'MANDAT' | 'AUTRE';
 export type MovementNature =
-  | 'ALIM_CAISSE' | 'SOUS_TRAITANCE' | 'MATERIEL' | 'TRANSPORT'
+  | 'ECART_CAISSE' | 'ALIM_CAISSE' | 'SOUS_TRAITANCE' | 'MATERIEL' | 'TRANSPORT'
   | 'MAIN_OEUVRE' | 'LOCATION' | 'LABO' | 'CARBURANT' | 'DIVERS';
 
 /** paymentMode → French label + PrimeNG icon. */
@@ -51,6 +51,7 @@ export const NATURE_LABEL: Record<MovementNature, string> = {
   LABO:           'Laboratoire',
   CARBURANT:      'Carburant',
   DIVERS:         'Divers',
+  ECART_CAISSE:   'Écart de caisse',
 };
 
 /** Select options for PrimeNG <p-select>. */
@@ -60,7 +61,8 @@ export const PAYMENT_MODE_OPTIONS: { value: PaymentMode; label: string }[] =
   }));
 
 export const NATURE_OPTIONS: { value: MovementNature; label: string }[] =
-  (Object.keys(NATURE_LABEL) as MovementNature[]).map(v => ({
+  // ECART_CAISSE is only written by the decision of a gap, never typed.
+  (Object.keys(NATURE_LABEL) as MovementNature[]).filter(v => v !== 'ECART_CAISSE').map(v => ({
     value: v, label: NATURE_LABEL[v],
   }));
 

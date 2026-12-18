@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -52,11 +53,14 @@ public class PeriodCloseService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final CashCountRules counts;
 
-    public PeriodCloseService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
+    public PeriodCloseService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
+                              CashCountRules counts) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
+        this.counts = counts;
     }
 
     /** « mars 2026 ». */
@@ -137,6 +141,9 @@ public class PeriodCloseService {
             throw new BusinessRuleException("TRANSIT_OPEN", transit + " envoi(s) d'argent de " + monthLabel(month)
                     + " ne sont pas encore reçus. Confirmez la réception ou annulez l'envoi avant de clôturer.");
         }
+        // V1.4 (D144): boxes to count and gaps to decide.
+        BusinessRuleException box = counts.beforeClosing(me.getOrgId(), month, projectId);
+        if (box != null && (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner()))) throw box;
         if (projectId == null) {
             Object[] open = jdbc.queryForObject("""
                     select count(*), coalesce(sum(l.amount), 0) from bank_line l
@@ -163,7 +170,8 @@ public class PeriodCloseService {
                 "{\"month\":\"" + month + "\",\"projectId\":" + (projectId == null ? "null" : "\"" + projectId + "\"")
                         + (forced ? ",\"forcedWithBankUnexplained\":true" : "")
                         + (transitOpen ? ",\"forcedWithTransit\":" + transit : "")
-                        + (forced || transitOpen ? ",\"reason\":\""
+                        + (box != null ? ",\"forcedWith\":\"" + box.getCode() + "\"" : "")
+                        + (forced || transitOpen || box != null ? ",\"reason\":\""
                                 + force.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" : "") + "}");
         return state(auth, month, projectId);
     }

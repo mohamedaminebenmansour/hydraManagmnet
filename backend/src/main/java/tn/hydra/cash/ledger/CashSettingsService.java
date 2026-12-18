@@ -23,7 +23,15 @@ import java.util.Set;
 @Service
 public class CashSettingsService {
 
-    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl) {}
+    /** gapTolerance (D144): a count gap up to this amount is written off at once; null on update = unchanged. */
+    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public CashSettings {}
+
+        public CashSettings(BigDecimal selfPostLimit, String bankCreateControl) {
+            this(selfPostLimit, bankCreateControl, null);
+        }
+    }
 
     static final Set<String> CONTROLS = Set.of("NONE", "REVIEW", "APPROVAL");
 
@@ -41,7 +49,8 @@ public class CashSettingsService {
 
     public CashSettings get(Authentication auth) {
         AppUser me = me(auth);
-        return new CashSettings(rules.selfPostLimit(me.getOrgId()), rules.bankCreateControl(me.getOrgId()));
+        return new CashSettings(rules.selfPostLimit(me.getOrgId()), rules.bankCreateControl(me.getOrgId()),
+                rules.gapTolerance(me.getOrgId()));
     }
 
     @Transactional
@@ -59,18 +68,24 @@ public class CashSettingsService {
             throw new BadRequestException("CONTROL_INVALID", "Contrôle inconnu : " + req.bankCreateControl());
         }
         CashSettings before = get(auth);
+        BigDecimal tolerance = req.gapTolerance() == null ? before.gapTolerance() : req.gapTolerance();
+        if (tolerance.signum() < 0 || tolerance.compareTo(new BigDecimal("1000")) > 0) {
+            throw new BadRequestException("TOLERANCE_INVALID", "La tolérance d'écart de caisse doit être entre 0 et 1 000 TND.");
+        }
         int n = jdbc.update("""
-                update company_profile set cash_self_post_limit = ?, bank_create_control = ?, updated_at = now()
+                update company_profile set cash_self_post_limit = ?, bank_create_control = ?, cash_gap_tolerance = ?,
+                       updated_at = now()
                  where org_id = ?
-                """, limit, control, me.getOrgId());
+                """, limit, control, tolerance, me.getOrgId());
         if (n == 0) {
             throw new BusinessRuleException("COMPANY_PROFILE_MISSING",
                     "Complétez d'abord la fiche Entreprise, puis réglez les règles de trésorerie.");
         }
         audit.log("CASH_SETTINGS_CHANGED", "company_profile", me.getOrgId(),
                 "{\"selfPostLimit\":[" + before.selfPostLimit() + "," + limit + "],\"bankCreateControl\":[\""
-                        + before.bankCreateControl() + "\",\"" + control + "\"]}");
-        return new CashSettings(limit, control);
+                        + before.bankCreateControl() + "\",\"" + control + "\"],\"gapTolerance\":[" + before.gapTolerance()
+                        + "," + tolerance + "]}");
+        return new CashSettings(limit, control, tolerance);
     }
 
     private AppUser me(Authentication auth) {

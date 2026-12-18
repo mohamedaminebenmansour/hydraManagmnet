@@ -30,7 +30,7 @@ function apiMessage(err: unknown, fallback: string): string {
 /** The close was refused for a reason the gérant may override (`47` M5, D140). */
 export function canForceClose(err: unknown, isOwner: boolean): boolean {
   const code = (err as { error?: { code?: string } } | null)?.error?.code;
-  return isOwner && (code === 'TRANSIT_OPEN' || code === 'BANK_UNEXPLAINED');
+  return isOwner && ['TRANSIT_OPEN', 'BANK_UNEXPLAINED', 'GAP_OPEN', 'BOX_NOT_COUNTED'].includes(code ?? '');
 }
 
 /**

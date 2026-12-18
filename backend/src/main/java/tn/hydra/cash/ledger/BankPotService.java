@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.RibKey;
 import tn.hydra.exception.BadRequestException;
@@ -24,7 +25,15 @@ import java.util.UUID;
 public class BankPotService {
 
     public record CreateBankPotRequest(String bankName, String name, String rib) {}
-    public record HolderRequest(UUID userId) {}
+    /** forceReason (D144): the gérant changes the holder of a box with money that was not counted today. */
+    public record HolderRequest(UUID userId, String forceReason) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public HolderRequest {}
+
+        public HolderRequest(UUID userId) {
+            this(userId, null);
+        }
+    }
     /** ribKeyWarning: the RIB key does not match (a warning only: the formula is checked on one example). */
     public record BankPotResponse(UUID id, String name, String bankName, String rib, boolean ribKeyWarning) {}
     public record HolderResponse(UUID potId, UUID holderId, String holderName) {}
@@ -32,11 +41,14 @@ public class BankPotService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final CashCountRules counts;
 
-    public BankPotService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
+    public BankPotService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
+                          CashCountRules counts) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
+        this.counts = counts;
     }
 
     @Transactional
@@ -87,10 +99,10 @@ public class BankPotService {
     @Transactional
     public HolderResponse setHolder(Authentication auth, UUID potId, HolderRequest req) {
         AppUser me = me(auth);
-        List<String> type = jdbc.queryForList("select type from cash_pot where id = ? and org_id = ?",
-                String.class, potId, me.getOrgId());
-        if (type.isEmpty()) throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
-        if ("BANK".equals(type.get(0))) {
+        List<Map<String, Object>> box = jdbc.queryForList(
+                "select type, holder_id from cash_pot where id = ? and org_id = ? for update", potId, me.getOrgId());
+        if (box.isEmpty()) throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
+        if ("BANK".equals(box.get(0).get("type"))) {
             throw new BadRequestException("BANK_HAS_NO_HOLDER", "Un compte bancaire n'a pas de porteur.");
         }
         UUID userId = req == null ? null : req.userId();
@@ -102,9 +114,20 @@ public class BankPotService {
             if (names.isEmpty()) throw new ResourceNotFoundException("USER_NOT_FOUND", "Utilisateur introuvable");
             holderName = names.get(0);
         }
+        // D144 (`19` EX-ST8.1): the box changes hands on a count, which the new holder signs.
+        UUID previous = (UUID) box.get(0).get("holder_id");
+        String force = trim(req == null ? null : req.forceReason());
+        boolean handover = previous != null && !previous.equals(userId);
+        UUID count = handover ? counts.handoverCount(me, potId, force) : null;
+        if (count != null && userId != null) {
+            jdbc.update("update cash_count set handover_to = ? where id = ?", userId, count);
+        }
         jdbc.update("update cash_pot set holder_id = ? where id = ? and org_id = ?", userId, potId, me.getOrgId());
         audit.log("CASH_POT_HOLDER_SET", "cash_pot", potId,
-                "{\"holderId\":" + (userId == null ? "null" : "\"" + userId + "\"") + "}");
+                "{\"holderId\":" + (userId == null ? "null" : "\"" + userId + "\"")
+                        + (count == null ? "" : ",\"countId\":\"" + count + "\"")
+                        + (handover && count == null && force != null ? ",\"withoutCount\":true,\"reason\":\""
+                                + force.replace("\\", "\\\\").replace("\"", "\\\"").replaceAll("\\s", " ") + "\"" : "") + "}");
         return new HolderResponse(potId, userId, holderName);
     }
 

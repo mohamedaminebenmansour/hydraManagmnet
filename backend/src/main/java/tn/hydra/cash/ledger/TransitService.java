@@ -22,7 +22,7 @@ import java.util.UUID;
 /**
  * V1.1 (R3, D139, docs/modules/tresorerie.md T2): money sent to a held cash box arrives only when its holder
  * clicks « Reçu » (or « Reçu en partie »). The gérant may confirm for the holder; it is logged.
- * A partial receipt leaves the gap visible as « écart de transit » (decided in V1.4).
+ * A partial receipt opens a gap (V1.4, {@code cash_gap}) that the gérant decides.
  */
 @Service
 public class TransitService {
@@ -46,7 +46,7 @@ public class TransitService {
         AppUser me = users.findByEmail(auth.getName())
                 .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select m.status, m.amount, p.holder_id
+                select m.status, m.amount, m.to_pot_id, p.holder_id
                   from cash_movement m join cash_pot p on p.id = m.to_pot_id
                  where m.id = ? and m.org_id = ?
                  for update of m
@@ -74,6 +74,13 @@ public class TransitService {
                 """, received, me.getId(), movementId, me.getOrgId());
         BigDecimal gap = amount.subtract(received);
         String note = req == null || req.note() == null ? null : req.note().trim();
+        if (gap.signum() > 0) {
+            jdbc.update("""
+                    insert into cash_gap (org_id, pot_id, source, movement_id, holder_id, amount, explanation)
+                    values (?, ?, 'TRANSIT', ?, ?, ?, ?)
+                    """, me.getOrgId(), row.get("to_pot_id"), movementId, holder, gap.negate(),
+                    note == null || note.isEmpty() ? null : note);
+        }
         audit.log("CASH_TRANSIT_CONFIRMED", "cash_movement", movementId,
                 "{\"received\":" + received + ",\"gap\":" + gap
                         + (owner && !me.getId().equals(holder) ? ",\"ownerForHolder\":true" : "")

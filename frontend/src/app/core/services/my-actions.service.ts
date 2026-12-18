@@ -41,6 +41,9 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   BANK_LINE: 'Banque à expliquer',
   BANK_REVIEW: 'Banque à vérifier',
   BANK_APPROVAL: 'Banque à valider',
+  CASH_COUNT: 'Caisse à compter',
+  CASH_SIGN: 'Comptage à signer',
+  CASH_GAP: 'Écart de caisse à décider',
 };
 
 /** Where a line opens: a payment → the approval desk; anything else → the visa page (timeline, Viser / Rejeter). */
@@ -49,6 +52,9 @@ export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 
   if (a.subjectType === 'BANK_LINE' || a.subjectType === 'BANK_REVIEW' || a.subjectType === 'BANK_APPROVAL') {
     return ['/tresorerie/a-expliquer'];                                                         // V1.2 / D141
   }
+  if (a.subjectType === 'CASH_COUNT') return ['/tresorerie/caisses', a.subjectId ?? ''];         // V1.4
+  if (a.subjectType === 'CASH_SIGN') return ['/tresorerie/comptages'];
+  if (a.subjectType === 'CASH_GAP') return ['/tresorerie/ecarts'];
   return a.subjectType === 'CASH_MOVEMENT'
     ? ['/processus/etapes', a.stepInstanceId, 'validation']
     : ['/processes', a.instanceId];
@@ -60,6 +66,9 @@ export function actionQuery(a: Pick<MyAction, 'subjectType'>): Record<string, st
     case 'BANK_LINE': return { age: 'OVER_90' };
     case 'BANK_REVIEW': return { status: 'TO_REVIEW' };
     case 'BANK_APPROVAL': return { status: 'TO_APPROVE' };
+    case 'CASH_COUNT': return { compter: '1' };
+    case 'CASH_SIGN': return { state: 'TO_SIGN' };
+    case 'CASH_GAP': return { state: 'OPEN' };
     default: return {};
   }
 }
