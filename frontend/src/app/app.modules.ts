@@ -4,6 +4,7 @@ import { PROCESS_MANIFEST } from './features/process/process.manifest';
 import { CASH_MANIFEST } from './features/cash/cash.manifest';
 import { CONTROLE_MANIFEST } from './features/controle/controle.manifest';
 import { PROJECTS_MANIFEST } from './features/projects/projects.manifest';
+import { COSTS_MANIFEST } from './features/costs/costs.manifest';
 import { STOCK_MANIFEST } from './features/stock/stock.manifest';
 import { TICKETS_MANIFEST } from './features/tickets/tickets.manifest';
 import { USERS_MANIFEST } from './features/users/users.manifest';
@@ -23,6 +24,7 @@ export const MODULES: ModuleManifest[] = [
   CASH_MANIFEST,
   CONTROLE_MANIFEST,
   PROJECTS_MANIFEST,
+  COSTS_MANIFEST,
   STOCK_MANIFEST,
   TICKETS_MANIFEST,
   USERS_MANIFEST,

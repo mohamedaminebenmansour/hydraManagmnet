@@ -101,6 +101,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/party-list.component').then(m => m.PartyListComponent) },
       { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party-detail.component').then(m => m.PartyDetailComponent) },
+      // Coûts par lot (V75)
+      { path: 'couts', canActivate: [permGuard(PERM.COST_READ)],
+        loadComponent: () => import('./features/costs/costs.component').then(m => m.CostsComponent) },
+      { path: 'couts/depenses', canActivate: [permGuard(PERM.COST_READ)],
+        loadComponent: () => import('./features/costs/cost-parts.component').then(m => m.CostPartsComponent) },
       // Contrôle de trésorerie — archive of the company's cash Excel (V55)
       { path: 'controle', canActivate: [permGuard(PERM.CTL_READ)],
         loadComponent: () => import('./features/controle/controle-layout.component').then(m => m.ControleLayoutComponent),

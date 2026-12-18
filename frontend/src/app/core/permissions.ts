@@ -47,7 +47,10 @@ export const PERM = {
   CASH_GAP_DECIDE: 'CASH_GAP_DECIDE',
   RIB_APPROVE: 'RIB_APPROVE',
   // V1.2 (V67): bank statements and « à expliquer »
-  BANK_RECONCILE: 'BANK_RECONCILE'
+  BANK_RECONCILE: 'BANK_RECONCILE',
+  // V1.7 (V75): costs by lot
+  COST_READ: 'COST_READ',
+  COST_ASSIGN: 'COST_ASSIGN'
 } as const;
 
 export const PERM_LABELS: Record<string, string> = {
@@ -58,6 +61,8 @@ export const PERM_LABELS: Record<string, string> = {
   PERIOD_REOPEN: 'Rouvrir un mois clôturé',
   CASH_POT_MANAGE: 'Gérer les comptes bancaires et les détenteurs de caisse',
   CASH_GAP_DECIDE: 'Décider des écarts de caisse',
+  COST_READ: 'Voir les coûts par lot',
+  COST_ASSIGN: 'Imputer les dépenses à un lot',
   RIB_APPROVE: 'Valider le RIB d\'un fournisseur ou sous-traitant',
   BANK_RECONCILE: 'Importer les relevés bancaires et rapprocher les lignes',
   USER_UPDATE: 'Modifier des utilisateurs',
@@ -130,6 +135,8 @@ export const PERM_SENTENCES: Record<string, string> = {
   CTL_READ: 'Peut consulter le contrôle de trésorerie',
   CTL_JUSTIFY: 'Peut saisir les justificatifs et les validations du contrôle',
   CTL_IMPORT: 'Peut importer le fichier de caisse dans le contrôle',
+  COST_READ: 'Peut voir les coûts par lot des chantiers',
+  COST_ASSIGN: 'Peut imputer les dépenses (lot, article, nature)',
   STOCK_VIEW: 'Peut voir le stock',
   STOCK_MOVE: 'Peut saisir les mouvements de stock',
   STOCK_ADMIN: 'Peut administrer les articles et emplacements',
@@ -144,7 +151,7 @@ export const PERM_GROUPS: { key: string; icon: string; title: string; ids: strin
   { key: 'documents',  icon: 'pi pi-file', title: 'Documents',
     ids: ['DOCUMENT_READ','DOCUMENT_UPLOAD','DOCUMENT_DOWNLOAD','DOCUMENT_DELETE','DOCUMENT_APPROVE','FOLDER_MANAGE','FOLDER_GRANT'] },
   { key: 'cash',       icon: 'pi pi-wallet', title: 'Trésorerie',
-    ids: ['CASH_READ','CASH_DRAFT','CASH_SUBMIT','CASH_POST','CASH_VOID','CASH_POT_MANAGE','CASH_GAP_DECIDE','RIB_APPROVE','BANK_RECONCILE','PARTY_MANAGE',
+    ids: ['CASH_READ','CASH_DRAFT','CASH_SUBMIT','CASH_POST','CASH_VOID','CASH_POT_MANAGE','CASH_GAP_DECIDE','RIB_APPROVE','BANK_RECONCILE','COST_READ','COST_ASSIGN','PARTY_MANAGE',
            'CTL_READ','CTL_JUSTIFY','CTL_IMPORT'] },
   { key: 'stock',      icon: 'pi pi-box', title: 'Stock et achats',
     ids: ['STOCK_VIEW','STOCK_MOVE','STOCK_ADMIN'] },

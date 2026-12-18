@@ -95,6 +95,12 @@ public class MonthChecks {
                  where f.org_id = ? and f.invoice_date >= ? and f.invoice_date < ? and f.status = 'DRAFT'
                    and (?::uuid is null or f.project_id = ?::uuid)
                 """, orgId, month, next, projectId);
+        // V1.7 (D147): the money is right without it, the costs by lot are not.
+        money(out, "COST_TODO", " dépense(s) du mois à imputer (chantier, lot ou nature)", """
+                select count(distinct c.id), coalesce(sum(c.cost), 0) from cost_part c
+                 where c.org_id = ? and c.doc_date >= ? and c.doc_date < ? and c.place = 'TODO' and c.cost > 0
+                   and (?::uuid is null or c.project_id = ?::uuid)
+                """, orgId, month, next, projectId);
         if (projectId == null) {
             List<String> banks = jdbc.queryForList("""
                     select p.name from cash_pot p

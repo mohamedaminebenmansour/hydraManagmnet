@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D147 (18/12/2026, V1.7, branch `feature/v1-7-couts-par-lot`; same condition as D144)**: (a) the key sits on the document, cut in
+percentages, not on each line: one choice for the usual invoice, shares for the others; (b) the price of the bordereau is
+shown as « Marché (prix de vente) », never as a budget: HYDRA has no cost budget before the sub-detail; (c) a missing key
+never blocks an approval or a payment, it is a warning before the month is closed; (d) a key may be corrected after the
+close, because no money moves; (e) a chantier without bordereau needs only the nature, so a small company types nothing
+more. Module fiche: `docs/modules/couts.md`.
+
 **D146 (18/12/2026, V1.6, branch `feature/v1-6-month-review`; same condition as D144)**: (a) `44` §6.3 without the parts that do
 not exist yet (green lane, sampling, certified signature); (b) warnings never block, so a small company closes its month
 knowing what is missing; (c) overrides are read from the log, by the day they were done, and shown for the company only;
