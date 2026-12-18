@@ -1,6 +1,6 @@
 -- V74 — who holds a role for an approval step on a chantier: a member of the chantier with this role, or anybody of the
 -- same company whose role covers « Toute la société » (F5, D133: role.scope_type = 'ALL'). Before this, the treasurer had
--- to be added to each chantier, and nobody but the gérant could act on « Siège », which has no members.
+-- to be added to each chantier by hand; only « Siège » did it alone (V70).
 create or replace function hydra_holds_role(p_project uuid, p_user uuid, p_role text)
   returns boolean
   language sql stable
