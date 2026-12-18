@@ -60,6 +60,14 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
 
 ## Handoff notes
 
+- 18/12/2026 — account1 (Claude, project thread) — **Docs only, no code.** Added `docs/plan-metier/44` (payment voucher,
+  chain BC → BL → invoice → voucher → payment → bank line, hybrid validation lanes that reuse the D141 modes, who signs per
+  payment means, one-page « Valider le mois »), `45` (invoices received / issued, El Fatoora, TEJ, proposed module M25),
+  `46` (cost key: project or company « Siège », bordereau article suggested from resource + ouvrage, redesigned voucher)
+  and `47` (review of the money code V1.0 + V1.1: 4 outside findings checked + 7 more holes, still open on `b0baf1e`).
+  Pointer notes added in 03, 09, 15, 16, 19, 20, 35, 39, 40, `core/FLOWS.md`, `modules/tresorerie.md`.
+  **For V1.3**: read `47` first (fix void after reversal, void balance check, reversal two-person rule, transit gap, DB lock),
+  then `44` §4 and `46` §3–4. All D-BP / D-FA / D-IM decisions are proposals waiting for the owner.
 - 18/12/2026 — account2 — **V1.2 merged (PR #87, all checks green, database tests included).** Last migration V68,
   next V69. **Next: V1.3 invoice → payment** (plan first, owner's OK before code). What exists already:
   `FactureService` / `FactureController` (`/api/factures`, V34: DRAFT → VALIDATED / CANCELLED, lines, link to BC and BL),

@@ -73,6 +73,9 @@ flowchart TB
 
 ### 2.2 Pourquoi pas « un coût = un article »
 
+> **Mise à jour 18/12/2026** : ART-01 est précisé en 4 segments (porteur, où dans le bordereau, nature, ressource) ; ART-06 proposé : l'article est **suggéré** à partir de la ressource, de l'ouvrage et de la période (au plus 5 choix) ; ART-07 proposé : porteur « Siège » par société. Voir `46`.
+
+
 L'article BPU décrit **ce que le client paie** (« Fourniture et pose PEHD Ø200, le ml »). Les
 coûts décrivent **ce qu'on dépense** : un BC de 40 m³ de gravier sert à cinq articles ; une
 journée d'équipe pose de la conduite et fait des regards. Obliger le chef de chantier à choisir

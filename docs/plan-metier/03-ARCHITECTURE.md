@@ -50,6 +50,7 @@ réagir à un module du bas (ex. M20 compte les décomptes en retard), il lit ou
 | M12 | Projets, chantiers, intervenants | L2 | Projet → chantiers → ouvrages ; qui intervient où | oui (à corriger) |
 | M13 | Marché et décomptes | L3 | Bordereau → attachements → situations → décomptes → avenants → cautions | bordereau + ouvrages seulement |
 | M14 | Documents commerciaux | L3 | Un cadre unique pour tous les documents (en-tête, lignes, liens) | BC/BL/facture séparés |
+| M25 | Factures et passerelle fiscale (proposé 18/12/2026, `45`) | — | Boîte de réception des pièces, factures émises, passerelle El Fatoora / TEJ du pack pays | Le rapprochement reste dans les achats |
 | M15 | Contrôle financier | L4 | Poches, mouvements, transit, imprest, banque, échéances, clôture | caisse v1 + module Contrôle (archive Excel) |
 | M16 | Sous-traitance | L4 | Contrats ST, attachements ST, décomptes ST, retenue | non (analyse dans Contrôle) |
 | M17 | Stock | L4 | Articles, magasins, mouvements, consommation par chantier | oui (à revoir en R4) |

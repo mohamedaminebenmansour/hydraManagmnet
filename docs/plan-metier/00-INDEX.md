@@ -51,6 +51,10 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 32 | `32-DEUXIEME-DOSSIER-ET-CHAINE-DOCUMENTS.md` | Deuxième vrai dossier (anonymisé, 1 316 fichiers) : chaîne complète des documents de l'appel d'offres à la réception, constats R25–R44, états de document et « chez qui » (ISO 19650, Procore, Autodesk, Aconex), fonctions F1–F13, 15 questions FR/AR/EN, D78–D82 | avant le module documents et attachements |
 
 | — | `docs/product/` | Vision, adoption, rôles et accès, sous-traitance (espace ST, matrice par contrat), avancement automatique et métré, carte du projet, une fiche par rôle (`roles/`) | avant une fiche module |
+| 44 | `44-CHAINE-ACHAT-PAIEMENT-VALIDATION-HYBRIDE.md` | BC → BL → facture → bon de paiement → paiement → relevé ; validation hybride vert / orange / rouge (modes D141) ; signatures selon le moyen ; écran « Valider le mois » ; ERP et BTP comparés | avant V1.3 |
+| 45 | `45-FACTURES-RECUES-EMISES-EL-FATOORA.md` | Factures reçues et émises, El Fatoora (TEIF, TTN), TEJ (certificats RS), module proposé M25 | avant les achats et la facture électronique |
+| 46 | `46-IMPUTATION-PROJET-SOCIETE-ARTICLE.md` | Projet ou société (porteur « Siège »), article du bordereau sans fatiguer l'utilisateur, clé à 4 segments, bon de paiement redessiné | avant V1.3 et les achats |
+| 47 | `47-REVUE-CODE-ARGENT-V1.md` | Revue du code argent V1.0 + V1.1 : constats vérifiés et trous à corriger avant V1.3 | **avant de coder V1.3** |
 | — | `modules/_MODELE-FICHE.md` | Le modèle commun de toutes les fiches module | avant d'écrire une fiche |
 
 Fiches module (étape 2, après votre relecture) : `modules/M12-…`, `M13-…`, `M14-…`, `M15-…`.

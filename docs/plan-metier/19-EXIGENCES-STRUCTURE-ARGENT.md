@@ -140,6 +140,9 @@ maximum, quelle retenue, sur quels chantiers (`15` §8, blueprint §3.1).
 
 ## ST-6 — Catégories de recettes et de dépenses
 
+> **Mise à jour 18/12/2026** : la catégorie devient le segment « nature » d'une clé d'imputation à 4 segments (porteur projet / Siège / partagé · lot-ouvrage-article · nature · ressource) ; chaque société a un porteur permanent « Siège » ; voir `46` §1–2.
+
+
 **Pourquoi** : remplacer le texte libre « Désignation » par une clé de classement (`15` §4.4,
 carte des flux §5).
 
