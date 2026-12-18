@@ -50,6 +50,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # T13: in this job because only `backend` and `frontend` are required to merge. It covers both sides.
+      - name: File size (no new file over 800 lines, no big file that grows)
+        run: |
+          python3 tools/size/test_size.py
+          python3 tools/size/size.py origin/main
       - uses: actions/setup-node@v4
         with:
           node-version: "20"

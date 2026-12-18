@@ -15,7 +15,8 @@ Always: `AGENTS.md` §3 and `docs/AI-RULES.md`.
 
 ## File size (BE-04, FE-08)
 Over 400 lines: warning, split if you can. Over 800: refused for a new file. A file already over the limit must not grow:
-put new logic in a new class. No automatic check exists yet (task T13), so the author and the reviewer check it.
+put new logic in a new class. **GitHub refuses the pull request otherwise** (inside the `frontend` check, for both sides). Not counted: tests,
+migrations, documents. Check before pushing, after the commit: `python tools/size/size.py`. Never change the limits to pass.
 
 ## Model to copy
 - Backend: `backend/src/main/java/tn/hydra/cash/bank/`
@@ -23,6 +24,6 @@ put new logic in a new class. No automatic check exists yet (task T13), so the a
 - Tests: `backend/src/test/java/tn/hydra/field/SiteEntryTest.java`
 
 ## Rules that exist but are not checked by a tool today
-Module boundaries (BE-01), file size (BE-04, FE-08), style rules marked « Lint », load tests (PERF-01, PERF-02). Respect them by hand.
-What GitHub does check: backend tests (isolation, permission on every endpoint, history on every table), the frontend build, and that
+Module boundaries (BE-01), method length (BE-04), style rules marked « Lint », load tests (PERF-01, PERF-02). Respect them by hand.
+What GitHub does check: backend tests (isolation, permission on every endpoint, history on every table), file size, the frontend build, and that
 `docs/core/IMPACT-MAP.md` is up to date.

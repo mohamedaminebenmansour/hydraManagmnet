@@ -176,6 +176,10 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
 
+## Tools — `tools/size/`, `tools/impact/`
+- `size/size.py` — file-size guard run by GitHub (T13): no file passes 800 lines, a bigger one never grows; `size/test_size.py` its tests
+- `impact/impact.py` — who reads and writes each table (`IMPACT-MAP.md`)
+
 ## Tools — `tools/controle/`
 - `convert.py` — converts the company's cash Excel to the import JSON (line ids = sha1 of sheet|date|e|d|designation)
 - `analyse.py` — reference for Contrôle business rules; the app must give the same numbers
