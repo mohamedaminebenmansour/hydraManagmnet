@@ -99,6 +99,12 @@ xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/x
 <artifactId>poi-ooxml</artifactId>
 <version>5.4.1</version>
 </dependency>
+<!-- OpenPDF (LGPL/MPL) — the « Bon pour paiement » as a PDF (V1.9, D150) -->
+<dependency>
+<groupId>com.github.librepdf</groupId>
+<artifactId>openpdf</artifactId>
+<version>3.0.8</version>
+</dependency>
 </dependencies>
 <build>
 <plugins>

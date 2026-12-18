@@ -1,6 +1,6 @@
 export type DocType =
   | 'APD' | 'ETUDE' | 'PLAN' | 'PV_RECEPTION' | 'MARCHE' | 'FACTURE'
-  | 'SITUATION' | 'BON_LIVRAISON' | 'RAPPORT' | 'PHOTO' | 'HSE' | 'AUTRE';
+  | 'SITUATION' | 'BON_LIVRAISON' | 'BON_PAIEMENT' | 'RAPPORT' | 'PHOTO' | 'HSE' | 'AUTRE';
 
 export type DocStatus = 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED' | 'SUPERSEDED' | 'ARCHIVED';
 
@@ -13,6 +13,7 @@ export const DOC_TYPE_OPTS: { label: string; value: DocType }[] = [
   { label: 'Facture', value: 'FACTURE' },
   { label: 'Situation', value: 'SITUATION' },
   { label: 'Bon de livraison', value: 'BON_LIVRAISON' },
+  { label: 'Bon pour paiement', value: 'BON_PAIEMENT' },
   { label: 'Rapport', value: 'RAPPORT' },
   { label: 'Photo', value: 'PHOTO' },
   { label: 'HSE', value: 'HSE' },

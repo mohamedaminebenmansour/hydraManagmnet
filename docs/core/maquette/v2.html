@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>HYDRA nouvelle interface</title>
+<meta name="claude:search" content="Clickable mock-up of the new HYDRA interface, a construction ERP in French. Choose a role and a screen: login, home, payments, the single money form, a site, the phone view. Light layout with a short menu that changes with the role. All names and amounts are invented.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* Reference for docs/core/FRONT-V2.md. The tokens below are the ones of §7: copy the names, not the page. */
+:root{color-scheme:light;
+--brand:#0369a1;--brand-strong:#075985;--brand-soft:#e3f1f9;--ink:#12222d;--ink-2:#516472;--line:#dfe6ea;--ground:#f6f8f9;--surface:#fff;
+--ok:#15803d;--ok-soft:#e7f5ec;--wait:#a65308;--wait-soft:#fdf1dd;--bad:#c22525;--bad-soft:#fcebea;--info:#2459c9;--info-soft:#e9effc}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #7cc0e6;outline-offset:2px}
+h1,h2,h3,p{margin:0}h1{font-size:26px;line-height:1.15;font-weight:700;letter-spacing:-.01em}h2{font-size:17px;font-weight:700}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* the strip above the app: not part of HYDRA */
+.demo{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 16px;background:var(--ink);color:#fff;font-size:14px}
+.demo label{display:flex;gap:8px;align-items:center}.demo select{min-height:40px;border-radius:8px;border:1px solid #47606f;background:#1f3441;color:#fff;padding:0 10px}
+.demo small{font-size:13px;color:#b9c9d3}
+/* shell */
+.app{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:calc(100vh - 60px)}
+.side{background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.logo{display:flex;gap:10px;align-items:center;font-weight:700;font-size:18px;padding:4px 8px 16px}
+.logo svg{width:30px;height:30px}
+.nav{display:flex;gap:12px;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;width:100%;text-align:left;font-weight:500;color:var(--ink-2)}
+.nav:hover{background:var(--ground);color:var(--ink)}.nav.on{background:var(--brand-soft);color:var(--brand-strong);font-weight:700}
+.nav b{margin-left:auto;background:var(--brand);color:#fff;border-radius:99px;font-size:13px;min-width:24px;text-align:center;padding:1px 7px}
+.side .end{margin-top:auto;border-top:1px solid var(--line);padding-top:8px}
+.top{display:flex;gap:12px;align-items:center;padding:10px 24px;background:var(--surface);border-bottom:1px solid var(--line)}
+.seek{flex:1;max-width:520px;display:flex;gap:10px;align-items:center;min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink-2);background:var(--ground);text-align:left}
+.seek kbd{margin-left:auto;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:0 6px;background:#fff}
+.me{margin-left:auto;display:flex;gap:10px;align-items:center;font-weight:600}.me span{width:36px;height:36px;border-radius:50%;background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center;font-size:14px}
+.page{padding:26px 24px 60px;max-width:1240px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}.head p{color:var(--ink-2)}.head .go{margin-left:auto}
+.btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:600}
+.btn:hover{border-color:#a9bcc7}.btn.main{background:var(--brand);border-color:var(--brand);color:#fff}.btn.main:hover{background:var(--brand-strong)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs button{flex:none;min-height:44px;border:0;background:none;padding:0 14px;font-weight:600;color:var(--ink-2);border-bottom:3px solid transparent}
+.tabs .on{color:var(--brand-strong);border-color:var(--brand)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.todo{display:grid}.todo button{display:grid;grid-template-columns:40px minmax(0,1fr) auto 20px;gap:14px;align-items:center;padding:14px 16px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;min-height:68px}
+.todo button:last-child{border:0}.todo button:hover{background:var(--ground)}.todo em{display:block;font-style:normal;color:var(--ink-2);font-size:14px}
+.todo .n{font-size:22px;font-weight:700}.ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--brand-soft);color:var(--brand-strong)}
+.two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;align-items:start}
+.money{padding:18px}.money dl{margin:12px 0 0}.money div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line)}.money dt{color:var(--ink-2)}.money dd{margin:0;font-weight:700}
+.quick{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-bottom:1px solid var(--line);align-items:center}
+.bar input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;flex:1 1 220px}
+.chip{min-height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 12px;font-weight:600}.chip.on{background:var(--brand-soft);border-color:#a9d3ea;color:var(--brand-strong)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:13px;font-weight:600;color:var(--ink-2)}th,td{padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right}tbody tr:hover{background:var(--ground)}tfoot td{font-weight:700;border:0}td small{display:block;color:var(--ink-2);font-size:13px}
+.st{display:inline-flex;gap:6px;align-items:center;font-weight:600;font-size:14px;border-radius:8px;padding:3px 9px}.st svg{width:16px;height:16px}
+.ok{color:var(--ok);background:var(--ok-soft)}.wait{color:var(--wait);background:var(--wait-soft)}.bad{color:var(--bad);background:var(--bad-soft)}.info{color:var(--info);background:var(--info-soft)}
+/* login */
+.login{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);min-height:calc(100vh - 60px);background:#fff}
+.pic{background:#cfe8f5;position:relative;overflow:hidden}.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.form{display:grid;align-content:center;gap:16px;padding:40px clamp(20px,6vw,88px)}.form h1{font-size:32px}
+.f{display:grid;gap:6px;font-weight:600}.f input,.f select{min-height:48px;border:1px solid #bccad2;border-radius:10px;padding:0 14px;background:#fff;width:100%;font-weight:500;font-size:16px}
+.f .why{font-weight:500;font-size:13px;color:var(--ink-2)}
+/* money form */
+.veil{position:fixed;inset:0;background:rgba(18,34,45,.42);display:none;z-index:5}.veil.on{display:block}
+.panel{position:absolute;inset:0 0 0 auto;width:min(560px,100%);background:#fff;display:flex;flex-direction:column}
+.panel header{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}.panel header .btn{margin-left:auto}
+.panel .body{overflow:auto;padding:18px 22px;display:grid;gap:16px;align-content:start;flex:1}.panel footer{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px}
+.panel footer .main{flex:1}
+.kind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kind button{min-height:56px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:600;display:flex;gap:8px;align-items:center;justify-content:center}.kind .on{border:2px solid var(--brand);background:var(--brand-soft);color:var(--brand-strong)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.sug{display:flex;flex-wrap:wrap;gap:8px}.sug button{border:1px solid var(--line);border-radius:99px;background:#fff;min-height:38px;padding:0 12px;font-size:14px}.sug button:hover{border-color:var(--brand)}
+.auto{color:var(--brand-strong);font-size:13px;font-weight:600}.then{background:var(--brand-soft);border-radius:12px;padding:14px 16px;display:grid;gap:8px}.then p{display:flex;gap:10px}
+/* phone */
+.phone{width:min(390px,100%);margin:28px auto;background:#fff;border:10px solid var(--ink);border-radius:40px;overflow:hidden;padding-bottom:18px}
+.phone header{background:var(--brand);color:#fff;padding:20px 18px 16px}.phone header p{opacity:.9}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px}
+.tiles button{min-height:138px;border:0;border-radius:20px;font-size:18px;font-weight:700;display:grid;place-items:center;align-content:center;gap:10px}.tiles svg{width:48px;height:48px}
+.phone li{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.phone ul{list-style:none;margin:0;padding:0 18px}.phone li .st{margin-left:auto}
+.note{margin-top:16px;color:var(--ink-2);font-size:14px;max-width:70ch}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 18px;z-index:9;display:none}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;border:0;border-bottom:1px solid var(--line);padding:6px 10px}.side .logo{display:none}.side .end{margin:0;border:0;padding:0;display:flex}.nav{width:auto;flex:none}.two,.login{grid-template-columns:minmax(0,1fr)}.pic{min-height:230px}.page{padding:20px 16px 40px}.top{padding:8px 16px}.me em,.seek kbd{display:none}}
+.me em{font-style:normal}
+</style>
+</head>
+<body>
+<div class="demo">
+  <label for="role">Rôle <select id="role"></select></label>
+  <label for="scr">Écran <select id="scr"></select></label>
+  <small>Maquette cliquable. Noms et montants inventés.</small>
+</div>
+<main id="root"></main>
+<div class="veil" id="veil"><section class="panel" role="dialog" aria-modal="true" aria-label="Nouvelle opération" id="panel"></section></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const P={home:'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',site:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6',buy:'M4 5h2l2 11h10l2-8H7M9 20h.01M17 20h.01',box:'M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10',cash:'M3 7h18v12H3zM3 11h18M7 15h4',gear:'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',find:'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',plus:'M12 5v14M5 12h14',ok:'M5 13l4 4L19 7',clock:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',warn:'M12 4l9 16H3zM12 10v4M12 17h.01',next:'M9 6l6 6-6 6',up:'M12 20V5M6 11l6-6 6 6',down:'M12 4v15M6 13l6 6 6-6',swap:'M4 8h15l-4-4M20 16H5l4 4',file:'M6 3h8l4 4v14H6zM14 3v4h4',cam:'M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 100 7 3.5 3.5 0 000-7z',truck:'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19h.01M17 19h.01',bank:'M3 9l9-5 9 5M4 20h16M6 10v7M10 10v7M14 10v7M18 10v7',close:'M6 6l12 12M18 6L6 18',work:'M14 4l6 6-3 3-6-6zM11 7L3 15v5h5l8-8',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const drop='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c6 8 10 12 10 18a10 10 0 01-20 0c0-6 4-10 10-18z" fill="#0369a1"/><path d="M10 20c3-3 5 2 8 0s3-1 4 0a6 6 0 01-12 0z" fill="#bfe3f5"/></svg>';
+const st=(c,i,t)=>`<span class="st ${c}">${I(i)}${t}</span>`;
+const $=s=>document.querySelector(s);
+const R={
+ gerant:{n:'Gérant',s:'GS',nav:['home','site','buy','box','cash','gear'],todo:[['ok','Paiements à approuver','Le plus ancien attend depuis 3 jours',3,'pay'],['warn','Écart de caisse à décider','Caisse chantier PRJ-B',1,'pay'],['clock','Mois de novembre à valider','2 points à regarder',2,'pay']],quick:['op']},
+ finance:{n:'Finance',s:'FI',nav:['home','site','buy','cash'],todo:[['cash','Factures à payer cette semaine','Dont 1 en retard',4,'pay'],['bank','Lignes de banque à expliquer','Relevé du 15/12',3,'pay'],['file','Bons sans reçu signé','Le plus ancien date de 6 jours',2,'pay']],quick:['op']},
+ chefp:{n:'Chef de projet',s:'CP',nav:['home','site','buy','box','cash'],todo:[['ok','Demandes à approuver','Chantier PRJ-B',2,'site'],['cam','Saisies de terrain à vérifier','Depuis hier',5,'site']],quick:['buy']},
+ chefc:{n:'Chef de chantier',s:'CC',nav:['home','site','box'],todo:[['truck','Livraison à réceptionner','Tuyaux DN 200, prévue ce matin',1,'site'],['cam','Journal du jour à envoyer','Avant 18 h',1,'phone']],quick:['rec']},
+ hse:{n:'HSE',s:'HS',nav:['home','site'],todo:[['warn','Signalements ouverts','Le plus ancien date de 4 jours',2,'site']],quick:['sig']},
+ st:{n:'Sous-traitant',s:'ST',nav:['home','site'],todo:[['file','Document à signer','Plan de prévention',1,'site']],quick:['sig']}};
+const N={home:['Accueil','home','home'],site:['Chantiers','site','site'],buy:['Achats','buy','buy'],box:['Stock','box','box'],cash:['Argent','cash','pay'],gear:['Réglages','gear','gear']};
+const S={login:'Connexion',home:'Accueil',pay:'Argent : à payer',form:'Nouvelle opération',site:'Fiche chantier',phone:'Téléphone (terrain)'};
+const Q={op:['plus','Nouvelle opération'],buy:['plus','Nouvelle commande'],rec:['truck','Réceptionner'],sig:['warn','Signaler un problème']};
+let role='finance',scr='home',tab=0,kind='out',bill='';
+const money=()=>R[role].nav.includes('cash');
+const shell=h=>`<div class="app"><nav class="side" aria-label="Menu"><div class="logo">${drop}HYDRA</div>${R[role].nav.filter(k=>k!='gear').map(k=>`<button class="nav ${N[k][2]==scr?'on':''}" data-go="${N[k][2]}">${I(N[k][1])}${N[k][0]}${k=='home'?`<b>${R[role].todo.reduce((a,t)=>a+t[3],0)}</b>`:''}</button>`).join('')}${R[role].nav.includes('gear')?`<div class="end"><button class="nav" data-go="gear">${I('gear')}Réglages</button></div>`:''}</nav>
+<div><div class="top"><button class="seek" data-say="Recherche : un fournisseur, une facture, un chantier, une page">${I('find')}Rechercher<kbd>Ctrl K</kbd></button><div class="me"><em>${R[role].n}</em><span>${R[role].s}</span></div></div><div class="page">${h}</div></div></div>`;
+const quick=()=>R[role].quick.map(q=>`<button class="btn main" ${q=='op'?'data-form=""':`data-say="${Q[q][1]}"`}>${I(Q[q][0])}${Q[q][1]}</button>`).join('');
+const V={
+login:()=>`<div class="login"><div class="pic"><svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Château d'eau et conduite enterrée">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a9d8f0"/><stop offset="1" stop-color="#e9f5fa"/></linearGradient><linearGradient id="pipe" x2="0" y2="1"><stop stop-color="#3aa0d1"/><stop offset=".5" stop-color="#0c7db8"/><stop offset="1" stop-color="#05537f"/></linearGradient></defs>
+<rect width="800" height="900" fill="url(#sky)"/><path d="M0 560c120-70 220-60 330-20s250-60 470-10v370H0z" fill="#b9d6c9"/><path d="M0 610c200-50 330 20 480 0s220-30 320-10v300H0z" fill="#8fbca6"/>
+<path d="M505 360h50v270h-50z" fill="#e9eef0"/><path d="M535 360h20v270h-20z" fill="#c4d0d6"/><path d="M415 225h230l-60 140H475z" fill="#f5f8f9"/><path d="M560 225h85l-60 140h-30z" fill="#cfdae0"/><path d="M405 205h250v26H405z" fill="#0369a1"/><path d="M430 205c30-46 170-46 200 0z" fill="#dfe8ec"/>
+<rect y="630" width="800" height="270" fill="#b98a5c"/><path d="M0 630h800v24H0z" fill="#6f9c62"/><path d="M0 720h800v180H0z" fill="#9c7148"/><g fill="#82592f"><circle cx="90" cy="690" r="9"/><circle cx="250" cy="845" r="12"/><circle cx="690" cy="700" r="8"/><circle cx="610" cy="860" r="10"/><circle cx="400" cy="682" r="7"/></g>
+<path d="M0 735h800v76H0z" fill="url(#pipe)"/><path d="M0 748h800v9H0z" fill="#8fd0ee"/><g fill="#05456a"><rect x="180" y="724" width="26" height="98" rx="4"/><rect x="594" y="724" width="26" height="98" rx="4"/></g><path d="M516 630h28v108h-28z" fill="#0c7db8"/></svg></div>
+<form class="form" id="lf"><div class="logo" style="padding:0">${drop}HYDRA</div><h1>Bonjour</h1><label class="f" for="em">Adresse e-mail<input id="em" type="email" autocomplete="username" placeholder="vous@entreprise.tn"></label><label class="f" for="pw">Mot de passe<input id="pw" type="password" autocomplete="current-password"></label><button class="btn main">Se connecter</button><button type="button" class="btn" style="border:0;color:var(--brand)" data-say="Un lien de réinitialisation est envoyé par e-mail">Mot de passe oublié ?</button></form></div>`,
+home:()=>shell(`<div class="head"><div><h1>À faire aujourd'hui</h1><p>Vendredi 18 décembre</p></div><div class="go">${quick()}</div></div><div class="${money()?'two':''}"><div class="card todo">${R[role].todo.map(t=>`<button data-go="${t[4]}"><span class="ic">${I(t[0])}</span><span><strong>${t[1]}</strong><em>${t[2]}</em></span><span class="n">${t[3]}</span>${I('next')}</button>`).join('')}</div>${money()?`<aside class="card money"><h2>Argent${role=='chefp'?' de mes chantiers':''}</h2><dl>${(role=='chefp'?[['Caisse PRJ-B','1 857,500'],['Engagé, pas encore payé','15 400,000']]:[['Banques','38 737,500'],['Caisses','1 857,500'],['En route','5 000,000'],['À payer sous 7 jours','12 250,500']]).map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl><p class="note">Montants en TND. Cliquez sur un chiffre pour voir les lignes.</p></aside>`:''}</div>`),
+pay:()=>{const b=[['Fournisseur ST-1','F-2026-112','PRJ-B','15/12/2026','1 250,500',st('bad','warn','En retard de 3 j'),1],['Fournisseur ST-2','F-2026-118','PRJ-C','21/12/2026','6 000,000',st('info','file','Reste à payer'),1],['Fournisseur ST-3','F-2026-121','Siège','23/12/2026','5 000,000',st('info','file','Reste à payer'),1],['Fournisseur ST-1','F-2026-104','PRJ-B','10/12/2026','3 400,000',st('wait','clock','Chez le gérant'),0],['Fournisseur ST-4','F-2026-099','PRJ-B','02/12/2026','980,000',st('ok','ok','Payé, vu en banque'),0]];
+const v=[['À payer',b.filter(x=>x[6]),'12 250,500'],['En validation',b.slice(3,4),'3 400,000'],['Payées',b.slice(4),'980,000']][Math.min(tab,2)];
+return shell(`<div class="head"><h1>Argent</h1><div class="go"><button class="btn main" data-form="">${I('plus')}Nouvelle opération</button></div></div><div class="tabs">${['À payer','Opérations','Caisses','Banque','Fin de mois'].map((t,i)=>`<button class="${i?'':'on'}" ${i?`data-say="Onglet « ${t} »"`:''}>${t}</button>`).join('')}</div>
+<div class="card"><div class="bar">${['À payer','En validation','Payées'].map((t,i)=>`<button class="chip ${i==tab?'on':''}" data-tab="${i}">${t}</button>`).join('')}<input id="fs" aria-label="Rechercher" placeholder="Fournisseur, facture, montant"><button class="chip" data-say="Choix du chantier">Chantier</button><button class="chip" data-say="Choix de la période">Échéance</button></div><div class="scroll"><table><thead><tr><th>Fournisseur</th><th>Chantier</th><th>Échéance</th><th class="r">Reste (TND)</th><th>État</th><th></th></tr></thead><tbody>${v[1].map(x=>`<tr><td><strong>${x[0]}</strong><small>${x[1]}</small></td><td>${x[2]}</td><td>${x[3]}</td><td class="r"><strong>${x[4]}</strong></td><td>${x[5]}</td><td class="r">${x[6]?`<button class="btn main" data-form="${x.slice(0,5).join('|')}">Payer</button>`:`<button class="btn" data-say="Panneau de la facture">${I('eye')}Voir</button>`}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="3">${v[1].length} ligne${v[1].length>1?'s':''}</td><td class="r">${v[2]}</td><td colspan="2" class="r"><button class="btn" data-say="Export Excel des lignes filtrées">${I('down')}Exporter Excel</button></td></tr></tfoot></table></div></div>`)},
+site:()=>{const t=['Résumé','Terrain',...(role=='hse'||role=='st'?[]:['Bordereau']),...(money()?['Argent']:[]),...(R[role].nav.includes('buy')?['Achats']:[]),'Documents','Équipe'];const f=role=='st'?['Documents partagés avec vous']:role=='hse'?['HSE','SST']:role=='chefc'?['Exécution','HSE']:role=='finance'?['Achats','Finance']:role=='chefp'?['Administratif','Technique','Exécution','Qualité','Achats','HSE','SST']:['Administratif','Technique','Exécution','Qualité','Achats','Finance','HSE','SST'];
+return shell(`<div class="head"><div><h1>Chantier PRJ-B</h1><p>Conduite d'adduction DN 200, 8,4 km</p></div><div class="go">${role=='gerant'||role=='finance'?'':quick()}</div></div><div class="tabs">${t.map(x=>`<button class="${x=='Documents'?'on':''}" ${x=='Documents'?'':`data-say="Onglet « ${x} »"`}>${x}</button>`).join('')}</div><div class="card todo">${f.map(x=>`<button data-say="Dossier « ${x} »"><span class="ic">${I('file')}</span><span><strong>${x}</strong></span><span></span>${I('next')}</button>`).join('')}</div><p class="note">Le rôle « ${R[role].n} » voit ${f.length} dossier${f.length>1?'s':''} et ${t.length} onglets. Le serveur n'envoie pas les autres : ils ne sont pas seulement cachés.</p>`)},
+gear:()=>shell(`<div class="head"><h1>Réglages</h1></div><div class="card todo">${[['Entreprise','Identité, banques, logo'],['Personnes et accès','Utilisateurs, rôles, « Voir comme… »'],['Argent','Moyens de paiement, seuils, bon pour paiement'],['Circuits de validation','Qui approuve quoi'],['Journaux','Qui a fait quoi, et quand']].map(x=>`<button data-say="${x[0]}"><span class="ic">${I('gear')}</span><span><strong>${x[0]}</strong><em>${x[1]}</em></span><span></span>${I('next')}</button>`).join('')}</div>`),
+buy:()=>shell(`<div class="head"><h1>Achats</h1></div><div class="tabs">${(role=='finance'?['Factures','Rapprochement']:['Commandes','Réceptions','Factures','Rapprochement']).map((t,i)=>`<button class="${i?'':'on'}">${t}</button>`).join('')}</div><p class="note">Même modèle de liste que « Argent : à payer » : filtres, total, export.</p>`),
+box:()=>shell(`<div class="head"><h1>Stock</h1></div><div class="tabs">${['En stock','Mouvements','Articles'].map((t,i)=>`<button class="${i?'':'on'}">${t}</button>`).join('')}</div><p class="note">Même modèle de liste. ${role=='chefc'?'Le stock montre des quantités, jamais de prix.':''}</p>`),
+phone:()=>`<div class="phone"><header><h2>Chantier PRJ-B</h2><p>Vendredi 18 décembre, 24 °C</p></header><div class="tiles">${[['work','Travail','#e3f1f9','#075985'],['warn','Problème','#fcebea','#a31d1d'],['box','Matériel','#fdf1dd','#8a4506'],['truck','Réception','#e7f5ec','#14692f']].map(x=>`<button style="background:${x[2]};color:${x[3]}" data-say="${x[1]} : l'appareil photo s'ouvre">${I(x[0])}${x[1]}</button>`).join('')}</div><ul><li><span class="ic">${I('cam')}</span><span><strong>Pose DN 200</strong><br>120 ml</span>${st('ok','ok','Validé')}</li><li><span class="ic">${I('box')}</span><span><strong>Ciment</strong><br>40 sacs</span>${st('wait','clock','En attente')}</li></ul></div>`};
+function form(b){bill=b||'';const x=bill?bill.split('|'):null;kind='out';$('#veil').classList.add('on');
+const d=()=>{const o=kind=='out',t=kind=='move';$('#panel').innerHTML=`<header><h2>Nouvelle opération</h2><button class="btn" data-x>${I('close')}Fermer</button></header><div class="body">${x?'':`<div class="kind" role="group" aria-label="Type">${[['out','up','Payer'],['in','down','Encaisser'],['move','swap','Transférer']].map(k=>`<button data-k="${k[0]}" class="${kind==k[0]?'on':''}">${I(k[1])}${k[2]}</button>`).join('')}</div>`}
+${t?`<label class="f" for="to">Vers<select id="to"><option>Caisse chantier PRJ-B (1 857,500)</option><option>Caisse centrale (0,000)</option></select></label>`:`<div class="f"><label for="who">${o?'Payer à qui ?':'Reçu de qui ?'}</label><input id="who" value="${x?x[0]:''}" placeholder="Fournisseur, n° de facture ou personne" autocomplete="off">${x?`<span class="auto">Facture ${x[1]}, reste ${x[4]}</span>`:`<div class="sug">${(o?['Fournisseur ST-1 · F-2026-112','Fournisseur ST-2 · F-2026-118','Carburant']:['Maître d\'ouvrage MO-A','Remboursement']).map(s=>`<button data-who="${s}">${s}</button>`).join('')}</div>`}</div>`}
+<div class="row"><label class="f" for="amt">Montant (TND)<input id="amt" inputmode="decimal" value="${x?x[4]:''}" placeholder="0,000"></label><label class="f" for="pot">${o||t?'Depuis':'Vers'}<select id="pot"><option>Banque BQ-1 (38 737,500)</option><option>Caisse PRJ-B (1 857,500)</option></select><span class="why">Dernier compte utilisé</span></label></div>
+${t?'':`<label class="f" for="prj">Chantier<select id="prj"><option ${x?'':'selected'}>Choisir</option>${['PRJ-B','PRJ-C','Siège'].map(p=>`<option ${x&&x[2]==p?'selected':''}>${p}</option>`).join('')}</select>${x?'<span class="why">Repris de la facture</span>':''}</label><div class="f"><label for="lab">Désignation</label><input id="lab" value="${x?`Facture ${x[1]}, solde`:''}" placeholder="Commencez à écrire">${x?'<span class="why">Écrite par HYDRA, modifiable</span>':`<div class="sug">${['Gasoil engins','Location pelle, semaine 50','Avance sur travaux'].map(s=>`<button data-lab="${s}">${s}</button>`).join('')}</div>`}</div>`}
+<details><summary style="min-height:44px;font-weight:600;padding-top:10px">Plus d'options</summary><div class="row"><label class="f" for="dt">Date<input id="dt" value="18/12/2026"></label><label class="f" for="md">Moyen<select id="md"><option>Virement</option><option>Chèque</option><option>Espèces</option></select></label></div></details>
+<div class="then"><strong>Ce qui va se passer</strong>${t?`<p>${I('swap')}L'argent reste « en route » jusqu'à la confirmation du porteur.</p>`:o?`<p>${I('file')}HYDRA crée le bon pour paiement et son numéro.</p><p>${I('ok')}Le gérant reçoit la demande, puis le virement peut partir.</p><p>${I('bank')}Solde BQ-1 après paiement : <span id="aft"></span></p>`:`<p>${I('bank')}Le solde du compte augmente dès la validation.</p>`}</div></div><footer><button class="btn main" id="send">${o?'Envoyer pour validation':'Enregistrer'}</button></footer>`;upd()};
+const num=s=>parseFloat((s||'').replace(/\s/g,'').replace(',','.'));
+const upd=()=>{const a=num($('#amt').value),w=$('#who'),p=$('#prj');$('#send').disabled=!(a>0&&(!w||w.value)&&(!p||p.value!='Choisir'));const f=$('#aft');if(f)f.textContent=a>0?(38737.5-a).toLocaleString('fr-FR',{minimumFractionDigits:3})+' TND':'38 737,500 TND'};
+$('#panel').oninput=upd;$('#panel').onclick=e=>{const k=e.target.closest('button');if(!k)return;if(k.dataset.k){kind=k.dataset.k;d()}if(k.dataset.who){$('#who').value=k.dataset.who;if(/F-2026-112/.test(k.dataset.who))form('Fournisseur ST-1|F-2026-112|PRJ-B|15/12/2026|1 250,500');else upd()}if(k.dataset.lab)$('#lab').value=k.dataset.lab;if('x' in k.dataset)shut();if(k.id=='send'){shut();say(kind=='out'?'Demande envoyée. Bon BP-2026-0005.':'Opération enregistrée.')}};d();($('#who')||$('#amt')).focus()}
+const shut=()=>{$('#veil').classList.remove('on');if(scr=='form'){scr='pay';draw()}};
+let tm;const say=t=>{const o=$('#toast');o.textContent=t;o.style.display='block';clearTimeout(tm);tm=setTimeout(()=>o.style.display='none',2600)};
+const views=new Map(Object.entries(V));
+function draw(){const m=money();if((scr=='pay'||scr=='form')&&!m)scr='home';$('#scr').innerHTML=Object.entries(S).filter(([k])=>m||(k!='pay'&&k!='form')).map(([k,v])=>`<option value="${k}" ${k==scr?'selected':''}>${v}</option>`).join('');const v=views.get(scr=='form'?'pay':scr);$('#root').innerHTML=typeof v=='function'?v():V.home();if(scr=='form')form('')}
+$('#role').innerHTML=Object.entries(R).map(([k,v])=>`<option value="${k}" ${k==role?'selected':''}>${v.n}</option>`).join('');
+$('#role').onchange=e=>{role=e.target.value;draw()};$('#scr').onchange=e=>{scr=e.target.value;$('#veil').classList.remove('on');draw()};
+$('#root').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.go){scr=d.go;tab=0;draw()}else if('form' in d)form(d.form);else if(d.tab){tab=+d.tab;draw()}else if(d.say)say(d.say)};
+$('#root').addEventListener('submit',e=>{e.preventDefault();scr='home';draw()});
+$('#root').addEventListener('input',e=>{if(e.target.id=='fs')document.querySelectorAll('tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(e.target.value.toLowerCase()))});
+$('#veil').onclick=e=>{if(e.target.id=='veil')shut()};addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#veil').classList.contains('on'))shut()});
+const h=location.hash.slice(1).split('-');if(Object.keys(R).includes(h[0]))role=h[0];if(Object.keys(S).includes(h[1]))scr=h[1];$('#role').value=role;draw();
+}
+</script>
+</body>
+</html>

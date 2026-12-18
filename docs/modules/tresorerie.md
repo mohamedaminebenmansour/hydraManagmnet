@@ -1,7 +1,7 @@
 # Module « Trésorerie » (`cash`)
 
 Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box (PR #92) and V1.5 supplier RIB (PR #93) merged. V1.6 « Valider le mois »
-merged (PR #94). All screens tried by hand on 18/12/2026 (§12).
+merged (PR #94). V1.9 « Bon pour paiement »: step 1 coded. All screens tried by hand on 18/12/2026 (§12).
 Sources: `docs/plan-metier/15-NOYAU-ARGENT.md` (model), `31` (corrections), `39` (rules R1–R16, A1–A8, §9 research,
 D137–D139). This fiche does not repeat them; it says what each step builds.
 
@@ -32,6 +32,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `RIB_APPROVE` (new, V1.5) | Valider le RIB d'un tiers proposé par une autre personne | OWNER (the gérant may give it to a role) |
 | `CASH_GAP_DECIDE` (new, V1.4) | Décider des écarts de caisse | OWNER (the gérant may give it to a role; never for one's own box) |
 | `BANK_RECONCILE` (new, V1.2) | Importer les relevés bancaires et rapprocher les lignes | OWNER, DIRECTION, FINANCE |
+| `CASH_READ` / `CASH_DRAFT` / `ORG_SETTINGS` (V1.9) | See the bons / attach the signed paper / choose the payment modes and the look of the bon | existing |
 
 ## 5. Records
 - **Pocket** (`cash_pot`): type COMPANY (caisse bureau), PROJECT (caisse chantier) or **BANK** (V1.1: bank name,
@@ -123,6 +124,23 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   re-opened, incompatible roles. Listed, never blocked. Excel pack for the external accountant: controls, balances,
   overrides, movements.
 
+### « Bon pour paiement » and payment modes (V1.9, D150)
+- **T23 One bon per payment request**: the number `BP-2026-0001` (one series per company and year) is given when the request is
+  sent, whatever the screen (payment form, « Payer » on an invoice, cash voucher accepted from the site). A failed request uses no
+  number; a refused or cancelled bon keeps its own and stays in the list. The bon never holds an amount: the payment does (D143 d).
+  Transfers between own pockets and bank lines explained without a request have no bon (tab « Payés sans bon »).
+- **T24 The PDF**: readable at any time with its state (« À valider », « Payé », « Refusé », « Annulé »). When the money is posted,
+  the final page with the visas is filed once in the Finance folder of the project (`06_FIN`). If the file storage is down the
+  payment stays valid, and the page is filed the next time someone opens it.
+- **T25 The proof**: each payment mode says what closes the bon: signed paper, bank line, document, or nothing. « À compléter »
+  lists the paid bons that miss it, and the supplier bons that miss an invoice. The treasurer may attach the proof without being a
+  member of the project: the right comes from the payment. A warning, never a block.
+- **T26 Payment modes belong to the company**: name, order, hidden or not, expected proof, and the fields to fill (text, number,
+  date, list; required or not), plus fields common to every bon and the look of the page (title, footer, A5 or A4, hidden blocks).
+  Under each mode a **fixed family** stays (Espèces, Chèque, Virement, Versement, Mandat, Autre): approval rules, RIB control and
+  bank matching read the family, so renaming a mode breaks nothing. A mode is hidden, never deleted. Name, proof and values are
+  copied on the bon when it is sent: a later change of the settings never rewrites an old bon.
+
 > **Mise à jour 18/12/2026** : bank-matching rules R-1 to R-7 and the one-page « Valider le mois » screen: `44` §6; known holes in V1.0/V1.1 to fix before V1.3: `47`.
 
 | Control | Checks | Mode | Message FR |
@@ -141,6 +159,8 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `COUNT_LOCKED`, `GAP_LOCKED` | change of a count or of a decided gap | BLOCK (database) | « Un comptage ne se modifie pas… » |
 | `RIB_REQUIRED` | transfer to a third party without an approved RIB | WARN, or BLOCK if the company chose it | « Ce tiers n'a pas de RIB validé… » |
 | `RIB_LOCKED` | change or deletion of a RIB | BLOCK (database) | « Un RIB ne se modifie pas : proposez le nouveau. » |
+| `FIELD_REQUIRED`, `FIELD_INVALID` | a field asked by the payment mode is empty or wrong | BLOCK | « Remplissez « N° du chèque ». » |
+| `VOUCHER_LOCKED` | change or deletion of a bon | BLOCK (database) | « Un bon pour paiement ne se modifie pas… » |
 | `RIB_KEY` | RIB key (modulo 97) | WARN | « La clé du RIB ne correspond pas : vérifiez le numéro. » |
 
 ## 8. Screens
@@ -157,12 +177,18 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - Third party page (V1.5): RIB card, « Ajouter / Changer le RIB », « Vérifier et décider », old RIBs. Full number for who
   prepares, approves or posts payments; last four digits for the others.
 - « Comptages » and « Écarts » (V1.4, `/tresorerie/comptages`, `/tresorerie/ecarts`, `CASH_READ`): filters, total, Excel.
+- « Bons pour paiement » (V1.9, `/tresorerie/bons`, `CASH_READ`): tabs « Tous », « À compléter », « Payés sans bon »; filters, total,
+  Excel. A click opens the payment. Card « Bon pour paiement » on the payment and on the approval page: state, « Il manque », « Voir
+  le bon », « Joindre le bon signé ».
+- « Modes de paiement et modèle du bon » (V1.9, `/tresorerie/reglages-paiement`, `ORG_SETTINGS`), with « Voir un exemple ». The usual
+  modes are already there: a small company never needs this page.
 - « Mes actions »: « Argent à réceptionner » for the holder (1 click from home, DS-03).
 
 ## 9. Excel
 Existing export of movements, plus the columns N°, Type d'argent, Reçu. Bank statement import is V1.2.
 
 ## 10. Events and links
+V1.9: the domain event `CASH_MOVEMENT_POSTED` files the bon after the payment is saved (`VoucherFiling`).
 Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED`. Closed months come from F8
 (`period_close`, `hydra_month_closed`).
 
@@ -176,6 +202,9 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.4 | `feature/v1-4-cash-count` | T15–T18: blind count, surprise count, gaps decided, handover | V71 | CashCount |
 | V1.5 | `feature/v1-5-supplier-rib` | T19–T20: supplier RIB, second person, RIB kept on the transfer | V72 | PartyRib |
 | V1.6 | `feature/v1-6-month-review` | T21–T22: « Valider le mois », overrides, Excel pack | — | MonthReview |
+| V1.9 (1) | `feature/v1-9-bon-paiement` | T23–T26: bon, PDF, filing, payment modes per company | V77 | Voucher, VoucherPdf |
+| V1.10 | `feature/v1-10-before-trial` (next) | Gaps of `cash/QUI-FAIT-FOI.md` §4: transfers not seen at the bank, double entry from a bank line, « vu en banque », month closed too early, balance hidden during a count | — | One end-to-end month |
+| Single form | `feature/front-v2-money-form` (plan, D151) | Replaces V1.9 step 2: one form to pay, receive, transfer (`docs/core/FRONT-COMPONENTS.md` §3) | — | — |
 
 ## 12. Acceptance (owner, by hand)
 1. Ajouter un compte bancaire « BQ-1 » avec un RIB de 20 chiffres.
@@ -198,6 +227,11 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 14. (V1.5) Le trésorier ajoute un RIB sur la fiche d'un fournisseur ; le gérant le trouve dans « Mes actions », dit comment il
     l'a vérifié, valide. Un paiement par virement affiche ce RIB dans l'écran de validation.
 15. (V1.6) « Clôtures » → « Vérifier et clôturer » : les points bloquants ont un lien ; les régler, valider le mois, ouvrir l'Excel.
+16. (V1.9) Payer en espèces → le numéro BP apparaît ; « Voir le bon » ; valider dans « Mes actions » ; le PDF est dans le dossier
+    Finance ; imprimer, faire signer, « Joindre le bon signé » → le bon quitte « À compléter ».
+17. (V1.9) Refuser un paiement → son numéro reste dans la liste, « Refusé ».
+18. (V1.9) « Modes de paiement et modèle du bon » : ajouter un mode avec une liste obligatoire, changer le titre, « Voir un
+    exemple » ; le nouveau mode est proposé au paiement suivant, les anciens bons ne changent pas.
 
 ## 13. Open questions (accountant, A7)
 Tunisian equivalent of the transit account; the account of « écarts de caisse » (cost or income); whether the self-post limit should be per role.

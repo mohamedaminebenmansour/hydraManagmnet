@@ -136,7 +136,8 @@ public class DocumentService {
         log.info("[DOC-UPLOAD] assertCanUpload OK isOwner={} projectId={}",
                 Boolean.TRUE.equals(me.getIsOwner()), folder.getProject().getId());
 
-        return doUploadFile(me, folder, title, docType, revision, ticketId, tagNames, description, file);
+        return doUploadFile(me, folder, title, docType, revision, ticketId, tagNames, description, bytes(file),
+                file.getOriginalFilename(), file.getContentType(), DocStatus.DRAFT);
     }
 
     /**
@@ -160,20 +161,37 @@ public class DocumentService {
                 .orElseThrow(() -> new ResourceNotFoundException("FOLDER_NOT_FOUND", "Dossier introuvable"));
         // NO folderAccess.assertAccess here — the right to attach comes from the ticket.
         assertCanUpload(auth, me, folder.getProject().getId());
-        return doUploadFile(me, folder, title, docType, null, ticketId, null, null, file);
+        return doUploadFile(me, folder, title, docType, null, ticketId, null, null, bytes(file),
+                file.getOriginalFilename(), file.getContentType(), DocStatus.DRAFT);
     }
 
-    /** Shared body of upload + uploadSystemFiled: store the file + create the Document + Revision. */
-    private DocumentResponse doUploadFile(AppUser me, DocFolder folder, String title,
-                                          DocType docType, String revision, UUID ticketId,
-                                          List<String> tagNames, String description, MultipartFile file) {
-        byte[] bytes;
+    /**
+     * Only for the papers of a payment (the « bon pour paiement » made by HYDRA and its signed proof): the CALLER has
+     * checked the right on the payment, so neither the folder nor the project membership of the person is checked here.
+     * The folder must belong to their company.
+     */
+    @Transactional
+    public DocumentResponse fileForPayment(Authentication auth, UUID folderId, String title, DocType docType,
+                                          String fileName, byte[] content, String contentType) {
+        AppUser me = currentUser(auth);
+        DocFolder folder = folders.findByIdAndProject_OrgId(folderId, me.getOrgId())
+                .orElseThrow(() -> new ResourceNotFoundException("FOLDER_NOT_FOUND", "Dossier introuvable"));
+        return doUploadFile(me, folder, title, docType, null, null, null, null, content, fileName, contentType, DocStatus.APPROVED);
+    }
+
+    private static byte[] bytes(MultipartFile file) {
         try {
-            bytes = file.getBytes();
+            return file.getBytes();
         } catch (IOException e) {
             throw new BadRequestException("FILE_UNREADABLE", "Fichier illisible");
         }
+    }
 
+    /** Shared body of upload, uploadSystemFiled and fileForPayment: store the file + create the Document + Revision. */
+    private DocumentResponse doUploadFile(AppUser me, DocFolder folder, String title,
+                                          DocType docType, String revision, UUID ticketId,
+                                          List<String> tagNames, String description, byte[] bytes,
+                                          String originalName, String contentType, DocStatus status) {
         String revLabel = (revision == null || revision.isBlank()) ? "Rev.0" : revision.trim();
         String projectCode = folder.getProject().getCode();
 
@@ -182,15 +200,14 @@ public class DocumentService {
         UUID revId = UUID.randomUUID();
 
         // 2. Build final storage key and store file using the pre-generated docId
-        String fileName = filenameBuilder.build(projectCode, docType, title.trim(), revLabel,
-                file.getOriginalFilename());
+        String fileName = filenameBuilder.build(projectCode, docType, title.trim(), revLabel, originalName);
         String finalKey = "org/" + me.getOrgId() + "/project/" + folder.getProject().getId()
                 + "/" + folder.getCode() + "/doc/" + docId + "/"
                 + revLabel.replace(' ', '_') + "__" + fileName;
 
         log.info("[DOC-UPLOAD] before storage.save key={} bytes={} contentType={} storage={}",
-                finalKey, bytes.length, file.getContentType(), storage.getClass().getName());
-        StoredFile stored = storage.save(finalKey, bytes, file.getContentType());
+                finalKey, bytes.length, contentType, storage.getClass().getName());
+        StoredFile stored = storage.save(finalKey, bytes, contentType);
         log.info("[DOC-UPLOAD] storage.save OK key={} size={} checksum={}",
                 stored.key(), stored.size(), stored.checksumSha256());
 
@@ -203,7 +220,7 @@ public class DocumentService {
         doc.setTitle(title.trim());
         doc.setDescription(description);
         doc.setDocType(docType);
-        doc.setStatus(DocStatus.DRAFT);
+        doc.setStatus(status);
         doc.setTicket(loadTicket(ticketId, me.getOrgId()));
         applyTags(doc, tagNames, me);
 
@@ -212,7 +229,7 @@ public class DocumentService {
         rev.setRevLabel(revLabel);
         rev.setFileName(fileName);
         rev.setStorageKey(stored.key());
-        rev.setMimeType(file.getContentType());
+        rev.setMimeType(contentType);
         rev.setSizeBytes(stored.size());
         rev.setChecksumSha256(stored.checksumSha256());
         rev.setChangeNote(null);

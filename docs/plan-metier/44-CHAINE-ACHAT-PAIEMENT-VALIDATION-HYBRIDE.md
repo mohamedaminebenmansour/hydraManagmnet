@@ -186,6 +186,9 @@ interne, et de façon certifiée seulement quand il sort de la société ou dép
 
 ### 4.3 Cycle de vie
 
+> 18/12/2026 : l'état **Confirmé** n'est pas codé. Dans HYDRA, « payé » veut dire « validé », pas « vu à la banque ». Prévu en V1.10
+> sous forme de marque « vu en banque » (`docs/modules/cash/QUI-FAIT-FOI.md` §4, point 3).
+
 ```mermaid
 stateDiagram-v2
   [*] --> Brouillon : créé à la main ou proposé par HYDRA

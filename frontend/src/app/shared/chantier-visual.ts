@@ -125,6 +125,7 @@ export const DOC_TYPE_VISUAL: Record<string, DocTypeVisual> = {
   FACTURE:       { icon: 'pi-euro',        color: '#dc2626', soft: '#fef2f2' },
   SITUATION:     { icon: 'pi-chart-line',  color: '#0891b2', soft: '#ecfeff' },
   BON_LIVRAISON: { icon: 'pi-truck',       color: '#ca8a04', soft: '#fefce8' },
+  BON_PAIEMENT:  { icon: 'pi-receipt',     color: '#0f766e', soft: '#f0fdfa' },
   RAPPORT:       { icon: 'pi-file-edit',   color: '#475569', soft: '#f8fafc' },
   PHOTO:         { icon: 'pi-camera',      color: '#db2777', soft: '#fdf2f8' },
   HSE:           { icon: 'pi-shield',      color: '#ea580c', soft: '#fff7ed' },
