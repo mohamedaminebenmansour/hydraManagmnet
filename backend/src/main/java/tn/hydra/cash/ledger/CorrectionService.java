@@ -89,6 +89,7 @@ public class CorrectionService {
         if (amount.signum() == 0) {
             throw new BusinessRuleException("NOTHING_TO_REVERSE", "Rien n'est arrivé : il n'y a rien à contre-passer.");
         }
+        rules.checkCorrection(me, amount);
         if (from != null) cash.requireSufficientBalance(from, me.getOrgId(), amount, true);
 
         LocalDate today = LocalDate.now();

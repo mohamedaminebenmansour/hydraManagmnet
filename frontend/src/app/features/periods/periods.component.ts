@@ -27,6 +27,12 @@ function apiMessage(err: unknown, fallback: string): string {
   return e?.error?.message || fallback;
 }
 
+/** The close was refused for a reason the gérant may override (`47` M5, D140). */
+export function canForceClose(err: unknown, isOwner: boolean): boolean {
+  const code = (err as { error?: { code?: string } } | null)?.error?.code;
+  return isOwner && (code === 'TRANSIT_OPEN' || code === 'BANK_UNEXPLAINED');
+}
+
 /**
  * F8 « Clôtures » (doc 36 P12, D136): the 12 months of a year for the company or one chantier.
  * A closed month refuses any purchase order dated in it; caisse joins in V1. Re-opening needs a reason and is recorded.
@@ -102,6 +108,17 @@ function apiMessage(err: unknown, fallback: string): string {
                     [loading]="busy() === reopenTarget()?.month" (onClick)="confirmReopen()" />
         </ng-template>
       </p-dialog>
+
+      <p-dialog header="Clôturer quand même ?" [(visible)]="forceVisible" [modal]="true" [style]="{ width: '440px' }">
+        <p class="hint">{{ forceMessage() }}</p>
+        <label class="reason-label" for="force-reason">Motif (obligatoire, enregistré)</label>
+        <textarea id="force-reason" class="reason" rows="3" [(ngModel)]="forceReason"></textarea>
+        <ng-template pTemplate="footer">
+          <p-button label="Retour" [text]="true" (onClick)="forceVisible.set(false)" />
+          <p-button label="Clôturer quand même" icon="pi pi-lock" severity="warn" [disabled]="!forceReason.trim()"
+                    [loading]="busy() === forceTarget()?.month" (onClick)="confirmForce()" />
+        </ng-template>
+      </p-dialog>
     </section>
   `,
   styles: [`
@@ -149,6 +166,11 @@ export class PeriodsComponent {
   reopenTarget = signal<MonthState | null>(null);
   reopenReason = '';
 
+  forceVisible = signal(false);
+  forceTarget = signal<MonthState | null>(null);
+  forceMessage = signal('');
+  forceReason = '';
+
   constructor() {
     this.projects.options().pipe(takeUntilDestroyed()).subscribe({
       next: list => this.projectOptions.set(list.map(p => ({ value: p.id, label: p.name }))),
@@ -177,11 +199,29 @@ export class PeriodsComponent {
     });
   }
 
-  closeMonth(m: MonthState): void {
+  confirmForce(): void {
+    const m = this.forceTarget();
+    if (m && this.forceReason.trim()) this.closeMonth(m, this.forceReason.trim());
+  }
+
+  closeMonth(m: MonthState, force: string | null = null): void {
     this.busy.set(m.month);
-    this.periods.close(m.month, this.projectId()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: s => { this.replace(s); this.busy.set(null); this.msgs.add({ severity: 'success', summary: `${m.label} clôturé` }); },
-      error: err => { this.busy.set(null); this.msgs.add({ severity: 'error', summary: 'Clôture impossible', detail: apiMessage(err, 'Réessayez.') }); },
+    this.periods.close(m.month, this.projectId(), force).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: s => {
+        this.replace(s); this.busy.set(null); this.forceVisible.set(false);
+        this.msgs.add({ severity: 'success', summary: `${m.label} clôturé` });
+      },
+      error: err => {
+        this.busy.set(null);
+        if (!force && canForceClose(err, this.auth.me()?.isOwner === true)) {
+          this.forceTarget.set(m);
+          this.forceMessage.set(apiMessage(err, ''));
+          this.forceReason = '';
+          this.forceVisible.set(true);
+          return;
+        }
+        this.msgs.add({ severity: 'error', summary: 'Clôture impossible', detail: apiMessage(err, 'Réessayez.') });
+      },
     });
   }
 

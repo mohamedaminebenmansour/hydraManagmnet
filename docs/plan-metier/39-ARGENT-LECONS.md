@@ -253,6 +253,12 @@ default: the bank already proves amount and date, so a block prevents nothing; w
 chantier, type of money) is caught by a check after, without stopping the month close. Not per bank account and not
 per user: each extra option doubles what must be tested and what people must remember.
 
+**D142 (18/12/2026, from `47`, branch `fix/money-v1-guards`)**: after validation the database freezes every field of a
+movement except a short list (V69); a reversed movement and a reversal cannot be voided; a void never leaves a box below
+zero; above the company's limit only the gérant corrects (« Annuler » or « Contre-passer »); a sending in transit can be
+cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
+ways and two BCs confirmed at the same moment wait for each other.
+
 ## Sources
 
 [TigerBeetle transfers](https://docs.tigerbeetle.com/reference/transfer) ·

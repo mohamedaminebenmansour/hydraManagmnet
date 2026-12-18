@@ -61,6 +61,10 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - **T8 Matching**: automatic only when sure (same account, same signed amount, ±7 days, one candidate on both
   sides). Otherwise « Rapprocher » with a proposed movement, or « Créer l'opération » for what the bank shows and
   nobody entered (fees). No free-text « explained »: every bank line moves money.
+- **T11 (D142, `47`) Guards**: corrections above the limit of T10 are made by the gérant only; « Annuler » is refused on a
+  reversed movement, on a reversal, and when the receiving box no longer holds the money; « Annuler l'envoi » cancels
+  money still in transit; « Écart de transit » shows what was sent but not received (example: 5 000 sent, 4 800
+  received → 200 on both boxes); a month with money in transit does not close, the gérant may force it with a reason.
 - **T10 (D141) Rules per company**: the gérant sets, in « Règles de la trésorerie », the amount above which another
   person validates (default 1 000 TND) and the control of « Créer l'opération » above it: *Aucun contrôle* (small
   company, one person), *Vérification après* (default: created, then « Vu » by who closes the month, from « Mes
@@ -99,6 +103,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 |---|--------|---------|-----------|-------|
 | V1.0 + V1.1 | `feature/v1-ledger-core` | T1–T6, bank pockets | V66 | BcCumulThreshold, CashKindAndTransit, CashCorrection, CashSelfPost, BankPot, RibKey |
 | V1.2 | `feature/v1-2-bank-import` | T7–T10: import, matching, « à expliquer », close blocked, rules per company | V67, V68 | BankFileReader, BankReconcile, BankControlModes |
+| V1.2b | `fix/money-v1-guards` | T11: holes of `47` closed | V69 | MoneyGuards |
 | V1.3 | next | invoice → payment as a movement | next | — |
 | V1.4 | next | cash box count, surprise count | next | — |
 

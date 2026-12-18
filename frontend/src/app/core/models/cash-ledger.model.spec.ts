@@ -29,6 +29,11 @@ describe('cash ledger V1.1 helpers', () => {
     expect(mapBalance({ balance: 8000, nonReal: -2000, real: 10000, transitOut: 2000 }).transitOut).toBe(2000);
   });
 
+  it('maps the transit gap, 0 when the server sends none', () => {
+    expect(mapBalance({ balance: 0, transitGap: '200.000' }).transitGap).toBe(200);
+    expect(mapBalance({ balance: 0 }).transitGap).toBe(0);
+  });
+
   it('opens the movement when money is waiting to be received', () => {
     expect(actionLink({ subjectType: 'CASH_TRANSIT', stepInstanceId: 'm1', instanceId: '', subjectId: 'm1' }))
       .toEqual(['/tresorerie/operations', 'm1']);

@@ -69,8 +69,8 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
     public static final int CUMUL_DAYS = 30;
 
     /**
-     * D138: this BC + the other BCs of the same supplier and chantier dated in the {@value #CUMUL_DAYS} days up to
-     * this BC's date that are waiting for a visa, confirmed or closed. A BC without supplier counts alone.
+     * D138: this BC + the other BCs of the same supplier and chantier dated within {@value #CUMUL_DAYS} days before or
+     * after this BC's date (so a back-dated BC counts too, `47` M4) that are waiting for a visa, confirmed or closed. A BC without supplier counts alone.
      */
     public BigDecimal cumulative(PurchaseOrder po) {
         BigDecimal own = amount(po.getOrgId(), po.getId());
@@ -80,15 +80,26 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
                   from purchase_order p join purchase_order_line l on l.purchase_order_id = p.id
                  where p.org_id = ? and p.project_id = ? and p.supplier_party_id = ? and p.id <> ?
                    and p.status in ('PENDING_APPROVAL', 'CONFIRMED', 'CLOSED')
-                   and p.ordered_at between ?::date - ? and ?::date
+                   and p.ordered_at between ?::date - ? and ?::date + ?
                 """, BigDecimal.class, po.getOrgId(), po.getProjectId(), po.getSupplierPartyId(), po.getId(),
-                po.getOrderedAt(), CUMUL_DAYS, po.getOrderedAt());
+                po.getOrderedAt(), CUMUL_DAYS, po.getOrderedAt(), CUMUL_DAYS);
         return others == null ? own : own.add(others);
+    }
+
+    /**
+     * `47` C: two BCs of the same supplier and chantier confirmed at the same moment wait for each other, so the
+     * second one sees the first in its total. Released at the end of the transaction.
+     */
+    private void lockCumul(PurchaseOrder po) {
+        if (po.getSupplierPartyId() == null) return;
+        jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))::text",
+                "bc-cumul|" + po.getOrgId() + "|" + po.getProjectId() + "|" + po.getSupplierPartyId());
     }
 
     /** @return true if a visa was started (the BC must go to PENDING_APPROVAL), false to confirm directly. */
     public boolean submit(Authentication auth, PurchaseOrder po) {
         BigDecimal amount = amount(po.getOrgId(), po.getId());
+        lockCumul(po);
         BigDecimal cumulative = cumulative(po);
         Optional<UUID> rule = rules.findRule(po.getOrgId(), SUBJECT,
                 new RuleMatcher.PaymentFacts(po.getProjectId(), cumulative, null, null));

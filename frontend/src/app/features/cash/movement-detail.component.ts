@@ -302,6 +302,10 @@ import {
               <button pButton label="Reçu en partie" icon="pi pi-percentage" severity="warn" [outlined]="true"
                       (click)="showPartialDialog(m)"></button>
             }
+            @if (canVoid) {
+              <button pButton label="Annuler l'envoi" icon="pi pi-ban" severity="danger" [outlined]="true"
+                      (click)="showVoidDialog()"></button>
+            }
           } @else if (m.status === 'POSTED') {
             <div class="md-note info">
               <i class="pi pi-lock"></i>

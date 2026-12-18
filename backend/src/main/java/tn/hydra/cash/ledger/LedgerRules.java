@@ -58,6 +58,25 @@ public class LedgerRules {
     }
 
     /**
+     * D142 (`47` M3): a correction (« Annuler », « Contre-passer ») is made by one person in one step, so above the
+     * limit only the gérant does it; the others ask with « Demander l'annulation ».
+     */
+    public void checkCorrection(AppUser me, BigDecimal amount) {
+        if (Boolean.TRUE.equals(me.getIsOwner())) return;
+        BigDecimal limit = selfPostLimit(me.getOrgId());
+        if (amount.compareTo(limit) <= 0) return;
+        throw new BusinessRuleException("CORRECTION_LIMIT",
+                "Au-delà de " + limit.stripTrailingZeros().toPlainString()
+                        + " TND, seul le gérant corrige un mouvement : demandez-lui l'annulation.");
+    }
+
+    /** True when a « Contre-passer » exists for this movement: voiding it too would correct it twice (`47` M1). */
+    public boolean isReversed(UUID movementId) {
+        Integer n = jdbc.queryForObject("select count(*) from cash_movement where reverses_id = ?", Integer.class, movementId);
+        return n != null && n > 0;
+    }
+
+    /**
      * T2 (R3): a transfer to a pocket held by someone else stays « en transit » until that person confirms it.
      * A pocket without holder (bank, office box) receives at once.
      */
