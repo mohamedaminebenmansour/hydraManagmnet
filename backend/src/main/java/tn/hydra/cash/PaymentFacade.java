@@ -53,6 +53,7 @@ public class PaymentFacade {
     private boolean requireStockMatch;
 
     private final DomainEventService domainEvents;
+    private final tn.hydra.cash.rib.PartyRibRules ribs;
 
     public PaymentFacade(CashService cashService,
                          ProcessService processService,
@@ -60,7 +61,9 @@ public class PaymentFacade {
                          AppUserRepository users,
                          EventLogService audit,
                          PurchaseOrderService purchaseOrders,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents,
+                         tn.hydra.cash.rib.PartyRibRules ribs) {
+        this.ribs = ribs;
         this.domainEvents = domainEvents;
         this.cashService = cashService;
         this.processService = processService;
@@ -193,6 +196,8 @@ public class PaymentFacade {
                 req.factureId()
         );
         CashService.MovementResponse movement = cashService.createMovement(auth, draftReq);
+        // V1.5 (D145): the RIB of the payee, before the visa starts.
+        List<String> ribWarnings = ribs.beforePayment(movement.orgId(), movement.partyId(), movement.paymentMode());
         boolean withoutInvoice = req.factureId() == null
                 && cashService.noteSupplierWithoutInvoice(movement.id(), movement.orgId(), req.noInvoiceReason());
 
@@ -254,6 +259,7 @@ public class PaymentFacade {
 
         // Part 3.3 — soft material-proof warnings (never blocks unless flag is on)
         List<String> warnings = computePaymentWarnings(auth, req, started.warnings());
+        warnings.addAll(ribWarnings);
         if (withoutInvoice) {
             warnings.add("Fournisseur payé sans facture : le paiement reste dans « Sans facture » jusqu'à ce que la "
                     + "facture soit liée.");

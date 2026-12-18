@@ -1,6 +1,6 @@
 # Module « Trésorerie » (`cash`)
 
-Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box coded (18/12/2026), PR to merge.
+Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box coded (PR #92). V1.5 supplier RIB coded (18/12/2026), PR to merge after it.
 Sources: `docs/plan-metier/15-NOYAU-ARGENT.md` (model), `31` (corrections), `39` (rules R1–R16, A1–A8, §9 research,
 D137–D139). This fiche does not repeat them; it says what each step builds.
 
@@ -28,6 +28,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `CASH_READ`, `CASH_DRAFT`, `CASH_POST`, `CASH_VOID`, `CASH_SUBMIT` | existing | existing |
 | `CASH_POT_MANAGE` (new, V1.1) | Gérer les comptes bancaires et les porteurs de caisse | OWNER, DIRECTION |
 | `PERIOD_CLOSE` / `PERIOD_REOPEN` | existing (F8) | DIRECTION + OWNER / OWNER |
+| `RIB_APPROVE` (new, V1.5) | Valider le RIB d'un tiers proposé par une autre personne | OWNER (the gérant may give it to a role) |
 | `CASH_GAP_DECIDE` (new, V1.4) | Décider des écarts de caisse | OWNER (the gérant may give it to a role; never for one's own box) |
 | `BANK_RECONCILE` (new, V1.2) | Importer les relevés bancaires et rapprocher les lignes | OWNER, DIRECTION, FINANCE |
 
@@ -102,6 +103,15 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   expense is then typed) · opening balance (first count only). Same for a transfer received in part: cost · owed · arrived
   later · given back to the sender. Missing and surplus are totalled apart (ESP-04). A new count replaces an open gap.
 
+### Supplier RIB (V1.5, D145)
+- **T19 (R9) Second person**: one person proposes the RIB of a third party (`PARTY_MANAGE`), another checks it with the third
+  party and approves (`RIB_APPROVE`), saying how: phone, bank document, in person. Only the gérant may approve their own
+  proposal (recorded `own_approval`). Until then the old RIB stays in use. A RIB is never edited or deleted: a change is a new
+  line with a reason. The approver is warned of a wrong key (modulo 97), the same RIB on another third party, or one of
+  the company's own accounts.
+- **T20 Transfer**: the approval screen and the payment show the RIB to pay. Posting a « Virement » keeps the approved RIB of
+  that day on the movement. No approved RIB = warning; a company may choose to refuse (« Règles de la trésorerie »).
+
 > **Mise à jour 18/12/2026** : bank-matching rules R-1 to R-7 and the one-page « Valider le mois » screen: `44` §6; known holes in V1.0/V1.1 to fix before V1.3: `47`.
 
 | Control | Checks | Mode | Message FR |
@@ -118,6 +128,8 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `GAP_OPEN` | month close with a gap to decide | BLOCK (gérant may, reason) | « … écart(s) de caisse attendent une décision » |
 | `HANDOVER_COUNT_REQUIRED` | new holder of a box with money, no count today | BLOCK (gérant may, reason) | « … elle doit être comptée aujourd'hui avant de changer de détenteur. » |
 | `COUNT_LOCKED`, `GAP_LOCKED` | change of a count or of a decided gap | BLOCK (database) | « Un comptage ne se modifie pas… » |
+| `RIB_REQUIRED` | transfer to a third party without an approved RIB | WARN, or BLOCK if the company chose it | « Ce tiers n'a pas de RIB validé… » |
+| `RIB_LOCKED` | change or deletion of a RIB | BLOCK (database) | « Un RIB ne se modifie pas : proposez le nouveau. » |
 | `RIB_KEY` | RIB key (modulo 97) | WARN | « La clé du RIB ne correspond pas : vérifiez le numéro. » |
 
 ## 8. Screens
@@ -129,6 +141,8 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - Invoice page: net à payer, payé, en validation, reste, list of payments, « Payer ».
 - Cash box page (V1.4): last count, « Compter la caisse » (2 clicks from « Mes actions »), « Réapprovisionner » (pre-filled:
   fixed float − balance), « Comptage surprise », « Réglages ».
+- Third party page (V1.5): RIB card, « Ajouter / Changer le RIB », « Vérifier et décider », old RIBs. Full number for who
+  prepares, approves or posts payments; last four digits for the others.
 - « Comptages » and « Écarts » (V1.4, `/tresorerie/comptages`, `/tresorerie/ecarts`, `CASH_READ`): filters, total, Excel.
 - « Mes actions »: « Argent à réceptionner » for the holder (1 click from home, DS-03).
 
@@ -147,6 +161,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.2b | `fix/money-v1-guards` | T11: holes of `47` closed | V69 | MoneyGuards |
 | V1.3 | `feature/v1-3-invoice-payment` | T12–T14: invoice → payment, « À payer », « Sans facture », « Siège » | V70 | InvoicePayment |
 | V1.4 | `feature/v1-4-cash-count` | T15–T18: blind count, surprise count, gaps decided, handover | V71 | CashCount |
+| V1.5 | `feature/v1-5-supplier-rib` | T19–T20: supplier RIB, second person, RIB kept on the transfer | V72 | PartyRib |
 
 ## 12. Acceptance (owner, by hand)
 1. Ajouter un compte bancaire « BQ-1 » avec un RIB de 20 chiffres.
@@ -166,6 +181,8 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 12. (V1.4) Le gérant ouvre « Écart de caisse à décider » dans « Mes actions » et choisit « À la charge d'une personne » → le
     solde de la caisse devient le montant compté, « Réel » ne bouge pas.
 13. (V1.4) « Comptage surprise » demandé au trésorier : le porteur ne voit rien avant le comptage, puis il le signe.
+14. (V1.5) Le trésorier ajoute un RIB sur la fiche d'un fournisseur ; le gérant le trouve dans « Mes actions », dit comment il
+    l'a vérifié, valide. Un paiement par virement affiche ce RIB dans l'écran de validation.
 
 ## 13. Open questions (accountant, A7)
 Tunisian equivalent of the transit account; the account of « écarts de caisse » (cost or income); whether the self-post limit should be per role.

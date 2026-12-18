@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D145 (18/12/2026, V1.5, branch `feature/v1-5-supplier-rib`; same condition as D144: the owner was away)**: (a) R9 is built now,
+with the field; (b) the approver must say how the RIB was checked, and the screen says not to call the number written in the
+message that announces the change; (c) the gérant may approve their own proposal (one-person office), recorded; (d) a transfer
+without an approved RIB is a warning by default, a refusal if the company chooses it (existing suppliers have no RIB yet: a
+block on day one would stop payments); (e) the approval is its own small flow, not the F7 engine, because F7 needs a
+chantier and a third party has none.
+
 **D144 (18/12/2026, V1.4, branch `feature/v1-4-cash-count`; the owner was away and asked for the best recommendation at each
 choice, so each point can still be changed)**: (a) the count is blind: HYDRA shows the expected balance only after the count
 is saved (the balance stays readable on other pages: the surprise count is the real control); (b) a gap up to a per-company

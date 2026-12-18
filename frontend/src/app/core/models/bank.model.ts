@@ -116,6 +116,8 @@ export interface CashSettings {
   bankCreateControl: BankCreateControl;
   /** D144: a count gap up to this amount is written off at once. */
   gapTolerance: number;
+  /** D145: a bank transfer needs an approved RIB. */
+  requireRib: boolean;
 }
 
 export const BANK_CONTROL_OPTIONS: { value: BankCreateControl; label: string; hint: string }[] = [
