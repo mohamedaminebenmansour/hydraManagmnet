@@ -112,7 +112,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     tbody tr:last-child td { border-bottom: none; }
     .sort { border: 0; background: transparent; font: inherit; color: inherit; text-transform: inherit;
             letter-spacing: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
+    .chip { display: inline-flex; white-space: nowrap; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
             font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
     .state { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 40px 20px; text-align: center;
              color: #64748b; display: flex; flex-direction: column; align-items: center; gap: 10px; }

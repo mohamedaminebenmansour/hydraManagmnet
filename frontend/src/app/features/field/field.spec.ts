@@ -1,0 +1,72 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { EntryOrder, SiteEntry, linesOf, overMarket, receivedLines, resultOf } from '@app/core/models/site-entry.model';
+import { actionLink } from '@app/core/services/my-actions.service';
+import { checkLink } from '../periods/month-review.component';
+import { FieldDecisionComponent } from './field-decision.component';
+import { factsOf } from './field-detail.component';
+
+const entry = (x: Partial<SiteEntry>): SiteEntry => ({
+  id: 'e1', projectId: 'p1', projectName: 'PRJ-B', kind: 'CASH', source: 'web', status: 'PENDING', authorName: 'MO-A', reportedBy: null,
+  capturedAt: '2026-12-18T09:00:00Z', receivedAt: '2026-12-18T09:05:00Z', note: null, partyName: null, paperRef: null, quantity: null,
+  uom: null, amount: null, photos: 1, warnings: [], canCheck: true, decidedByName: null, decidedAt: null, refuseReason: null, blId: null,
+  movementId: null, resultRef: null, resultStatus: null, lot: null, article: null, doneQuantity: null, doneUom: null, lat: null, lng: null,
+  accuracyM: null, correctsId: null, correctedById: null, mine: false, sameChecker: false, ...x,
+});
+const order: EntryOrder = { id: 'o1', label: 'BC-1', partyId: 's1', lines: [
+  { id: 'l1', itemId: 'i1', item: 'Tube', uom: 'ML', ordered: 100, left: 60 },
+  { id: 'l2', itemId: 'i2', item: 'Vanne', uom: 'U', ordered: 2, left: 0 }] };
+
+describe('« Saisies de terrain » (V1.8)', () => {
+  it('proposes the lines still to receive without guessing the quantity, and sends only what was received', () => {
+    const lines = linesOf(order);
+    expect(lines.map(l => [l.itemId, l.quantity])).toEqual([['i1', null]]);
+    expect(receivedLines(lines)).withContext('the quantity is read on the paper').toBeNull();
+    expect(receivedLines([{ ...lines[0], quantity: 60 }])).toEqual([{ bcLineId: 'l1', itemId: 'i1', quantity: 60, uom: 'ML' }]);
+    expect(receivedLines([{ ...lines[0], quantity: 0 }])).toBeNull();
+    expect(receivedLines(linesOf(undefined))).toBeNull();
+  });
+
+  it('says when the quantity passes the market', () => {
+    const a = { key: 'k', label: 'Tube', lot: 'Lot 2', unit: 'ML', market: 500, done: 450 };
+    expect(overMarket(a, 50)).toBeNull();
+    expect(overMarket(a, 60)).toContain('510 ML');
+    expect(overMarket(undefined, 60)).toBeNull();
+  });
+
+  it('tells the state of today, not only « acceptée »', () => {
+    expect(resultOf(entry({}))).toBeNull();
+    expect(resultOf(entry({ status: 'ACCEPTED', movementId: 'm1', resultStatus: 'DRAFT' }))?.label).toContain('en attente de validation');
+    expect(resultOf(entry({ status: 'ACCEPTED', movementId: 'm1', resultStatus: 'VOID' }))?.label).toContain('annulé');
+    expect(resultOf(entry({ kind: 'RECEPTION', status: 'ACCEPTED', blId: 'b1', resultStatus: 'POSTED' }))?.link).toEqual(['/stock/receptions', 'b1']);
+  });
+
+  it('opens from « Mes actions » and from « Valider le mois »', () => {
+    expect(actionLink({ stepInstanceId: 's', instanceId: 'i', subjectType: 'SITE_ENTRY', subjectId: 'e1' })).toEqual(['/terrain', 'e1']);
+    expect(checkLink('FIELD_TODO')?.path).toBe('/terrain');
+  });
+
+  it('shows only the facts that were written', () => {
+    expect(factsOf(entry({ partyName: 'ST-1' })).map(f => f.label)).toEqual(['Sur le chantier le', 'Reçue au bureau le', 'Saisie par', 'Payé à']);
+  });
+
+  it('asks why when the office pays another amount than the voucher', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent);
+    f.componentRef.setInput('entry', entry({ amount: 80 }));
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/field-entries/e1/options').flush(
+      { parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [{ id: 'c1', label: 'Caisse' }], articles: [] });
+    const c = f.componentInstance;
+    expect(c.pot()).withContext('the only box is chosen').toBe('c1');
+    c.nature.set('CARBURANT');
+    expect(c.body()?.cash?.amount).toBe(80);
+    c.amount.set(75);
+    expect(c.body()).toBeNull();
+    c.difference.set('Remise');
+    expect(c.body()?.cash?.differenceReason).toBe('Remise');
+  });
+});

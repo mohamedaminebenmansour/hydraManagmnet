@@ -39,7 +39,7 @@ public class MyActionsService {
     public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done) {}
 
     static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT", "BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL",
-            "CASH_COUNT", "CASH_SIGN", "CASH_GAP", "PARTY_RIB");
+            "CASH_COUNT", "CASH_SIGN", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY");
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -162,6 +162,10 @@ public class MyActionsService {
         // V1.5 (D145): the RIB of a supplier proposed by someone else.
         args.add(me.getOrgId());
         args.add(owner);
+        args.add(me.getId());
+        args.add(me.getId());
+        // V1.8 (D148): field entries I checked, and those I may check.
+        args.add(me.getOrgId());
         args.add(me.getId());
         args.add(me.getId());
         return """
@@ -314,6 +318,17 @@ public class MyActionsService {
                      and (? = true or (pr.proposed_by <> ? and exists (
                            select 1 from user_role ur7 join role_permission rp7 on rp7.role_id = ur7.role_id
                             where ur7.user_id = ? and rp7.permission_id = 'RIB_APPROVE')))
+                  union all
+                  select se.id, null::uuid, se.project_id, sj.name, 'SITE_ENTRY', se.id, 'Saisie de terrain',
+                         case se.kind when 'RECEPTION' then 'Livraison à vérifier' when 'WORK' then 'Travaux à vérifier'
+                                      else 'Bon de caisse à vérifier' end,
+                         case se.status when 'PENDING' then 'PENDING' when 'ACCEPTED' then 'DONE' else 'REJECTED' end, null::text,
+                         se.received_at, se.decided_at, se.status = 'PENDING' and se.received_at < now() - interval '2 days',
+                         concat_ws(' — ', se.paper_ref, se.party_name, left(se.note, 80)), se.amount,
+                         case when se.status = 'PENDING' then 'TODO' else 'DONE' end
+                    from site_entry se join project sj on sj.id = se.project_id
+                   where se.org_id = ? and (se.decided_by = ?
+                                            or se.status = 'PENDING' and hydra_can_check_entry(se.project_id, se.kind, ?))
                 )
                 """;
     }

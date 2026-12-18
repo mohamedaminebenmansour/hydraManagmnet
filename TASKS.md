@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1 (T12): V1.0 to V1.6 merged; hand-test fixes and V1.7 costs by lot in review.**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1 (T12): V1.0 to V1.6 merged; hand-test fixes, V1.7 costs by lot and V1.8 field entries in review.**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 Work order: `docs/core/FOUNDATION-STEPS.md`, then `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, then T10.
@@ -37,7 +37,7 @@ One account works on the money code at a time (T12). Free tasks for the other ac
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
-| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.6 done (PR #86, #87, #90 to #94); review: fixes of the hand test (PR #95), then V1.7 costs by lot | `fix/money-screens-hand-test`, `feature/v1-7-couts-par-lot` | T9 |
+| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.6 done (PR #86, #87, #90 to #94); review: fixes of the hand test (PR #95), then V1.7 costs by lot (PR #96), then V1.8 field entries | `fix/money-screens-hand-test`, `feature/v1-7-couts-par-lot`, `feature/v1-8-field-entries` | T9 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
 and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
@@ -60,6 +60,10 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
 
 ## Handoff notes
 
+- 18/12/2026 — account2 — **V1.8 « Saisies de terrain » coded** on `feature/v1-8-field-entries`, on top of PR #96: merge #95, #96, then
+  this one. Fiche `docs/modules/saisies-terrain.md`, choices D148 (`39` §9.3). Migration V76, next V77. New: `field/`, front
+  `features/field/`, route `/terrain`. Tried by hand with invented data. After the update, people must sign in again.
+  Next in T12: one real project run beside Excel for a month (needs the owner, task O6 first).
 - 18/12/2026 — account2 — **V1.7 « Coûts par lot » coded** on `feature/v1-7-couts-par-lot`, on top of PR #95: merge #95 first. Fiche
   `docs/modules/couts.md`, choices D147 (`39` §9.3). Migration V75, next V76. New: `cost/`, front `features/costs/`. Tried by hand
   (steps 1 to 7 of the fiche) with invented data. After the update, people must sign in again to get the new permissions.

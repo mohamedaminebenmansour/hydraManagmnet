@@ -1,0 +1,261 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { SelectModule } from 'primeng/select';
+import { serverMessage } from '@app/core/services/bank.service';
+import { SiteEntryService } from '@app/core/services/site-entry.service';
+import { NATURE_OPTIONS } from '@app/core/models/cash.model';
+import { localDay } from '@app/core/models/payable.model';
+import {
+  AcceptBody, DraftLine, EntryOptions, SiteEntry, SiteEntryDetail, linesOf, overMarket, receivedLines,
+} from '@app/core/models/site-entry.model';
+
+const NO_ORDER = { id: '', label: 'Sans commande' };
+const OUTSIDE = { key: '', label: 'Hors bordereau' };
+
+/** V1.8 (D148) — the decision of the office: complete what the paper says, then accept, or refuse with a reason. */
+@Component({
+  selector: 'app-field-decision',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
+  template: `
+    @if (options(); as o) {
+      @switch (entry().kind) {
+        @case ('RECEPTION') {
+          <div class="grid">
+            <div class="f"><label for="fd-o">Commande</label>
+              <p-select inputId="fd-o" [options]="orders()" optionLabel="label" optionValue="id" [ngModel]="order()" (ngModelChange)="setOrder($event)"
+                        [filter]="orders().length > 8" appendTo="body" styleClass="w-100" /></div>
+            <div class="f"><label for="fd-l">Lieu de réception <span class="req">*</span></label>
+              <p-select inputId="fd-l" [options]="o.locations" optionLabel="label" optionValue="id" [ngModel]="location()" (ngModelChange)="location.set($event)"
+                        placeholder="Choisir un lieu" appendTo="body" styleClass="w-100" />
+              @if (!o.locations.length) { <small>Aucun lieu pour ce chantier. <a [routerLink]="'/stock/emplacements'">Créer un emplacement</a></small> }</div>
+            @if (!order()) {
+              <div class="f wide"><label for="fd-p">Fournisseur</label>
+                <p-select inputId="fd-p" [options]="o.parties" optionLabel="label" optionValue="id" [ngModel]="party()" (ngModelChange)="party.set($event)"
+                          placeholder="Choisir un fournisseur" [filter]="true" [showClear]="true" appendTo="body" styleClass="w-100" /></div>
+            }
+          </div>
+          <h3>Articles reçus</h3>
+          @for (l of lines(); track $index; let i = $index) {
+            <div class="line">
+              <div class="f item">
+                @if (l.bcLineId) { <span class="lbl">{{ l.item }}</span><small>reste {{ num(l.left) }} {{ l.uom }} sur la commande</small> }
+                @else {
+                  <label [for]="'fd-i' + i">Article <span class="req">*</span></label>
+                  <p-select [inputId]="'fd-i' + i" [options]="o.items" optionLabel="label" optionValue="id" [ngModel]="l.itemId" (ngModelChange)="setItem(i, $event)"
+                            placeholder="Choisir un article" [filter]="true" appendTo="body" styleClass="w-100" />
+                }
+              </div>
+              <div class="f qty"><label [for]="'fd-q' + i">Quantité {{ l.uom ? '(' + l.uom + ')' : '' }} <span class="req">*</span></label>
+                <p-inputnumber [inputId]="'fd-q' + i" [ngModel]="l.quantity" (ngModelChange)="patch(i, { quantity: $event })" mode="decimal"
+                               [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
+            </div>
+          }
+          <button pButton type="button" label="Ajouter un article" icon="pi pi-plus" size="small" [text]="true" (click)="addLine()"></button>
+        }
+        @case ('CASH') {
+          <div class="grid">
+            <div class="f"><label for="fd-c">Caisse qui a payé <span class="req">*</span></label>
+              <p-select inputId="fd-c" [options]="o.pots" optionLabel="label" optionValue="id" [ngModel]="pot()" (ngModelChange)="pot.set($event)"
+                        placeholder="Choisir une caisse" appendTo="body" styleClass="w-100" /></div>
+            <div class="f"><label for="fd-n">Nature <span class="req">*</span></label>
+              <p-select inputId="fd-n" [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="nature.set($event)"
+                        placeholder="Choisir une nature" appendTo="body" styleClass="w-100" /></div>
+            <div class="f"><label for="fd-a">Montant payé (TND) <span class="req">*</span></label>
+              <p-inputnumber inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
+                             [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
+            <div class="f"><label for="fd-d">Date de paiement</label>
+              <input pInputText id="fd-d" type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" /></div>
+            @if (differs()) {
+              <div class="f wide"><label for="fd-x">Pourquoi un autre montant que {{ num(entry().amount) }} TND ? <span class="req">*</span></label>
+                <input pInputText id="fd-x" maxlength="300" [ngModel]="difference()" (ngModelChange)="difference.set($event)" /></div>
+            }
+            <div class="f wide"><label for="fd-b">Bénéficiaire <small>(facultatif)</small></label>
+              <p-select inputId="fd-b" [options]="o.parties" optionLabel="label" optionValue="id" [ngModel]="party()" (ngModelChange)="party.set($event)"
+                        placeholder="Choisir dans la liste" [filter]="true" [showClear]="true" appendTo="body" styleClass="w-100" /></div>
+          </div>
+        }
+        @default {
+          <div class="grid">
+            <div class="f wide"><label for="fd-k">Article du bordereau <span class="req">*</span></label>
+              <p-select inputId="fd-k" [options]="articles()" optionLabel="label" optionValue="key" [ngModel]="article()" (ngModelChange)="article.set($event)"
+                        placeholder="Choisir un article" [filter]="true" appendTo="body" styleClass="w-100" />
+              @if (chosen(); as a) { <small>{{ a.lot }} — déjà fait {{ num(a.done) }} sur {{ num(a.market) }} {{ a.unit }}</small> }</div>
+            <div class="f"><label for="fd-w">Quantité retenue <span class="req">*</span></label>
+              <p-inputnumber inputId="fd-w" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
+                             [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
+            <div class="f"><label for="fd-u">Unité</label>
+              @if (chosen()?.unit; as u) { <span class="fixed">{{ u }}</span> }
+              @else { <input pInputText id="fd-u" maxlength="20" [ngModel]="uom()" (ngModelChange)="uom.set($event)" /> }</div>
+          </div>
+          @if (over(); as w) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ w }}</p> }
+        }
+      }
+      <p class="becomes"><i class="pi pi-arrow-right" aria-hidden="true"></i> {{ becomes[entry().kind] }}</p>
+      @if (refusing()) {
+        <div class="f"><label for="fd-m">Motif du refus <span class="req">*</span></label>
+          <input pInputText id="fd-m" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)" placeholder="Ex. : photo illisible, quantité absente" /></div>
+        <div class="actions">
+          <button pButton type="button" label="Confirmer le refus" icon="pi pi-times" severity="danger" [loading]="busy()" [disabled]="!reason().trim()" (click)="refuse()"></button>
+          <button pButton type="button" label="Retour" severity="secondary" [text]="true" (click)="refusing.set(false)"></button>
+        </div>
+      } @else {
+        <div class="actions">
+          <button pButton type="button" label="Accepter" icon="pi pi-check" severity="success" [loading]="busy()" [disabled]="!body()" (click)="accept()"></button>
+          <button pButton type="button" label="Refuser…" icon="pi pi-times" severity="danger" [outlined]="true" [disabled]="busy()" (click)="refusing.set(true)"></button>
+          @if (!body()) { <small>Complétez les champs marqués *.</small> }
+        </div>
+      }
+    } @else if (failed()) {
+      <p class="warn">Impossible de charger les choix. <button pButton type="button" label="Réessayer" size="small" [text]="true" (click)="load(entry())"></button></p>
+    } @else {
+      <p><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
+    }
+  `,
+  styles: [`
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .wide { grid-column: 1 / -1; }
+    .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    label, .lbl { font-size: 13px; font-weight: 600; color: #334155; } .req { color: #dc2626; } small { color: #64748b; font-weight: 400; }
+    h3 { margin: 16px 0 8px; font-size: 15px; }
+    .line { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px; flex-wrap: wrap; } .item { flex: 1 1 200px; } .qty { flex: 0 1 150px; }
+    .fixed { padding: 10px 0; font-weight: 700; }
+    .warn { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #92400e; }
+    .becomes { margin: 16px 0; color: #475569; }
+    .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  `],
+})
+export class FieldDecisionComponent {
+  private entries = inject(SiteEntryService);
+  private msgs = inject(MessageService);
+  private destroyRef = inject(DestroyRef);
+
+  entry = input.required<SiteEntry>();
+  decided = output<SiteEntryDetail>();
+
+  readonly natures = NATURE_OPTIONS.filter(n => n.value !== 'ALIM_CAISSE');
+  readonly becomes: Record<string, string> = {
+    RECEPTION: 'Accepter crée le bon de livraison et fait entrer les articles en stock.',
+    CASH: 'Accepter crée le paiement et l\'envoie en validation. La caisse ne baisse qu\'après cette validation.',
+    WORK: 'Accepter ajoute la quantité au travail réalisé du chantier.',
+  };
+
+  options = signal<EntryOptions | null>(null);
+  failed = signal(false);
+  order = signal('');
+  location = signal<string | null>(null);
+  party = signal<string | null>(null);
+  lines = signal<DraftLine[]>([]);
+  pot = signal<string | null>(null);
+  nature = signal<string | null>(null);
+  amount = signal<number | null>(null);
+  date = signal('');
+  difference = signal('');
+  article = signal<string | null>(null);
+  quantity = signal<number | null>(null);
+  uom = signal('');
+  refusing = signal(false);
+  reason = signal('');
+  busy = signal(false);
+
+  orders = computed(() => [NO_ORDER, ...(this.options()?.orders ?? [])]);
+  articles = computed(() => [...(this.options()?.articles ?? []), OUTSIDE]);
+  chosen = computed(() => this.options()?.articles.find(a => a.key === this.article()));
+  over = computed(() => overMarket(this.chosen(), this.quantity()));
+  differs = computed(() => this.entry().amount != null && !!this.amount() && this.amount() !== this.entry().amount);
+
+  body = computed<AcceptBody | null>(() => {
+    switch (this.entry().kind) {
+      case 'RECEPTION': {
+        const lines = receivedLines(this.lines());
+        if (!lines || !this.location()) return null;
+        const order = this.options()?.orders.find(o => o.id === this.order());
+        return { reception: { locationId: this.location()!, bcId: order?.id ?? null, partyId: order ? order.partyId : this.party(), reference: this.entry().paperRef, lines } };
+      }
+      case 'CASH':
+        if (!this.pot() || !this.nature() || !this.amount() || !this.date() || (this.differs() && !this.difference().trim())) return null;
+        return { cash: { potId: this.pot()!, amount: this.amount()!, date: this.date(), partyId: this.party(), nature: this.nature()!,
+          differenceReason: this.differs() ? this.difference().trim() : null } };
+      default:
+        if (this.article() == null || !this.quantity() || !(this.chosen()?.unit || this.uom().trim())) return null;
+        return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null } };
+    }
+  });
+
+  constructor() {
+    effect(() => { const e = this.entry(); untracked(() => this.load(e)); });
+  }
+
+  load(e: SiteEntry): void {
+    this.failed.set(false);
+    this.entries.options(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: o => {
+        this.options.set(o);
+        this.party.set(o.suggestedPartyId);
+        // The only order still open for the supplier written on the paper is proposed; the person sees it and can change it.
+        const open = o.suggestedPartyId ? o.orders.filter(x => x.partyId === o.suggestedPartyId && x.lines.some(l => l.left > 0)) : [];
+        this.setOrder(open.length === 1 ? open[0].id : '');
+        this.location.set(o.locations.length === 1 ? o.locations[0].id : null);
+        this.pot.set(o.pots.length === 1 ? o.pots[0].id : null);
+        this.amount.set(e.amount);
+        this.date.set(localDay(new Date(e.capturedAt)));
+        this.quantity.set(e.quantity);
+        this.uom.set(e.uom ?? '');
+        this.article.set(o.articles.length ? null : '');
+      },
+      error: () => this.failed.set(true),
+    });
+  }
+
+  setOrder(id: string): void {
+    this.order.set(id);
+    this.lines.set(linesOf(this.options()?.orders.find(o => o.id === id)));
+  }
+
+  setItem(i: number, itemId: string): void {
+    this.patch(i, { itemId, uom: this.options()?.items.find(x => x.id === itemId)?.uom ?? null });
+  }
+
+  patch(i: number, change: Partial<DraftLine>): void {
+    this.lines.update(all => all.map((l, x) => x === i ? { ...l, ...change } : l));
+  }
+
+  addLine(): void {
+    this.lines.update(all => [...all, ...linesOf(undefined)]);
+  }
+
+  num(v: number | null): string {
+    return v == null ? '—' : v.toLocaleString('fr-FR', { maximumFractionDigits: 3 });
+  }
+
+  accept(): void {
+    const body = this.body();
+    if (body) this.send(this.entries.accept(this.entry().id, body), 'Saisie acceptée');
+  }
+
+  refuse(): void {
+    this.send(this.entries.refuse(this.entry().id, this.reason().trim()), 'Saisie refusée');
+  }
+
+  private send(call: ReturnType<SiteEntryService['accept']>, done: string): void {
+    this.busy.set(true);
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: d => {
+        this.busy.set(false);
+        this.msgs.add({ severity: 'success', summary: done });
+        this.decided.emit(d);
+      },
+      error: err => {
+        this.busy.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Décision non enregistrée', detail: serverMessage(err, 'Réessayez dans un instant.'), life: 8000 });
+      },
+    });
+  }
+}

@@ -1823,6 +1823,16 @@ public class CashService {
                 """, Boolean.class, movementId, orgId));
     }
 
+    /** V1.8 (D148): the photo of a cash voucher accepted from the site. Only while the payment waits for its approval. */
+    @Transactional
+    public void linkProof(UUID movementId, UUID orgId, UUID documentId) {
+        if (jdbc.update("update cash_movement set document_id = ? where id = ? and org_id = ? and status = 'DRAFT'",
+                documentId, movementId, orgId) > 0) {
+            jdbc.update("insert into cash_movement_document (movement_id, document_id) values (?, ?) on conflict do nothing",
+                    movementId, documentId);
+        }
+    }
+
     /**
      * Link a movement to a process instance (called by PaymentFacade after
      * starting a PAYMENT_APPROVAL workflow). Internal — no auth check, the

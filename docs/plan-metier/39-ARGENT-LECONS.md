@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D148 (18/12/2026, V1.8, branch `feature/v1-8-field-entries`; same condition as D144)**: (a) one inbox with three kinds
+(delivery, work, cash voucher), decided once; accepting calls the receipt or the payment service, nothing is copied; (b) a
+voucher accepted is a payment **waiting for its visa**: the check of the paper does not replace the approval of the money;
+(c) the quantity received is never prefilled from the order, or one click would put the whole order in stock; (d) in a small
+company the same person may enter and check, it is written on the page; (e) warnings never block; (f) a refused entry or a
+quantity is corrected by a new entry, a receipt or a payment on its own page. Module fiche: `docs/modules/saisies-terrain.md`.
+
 **D147 (18/12/2026, V1.7, branch `feature/v1-7-couts-par-lot`; same condition as D144)**: (a) the key sits on the document, cut in
 percentages, not on each line: one choice for the usual invoice, shares for the others; (b) the price of the bordereau is
 shown as « Marché (prix de vente) », never as a budget: HYDRA has no cost budget before the sub-detail; (c) a missing key
