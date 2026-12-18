@@ -1,0 +1,207 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { formatAmount, formatDate } from '@app/core/models/cash.model';
+import { localDay } from '@app/core/models/payable.model';
+import { serverMessage } from '@app/core/services/bank.service';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { MonthCheck, MonthReview, PeriodService } from '@app/core/services/period.service';
+import { LoadErrorComponent } from '@app/shared/load-error.component';
+
+/** Where to fix a check, or null. Pure: tested in month-review.spec.ts. */
+export function checkLink(code: string): { path: string; query: Record<string, string>; label: string } | null {
+  switch (code) {
+    case 'GAP_OPEN': return { path: '/tresorerie/ecarts', query: { state: 'OPEN' }, label: 'Voir les écarts' };
+    case 'BOX_NOT_COUNTED': return { path: '/tresorerie/caisses', query: {}, label: 'Voir les caisses' };
+    case 'NO_STATEMENT': return { path: '/tresorerie/caisses', query: {}, label: 'Voir les comptes' };
+    case 'BANK_UNEXPLAINED': return { path: '/tresorerie/a-expliquer', query: {}, label: 'Expliquer les lignes' };
+    case 'NO_INVOICE': return { path: '/tresorerie/a-payer/sans-facture', query: {}, label: 'Lier les factures' };
+    case 'TRANSIT_OPEN': case 'DRAFT_LEFT': return { path: '/tresorerie', query: {}, label: 'Voir les opérations' };
+    case 'NO_RIB': return { path: '/tresorerie/parties', query: {}, label: 'Voir les tiers' };
+    case 'PREVIOUS_OPEN': return { path: '/clotures', query: {}, label: 'Voir les mois' };
+    default: return null;
+  }
+}
+
+/**
+ * V1.6 (D146, `44` §6.3) — « Valider le mois »: what blocks, what deserves a look, the money of each box and account,
+ * what was done alone or against a control, then one button. The Excel pack is for the external accountant.
+ */
+@Component({
+  selector: 'app-month-review',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent],
+  template: `
+    <section class="page">
+      <a class="back" [routerLink]="'/clotures'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Clôtures</a>
+      @if (review(); as r) {
+        <header class="head">
+          <h1>{{ r.state.closed ? 'Mois clôturé' : 'Valider le mois' }} : {{ r.state.label }}</h1>
+          <button pButton label="Exporter Excel (comptable)" icon="pi pi-file-excel" [outlined]="true"
+                  [loading]="exporting()" (click)="exportExcel()"></button>
+        </header>
+        @if (projectId) { <p class="muted">Un seul chantier. La banque et les dérogations se regardent pour toute la société.</p> }
+        @if (r.state.closed) {
+          <p class="box ok"><i class="pi pi-lock" aria-hidden="true"></i> Clôturé par {{ r.state.closedBy }} le {{ date(r.state.closedAt) }}.</p>
+        }
+
+        <h2>Contrôles</h2>
+        @if (!r.blocks.length) {
+          <p class="box ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Rien ne bloque ce mois.</p>
+        }
+        @for (c of r.blocks; track c.code) {
+          <div class="box bad"><span><i class="pi pi-times-circle" aria-hidden="true"></i> <strong>Bloquant</strong> : {{ c.message }}</span>
+            @if (link(c); as l) { <a [routerLink]="l.path" [queryParams]="l.query">{{ l.label }}</a> }</div>
+        }
+        @for (c of r.warnings; track c.code) {
+          <div class="box warn"><span><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> <strong>À regarder</strong> : {{ c.message }}</span>
+            @if (link(c); as l) { <a [routerLink]="l.path" [queryParams]="l.query">{{ l.label }}</a> }</div>
+        }
+
+        @if (r.pots.length) {
+          <h2>Caisses et comptes</h2>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>Caisse ou compte</th><th class="n">Solde début</th><th class="n">Entrées</th><th class="n">Sorties</th><th class="n">Solde fin</th></tr></thead>
+              <tbody>
+                @for (p of r.pots; track p.id) {
+                  <tr><td><a [routerLink]="['/tresorerie/caisses', p.id]">{{ p.name }}</a></td><td class="n">{{ fmt(p.opening) }}</td>
+                    <td class="n">{{ fmt(p.in) }}</td><td class="n">{{ fmt(p.out) }}</td><td class="n"><strong>{{ fmt(p.closing) }}</strong></td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">Un transfert entre deux caisses compte dans les deux : les entrées ne sont pas un chiffre d'affaires.</p>
+        }
+
+        @if (!projectId) {
+          <h2>Dérogations du mois ({{ r.overrideCount }})</h2>
+          @if (!r.overrides.length) { <p class="muted">Aucune : chaque contrôle a été respecté.</p> }
+          <ul class="ov">
+            @for (o of r.overrides; track $index) {
+              <li>{{ date(o.at) }} — <strong>{{ o.person }}</strong> : {{ o.kind }} @if (o.subject) { ({{ o.subject }}) }
+                @if (o.amount != null) { , {{ fmt(o.amount) }} } @if (o.reason) { — « {{ o.reason }} » }</li>
+            }
+          </ul>
+          @if (r.overrideCount > r.overrides.length) { <p class="muted">Les {{ r.overrides.length }} dernières. La liste complète est dans l'Excel.</p> }
+        }
+
+        @if (!r.state.closed && started(r)) {
+          <div class="close">
+            @if (r.blocks.length && r.canForce) {
+              <label for="mr-why">Clôturer quand même : motif (obligatoire, enregistré dans les dérogations)</label>
+              <textarea id="mr-why" rows="2" [ngModel]="reason()" (ngModelChange)="reason.set($event)" maxlength="500"></textarea>
+            }
+            @if (r.blocks.length && !r.canForce) {
+              <p class="muted">Réglez les points bloquants. Seul le gérant peut clôturer malgré eux.</p>
+            }
+            <p class="muted">Après la clôture, plus rien ne change à ces dates. Une erreur se corrige par « Contre-passer » dans un mois ouvert.</p>
+            <button pButton [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer le mois'" icon="pi pi-lock"
+                    [severity]="r.blocks.length ? 'warn' : 'success'" [loading]="busy()"
+                    [disabled]="r.blocks.length > 0 && (!r.canForce || !reason().trim())" (click)="close(r)"></button>
+          </div>
+        }
+      } @else if (error()) {
+        <app-load-error message="Impossible de charger ce mois." (retry)="load()" />
+      } @else {
+        <p class="muted"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
+      }
+    </section>
+  `,
+  styles: [`
+    .page { display: flex; flex-direction: column; gap: 10px; max-width: 1000px; }
+    .back { color: #475569; text-decoration: none; }
+    .head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+    h1 { margin: 0; font-size: 22px; font-weight: 800; }
+    h2 { margin: 14px 0 0; font-size: 16px; }
+    .muted { color: #64748b; margin: 0; }
+    .box { margin: 0; border: 1px solid; border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+    .box a { font-weight: 600; color: inherit; }
+    .ok { border-color: #bbf7d0; background: #f0fdf4; color: #166534; justify-content: flex-start; align-items: center; }
+    .bad { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+    .warn { border-color: #fde68a; background: #fffbeb; color: #92400e; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: start; }
+    th { font-size: 13px; color: #475569; }
+    .n { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ov { margin: 0; padding-inline-start: 18px; }
+    .ov li { margin: 4px 0; }
+    .close { border-top: 2px solid #e2e8f0; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+    textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
+    label { font-weight: 600; font-size: 13px; }
+  `],
+})
+export class MonthReviewComponent {
+  private periods = inject(PeriodService);
+  private route = inject(ActivatedRoute);
+  private msgs = inject(MessageService);
+  private destroyRef = inject(DestroyRef);
+
+  private month = '';
+  projectId: string | null = null;
+  review = signal<MonthReview | null>(null);
+  error = signal(false);
+  busy = signal(false);
+  exporting = signal(false);
+  reason = signal('');
+  fmt = (a: number) => formatAmount(a);
+  date = (d: string | null) => formatDate(d ?? '');
+  link = (c: MonthCheck) => checkLink(c.code);
+
+  constructor() {
+    this.month = this.route.snapshot.paramMap.get('month') ?? '';
+    this.projectId = this.route.snapshot.queryParamMap.get('projectId');
+    this.load();
+  }
+
+  /** A month that has not started cannot be closed. */
+  started(r: MonthReview): boolean {
+    return r.state.month <= localDay(new Date()).slice(0, 7);
+  }
+
+  load(): void {
+    this.error.set(false);
+    this.periods.review(this.month, this.projectId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => this.review.set(r),
+      error: () => { this.review.set(null); this.error.set(true); },
+    });
+  }
+
+  close(r: MonthReview): void {
+    this.busy.set(true);
+    this.periods.close(this.month, this.projectId, r.blocks.length ? this.reason().trim() : null)
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.msgs.add({ severity: 'success', summary: `${r.state.label} clôturé` });
+          this.load();
+        },
+        error: err => {
+          this.busy.set(false);
+          this.msgs.add({ severity: 'error', summary: 'Clôture impossible', detail: serverMessage(err, 'Réessayez.') });
+          this.load();   // something changed since the page was opened: show the new controls
+        },
+      });
+  }
+
+  exportExcel(): void {
+    this.exporting.set(true);
+    this.periods.exportReview(this.month, this.projectId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        triggerBrowserDownload(url, `cloture-${this.month}.xlsx`);
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.exporting.set(false);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.msgs.add({ severity: 'error', summary: 'Export impossible', detail: 'Réessayez dans un instant.' });
+      },
+    });
+  }
+}

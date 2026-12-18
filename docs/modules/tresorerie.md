@@ -1,6 +1,7 @@
 # Module « Trésorerie » (`cash`)
 
-Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box coded (PR #92). V1.5 supplier RIB coded (18/12/2026), PR to merge after it.
+Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 merged (PR #91). V1.4 cash box coded (PR #92). V1.5 supplier RIB coded (PR #93). V1.6 « Valider le mois »
+coded (18/12/2026), PR to merge last.
 Sources: `docs/plan-metier/15-NOYAU-ARGENT.md` (model), `31` (corrections), `39` (rules R1–R16, A1–A8, §9 research,
 D137–D139). This fiche does not repeat them; it says what each step builds.
 
@@ -112,6 +113,16 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - **T20 Transfer**: the approval screen and the payment show the RIB to pay. Posting a « Virement » keeps the approved RIB of
   that day on the movement. No approved RIB = warning; a company may choose to refuse (« Règles de la trésorerie »).
 
+### « Valider le mois » (V1.6, D146)
+- **T21 One page**: what blocks (transit, gaps, boxes not counted, bank lines), what deserves a look (drafts, suppliers paid
+  without invoice, transfers without RIB, invoices not validated, no bank statement, previous month open), then opening · in ·
+  out · closing of every box and account. The page and the close read the same list (`MonthChecks`). Only the gérant closes
+  against a block, with a reason.
+- **T22 Overrides (`39` §9.1-3)**: everything done alone or against a control in the month, read from the append-only log: own
+  request or own movement approved, own RIB, own box gap, handover without count, statement forced, month forced or
+  re-opened, incompatible roles. Listed, never blocked. Excel pack for the external accountant: controls, balances,
+  overrides, movements.
+
 > **Mise à jour 18/12/2026** : bank-matching rules R-1 to R-7 and the one-page « Valider le mois » screen: `44` §6; known holes in V1.0/V1.1 to fix before V1.3: `47`.
 
 | Control | Checks | Mode | Message FR |
@@ -141,6 +152,8 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - Invoice page: net à payer, payé, en validation, reste, list of payments, « Payer ».
 - Cash box page (V1.4): last count, « Compter la caisse » (2 clicks from « Mes actions »), « Réapprovisionner » (pre-filled:
   fixed float − balance), « Comptage surprise », « Réglages ».
+- « Valider le mois » (V1.6, `/clotures/:month`, `PERIOD_CLOSE` and `CASH_READ`): from « Clôtures », each control links to the page
+  that fixes it.
 - Third party page (V1.5): RIB card, « Ajouter / Changer le RIB », « Vérifier et décider », old RIBs. Full number for who
   prepares, approves or posts payments; last four digits for the others.
 - « Comptages » and « Écarts » (V1.4, `/tresorerie/comptages`, `/tresorerie/ecarts`, `CASH_READ`): filters, total, Excel.
@@ -162,6 +175,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.3 | `feature/v1-3-invoice-payment` | T12–T14: invoice → payment, « À payer », « Sans facture », « Siège » | V70 | InvoicePayment |
 | V1.4 | `feature/v1-4-cash-count` | T15–T18: blind count, surprise count, gaps decided, handover | V71 | CashCount |
 | V1.5 | `feature/v1-5-supplier-rib` | T19–T20: supplier RIB, second person, RIB kept on the transfer | V72 | PartyRib |
+| V1.6 | `feature/v1-6-month-review` | T21–T22: « Valider le mois », overrides, Excel pack | — | MonthReview |
 
 ## 12. Acceptance (owner, by hand)
 1. Ajouter un compte bancaire « BQ-1 » avec un RIB de 20 chiffres.
@@ -183,6 +197,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 13. (V1.4) « Comptage surprise » demandé au trésorier : le porteur ne voit rien avant le comptage, puis il le signe.
 14. (V1.5) Le trésorier ajoute un RIB sur la fiche d'un fournisseur ; le gérant le trouve dans « Mes actions », dit comment il
     l'a vérifié, valide. Un paiement par virement affiche ce RIB dans l'écran de validation.
+15. (V1.6) « Clôtures » → « Vérifier et clôturer » : les points bloquants ont un lien ; les régler, valider le mois, ouvrir l'Excel.
 
 ## 13. Open questions (accountant, A7)
 Tunisian equivalent of the transit account; the account of « écarts de caisse » (cost or income); whether the self-post limit should be per role.

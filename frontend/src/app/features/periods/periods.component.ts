@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { SelectModule } from 'primeng/select';
@@ -41,7 +42,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
   selector: 'app-periods',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, DialogModule, SelectModule, LoadErrorComponent],
+  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, SelectModule, LoadErrorComponent],
   template: `
     <section class="periods">
       <header class="head">
@@ -83,10 +84,18 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
                   <p class="who">Rouvert par {{ m.reopenedBy }} le {{ day(m.reopenedAt) }} : {{ m.reopenReason }}</p>
                 }
               }
+              @if (m.closed && canReview) {
+                <a class="see" [routerLink]="['/clotures', m.month]" [queryParams]="projectId() ? { projectId: projectId() } : {}">Voir le mois</a>
+              }
               @switch (action(m)) {
                 @case ('CLOSE') {
+                  @if (canReview) {
+                    <a pButton label="Vérifier et clôturer" icon="pi pi-list-check" size="small"
+                       [routerLink]="['/clotures', m.month]" [queryParams]="projectId() ? { projectId: projectId() } : {}"></a>
+                  } @else {
                   <button pButton type="button" label="Clôturer" icon="pi pi-lock" size="small" severity="warn"
                           [loading]="busy() === m.month" (click)="closeMonth(m)"></button>
+                  }
                 }
                 @case ('REOPEN') {
                   <button pButton type="button" label="Rouvrir" icon="pi pi-lock-open" size="small" [outlined]="true"
@@ -140,6 +149,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
     .state span { font-weight: 400; color: #64748b; }
     .who { margin: 0; font-size: 12px; color: #64748b; }
     .loading { color: #64748b; }
+    .see { color: #0f766e; font-weight: 600; font-size: 13px; }
     .hint { margin: 0; color: #475569; font-size: 14px; }
     .reason-label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: #334155; }
     .reason { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px; font: inherit; }
@@ -160,6 +170,8 @@ export class PeriodsComponent {
   busy = signal<string | null>(null);
   private projectOptions = signal<{ value: string | null; label: string }[]>([]);
   scopeOptions = computed(() => [{ value: null, label: 'Toute la société' }, ...this.projectOptions()]);
+  /** The page « Valider le mois » shows balances: without the treasury, the month closes from here. */
+  canReview = this.auth.can(PERM.CASH_READ);
   canReopen = computed(() => this.auth.can(PERM.PERIOD_REOPEN));
 
   reopenVisible = signal(false);

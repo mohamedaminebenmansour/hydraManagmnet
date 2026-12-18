@@ -17,6 +17,9 @@ import java.util.UUID;
 @Component
 public class CashCountRules {
 
+    /** What stops the close of a month. */
+    public record Problem(String code, String message, long count) {}
+
     private final JdbcTemplate jdbc;
 
     public CashCountRules(JdbcTemplate jdbc) {
@@ -67,15 +70,16 @@ public class CashCountRules {
     }
 
     /** Before closing a month: boxes to count, and gaps nobody decided. Null when all is in order. */
-    public BusinessRuleException beforeClosing(UUID orgId, LocalDate month, UUID projectId) {
+    public List<Problem> beforeClosing(UUID orgId, LocalDate month, UUID projectId) {
+        List<Problem> out = new java.util.ArrayList<>();
         Object[] gaps = jdbc.queryForObject("""
                 select count(*), coalesce(sum(abs(g.amount)), 0) from cash_gap g join cash_pot p on p.id = g.pot_id
                  where g.org_id = ? and g.status = 'OPEN' and g.created_at < (?::date + interval '1 month')
                    and (?::uuid is null or p.project_id = ?::uuid)
                 """, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)}, orgId, month, projectId, projectId);
         if (gaps != null && (Long) gaps[0] > 0) {
-            return new BusinessRuleException("GAP_OPEN", gaps[0] + " écart(s) de caisse attendent une décision (total "
-                    + String.format(java.util.Locale.FRANCE, "%,.3f", (BigDecimal) gaps[1]) + " TND). Décidez-les avant de clôturer.");
+            out.add(new Problem("GAP_OPEN", gaps[0] + " écart(s) de caisse attendent une décision (total "
+                    + String.format(java.util.Locale.FRANCE, "%,.3f", (BigDecimal) gaps[1]) + " TND). Décidez-les avant de clôturer.", (Long) gaps[0]));
         }
         List<String> boxes = jdbc.queryForList("""
                 select p.name from cash_pot p
@@ -85,7 +89,7 @@ public class CashCountRules {
                    and not exists (select 1 from cash_count c where c.pot_id = p.id and c.status = 'COUNTED' and c.counted_at >= ?::date)
                  order by p.name
                 """, String.class, orgId, month, projectId, projectId, month);
-        return boxes.isEmpty() ? null : new BusinessRuleException("BOX_NOT_COUNTED",
-                "Caisse(s) non comptée(s) ce mois : " + String.join(", ", boxes) + ". Comptez-les avant de clôturer.");
+        if (!boxes.isEmpty()) out.add(new Problem("BOX_NOT_COUNTED", "Caisse(s) non comptée(s) ce mois : " + String.join(", ", boxes) + ". Comptez-les avant de clôturer.", boxes.size()));
+        return out;
     }
 }

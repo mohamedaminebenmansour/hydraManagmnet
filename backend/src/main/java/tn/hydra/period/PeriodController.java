@@ -1,5 +1,8 @@
 package tn.hydra.period;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,8 +19,10 @@ import java.util.UUID;
 public class PeriodController {
 
     private final PeriodCloseService svc;
+    private final MonthReviewService reviews;
 
-    public PeriodController(PeriodCloseService svc) {
+    public PeriodController(PeriodCloseService svc, MonthReviewService reviews) {
+        this.reviews = reviews;
         this.svc = svc;
     }
 
@@ -26,6 +31,24 @@ public class PeriodController {
     public List<PeriodCloseService.MonthState> year(Authentication auth, @RequestParam int year,
                                                     @RequestParam(required = false) UUID projectId) {
         return svc.year(auth, year, projectId);
+    }
+
+    /** V1.6: « Valider le mois ». It shows balances, so it also needs the right to read the treasury. */
+    @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE') and hasAuthority('PERM_CASH_READ')")
+    @GetMapping("/api/periods/review")
+    public MonthReviewService.MonthReview review(Authentication auth, @RequestParam String month,
+                                                 @RequestParam(required = false) UUID projectId) {
+        return reviews.review(auth, month, projectId);
+    }
+
+    @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE') and hasAuthority('PERM_CASH_READ')")
+    @GetMapping("/api/periods/review/export")
+    public ResponseEntity<byte[]> export(Authentication auth, @RequestParam String month,
+                                         @RequestParam(required = false) UUID projectId) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"cloture.xlsx\"")
+                .body(reviews.export(auth, month, projectId));
     }
 
     @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE')")
