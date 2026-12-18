@@ -1,5 +1,7 @@
 # 46 — Chaque dinar à sa place : projet ou société, et article du bordereau, sans fatiguer l'utilisateur
 
+> **État au 18/12/2026** : codé en partie (« Siège » V1.3, coûts par lot V1.7 ; choix exacts : `39` §9.3, D143, D147). Le reste est pour la version 2.
+
 Version 0.1 du 17/12/2026. Recherche et plan seulement : **rien n'est codé**. Publié le 18/12/2026. Suite des docs `44` (chaîne et bon de paiement) et
 `45` (factures). S'appuie sur `35` §2 (l'article comme fil, règles ART-01 à ART-05, dans le dépôt),
 `40` §6 (les fils de l'article), `42` §2 (l'article vu par chaque rôle), `12` §2 (sous-détail),

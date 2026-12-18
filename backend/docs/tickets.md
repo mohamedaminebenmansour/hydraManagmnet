@@ -1,5 +1,7 @@
 # Signalements — Reference v3 (T1–T9)
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 ## Types
 
 | Code | Label (FR) | Icon | Colour | Default delay | « après » photo to resolve |

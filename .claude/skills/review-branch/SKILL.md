@@ -25,7 +25,7 @@ report; check the diff.
      of the logic inside the test;
    - no "fire-and-forget" multi-step writes; one transaction for one user action;
    - the rules of `docs/plan-metier/22-REGLES-INGENIERIE.md` that the diff touches (PERF, BE, DB,
-     FE, DS): paginated lists, no N+1, SQL only in `infra`, `org_id` first in indexes, OnPush,
+     FE, DS): paginated lists, no N+1, no SQL in a controller (BE-03), `org_id` first in indexes, OnPush,
      click budget of the page in `docs/plan-metier/25-PAGES.md`.
 5. Tests: if GitHub Actions ran on the branch, use its result
    (`gh run list --branch <branch> --limit 1`). Otherwise run only the test

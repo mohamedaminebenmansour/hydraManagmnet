@@ -1,5 +1,7 @@
 # HYDRA — Virtual Stock (Part 1.1) Architecture
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 > Slice 1 = items + locations + stock_moves. No BC/BL/facture, no 3-way match,
 > no valuation, no reservations, no offline cache. See "Out of scope" below.
 

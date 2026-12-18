@@ -1,5 +1,7 @@
 # 05 — Priorités et feuille de route
 
+> **État au 18/12/2026** : contexte, ce n'est plus l'ordre de travail. Voir `TASKS.md`.
+
 **Le gérant a fixé le principe (12/12/2026) : le socle commun d'abord (organisation, sécurité par
 rôle, traçabilité, workflow, notifications), le métier ensuite.** Le socle détaillé est dans
 `11-SOCLE-PLATEFORME.md` ; l'objectif final (estimation et simulation) dans `12-ESTIMATION-SIMULATION.md`.

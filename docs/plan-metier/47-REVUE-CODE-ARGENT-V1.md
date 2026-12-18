@@ -1,5 +1,7 @@
 # 47 — Revue du code argent V1.0 + V1.1 (PR #86) : ce qui est juste, ce qu'il faut corriger
 
+> **État au 18/12/2026** : trous corrigés avant V1.3 (PR #90, D142). Gardé comme historique de revue.
+
 Version 0.1 du 18/12/2026. Lecture seule de `main` au merge de la PR #86 (`787357b`), revérifiée sur
 `main` à `b0baf1e` (après la V1.2, PR #87) : **aucun des points ci-dessous n'est encore corrigé**.
 Origine : une revue extérieure envoyée par le gérant le 17/12/2026 (points A à D), vérifiée ligne

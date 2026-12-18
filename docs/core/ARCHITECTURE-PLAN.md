@@ -1,5 +1,8 @@
 # HYDRA — architecture and performance plan
 
+> **18/12/2026 (D149)**: the folders `api / application / domain / infra` described here are **not used**. Layout to follow: BE-02 in
+> `docs/plan-metier/22-REGLES-INGENIERIE.md` (model: `cash/bank/`). The rest stays valid as background.
+
 Status: analysis, 2026-12-11. No code changed yet. Every step below is its own
 `chore/...` branch, done before new business logic (fits PLAN-CORE "make the system
 true, secure and flexible before building money modules").
@@ -283,7 +286,7 @@ step above must be its own task).
 
 ## 7. Rules to add for the future (proposal, not yet in AI-RULES)
 - New class over 400 lines → split before merge (warning), over 800 → refused.
-- SQL only in `infra/`; controllers never inject `JdbcTemplate`.
+- SQL only in `…Service`, `…Query` or a repository (D149); controllers never inject `JdbcTemplate`.
 - Every list endpoint is paginated and returns the total.
 - Every new component is `OnPush`; every subscription is cleaned up.
 - A module talks to another one through its `Api` interface or a domain event.

@@ -1,5 +1,7 @@
 # 15 — Le noyau argent : caisse, banque, cautions, sous-traitants, stock
 
+> **État au 18/12/2026** : contexte. L'argent V1 est codé (voir `docs/modules/cash/README.md`) ; les décisions de `39` §9.3 gagnent sur ce document.
+
 Version 0.1 — 12/12/2026. Auteur : Claude (fil « Prevent cash and caisse problems »).
 Statut : **brouillon à relire par le gérant**. Rien n'est codé, rien n'est poussé sur git.
 Complète `10-PLAN-PAR-MODULE.md` (M15, M16, M17), `04-REGLES-TRANSVERSES.md` (BR-X),

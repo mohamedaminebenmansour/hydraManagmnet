@@ -259,6 +259,12 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D149 (18/12/2026, documents, branch `chore/docs-one-path`; proposed by Claude when the owner asked to fix the documents, the
+owner can change it)**: two rules disagreed and are settled. (a) Code folders: one sub-package per subject with short
+`…Controller`, `…Service`, `…Query`, `…Rules` classes, as in `cash/bank/`; it replaces `api / application / domain / infra`,
+used by no module. (b) Module documents: one folder `docs/modules/<module>/` with a `README.md` (start page) and a `spec.md` for a
+new module; it replaces `docs/plan-metier/modules/`.
+
 **D148 (18/12/2026, V1.8, branch `feature/v1-8-field-entries`; same condition as D144)**: (a) one inbox with three kinds
 (delivery, work, cash voucher), decided once; accepting calls the receipt or the payment service, nothing is copied; (b) a
 voucher accepted is a payment **waiting for its visa**: the check of the paper does not replace the approval of the money;

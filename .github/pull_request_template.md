@@ -2,11 +2,11 @@
 - Tâche :
 - Rôle qui gagne du temps :
 - Pages touchées (`docs/plan-metier/25-PAGES.md`) :
-- Fiche module :
+- Module (`docs/modules/<module>/README.md` mis à jour : oui / sans objet) :
 
 ## Règles appliquées (`docs/plan-metier/22-REGLES-INGENIERIE.md`)
 - [ ] PERF : listes paginées, pas de N+1, aucune requête nouvelle > 100 ms
-- [ ] BE : frontières de module, SQL seulement dans `infra`, une action = une transaction, classes ≤ 400 lignes
+- [ ] BE : frontières de module, pas de SQL dans un contrôleur, une action = une transaction, classes ≤ 400 lignes
 - [ ] DB : `org_id` + RLS, index commençant par `org_id`, index sur les clés étrangères, argent `numeric(18,3)`
 - [ ] FE : OnPush + signals, pas de `subscribe` sans nettoyage, grille commune, propriétés CSS logiques
 - [ ] DS : budget de clics respecté (quotidien = 1 clic), couleur + icône + mot, états vide / chargement / erreur / hors ligne

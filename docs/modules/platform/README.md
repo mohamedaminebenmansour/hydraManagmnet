@@ -1,0 +1,40 @@
+# Module « Socle technique » (`platform`)
+
+> Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §4.
+
+## 1. What it does
+What every module uses: company isolation, history of every change, events, numbering, errors, emails, menu.
+
+## 2. Where the code is
+| What | Where |
+|---|---|
+| Backend | `backend/src/main/java/tn/hydra/tenant/`, `backend/src/main/java/tn/hydra/history/`, `backend/src/main/java/tn/hydra/audit/`, `backend/src/main/java/tn/hydra/event/`, `backend/src/main/java/tn/hydra/mail/`, `backend/src/main/java/tn/hydra/config/`, `backend/src/main/java/tn/hydra/common/`, `backend/src/main/java/tn/hydra/exception/`, `backend/src/main/java/tn/hydra/health/` |
+| Screens | `frontend/src/app/features/audit/`, `frontend/src/app/features/events/`, `frontend/src/app/features/shell/`, `frontend/src/app/features/home/` |
+| Pages | `/`, `/audit`, `/evenements` |
+| API | `/api/audit`, `/api/events` |
+| Tables | `organization`, `change_log`, `event_log`, `domain_event`, `doc_number_series`, `spring_session`, `spring_session_attributes` |
+| Permissions | `AUDIT_VIEW`, `USER_UPDATE` |
+| Tests | `backend/src/test/java/tn/hydra/tenant/`, `backend/src/test/java/tn/hydra/history/`, `backend/src/test/java/tn/hydra/audit/`, `backend/src/test/java/tn/hydra/event/`, `backend/src/test/java/tn/hydra/config/`, `backend/src/test/java/tn/hydra/common/` |
+
+## 3. Rules not to break
+- Every new table has `org_id`, a row-level-security policy and `select hydra_enable_history('t');`.
+- A legal number comes from `common/numbering/DocumentNumbering`, inside the validation transaction.
+- A list screen uses `shared/list/` (`hydra-filter-bar` + `hydra-grid`), never its own table.
+- A menu entry comes from `features/<module>/<module>.manifest.ts`.
+
+## 4. Read next, in this order
+1. `docs/core/DB-ROLES.md`
+2. `docs/core/FOUNDATION-STEPS.md` F1–F3, F6, F8
+3. `docs/core/FRONT-FOUNDATION.md`
+
+## 5. State and next step
+Size and architecture check in GitHub (T13); Angular 18 → 22 (T11).
+
+Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
+
+| File | Lines |
+|---|---|
+| `DemoDataRunner.java` | 699 |
+| `home.component.ts` | 622 |
+| `shell.component.ts` | 474 |
+| `audit.component.ts` | 419 |

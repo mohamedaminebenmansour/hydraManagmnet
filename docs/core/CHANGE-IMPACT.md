@@ -50,7 +50,7 @@ du code. Règles :
 1. Chaque paramètre vit dans une table, jamais en dur, avec **qui / quand / ancienne valeur / nouvelle valeur**.
 2. Un document **validé fige** les paramètres qu'il a utilisés (copie dans le document).
    Changer un seuil demain ne change pas une demande payée hier.
-3. La fiche du module (`docs/modules/<module>.md`) liste les paramètres qu'il lit.
+3. La fiche du module (`docs/modules/<module>/`) liste les paramètres qu'il lit.
    `impact.py who <nom_du_parametre>` donne les endroits exacts.
 
 ## Avant de toucher le cœur : 5 étapes

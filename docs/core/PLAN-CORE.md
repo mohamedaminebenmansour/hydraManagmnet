@@ -1,5 +1,8 @@
 # HYDRA core plan (reference for every core task)
 
+> **Background (level 5 of `AGENTS.md`).** The invariants stay true; the steps were replaced by `FOUNDATION-STEPS.md` (done) and
+> `TASKS.md` (what is next).
+
 ## Goal
 Make the system true, secure and flexible before building money modules:
 centralised records, nothing deleted, every change traceable, user-level security by scope,

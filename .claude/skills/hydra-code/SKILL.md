@@ -9,14 +9,14 @@ Every coding task follows these 8 steps, in order. Skipping a step needs the own
 
 ## 1. Understand the task
 - Restate the task in one sentence and name the **role** that gains time and the **page(s)** touched.
-- Find files with `docs/MAP.md` only. Do not explore folders.
+- Open `docs/modules/<module>/README.md` of the module first; find other files with `docs/MAP.md`. Do not explore folders.
 
 ## 2. Read the rules that apply (only these)
 | Always | `docs/AI-RULES.md` · `docs/plan-metier/22-REGLES-INGENIERIE.md` · `docs/plan-metier/04-REGLES-TRANSVERSES.md` |
 |---|---|
 | A screen is touched | `docs/core/DESIGN-RULES.md` · `docs/core/VIEWS-RULES.md` · `docs/core/UX-RULES.md` · the page's entry in `docs/plan-metier/25-PAGES.md` |
-| A new module or a new screen | its fiche `docs/plan-metier/modules/Mxx-….md` (from `_MODELE-FICHE.md`). **No fiche = write it first and get the owner's OK, no code** |
-| Money | `docs/plan-metier/15-NOYAU-ARGENT.md`, `16-…` |
+| A new module or a new screen | its spec `docs/modules/<module>/spec.md` (from `docs/product/MODULE-SPEC-TEMPLATE.md`). **No fiche = write it first and get the owner's OK, no code** |
+| Money | `docs/modules/cash/README.md`, then `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 (it wins over `15` and `16`, which stay as background) |
 | Bordereau / ouvrages / import | `docs/BORDEREAU-ANALYSIS.md` |
 | Contrôle module | the « Contrôle module rules » of `CLAUDE.md` |
 
@@ -45,7 +45,7 @@ Wait for the owner's OK.
 ## 7. Commit, push, report
 - `git branch --show-current` (stop if `main`), commit, push the branch only; paste `git log --oneline -1` and `git log --oneline -1 origin/<branch>`.
 - Pull request body = `.github/pull_request_template.md` filled in.
-- Update `docs/MAP.md` in the same commit when AI-RULES 16 asks.
+- Update the module's `README.md` (page, table, permission, rule, next step) and `docs/MAP.md` (AI-RULES 16) in the same commit.
 
 ## 8. Final report
 Files changed · rules applied (IDs) · what was not done · open questions · test output (failures only). Never merge: the owner merges.

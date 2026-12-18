@@ -1,5 +1,7 @@
 # UI Dual View — Table (default) + Cards
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 ## Why
 
 BTP finance users live in Excel. Their mental model is a dense grid: rows =

@@ -1,5 +1,7 @@
 # Process Project Assignees — "Qui valide quoi"
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 > STANDING RULE 11 (process): Owner configures "on this project, role FINANCE = user X,
 > OWNER approver = user Y". Starting a process assigns steps to those users.
 

@@ -1,0 +1,28 @@
+# Module « Saisies de terrain » (`field`)
+
+> Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §4.
+
+## 1. What it does
+Deliveries, work done and cash vouchers seen on site, with photos, checked once by the office.
+
+## 2. Where the code is
+| What | Where |
+|---|---|
+| Backend | `backend/src/main/java/tn/hydra/field/` |
+| Screens | `frontend/src/app/features/field/` |
+| Pages | `/terrain` |
+| API | `/api/field-entries` |
+| Tables | `site_entry`, `site_media` |
+| Permissions | `FIELD_CHECK`, `FIELD_CREATE` |
+| Tests | `backend/src/test/java/tn/hydra/field/` |
+
+## 3. Rules not to break
+- An entry changes nothing alone; only the office decision creates a stock move or a payment.
+- An entry is decided once and never deleted.
+
+## 4. Read next, in this order
+1. `docs/modules/saisies-terrain.md` — the full spec, rules R1–R8, D148
+2. `docs/modules/terrain-mobile.md` — phone app, frozen until money V1 works (D123)
+
+## 5. State and next step
+Automatic test for accepting a cash voucher. Phone app: step M0 (`37` §6).

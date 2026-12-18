@@ -1,5 +1,7 @@
 # Payment Process UX
 
+> **Older note (November 2026).** If it disagrees with the code or with `docs/modules/<module>/README.md`, they win.
+
 ## Goal
 When a payment is under approval, the user ALWAYS sees where it is in the process — not only in Mes tâches, but also on the movement detail page.
 
