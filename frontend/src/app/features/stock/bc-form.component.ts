@@ -121,7 +121,7 @@ export class BcFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.stock.loadItems().subscribe();
-    this.projectService.options().subscribe(opts => this.projects.set((opts ?? []).map(o => ({ id: o.id, name: o.name }))));
+    this.projectService.carriers().subscribe(opts => this.projects.set((opts ?? []).map(o => ({ id: o.id, name: o.name }))));
   }
 
   addLine(): void { this.lines.update(l => [...l, { itemId: null, qty: null, uom: 'sac' }]); }

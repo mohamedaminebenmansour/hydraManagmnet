@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -16,6 +16,10 @@ import { StockService } from '@app/core/services/stock.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
+import { PartyService } from '@app/core/services/party.service';
+import { serverMessage } from '@app/core/services/bank.service';
+import { formatAmount } from '@app/core/models/cash.model';
+import { localDay } from '@app/core/models/payable.model';
 
 @Component({
   selector: 'app-facture-form',
@@ -31,19 +35,39 @@ import { PERM } from '@app/core/permissions';
         <div class="grid">
           <div class="field">
             <label>Projet <span class="req">*</span></label>
-            <p-select [options]="projects()" [(ngModel)]="projectId" placeholder="Sélectionner" optionLabel="name" optionValue="id" filter="true" styleClass="w-100" />
+            <p-select [options]="projects()" [(ngModel)]="projectId" (onChange)="loadBcs()" placeholder="Sélectionner" optionLabel="name" optionValue="id" filter="true" styleClass="w-100" />
+          </div>
+          <div class="field">
+            <label>Fournisseur <span class="req">*</span></label>
+            @if (canSeeParties) {
+              <p-select [options]="suppliers()" [(ngModel)]="supplierId" placeholder="Sélectionner" optionLabel="name" optionValue="id" [filter]="true" [showClear]="true" styleClass="w-100" />
+            } @else {
+              <small class="field-hint"><i class="pi pi-info-circle"></i> Repris du bon de commande choisi.</small>
+            }
           </div>
           <div class="field">
             <label>Bon de commande <small class="hint-inline">(liez BC/BL fournisseur — pas les transferts internes)</small></label>
             <p-select [options]="confirmedBcs()" [(ngModel)]="bcId" placeholder="Optionnel" optionLabel="label" optionValue="id" [showClear]="true" styleClass="w-100" />
           </div>
           <div class="field">
-            <label>Référence facture</label>
-            <input pInputText [(ngModel)]="reference" placeholder="N° facture fournisseur" />
+            <label>N° de la facture <span class="req">*</span></label>
+            <input pInputText [(ngModel)]="reference" placeholder="Tel qu'écrit sur la facture" maxlength="100" />
+            @if (existing(); as e) {
+              <small class="dup" role="alert"><i class="pi pi-exclamation-triangle"></i> {{ e.message }}
+                <a [routerLink]="['/stock/factures', e.id]">Ouvrir la facture existante</a></small>
+            }
           </div>
           <div class="field">
             <label>Date facture</label>
             <p-datepicker [(ngModel)]="invoiceDate" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-100" />
+          </div>
+          <div class="field">
+            <label>Échéance <small class="hint-inline">(date limite de paiement)</small></label>
+            <p-datepicker [(ngModel)]="dueDate" dateFormat="dd/mm/yy" [showIcon]="true" [showClear]="true" styleClass="w-100" />
+          </div>
+          <div class="field">
+            <label>Retenue <small class="hint-inline">(retenue à la source ou garantie, en TND)</small></label>
+            <p-inputNumber [(ngModel)]="withheld" mode="decimal" [minFractionDigits]="3" [maxFractionDigits]="3" [min]="0" styleClass="w-100" />
           </div>
           <div class="field">
             <label>Montant HT</label>
@@ -53,13 +77,16 @@ import { PERM } from '@app/core/permissions';
             <label>TVA</label>
             <p-inputNumber [(ngModel)]="amountTva" mode="decimal" [minFractionDigits]="3" [maxFractionDigits]="3" styleClass="w-100" />
           </div>
+          <div class="field field-wide total">
+            TTC : <strong>{{ money(ttc()) }}</strong> · net à payer : <strong>{{ money(ttc() - (withheld ?? 0)) }}</strong>
+          </div>
           <div class="field field-wide">
             <label>Notes</label>
             <textarea pTextarea [(ngModel)]="notes" rows="2"></textarea>
           </div>
         </div>
         <div class="lines-section">
-          <h3><i class="pi pi-list"></i> Lignes</h3>
+          <h3><i class="pi pi-list"></i> Lignes <small class="hint-inline">(facultatif : sans détail, une ligne « Selon facture » est créée)</small></h3>
           @for (line of lines(); track $index) {
             <div class="line-row">
               <input pInputText [(ngModel)]="line.description" placeholder="Description" class="desc-input" />
@@ -104,7 +131,7 @@ import { PERM } from '@app/core/permissions';
 
         <div class="actions">
           <p-button label="Annuler" [text]="true" routerLink="/stock/factures" />
-          <p-button label="Créer la facture" icon="pi pi-check" severity="success" [disabled]="!projectId || lines().length === 0" [loading]="saving()" (onClick)="submit()"></p-button>
+          <p-button label="Créer la facture" icon="pi pi-check" severity="success" [disabled]="!projectId" [loading]="saving()" (onClick)="submit()"></p-button>
         </div>
       </div>
     </section>
@@ -135,6 +162,9 @@ import { PERM } from '@app/core/permissions';
     .picked-file { display: flex; align-items: center; gap: 8px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
     .picked-file i { color: #0d9488; }
     .picked-file .pf-name { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dup { color: #b91c1c; font-size: 13px; }
+    .dup a { font-weight: 700; }
+    .total { color: #475569; font-size: 14px; display: block; }
     .field-hint { font-size: 12px; color: #64748b; }
     .hint-inline { font-weight: 400; color: #94a3b8; font-size: 12px; }
     @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
@@ -148,6 +178,18 @@ export class FactureFormComponent implements OnInit {
   private router = inject(Router);
   private msgs = inject(MessageService);
   private documentService = inject(DocumentService);
+  private partyService = inject(PartyService);
+  private route = inject(ActivatedRoute);
+  /** Without CASH_READ the directory is closed: the supplier then comes from the order. */
+  canSeeParties = this.auth.can(PERM.CASH_READ);
+  suppliers = computed(() => this.partyService.parties().filter(p => p.active !== false && p.type !== 'OTHER')
+    .map(p => ({ id: p.id, name: p.name })));
+  supplierId: string | null = null;
+  dueDate: Date | null = null;
+  withheld: number | null = null;
+  /** The invoice already entered with this number (FACTURE_DUPLICATE). */
+  existing = signal<{ id: string; message: string } | null>(null);
+  money = (a: number) => formatAmount(a);
   pickedFile = signal<File | null>(null);
   uploadProgress = signal<number | null>(null);
   uploadedDocId = signal<string | null>(null);
@@ -164,7 +206,22 @@ export class FactureFormComponent implements OnInit {
   confirmedBcs = signal<{ id: string; label: string }[]>([]);
   canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
   ngOnInit(): void {
-    this.projectService.options().subscribe(opts => this.projects.set((opts ?? []).map(o => ({ id: o.id, name: o.name }))));
+    this.projectService.carriers().subscribe(opts => this.projects.set((opts ?? []).map(o => ({ id: o.id, name: o.name }))));
+    if (this.canSeeParties) this.partyService.loadParties().subscribe();
+    const qp = this.route.snapshot.queryParamMap;   // « Saisir la facture » from « Sans facture »
+    this.projectId = qp.get('projectId');
+    this.supplierId = qp.get('supplierId');
+    if (this.projectId) this.loadBcs();
+  }
+  ttc(): number { return (this.amountHt ?? 0) + (this.amountTva ?? 0); }
+  loadBcs(): void {
+    this.bcId = null;
+    this.confirmedBcs.set([]);
+    const project = this.projectId;
+    if (!project) return;
+    this.purchase.loadBcs(true, project, 'CONFIRMED').subscribe(bcs => {
+      if (this.projectId === project) this.confirmedBcs.set(bcs.map(b => ({ id: b.id, label: b.reference || b.id })));
+    });
   }
   addLine(): void { this.lines.update(l => [...l, { description: '', qty: null, uom: 'sac', unitPrice: null }]); }
   removeLine(idx: number): void { this.lines.update(l => l.filter((_, i) => i !== idx)); }
@@ -210,49 +267,61 @@ export class FactureFormComponent implements OnInit {
   }
 
   async submit(): Promise<void> {
-    if (!this.projectId || this.lines().length === 0) return;
+    if (!this.projectId) return;
+    this.existing.set(null);
     this.saving.set(true);
 
     // Upload PDF first if a file was picked
-    let documentId: string | null = null;
+    let documentId: string | null = this.uploadedDocId();   // kept after a refusal: not uploaded twice
     let uploadedProjectId: string | null = null;
-    if (this.pickedFile() && this.projectId) {
+    if (documentId) {
+      uploadedProjectId = this.projectId;
+    } else if (this.pickedFile() && this.projectId) {
       uploadedProjectId = this.projectId;
       documentId = await this.uploadFacturePdf(this.projectId, this.pickedFile()!);
       if (!documentId) {
         this.saving.set(false);
         return;
       }
+      this.uploadedDocId.set(documentId);
     }
 
-    this.purchase.createFacture({
+    const typed = this.lines().filter(l => l.description.trim() && l.qty && l.qty > 0);
+    this.purchase.createFactureOrFail({
       projectId: this.projectId,
       bcId: this.bcId,
+      supplierPartyId: this.supplierId,
+      dueDate: this.dueDate ? localDay(this.dueDate) : null,
+      withheldAmount: this.withheld,
       reference: this.reference.trim() || null,
-      invoiceDate: this.invoiceDate.toISOString().slice(0, 10),
+      invoiceDate: localDay(this.invoiceDate),
       amountHt: this.amountHt,
       amountTva: this.amountTva,
-      amountTtc: (this.amountHt ?? 0) + (this.amountTva ?? 0) || null,
+      amountTtc: Math.round(this.ttc() * 1000) / 1000 || null,
       notes: this.notes.trim() || null,
       documentId,
-      lines: this.lines().filter(l => l.description.trim() && l.qty && l.qty > 0).map(l => ({
+      lines: (typed.length > 0 ? typed : [{ description: 'Selon facture', qty: 1, uom: 'forfait', unitPrice: this.amountHt }]).map(l => ({
         description: l.description.trim(),
         qty: l.qty,
         uom: l.uom || 'sac',
         unitPrice: l.unitPrice,
       })),
-    }).subscribe(f => {
+    }).subscribe({ next: f => {
       this.saving.set(false);
-      if (f) {
-        this.msgs.add({ severity: 'success', summary: 'Facture créée', detail: f.reference || f.id });
-        this.router.navigate(['/stock/factures', f.id]);
-      } else if (uploadedProjectId && documentId) {
+      this.msgs.add({ severity: 'success', summary: 'Facture créée', detail: f.reference || f.id });
+      this.router.navigate(['/stock/factures', f.id]);
+    }, error: err => {
+      this.saving.set(false);
+      const message = serverMessage(err, 'Impossible de créer la facture');
+      if (err?.error?.existingId) this.existing.set({ id: err.error.existingId, message });
+      this.msgs.add({ severity: 'error', summary: 'Facture refusée', detail: message });
+      if (uploadedProjectId && documentId) {
         this.msgs.add({
           severity: 'warn', summary: 'Pièce téléversée mais la création a échoué',
           detail: 'Le PDF est dans le dossier 05.03 FACTURE du projet. Vous pourrez le lier depuis le détail de la facture.',
           life: 12000,
         });
       }
-    });
+    } });
   }
 }

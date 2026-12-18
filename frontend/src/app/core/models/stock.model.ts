@@ -668,6 +668,12 @@ export interface Facture {
   updatedAt?: string | null;
   lineCount?: number;
   lines?: FactureLine[];
+  /** V1.3: kept back (tax, guarantee), what is paid / in approval / left, and the payments. */
+  withheldAmount?: number;
+  leftToPay?: number | null;
+  balance?: { netToPay: number | null; paid: number; inProgress: number; leftToPay: number | null } | null;
+  payments?: { movementId: string; number: string | null; date: string; paymentMode: string | null; amount: number;
+               state: 'PAID' | 'IN_PROGRESS' | 'NONE' }[];
 }
 
 export interface FactureLine {
@@ -729,6 +735,10 @@ export function mapFacture(raw: any): Facture {
     updatedAt: raw?.updatedAt ?? raw?.updated_at ?? null,
     lineCount: raw?.lineCount ?? raw?.line_count ?? undefined,
     lines: Array.isArray(raw?.lines) ? raw.lines.map(mapFactureLine) : undefined,
+    withheldAmount: Number(raw?.withheldAmount ?? 0),
+    leftToPay: raw?.balance?.leftToPay ?? raw?.leftToPay ?? null,
+    balance: raw?.balance ?? null,
+    payments: Array.isArray(raw?.payments) ? raw.payments : [],
   };
 }
 

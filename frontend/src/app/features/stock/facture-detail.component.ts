@@ -3,6 +3,9 @@ import { RouterLink, ActivatedRoute } from '@angular/router';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { ButtonModule } from 'primeng/button';
+import { PayInvoiceDialogComponent } from '@app/features/cash/payable/pay-invoice-dialog.component';
+import { formatAmount } from '@app/core/models/cash.model';
+import { InvoiceToPay, invoicePaymentLook } from '@app/core/models/payable.model';
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
@@ -14,7 +17,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
   selector: 'app-facture-detail',
   standalone: true,
   imports: [RouterLink, ButtonModule, DocumentPickerDialogComponent,
-  DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
+  DocumentFileActionsComponent, PayInvoiceDialogComponent], // PHASE-B-DOC-ACTIONS
   template: `
     <section class="fac-detail">
       @if (fac()) {
@@ -31,10 +34,34 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
             <div class="info"><label>Fournisseur</label><span>{{ fac()?.supplierName || '—' }}</span></div>
             <div class="info"><label>BC lié</label><span>{{ fac()?.bcReference || '—' }}</span></div>
             <div class="info"><label>BL lié</label><span>{{ fac()?.blReference || '—' }}</span></div>
+            <div class="info"><label>Échéance</label><span>{{ fmt(fac()?.dueDate) }}</span></div>
             @if (fac()?.amountTtc != null) {
-              <div class="info"><label>Montant TTC</label><span>{{ fac()?.amountTtc }} TND</span></div>
+              <div class="info"><label>Montant TTC</label><span>{{ money(fac()?.amountTtc) }}</span></div>
+            }
+            @if (fac()?.withheldAmount) {
+              <div class="info"><label>Retenue</label><span>{{ money(fac()?.withheldAmount) }}</span></div>
             }
           </div>
+          @if (fac()?.status === 'VALIDATED' && fac()?.balance; as b) {
+            <div class="balance">
+              <div class="info"><label>Net à payer</label><span>{{ money(b.netToPay) }}</span></div>
+              <div class="info"><label>Payé</label><span>{{ money(b.paid) }}</span></div>
+              <div class="info"><label>En validation</label><span>{{ money(b.inProgress) }}</span></div>
+              <div class="info left"><label>Reste à payer</label><span>{{ money(b.leftToPay) }}</span></div>
+            </div>
+          }
+          @if (fac()?.payments?.length) {
+            <ul class="payments" aria-label="Paiements de cette facture">
+              @for (p of fac()!.payments; track p.movementId) {
+                <li>
+                  <span>{{ fmt(p.date) }} · {{ p.number || 'Sans n°' }} · <strong>{{ money(p.amount) }}</strong></span>
+                  <span class="chip" [style.--c]="payLook(p.state).color" [style.--s]="payLook(p.state).soft">
+                    <i class="pi" [class]="payLook(p.state).icon" aria-hidden="true"></i> {{ payLook(p.state).label }}</span>
+                  @if (canSeeCash) { <a [routerLink]="['/tresorerie/operations', p.movementId]">Voir l'opération</a> }
+                </li>
+              }
+            </ul>
+          }
           @if (fac()?.documentId) {
             <div class="doc-link">
               <i class="pi pi-file-pdf"></i>
@@ -66,9 +93,14 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
             </tbody>
           </table>
           <div class="actions">
+            @if (canPay()) {
+              <button pButton label="Payer" icon="pi pi-money-bill" severity="success" (click)="openPay()"></button>
+            }
             @if (fac()?.status === 'DRAFT' && canMove()) {
               <button pButton label="Valider" icon="pi pi-check" severity="success" (click)="validate()"></button>
-              <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
+            }
+            @if (canCancel()) {
+              <button pButton label="Annuler la facture" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
           </div>
         </div>
@@ -78,6 +110,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
         <app-document-picker-dialog [projectId]="fac()!.projectId" kind="FACTURE"
                                     [(visible)]="docPickerVisible"
                                     (picked)="onDocPicked($event)" />
+        <app-pay-invoice-dialog [invoice]="toPay()" [(visible)]="payVisible" (paid)="refresh()" />
       }
     </section>
   `,
@@ -93,6 +126,11 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
     .info { display: flex; flex-direction: column; gap: 2px; }
     .info label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
     .info span { font-size: 14px; font-weight: 600; }
+    .balance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; padding: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; }
+    .balance .left span { color: #b45309; font-size: 16px; }
+    .payments { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .payments li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    @media (max-width: 640px) { .balance { grid-template-columns: 1fr 1fr; } }
     .notes { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 13px; color: #475569; }
     .lines-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px; }
     .lines-table th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
@@ -119,11 +157,31 @@ export class FactureDetailComponent implements OnInit {
   loading = signal(true);
   canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
   docPickerVisible = signal(false);
+  payVisible = signal(false);
+  toPay = signal<InvoiceToPay | null>(null);
+  canSeeCash = this.auth.can(PERM.CASH_READ);
+  canPay = computed(() => this.fac()?.status === 'VALIDATED' && (this.fac()?.balance?.leftToPay ?? 0) > 0
+    && this.auth.can(PERM.CASH_SUBMIT));
+  /** A draft, or a validated invoice with no payment (the server checks again). */
+  canCancel = computed(() => this.canMove() && (this.fac()?.status === 'DRAFT'
+    || this.fac()?.status === 'VALIDATED' && !(this.fac()?.payments ?? []).some(p => p.state !== 'NONE')));
+  payLook = invoicePaymentLook;
+  money = (a: number | null | undefined) => formatAmount(a);
   sv = factureStatusVisual;
   fmt = formatDate;
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) this.purchase.getFacture(id).subscribe(f => { this.fac.set(f); this.loading.set(false); });
+  }
+  openPay(): void {
+    const f = this.fac(); if (!f) return;
+    this.toPay.set({ id: f.id, reference: f.reference ?? null, supplierName: f.supplierName ?? null,
+      leftToPay: f.balance?.leftToPay ?? 0 });
+    this.payVisible.set(true);
+  }
+  refresh(): void {
+    const f = this.fac(); if (!f) return;
+    this.purchase.getFacture(f.id).subscribe(r => { if (r) this.fac.set(r); });
   }
   onDocPicked(docId: string): void {
     const f = this.fac(); if (!f) return;

@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1 (T12): V1.0, V1.1, V1.2 merged, next V1.3.**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1 (T12): V1.0, V1.1, V1.2 and guards merged; V1.3 in review, next V1.4.**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 Work order: `docs/core/FOUNDATION-STEPS.md`, then `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, then T10.
@@ -37,7 +37,7 @@ One account works on the money code at a time (T12). Free tasks for the other ac
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
-| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.2 done (PR #86, #87); review: guards of `47`; V1.3 todo | `fix/money-v1-guards` | T9 |
+| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.2 done (PR #86, #87), guards done (PR #90); review: V1.3; V1.4 todo | `feature/v1-3-invoice-payment` | T9 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
 and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
@@ -60,6 +60,12 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
 
 ## Handoff notes
 
+- 18/12/2026 — account2 — **V1.3 invoice → payment coded** on `feature/v1-3-invoice-payment` (PR to merge by the owner). Guards
+  merged before (PR #90). Rules T12–T14 of `docs/modules/tresorerie.md`, decisions D143. Migration V70, next V71. New:
+  `cash/payable/`, `purchase/FactureRules`, `purchase/FactureQuery`, front `features/cash/payable/`. Fixed on the way: the
+  « Factures » list was always empty, the invoice form had no supplier nor due date, a payment in approval could still be
+  edited. Database tests run in CI only. Left out: one payment for several invoices on screen, BC/BL price matching, computed
+  withholding tax. Next: V1.4 cash box count (open: who pays a transit gap).
 - 18/12/2026 — account2 — **Holes of `47` closed** on `fix/money-v1-guards` (PR to merge before V1.3). A, B, C, M1–M6 were
   checked in the code, all true, fixed with one test each (V69, `LedgerRules.checkCorrection` / `isReversed`,
   `CashService.voidMovement`, `PurchaseOrderApproval.lockCumul`, `PeriodCloseService` TRANSIT_OPEN; front: « Écart de

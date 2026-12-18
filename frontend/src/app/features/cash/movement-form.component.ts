@@ -13,6 +13,7 @@ import { MessageService } from 'primeng/api';
 import { CashService } from '@app/core/services/cash.service';
 import { PartyService } from '@app/core/services/party.service';
 import { PurchaseService } from '@app/core/services/purchase.service';
+import { ProjectService } from '@app/core/services/project.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import {
@@ -243,6 +244,15 @@ import {
                           [(ngModel)]="factureId" placeholder="Aucune"
                           styleClass="w-100" [showClear]="true" />
               </div>
+            </div>
+          }
+          @if (needsNoInvoiceReason()) {
+            <div class="field">
+              <label for="mf-noinv">Motif (sans facture) <span class="req">*</span></label>
+              <input id="mf-noinv" pInputText [(ngModel)]="noInvoiceReason" maxlength="300"
+                     placeholder="Ex: avance avant livraison, facture à recevoir" />
+              <small class="field-hint">Fournisseur payé sans facture : le paiement reste dans « Sans facture »
+                jusqu'à ce que la facture soit liée.</small>
             </div>
           }
         </div>
@@ -494,6 +504,10 @@ export class MovementFormComponent implements OnInit {
   private purchaseService = inject(PurchaseService);
   private msgs = inject(MessageService);
   private auth = inject(AuthService);
+  private projectService = inject(ProjectService);
+  /** V1.3 (D143): « Siège », for office costs. It has no cash box of its own, so it does not come from the pots. */
+  private siege = signal<{ id: string; name: string } | null>(null);
+  noInvoiceReason = '';
 
   // Permission gates (route only requires CASH_READ — write actions re-checked here)
   canDraft = this.auth.can(PERM.CASH_DRAFT);
@@ -654,6 +668,16 @@ export class MovementFormComponent implements OnInit {
     // Load pots + parties (project options from ProjectService come via cash service pots)
     this.cashService.loadPots().subscribe();
     this.partyService.loadParties().subscribe();
+    this.projectService.carriers().subscribe({
+      next: list => this.siege.set(list.find(p => p.kind === 'SIEGE') ?? null),
+      error: () => this.siege.set(null),
+    });
+  }
+
+  /** V1.3 (D143): a supplier paid without an invoice needs a reason. Asked when sending for approval. */
+  needsNoInvoiceReason(): boolean {
+    return this.movementType === 'OUT' && !this.factureId && !!this.partyId
+      && this.parties().find(p => p.id === this.partyId)?.type === 'SUPPLIER';
   }
 
   potOptions = computed(() => this.pots().map(p => ({
@@ -668,6 +692,11 @@ export class MovementFormComponent implements OnInit {
     // Derive project options from PROJECT pots (Phase 1 simplification)
     const seen = new Set<string>();
     const opts: { id: string; name: string }[] = [];
+    const siege = this.siege();
+    if (siege) {
+      seen.add(siege.id);
+      opts.push({ id: siege.id, name: siege.name });
+    }
     for (const p of this.pots()) {
       if (p.type === 'PROJECT' && p.projectId && !seen.has(p.projectId)) {
         seen.add(p.projectId);
@@ -792,6 +821,11 @@ export class MovementFormComponent implements OnInit {
         detail: 'Rattachez le paiement à un projet avant de l\'envoyer pour validation.' });
       return;
     }
+    if (this.needsNoInvoiceReason() && !this.noInvoiceReason.trim()) {
+      this.msgs.add({ severity: 'warn', summary: 'Motif requis',
+        detail: 'Choisissez la facture, ou indiquez pourquoi ce fournisseur est payé sans facture.' });
+      return;
+    }
     this.saving.set(true);
     const att = this.attachment();
     this.cashService.submitPayment({
@@ -813,6 +847,7 @@ export class MovementFormComponent implements OnInit {
       invoiceRef: this.invoiceRef.trim() || undefined,
       bcId: this.bcId ?? undefined,
       factureId: this.factureId ?? undefined,
+      noInvoiceReason: this.needsNoInvoiceReason() ? this.noInvoiceReason.trim() : undefined,
     }).subscribe(res => {
       if (!res) {
         this.saving.set(false);
@@ -860,7 +895,9 @@ export class MovementFormComponent implements OnInit {
     });
     this.factureId = null;
     this.purchaseService.loadFactures(true, this.projectId, 'VALIDATED').subscribe(facs => {
-      this.validatedFactures.set(facs.map(f => ({ id: f.id, label: f.reference || f.id })));
+      this.validatedFactures.set(facs.filter(f => (f.leftToPay ?? 0) > 0).map(f => ({
+        id: f.id, label: `${f.reference || 'Sans n°'} — ${f.supplierName ?? ''} — reste ${formatAmount(f.leftToPay)}`,
+      })));
     });
   }
 

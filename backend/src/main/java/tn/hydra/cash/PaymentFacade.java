@@ -115,8 +115,23 @@ public class PaymentFacade {
             String nature,
             String invoiceRef,
             UUID bcId,
-            UUID factureId
-    ) {}
+            UUID factureId,
+            // V1.3 (D143): why a supplier is paid without an invoice
+            String noInvoiceReason
+    ) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public SubmitPaymentRequest {}
+
+        /** Before V1.3 (no reason). */
+        public SubmitPaymentRequest(UUID fromPotId, java.math.BigDecimal amount, java.time.LocalDate movementDate,
+                                    UUID projectId, UUID partyId, String label, String note,
+                                    java.math.BigDecimal claimedAmount, java.math.BigDecimal assessedAmount,
+                                    String varianceReason, String paymentMode, String paymentRef, String voucherNo,
+                                    String nature, String invoiceRef, UUID bcId, UUID factureId) {
+            this(fromPotId, amount, movementDate, projectId, partyId, label, note, claimedAmount, assessedAmount,
+                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, null);
+        }
+    }
 
     /**
      * Response: the new DRAFT movement + the running process instance id.
@@ -178,6 +193,8 @@ public class PaymentFacade {
                 req.factureId()
         );
         CashService.MovementResponse movement = cashService.createMovement(auth, draftReq);
+        boolean withoutInvoice = req.factureId() == null
+                && cashService.noteSupplierWithoutInvoice(movement.id(), movement.orgId(), req.noInvoiceReason());
 
         // Early warning: refuse now if the caisse can't cover it. The locked check
         // when the movement is POSTED (end of the approval) is the one that counts.
@@ -237,6 +254,10 @@ public class PaymentFacade {
 
         // Part 3.3 — soft material-proof warnings (never blocks unless flag is on)
         List<String> warnings = computePaymentWarnings(auth, req, started.warnings());
+        if (withoutInvoice) {
+            warnings.add("Fournisseur payé sans facture : le paiement reste dans « Sans facture » jusqu'à ce que la "
+                    + "facture soit liée.");
+        }
 
         // Domain event (same transaction): the payment exists and its approval has started.
         domainEvents.publish(movement.orgId(), EventType.PAYMENT_SUBMITTED, "cash_movement", movement.id(),

@@ -1,6 +1,6 @@
 # Module « Trésorerie » (`cash`)
 
-Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87, 18/12/2026). Next: V1.3 invoice → payment.
+Status: V1.0 + V1.1 merged (PR #86), V1.2 merged (PR #87), guards merged (PR #90). V1.3 invoice → payment coded (18/12/2026), PR to merge. Next: V1.4 cash box.
 Sources: `docs/plan-metier/15-NOYAU-ARGENT.md` (model), `31` (corrections), `39` (rules R1–R16, A1–A8, §9 research,
 D137–D139). This fiche does not repeat them; it says what each step builds.
 
@@ -65,6 +65,16 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   reversed movement, on a reversal, and when the receiving box no longer holds the money; « Annuler l'envoi » cancels
   money still in transit; « Écart de transit » shows what was sent but not received (example: 5 000 sent, 4 800
   received → 200 on both boxes); a month with money in transit does not close, the gérant may force it with a reason.
+- **T12 (R7, D143) Invoice → payment**: a validated invoice (supplier, number, TTC required) is paid in one or several
+  payments, never more than what is left. Net to pay = TTC − withheld amount; left = net − paid − in approval. A refused
+  visa, « Annuler » or « Contre-passer » gives the amount back. Checked when sent and again when validated; two people
+  paying at the same moment cannot both pass. A validated invoice is frozen; it is cancelled only without payment. The
+  same supplier + number + year is refused. A payment in approval cannot be edited.
+  Example: invoice 1 200, 500 paid → left 700; 800 is refused (« Reste à payer : 700,000 TND »).
+- **T13 (D143) Paid without an invoice**: allowed for a supplier with a reason; listed in « Sans facture » until « Lier à une
+  facture ». Example: advance 600, invoice of 400 linked → 200 still without invoice.
+- **T14 (D143) Siège**: one permanent « Siège » per company for rent, salaries, office costs. It never closes and is not
+  counted as a chantier. Members: people with `CASH_POST`, kept up to date with their roles.
 - **T10 (D141) Rules per company**: the gérant sets, in « Règles de la trésorerie », the amount above which another
   person validates (default 1 000 TND) and the control of « Créer l'opération » above it: *Aucun contrôle* (small
   company, one person), *Vérification après* (default: created, then « Vu » by who closes the month, from « Mes
@@ -83,12 +93,20 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 | `SELF_POST_LIMIT` | author posts own movement above the limit | BLOCK (owner logged) | « Au-delà de X TND, une autre personne doit valider ce mouvement. » |
 | `PERIOD_CLOSED` | movement in a closed month | BLOCK | « Le mois est clôturé : utilisez « Contre-passer ». » |
 | `CASH_LOCKED` | change of a posted movement | BLOCK | « Mouvement validé : il ne se modifie plus. » |
+| `FACTURE_OVERPAID` | payment above what is left on the invoice | BLOCK | « Le montant dépasse ce qui reste. Reste à payer : X TND. » |
+| `FACTURE_DUPLICATE` | same supplier, number and year | BLOCK (link to the first) | « Cette facture existe déjà : n° … » |
+| `FACTURE_HAS_PAYMENT` | cancel an invoice paid or being paid | BLOCK | « Cette facture a un paiement validé ou en cours : contre-passez-le d'abord. » |
+| `MOVEMENT_IN_VISA` | edit a payment in approval | BLOCK | « Ce paiement est en cours de validation : faites-le refuser pour pouvoir le corriger. » |
+| supplier without invoice | payment to a supplier with no invoice | WARN + list (reason required on screen) | « Fournisseur payé sans facture… » |
 | `RIB_KEY` | RIB key (modulo 97) | WARN | « La clé du RIB ne correspond pas : vérifiez le numéro. » |
 
 ## 8. Screens
 - Pockets page: list with Écrit · dont non réel · **Réel** · En transit; « Ajouter un compte bancaire »; holder.
 - Movement form: « Type d'argent » (hidden for internal transfers).
 - Movement detail: number, « Reçu », « Reçu en partie », « Contre-passer », links between original and reversal.
+- « À payer » (V1.3, `/tresorerie/a-payer`, `CASH_SUBMIT`): invoices left to pay, oldest due date first; a click on the
+  line opens « Payer », pre-filled (amount left, today, last account used): 3 clicks from the menu. Second tab « Sans facture ».
+- Invoice page: net à payer, payé, en validation, reste, list of payments, « Payer ».
 - « Mes actions »: « Argent à réceptionner » for the holder (1 click from home, DS-03).
 
 ## 9. Excel
@@ -104,7 +122,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.0 + V1.1 | `feature/v1-ledger-core` | T1–T6, bank pockets | V66 | BcCumulThreshold, CashKindAndTransit, CashCorrection, CashSelfPost, BankPot, RibKey |
 | V1.2 | `feature/v1-2-bank-import` | T7–T10: import, matching, « à expliquer », close blocked, rules per company | V67, V68 | BankFileReader, BankReconcile, BankControlModes |
 | V1.2b | `fix/money-v1-guards` | T11: holes of `47` closed | V69 | MoneyGuards |
-| V1.3 | next | invoice → payment as a movement | next | — |
+| V1.3 | `feature/v1-3-invoice-payment` | T12–T14: invoice → payment, « À payer », « Sans facture », « Siège » | V70 | InvoicePayment |
 | V1.4 | next | cash box count, surprise count | next | — |
 
 ## 12. Acceptance (owner, by hand)
@@ -116,6 +134,11 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
    lignes rapprochées et « À expliquer ». Importer le mois suivant : un clic, la reprise du solde est vérifiée.
 6. (V1.2) Clôturer un mois qui a une ligne « à expliquer » → refusé ; « Créer l'opération » sur la ligne → la
    clôture passe.
+7. (V1.3) Saisir une facture de 1 200 (HT + TVA) avec une échéance, la valider, puis « Payer » 500 → après validation dans
+   « Mes actions », reste 700. Essayer 800 → refusé.
+8. (V1.3) Saisir le même numéro pour le même fournisseur → refusé, avec le lien vers la première facture.
+9. (V1.3) Payer un fournisseur sans facture, avec un motif → visible dans « Sans facture » ; saisir la facture, « Lier ».
+10. (V1.3) Saisir le loyer du bureau sur « Siège » et le payer ; un chef de chantier ne voit pas cette facture.
 
 ## 13. Open questions (accountant, A7)
 Tunisian equivalent of the transit account; whether a partial receipt gap goes to the holder or to a loss
