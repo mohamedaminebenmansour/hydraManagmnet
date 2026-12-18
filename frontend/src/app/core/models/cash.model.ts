@@ -193,6 +193,8 @@ export interface BalanceResponse {
   real: number;
   transitOut: number;
   transitIn: number;
+  /** Sent but not received (« Reçu en partie »): in no box until someone decides. */
+  transitGap: number;
 }
 
 /** R2 — the type of money. Only REAL is real money of the company; the others must be given back or are internal. */
@@ -235,6 +237,7 @@ export function mapBalance(raw: any): BalanceResponse {
     real: raw?.real != null ? n(raw.real) : n(raw?.balance),
     transitOut: n(raw?.transitOut),
     transitIn: n(raw?.transitIn),
+    transitGap: n(raw?.transitGap),
   };
 }
 

@@ -30,7 +30,7 @@ Decisions behind it: `docs/plan-metier/35-FONDATION-V1-V2-V3.md` §10–§12 (D1
 
 | Area | Fact |
 |---|---|
-| Database | Supabase project `hydra` (eu-west-1). Flyway V1…V58 applied; **next migration is V59**. Never edit an applied migration |
+| Database | Supabase project `hydra` (eu-west-1). Flyway V1…V58 applied; **next migration: see `docs/MAP.md`** (V59 on 13/12/2026). Never edit an applied migration |
 | DB user | The app connects as **`postgres`** (owner, bypasses RLS). Role `hydra_app` **does not exist**. 21 tables have RLS enabled with **0 policies** (they protect nothing while the app is owner) |
 | Tenant context | `backend/src/main/java/tn/hydra/tenant/TenantAwareDataSource.java:36` uses `set_config(…, false)` = **session scope**. Safe only with the pooler in session mode (port 5432); leaks between companies in transaction mode (6543). Helpers `hydra_current_org()` / `hydra_current_user()` exist (V58). Role design: `docs/core/DB-ROLES.md` |
 | History | `event_log` table + `audit/EventLogService.java` (business events written by hand). No generic trigger; rows can be deleted |
@@ -250,7 +250,7 @@ flow. After that the V1 money flow starts even if the foundation is not perfect.
 
 1. **Order of the money V1: `39` §9.3 (D137, 17/12/2026)** — V1.0 cumulative visa threshold (D138), V1.1 ledger
    core, V1.2 bank import and matching, V1.3 invoice → payment, V1.4 cash box. Then the
-   **V1 money flow** on one real SIGAT project, run beside Excel for one month: purchase order
+   **V1 money flow** on one real SOC-A project, run beside Excel for one month: purchase order
    → reception → invoice → payment, by article with the cost key (`35` §2–§4, `FLOWS.md`).
    Built **with** the « Saisies de terrain à vérifier » inbox (`35` §11, SAI-01…06) and,
    during it, level 1 of search (S4), « Mes actions » + bell (S5), document register (S6).

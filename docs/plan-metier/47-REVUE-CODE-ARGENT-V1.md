@@ -9,6 +9,12 @@ trous que la revue n'avait pas vus. Rien n'a été modifié dans le code.
 Pour qui : la session qui code la V1.3 (facture → paiement) ou une branche de correction
 `fix/money-v1-guards`. Les numéros de ligne sont ceux de `787357b` ; ils peuvent avoir bougé.
 
+> **État au 18/12/2026, branche `fix/money-v1-guards` (V69, D142)** : constats A, B, C et M1 à M6 vérifiés vrais et
+> corrigés, avec un test chacun (`cash/ledger/MoneyGuardsTest`). Choix : « Annuler » est gardé dans un mois ouvert (D139),
+> mais refusé sur un mouvement contre-passé ; l'écart de transit est **affiché** sur les deux poches, qui le paie reste
+> à décider (V1.4). **Pas fait** : M7 (une caisse sans porteur reçoit tout de suite) — le bloquer empêcherait une petite
+> société sans porteur nommé de travailler : décision du gérant.
+
 ## 0. En bref
 
 - La direction est bonne : argent réel / non réel, transit confirmé par le porteur, mouvements

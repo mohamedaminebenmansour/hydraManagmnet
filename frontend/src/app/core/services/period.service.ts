@@ -25,8 +25,9 @@ export class PeriodService {
     return this.http.get<MonthState[]>('/api/periods', { params });
   }
 
-  close(month: string, projectId: string | null): Observable<MonthState> {
-    return this.http.post<MonthState>('/api/periods/close', { month, projectId });
+  /** forceReason: only the gérant may close with money in transit or unexplained bank lines (logged). */
+  close(month: string, projectId: string | null, forceReason: string | null = null): Observable<MonthState> {
+    return this.http.post<MonthState>('/api/periods/close', forceReason ? { month, projectId, forceReason } : { month, projectId });
   }
 
   reopen(month: string, projectId: string | null, reason: string): Observable<MonthState> {

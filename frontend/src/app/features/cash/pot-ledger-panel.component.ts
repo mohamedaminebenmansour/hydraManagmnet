@@ -43,6 +43,13 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
             @if (b.transitOut === 0 && b.transitIn === 0) { <span>—</span> }
           </div>
         </div>
+        @if (b.transitGap > 0) {
+          <div class="plp-card transit">
+            <div class="plp-label"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Écart de transit</div>
+            <div class="plp-value">{{ fmt(b.transitGap) }}</div>
+            <small>envoyé mais pas reçu : à décider</small>
+          </div>
+        }
       </div>
     }
     @if (canManage && pot().type !== 'BANK') {

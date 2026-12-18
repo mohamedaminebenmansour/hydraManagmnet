@@ -32,7 +32,7 @@ section (grep the method, then read around it).
 | `common`, `exception` | `GlobalExceptionHandler` (F8: trigger « HYDRA:CODE:msg » → 409), `BusinessRuleException`, F8 `common/numbering/DocumentNumbering`, V1.1 `RibKey` (RIB key modulo 97, mask) | Errors → HTTP; legal numbers |
 | `period` | F8 `PeriodCloseService`, `PeriodController` (`/api/periods`, `/close`, `/reopen`) | Month closing per company or chantier |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V68__bank_create_control.sql**.
+Migrations: `backend/src/main/resources/db/migration/`, last = **V69__money_guards.sql**.
 Never edit an existing migration; the next one is V66. A new table must call `select hydra_enable_history('t');`
 (or be added to `hydra_history_excluded()`), otherwise `HistoryCoverageTest` fails.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
@@ -94,6 +94,8 @@ permission BANK_RECONCILE; month close refused while a bank line is unexplained;
 `cash/bank/BankReconcileTest`).
 V68 bank_create_control (D141: `company_profile.bank_create_control` NONE / REVIEW / APPROVAL; review and proposal
 columns on `bank_line`; `cash/ledger/CashSettingsService` GET/PUT /api/cash/settings; test `cash/bank/BankControlModesTest`).
+V69 money_guards (D142, `47`: `hydra_cash_guard` freezes every field after validation and limits the state changes;
+test `cash/ledger/MoneyGuardsTest`).
 
 Key behaviours to remember:
 - A rule is enabled on a chantier unless `project_process_template.enabled = false` (opt-out).

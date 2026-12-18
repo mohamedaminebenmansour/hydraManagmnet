@@ -145,7 +145,7 @@ public class CashService {
      */
     public record BalanceResponse(UUID potId, BigDecimal balance, String currency,
                                   BigDecimal nonReal, BigDecimal real,
-                                  BigDecimal transitOut, BigDecimal transitIn) {}
+                                  BigDecimal transitOut, BigDecimal transitIn, BigDecimal transitGap) {}
 
     public record MovementResponse(UUID id, UUID orgId, String movementType,
                                     BigDecimal amount, String currency, LocalDate movementDate,
@@ -592,9 +592,14 @@ public class CashService {
                        coalesce(sum(amount) filter (where to_pot_id = ?), 0) as transit_in
                   from cash_movement where status = 'IN_TRANSIT' and (from_pot_id = ? or to_pot_id = ?)
                 """, pot.id(), pot.id(), pot.id(), pot.id());
+        // `47` B: sent but not received (« Reçu en partie »): in no box, shown on both until someone decides (V1.4).
+        BigDecimal gap = jdbc.queryForObject("""
+                select coalesce(sum(amount - received_amount), 0) from cash_movement
+                 where status = 'POSTED' and received_amount < amount and (from_pot_id = ? or to_pot_id = ?)
+                """, BigDecimal.class, pot.id(), pot.id());
         return new BalanceResponse(pot.id(), (BigDecimal) b.get("balance"), pot.currency(),
                 (BigDecimal) b.get("non_real"), (BigDecimal) b.get("real_amount"),
-                (BigDecimal) t.get("transit_out"), (BigDecimal) t.get("transit_in"));
+                (BigDecimal) t.get("transit_out"), (BigDecimal) t.get("transit_in"), gap);
     }
 
     /**
@@ -1581,7 +1586,9 @@ public class CashService {
     }
 
     /**
-     * VOID a POSTED movement → VOID (immutable, ignored in balance).
+     * VOID a POSTED movement → VOID (immutable, ignored in balance), or cancel a sending still IN_TRANSIT.
+     * D142 (`47` M1–M3, M6): never on a reversed movement or a reversal, never leaves the receiving box below zero,
+     * above the company's limit only by the gérant.
      * Reason is required. Caller must be OWNER/FINANCE/DIRECTION.
      */
     @Transactional
@@ -1596,9 +1603,25 @@ public class CashService {
 
         Map<String, Object> row = fetchMovementForUpdate(id, me.getOrgId());
         String status = (String) row.get("status");
-        if (!"POSTED".equals(status)) {
+        boolean inTransit = "IN_TRANSIT".equals(status);
+        if (!"POSTED".equals(status) && !inTransit) {
             throw new BusinessRuleException("MOVEMENT_NOT_POSTED",
-                    "Seul un mouvement POSTED peut être annulé (VOID). Statut actuel: " + status);
+                    "Seul un mouvement comptabilisé ou en transit peut être annulé.");
+        }
+        if (row.get("reverses_id") != null) {
+            throw new BusinessRuleException("IS_REVERSAL",
+                    "Ce mouvement est une contre-passation : il ne s'annule pas, saisissez plutôt le bon mouvement.");
+        }
+        if (ledger.isReversed(id)) {
+            throw new BusinessRuleException("ALREADY_REVERSED",
+                    "Ce mouvement a déjà été contre-passé : l'annuler en plus corrigerait deux fois.");
+        }
+        ledger.checkCorrection(me, (BigDecimal) row.get("amount"));
+        // The money received leaves the box again: it must still be there.
+        if (!inTransit && row.get("to_pot_id") != null) {
+            BigDecimal arrived = row.get("received_amount") != null
+                    ? (BigDecimal) row.get("received_amount") : (BigDecimal) row.get("amount");
+            requireSufficientBalance((UUID) row.get("to_pot_id"), me.getOrgId(), arrived, true);
         }
 
         jdbc.update("""
@@ -1619,6 +1642,7 @@ public class CashService {
         audit.log("CASH_MOVEMENT_VOIDED", "cash_movement", id,
                 "{\"reason\":\"" + jsonEscape(req.reason().trim()) + "\"" +
                 ",\"voidedBy\":\"" + me.getId() + "\"" +
+                (inTransit ? ",\"wasInTransit\":true" : "") +
                 ",\"amount\":" + voidedAmount +
                 ",\"movementType\":\"" + voidedType + "\"" +
                 (fromPotId != null ? ",\"fromPotId\":\"" + fromPotId + "\"" : "") +

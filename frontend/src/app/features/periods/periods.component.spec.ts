@@ -1,4 +1,4 @@
-import { monthAction } from './periods.component';
+import { canForceClose, monthAction } from './periods.component';
 
 describe('Clôtures (F8)', () => {
   const today = new Date(2026, 11, 17); // 17/12/2026
@@ -12,6 +12,14 @@ describe('Clôtures (F8)', () => {
   it('only the gérant may re-open', () => {
     expect(monthAction({ month: '2026-03', closed: true, scope: 'COMPANY' }, today, false, true)).toBe('REOPEN');
     expect(monthAction({ month: '2026-03', closed: true, scope: 'COMPANY' }, today, false, false)).toBe('NONE');
+  });
+
+  it('offers « Clôturer quand même » to the gérant only, for transit or bank lines', () => {
+    const transit = { error: { code: 'TRANSIT_OPEN' } };
+    expect(canForceClose(transit, true)).toBe(true);
+    expect(canForceClose({ error: { code: 'BANK_UNEXPLAINED' } }, true)).toBe(true);
+    expect(canForceClose(transit, false)).toBe(false);
+    expect(canForceClose({ error: { code: 'ALREADY_CLOSED' } }, true)).toBe(false);
   });
 
   it('a company close is re-opened from the company view, not from a chantier', () => {

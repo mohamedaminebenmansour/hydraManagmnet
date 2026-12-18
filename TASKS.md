@@ -37,7 +37,7 @@ One account works on the money code at a time (T12). Free tasks for the other ac
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
-| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.2 done (PR #86, #87); V1.3 todo | — | T9 |
+| T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.2 done (PR #86, #87); review: guards of `47`; V1.3 todo | `fix/money-v1-guards` | T9 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works (`35` D123). Money V1 starts after T9
 and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
@@ -60,6 +60,11 @@ and begins by reopening `docs/plan-metier/39-ARGENT-LECONS.md` §8.
 
 ## Handoff notes
 
+- 18/12/2026 — account2 — **Holes of `47` closed** on `fix/money-v1-guards` (PR to merge before V1.3). A, B, C, M1–M6 were
+  checked in the code, all true, fixed with one test each (V69, `LedgerRules.checkCorrection` / `isReversed`,
+  `CashService.voidMovement`, `PurchaseOrderApproval.lockCumul`, `PeriodCloseService` TRANSIT_OPEN; front: « Écart de
+  transit », « Annuler l'envoi », « Clôturer quand même »). Left for the owner: M7 (box without holder), who pays a
+  transit gap (V1.4), D-BP / D-FA / D-IM of `44`–`46`. Next: plan of V1.3.
 - 18/12/2026 — account1 (Claude, project thread) — **Docs only, no code.** Added `docs/plan-metier/44` (payment voucher,
   chain BC → BL → invoice → voucher → payment → bank line, hybrid validation lanes that reuse the D141 modes, who signs per
   payment means, one-page « Valider le mois »), `45` (invoices received / issued, El Fatoora, TEJ, proposed module M25),

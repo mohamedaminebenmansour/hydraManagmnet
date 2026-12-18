@@ -126,6 +126,17 @@ public class PeriodCloseService {
         // V1.2 (D140, `15` I6): the bank is the truth; a company month with unexplained bank lines stays open.
         String force = req.forceReason() == null ? "" : req.forceReason().trim();
         boolean forced = false;
+        // D142 (`47` M5): money still in transit would change the closed month when it is received.
+        Integer transit = jdbc.queryForObject("""
+                select count(*) from cash_movement m
+                 where m.org_id = ? and m.status = 'IN_TRANSIT' and m.movement_date >= ? and m.movement_date < ?
+                   and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)
+                """, Integer.class, me.getOrgId(), month, month.plusMonths(1), projectId, projectId);
+        boolean transitOpen = transit != null && transit > 0;
+        if (transitOpen && (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner()))) {
+            throw new BusinessRuleException("TRANSIT_OPEN", transit + " envoi(s) d'argent de " + monthLabel(month)
+                    + " ne sont pas encore reçus. Confirmez la réception ou annulez l'envoi avant de clôturer.");
+        }
         if (projectId == null) {
             Object[] open = jdbc.queryForObject("""
                     select count(*), coalesce(sum(l.amount), 0) from bank_line l
@@ -150,7 +161,9 @@ public class PeriodCloseService {
                 """, UUID.class, me.getOrgId(), projectId, month, me.getId());
         audit.log("PERIOD_CLOSED", "period_close", id,
                 "{\"month\":\"" + month + "\",\"projectId\":" + (projectId == null ? "null" : "\"" + projectId + "\"")
-                        + (forced ? ",\"forcedWithBankUnexplained\":true,\"reason\":\""
+                        + (forced ? ",\"forcedWithBankUnexplained\":true" : "")
+                        + (transitOpen ? ",\"forcedWithTransit\":" + transit : "")
+                        + (forced || transitOpen ? ",\"reason\":\""
                                 + force.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" : "") + "}");
         return state(auth, month, projectId);
     }
