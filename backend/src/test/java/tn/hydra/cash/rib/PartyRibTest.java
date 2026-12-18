@@ -14,7 +14,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import tn.hydra.cash.CashService;
-import tn.hydra.cash.CashService.CreateMovementRequest;
 import tn.hydra.cash.PartyDuplicateService;
 import tn.hydra.cash.PaymentFacade;
 import tn.hydra.cash.PaymentFacade.SubmitPaymentRequest;
@@ -23,6 +22,7 @@ import tn.hydra.cash.rib.PartyRibService.PaymentRib;
 import tn.hydra.cash.rib.PartyRibService.ProposeRequest;
 import tn.hydra.cash.rib.PartyRibService.RibState;
 import tn.hydra.process.MyActionsService;
+import tn.hydra.process.ProcessService;
 import tn.hydra.security.HydraUserDetailsService;
 import tn.hydra.tenant.TenantContext;
 
@@ -62,6 +62,7 @@ class PartyRibTest {
     @Autowired private CashService cash;
     @Autowired private PaymentFacade payments;
     @Autowired private PartyRibService ribs;
+    @Autowired private ProcessService visas;
     @Autowired private PartyDuplicateService duplicates;
     @Autowired private MyActionsService actions;
 
@@ -183,11 +184,12 @@ class PartyRibTest {
     @Test
     void theTransferKeepsTheRibOfTheDay() {
         approved(supplier, RIB_1);
-        UUID paid = transfer(supplier);
+        var sent = as(finance1, auth -> payments.submitPayment(auth, request()));
+        UUID paid = sent.movement().id();
         PaymentRib draft = as(finance1, auth -> ribs.forMovement(auth, paid));
         assertThat(draft.paid()).isFalse();
         assertThat(draft.warnings()).anyMatch(w -> w.contains("Premier virement"));
-        as(finance2, auth -> cash.postMovement(auth, paid));
+        approve(sent.processInstanceId());
         RibState s = propose(finance1, supplier, RIB_2, "Changement de banque");
         as(gerant, auth -> ribs.decide(auth, s.waiting().id(), YES));
         PaymentRib kept = as(finance1, auth -> ribs.forMovement(auth, paid));
@@ -199,12 +201,13 @@ class PartyRibTest {
     void withoutARib_theTransferIsWarned_orRefusedWhenTheCompanyWantsIt() {
         var r = as(finance1, auth -> payments.submitPayment(auth, request()));
         assertThat(r.warnings()).anyMatch(w -> w.contains("pas de RIB validé"));
-        UUID draft = transfer(supplier);
         owner.update("update company_profile set require_rib = true where org_id = ?", org);
         assertThatThrownBy(() -> as(finance1, auth -> payments.submitPayment(auth, request()))).hasMessageContaining("pas de RIB validé");
-        assertThatThrownBy(() -> as(finance2, auth -> cash.postMovement(auth, draft))).hasMessageContaining("RIB_REQUIRED");
+        // A visa started before the rule: the database still refuses, until the RIB is approved.
+        assertThatThrownBy(() -> approve(r.processInstanceId())).hasMessageContaining("RIB_REQUIRED");
         approved(supplier, RIB_1);
-        as(finance2, auth -> cash.postMovement(auth, draft));
+        approve(r.processInstanceId());
+        assertThat(as(finance1, auth -> ribs.forMovement(auth, r.movement().id())).rib()).isEqualTo(RIB_1);
     }
 
     @Test
@@ -246,10 +249,18 @@ class PartyRibTest {
                 .map(MyActionsService.Action::subjectType).toList();
     }
 
-    private UUID transfer(UUID to) {
-        return as(finance1, auth -> cash.createMovement(auth, new CreateMovementRequest("OUT", new BigDecimal("100"),
-                LocalDate.now(), office, null, project, to, "Virement test", null, null, null, null, null, "VIREMENT",
-                null, null, null, null, null, null)).id());
+    /** Every step still waiting, by the gérant, until the payment is posted. */
+    private void approve(UUID visa) {
+        for (List<UUID> step = pending(visa); !step.isEmpty(); step = pending(visa)) {
+            UUID id = step.get(0);
+            as(gerant, auth -> visas.completeStep(auth, visa, id, new ProcessService.CompleteStepRequest("ok", null)));
+        }
+    }
+
+    private List<UUID> pending(UUID visa) {
+        return owner.queryForList("""
+                select id from process_step_instance where instance_id = ? and status = 'PENDING' order by step_order limit 1
+                """, UUID.class, visa);
     }
 
     private SubmitPaymentRequest request() {
