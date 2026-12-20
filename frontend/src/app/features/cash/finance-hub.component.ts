@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -29,14 +28,13 @@ import { balanceText,
  * no accounting jargon — just caisses, pending, and monthly export.
  */
 @Component({
-  selector: 'app-finance-hub',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, RouterLink,
-    ButtonModule, DatePickerModule, SelectModule, DialogModule,
-  ],
-  styleUrl: './finance-hub.component.scss',
-  template: `
+    selector: 'app-finance-hub',
+    imports: [
+        FormsModule, RouterLink,
+        ButtonModule, DatePickerModule, SelectModule, DialogModule,
+    ],
+    styleUrl: './finance-hub.component.scss',
+    template: `
     <section class="finance-hub">
       <nav class="fh-bc">
         <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
@@ -175,7 +173,7 @@ import { balanceText,
         </ng-template>
       </p-dialog>
     </section>
-  `,
+  `
 })
 export class FinanceHubComponent implements OnInit {
   private cashService = inject(CashService);

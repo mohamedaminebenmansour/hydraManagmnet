@@ -13,11 +13,10 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
  * Shows every caisse (COMPANY highlighted + PROJECT ones) with balances.
  */
 @Component({
-  selector: 'app-pot-list',
-  standalone: true,
-  imports: [ButtonModule, RouterLink, BankPotDialogComponent, CashSettingsCardComponent],
-  styleUrl: './pot-list.component.scss',
-  template: `
+    selector: 'app-pot-list',
+    imports: [ButtonModule, RouterLink, BankPotDialogComponent, CashSettingsCardComponent],
+    styleUrl: './pot-list.component.scss',
+    template: `
     <section class="pot-list">
       <header class="pl-head">
         <div>
@@ -80,7 +79,7 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
         </div>
       }
     </section>
-  `,
+  `
 })
 export class PotListComponent implements OnInit {
   private cashService = inject(CashService);

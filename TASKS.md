@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights) merged; T17 (V1.10) in review. Next: T11 → T18 → T19 → T21, then one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights) merged; T17 (V1.10) and T11 (Angular 21) in review. Next: T18 → T19 → T21, then one real project beside Excel for a month (needs O6 and O9).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -38,7 +38,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T8 | **F7** Approvals, « Mes actions », bell | account2 | done (PR #84) | `feature/f7-approvals-actions` | T7, O8 |
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
-| T11 | **S2** Upgrade Angular and PrimeNG 18 → 21, one major version at a time (`ng update`). Not 22: PrimeNG 22 changed its licence (`docs/core/FRONT-V2.md` §6). Then close the Dependabot PRs #100–#106: **do not merge them** | — | todo | `chore/angular-upgrade` | T3 |
+| T11 | **S2** Upgrade Angular and PrimeNG 18 → 21, one major version at a time (`ng update`). Not 22: PrimeNG 22 changed its licence (`docs/core/FRONT-V2.md` §6) | account2 | review | `chore/angular-upgrade` | T3 |
 | T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.8 merged (PR #86, #87, #90 to #97); left: the trial month, waits for O6 | — | T9 |
 | T13 | Automatic check in GitHub: a new file over 800 lines is refused, a file already over the limit may not grow (BE-04, FE-08) | account2 | done (PR #99) | `chore/size-guard` | — |
 | T14 | Split `CashService` and `ProcessService` in small steps, same behaviour, after the trial month | — | blocked | one branch per step | T12, T13 |
@@ -74,6 +74,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
 
+- 20/12/2026 — account2 — **Angular and PrimeNG 21 (T11)** on `chore/angular-upgrade`, on top of T17: merge T17 first. One commit per major version.
+  Theme and icon packages went **back** to their last free versions (`docs/core/FRONT-V2.md` §6). CI uses Node 22 and now runs the front unit
+  tests. No change of look or behaviour meant. After a `git pull`: `npm ci` in `frontend`. Known: 11 icon names in the code exist in no version of the icon
+  package and show nothing (older; repaired in T18). Next: T18.
 - 20/12/2026 — account2 — **Money V1.10, gaps before the trial month (T17)** on `feature/v1-10-before-trial`, on top of PR #111: merge #111 first.
   Migration V79, next V80. Rules T27–T30 of `docs/modules/tresorerie.md`, choices D154. New: `BankGroupFinder`, `BankUnseenQuery`, `BalanceVisibility`,
   page `/tresorerie/non-vues`. Two old test classes changed as approved (they closed the current month): `MonthReviewTest`, `MoneyGuardsTest`. Next: T11.

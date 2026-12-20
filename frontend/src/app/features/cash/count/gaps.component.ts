@@ -28,11 +28,10 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
  * The holder explains, the gérant decides. Missing and surplus are totalled apart: one never hides the other.
  */
 @Component({
-  selector: 'app-cash-gaps',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, RadioButtonModule, SelectModule, FilterBarComponent, GridComponent],
-  template: `
+    selector: 'app-cash-gaps',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, RadioButtonModule, SelectModule, FilterBarComponent, GridComponent],
+    template: `
     <section class="page">
       <header class="head">
         <h1><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Écarts de caisse</h1>
@@ -100,7 +99,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
       </p-dialog>
     </section>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 12px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head p { margin: 0; color: #64748b; font-size: 14px; }
@@ -114,7 +113,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
     .opt { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
     textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-  `],
+  `]
 })
 export class CashGapsComponent {
   private svc = inject(CashCountService);

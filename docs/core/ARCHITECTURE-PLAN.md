@@ -162,7 +162,7 @@ Same recipe for `CashService` → `CashPotService`, `CashMovementService`,
 
 ---
 
-## 4. Frontend plan (Angular 18 + PrimeNG)
+## 4. Frontend plan (Angular 21 + PrimeNG 21)
 
 ### 4.1 Layout
 

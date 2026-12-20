@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ChipModule } from 'primeng/chip';
 import { MessageService } from 'primeng/api';
@@ -15,14 +15,13 @@ import {
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 
 @Component({
-  selector: 'app-register',
-  standalone: true,
-  imports: [
-    FormsModule, ButtonModule, InputTextModule, DropdownModule, TagModule,
-    ChipModule, EmptyStateComponent
-  ],
-  templateUrl: './register.component.html',
-  styleUrl: './register.component.scss'
+    selector: 'app-register',
+    imports: [
+        FormsModule, ButtonModule, InputTextModule, SelectModule, TagModule,
+        ChipModule, EmptyStateComponent
+    ],
+    templateUrl: './register.component.html',
+    styleUrl: './register.component.scss'
 })
 export class RegisterComponent implements OnInit {
   private documentService = inject(DocumentService);

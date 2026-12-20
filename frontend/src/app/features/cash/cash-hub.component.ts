@@ -19,11 +19,10 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
  * UX: one-screen-one-purpose, icon + color carry meaning, big touch targets.
  */
 @Component({
-  selector: 'app-cash-hub',
-  standalone: true,
-  imports: [ButtonModule, RouterLink],
-  styleUrl: './cash-hub.component.scss',
-  template: `
+    selector: 'app-cash-hub',
+    imports: [ButtonModule, RouterLink],
+    styleUrl: './cash-hub.component.scss',
+    template: `
     <section class="cash-hub">
       <!-- Hero -->
       <header class="hub-hero">
@@ -146,7 +145,7 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
         </div>
       </section>
     </section>
-  `,
+  `
 })
 export class CashHubComponent implements OnInit {
   private cashService = inject(CashService);

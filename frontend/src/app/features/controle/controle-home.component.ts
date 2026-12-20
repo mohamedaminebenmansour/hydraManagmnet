@@ -18,10 +18,9 @@ interface AcctJustif {
  * Everything recomputes when the scope switch changes (computed signals).
  */
 @Component({
-  selector: 'app-controle-home',
-  standalone: true,
-  imports: [SourceMatrixComponent],
-  template: `
+    selector: 'app-controle-home',
+    imports: [SourceMatrixComponent],
+    template: `
     <div>
       <h1>Où est l'argent de {{ store.scopeName() }}</h1>
       <p class="lead">Chaque ligne de chaque compte, avec la feuille et la ligne de l'Excel. Cliquez sur une ligne pour voir son détail et noter son justificatif (facture, attachement, reçu…).</p>
@@ -92,7 +91,7 @@ interface AcctJustif {
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
     .muted { color: var(--ctl-muted, #58656f); }

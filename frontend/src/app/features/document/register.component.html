@@ -9,9 +9,9 @@
 <div class="filters">
   <input pInputText class="inp search" placeholder="Rechercher réf. ou titre…"
          [(ngModel)]="q" (keyup.enter)="applyFilters()" />
-  <p-dropdown [options]="typeOpts" [(ngModel)]="type" optionLabel="label" optionValue="value"
+  <p-select [options]="typeOpts" [(ngModel)]="type" optionLabel="label" optionValue="value"
               placeholder="Type" styleClass="w" (onChange)="applyFilters()" [showClear]="true" />
-  <p-dropdown [options]="statusOpts" [(ngModel)]="status" optionLabel="label" optionValue="value"
+  <p-select [options]="statusOpts" [(ngModel)]="status" optionLabel="label" optionValue="value"
               placeholder="Statut" styleClass="w" (onChange)="applyFilters()" [showClear]="true" />
   <p-button icon="pi pi-search" label="Filtrer" (onClick)="applyFilters()" />
   <p-button icon="pi pi-filter-slash" label="Réinitialiser" [text]="true" (onClick)="clearFilters()" />

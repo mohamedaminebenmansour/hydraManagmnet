@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -10,7 +9,6 @@ import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../core/auth.service';
 import { PERM } from '../../core/permissions';
-import { EmptyStateComponent } from '../../shared/empty-state.component';
 import {
   roleVisual, avatarGradient, initials,
 } from '../../shared/hydra-design';
@@ -91,19 +89,16 @@ function actionVisual(a: string | null | undefined) {
 }
 
 @Component({
-  selector: 'app-audit',
-  standalone: true,
-  imports: [
-    FormsModule,
-    ButtonModule,
-    InputTextModule,
-    DatePickerModule,
-    SelectModule,
-    DatePipe,
-    RouterLink,
-    EmptyStateComponent,
-  ],
-  template: `
+    selector: 'app-audit',
+    imports: [
+        FormsModule,
+        ButtonModule,
+        InputTextModule,
+        DatePickerModule,
+        SelectModule,
+        DatePipe,
+    ],
+    template: `
     <section class="audit">
       <!-- Header -->
       <header class="a-head">
@@ -241,7 +236,7 @@ function actionVisual(a: string | null | undefined) {
       }
     </section>
   `,
-  styleUrl: './audit.component.scss',
+    styleUrl: './audit.component.scss'
 })
 export class AuditComponent implements OnInit {
   private http = inject(HttpClient);

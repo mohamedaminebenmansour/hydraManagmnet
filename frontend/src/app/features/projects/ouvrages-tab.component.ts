@@ -1,5 +1,4 @@
 import { Component, Input, Output, EventEmitter, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -33,16 +32,15 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
  * project-detail SCSS budget).
  */
 @Component({
-  selector: 'app-ouvrages-tab',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule,
-    ButtonModule, InputTextModule, InputNumberModule, SelectModule,
-    ToggleSwitchModule, DialogModule, TooltipModule,
-    EmptyStateComponent,
-  ],
-  templateUrl: './ouvrages-tab.component.html',
-  styleUrl: './ouvrages-tab.component.scss'
+    selector: 'app-ouvrages-tab',
+    imports: [
+        FormsModule,
+        ButtonModule, InputTextModule, InputNumberModule, SelectModule,
+        ToggleSwitchModule, DialogModule, TooltipModule,
+        EmptyStateComponent,
+    ],
+    templateUrl: './ouvrages-tab.component.html',
+    styleUrl: './ouvrages-tab.component.scss'
 })
 export class OuvragesTabComponent implements OnInit {
   private projectService = inject(ProjectService);

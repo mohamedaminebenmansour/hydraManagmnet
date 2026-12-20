@@ -10,10 +10,9 @@ import { PERM } from '@app/core/permissions';
 import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/stock.model';
 
 @Component({
-  selector: 'app-bl-detail',
-  standalone: true,
-  imports: [RouterLink, ButtonModule, DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
-  template: `
+    selector: 'app-bl-detail',
+    imports: [RouterLink, ButtonModule, DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
+    template: `
     <section class="bl-detail">
       @if (bl()) {
         <header class="head">
@@ -56,7 +55,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
       } @else if (loading()) { <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div> }
     </section>
   `,
-  styles: [`.bl-detail { max-width: 800px; }
+    styles: [`.bl-detail { max-width: 800px; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #16a34a; }

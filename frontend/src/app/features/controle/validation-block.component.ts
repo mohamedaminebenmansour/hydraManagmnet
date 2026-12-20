@@ -19,10 +19,9 @@ import { VSTATUS, VLABEL, money } from './controle-format';
  * « Pas encore vu » is not saved (button disabled when nothing was saved before).
  */
 @Component({
-  selector: 'ctl-validation-block',
-  standalone: true,
-  imports: [FormsModule, ButtonModule],
-  template: `
+    selector: 'ctl-validation-block',
+    imports: [FormsModule, ButtonModule],
+    template: `
     <div class="val-card">
       <h2>{{ label }}</h2>
 
@@ -83,7 +82,7 @@ import { VSTATUS, VLABEL, money } from './controle-format';
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .val-card {
       background: var(--ctl-panel-2, #eef2f1);
       border: 1px solid var(--ctl-line, #dbe1df);

@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -36,14 +35,13 @@ import {
  * On success: toast + navigate back to Mes tâches.
  */
 @Component({
-  selector: 'app-approval-desk',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, RouterLink,
-    ButtonModule, DialogModule, TextareaModule, PaymentRibComponent, VoucherCardComponent,
-  ],
-  styleUrl: './approval-desk.component.scss',
-  template: `
+    selector: 'app-approval-desk',
+    imports: [
+        FormsModule, RouterLink,
+        ButtonModule, DialogModule, TextareaModule, PaymentRibComponent, VoucherCardComponent,
+    ],
+    styleUrl: './approval-desk.component.scss',
+    template: `
     <section class="desk">
       <nav class="desk-bc">
         <a routerLink="/mes-actions"><i class="pi pi-check-square"></i> Mes actions</a>
@@ -301,7 +299,7 @@ import {
         </ng-template>
       </p-dialog>
     </section>
-  `,
+  `
 })
 export class ApprovalDeskComponent implements OnInit {
   private route = inject(ActivatedRoute);

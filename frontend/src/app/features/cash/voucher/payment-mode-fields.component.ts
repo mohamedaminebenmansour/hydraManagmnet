@@ -13,11 +13,10 @@ const LAST_MODE = 'hydra.pay.lastMode';
  * usual payment asks nothing here. Used by every screen that sends a payment.
  */
 @Component({
-  selector: 'app-payment-mode-fields',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, InputTextModule, SelectModule],
-  template: `
+    selector: 'app-payment-mode-fields',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, InputTextModule, SelectModule],
+    template: `
     @if (failed()) {
       <p class="err"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Modes de paiement indisponibles.
         <button type="button" (click)="load()">Réessayer</button></p>
@@ -48,7 +47,7 @@ const LAST_MODE = 'hydra.pay.lastMode';
       }
     </div>
   `,
-  styles: [`
+    styles: [`
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 12px; margin-bottom: 10px; }
     .f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
     .f label { font-size: 13px; font-weight: 600; color: #475569; }
@@ -57,7 +56,7 @@ const LAST_MODE = 'hydra.pay.lastMode';
     .err { color: #b45309; margin: 0 0 8px; }
     .err button { border: 0; background: none; color: #1d4ed8; font: inherit; text-decoration: underline; cursor: pointer; }
     :host ::ng-deep .w-100 { width: 100%; }
-  `],
+  `]
 })
 export class PaymentModeFieldsComponent {
   private svc = inject(VoucherService);

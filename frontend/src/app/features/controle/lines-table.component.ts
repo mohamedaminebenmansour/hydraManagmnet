@@ -35,10 +35,9 @@ const SENS_LABELS: Record<string, string> = {
  * rows, so a saved justification updates the pill without a redraw call.
  */
 @Component({
-  selector: 'ctl-lines-table',
-  standalone: true,
-  imports: [FormsModule, ButtonModule],
-  template: `
+    selector: 'ctl-lines-table',
+    imports: [FormsModule, ButtonModule],
+    template: `
     <div class="ctl-card">
       @if (title) {
         <h2>{{ title }}</h2>
@@ -192,7 +191,7 @@ const SENS_LABELS: Record<string, string> = {
       }
     </div>
   `,
-  styles: [`
+    styles: [`
     .ctl-card {
       background: var(--ctl-panel, #fff);
       border: 1px solid var(--ctl-line, #dbe1df);

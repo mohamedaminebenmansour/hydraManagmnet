@@ -41,11 +41,10 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
  * the document's visa page (Viser / Rejeter).
  */
 @Component({
-  selector: 'app-my-actions',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FilterBarComponent, GridComponent],
-  template: `
+    selector: 'app-my-actions',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FilterBarComponent, GridComponent],
+    template: `
     <section class="my-actions">
       <header class="head">
         <h1><i class="pi pi-inbox" aria-hidden="true"></i> Mes actions</h1>
@@ -71,7 +70,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
                   (retry)="load(query(), tab())" />
     </section>
   `,
-  styles: [`
+    styles: [`
     .my-actions { display: flex; flex-direction: column; gap: 16px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #d97706; }

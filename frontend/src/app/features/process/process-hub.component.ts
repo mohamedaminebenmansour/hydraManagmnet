@@ -9,11 +9,10 @@ import { processTypeVisual, roleVisual } from '@app/shared/process-visual';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 
 @Component({
-  selector: 'app-process-hub',
-  standalone: true,
-  imports: [ButtonModule, RouterLink, LoadErrorComponent],
-  styleUrl: './process-hub.component.scss',
-  template: `
+    selector: 'app-process-hub',
+    imports: [ButtonModule, RouterLink, LoadErrorComponent],
+    styleUrl: './process-hub.component.scss',
+    template: `
     <section class="process-hub">
       <header class="hub-hero">
         <div class="hero-icon"><i class="pi pi-sitemap"></i></div>
@@ -176,7 +175,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
         }
       </section>
     </section>
-  `,
+  `
 })
 export class ProcessHubComponent implements OnInit {
   private processService = inject(ProcessService);

@@ -1,5 +1,4 @@
 import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -20,14 +19,13 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 
 @Component({
-  selector: 'app-bordereau-tab',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
-    EmptyStateComponent, LoadErrorComponent,
-  ],
-  templateUrl: './bordereau-tab.component.html',
-  styleUrl: './bordereau-tab.component.scss'
+    selector: 'app-bordereau-tab',
+    imports: [
+        FormsModule, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
+        EmptyStateComponent, LoadErrorComponent,
+    ],
+    templateUrl: './bordereau-tab.component.html',
+    styleUrl: './bordereau-tab.component.scss'
 })
 export class BordereauTabComponent implements OnInit, OnChanges {
   private bordereauService = inject(BordereauService);

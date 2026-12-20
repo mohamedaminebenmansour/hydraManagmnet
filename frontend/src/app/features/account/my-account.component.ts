@@ -11,10 +11,9 @@ import { PasswordFieldComponent } from '@app/shared/password-field.component';
 import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 
 @Component({
-  selector: 'app-my-account',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, PasswordFieldComponent],
-  template: `
+    selector: 'app-my-account',
+    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, PasswordFieldComponent],
+    template: `
     <div class="account-page">
       <h1>Mon compte</h1>
 
@@ -163,7 +162,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .account-page { max-width: 900px; margin: 0 auto; padding: 20px; }
     h1 { font-size: 22px; color: #0f172a; margin: 0 0 20px; }
     .sections { display: grid; grid-template-columns: 1fr; gap: 16px; }

@@ -5,7 +5,7 @@ import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
 import { DialogModule } from 'primeng/dialog';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { TagModule } from 'primeng/tag';
 import { BadgeModule } from 'primeng/badge';
 import { ProcessService } from '@app/core/services/process.service';
@@ -17,7 +17,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
   selector: 'app-my-tasks',
   standalone: true,
   styleUrl: './my-tasks.component.scss',
-  imports: [ButtonModule, NgClass, FormsModule, DialogModule, InputTextarea, TagModule, BadgeModule, LoadErrorComponent],
+  imports: [ButtonModule, NgClass, FormsModule, DialogModule, Textarea, TagModule, BadgeModule, LoadErrorComponent],
   template: `
     <section class="my-tasks proc-bg">
       <header class="section-header">
@@ -116,7 +116,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
         <div class="dlg-form">
           <p class="dlg-task">{{ rejectTask?.stepName }}</p>
           <label for="reject-comment">Commentaire (obligatoire)</label>
-          <textarea pInputTextarea id="reject-comment" [(ngModel)]="rejectComment"
+          <textarea pTextarea id="reject-comment" [(ngModel)]="rejectComment"
                     [autoResize]="true" rows="3" placeholder="Motif du rejet\u2026"></textarea>
           <small class="hint">Un commentaire est requis pour rejeter l'\u00e9tape.</small>
         </div>

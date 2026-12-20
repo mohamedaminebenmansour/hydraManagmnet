@@ -18,11 +18,10 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
  * party and approves. Until then payments keep the old RIB.
  */
 @Component({
-  selector: 'app-party-rib-card',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, RadioButtonModule],
-  template: `
+    selector: 'app-party-rib-card',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, RadioButtonModule],
+    template: `
     @if (state(); as s) {
       <section class="rib" aria-label="RIB du tiers">
         <div class="head">
@@ -130,7 +129,7 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
       }
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .rib { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
     .head { display: flex; justify-content: space-between; align-items: center; }
     .head h2 { margin: 0; font-size: 16px; display: flex; gap: 8px; align-items: center; }
@@ -146,7 +145,7 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
     .opt { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; }
     summary { cursor: pointer; color: #475569; font-weight: 600; }
-  `],
+  `]
 })
 export class PartyRibCardComponent {
   private svc = inject(PartyRibService);

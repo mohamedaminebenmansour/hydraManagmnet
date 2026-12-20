@@ -20,11 +20,10 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
  * small company never needs this page, a big one adapts everything here.
  */
 @Component({
-  selector: 'app-payment-settings',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, FieldsEditorComponent],
-  template: `
+    selector: 'app-payment-settings',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, FieldsEditorComponent],
+    template: `
     <section class="page">
       <header class="head">
         <div>
@@ -104,7 +103,7 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 10px; max-width: 960px; }
     .page > button { align-self: flex-start; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
@@ -127,7 +126,7 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
     legend { font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 4px; }
     .chk { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
     :host ::ng-deep .w-100 { width: 100%; }
-  `],
+  `]
 })
 export class PaymentSettingsComponent {
   private svc = inject(VoucherService);

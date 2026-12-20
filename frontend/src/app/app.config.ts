@@ -1,6 +1,6 @@
 import { MODULE_MANIFESTS } from './core/modules/menu';
 import { MODULES } from './app.modules';
-import { ApplicationConfig } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { NavigationError, provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors, withXsrfConfiguration } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -51,6 +51,8 @@ const PRIMENG_FR: Translation = {
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    // Since Angular 21 this must be asked for: without it, screens with plain fields (most forms) no longer refresh.
+    provideZoneChangeDetection(),
     provideRouter(routes, withNavigationErrorHandler(reloadOnStaleChunk)),
     provideHttpClient(
       withXsrfConfiguration({ cookieName: 'XSRF-TOKEN' }),

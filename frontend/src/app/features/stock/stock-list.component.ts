@@ -32,10 +32,9 @@ interface ProjectOption { id: string; name: string; }
  * item + location in the move form.
  */
 @Component({
-  selector: 'app-stock-list',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, TooltipModule],
-  template: `
+    selector: 'app-stock-list',
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, TooltipModule],
+    template: `
     <section class="sl">
       <header class="sl-head">
         <div>
@@ -205,7 +204,7 @@ interface ProjectOption { id: string; name: string; }
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .sl { display: flex; flex-direction: column; gap: 18px; }
 
     /* Header */

@@ -15,10 +15,9 @@ import { PERM } from '@app/core/permissions';
 import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
 
 @Component({
-  selector: 'app-bl-form',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule],
-  template: `
+    selector: 'app-bl-form',
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule],
+    template: `
     <section class="bl-form">
       <header class="head">
         <h1><i class="pi pi-truck"></i> Nouvelle réception fournisseur</h1>
@@ -80,7 +79,7 @@ import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
       </div>
     </section>
   `,
-  styles: [`.bl-form { max-width: 800px; }
+    styles: [`.bl-form { max-width: 800px; }
     .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .head h1 { margin: 0; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #16a34a; }

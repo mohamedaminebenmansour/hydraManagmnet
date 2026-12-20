@@ -27,11 +27,10 @@ interface SubjectTypeOption {
 }
 
 @Component({
-  selector: 'app-start-process',
-  standalone: true,
-  imports: [ButtonModule, InputTextModule, SelectModule, ReactiveFormsModule, RouterLink, LoadErrorComponent],
-  styleUrl: './start-process.component.scss',
-  template: `
+    selector: 'app-start-process',
+    imports: [ButtonModule, InputTextModule, SelectModule, ReactiveFormsModule, RouterLink, LoadErrorComponent],
+    styleUrl: './start-process.component.scss',
+    template: `
     <section class="start-proc">
       <nav class="bc">
         <a routerLink="/processus"><i class="pi pi-sitemap"></i> Processus</a>
@@ -198,7 +197,7 @@ interface SubjectTypeOption {
         </div>
       </form>
     </section>
-  `,
+  `
 })
 export class StartProcessComponent implements OnInit {
   private fb = inject(FormBuilder);

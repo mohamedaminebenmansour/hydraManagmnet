@@ -121,7 +121,7 @@
   <div class="dlg-form">
     <div class="field">
       <label for="upload-folder">Dossier *</label>
-      <p-dropdown inputId="upload-folder" [options]="folderOptions()" [(ngModel)]="uploadFolderId"
+      <p-select inputId="upload-folder" [options]="folderOptions()" [(ngModel)]="uploadFolderId"
                   optionLabel="label" optionValue="id" placeholder="Choisir un dossier"
                   styleClass="w100" [disabled]="uploading()" appendTo="body">
         <ng-template let-opt pTemplate="item">
@@ -129,7 +129,7 @@
             @if (opt.depth === 1) { <span aria-hidden="true">↳ </span> }{{ opt.label }}
           </span>
         </ng-template>
-      </p-dropdown>
+      </p-select>
     </div>
     <div class="two">
       <div class="field">
@@ -138,7 +138,7 @@
       </div>
       <div class="field">
         <label>Type *</label>
-        <p-dropdown [options]="docTypeOpts" [(ngModel)]="uploadDocType" optionLabel="label"
+        <p-select [options]="docTypeOpts" [(ngModel)]="uploadDocType" optionLabel="label"
                     optionValue="value" placeholder="Choisir un type" styleClass="w100" [disabled]="uploading()" />
       </div>
     </div>
@@ -149,7 +149,7 @@
       </div>
       <div class="field">
         <label>Ticket (optionnel)</label>
-        <p-dropdown [options]="ticketOptions()" [(ngModel)]="uploadTicketId" optionLabel="title"
+        <p-select [options]="ticketOptions()" [(ngModel)]="uploadTicketId" optionLabel="title"
                     optionValue="id" placeholder="Aucun ticket" styleClass="w100" [disabled]="uploading()"
                     [showClear]="true" />
       </div>

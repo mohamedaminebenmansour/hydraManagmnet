@@ -20,11 +20,10 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
 
 /** V1.8 (D148) — the decision of the office: complete what the paper says, then accept, or refuse with a reason. */
 @Component({
-  selector: 'app-field-decision',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
-  template: `
+    selector: 'app-field-decision',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
+    template: `
     @if (options(); as o) {
       @switch (entry().kind) {
         @case ('RECEPTION') {
@@ -119,7 +118,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
       <p><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
     }
   `,
-  styles: [`
+    styles: [`
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .wide { grid-column: 1 / -1; }
     .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
     label, .lbl { font-size: 13px; font-weight: 600; color: #334155; } .req { color: #dc2626; } small { color: #64748b; font-weight: 400; }
@@ -130,7 +129,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
     .becomes { margin: 16px 0; color: #475569; }
     .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
-  `],
+  `]
 })
 export class FieldDecisionComponent {
   private entries = inject(SiteEntryService);

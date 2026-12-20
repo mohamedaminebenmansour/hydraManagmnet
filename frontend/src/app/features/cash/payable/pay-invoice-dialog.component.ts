@@ -21,11 +21,10 @@ const LAST_POT = 'hydra.pay.lastPot';
  * case is one click on « Envoyer ». The payment then goes through the normal visa in « Mes actions ».
  */
 @Component({
-  selector: 'app-pay-invoice-dialog',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, PaymentModeFieldsComponent],
-  template: `
+    selector: 'app-pay-invoice-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, PaymentModeFieldsComponent],
+    template: `
     <p-dialog header="Payer la facture" [(visible)]="visible" [modal]="true" [style]="{ width: 'min(520px, 96vw)' }">
       @if (invoice(); as f) {
         <p class="who"><strong>{{ f.supplierName || 'Fournisseur' }}</strong> — facture {{ f.reference || 'sans numéro' }}<br>
@@ -57,7 +56,7 @@ const LAST_POT = 'hydra.pay.lastPot';
       }
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .who { margin: 0 0 12px; }
     .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
@@ -67,7 +66,7 @@ const LAST_POT = 'hydra.pay.lastPot';
     .actions { display: flex; justify-content: flex-end; gap: 8px; }
     :host ::ng-deep .w-100 { width: 100%; }
     @media (max-width: 560px) { .row { grid-template-columns: 1fr; gap: 0; } }
-  `],
+  `]
 })
 export class PayInvoiceDialogComponent {
   private cash = inject(CashService);

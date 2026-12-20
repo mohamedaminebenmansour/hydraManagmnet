@@ -26,7 +26,7 @@ Le reste : service Render `hydra` **suspendu** le 13/12 ; projets Vercel `hydra-
 | D2 | Pas de contrôle de santé sur Render | Render ne voit pas quand l'app est cassée | Vous (2 min) |
 | D3 | Aucune sauvegarde planifiée hors Supabase | Perte de données possible sur l'offre gratuite | Claude (GitHub Actions) |
 | D4 | Fichiers de config périmés (`vercel.json` racine, ancien `render.yaml`) | Trompent la personne qui déploie | **Corrigé** sur `fix/a0-security-deps` : la vraie config Vercel est `frontend/vercel.json` |
-| D7 | Vercel construit avec Node 26, la CI avec Node 20 | Une version peut compiler et l'autre non | Aligner sur Node 22 LTS (réglage Vercel + CI) |
+| D7 | Vercel construit avec Node 26, la CI avec Node 20 | Une version peut compiler et l'autre non | **Corrigé** (T11) : CI en Node 22, `frontend/package.json` demande `^22.12 \|\| >=24` (Vercel le lit). À vérifier sur le premier déploiement |
 | D5 | Offres gratuites : Render dort après 15 min, Supabase se met en pause | Premier écran lent ; base en pause si inactive | Décision budget |
 | D6 | Connexion en `postgres` | Aucune protection RLS entre entreprises | Étape A1 (code + migration) |
 

@@ -20,11 +20,10 @@ type Step = 'file' | 'columns' | 'done';
  * a reason (logged).
  */
 @Component({
-  selector: 'app-bank-import-dialog',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, DialogModule, ButtonModule, SelectModule, InputNumberModule, InputTextModule],
-  template: `
+    selector: 'app-bank-import-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, DialogModule, ButtonModule, SelectModule, InputNumberModule, InputTextModule],
+    template: `
     <p-dialog header="Importer un relevé bancaire" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(960px, 96vw)' }" (onHide)="reset()">
       @switch (step()) {
@@ -115,7 +114,7 @@ type Step = 'file' | 'columns' | 'done';
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .bi-file { display: inline-flex; gap: 8px; align-items: center; padding: 10px 14px; border: 1px dashed #94a3b8;
                border-radius: 8px; cursor: pointer; }
     .bi-file input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -129,7 +128,7 @@ type Step = 'file' | 'columns' | 'done';
     .bi-err { color: #b91c1c; }
     .bi-warn { color: #92400e; }
     .bi-done i { color: #15803d; }
-  `],
+  `]
 })
 export class BankImportDialogComponent {
   potId = input.required<string>();

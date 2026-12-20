@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { PartyService } from '@app/core/services/party.service';
@@ -26,11 +25,10 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
  * for the broader history view (showing more than 10 lines).
  */
 @Component({
-  selector: 'app-party-detail',
-  standalone: true,
-  imports: [ButtonModule, RouterLink, DatePipe, PartyRibCardComponent],
-  styleUrl: './party-detail.component.scss',
-  template: `
+    selector: 'app-party-detail',
+    imports: [ButtonModule, RouterLink, PartyRibCardComponent],
+    styleUrl: './party-detail.component.scss',
+    template: `
     <section class="party-detail">
       <nav class="pd-bc">
         <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
@@ -147,7 +145,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
         }
       }
     </section>
-  `,
+  `
 })
 export class PartyDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);

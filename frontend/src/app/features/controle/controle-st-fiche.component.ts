@@ -22,10 +22,9 @@ interface StSheet {
  * hiding the menu, tabs, filters and buttons.
  */
 @Component({
-  selector: 'app-controle-st-fiche',
-  standalone: true,
-  imports: [RouterLink, ButtonModule, LinesTableComponent, ValidationBlockComponent],
-  template: `
+    selector: 'app-controle-st-fiche',
+    imports: [RouterLink, ButtonModule, LinesTableComponent, ValidationBlockComponent],
+    template: `
     @if (found()) {
       <div class="no-print">
         <button class="ctl-btn" type="button" (click)="print()">
@@ -153,7 +152,7 @@ interface StSheet {
                              [suggestedBalance]="personSolde()" />
     }
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
     .crumb { font-size: 13px; color: var(--ctl-muted, #58656f); margin: 0; }

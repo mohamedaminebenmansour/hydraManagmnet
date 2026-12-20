@@ -11,10 +11,9 @@ import { ControleStore } from './controle.store';
  * window.confirm, result display, errors, last 10 imports, store.reload() after success.
  */
 @Component({
-  selector: 'app-controle-import',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'app-controle-import',
+    imports: [FormsModule],
+    template: `
     <div>
       <h1>Importer le fichier de caisse</h1>
       <p class="lead">L'archive du fichier Excel de caisse. Les justificatifs et validations déjà saisis sont gardés.</p>
@@ -108,7 +107,7 @@ import { ControleStore } from './controle.store';
       }
     </div>
   `,
-  styles: [`
+    styles: [`
     .upload label { font-size: 14px; font-weight: 600; }
     .ctl-btn { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px;
       padding: 7px 14px; border: 1px solid var(--ctl-line, #dbe1df);

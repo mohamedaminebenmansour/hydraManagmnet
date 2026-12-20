@@ -40,27 +40,26 @@ const STATUS_OPTS = [
 ];
 
 @Component({
-  selector: 'app-projects',
-  standalone: true,
-  imports: [
-    FormsModule,
-    ButtonModule,
-    InputTextModule,
-    SelectModule,
-    MultiSelectModule,
-    InputNumberModule,
-    TextareaModule,
-    DatePickerModule,
-    DialogModule,
-    ToggleSwitchModule,
-    TagModule,
-    ChipModule,
-    TooltipModule,
-    EmptyStateComponent,
-    LoadErrorComponent,
-  ],
-  templateUrl: './projects.component.html',
-  styleUrl: './projects.component.scss'
+    selector: 'app-projects',
+    imports: [
+        FormsModule,
+        ButtonModule,
+        InputTextModule,
+        SelectModule,
+        MultiSelectModule,
+        InputNumberModule,
+        TextareaModule,
+        DatePickerModule,
+        DialogModule,
+        ToggleSwitchModule,
+        TagModule,
+        ChipModule,
+        TooltipModule,
+        EmptyStateComponent,
+        LoadErrorComponent,
+    ],
+    templateUrl: './projects.component.html',
+    styleUrl: './projects.component.scss'
 })
 export class ProjectsComponent implements OnInit {
   private projectService = inject(ProjectService);

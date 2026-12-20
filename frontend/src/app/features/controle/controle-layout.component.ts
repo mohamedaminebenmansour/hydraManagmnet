@@ -9,10 +9,9 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { dfmt } from './controle-format';
 
 @Component({
-  selector: 'app-controle-layout',
-  standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, EmptyStateComponent, LoadErrorComponent, LineDrawerComponent],
-  template: `
+    selector: 'app-controle-layout',
+    imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, EmptyStateComponent, LoadErrorComponent, LineDrawerComponent],
+    template: `
     <div class="ctl-page">
       <!-- Header (like the prototype top bar) -->
       <header class="ctl-top">
@@ -72,7 +71,7 @@ import { dfmt } from './controle-format';
       <ctl-line-drawer />
     </div>
   `,
-  styles: [`
+    styles: [`
     :host {
       /* Colors defined ONCE here, used by every child page via var(--ctl-*) */
       --ctl-accent: #0d5c6e;

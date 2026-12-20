@@ -40,19 +40,18 @@ interface PermGroup {
 }
 
 @Component({
-  selector: 'app-role-detail',
-  standalone: true,
-  imports: [
-    FormsModule,
-    RouterLink,
-    ButtonModule,
-    InputTextModule,
-    DialogModule,
-    CheckboxModule,
-    EmptyStateComponent,
-    LoadErrorComponent,
-  ],
-  template: `
+    selector: 'app-role-detail',
+    imports: [
+        FormsModule,
+        RouterLink,
+        ButtonModule,
+        InputTextModule,
+        DialogModule,
+        CheckboxModule,
+        EmptyStateComponent,
+        LoadErrorComponent,
+    ],
+    template: `
     <div class="page">
       <header class="head">
         <a routerLink="/roles" class="back-link">
@@ -224,7 +223,7 @@ interface PermGroup {
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 16px; padding-bottom: 80px; }
     .head { display: flex; flex-direction: column; gap: 14px; }
     .back-link { color: #0ea5e9; font-size: 13px; font-weight: 600; text-decoration: none;
@@ -321,7 +320,7 @@ interface PermGroup {
     .confirm-icon { text-align: center; font-size: 28px; color: #ea580c; }
     .confirm-text { margin: 0; color: #1e293b; font-size: 15px; font-weight: 600; text-align: center; }
     .confirm-hint { margin: 0; color: #64748b; font-size: 13px; text-align: center; }
-  `],
+  `]
 })
 export class RoleDetailComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);

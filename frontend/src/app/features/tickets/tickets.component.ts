@@ -22,14 +22,13 @@ import { typeVisual, statusVisual } from './signalement-visual';
 type Tab = 'mine' | 'all' | 'overdue';
 
 @Component({
-  selector: 'app-tickets',
-  standalone: true,
-  imports: [
-    FormsModule, ButtonModule, InputTextModule, SelectModule, PaginatorModule,
-    EmptyStateComponent, LoadErrorComponent
-  ],
-  templateUrl: './tickets.component.html',
-  styleUrl: './tickets.component.scss'
+    selector: 'app-tickets',
+    imports: [
+        FormsModule, ButtonModule, InputTextModule, SelectModule, PaginatorModule,
+        EmptyStateComponent, LoadErrorComponent
+    ],
+    templateUrl: './tickets.component.html',
+    styleUrl: './tickets.component.scss'
 })
 export class TicketsComponent implements OnInit {
   private ticketService = inject(TicketService);

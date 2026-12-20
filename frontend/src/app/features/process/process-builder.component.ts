@@ -28,13 +28,12 @@ interface DraftStep {
 }
 
 @Component({
-  selector: 'app-process-builder',
-  standalone: true,
-  imports: [
-    FormsModule, ButtonModule, InputTextModule, SelectModule, MultiSelectModule, ToggleSwitchModule, RouterLink,
-  ],
-  styleUrl: './process-builder.component.scss',
-  template: `
+    selector: 'app-process-builder',
+    imports: [
+        FormsModule, ButtonModule, InputTextModule, SelectModule, MultiSelectModule, ToggleSwitchModule, RouterLink,
+    ],
+    styleUrl: './process-builder.component.scss',
+    template: `
     <section class="builder">
       <nav class="bc">
         <a routerLink="/processus"><i class="pi pi-sitemap"></i> Processus</a>
@@ -317,7 +316,7 @@ interface DraftStep {
         </div>
       }
     </section>
-  `,
+  `
 })
 export class ProcessBuilderComponent implements OnInit {
   private processService = inject(ProcessService);

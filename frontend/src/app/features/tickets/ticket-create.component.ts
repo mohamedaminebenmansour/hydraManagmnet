@@ -26,13 +26,12 @@ import { typeVisual } from './signalement-visual';
 interface PhotoItem { file: File; url: string; }
 
 @Component({
-  selector: 'app-ticket-create',
-  standalone: true,
-  imports: [
-    FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, CheckboxModule
-  ],
-  templateUrl: './ticket-create.component.html',
-  styleUrl: './ticket-create.component.scss'
+    selector: 'app-ticket-create',
+    imports: [
+        FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, CheckboxModule
+    ],
+    templateUrl: './ticket-create.component.html',
+    styleUrl: './ticket-create.component.scss'
 })
 export class TicketCreateComponent implements OnInit {
   private ticketService = inject(TicketService);

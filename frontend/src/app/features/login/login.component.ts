@@ -13,10 +13,9 @@ export function loginError(err: { status?: number; error?: { message?: string } 
 }
 
 @Component({
-  selector: 'app-login',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, RouterLink],
-  template: `
+    selector: 'app-login',
+    imports: [FormsModule, ButtonModule, InputTextModule, RouterLink],
+    template: `
     <div class="login-page">
       <div class="login-card">
         <div class="logo"><i class="pi pi-shield"></i></div>
@@ -37,7 +36,7 @@ export function loginError(err: { status?: number; error?: { message?: string } 
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center;
       background: linear-gradient(160deg, #0f172a, #1e293b); }
     .login-card { background: #fff; border-radius: 16px; padding: 40px 36px; width: 380px;

@@ -1,4 +1,4 @@
-# HYDRA UX rules (Angular 18 + PrimeNG 18)
+# HYDRA UX rules (Angular 21 + PrimeNG 21)
 
 > Menu, forms and default filter per role: `FRONT-V2.md` and `FRONT-COMPONENTS.md` (plan, D151). The rules below still apply.
 

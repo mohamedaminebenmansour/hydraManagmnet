@@ -33,10 +33,9 @@ export function factureMissing(f: { projectId: string | null; supplierId: string
 }
 
 @Component({
-  selector: 'app-facture-form',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule, DatePickerModule, FileUploadModule, ProgressBarModule],
-  template: `
+    selector: 'app-facture-form',
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule, DatePickerModule, FileUploadModule, ProgressBarModule],
+    template: `
     <section class="fac-form">
       <header class="head">
         <h1><i class="pi pi-file"></i> Nouvelle facture</h1>
@@ -150,7 +149,7 @@ export function factureMissing(f: { projectId: string | null; supplierId: string
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     .fac-form { max-width: 800px; }
     .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .head h1 { margin: 0; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }

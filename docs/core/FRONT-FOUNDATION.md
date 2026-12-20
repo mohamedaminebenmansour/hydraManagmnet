@@ -79,7 +79,7 @@ Rule: **a number on a dashboard is always a link** to the filtered list that mak
 
 ## 5. Theme: tokens, not overrides
 
-PrimeNG 18 uses three token levels: **primitive** (palette), **semantic** (primary, surface,
+PrimeNG 21 uses three token levels: **primitive** (palette), **semantic** (primary, surface,
 focus ring), **component** (button, input). HYDRA defines one preset with `definePreset` on top
 of Aura and changes **semantic** tokens only. Overriding PrimeNG with CSS classes is the last
 resort and needs a comment saying why. Colours keep one meaning each (`DESIGN-RULES.md` §4).

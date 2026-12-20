@@ -19,11 +19,10 @@ const MAX_FILES = 5;
  * A chantier, what happened and a photo are enough. `corrects` opens it filled, as a correction.
  */
 @Component({
-  selector: 'app-field-entry-dialog',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule],
-  template: `
+    selector: 'app-field-entry-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule],
+    template: `
     <p-dialog [header]="corrects() ? 'Corriger la saisie' : 'Nouvelle saisie de terrain'" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(640px, 96vw)' }">
       <div class="kinds" role="radiogroup" aria-label="Ce qui s'est passé">
@@ -91,7 +90,7 @@ const MAX_FILES = 5;
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .kinds button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; padding: 10px 6px; background: #fff;
                     border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; color: #334155; font: inherit; font-size: 14px; }
@@ -109,7 +108,7 @@ const MAX_FILES = 5;
     .thumb button { position: absolute; top: 2px; inset-inline-end: 2px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(15,23,42,.75); color: #fff; cursor: pointer; }
     .why { margin-inline-end: auto; color: #b45309; font-size: 13px; align-self: center; }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .kinds small { display: none; } }
-  `],
+  `]
 })
 export class FieldEntryDialogComponent {
   private entries = inject(SiteEntryService);

@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -44,15 +43,14 @@ import {
  * (CASH_POST, IN/TRANSFER only — OUT must go through the approval workflow).
  */
 @Component({
-  selector: 'app-movement-form',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule,
-    ButtonModule, InputTextModule, InputNumberModule, MoneyKindSelectComponent, PaymentModeFieldsComponent,
-    DatePickerModule, SelectModule, TextareaModule, RouterLink,
-  ],
-  styleUrl: './movement-form.component.scss',
-  template: `
+    selector: 'app-movement-form',
+    imports: [
+        FormsModule,
+        ButtonModule, InputTextModule, InputNumberModule, MoneyKindSelectComponent, PaymentModeFieldsComponent,
+        DatePickerModule, SelectModule, TextareaModule, RouterLink,
+    ],
+    styleUrl: './movement-form.component.scss',
+    template: `
     <section class="mv-form">
       <nav class="mf-bc">
         <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
@@ -464,7 +462,7 @@ import {
       </div>
       }
     </section>
-  `,
+  `
 })
 export class MovementFormComponent implements OnInit {
   private route = inject(ActivatedRoute);

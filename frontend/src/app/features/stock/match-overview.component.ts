@@ -7,10 +7,9 @@ import { PurchaseService } from '@app/core/services/purchase.service';
 import { BcLineMatchRow, matchStatusVisual, formatQty } from '@app/core/models/stock.model';
 
 @Component({
-  selector: 'app-match-overview',
-  standalone: true,
-  imports: [FormsModule, RouterLink, SelectModule, TooltipModule],
-  template: `
+    selector: 'app-match-overview',
+    imports: [FormsModule, RouterLink, SelectModule, TooltipModule],
+    template: `
     <section class="match">
       <header class="head">
         <div>
@@ -54,7 +53,7 @@ import { BcLineMatchRow, matchStatusVisual, formatQty } from '@app/core/models/s
       }
     </section>
   `,
-  styles: [`.match { display: flex; flex-direction: column; gap: 16px; }
+    styles: [`.match { display: flex; flex-direction: column; gap: 16px; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #7c3aed; }

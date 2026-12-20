@@ -13,10 +13,9 @@ import {
  * Règles" opens the Règles tab. No save button, no write calls.
  */
 @Component({
-  selector: 'app-project-role-assignees',
-  standalone: true,
-  imports: [ButtonModule],
-  template: `
+    selector: 'app-project-role-assignees',
+    imports: [ButtonModule],
+    template: `
     <section class="role-assignees">
       <header class="ra-head">
         <h2><i class="pi pi-user-edit"></i> Qui valide quoi</h2>
@@ -58,7 +57,7 @@ import {
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .role-assignees {
       margin-top: 18px; background: #fff; border: 1px solid #e2e8f0;
       border-radius: 14px; padding: 16px 18px 18px;
@@ -86,7 +85,7 @@ import {
     .ra-person-name { color: #0f172a; }
     .ra-sub-name { color: #64748b; font-style: italic; }
     .ra-actions { margin-top: 14px; }
-  `],
+  `]
 })
 export class ProjectRoleAssigneesComponent implements OnInit {
   @Input({ required: true }) projectId!: string;

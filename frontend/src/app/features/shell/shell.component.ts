@@ -14,10 +14,9 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 
 @Component({
-  selector: 'app-shell',
-  standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, ToastModule, TooltipModule, LoadErrorComponent],
-  template: `
+    selector: 'app-shell',
+    imports: [RouterOutlet, RouterLink, RouterLinkActive, ButtonModule, ToastModule, TooltipModule, LoadErrorComponent],
+    template: `
     <p-toast position="top-right" />
     <div class="shell" (keydown.escape)="navOpen.set(false)">
       <aside id="app-menu" [class.open]="navOpen()">
@@ -168,7 +167,7 @@ import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .shell { display: flex; min-height: 100vh; }
     aside {
       width: 240px;

@@ -28,11 +28,10 @@ const STATUS_OPTIONS = [
  * Daily task « find a BC and open it »: 1 click on the row (filters stay in the URL, FB-05).
  */
 @Component({
-  selector: 'app-bc-list',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonModule, FilterBarComponent, GridComponent],
-  template: `
+    selector: 'app-bc-list',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, ButtonModule, FilterBarComponent, GridComponent],
+    template: `
     <section class="bc-list">
       <header class="head">
         <div>
@@ -65,7 +64,7 @@ const STATUS_OPTIONS = [
       </hydra-grid>
     </section>
   `,
-  styles: [`
+    styles: [`
     .bc-list { display: flex; flex-direction: column; gap: 16px; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }

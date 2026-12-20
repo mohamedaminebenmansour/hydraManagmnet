@@ -16,11 +16,10 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 
 /** V1.8 (D148) — the inbox of what happens on site. Filters in the URL, total of the filtered rows, Excel export. */
 @Component({
-  selector: 'app-field-list',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, FilterBarComponent, GridComponent, FieldEntryDialogComponent],
-  template: `
+    selector: 'app-field-list',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ButtonModule, FilterBarComponent, GridComponent, FieldEntryDialogComponent],
+    template: `
     <section class="field">
       <header>
         <div>
@@ -39,13 +38,13 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
       <app-field-entry-dialog [(visible)]="adding" [projectId]="query().f['projectId']?.[0] ?? null" (saved)="created($event.entry.id)" />
     </section>
   `,
-  styles: [`
+    styles: [`
     .field { display: flex; flex-direction: column; gap: 12px; }
     header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
     header p { margin: 0; color: #64748b; font-size: 14px; }
     .sum { margin: 0; color: #475569; }
-  `],
+  `]
 })
 export class FieldListComponent {
   private entries = inject(SiteEntryService);

@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -31,11 +30,10 @@ import { balanceText,
  * Comptabilisé / Annulé).
  */
 @Component({
-  selector: 'app-pot-detail',
-  standalone: true,
-  imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
-  styleUrl: './pot-detail.component.scss',
-  template: `
+    selector: 'app-pot-detail',
+    imports: [ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    styleUrl: './pot-detail.component.scss',
+    template: `
     <section class="pot-detail">
       <nav class="pd-bc">
         <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
@@ -292,7 +290,7 @@ import { balanceText,
       }
       }
     </section>
-  `,
+  `
 })
 export class PotDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);

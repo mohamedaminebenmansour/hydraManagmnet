@@ -34,11 +34,10 @@ export function checkLink(code: string): { path: string; query: Record<string, s
  * what was done alone or against a control, then one button. The Excel pack is for the external accountant.
  */
 @Component({
-  selector: 'app-month-review',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent],
-  template: `
+    selector: 'app-month-review',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent],
+    template: `
     <section class="page">
       <a class="back" [routerLink]="'/clotures'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Clôtures</a>
       @if (review(); as r) {
@@ -115,7 +114,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 10px; max-width: 1000px; }
     .back { color: #475569; text-decoration: none; }
     .head { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
@@ -138,7 +137,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
     .close { border-top: 2px solid #e2e8f0; padding-top: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
     textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
     label { font-weight: 600; font-size: 13px; }
-  `],
+  `]
 })
 export class MonthReviewComponent {
   private periods = inject(PeriodService);

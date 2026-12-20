@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
-import { DropdownModule } from 'primeng/dropdown';
+import { SelectModule } from 'primeng/select';
 import { DialogModule } from 'primeng/dialog';
 import { TagModule } from 'primeng/tag';
 import { ChipModule } from 'primeng/chip';
@@ -32,17 +32,16 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
 import { docTypeVisual, docStatusVisual } from '@app/shared/chantier-visual';
 
 @Component({
-  selector: 'app-documents',
-  standalone: true,
-  imports: [
-    FormsModule, ButtonModule, InputTextModule, TextareaModule, DropdownModule,
-    DialogModule, TagModule, ChipModule, MultiSelectModule, FileUploadModule,
-    TooltipModule,
-    ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
-    DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
-  ],
-  templateUrl: './documents.component.html',
-  styleUrl: './documents.component.scss'
+    selector: 'app-documents',
+    imports: [
+        FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule,
+        DialogModule, TagModule, ChipModule, MultiSelectModule, FileUploadModule,
+        TooltipModule,
+        ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
+        DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
+    ],
+    templateUrl: './documents.component.html',
+    styleUrl: './documents.component.scss'
 })
 export class DocumentsComponent implements OnInit {
   private documentService = inject(DocumentService);

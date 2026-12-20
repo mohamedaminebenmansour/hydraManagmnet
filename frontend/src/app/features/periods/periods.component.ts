@@ -39,11 +39,10 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
  * A closed month refuses any purchase order dated in it; caisse joins in V1. Re-opening needs a reason and is recorded.
  */
 @Component({
-  selector: 'app-periods',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, SelectModule, LoadErrorComponent],
-  template: `
+    selector: 'app-periods',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, SelectModule, LoadErrorComponent],
+    template: `
     <section class="periods">
       <header class="head">
         <h1><i class="pi pi-lock" aria-hidden="true"></i> Clôtures</h1>
@@ -130,7 +129,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
       </p-dialog>
     </section>
   `,
-  styles: [`
+    styles: [`
     .periods { display: flex; flex-direction: column; gap: 16px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #475569; }

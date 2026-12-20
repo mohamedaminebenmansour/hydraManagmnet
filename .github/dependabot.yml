@@ -1,7 +1,7 @@
 # Dependabot rules (see TASKS.md T11).
 # Version updates are off (limit 0): only security updates open pull requests.
-# Angular major jumps are ignored until the planned Angular 18 -> 22 upgrade (T11),
-# because they break the build when only the build tools jump a major version.
+# Angular major jumps are ignored: they break the build when only the build tools jump a major version.
+# PrimeNG, its themes and its icons: the next major versions ask for a paid licence or a key (docs/core/FRONT-V2.md §6).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -15,6 +15,12 @@ updates:
       - dependency-name: "@angular-devkit/*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@angular/cli"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "primeng"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@primeuix/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "primeicons"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: maven
     directory: /backend

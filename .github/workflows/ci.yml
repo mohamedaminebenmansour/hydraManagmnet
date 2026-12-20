@@ -67,7 +67,7 @@ jobs:
           python3 tools/size/size.py origin/main
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Install
@@ -76,6 +76,9 @@ jobs:
       - name: Build
         working-directory: frontend
         run: npm run build
+      - name: Unit tests
+        working-directory: frontend
+        run: npx ng test --watch=false --browsers=ChromeHeadless
 
   impact-map:
     runs-on: ubuntu-latest
