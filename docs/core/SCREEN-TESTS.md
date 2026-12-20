@@ -13,10 +13,12 @@ GitHub runs it on every pull request: job `screens` in `.github/workflows/ci.yml
 
 All problems of all pages are listed together at the end, with the page and the size.
 
+Problems already known are listed in `KNOWN` at the top of `screens.spec.ts`, each with its reason; they are task T34.
+When one is fixed, delete its line.
+
 ## The pictures
 Each page is photographed in `frontend/e2e-results/screens/<person>/<ordinateur|telephone>/`.
-On GitHub: open the run of the pull request, then « Artifacts », `ecrans` (kept 14 days). It also holds
-the HTML report and the server log.
+On GitHub: open the run of the pull request, then « Artifacts », `ecrans` (kept 14 days), with the server log.
 
 ## Files
 - `frontend/e2e/screens.spec.ts`: the people, the sizes, the checks. The pages are **read from the menu**: a new page
@@ -27,15 +29,21 @@ the HTML report and the server log.
 ## Add a person
 Add a line to `PEOPLE` with an e-mail of the demo cast. Choose people with different menus.
 
-## Run it on a PC
-Needs the server running with the profile `demo` and `HYDRA_DEMO_PASSWORD`, and the front on port 3000.
-```
-cd frontend
-$env:HYDRA_DEMO_PASSWORD = "<the demo password of your server>"; $env:PW_CHANNEL = "msedge"; npx playwright test
-```
-`PW_CHANNEL=msedge` uses the Edge already installed: nothing to download.
+## Run it on a PC (Docker Desktop)
+1. A database: `docker run -d --name hydra-screens-pg -e POSTGRES_PASSWORD=hydra -e POSTGRES_DB=hydra_screens -p 55432:5432 postgres:16`
+2. Build the server. On the owner's PC the antivirus checks web traffic and Java does not trust it, so Maven builds inside Docker:
+   `docker run --rm -v "<path to backend>:/src" -v hydra-m2:/root/.m2 -w /src maven:3.9-eclipse-temurin-21 mvn -q -B -DskipTests package`
+3. Start it: `java -jar target/hydra-0.0.1-SNAPSHOT.jar` with `DB_URL=jdbc:postgresql://127.0.0.1:55432/hydra_screens`,
+   `DB_USER=postgres`, `DB_PASSWORD=hydra`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `HYDRA_DEMO_PASSWORD`,
+   `SPRING_PROFILES_ACTIVE=demo`, `HYDRA_COOKIE_SECURE=false`, `HYDRA_ALLOWED_ORIGINS=http://localhost:3000`.
+   Without the last one the server refuses the sign-in (« Invalid CORS request »).
+4. The front: `cd frontend`, `npm run build`, `node serve-dist.mjs` (port 3000).
+5. The robot: `HYDRA_DEMO_PASSWORD=<same>` and `PW_CHANNEL=msedge` (the Edge already installed, nothing to download), then `npx playwright test`.
+
+Passwords are made for the run and kept out of the repository and the chat.
 
 ## Not covered yet
 - Money data: the demo company has no bank, cash box or payment, so the money pages are tested empty.
 - Clicks inside a page (forms, buttons): only the opening of each page is checked.
+- The GitHub pictures do not include the Playwright trace: it records typed values.
 - The server runs as `postgres`, not as `hydra_app`: row security is tested by the backend tests, not here.

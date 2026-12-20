@@ -143,6 +143,7 @@ jobs:
           OWNER_EMAIL: owner@test.local
           SPRING_PROFILES_ACTIVE: demo
           HYDRA_COOKIE_SECURE: "false"
+          HYDRA_ALLOWED_ORIGINS: http://localhost:3000
           HYDRA_STORAGE_ROOT: ${{ runner.temp }}/hydra-files
         run: |
           JAR=$(ls target/*.jar | grep -v plain | head -1)
@@ -173,6 +174,6 @@ jobs:
         with:
           name: ecrans
           path: |
-            frontend/e2e-results/
+            frontend/e2e-results/screens/
             ${{ runner.temp }}/server.log
           retention-days: 14
