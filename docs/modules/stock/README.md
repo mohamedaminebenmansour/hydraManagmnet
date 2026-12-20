@@ -27,7 +27,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `backend/src/main/java/tn/hydra/stock/ARCHITECTURE.md`
 
 ## 5. State and next step
-Nothing planned before the trial month.
+Nothing planned before the trial month. Then T24: material given to a subcontractor goes to their account (`docs/plan-metier/49` §2).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 

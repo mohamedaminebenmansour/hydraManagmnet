@@ -49,6 +49,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T19 | **S4** Home « À faire » per role, default view per list | — | todo | `feature/front-v2-home` | T18 |
 | T21 | **S5** One form for all money; replaces `movement-form` and V1.9 step 2 (`docs/core/FRONT-COMPONENTS.md` §3) | — | todo | `feature/front-v2-money-form` | T17, T18 |
 | T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | — | todo | one branch per place | T21, trial month |
+| T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10) | — | todo, waits for D152 | `feature/c1-invoice-match` | T17 |
+| T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon. Spec first | — | todo, waits for D152 | `feature/c2-subcontract` | T18, T23 |
+| T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person | — | todo, waits for D152 | `feature/c3-cash-batch` | T17, T21 |
+| T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo, waits for D152 | `feature/c4-lead-account` | T24 |
+| T27 | **C5** Client attachement and décompte, quantity checks | — | todo, waits for D152 | `feature/c5-client-decompte` | T24 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -65,6 +70,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
 
+- 20/12/2026 — account2 — **Study « one chain »** on `docs/one-chain`, on top of PR #109: merge #107, #108, #109, then this one. Documents only.
+  New: doc `49` in `docs/plan-metier/`, D152 proposed, tasks T23 to T27. Checked in the code: invoice validation does not compare with the
+  delivery (T23). Real figures stay outside the repository, with the owner. Next code step is still T17.
 - 18/12/2026 — account2 — **One right per job (T16, S0)** on `fix/access-matrix`, on top of PR #108: merge #107, #108, then this one.
   Table and tests: `docs/core/ACCESS-MATRIX.md` §2 and §3. Migration V78, next V79. New: `PurchaseOrderAccess`, `SessionRules`, `AccessMatrixTest`,
   `app.routes.spec.ts`. Every money list uses `hydra_sees_money`. After the update everyone signs in again. Left: own box of the chef de
