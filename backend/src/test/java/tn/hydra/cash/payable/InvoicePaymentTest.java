@@ -335,7 +335,7 @@ class InvoicePaymentTest {
 
         UUID rent = as(finance, auth -> {
             UUID id = invoices.create(auth, body(siege, supplier, "LOYER-12", "800", null, LocalDate.now(), null)).id();
-            return invoices.validate(auth, id).id();
+            return invoices.validate(auth, id, "Facture de test sans commande").id();
         });
         approve(pay(rent, "800").processInstanceId());
         assertBalance(rent, "800", "0", "0");
@@ -362,7 +362,7 @@ class InvoicePaymentTest {
 
     private UUID invoice(String number, String ttc, String withheld, LocalDate due) {
         UUID id = as(finance, auth -> invoices.create(auth, body(project, supplier, number, ttc, withheld, LocalDate.now(), due)).id());
-        return as(finance, auth -> invoices.validate(auth, id)).id();
+        return as(finance, auth -> invoices.validate(auth, id, "Facture de test sans commande")).id();
     }
 
     private PayableService.PayRequest payRequest(String amount) {

@@ -66,7 +66,13 @@ public class InvoiceMatch {
         }
         boolean hasOrder = f.bcId() != null || lines.stream().anyMatch(Gaps.Line::linked);
         List<Gaps.Gap> whole = new ArrayList<>(Gaps.whole(lines, hasOrder ? f.ht() : null, f.bcId() != null, value, others));
-        if (!hasOrder) forgottenOrder(f).forEach(whole::add);
+        // A line already says « en trop » or « plus cher »: the total of the order would say it a second time.
+        if (compared.stream().anyMatch(c -> c.gaps().stream().anyMatch(g -> !g.soft()))) whole.removeIf(g -> "VALUE".equals(g.code()));
+        if (!hasOrder) {
+            // Nothing to compare with: the company rule asks why (WARN shows it, REASON asks a reason, BLOCK asks the gérant).
+            whole.add(0, new Gaps.Gap("NO_ORDER", "Facture sans commande ni réception : HYDRA ne peut rien comparer.", false));
+            forgottenOrder(f).forEach(whole::add);
+        }
         return new Match(needs(auth, me, rule, compared, whole), compared, whole, f.reason(), f.by(), f.at());
     }
 

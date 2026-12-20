@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Facture } from '@app/core/models/stock.model';
-import { serverMessage } from '@app/core/services/bank.service';
+import { serverCode, serverMessage } from '@app/core/services/bank.service';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -68,7 +68,11 @@ export class InvoiceMatchComponent {
       next: f => { this.busy.set(false); this.validated.emit(f); this.load(); },
       error: err => {
         this.busy.set(false);
-        this.refused.set(serverMessage(err, "La facture n'a pas pu être validée. Réessayez."));
+        // The gaps are already listed above: the server's sentence would say them a second time.
+        const code = serverCode(err);
+        this.refused.set(code === 'MATCH_REASON_REQUIRED' ? 'Écrivez pourquoi la facture est validée malgré les écarts ci-dessus.'
+          : code === 'MATCH_BLOCKED' ? 'Les écarts ci-dessus demandent l\'accord du gérant.'
+          : serverMessage(err, "La facture n'a pas pu être validée. Réessayez."));
         this.load();   // a delivery or another invoice may have changed the comparison
       },
     });

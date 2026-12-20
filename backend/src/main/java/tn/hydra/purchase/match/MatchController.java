@@ -4,7 +4,6 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,9 +12,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.List;
 import java.util.UUID;
@@ -24,15 +21,13 @@ import java.util.UUID;
 @RestController
 public class MatchController {
 
-    private final JdbcTemplate jdbc;
-    private final AppUserRepository users;
+    private final MatchAccess access;
     private final InvoiceMatch match;
     private final LineStateQuery lines;
     private final MatchRule rules;
 
-    public MatchController(JdbcTemplate jdbc, AppUserRepository users, InvoiceMatch match, LineStateQuery lines, MatchRule rules) {
-        this.jdbc = jdbc;
-        this.users = users;
+    public MatchController(MatchAccess access, InvoiceMatch match, LineStateQuery lines, MatchRule rules) {
+        this.access = access;
         this.match = match;
         this.lines = lines;
         this.rules = rules;
@@ -43,7 +38,7 @@ public class MatchController {
     @PreAuthorize("hasAuthority('PERM_INVOICE_READ')")
     public InvoiceMatch.Match match(@PathVariable UUID id, Authentication auth) {
         AppUser me = me(auth);
-        requireSeen("facture", id, me, "INVOICE_READ", "Facture introuvable");
+        access.requireSeen(MatchAccess.Doc.INVOICE, id, me, "INVOICE_READ");
         return match.of(auth, me, id);
     }
 
@@ -52,7 +47,7 @@ public class MatchController {
     @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public List<LineStateQuery.LineState> toInvoice(@RequestParam UUID bcId, Authentication auth) {
         AppUser me = me(auth);
-        requireSeen("purchase_order", bcId, me, "INVOICE_WRITE", "Bon de commande introuvable");
+        access.requireSeen(MatchAccess.Doc.ORDER, bcId, me, "INVOICE_WRITE");
         return lines.ofOrder(me.getOrgId(), bcId);
     }
 
@@ -86,13 +81,6 @@ public class MatchController {
     }
 
     private AppUser me(Authentication auth) {
-        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
-    }
-
-    /** table is a constant of this class, never a value of the request. Not visible = not found. */
-    private void requireSeen(String table, UUID id, AppUser me, String permission, String message) {
-        Integer n = jdbc.queryForObject("select count(*) from " + table + " d where d.id = ? and d.org_id = ? and (? or hydra_sees_project(d.project_id, ?, ?))",
-                Integer.class, id, me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), permission);
-        if (n == null || n == 0) throw new ResourceNotFoundException("NOT_FOUND", message);
+        return access.me(auth);
     }
 }

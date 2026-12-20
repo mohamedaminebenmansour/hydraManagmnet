@@ -126,9 +126,32 @@ class InvoiceMatchTest {
         assertThat(create(finance, null, orderLine, "1", "10", "10").body()).contains("FACTURE_LINE_ORDER_MISMATCH");
         UUID alone = uuid(ok(create(finance, null, null, "1", "10", "10")));
         String m = match(finance, alone);
-        assertThat(JsonPath.<String>read(m, "$.gaps[0].code")).isEqualTo("ORDER");
-        assertThat(JsonPath.<String>read(m, "$.needs")).isEqualTo("NOTHING");
+        assertThat(JsonPath.<List<String>>read(m, "$.gaps[*].code")).containsExactly("NO_ORDER", "ORDER");
+        assertThat(JsonPath.<String>read(m, "$.needs")).isEqualTo("REASON");
+        assertThat(validate(finance, alone, null).body()).contains("MATCH_REASON_REQUIRED");
+        ok(validate(finance, alone, "Petit achat payé au comptoir"));
+    }
+
+    @Test
+    void anInvoiceWithoutOrder_followsTheCompanyRule() {
+        String owner = signIn(gerant);
+        ok(put(owner, "{\"mode\":\"BLOCK\",\"pricePct\":1,\"priceMax\":50}"));
+        UUID alone = uuid(ok(create(finance, null, null, "1", "10", "10")));
+        assertThat(JsonPath.<String>read(match(finance, alone), "$.needs")).isEqualTo("BLOCKED");
+        assertThat(validate(finance, alone, "Je suis sûr").body()).contains("MATCH_BLOCKED");
+
+        ok(put(owner, "{\"mode\":\"WARN\",\"pricePct\":1,\"priceMax\":50}"));
+        assertThat(JsonPath.<String>read(match(finance, alone), "$.gaps[0].code")).isEqualTo("NO_ORDER");   // still said
         ok(validate(finance, alone, null));
+    }
+
+    @Test
+    void anExcessIsSaidOnce_onItsLine_notAgainOnTheTotal() {
+        receive(10);
+        UUID invoice = invoice("12", "10", "120");
+        String m = match(finance, invoice);
+        assertThat(JsonPath.<List<String>>read(m, "$.lines[0].gaps[*].code")).containsExactly("QTY");
+        assertThat(JsonPath.<List<String>>read(m, "$.gaps[*].code")).doesNotContain("VALUE");
     }
 
     @Test
