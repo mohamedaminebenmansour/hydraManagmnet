@@ -122,11 +122,19 @@ public class FlowQuery {
         }, me.getOrgId(), from, me.getOrgId(), from, me.getOrgId(), to, me.getOrgId(), to);
     }
 
-    /** The law is true only for who sees all the money: with one hidden line it would look false. */
+    /**
+     * The law is true only for who sees all the money: with one hidden line it would look false.
+     * With BANK_READ, a line without chantier is always seen (hydra_sees_money), so the question is asked once per chantier
+     * that may carry money (a movement or an invoice of it), never once per operation. A chantier with only an invoice counts:
+     * the law is then hidden a little more often, never shown wrong.
+     */
     private boolean seesAll(AppUser me) {
         return Boolean.TRUE.equals(me.getIsOwner()) || Boolean.TRUE.equals(jdbc.queryForObject("""
                 select hydra_has_permission(?, 'BANK_READ') and not exists (
-                  select 1 from money_flow f where f.org_id = ? and not hydra_sees_money(f.right_project_id, f.from_pot_id, f.to_pot_id, f.created_by, ?))
+                  select 1 from project p
+                   where p.org_id = ? and not hydra_sees_project(p.id, ?, 'CASH_READ')
+                     and (exists (select 1 from cash_movement m where m.org_id = p.org_id and m.project_id = p.id)
+                          or exists (select 1 from facture f where f.org_id = p.org_id and f.project_id = p.id)))
                 """, Boolean.class, me.getId(), me.getOrgId(), me.getId()));
     }
 
