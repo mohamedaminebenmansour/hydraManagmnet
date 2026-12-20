@@ -1,0 +1,82 @@
+package tn.hydra.cash.insight;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.user.AppUser;
+
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The one filter of « Où va l'argent » (MT2): the same for the tree, the flat list, the totals and the Excel file.
+ * todo: only the lines that still need someone (no proof, no nature, no third party, no chantier).
+ */
+public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+                         String branch, UUID projectId, UUID potId, Boolean todo, String q) {
+
+    private static final Set<String> BRANCHES = Set.of("IN", "OUT", "TRANSFER");
+
+    /** The names used by every condition below. */
+    static final String FROM = """
+             from money_flow f
+             left join project p on p.id = f.project_id
+             left join party t on t.id = f.party_id
+             left join cash_pot a on a.id = f.from_pot_id
+             left join cash_pot b on b.id = f.to_pot_id
+            """;
+
+    /** Anything but the dates: the law of the money speaks of all the accounts, so it is not shown then. */
+    boolean narrowed() {
+        return given(branch) || projectId != null || potId != null || Boolean.TRUE.equals(todo) || given(q);
+    }
+
+    /** A condition with its parameters, ready to be completed by the path of the tree. */
+    static final class Where {
+        final StringBuilder sql = new StringBuilder();
+        final List<Object> args = new ArrayList<>();
+
+        Where and(String condition, Object... values) {
+            sql.append(" and ").append(condition);
+            args.addAll(List.of(values));
+            return this;
+        }
+
+        Object[] with(Object... more) {
+            List<Object> all = new ArrayList<>(args);
+            all.addAll(List.of(more));
+            return all.toArray();
+        }
+    }
+
+    Where where(AppUser me) {
+        Where w = new Where();
+        w.sql.append(" where f.org_id = ?");
+        w.args.add(me.getOrgId());
+        if (!Boolean.TRUE.equals(me.getIsOwner())) {
+            w.and("hydra_sees_money(f.right_project_id, f.from_pot_id, f.to_pot_id, f.created_by, ?)", me.getId());
+        }
+        if (from != null) w.and("f.movement_date >= ?", Date.valueOf(from));
+        if (to != null) w.and("f.movement_date <= ?", Date.valueOf(to));
+        if (given(branch)) {
+            if (!BRANCHES.contains(branch)) throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + branch);
+            w.and("f.branch = ?", branch);
+        }
+        if (projectId != null) w.and("f.project_id = ?", projectId);
+        if (potId != null) w.and("? in (f.from_pot_id, f.to_pot_id)", potId);
+        if (Boolean.TRUE.equals(todo)) w.and("cardinality(f.todo) > 0");
+        if (given(q)) {
+            w.and("lower(concat_ws(' ', f.number, f.label, t.name, p.name)) like ?",
+                    "%" + q.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+        }
+        return w;
+    }
+
+    private static boolean given(String s) {
+        return s != null && !s.isBlank();
+    }
+}
