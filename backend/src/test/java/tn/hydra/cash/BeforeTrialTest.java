@@ -315,6 +315,7 @@ class BeforeTrialTest {
 
     @Test
     void whatTheStatementDoesNotShow_isListed_butDoesNotBlockTheMonth() {
+        direct("IN", "900", day(2), null, bank);                                    // on the statement: linked by the import
         direct("OUT", "75", day(5), bank, null);
         direct("OUT", "60", day(25), bank, null);                                   // after the statement: not known yet
         UUID wrong = posted("OUT", "33", day(6), bank, null);
@@ -454,8 +455,9 @@ class BeforeTrialTest {
     private UUID direct(String type, String amount, LocalDate day, UUID from, UUID to) {
         return owner.queryForObject("""
                 insert into cash_movement (org_id, movement_type, amount, currency, movement_date, from_pot_id, to_pot_id,
-                  status, created_by) values (?, ?, ?, 'TND', ?, ?, ?, 'POSTED', ?) returning id
-                """, UUID.class, org, type, new BigDecimal(amount), day, from, to, gerant.id());
+                  status, created_by, money_kind) values (?, ?, ?, 'TND', ?, ?, ?, 'POSTED', ?, ?) returning id
+                """, UUID.class, org, type, new BigDecimal(amount), day, from, to, gerant.id(),
+                "TRANSFER".equals(type) ? "INTERNAL" : "REAL");
     }
 
     /** Written by a treasurer, posted by the gérant. */
