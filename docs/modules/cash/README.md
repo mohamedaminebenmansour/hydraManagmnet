@@ -10,8 +10,8 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/cash/` |
 | Screens | `frontend/src/app/features/cash/` |
-| Pages | `/tresorerie`, `/tresorerie/ou-va-argent` (tree, T28) |
-| API | `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree: `/api/cash/insight`), `/api/parties`, `/api/party-ribs`, `/api/payables` |
+| Pages | `/tresorerie`, `/tresorerie/ou-va-argent` (tree, T28), `/tresorerie/etat-comptes` (accounts and alerts, T29) |
+| API | `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts and the alerts: `/api/cash/insight`), `/api/parties`, `/api/party-ribs`, `/api/payables` |
 | Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key` |
 | Permissions | `BANK_READ`, `BANK_RECONCILE`, `CASH_DRAFT`, `CASH_GAP_DECIDE`, `CASH_POST`, `CASH_POT_MANAGE`, `CASH_READ`, `CASH_SUBMIT`, `CASH_VOID`, `ORG_SETTINGS`, `PARTY_ADMIN`, `PARTY_MANAGE`, `PERIOD_CLOSE`, `RIB_APPROVE` |
 | Tests | `backend/src/test/java/tn/hydra/cash/` |
@@ -23,13 +23,15 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A payment request has one numbered bon; the payment mode of the company has a fixed family under it (T23–T26).
 - One form writes money: `features/cash/operation/` + `cash/operation/`. Never a second form, never money written in it (T31–T33).
 - « Where did the money go » has one source: the view `money_flow` (V82, D158). Never a second SQL for a tree, a total or a chart of money.
+- A new money alert = one value of `AlertKind` (back), one entry of `ALERTS` in `alert-words.ts` (front) and a new migration that widens the `code` check of `money_alert_setting`. Never a table of alerts (D159).
 - Copy the layout of `cash/bank/`. Do not add logic to `CashService`: one-line calls only.
 
 ## 4. Read next, in this order
 0. `docs/modules/cash/QUI-FAIT-FOI.md` — one page: which figure is true, what is always true and its test, what is missing
 0b. `docs/modules/cash/ou-va-argent.md` — the money tree: rules MT1–MT9
+0c. `docs/modules/cash/etat-comptes-alertes.md` — state of the accounts and alerts: rules AL1–AL8
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
-2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D158 (wins over `15`, `16`, `31`)
+2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D159 (wins over `15`, `16`, `31`)
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/docs/cash-immutability.md`
@@ -37,7 +39,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `frontend/docs/payment-process-ux.md`
 
 ## 5. State and next step
-Gaps before the trial closed (V1.10, T17). The single money form (T21), the invoice check (T23) and the money tree (T28) are built. Next: accounts and alerts (T29), real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153, T28 to T31).
+Gaps before the trial closed (V1.10, T17). The single money form (T21), the invoice check (T23), the money tree (T28) and the accounts with alerts (T29) are built. Next: dashboards (T30), real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153, T28 to T31).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 

@@ -14,11 +14,12 @@ import java.util.UUID;
 
 /**
  * The one filter of « Où va l'argent » (MT2): the same for the tree, the flat list, the totals and the Excel file.
- * todo: only the lines that still need someone (no proof, no nature, no third party, no chantier).
+ * todo: « true » = only the lines that still need someone (no proof, no nature, no third party, no chantier); « paper » = cash without a paper.
  */
 public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                         String branch, UUID projectId, UUID potId, Boolean todo, String q) {
+                         String branch, UUID projectId, UUID potId, String todo, String q) {
 
+    public static final String NO_PAPER = "paper";
     private static final Set<String> BRANCHES = Set.of("IN", "OUT", "TRANSFER");
 
     /** The names used by every condition below. */
@@ -30,9 +31,17 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
              left join cash_pot b on b.id = f.to_pot_id
             """;
 
+    /** « from … where … » with its parameters, for a count made elsewhere on the very same lines (T29). */
+    public record Lines(String sql, Object[] args) {}
+
+    public Lines lines(AppUser me) {
+        Where w = where(me);
+        return new Lines(FROM + w.sql, w.args.toArray());
+    }
+
     /** Anything but the dates: the law of the money speaks of all the accounts, so it is not shown then. */
     boolean narrowed() {
-        return given(branch) || projectId != null || potId != null || Boolean.TRUE.equals(todo) || given(q);
+        return given(branch) || projectId != null || potId != null || given(todo) || given(q);
     }
 
     /** A condition with its parameters, ready to be completed by the path of the tree. */
@@ -68,7 +77,13 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
         }
         if (projectId != null) w.and("f.project_id = ?", projectId);
         if (potId != null) w.and("? in (f.from_pot_id, f.to_pot_id)", potId);
-        if (Boolean.TRUE.equals(todo)) w.and("cardinality(f.todo) > 0");
+        if (given(todo)) {
+            switch (todo) {
+                case "true" -> w.and("cardinality(f.todo) > 0");
+                case NO_PAPER -> w.and("f.proof = 'NONE' and f.grp <> 'INTERNAL' and 'BANK' not in (coalesce(a.type, ''), coalesce(b.type, ''))");
+                default -> throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + todo);
+            }
+        }
         if (given(q)) {
             w.and("lower(concat_ws(' ', f.number, f.label, t.name, p.name)) like ?",
                     "%" + q.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");

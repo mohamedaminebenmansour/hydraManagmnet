@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { AlertCode } from '@app/features/cash/state/state.api';
 
 /** One kind of work waiting for me. `target`, `stepInstanceId`, `instanceId`: what to open when there is only one. */
 export interface HomeLine {
@@ -22,6 +23,9 @@ export interface HomeMoney {
   toPay: number | null;
 }
 
+/** One kind of money alert for me (T29). name and amount only when there is one. */
+export interface HomeAlert { code: AlertCode; red: boolean; count: number; name: string | null; amount: number | null }
+
 export interface HomeSite {
   id: string;
   name: string;
@@ -31,6 +35,7 @@ export interface Home {
   lines: HomeLine[];
   money: HomeMoney | null;
   sites: HomeSite[] | null;
+  alerts?: HomeAlert[] | null;
 }
 
 @Injectable({ providedIn: 'root' })

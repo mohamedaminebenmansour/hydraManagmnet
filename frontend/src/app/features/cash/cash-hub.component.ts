@@ -63,6 +63,18 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
           </div>
         </a>
 
+        <a routerLink="/tresorerie/etat-comptes" class="hcard caisses">
+          <div class="hc-band"></div>
+          <div class="hc-body">
+            <div class="hc-icon"><i class="pi pi-shield"></i></div>
+            <div class="hc-text">
+              <div class="hc-title">État des comptes</div>
+              <div class="hc-desc">Ce qui ne va pas, et la dernière preuve de chaque compte</div>
+            </div>
+            <i class="pi pi-angle-right hc-arrow"></i>
+          </div>
+        </a>
+
         <a routerLink="/tresorerie/caisses" class="hcard caisses">
           <div class="hc-band"></div>
           <div class="hc-body">

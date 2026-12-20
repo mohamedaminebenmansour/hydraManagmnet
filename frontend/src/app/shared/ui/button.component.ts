@@ -19,7 +19,7 @@ import { IconComponent } from './icon.component';
       <span>{{ label() }}</span>
     </ng-template>
     @if (link(); as to) {
-      <a class="btn" [class]="kind()" [routerLink]="to"><ng-container [ngTemplateOutlet]="content" /></a>
+      <a class="btn" [class]="kind()" [routerLink]="to" [queryParams]="params()"><ng-container [ngTemplateOutlet]="content" /></a>
     } @else {
       <button class="btn" [class]="kind()" [type]="type()" [disabled]="disabled() || busy()" [attr.aria-busy]="busy() || null"
               (click)="press.emit()"><ng-container [ngTemplateOutlet]="content" /></button>
@@ -51,6 +51,8 @@ export class ButtonComponent {
   readonly type = input<'button' | 'submit'>('button');
   readonly busy = input(false);
   readonly disabled = input(false);
+  /** With `link`: the filter of the page it opens. */
+  readonly params = input<Record<string, string>>();
   readonly link = input<string>();
   readonly press = output<void>();
 }

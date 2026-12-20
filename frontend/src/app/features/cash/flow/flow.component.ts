@@ -64,7 +64,7 @@ export class MoneyFlowComponent {
       options: [{ value: 'IN', label: 'Entrées' }, { value: 'OUT', label: 'Sorties' }, { value: 'TRANSFER', label: 'Transferts' }] },
     { key: 'projectId', label: 'Chantier', icon: 'pi-building', kind: 'select', options: this.sites().map(p => ({ value: p.id, label: p.name })) },
     { key: 'potId', label: 'Compte', icon: 'pi-wallet', kind: 'select', options: this.cash.visiblePots().map(p => ({ value: p.id, label: p.name })) },
-    { key: 'todo', label: 'À vérifier', icon: 'pi-exclamation-triangle', kind: 'select', options: [{ value: 'true', label: 'À vérifier seulement' }] },
+    { key: 'todo', label: 'À vérifier', icon: 'pi-exclamation-triangle', kind: 'select', options: [{ value: 'true', label: 'Tout ce qui manque' }, { value: 'paper', label: 'Espèces sans pièce' }] },
   ]);
 
   protected readonly query = signal<ListQuery>(emptyQuery());

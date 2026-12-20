@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import tn.hydra.cash.CashService;
+import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.LedgerRules;
@@ -54,9 +55,10 @@ public class OperationPreview {
     private final LedgerRules ledger;
     private final PartyRibRules ribs;
     private final ApprovalRuleService rules;
+    private final AlertRules alerts;
 
     public OperationPreview(JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
-                            CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules) {
+                            CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts) {
         this.jdbc = jdbc;
         this.users = users;
         this.cash = cash;
@@ -65,6 +67,7 @@ public class OperationPreview {
         this.ledger = ledger;
         this.ribs = ribs;
         this.rules = rules;
+        this.alerts = alerts;
     }
 
     public Preview check(Authentication auth, Ask a) {
@@ -82,6 +85,7 @@ public class OperationPreview {
             if (amount) {
                 out.addAll(approval(me, a));
                 out.addAll(alreadyThere(me, a));
+                cash(me, a).ifPresent(out::add);
             }
             rib(me, a).ifPresent(out::addAll);
         } else if (amount) {
@@ -119,6 +123,20 @@ public class OperationPreview {
                 """, (rs, i) -> rs.getString(1) + (rs.getString(2) == null ? "" : " (" + rs.getString(2) + ")"),
                 me.getOrgId(), project, rule.get());
         return steps.isEmpty() ? List.of() : List.of(new Line("INFO", "approve", "À approuver par : " + String.join(", puis ", steps) + "."));
+    }
+
+    /** T29: cash on one invoice, in one or several payments. Said before the payment: afterwards nobody can repair it. */
+    private Optional<Line> cash(AppUser me, Ask a) {
+        BigDecimal limit = "ESPECE".equals(a.paymentMode()) ? alerts.cashLimit(me.getOrgId()) : null;
+        if (limit == null) return Optional.empty();
+        BigDecimal before = a.factureId() == null ? BigDecimal.ZERO : jdbc.queryForObject("""
+                select coalesce(sum(p.amount), 0) from payment_allocation p join cash_movement m on m.id = p.movement_id
+                 where p.org_id = ? and p.facture_id = ? and m.payment_mode = 'ESPECE' and m.status = 'POSTED'
+                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
+                """, BigDecimal.class, me.getOrgId(), a.factureId());
+        BigDecimal total = before.add(a.amount());
+        return total.compareTo(limit) < 0 ? Optional.empty() : Optional.of(new Line("WARN", "money", "Espèces : " + tnd(total) + " TND"
+                + (a.factureId() == null ? "" : " sur cette facture") + ", la limite est " + tnd(limit) + " TND. Choisissez un virement ou un chèque."));
     }
 
     private List<Line> alreadyThere(AppUser me, Ask a) {

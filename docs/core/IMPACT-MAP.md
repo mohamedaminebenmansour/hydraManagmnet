@@ -50,6 +50,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | stock |  |
+| `money_alert_setting` | V83 | cash | — |  |
+| `money_alert_snooze` | V83 | cash | — |  |
 | `organization` | V1 | config | cash, organization, user |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | cost, field, period, process, purchase, ticket |  |

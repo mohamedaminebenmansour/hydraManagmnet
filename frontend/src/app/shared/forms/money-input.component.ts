@@ -10,7 +10,7 @@ import { readMoney } from './money-text';
   selector: 'hydra-money-input',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <input class="hy-input" [class.big]="big()" type="text" inputmode="decimal" autocomplete="off" placeholder="0,000"
+    <input class="hy-input" [class.big]="big()" type="text" inputmode="decimal" autocomplete="off" [placeholder]="placeholder()"
            [id]="inputId()" [value]="text()" [attr.aria-invalid]="invalid() || null" [attr.aria-describedby]="invalid() ? inputId() + '-error' : null"
            (input)="typed($any($event.target).value)" (blur)="leave()" (focus)="$any($event.target).select()" />
     <span aria-hidden="true">TND</span>
@@ -26,6 +26,7 @@ import { readMoney } from './money-text';
 export class MoneyInputComponent {
   readonly inputId = input.required<string>();
   readonly big = input(false);
+  readonly placeholder = input('0,000');
   readonly invalid = input(false);
   readonly value = model<number | null>(null);
   readonly unreadable = output<boolean>();

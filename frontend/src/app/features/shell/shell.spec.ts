@@ -63,6 +63,15 @@ describe('ShellComponent', () => {
     expect(all('app-account-menu a')).toEqual(['Mon compte', 'Journal']);
   });
 
+  it('another page starts at its top, a filter keeps the position', async () => {
+    await open(['CASH_READ'], '/tresorerie');
+    const scroll = spyOn(window, 'scrollTo');
+    await harness.navigateByUrl('/tresorerie?q=x');
+    expect(scroll).not.toHaveBeenCalled();
+    await harness.navigateByUrl('/tresorerie/caisses');
+    expect(scroll).toHaveBeenCalledTimes(1);
+  });
+
   it('phone bar: four places at most, then « Menu »', async () => {
     await open(['PROJECT_READ', 'CASH_READ', 'STOCK_VIEW', 'PURCHASE_READ'], '/');
     expect(all('app-bottom-bar nav > *')).toEqual(['Accueil', 'Chantiers', 'Stock', 'Argent', 'Menu']);
