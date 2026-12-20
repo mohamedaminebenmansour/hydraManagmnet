@@ -12,6 +12,7 @@ On Render (or any Spring Boot host), set **two** environment variables:
 |----------|-------|--------------|
 | `SPRING_PROFILES_ACTIVE` | `demo` | Activates `DemoScenarioRunner` + `DemoTachesScenario` (and the old `DemoDataRunner`, which is now off by default). |
 | `HYDRA_DEMO_PASSWORD` | e.g. `HydraDemo2026!` | The password for every demo user (BCrypt-hashed at startup). |
+| `HYDRA_DEMO_MONEY` | `true` (optional) | Adds the invented money of « Argent » (T33, see « Money scenario » below). Off by default. |
 
 **Never** set `HYDRA_DEMO_LEGACY=true` on the real server — that would run the
 old big seed (`DemoDataRunner`) in the real company. It defaults to `false`;
@@ -99,9 +100,9 @@ Log in as any demo user (password = `HYDRA_DEMO_PASSWORD`) and walk through:
 
 ## What is NOT in the demo
 
-- No cash movements, no bordereau, no stock, no process instances — the demo
-  pack focuses on the Signalements feature (T1–T9). The old `DemoDataRunner`
-  (off by default) still covers the rest when `HYDRA_DEMO_LEGACY=true`.
+- No bordereau, no stock. Money only with `HYDRA_DEMO_MONEY=true` (below).
+  The old `DemoDataRunner` (off by default, `HYDRA_DEMO_LEGACY=true`) crashes
+  in `seedCashTransferMovements`: do not use it.
 - No binary files committed: the JPEG and the PDF are generated in code at
   startup (`InMemoryMultipartFile` + `ImageIO` for the image, a hand-written
   minimal PDF for the deliverable).
@@ -125,3 +126,27 @@ Custom role « Magasinier (démo) » with STOCK_VIEW + STOCK_MOVE, assigned to
 chef.demo@demo.hydra.tn and travaux.demo@demo.hydra.tn.
 
 See `docs/TEST-COMPTES.md` for the manual test script.
+
+
+## Money scenario (T33 — DemoArgentScenario)
+
+Only with `HYDRA_DEMO_MONEY=true`. Every name and amount is invented. Written
+through the real services (accounts, third parties, the money form, the visas,
+invoices, bank import, cash count), in one transaction: if one step fails,
+nothing is left half done. Done once: skipped when the demo company already has
+a bank account. Off by default because posted money can never be deleted, so a
+company with money can no longer be removed (the older demo tests remove theirs).
+
+| What | Content | Shows on |
+|------|---------|----------|
+| Accounts | « Compte courant Banque Démo », « Compte travaux Banque Exemple », « Caisse centrale », the DEMO-01 cash box held by `chef.demo` | Caisses, État des comptes |
+| Third parties | CRDA Démo (client), Tuyaux et Raccords Démo, Quincaillerie Exemple, Station Carburant Démo, Terrassement Démo SARL (sous-traitant) | Tiers |
+| Money in | Avance de démarrage 120 000,000 (−45 days), décompte n°1 86 450,500 (−12 days) | Où va l'argent |
+| Transfers | 30 000,000 to the works account; 3 000,000 to the site box, confirmed by the chef; 1 500,000 still on its way (−2 days) | Caisses, Mes actions of the chef |
+| Invoices | FA-D-101 23 800,000 (15 000,000 paid), FA-D-202 4 165,000 (nothing paid), FA-D-103 5 950,000 (payment waiting for a visa) | À payer |
+| Payments | 3 approved and posted (FA-D-101, gasoil 450,000 from the site box, sous-traitant advance 18 000,000); 2 waiting for a visa (9 500,000, 5 950,000); 1 refused (2 200,000, « Le montant ne correspond pas au devis ») | Bons pour paiement, Mes actions |
+| Bank statement | 7 lines on the main account: 5 linked, 2 bank fees (35,400 and 12,500) left to explain | Banque, À expliquer |
+| Cash count | Site box counted 2 530,000 for 2 550,000 expected: a gap of 20,000 | Comptages, Écarts de caisse |
+
+Balances after the seed: main account 158 450,500, works account 12 000,000,
+site box 2 550,000. Test: `DemoArgentScenarioTest` (each test rolls back).
