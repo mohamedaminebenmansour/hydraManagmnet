@@ -124,9 +124,8 @@ public class CashService {
     private final BalanceVisibility visibility;
 
     public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                       DocumentService documentService, PurchaseOrderService purchaseOrders,
-            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations,
-                       CashCountRules counts, BalanceVisibility visibility) {
+                       DocumentService documentService, PurchaseOrderService purchaseOrders, DomainEventService domainEvents,
+                       LedgerRules ledger, AllocationService allocations, CashCountRules counts, BalanceVisibility visibility) {
         this.visibility = visibility;
         this.counts = counts;
         this.allocations = allocations;
@@ -149,13 +148,11 @@ public class CashService {
                               // V1.1: bank account (RIB masked « •••• 1234 ») and holder of a cash box
                               String bankName, String ribMasked, UUID holderId) {}
 
-    /**
-     * V1.1 (R2, R3): balance = written; nonReal + real = balance (only REAL is income or cost);
+    /** V1.1 (R2, R3): balance = written; nonReal + real = balance (only REAL is income or cost);
      * transitOut = sent from this pocket and not yet received; transitIn = on its way to this pocket.
      */
     public record BalanceResponse(UUID potId, BigDecimal balance, String currency,
-                                  BigDecimal nonReal, BigDecimal real,
-                                  BigDecimal transitOut, BigDecimal transitIn, BigDecimal transitGap, boolean hidden) {}
+                                  BigDecimal nonReal, BigDecimal real, BigDecimal transitOut, BigDecimal transitIn, BigDecimal transitGap, boolean hidden) {}
 
     public record MovementResponse(UUID id, UUID orgId, String movementType,
                                     BigDecimal amount, String currency, LocalDate movementDate,
