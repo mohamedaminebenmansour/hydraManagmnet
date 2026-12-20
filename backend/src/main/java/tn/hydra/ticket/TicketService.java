@@ -509,7 +509,12 @@ public class TicketService {
         args.add(me.getOrgId());
         if (projectId != null) { where.append(" and t.project_id = ?"); args.add(projectId); }
         if (type != null && !type.isBlank()) { where.append(" and t.type = ?"); args.add(type.trim()); }
-        if (status != null && !status.isBlank()) { where.append(" and t.status = ?"); args.add(status.trim()); }
+        if ("ACTIVE".equals(status)) {   // T19: everything that still waits for somebody
+            where.append(" and t.status not in ('CLOSED','CANCELLED')");
+        } else if (status != null && !status.isBlank()) {
+            where.append(" and t.status = ?");
+            args.add(status.trim());
+        }
         if (Boolean.TRUE.equals(mine)) {
             where.append(" and (t.assigned_to = ? or (t.status = 'RESOLVED' and t.created_by = ?))");
             args.add(me.getId()); args.add(me.getId());

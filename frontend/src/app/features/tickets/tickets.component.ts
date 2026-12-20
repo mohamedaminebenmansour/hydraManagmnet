@@ -152,7 +152,8 @@ export class TicketsComponent implements OnInit {
     this.ticketService.search({
       projectId: this.fProject() ?? undefined,
       type: this.selectedType() ?? undefined,
-      status: this.fStatus() ?? undefined,
+      // « À moi »: what still waits, the same number as the counter. A status chosen by the person wins.
+      status: this.fStatus() ?? (tab === 'mine' ? 'ACTIVE' : undefined),
       mine: tab === 'mine',
       overdue: tab === 'overdue',
       q: this.searchQuery() || undefined,

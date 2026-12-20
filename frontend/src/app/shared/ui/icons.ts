@@ -11,10 +11,11 @@ export const ICONS = {
   ok: 'pi-check-circle', waiting: 'pi-clock', late: 'pi-exclamation-triangle', refused: 'pi-times-circle', info: 'pi-info-circle',
   // actions
   add: 'pi-plus', approve: 'pi-check', search: 'pi-search', retry: 'pi-refresh', close: 'pi-times', open: 'pi-chevron-right',
+  redo: 'pi-replay', count: 'pi-calculator', sign: 'pi-pencil',
   more: 'pi-chevron-down', menu: 'pi-bars', signIn: 'pi-sign-in', signOut: 'pi-power-off', export: 'pi-file-excel',
   // things
   todo: 'pi-inbox', bell: 'pi-bell', person: 'pi-user', document: 'pi-file', photo: 'pi-camera', history: 'pi-history',
-  empty: 'pi-inbox', busy: 'pi-spinner',
+  delivery: 'pi-truck', work: 'pi-hammer', problem: 'pi-megaphone', month: 'pi-calendar', empty: 'pi-inbox', busy: 'pi-spinner',
 } as const;
 
 export type IconName = keyof typeof ICONS;

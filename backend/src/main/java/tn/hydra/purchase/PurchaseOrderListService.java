@@ -35,7 +35,25 @@ import java.util.UUID;
 public class PurchaseOrderListService {
 
     /** What the filter bar sends. Every field is optional. {@code sort} = key of {@link #SORTS}, « - » = descending. */
-    public record BcFilter(String q, List<String> status, UUID projectId, LocalDate from, LocalDate to, String sort) {}
+    public record BcFilter(String q, List<String> status, UUID projectId, LocalDate from, LocalDate to, String sort,
+                           boolean toReceive) {
+        public BcFilter(String q, List<String> status, UUID projectId, LocalDate from, LocalDate to, String sort) {
+            this(q, status, projectId, from, to, sort, false);
+        }
+    }
+
+    /** Orders expected today or before and not fully received: how many, the oldest date, the order when there is one. */
+    public record ToReceive(long count, long late, LocalDate oldest, UUID onlyId) {}
+
+    /**
+     * D155: « à recevoir ». The quantities decide, not the status: an order stays CONFIRMED after its last delivery until
+     * somebody closes it. Only posted deliveries count.
+     */
+    static final String TO_RECEIVE = " " + """
+            and po.status = 'CONFIRMED' and po.expected_at <= current_date and exists (
+               select 1 from purchase_order_line tl where tl.purchase_order_id = po.id and tl.qty_ordered > (
+                 select coalesce(sum(bl.qty_received), 0) from bon_livraison_line bl join bon_livraison b on b.id = bl.bon_livraison_id
+                  where bl.bc_line_id = tl.id and b.status = 'POSTED'))""";
 
     public record BcRow(UUID id, String reference, UUID projectId, String projectName, UUID supplierPartyId,
                         String supplierName, String status, LocalDate orderedAt, LocalDate expectedAt,
@@ -100,6 +118,24 @@ public class PurchaseOrderListService {
         return new BcSearchPage(items, total == null ? 0 : total, page, size, counts);
     }
 
+    /** Same rows as the list filtered « à recevoir ». Without PURCHASE_READ: the orders this person may receive (T16). */
+    public ToReceive toReceive(AppUser me, boolean readsOrders) {
+        List<Object> args = new ArrayList<>(List.of(me.getOrgId()));
+        String visible = "";
+        if (!Boolean.TRUE.equals(me.getIsOwner())) {
+            visible = " and hydra_sees_project(po.project_id, ?, ?)";
+            args.add(me.getId());
+            args.add(readsOrders ? "PURCHASE_READ" : "STOCK_MOVE");
+        }
+        return jdbc.queryForObject("""
+                select count(*), count(*) filter (where po.expected_at < current_date), min(po.expected_at), (array_agg(po.id))[1]
+                  from purchase_order po where po.org_id = ?""" + visible + TO_RECEIVE, (rs, i) -> {
+            Date oldest = rs.getDate(3);
+            return new ToReceive(rs.getLong(1), rs.getLong(2), oldest == null ? null : oldest.toLocalDate(),
+                    rs.getLong(1) == 1 ? rs.getObject(4, UUID.class) : null);
+        }, args.toArray());
+    }
+
     /** Same filter, same rows, no page: the « Exporter Excel » file (at most {@value #EXPORT_LIMIT} rows). */
     public byte[] export(Authentication auth, BcFilter f) {
         AppUser me = me(auth);
@@ -150,6 +186,7 @@ public class PurchaseOrderListService {
             sql.append(" and po.ordered_at <= ?");
             args.add(Date.valueOf(f.to()));
         }
+        if (f.toReceive()) sql.append(TO_RECEIVE);
         return new Where(sql.toString(), args);
     }
 

@@ -37,6 +37,8 @@ export interface TabInfo {
   also?: string[];
   /** The page has its own tabs: those of the place are not shown above them. */
   ownTabs?: boolean;
+  /** T19 (D155): for who has this right, the menu opens the list on their work. The filter is in the address: visible, and cleared like any other. */
+  opensOn?: { perm: string; params: Record<string, string> };
 }
 
 export interface ModuleManifest {

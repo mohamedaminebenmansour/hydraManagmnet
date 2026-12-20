@@ -118,6 +118,8 @@ export class FieldEntryDialogComponent {
   visible = model(false);
   projectId = input<string | null>(null);
   corrects = input<SiteEntry | null>(null);
+  /** Type chosen before opening (shortcut « Travail » of the home page). */
+  startWith = input<EntryKind | null>(null);
   saved = output<SiteEntryDetail>();
 
   readonly kinds = ENTRY_KINDS;
@@ -205,7 +207,7 @@ export class FieldEntryDialogComponent {
     this.id = crypto.randomUUID();
     this.now = localInput(new Date());
     this.files.set([]);
-    this.kind.set(c?.kind ?? 'RECEPTION');
+    this.kind.set(c?.kind ?? this.startWith() ?? 'RECEPTION');
     this.party.set(c?.partyName ?? '');
     this.paper.set(c?.paperRef ?? '');
     this.amount.set(c?.amount ?? null);

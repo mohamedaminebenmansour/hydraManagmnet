@@ -5,6 +5,7 @@ import { IconComponent } from './icon.component';
 export interface Tab {
   label: string;
   link: string;
+  params?: Record<string, string>;
 }
 
 /** Pages of one place. The rare ones wait under « Plus ». Links, so the address, « retour » and a new tab work. */
@@ -17,7 +18,7 @@ export interface Tab {
     <nav [attr.aria-label]="label()">
       <div class="line">
         @for (t of tabs(); track t.link) {
-          <a [routerLink]="t.link" [class.on]="t.link === current()" [attr.aria-current]="t.link === current() ? 'page' : null">{{ t.label }}</a>
+          <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="t.link === current()" [attr.aria-current]="t.link === current() ? 'page' : null">{{ t.label }}</a>
         }
       </div>
       @if (more().length) {
@@ -25,7 +26,7 @@ export interface Tab {
           <summary>Plus <hydra-icon name="more" /></summary>
           <div class="list">
             @for (t of more(); track t.link) {
-              <a [routerLink]="t.link" [class.on]="t.link === current()" [attr.aria-current]="t.link === current() ? 'page' : null"
+              <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="t.link === current()" [attr.aria-current]="t.link === current() ? 'page' : null"
                  (click)="close()">{{ t.label }}</a>
             }
           </div>

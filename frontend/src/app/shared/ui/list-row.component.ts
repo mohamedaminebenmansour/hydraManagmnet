@@ -3,21 +3,26 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IconName } from './icons';
 import { IconComponent } from './icon.component';
+import { StatusComponent } from './status.component';
 
-/** One line to open: icon, title, detail, number, arrow. `<hydra-list-row icon="pay" title="…" detail="…" [count]="3" link="/…" />` */
+/**
+ * One line to open: icon, title, detail, late mark, number, arrow.
+ * `<hydra-list-row icon="pay" title="…" detail="…" late="2 en retard" [count]="3" link="/…" [params]="{ due: 'LATE' }" />`
+ */
 @Component({
   selector: 'hydra-list-row',
-  imports: [IconComponent, NgTemplateOutlet, RouterLink],
+  imports: [IconComponent, NgTemplateOutlet, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #content>
       @if (icon(); as i) { <span class="ic"><hydra-icon [name]="i" /></span> }
       <span class="text"><strong>{{ title() }}</strong>@if (detail()) { <em>{{ detail() }}</em> }</span>
+      @if (late()) { <hydra-status tone="bad" [label]="late()" /> }
       @if (count() != null) { <span class="n">{{ count() }}</span> }
       <hydra-icon class="go" name="open" />
     </ng-template>
     @if (link(); as to) {
-      <a class="row" [routerLink]="to" (click)="press.emit()"><ng-container [ngTemplateOutlet]="content" /></a>
+      <a class="row" [routerLink]="to" [queryParams]="params()" (click)="press.emit()"><ng-container [ngTemplateOutlet]="content" /></a>
     } @else {
       <button type="button" class="row" (click)="press.emit()"><ng-container [ngTemplateOutlet]="content" /></button>
     }
@@ -43,6 +48,9 @@ export class ListRowComponent {
   readonly detail = input('');
   readonly icon = input<IconName>();
   readonly count = input<number | null>(null);
+  /** What is late, in words; empty = nothing. */
+  readonly late = input('');
   readonly link = input<string>();
+  readonly params = input<Record<string, string>>();
   readonly press = output<void>();
 }

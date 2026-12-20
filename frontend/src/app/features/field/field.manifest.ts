@@ -7,6 +7,6 @@ export const FIELD_MANIFEST: ModuleManifest = {
   label: 'Terrain',
   menu: [
     { label: 'Saisies de terrain', icon: 'pi-camera', path: '/terrain', perm: PERM.FIELD_CREATE, color: '#ea580c', order: 65,
-      tab: { place: 'chantiers', label: 'Saisies de terrain', order: 2 } },
+      tab: { place: 'chantiers', label: 'Saisies de terrain', order: 2, opensOn: { perm: PERM.FIELD_CHECK, params: { status: 'PENDING' } } } },
   ]
 };

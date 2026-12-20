@@ -68,10 +68,11 @@ public class PurchaseOrderController {
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
                     iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
             @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "false") boolean toReceive,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             Authentication auth) {
-        return listing.search(auth, new PurchaseOrderListService.BcFilter(q, status, projectId, from, to, sort),
+        return listing.search(auth, new PurchaseOrderListService.BcFilter(q, status, projectId, from, to, sort, toReceive),
                 page, size);
     }
 
@@ -86,8 +87,9 @@ public class PurchaseOrderController {
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(
                     iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate to,
             @RequestParam(required = false) String sort,
+            @RequestParam(defaultValue = "false") boolean toReceive,
             Authentication auth) {
-        byte[] file = listing.export(auth, new PurchaseOrderListService.BcFilter(q, status, projectId, from, to, sort));
+        byte[] file = listing.export(auth, new PurchaseOrderListService.BcFilter(q, status, projectId, from, to, sort, toReceive));
         return org.springframework.http.ResponseEntity.ok()
                 .header("Content-Disposition", "attachment; filename=\"commandes.xlsx\"")
                 .contentType(org.springframework.http.MediaType.parseMediaType(

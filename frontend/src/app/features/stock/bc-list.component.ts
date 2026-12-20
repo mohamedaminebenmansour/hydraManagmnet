@@ -90,6 +90,7 @@ export class BcListComponent {
     { name: 'Brouillons à confirmer', params: { status: 'DRAFT' } },
     { name: 'En attente de visa', params: { status: 'PENDING_APPROVAL' } },
     { name: 'Commandes en cours', params: { status: 'CONFIRMED' } },
+    { name: 'Livraisons attendues', params: { toReceive: 'true' } },
   ];
   readonly columns: GridColumn[] = [
     { key: 'number', label: 'N°', kind: 'mono', sortKey: 'number' },
@@ -106,6 +107,7 @@ export class BcListComponent {
   filters = computed<FilterDef[]>(() => [
     { key: 'status', label: 'Statut', icon: 'pi-tag', kind: 'multi', options: STATUS_OPTIONS },
     { key: 'projectId', label: 'Chantier', icon: 'pi-briefcase', kind: 'select', options: this.projectOptions() },
+    { key: 'toReceive', label: 'Livraison', icon: 'pi-truck', kind: 'select', options: [{ value: 'true', label: 'Attendue aujourd\'hui ou avant' }] },
     { key: 'from', label: 'Du', icon: 'pi-calendar', kind: 'date' },
     { key: 'to', label: 'Au', icon: 'pi-calendar', kind: 'date' },
   ]);
@@ -122,7 +124,7 @@ export class BcListComponent {
   private pending: Subscription | null = null;
 
   constructor() {
-    const keys = ['status', 'projectId', 'from', 'to'];
+    const keys = ['status', 'projectId', 'toReceive', 'from', 'to'];
     // FB-05: the URL is the source of truth; a reload or a copied link gives the same list.
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       const q = fromParams(p, keys, DEFAULT_SORT);

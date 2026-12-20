@@ -44,7 +44,7 @@ export class ShellComponent implements OnInit {
   protected readonly seesProjects = computed(() => this.auth.can(PERM.PROJECT_READ));
 
   private readonly all = computed(() => buildPlaces(this.manifests,
-    e => this.auth.can(e.perm) && (!e.ownerOnly || !!this.auth.me()?.isOwner)));
+    e => this.auth.can(e.perm) && (!e.ownerOnly || !!this.auth.me()?.isOwner), p => this.auth.can(p)));
   protected readonly places = computed(() => this.all().filter(p => p.code !== 'compte'));
   protected readonly accountPages = computed(() => this.all().find(p => p.code === 'compte')?.pages ?? []);
   /** Pages for « Ctrl K »: the menu and what is under the person's name. */
@@ -60,7 +60,7 @@ export class ShellComponent implements OnInit {
   protected readonly tabs = computed(() => {
     const here = this.here();
     if (!here?.exact || here.page.tab.ownTabs || here.place.code === 'compte' || here.place.pages.length < 2) return null;
-    const tab = (more: boolean) => here.place.pages.filter(p => !!p.tab.more === more).map(p => ({ label: p.tab.label, link: p.path }));
+    const tab = (more: boolean) => here.place.pages.filter(p => !!p.tab.more === more).map(p => ({ label: p.tab.label, link: p.path, params: p.tab.opensOn?.params }));
     return { place: here.place.label, current: here.page.path, main: tab(false), more: tab(true) };
   });
 
