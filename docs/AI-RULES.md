@@ -15,3 +15,4 @@
 14. One user action = one transaction. Never save related records with separate fire-and-forget calls.
 15. Do not change build budgets, lint rules or test configuration unless the task asks for it.
 16. When you add a migration, a new module or a file over 500 lines, update docs/MAP.md in the same commit (last migration number, file and size).
+17. No external AI service and no machine-learning model (LLM, OCR, speech recognition, learned prediction) in HYDRA code or scripts. Money results, controls, matching and suggestions are deterministic algorithms that name the rule they used. A photo or PDF is attached as proof, never read by a machine. Only the owner can lift this, with a new decision (D160 in docs/plan-metier/39-ARGENT-LECONS.md).
