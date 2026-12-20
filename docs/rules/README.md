@@ -30,5 +30,5 @@ down. Check before pushing, after the commit: `python tools/colors/colors.py`.
 
 ## Rules that exist but are not checked by a tool today
 Module boundaries (BE-01), method length (BE-04), style rules marked « Lint », load tests (PERF-01, PERF-02). Respect them by hand.
-What GitHub does check: backend tests (isolation, permission on every endpoint, history on every table), file size, the frontend build, and that
-`docs/core/IMPACT-MAP.md` is up to date.
+What GitHub does check: backend tests (isolation, permission on every endpoint, history on every table), file size, the frontend build, that
+`docs/core/IMPACT-MAP.md` is up to date, and that every page of the menu opens without error on a computer and a phone (`docs/core/SCREEN-TESTS.md`).

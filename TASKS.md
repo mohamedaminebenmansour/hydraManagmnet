@@ -59,6 +59,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 | — | todo | `feature/m3-dashboards` | T29 |
 | T31 | **M4** Forecast over 13 weeks, tax dates as settings | — | todo | `feature/m4-forecast` | T30, due dates filled |
 | T31b | **UX1** Fixes of the UX review of 20/12 (problems 1–10), T23 and T28 points: tabs, blue buttons, dates jj/mm/aaaa, grid totals and selection, site face on a phone. Left: Arabic/RTL, labels of old forms (Entreprise, mouvements) | claude | review | `claude/project-thread-vk1ja2` | T28, T29 |
+| T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | review | `chore/screen-tests` | — |
+| T33 | Invented money data in the demo company (banks, cash boxes, payments, invoices), so the screen tests photograph full money pages | — | todo | `chore/demo-money` | T32 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -75,6 +77,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- 20/12/2026 — account2 — **Screen tests (T32)** on `chore/screen-tests`: Playwright in `frontend/e2e/`, job `screens` in `ci.yml`, guide
+  `docs/core/SCREEN-TESTS.md`. Pages are read from the menu. Pictures: run → « Artifacts » → `ecrans`. Next: T33 (money data for the demo).
 
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
 
