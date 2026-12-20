@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, model, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
@@ -7,6 +7,7 @@ import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { serverMessage } from '@app/core/services/bank.service';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { Choice, ENTRY_KINDS, EntryKind, SiteEntry, SiteEntryDetail } from '@app/core/models/site-entry.model';
@@ -21,7 +22,7 @@ const MAX_FILES = 5;
 @Component({
     selector: 'app-field-entry-dialog',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule],
+    imports: [FormsModule, DateInputComponent, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule],
     template: `
     <p-dialog [header]="corrects() ? 'Corriger la saisie' : 'Nouvelle saisie de terrain'" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(640px, 96vw)' }" [breakpoints]="{ '640px': '100vw' }">
@@ -76,7 +77,9 @@ const MAX_FILES = 5;
             <input pInputText id="fe-u" maxlength="20" [ngModel]="uom()" (ngModelChange)="uom.set($event)" placeholder="ML, M3, U…" /></div>
         }
         <div class="f"><label for="fe-d">Date et heure sur le chantier</label>
-          <input pInputText id="fe-d" type="datetime-local" [max]="now" [ngModel]="when()" (ngModelChange)="when.set($event)" /></div>
+          <div class="when"><hydra-date-input inputId="fe-d" [value]="day()" (valueChange)="day.set($event)" />
+            <input pInputText id="fe-h" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" aria-label="Heure"
+                   [ngModel]="hour()" (ngModelChange)="hour.set($event)" /></div></div>
         <div class="f"><label for="fe-w">Envoyé par <small>(si ce n'est pas vous)</small></label>
           <input pInputText id="fe-w" maxlength="120" [ngModel]="reporter()" (ngModelChange)="reporter.set($event)" placeholder="Nom de la personne sur place" /></div>
         <div class="f wide"><label for="fe-n">Note</label>
@@ -99,6 +102,7 @@ const MAX_FILES = 5;
     .kinds i { font-size: 20px; } .kinds small { color: #64748b; font-size: 12px; text-align: center; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .wide { grid-column: 1 / -1; }
+    .when { display: grid; grid-template-columns: 1fr 88px; gap: var(--hy-2); }
     label, .lbl { font-size: 13px; font-weight: 600; color: #334155; } .req { color: #dc2626; } small { color: #64748b; font-weight: 400; }
     .pick { display: flex; gap: 8px; flex-wrap: wrap; }
     .pick label { flex: 1 1 160px; display: flex; justify-content: center; align-items: center; gap: 8px; min-height: 48px; cursor: pointer;
@@ -129,7 +133,6 @@ export class FieldEntryDialogComponent {
 
   readonly kinds = ENTRY_KINDS;
   readonly max = MAX_FILES;
-  now = localInput(new Date());
   projects = signal<Choice[]>([]);
   project = signal<string | null>(null);
   kind = signal<EntryKind>('RECEPTION');
@@ -139,7 +142,11 @@ export class FieldEntryDialogComponent {
   amount = signal<number | null>(null);
   quantity = signal<number | null>(null);
   uom = signal('');
-  when = signal('');
+  /** Day (ISO) and hour (hh:mm) typed apart, always shown jj/mm/aaaa and 24 h whatever the language of the browser. */
+  day = signal('');
+  hour = signal('');
+  when = computed(() => /^([01]?\d|2[0-3]):[0-5]\d$/.test(this.hour().trim()) && this.day()
+    ? `${this.day()}T${this.hour().trim().padStart(5, '0')}` : '');
   reporter = signal('');
   note = signal('');
   preparing = signal(false);
@@ -154,7 +161,8 @@ export class FieldEntryDialogComponent {
 
   problem(): string | null {
     if (!this.project()) return 'Choisissez un chantier.';
-    if (!this.when()) return 'Indiquez la date.';
+    if (!this.when()) return 'Indiquez la date (jj/mm/aaaa) et l\'heure (hh:mm).';
+    if (this.when() > localInput(new Date())) return 'La date ne peut pas être dans le futur.';
     if (!this.files().length && !this.note().trim() && !(this.kind() === 'WORK' && this.quantity()) && !(this.kind() === 'CASH' && this.amount())) {
       return 'Ajoutez une photo ou une note.';
     }
@@ -210,7 +218,6 @@ export class FieldEntryDialogComponent {
     const c = this.corrects();
     this.files().forEach(x => URL.revokeObjectURL(x.url));
     this.id = crypto.randomUUID();
-    this.now = localInput(new Date());
     this.files.set([]);
     this.kind.set(c?.kind ?? this.startWith() ?? 'RECEPTION');
     this.party.set(c?.partyName ?? '');
@@ -218,7 +225,9 @@ export class FieldEntryDialogComponent {
     this.amount.set(c?.amount ?? null);
     this.quantity.set(c?.quantity ?? null);
     this.uom.set(c?.uom ?? '');
-    this.when.set(c ? localInput(new Date(c.capturedAt)) : this.now);
+    const at = c ? localInput(new Date(c.capturedAt)) : localInput(new Date());
+    this.day.set(at.slice(0, 10));
+    this.hour.set(at.slice(11, 16));
     this.reporter.set(c?.reportedBy ?? '');
     this.note.set(c?.note ?? '');
     this.project.set(c?.projectId ?? null);
@@ -233,7 +242,7 @@ export class FieldEntryDialogComponent {
   }
 }
 
-/** A date for <input type="datetime-local">, in the time of the computer. */
+/** A date as `aaaa-mm-jjThh:mm`, in the time of the computer. */
 export function localInput(d: Date): string {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
