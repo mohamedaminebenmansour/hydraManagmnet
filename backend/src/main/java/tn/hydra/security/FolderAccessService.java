@@ -49,8 +49,8 @@ public class FolderAccessService {
                             boolean download, boolean approve, boolean delete) {}
 
     /**
-     * Default grants per folder code prefix ('01'..'07', also matches legacy
-     * '01 ADMIN' / '07_INT' codes). KEEP IN SYNC with the V15 backfill CTE.
+     * Default grants per folder code prefix ('01'..'08', also matches legacy
+     * '01 ADMIN' / '07_INT' codes). KEEP IN SYNC with the V15 and V78 backfills.
      */
     public static final List<MatrixRow> MATRIX = List.of(
             // 01_ADMIN
@@ -58,6 +58,7 @@ public class FolderAccessService {
             new MatrixRow("01", "DIRECTION",     true, false, true, false, false),
             new MatrixRow("01", "CHEF_PROJET",   true, false, true, false, false),
             new MatrixRow("01", "DOC_CTRL",      true, true,  true, false, true),
+            new MatrixRow("01", "BUREAU",        true, true,  true, false, false),
             // 02_TECH
             new MatrixRow("02", "OWNER",         true, true,  true, true,  true),
             new MatrixRow("02", "CHEF_PROJET",   true, true,  true, true,  true),
@@ -71,6 +72,7 @@ public class FolderAccessService {
             new MatrixRow("03", "CONDUCTEUR",    true, true,  true, false, false),
             new MatrixRow("03", "CHEF_CHANTIER", true, true,  true, false, false),
             new MatrixRow("03", "INGENIEUR",     true, true,  true, false, false),
+            new MatrixRow("03", "BUREAU",        true, true,  true, false, false),
             // 04_QUAL
             new MatrixRow("04", "OWNER",         true, true,  true, true,  true),
             new MatrixRow("04", "CHEF_PROJET",   true, true,  true, true,  true),
@@ -81,15 +83,23 @@ public class FolderAccessService {
             new MatrixRow("05", "ACHAT",         true, true,  true, false, false),
             new MatrixRow("05", "FINANCE",       true, false, true, false, false),
             new MatrixRow("05", "CHEF_PROJET",   true, true,  true, false, false),
+            new MatrixRow("05", "COMPTABLE_EXT", true, false, true, false, false),
             // 06_FIN — never CONDUCTEUR / CHEF_CHANTIER / SOUS_TRAITANT
             new MatrixRow("06", "OWNER",         true, true,  true, true,  true),
             new MatrixRow("06", "FINANCE",       true, false, true, false, false),
             new MatrixRow("06", "DIRECTION",     true, false, true, false, false),
+            new MatrixRow("06", "COMPTABLE_EXT", true, false, true, false, false),
             // 07_HSE (prefix also matches legacy '07_INT')
             new MatrixRow("07", "OWNER",         true, true,  true, true,  true),
             new MatrixRow("07", "HSE",           true, true,  true, false, false),
             new MatrixRow("07", "CHEF_PROJET",   true, true,  true, false, false),
-            new MatrixRow("07", "CONDUCTEUR",    true, true,  true, false, false));
+            new MatrixRow("07", "CONDUCTEUR",    true, true,  true, false, false),
+            new MatrixRow("07", "CHEF_CHANTIER", true, true,  true, false, false),
+            // 08_SST (V78)
+            new MatrixRow("08", "OWNER",         true, true,  true, true,  true),
+            new MatrixRow("08", "HSE",           true, true,  true, false, false),
+            new MatrixRow("08", "CHEF_PROJET",   true, true,  true, false, false),
+            new MatrixRow("08", "CONDUCTEUR",    true, true,  true, false, false));
 
     /** Roles that must never see the Finance folder — hard server-side rule. */
     private static final Set<String> FINANCE_FOLDER_FORBIDDEN = Set.of("SOUS_TRAITANT");
@@ -205,10 +215,10 @@ public class FolderAccessService {
                 select distinct e.folder_id
                 from eff e
                 join folder_access fa on fa.folder_id = e.acl_id
-                where fa.user_id = ? or fa.role_code in (
+                where fa.can_read and (fa.user_id = ? or fa.role_code in (
                         select r.code from user_role ur
                         join role r on r.id = ur.role_id
-                        where ur.user_id = ?)
+                        where ur.user_id = ?))
                 """, UUID.class, me.getOrgId(), projectId, projectId, me.getId(), me.getId())
                 .stream().collect(java.util.stream.Collectors.toSet());
     }

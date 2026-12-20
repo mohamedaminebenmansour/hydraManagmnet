@@ -157,7 +157,7 @@ export class FactureDetailComponent implements OnInit {
   private msgs = inject(MessageService);
   fac = signal<Facture | null>(null);
   loading = signal(true);
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
+  canMove = computed(() => this.auth.can(PERM.INVOICE_WRITE) || !!this.auth.me()?.isOwner);
   docPickerVisible = signal(false);
   payVisible = signal(false);
   toPay = signal<InvoiceToPay | null>(null);

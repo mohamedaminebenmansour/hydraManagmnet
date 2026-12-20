@@ -185,7 +185,7 @@ export class FinanceHubComponent implements OnInit {
   // Visible to FINANCE + OWNER (route guard enforces CASH_READ).
   canDraft = this.auth.can(PERM.CASH_DRAFT);
 
-  pots = this.cashService.pots;
+  pots = this.cashService.visiblePots;
   balances = this.cashService.balances;
 
   // Pending payments = DRAFT movements with a linked process_instance_id
@@ -220,9 +220,9 @@ export class FinanceHubComponent implements OnInit {
   })));
 
   ngOnInit(): void {
-    this.cashService.loadPots().subscribe(pots => {
+    this.cashService.loadPots().subscribe(() => {
       // Async-load balances for every pot (so the cards show real numbers)
-      for (const p of pots) {
+      for (const p of this.pots()) {
         this.cashService.getBalance(p.id).subscribe();
       }
     });

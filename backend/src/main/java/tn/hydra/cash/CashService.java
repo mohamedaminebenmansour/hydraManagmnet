@@ -421,6 +421,14 @@ public class CashService {
         requirePermission(auth, perm, "post-or-void");
     }
 
+    /** T16: one rule for every money line (V78); unknown to who may not see it. */
+    private void requireMoneyVisible(AppUser me, Map<String, Object> m) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_money(?, ?, ?, ?, ?)", Boolean.class, m.get("project_id"),
+                m.get("from_pot_id"), m.get("to_pot_id"), m.get("created_by"), me.getId()))) {
+            throw new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Mouvement introuvable");
+        }
+    }
+
     /** Project member check — for project-scoped reads + writes on PROJECT pots. */
     private void requireProjectAccess(AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
@@ -442,13 +450,13 @@ public class CashService {
     public List<PotResponse> listPots(Authentication auth) {
         AppUser me = currentUser(auth);
 
-        // COMPANY pots — visible to anyone in the org
+        // Company accounts: BANK_READ or the holder. Who prepares a payment only gets the name, to choose it (T16).
         List<PotResponse> result = new ArrayList<>(jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
-                from cash_pot
-                where org_id = ? and type in ('COMPANY', 'BANK')
-                order by active desc, type desc, name asc
-                """, me.getOrgId())
+                select id, org_id, type, project_id, name, currency, active, created_at, holder_id,
+                       case when sees then bank_name end as bank_name, rib
+                from (select c.*, hydra_sees_pot(c.id, ?) as sees from cash_pot c where c.org_id = ? and c.type in ('COMPANY', 'BANK')) c
+                where sees or hydra_has_permission(?, 'CASH_DRAFT') order by active desc, type desc, name asc
+                """, me.getId(), me.getOrgId(), me.getId())
                 .stream().map(CashService::toPotResponse).toList());
 
         // PROJECT pots — only for projects the caller is a member of (or owner)
@@ -578,8 +586,8 @@ public class CashService {
             throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
         }
         PotResponse pot = toPotResponse(rows.get(0));
-        if ("PROJECT".equals(pot.type()) && pot.projectId() != null) {
-            requireProjectAccess(me, pot.projectId());
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_pot(?, ?)", Boolean.class, id, me.getId()))) {
+            throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
         }
         return pot;
     }
@@ -859,8 +867,7 @@ public class CashService {
     public MovementResponse getMovement(Authentication auth, UUID id) {
         AppUser me = currentUser(auth);
         Map<String, Object> row = fetchMovementForRead(id, me.getOrgId());
-        UUID projectId = (UUID) row.get("project_id");
-        if (projectId != null) requireProjectAccess(me, projectId);
+        requireMoneyVisible(me, row);
         return toMovementResponse(row);
     }
 
@@ -913,8 +920,7 @@ public class CashService {
             throw new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Mouvement introuvable");
         }
         Map<String, Object> row = rows.get(0);
-        UUID projectId = (UUID) row.get("project_id");
-        if (projectId != null) requireProjectAccess(me, projectId);
+        requireMoneyVisible(me, row);
         // Part 4.2 — compute material warnings if bc_id is set
         java.util.List<String> materialWarnings = java.util.List.of();
         UUID bcId = (UUID) row.get("bc_id");
@@ -954,8 +960,7 @@ public class CashService {
         AppUser me = currentUser(auth);
         // Validate movement exists + caller has access (reuses fetchMovementForRead)
         Map<String, Object> movement = fetchMovementForRead(movementId, me.getOrgId());
-        UUID projectId = (UUID) movement.get("project_id");
-        if (projectId != null) requireProjectAccess(me, projectId);
+        requireMoneyVisible(me, movement);
 
         // Fetch the snapshot fields (pot names, party name, project name)
         MovementDetailResponse snapshot = getMovementDetail(auth, movementId);
@@ -1218,32 +1223,14 @@ public class CashService {
             sql.append(" and movement_date <= ?");
             args.add(Date.valueOf(to));
         }
+        sql.append(" and hydra_sees_money(project_id, from_pot_id, to_pot_id, created_by, ?)");
+        args.add(me.getId());
         sql.append(" order by movement_date desc, created_at desc");
 
-        // Filter out movements on PROJECT pots the caller can't access (non-owner).
-        // Membership is resolved with ONE query up front — never per row (no N+1).
-        Set<UUID> accessible = accessibleProjectIds(me);
         return jdbc.queryForList(sql.toString(), args.toArray())
                 .stream()
                 .map(CashService::toMovementResponse)
-                .filter(m -> m.projectId() == null || accessible.contains(m.projectId()))
                 .toList();
-    }
-
-    /**
-     * Project ids the caller may see. Owner → all project ids of the org
-     * (also one query). Non-owner → projects they are a member of.
-     * Called ONCE per list request so the row filter stays O(1) per row.
-     */
-    private Set<UUID> accessibleProjectIds(AppUser me) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) {
-            return new HashSet<>(jdbc.queryForList(
-                    "select id from project where org_id = ?",
-                    UUID.class, me.getOrgId()));
-        }
-        return new HashSet<>(jdbc.queryForList(
-                "select p.id from project p where hydra_sees_project(p.id, ?, 'CASH_READ')",
-                UUID.class, me.getId()));
     }
 
     /**
@@ -1318,14 +1305,13 @@ public class CashService {
             sql.append(" and m.movement_date <= ?");
             args.add(Date.valueOf(to));
         }
+        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
+        args.add(me.getId());
         sql.append(" order by m.movement_date desc, m.created_at desc");
 
-        // Same no-N+1 project filter as listMovements — one membership query, then in-memory.
-        Set<UUID> accessible = accessibleProjectIds(me);
         return jdbc.queryForList(sql.toString(), args.toArray())
                 .stream()
                 .map(row -> toMovementDetailResponse(row, java.util.List.of(), me))
-                .filter(m -> m.projectId() == null || accessible.contains(m.projectId()))
                 .toList();
     }
 
@@ -1388,15 +1374,13 @@ public class CashService {
         }
         // Order: chronological by movement_date, then by created_at (stable
         // tie-break so multiple lines on the same date keep their entry order).
+        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
+        args.add(me.getId());
         sql.append(" order by m.movement_date asc, m.created_at asc");
 
-        // Filter out movements on PROJECT pots the caller can't access (one
-        // membership query up front — same no-N+1 pattern as listMovements).
-        Set<UUID> accessible = accessibleProjectIds(me);
         return jdbc.queryForList(sql.toString(), args.toArray())
                 .stream()
                 .map(CashService::toStatementLine)
-                .filter(s -> s.projectId() == null || accessible.contains(s.projectId()))
                 .toList();
     }
 
@@ -1455,13 +1439,13 @@ public class CashService {
             sql.append(" and m.movement_date <= ?");
             args.add(Date.valueOf(to));
         }
+        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
+        args.add(me.getId());
         sql.append(" order by m.movement_date asc, m.created_at asc");
 
-        Set<UUID> accessible = accessibleProjectIds(me);
         return jdbc.queryForList(sql.toString(), args.toArray())
                 .stream()
                 .map(CashService::toStatementLine)
-                .filter(s -> s.projectId() == null || accessible.contains(s.projectId()))
                 .toList();
     }
 

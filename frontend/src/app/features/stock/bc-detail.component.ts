@@ -93,9 +93,11 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
               <p class="visa-hint"><i class="pi pi-lock" aria-hidden="true"></i>
                 Bon de commande validé : il ne change plus. En cas d'erreur, utilisez « Corriger ».</p>
             }
+            @if (bc()?.status === 'CONFIRMED' && canReceive) {
+              <button pButton label="Réceptionner (BL)" icon="pi pi-truck" severity="info" routerLink="/stock/receptions/new" [queryParams]="{ bcId: bc()?.id }"></button>
+            }
             @if (bc()?.status === 'CONFIRMED' && canMove()) {
               <button pButton label="Corriger" icon="pi pi-pencil" severity="secondary" [outlined]="true" (click)="correctVisible.set(true)"></button>
-              <button pButton label="Réceptionner (BL)" icon="pi pi-truck" severity="info" [routerLink]="'/stock/receptions/new?bcId=' + bc()?.id"></button>
               <button pButton label="Clôturer la commande" icon="pi pi-lock" severity="warn" (click)="closeVisible.set(true)"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
@@ -192,7 +194,8 @@ export class BcDetailComponent implements OnInit {
       : null;
   }
   loading = signal(true);
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
+  canReceive = this.auth.can(PERM.STOCK_MOVE);
+  canMove = computed(() => this.auth.can(PERM.PURCHASE_WRITE) || !!this.auth.me()?.isOwner);
   closeVisible = signal(false);
   sv = bcStatusVisual;
 

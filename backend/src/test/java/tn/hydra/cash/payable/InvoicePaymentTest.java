@@ -295,7 +295,7 @@ class InvoicePaymentTest {
         assertThat(small.total()).isEqualTo(4);
         assertThat(as(finance, auth -> payables.export(null, null, null, null, auth)).getBody()).isNotEmpty();
         assertThat(as(finance, auth -> payables.exportWithoutInvoice(null, null, null, auth)).getBody()).isNotEmpty();
-        assertThat(as(site, auth -> invoiceApi.list(null, null, "VALIDATED", null, null, null, null, 0, 50, auth)).total()).isEqualTo(4);
+        assertThatThrownBy(() -> as(site, auth -> invoiceApi.list(null, null, "VALIDATED", null, null, null, null, 0, 50, auth))).isInstanceOf(AccessDeniedException.class); // V78
     }
 
     @Test
@@ -339,7 +339,7 @@ class InvoicePaymentTest {
         });
         approve(pay(rent, "800").processInstanceId());
         assertBalance(rent, "800", "0", "0");
-        assertThat(as(site, auth -> invoiceApi.list(null, null, null, null, null, null, null, 0, 50, auth)).total()).isZero();
+        assertThatThrownBy(() -> as(site, auth -> invoiceApi.list(null, null, null, null, null, null, null, 0, 50, auth))).isInstanceOf(AccessDeniedException.class); // V78
     }
 
     // ---- helpers ----

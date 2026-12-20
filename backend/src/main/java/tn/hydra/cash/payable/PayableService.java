@@ -154,7 +154,8 @@ public class PayableService {
                 """);
         args.add(me.getOrgId());
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            s.append(" and (m.project_id is null or hydra_sees_project(m.project_id, ?, '" + PERMISSION + "'))");
+            s.append(" and (m.project_id is null and hydra_has_permission(?, 'BANK_READ') or hydra_sees_project(m.project_id, ?, '" + PERMISSION + "'))");
+            args.add(me.getId());
             args.add(me.getId());
         }
         if (projectId != null) { s.append(" and m.project_id = ?"); args.add(projectId); }

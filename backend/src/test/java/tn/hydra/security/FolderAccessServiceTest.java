@@ -142,8 +142,8 @@ class FolderAccessServiceTest {
 
         int inserted = service.seedDefaults(PROJECT);
 
-        // 06_FIN has exactly 3 matrix rows: OWNER, FINANCE, DIRECTION
-        assertThat(inserted).isEqualTo(3);
+        // 06_FIN has exactly 4 matrix rows: OWNER, FINANCE, DIRECTION, COMPTABLE_EXT (V78)
+        assertThat(inserted).isEqualTo(4);
         verify(audit).log(eq("FOLDER_ACCESS_SEEDED"), eq("project"), eq(PROJECT), any());
     }
 
@@ -156,8 +156,8 @@ class FolderAccessServiceTest {
         when(jdbc.update(contains("insert into folder_access"),
                 any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
 
-        // 07 prefix: OWNER, HSE, CHEF_PROJET, CONDUCTEUR = 4 rows
-        assertThat(service.seedDefaults(PROJECT)).isEqualTo(4);
+        // 07 prefix: OWNER, HSE, CHEF_PROJET, CONDUCTEUR, CHEF_CHANTIER (V78) = 5 rows
+        assertThat(service.seedDefaults(PROJECT)).isEqualTo(5);
     }
 
     // ── grant ────────────────────────────────────────────────────────────
@@ -221,7 +221,7 @@ class FolderAccessServiceTest {
                 .filter(m -> m.prefix().equals("06"))
                 .map(FolderAccessService.MatrixRow::roleCode)
                 .toList();
-        assertThat(financeRoles).containsExactlyInAnyOrder("OWNER", "FINANCE", "DIRECTION");
+        assertThat(financeRoles).containsExactlyInAnyOrder("OWNER", "FINANCE", "DIRECTION", "COMPTABLE_EXT");
     }
 }
 

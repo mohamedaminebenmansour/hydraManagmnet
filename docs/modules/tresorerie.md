@@ -26,6 +26,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 ## 4. Permissions
 | Permission | Libellé FR | Default roles |
 |------------|-----------|---------------|
+| `BANK_READ` (V78) | Bank accounts and central box: balance, statement, movements without a chantier. Without it, a payment form shows only their name | Gérant, direction, finance, comptable externe |
 | `CASH_READ`, `CASH_DRAFT`, `CASH_POST`, `CASH_VOID`, `CASH_SUBMIT` | existing | existing |
 | `CASH_POT_MANAGE` (new, V1.1) | Gérer les comptes bancaires et les porteurs de caisse | OWNER, DIRECTION |
 | `PERIOD_CLOSE` / `PERIOD_REOPEN` | existing (F8) | DIRECTION + OWNER / OWNER |

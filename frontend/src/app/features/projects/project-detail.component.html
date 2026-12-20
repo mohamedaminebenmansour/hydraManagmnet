@@ -102,6 +102,7 @@
   </section>
 
   <!-- ARGENT DU CHANTIER — caisse + raccourcis paiement -->
+  @if (canSeeCash) {
   <section class="cash-strip">
     <div class="cash-strip-icon"><i class="pi pi-wallet"></i></div>
     <div class="cash-strip-info">
@@ -134,6 +135,7 @@
       }
     </div>
   </section>
+  }
 
   <!-- ONGLETS : Dossiers (cœur) / Équipe / Processus -->
   <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event)">

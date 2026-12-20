@@ -150,7 +150,7 @@ public class FactureService {
     @Transactional
     public FactureResponse create(Authentication auth, CreateFactureRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "create-facture");
+        requirePermission(auth, "INVOICE_WRITE", "create-facture");
         if (req.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "projectId est requis");
         requireProjectVisible(me, req.projectId());
 
@@ -257,15 +257,15 @@ public class FactureService {
 
     public FactureQuery.FacturePage list(Authentication auth, FactureQuery.Filter filter, int page, int size) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "list-facture");
+        requirePermission(auth, "INVOICE_READ", "list-facture");
         if (filter.projectId() != null) requireProjectVisible(me, filter.projectId());
-        return query.list(me, "STOCK_VIEW", filter, page, size);
+        return query.list(me, "INVOICE_READ", filter, page, size);
     }
 
     public byte[] export(Authentication auth, FactureQuery.Filter filter) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "export-facture");
-        return query.export(me, "STOCK_VIEW", filter);
+        requirePermission(auth, "INVOICE_READ", "export-facture");
+        return query.export(me, "INVOICE_READ", filter);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -274,7 +274,7 @@ public class FactureService {
 
     public FactureResponse detail(Authentication auth, UUID factureId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "facture-detail");
+        requirePermission(auth, "INVOICE_READ", "facture-detail");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         return toFactureResponse(f, projectName(f.getProjectId()),
@@ -289,7 +289,7 @@ public class FactureService {
     @Transactional
     public FactureResponse update(Authentication auth, UUID factureId, UpdateFactureRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "update-facture");
+        requirePermission(auth, "INVOICE_WRITE", "update-facture");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         assertDraft(f);
@@ -329,7 +329,7 @@ public class FactureService {
     @Transactional
     public FactureLineResponse addLine(Authentication auth, UUID factureId, CreateFactureLineRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "add-facture-line");
+        requirePermission(auth, "INVOICE_WRITE", "add-facture-line");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         assertDraft(f);
@@ -345,7 +345,7 @@ public class FactureService {
     @Transactional
     public FactureLineResponse updateLine(Authentication auth, UUID factureId, UUID lineId, UpdateFactureLineRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "update-facture-line");
+        requirePermission(auth, "INVOICE_WRITE", "update-facture-line");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         assertDraft(f);
@@ -373,7 +373,7 @@ public class FactureService {
     @Transactional
     public void removeLine(Authentication auth, UUID factureId, UUID lineId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "remove-facture-line");
+        requirePermission(auth, "INVOICE_WRITE", "remove-facture-line");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         assertDraft(f);
@@ -393,7 +393,7 @@ public class FactureService {
     @Transactional
     public FactureResponse validate(Authentication auth, UUID factureId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "validate-facture");
+        requirePermission(auth, "INVOICE_WRITE", "validate-facture");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         assertDraft(f);
@@ -417,7 +417,7 @@ public class FactureService {
     @Transactional
     public FactureResponse cancel(Authentication auth, UUID factureId, CancelRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "cancel-facture");
+        requirePermission(auth, "INVOICE_WRITE", "cancel-facture");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         // Cancel allowed from DRAFT or VALIDATED
@@ -446,7 +446,7 @@ public class FactureService {
     @Transactional
     public Map<String, Object> linkDocument(Authentication auth, UUID factureId, LinkDocumentRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "link-facture-document");
+        requirePermission(auth, "INVOICE_WRITE", "link-facture-document");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
         requireProjectVisible(me, f.getProjectId());
         if (req.documentId() == null) {
@@ -482,7 +482,8 @@ public class FactureService {
     }
 
     private void requirePermission(Authentication auth, String perm, String action) {
-        if (!hasPermission(auth, perm)) {
+        boolean owner = !auth.getAuthorities().isEmpty() && Boolean.TRUE.equals(currentUser(auth).getIsOwner());
+        if (!owner && !hasPermission(auth, perm)) {
             throw new BusinessRuleException("FORBIDDEN",
                     "Permission manquante: PERM_" + perm + " — action: " + action);
         }
@@ -490,7 +491,7 @@ public class FactureService {
 
     private boolean isProjectMember(UUID userId, UUID projectId) {
         Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, 'STOCK_VIEW') then 1 else 0 end",
+                "select case when hydra_sees_project(?, ?, 'INVOICE_READ') then 1 else 0 end",
                 Integer.class, projectId, userId);
         return cnt != null && cnt > 0;
     }

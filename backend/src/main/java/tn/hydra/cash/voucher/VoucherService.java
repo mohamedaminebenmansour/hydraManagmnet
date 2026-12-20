@@ -232,8 +232,8 @@ public class VoucherService {
     private void requireVisible(AppUser me, UUID movementId) {
         if (!Boolean.TRUE.equals(jdbc.queryForObject("""
                 select exists (select 1 from cash_movement m where m.id = ? and m.org_id = ?
-                                  and (? or m.project_id is null or hydra_sees_project(m.project_id, ?, ?)))
-                """, Boolean.class, movementId, me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), PERMISSION))) {
+                                  and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?))
+                """, Boolean.class, movementId, me.getOrgId(), me.getId()))) {
             throw noVoucher();
         }
     }

@@ -60,7 +60,7 @@ public class PartyController {
 
     /** GET /api/parties?type=SUB&includeInactive=false */
     @GetMapping
-    @PreAuthorize("hasAuthority('PERM_CASH_READ')")
+    @PreAuthorize("hasAnyAuthority('PERM_CASH_READ', 'PERM_PURCHASE_WRITE', 'PERM_INVOICE_WRITE')")
     public ResponseEntity<List<PartyService.PartyResponse>> list(
             @RequestParam(required = false) String type,
             @RequestParam(defaultValue = "false") boolean includeInactive,
@@ -70,7 +70,7 @@ public class PartyController {
 
     /** GET /api/parties/{id} */
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('PERM_CASH_READ')")
+    @PreAuthorize("hasAnyAuthority('PERM_CASH_READ', 'PERM_PURCHASE_WRITE', 'PERM_INVOICE_WRITE')")
     public ResponseEntity<PartyService.PartyResponse> get(
             @PathVariable UUID id, Authentication auth) {
         return ResponseEntity.ok(svc.get(auth, id));

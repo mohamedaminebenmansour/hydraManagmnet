@@ -96,7 +96,7 @@ public class VoucherQuery {
             if ("TODO".equals(f.tab())) s.append(" and cardinality(v.missing) > 0");
         }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            s.append(" and (m.project_id is null or hydra_sees_project(m.project_id, ?, '" + VoucherService.PERMISSION + "'))");
+            s.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
             args.add(me.getId());
         }
         if (f.projectId() != null) { s.append(" and m.project_id = ?"); args.add(f.projectId()); }

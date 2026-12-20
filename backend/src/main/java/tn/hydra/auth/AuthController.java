@@ -22,6 +22,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.security.PasswordChangeRequiredFilter;
 import tn.hydra.security.PasswordPolicy;
 import tn.hydra.security.PermissionService;
+import tn.hydra.security.SessionRules;
 import tn.hydra.mail.MailService;
 import tn.hydra.tenant.TenantContext;
 import tn.hydra.user.AppUser;
@@ -101,6 +102,7 @@ public class AuthController {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(auth);
         SecurityContextHolder.setContext(context);
+        SessionRules.renewNumber(request);
         contextRepository.saveContext(context, request, response);
 
         // F2: no company is known yet in this request (TenantContextFilter ran before login):
@@ -124,7 +126,9 @@ public class AuthController {
             }
 
             audit.log("LOGIN_SUCCESS", "app_user", null, "{\"email\":\"" + body.email() + "\"}");
-            return meResponse(body.email());
+            MeResponse answer = meResponse(body.email());
+            if (session != null) SessionRules.started(session, answer.permissions());
+            return answer;
         });
         return ResponseEntity.ok(me);
     }
@@ -159,8 +163,9 @@ public class AuthController {
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/change-password")
     public ResponseEntity<?> changePassword(@RequestBody ChangePasswordRequest body,
-                                            Authentication auth) {
+                                            Authentication auth, HttpServletRequest request) {
         userService.changeMyPassword(auth, body.oldPassword(), body.newPassword());
+        SessionRules.renewNumber(request);
         return ResponseEntity.ok().build();
     }
 

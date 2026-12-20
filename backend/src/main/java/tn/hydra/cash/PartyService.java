@@ -215,9 +215,11 @@ public class PartyService {
                                 then m.movement_date end) as last_date
                 from party py
                 left join cash_movement m on m.party_id = py.id and m.org_id = py.org_id
+                     and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                 where py.id = ? and py.org_id = ?
                 """);
         List<Object> aggArgs = new ArrayList<>();
+        aggArgs.add(me.getId());
         aggArgs.add(partyId);
         aggArgs.add(me.getOrgId());
         if (projectId != null) {
@@ -254,10 +256,12 @@ public class PartyService {
                 left join cash_pot fp on fp.id = m.from_pot_id
                 where m.party_id = ? and m.org_id = ?
                   and m.movement_type = 'OUT' and m.status = 'POSTED'
+                  and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                 """);
         List<Object> recentArgs = new ArrayList<>();
         recentArgs.add(partyId);
         recentArgs.add(me.getOrgId());
+        recentArgs.add(me.getId());
         if (projectId != null) {
             recentSql.append(" and m.project_id = ?");
             recentArgs.add(projectId);

@@ -33,7 +33,7 @@ public class StockController {
     // ── items ───────────────────────────────────────────────────────────
 
     @GetMapping("/items")
-    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAnyAuthority('PERM_STOCK_VIEW', 'PERM_PURCHASE_WRITE', 'PERM_INVOICE_WRITE')")
     public List<StockService.ItemResponse> items(
             @RequestParam(required = false) Boolean includeInactive,
             @RequestParam(required = false) String q,
@@ -175,7 +175,7 @@ public class StockController {
      * upload path is modified.
      */
     @GetMapping("/doc-folder")
-    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAnyAuthority('PERM_STOCK_VIEW', 'PERM_PURCHASE_WRITE', 'PERM_INVOICE_WRITE')")
     public Map<String, Object> docFolder(@RequestParam UUID projectId,
                                          @RequestParam String kind,
                                          Authentication auth) {
