@@ -24,6 +24,8 @@ export interface ListView {
   builtIn?: boolean;
 }
 
+const NONE: string[] = [];
+
 /**
  * F6 — the one filter bar of every list (FRONT-FOUNDATION §3, FB-01…07).
  * Search + promoted filters, a removable chip per active filter, « Tout effacer », count per status (FB-03),
@@ -185,16 +187,24 @@ export class FilterBarComponent {
     return out;
   });
 
+  // The template reads these at every refresh: they must give the same list until something changes.
+  // A new list each time makes PrimeNG 21 ask for another refresh, for ever, and the page freezes.
+  private selected = computed<Record<string, string[]>>(() =>
+    Object.fromEntries(Object.entries(this.query().f).map(([key, values]) => [key, [...values]])));
+  private optionLists = computed(() => new Map(this.filters().map(fd => {
+    const counts = this.counts()[fd.key];
+    return [fd.key, (fd.options ?? []).map(o => ({
+      value: o.value,
+      label: counts ? `${o.label} (${counts[o.value] ?? 0})` : o.label,
+    }))] as const;
+  })));
+
   values(key: string): string[] {
-    return [...(this.query().f[key] ?? [])];
+    return this.selected()[key] ?? NONE;
   }
 
   optionsWithCount(fd: FilterDef): { value: string; label: string }[] {
-    const counts = this.counts()[fd.key];
-    return (fd.options ?? []).map(o => ({
-      value: o.value,
-      label: counts ? `${o.label} (${counts[o.value] ?? 0})` : o.label,
-    }));
+    return this.optionLists().get(fd.key) ?? [];
   }
 
   /** FB-06: live update; the search waits 300 ms after the last key. */

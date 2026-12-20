@@ -127,7 +127,19 @@ To re-read on the publisher's page before the upgrade.
 
 **Angular version.** Versions 18 and 19 receive no more security fixes, and the support of version 20 ended in November 2026. Target:
 **18 → 21 with PrimeNG 21**, one version at a time (T11). 21 is supported until about May 2027. The move to 22 is a separate decision,
-because of the licence. Dependabot PRs #100 to #106 jump too far: do not merge them, close them after T11.
+because of the licence.
+
+**Done in T11 (20/12/2026): Angular 21.2, PrimeNG 21.1.10.** The licence text inside each package was read, not only its label:
+
+| Package | Version kept | Why not newer |
+|---|---|---|
+| `primeng` | `21.1.10`, exact | MIT. Versions ending in `-lts` are paid; 22 is the new licence |
+| `@primeuix/themes` | `2.0.3`, exact | MIT. **3.x asks for a licence key**; HYDRA was on 3.0.1 by accident |
+| `primeicons` | `7.0.0`, exact | MIT. **8.x asks for a licence key**; HYDRA was on 8.0.2 by accident. No icon we use is lost |
+
+These three have no `^`: they never move by themselves, and Dependabot ignores their next major versions. Before changing one, read its `LICENSE.md`.
+Since Angular 21, automatic screen refresh must be asked for: `provideZoneChangeDetection()` in `app.config.ts`. Do not remove it while
+screens keep plain fields.
 
 **Not chosen, on purpose**: micro-frontends and a global store (NgRx) — one team, one app, signals are enough. Drag-and-drop home
 pages — people come to work, not to configure. A second design for small companies — rights and packs already do it.

@@ -2,7 +2,7 @@
 
 HYDRA is a construction ERP for Tunisian hydraulic-works companies (BTP).
 Spring Boot 4.1 / Java 21 / PostgreSQL / Flyway in `backend/`,
-Angular 18 + PrimeNG in `frontend/`. Users are French-speaking office and site staff.
+Angular 21 + PrimeNG 21 in `frontend/`. Users are French-speaking office and site staff.
 
 ## Read these first, and only these
 - `AGENTS.md` and `TASKS.md` (root) — how every AI works here, which document wins, and the
