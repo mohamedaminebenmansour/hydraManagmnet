@@ -66,7 +66,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_instance` | V17 | config, process, purchase | cash, period | ⚠ |
 | `process_step_approval` | V40 | process | — |  |
 | `process_step_document` | V17 | process | — |  |
-| `process_step_instance` | V17 | process, purchase | cash, period | ⚠ |
+| `process_step_instance` | V17 | process, purchase | cash, config, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
 | `project` | V5 | config, project | cash, cost, document, event, field, home, organization, period, process, purchase, security, stock, ticket, user |  |
