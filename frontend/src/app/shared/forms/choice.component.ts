@@ -28,7 +28,7 @@ export interface ChoiceOption { value: string; label: string; icon: IconName }
     label:hover { color: var(--hy-ink); }
     .on { background: var(--hy-surface); color: var(--hy-brand-strong); box-shadow: 0 0 0 1px var(--hy-brand); }
     label:has(:focus-visible) { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
-    @media (max-width: 480px) { label { flex-direction: column; gap: 2px; min-height: 60px; font-size: var(--hy-text-s); } }
+    @media (max-width: 480px) { label { flex-direction: column; gap: 2px; text-align: center; min-height: 60px; font-size: var(--hy-text-s); } }
   `,
 })
 export class ChoiceComponent {

@@ -66,9 +66,10 @@ export interface TreeRow {
     </table>
   `,
   styles: `
-    :host { display: block; overflow: hidden; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    :host { display: block; overflow: clip; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
     table { width: 100%; border-collapse: collapse; }
-    th { padding: var(--hy-3); border-bottom: 1px solid var(--hy-line); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; text-align: left; white-space: nowrap; }
+    /* The titles stay when the tree is long: two columns hold percentages. */
+    th { position: sticky; top: 0; z-index: 1; padding: var(--hy-3); background: var(--hy-surface); box-shadow: inset 0 -1px var(--hy-line); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; text-align: left; white-space: nowrap; }
     td { height: 52px; padding: var(--hy-1) var(--hy-3); border-bottom: 1px solid var(--hy-line); }
     th:first-child { padding-left: var(--hy-4); } td:first-child { padding-left: calc(var(--hy-4) + (var(--l) - 1) * 22px); }
     tbody tr:last-child td { border-bottom: 0; }

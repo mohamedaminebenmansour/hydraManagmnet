@@ -32,7 +32,7 @@ Example: a transfer of 100,000 pays invoice A (60,000, PRJ-A) and invoice B (40,
 « Opérations » counts 1 in each.
 
 ## 4. Screen
-Page `/tresorerie/ou-va-argent`, tab « Où va l'argent » in the place Argent. One click from the menu.
+Page `/tresorerie/ou-va-argent`: « Plus » of the place Argent, a card on « Vue d'ensemble », and « Ctrl K ». A direct tab waits for the owner (`shell.spec.ts` fixes the tabs).
 1. Four figures: at the start, entries, exits, at the end (accounts, and on the road).
 2. Filters (shared filter bar): dates, kind, chantier, account, « À vérifier ». The address keeps them.
 3. Five readings, one click: Chantier, Tiers, Compte, Mois, « Comme Excel ».
@@ -40,7 +40,7 @@ Page `/tresorerie/ou-va-argent`, tab « Où va l'argent » in the place Argent. 
    On a phone: name, amount, to check.
 5. A line opens the panel « Suivre ce paiement ».
 
-Click budget: gérant, « how much cement on PRJ-A? »: menu, PRJ-A, Matériaux = 3 clicks. Finance, the Excel file: 2 clicks.
+Click budget: gérant, « how much cement on PRJ-A? »: menu, PRJ-A, Matériaux = 3 clicks once on the page. Finance, the Excel file: 2 clicks.
 
 ## 5. API (`tn.hydra.cash.insight`, all `CASH_READ`, all reading)
 | Route | Gives |

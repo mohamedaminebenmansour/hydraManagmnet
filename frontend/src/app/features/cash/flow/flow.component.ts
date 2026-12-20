@@ -21,6 +21,7 @@ import { FlowPathComponent } from './flow-path.component';
 import { Below, NOTHING, PERIODS, accountText, day, proofLook, range, rowsOf } from './flow-rows';
 
 const KEYS = ['period', 'from', 'to', 'branch', 'projectId', 'potId', 'todo'];
+const WAYS = { IN: 'Entrée', OUT: 'Sortie', TRANSFER: 'Transfert' };
 const FIRST_OPEN = ['OUT', 'OUT/REAL'];
 const NOTES = {
   FILTER: '', PART: "Vous voyez l'argent de vos chantiers : les soldes de la société ne sont pas affichés.",
@@ -50,7 +51,7 @@ export class MoneyFlowComponent {
   protected readonly columns: GridColumn[] = [
     { key: 'proof', label: 'Preuve', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' },
     { key: 'partyName', label: 'Tiers, chantier', sub: 'projectName' }, { key: 'nature', label: 'Nature, compte', sub: 'account' },
-    { key: 'in', label: 'Entrée', kind: 'money' }, { key: 'out', label: 'Sortie', kind: 'money' }, { key: 'transfer', label: 'Transfert', kind: 'money' },
+    { key: 'way', label: 'Sens' }, { key: 'amount', label: 'Montant (TND)', kind: 'money' },
   ];
   protected readonly views: ListView[] = [{ name: 'À vérifier, ce mois', params: { period: 'MONTH', todo: 'true' } }];
   protected readonly look = proofLook;
@@ -80,9 +81,10 @@ export class MoneyFlowComponent {
 
   protected readonly rows = computed(() => rowsOf(this.summary()?.roots ?? [], this.below(), this.open()));
   protected readonly operations = computed(() => this.view() === 'LINES' ? this.page()?.total ?? 0 : (this.summary()?.roots ?? []).reduce((n, r) => n + r.operations, 0));
-  protected readonly lineRows = computed(() => (this.page()?.items ?? []).map(l => ({ ...l, account: accountText(l), in: l.branch === 'IN' ? l.amount : null,
-    out: l.branch === 'OUT' ? l.amount : null, transfer: l.branch === 'TRANSFER' ? l.amount : null }) as Record<string, unknown>));
+  protected readonly lineRows = computed(() => (this.page()?.items ?? []).map(l => ({ ...l, account: accountText(l), way: WAYS[l.branch] }) as Record<string, unknown>));
   protected readonly firstColumn = computed(() => ({ PROJECT: 'Chantier, nature, tiers', PARTY: 'Tiers, chantier, nature', ACCOUNT: 'Compte, chantier, nature' })[this.view()] ?? 'Mois, chantier, nature');
+  /** Entries minus exits says something for a chantier or an account, not for a search or for what is left to check. */
+  protected readonly hasResult = computed(() => !this.one('branch') && !this.one('todo') && !this.query().q.trim());
   protected readonly note = computed(() => { const why = this.summary()?.law.why; return why ? NOTES[why] : ''; });
 
   private readonly dates = computed(() => range(this.one('period'), this.one('from'), this.one('to')));
