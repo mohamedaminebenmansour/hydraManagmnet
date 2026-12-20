@@ -34,7 +34,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `frontend/docs/payment-process-ux.md`
 
 ## 5. State and next step
-Gaps to close before the trial (V1.10, T17), then the single money form (T21; it replaces V1.9 step 2, T15). Then: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153 proposed, T28 to T31).
+Gaps to close before the trial (V1.10, T17), then the single money form (T21; it replaces V1.9 step 2, T15). Then: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153, T28 to T31).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 

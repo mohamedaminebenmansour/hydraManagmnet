@@ -265,7 +265,7 @@ for them, advances and payments; what is left becomes the bon; (c) the same calc
 (d) HYDRA never deducts alone: the contract says « deducted » or « offered »; (e) small cash tickets are checked as one batch, without a bon;
 (f) order T17, T23, then T24 to T27. Study: `docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md`.
 
-**D153 (20/12/2026, PROPOSED, waits for the owner; asked to see where money goes, dashboards, warnings per bank)**: (a) one new screen, a tree that reads like
+**D153 (20/12/2026, approved by the owner; asked to see where money goes, dashboards, warnings per bank)**: (a) one new screen, a tree that reads like
 Excel, « Où va l'argent », with four ready views; no flow diagram at first; (b) transfers and money that must come back are never shown as a cost; (c) three short
 dashboards (company, chantier, account), at most six figures, each with its date and its lines; (d) alerts are computed, not stored: one person, one action, five at most
 on the home page; (e) « encaissé − payé » is shown now, « marge » only after the client décomptes (T27); (f) no screen keeps its own total: all read the same view.

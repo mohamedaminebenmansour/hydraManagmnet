@@ -54,7 +54,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person | — | todo | `feature/c3-cash-batch` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client attachement and décompte, quantity checks | — | todo | `feature/c5-client-decompte` | T24 |
-| T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 proposed: starts only when the owner approves it. Spec first | — | todo | `feature/m1-money-tree` | T17, T18, D153 |
+| T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first | — | todo | `feature/m1-money-tree` | T17, T18 |
 | T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company | — | todo | `feature/m2-accounts-alerts` | T19, T28 |
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 | — | todo | `feature/m3-dashboards` | T29 |
 | T31 | **M4** Forecast over 13 weeks, tax dates as settings | — | todo | `feature/m4-forecast` | T30, due dates filled |
@@ -75,8 +75,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
 
 - 20/12/2026 — account2 — **Study « see the money »** on `docs/money-visibility`, on top of `docs/one-chain-approved` (one PR for both). Documents
-  only. New: docs `50` and `51` in `docs/plan-metier/`, mock-up `docs/core/maquette/argent.html`, D153 proposed, tasks T28 to T31.
-  Left: the owner answers `51` and says yes or no to D153. Next code step is still T17.
+  only. New: docs `50` and `51` in `docs/plan-metier/`, mock-up `docs/core/maquette/argent.html`, D153 approved by the owner, tasks T28 to T31.
+  Left: the answers to `51`, before the spec of T28. Next code step is still T17.
 - 20/12/2026 — account2 — **Study « one chain »**, D152 approved by the owner, on `docs/one-chain-approved`. Documents only. PR #110 was merged
   into `fix/access-matrix` after that branch had reached `main`, so this branch brings the study to `main`.
   New: doc `49` in `docs/plan-metier/`, D152, tasks T23 to T27. Checked in the code: invoice validation does not compare with the

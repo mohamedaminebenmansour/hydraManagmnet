@@ -1,6 +1,6 @@
 # 50 — Voir l'argent : arbre, tableaux de bord, alertes, une seule saisie
 
-Version 0.1 du 20/12/2026. Étude, **rien n'est codé ici**. Décision proposée : D153 (`39` §9.3), attend l'accord du gérant.
+Version 0.1 du 20/12/2026. Étude, **rien n'est codé ici**. Décision : D153 (`39` §9.3), approuvée par le gérant le 20/12/2026.
 Maquette cliquable, chiffres inventés : `docs/core/maquette/argent.html`. Questions à poser avant de coder : `51`.
 Base : l'outil d'analyse de SOC-A (un classeur réel d'environ 11 000 lignes), le code de HYDRA, et une recherche (§11).
 Ce document **complète** `FRONT-V2.md` (menu, formulaire unique), `ROLES-ROUTINES.md` (travail par rôle), `44` (achat → banque) et `49` (une seule
