@@ -36,7 +36,7 @@ public class BankLineQuery {
     public record LineRow(UUID id, UUID potId, String potName, LocalDate opDate, LocalDate valueDate, String label,
                           BigDecimal amount, BigDecimal balance, String status, UUID movementId,
                           String movementNumber, boolean matchedAuto, int ageDays, String ageBand,
-                          boolean toReview, String proposedBy, String proposedLabel) {}
+                          boolean toReview, String proposedBy, String proposedLabel, int parts) {}
 
     public record LinePage(List<LineRow> items, long total, BigDecimal totalAmount, int page, int size) {}
 
@@ -45,7 +45,14 @@ public class BankLineQuery {
                                  long unexplained, BigDecimal unexplainedTotal,
                                  long age0to30, long age31to90, long ageOver90) {}
 
-    static final String UNEXPLAINED = "(l.status = 'UNMATCHED' or m.status = 'VOID')";
+    /**
+     * The one definition of « à expliquer », for {@code bank_line l left join cash_movement m}: not linked, or linked to a
+     * movement cancelled since, alone or inside a group (D154).
+     */
+    public static final String UNEXPLAINED = """
+            (l.status = 'UNMATCHED' or coalesce(m.status, '') = 'VOID' or l.status = 'EXPLAINED' and exists (
+               select 1 from bank_line_part x join cash_movement xm on xm.id = x.movement_id
+                where x.bank_line_id = l.id and xm.status = 'VOID'))""";
 
     private final JdbcTemplate jdbc;
     private final BankImportService imports;
@@ -117,8 +124,11 @@ public class BankLineQuery {
     private static final String SELECT = """
             select l.id, l.pot_id, p.name as pot_name, l.op_date, l.value_date, l.label, l.amount, l.balance,
                    case when """ + UNEXPLAINED + """
-             then 'UNMATCHED' else l.status end as eff_status,
-                   l.movement_id, m.number as movement_number, l.matched_auto, (current_date - l.op_date) as age,
+             then 'UNMATCHED' else 'MATCHED' end as eff_status,
+                   l.movement_id, coalesce(m.number, (select string_agg(coalesce(xm.number, 'Sans n°'), ', ' order by xm.number)
+                     from bank_line_part x join cash_movement xm on xm.id = x.movement_id
+                    where x.bank_line_id = l.id)) as movement_number,
+                   (select count(*) from bank_line_part x where x.bank_line_id = l.id) as parts, l.matched_auto, (current_date - l.op_date) as age,
                    (l.review_needed and l.reviewed_at is null) as to_review,
                    (select u.full_name from app_user u where u.id = l.proposed_by) as proposed_by_name, l.proposed_label
             """;
@@ -173,7 +183,7 @@ public class BankLineQuery {
                 rs.getBigDecimal("amount"), rs.getBigDecimal("balance"), rs.getString("eff_status"),
                 "UNMATCHED".equals(rs.getString("eff_status")) ? null : rs.getObject("movement_id", UUID.class),
                 rs.getString("movement_number"), rs.getBoolean("matched_auto"), age, band(age),
-                rs.getBoolean("to_review"), rs.getString("proposed_by_name"), rs.getString("proposed_label"));
+                rs.getBoolean("to_review"), rs.getString("proposed_by_name"), rs.getString("proposed_label"), rs.getInt("parts"));
     }
 
     static byte[] workbook(List<LineRow> rows) {

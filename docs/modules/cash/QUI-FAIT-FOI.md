@@ -37,17 +37,20 @@ Double-entry accounting is **not** built now: one movement, its legs, one view a
 | Caution, guarantee | No | Released | Label only, **no balance left** |
 | Transfer between our accounts | No | Received by the holder | Yes |
 
-## 4. Still missing (step S1, V1.10, before the trial month)
-| # | Gap | Smallest answer |
-|---|---|---|
-| 1 | A transfer posted in HYDRA but absent from the bank statement neither stops nor warns at month end: `MonthChecks` only looks at bank lines | Warning « N virement(s) non vus en banque », with the list |
-| 2 | « Créer l'opération » on a bank line that groups payments already entered counts the money twice: `BankReconcileService.doCreate` looks for nothing | Before creating: show the unmatched movements of the same account whose total is the amount; ask to confirm |
-| 3 | « Payé » means posted in HYDRA (`payment_allocation_state`), not seen at the bank | Read-only mark « vu en banque » beside « payé » |
-| 4 | A month can be closed before its last day (`PeriodCloseService.close` only refuses a future month) | Refuse; the gérant may force it, with a reason, as for the others |
-| 5 | The holder can read the balance of the box on its page before counting it | Hide it for the holder when a count is due or open, until it is saved |
-| 6 | No single test chains the whole life | One test: partial payment, partial transfer, reversal, other company, ordered / invoiced / paid, then closing |
+## 4. Closed before the trial month (V1.10, T17, D154)
+| # | The gap was | Now | Test in `BeforeTrialTest` |
+|---|---|---|---|
+| 1 | A payment in HYDRA, absent from the bank statement, said nothing | Warning `NOT_AT_BANK` on the month, and the list « Dans HYDRA, pas à la banque » (`/tresorerie/non-vues`). Only between the first and the last statement date. Never blocks | `whatTheStatementDoesNotShow…` |
+| 2 | « Créer l'opération » on a grouped bank line counted the money twice | HYDRA looks for 1 to 6 operations already entered that make the amount (30 days around) and refuses (`ALREADY_ENTERED`). « Rapprocher avec ces opérations » links the line to all of them, or the person confirms it is other money (logged) | `aGroupIsTheExactSum…`, `createIsRefused…`, `twoPeopleLink…` |
+| 3 | « Payé » only meant posted in HYDRA | « Vu en banque le … » or « Pas encore vu en banque » on the invoice and on the operation | `fromTheOrderToTheClosedMonth…` |
+| 4 | A month could close before its last day | Block `MONTH_NOT_OVER`; the gérant may close with a reason | `theCurrentMonth_isNotClosed…` |
+| 5 | The holder could read the balance, then « count » it | The server does not send it: to the holder when the count is due, to the person asked for a surprise count. The screen says « Comptez d'abord », never 0 | `theHolderDoesNotReadTheBalance…`, `aSurpriseCount…` |
+| 6 | No test of the whole life | Order → delivery → invoice → two payments → transfer partly received → reversal → bank → count → close | `fromTheOrderToTheClosedMonth…` |
 
-Later, not before the trial: one bank line for several payments (1:N), balance of loans, cautions and advances.
+« Did the bank see it? » has one answer, the view `bank_seen` (V79). A transfer between two of our banks is seen once per account.
+Limits: a holder who writes down every operation can still calculate the balance; hiding stops copying, not arithmetic. HYDRA proposes one group,
+the smallest and closest in date; another group needs the person to undo and link the lines one by one.
+Later: balance of loans, cautions and advances.
 Known and accepted: a box without a holder receives money at once (`47` M7). To confirm with the accountant: withholding rates, stamp duty, forms.
 
 ## 5. What the owner sees first (proposed)

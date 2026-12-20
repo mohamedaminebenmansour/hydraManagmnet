@@ -31,7 +31,7 @@ export class CashService {
   private potsLoaded = signal(false);
 
   /** Shared pot balances: { potId: balance } — updated by loadBalance(). */
-  private balancesCache = signal<Record<string, number>>({});
+  private balancesCache = signal<Record<string, number | null>>({});
 
   /** Shared pots list — loaded once, refreshed on mutations. */
   pots = computed(() => this.potsCache());
@@ -96,24 +96,19 @@ export class CashService {
     );
   }
 
-  /** GET /api/cash/pots/{id}/balance — result stored in the balances signal. */
-  getBalance(potId: string): Observable<number | null> {
+  /** GET /api/cash/pots/{id}/balance — stored in the balances signal; null when hidden until the count (D154). */
+  getBalance(potId: string): Observable<number | null | undefined> {
     return this.http.get<AnyRaw>(`/api/cash/pots/${potId}/balance`).pipe(
-      map(raw => Number(raw?.['balance'] ?? 0)),
+      map(raw => (raw?.['hidden'] === true ? null : Number(raw?.['balance'] ?? 0))),
       map(bal => {
         this.balancesCache.update(m => ({ ...m, [potId]: bal }));
         return bal;
       }),
       catchError(err => {
         this.toastError(err, 'Solde indisponible');
-        return of(null);
+        return of(undefined);
       })
     );
-  }
-
-  /** Read a pot's balance from the cache (0 if not loaded yet). */
-  balanceOf(potId: string): number {
-    return this.balancesCache()[potId] ?? 0;
   }
 
   // ── MOVEMENTS ──────────────────────────────────────────────────

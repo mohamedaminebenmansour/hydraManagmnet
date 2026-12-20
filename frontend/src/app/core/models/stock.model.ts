@@ -673,7 +673,9 @@ export interface Facture {
   leftToPay?: number | null;
   balance?: { netToPay: number | null; paid: number; inProgress: number; leftToPay: number | null } | null;
   payments?: { movementId: string; number: string | null; date: string; paymentMode: string | null; amount: number;
-               state: 'PAID' | 'IN_PROGRESS' | 'NONE' }[];
+               state: 'PAID' | 'IN_PROGRESS' | 'NONE';
+               /** D154: paid from a bank account, and the date of the statement line that shows it. */
+               byBank?: boolean; seenOn?: string | null }[];
 }
 
 export interface FactureLine {

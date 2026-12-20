@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { BankSeenMarkComponent } from '@app/features/cash/bank/bank-seen.component';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
@@ -17,7 +18,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
 @Component({
   selector: 'app-facture-detail',
   standalone: true,
-  imports: [RouterLink, ButtonModule, DocumentPickerDialogComponent,
+  imports: [RouterLink, ButtonModule, BankSeenMarkComponent, DocumentPickerDialogComponent,
   DocumentFileActionsComponent, PayInvoiceDialogComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
   template: `
     <section class="fac-detail">
@@ -58,6 +59,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
                   <span>{{ fmt(p.date) }} · {{ p.number || 'Sans n°' }} · <strong>{{ money(p.amount) }}</strong></span>
                   <span class="chip" [style.--c]="payLook(p.state).color" [style.--s]="payLook(p.state).soft">
                     <i class="pi" [class]="payLook(p.state).icon" aria-hidden="true"></i> {{ payLook(p.state).label }}</span>
+                  @if (p.byBank && p.state === 'PAID') { <app-bank-seen-mark [seenOn]="p.seenOn ?? null" /> }
                   @if (canSeeCash) { <a [routerLink]="['/tresorerie/operations', p.movementId]">Voir l'opération</a> }
                 </li>
               }

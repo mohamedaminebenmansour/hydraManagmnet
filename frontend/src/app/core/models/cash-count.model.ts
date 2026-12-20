@@ -10,11 +10,13 @@ export interface BoxState {
   dueAt: string | null;
   overdue: boolean;
   holderName: string | null;
-  balance: number;
+  /** null when balanceHidden (D154). */
+  balance: number | null;
   toRefill: number | null;
   openGaps: number;
   canCount: boolean;
   requestId: string | null;
+  balanceHidden: boolean;
 }
 
 export interface CountBody {

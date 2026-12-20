@@ -5,7 +5,7 @@ import { CashService } from '@app/core/services/cash.service';
 import { PartyService } from '@app/core/services/party.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.model';
+import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/models/cash.model';
 
 /**
  * CashHubComponent — /tresorerie
@@ -107,7 +107,7 @@ import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.mode
                 <div class="pot-info">
                   <div class="pot-name">{{ p.name }}</div>
                   <div class="pot-balance" [class.neg]="(balances()[p.id] ?? 0) < 0">
-                    {{ formatBalance(balances()[p.id]) }}
+                    {{ balanceText(balances()[p.id]) }}
                   </div>
                 </div>
               </a>
@@ -158,6 +158,7 @@ export class CashHubComponent implements OnInit {
 
   pots = this.cashService.visiblePots;
   balances = this.cashService.balances;
+  readonly balanceText = balanceText;
   parties = this.partyService.parties;
 
   // Helper exposed to template
@@ -168,6 +169,7 @@ export class CashHubComponent implements OnInit {
 
   /** Sum of all pot balances (from the shared balances signal). */
   totalBalance = computed(() => {
+    if (this.pots().some(p => this.balances()[p.id] === null)) return balanceText(null);   // D154: the total would say it
     const total = this.pots().reduce((sum, p) => sum + (this.balances()[p.id] ?? 0), 0);
     return this.formatBalance(total);
   });

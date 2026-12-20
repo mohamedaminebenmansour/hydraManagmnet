@@ -45,6 +45,14 @@ jobs:
       - name: Test
         working-directory: backend
         run: ./mvnw -B test
+      # A class whose database login fails skips itself and stays green: in CI that is a failure, not a skip.
+      - name: No test class ran zero tests
+        working-directory: backend
+        run: |
+          EMPTY=$(grep -lE '<testsuite [^>]*[[:space:]]tests="0"' target/surefire-reports/TEST-*.xml || true)
+          if [ -n "$EMPTY" ]; then
+            echo "::error::These test classes ran zero tests (database login refused?):"; echo "$EMPTY"; exit 1
+          fi
 
   frontend:
     runs-on: ubuntu-latest

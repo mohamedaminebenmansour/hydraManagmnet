@@ -89,6 +89,16 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - **T9 (R16, `39` §9.1-4) À expliquer**: aged 0–30, 31–90, over 90 days; over 90 days goes to « Mes actions » of
   who closes the month. A company month with an unexplained bank line does not close (gérant may force, logged).
 
+### Before the trial month (V1.10, D154)
+- **T27 Seen at the bank**: one view, `bank_seen`. An operation of a bank account, dated between the first and the last imported statement and not
+  on them, is listed in « Dans HYDRA, pas à la banque » and warned on the month; it never blocks (a cheque may not be cashed yet).
+- **T28 One bank line, several payments**: the sum must be exact, to the millime. « Créer l'opération » is refused while operations already entered
+  make the amount, unless the person confirms. Example: bank line 1 200; payments 500 and 700 are in HYDRA → « Rapprocher avec ces opérations ».
+  Cancelling one of them opens the line again.
+- **T29 The month must be over**: before its last day has passed, only the gérant closes it, with a reason.
+- **T30 Count first**: when a count is due the holder does not receive the balance, « à remettre », nor the amount in a refusal message. A surprise
+  count hides them from the person who counts; the holder sees no change, so the surprise stays one.
+
 ## 7. Controls
 
 ### Cash box (V1.4, D144)
@@ -183,6 +193,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   le bon », « Joindre le bon signé ».
 - « Modes de paiement et modèle du bon » (V1.9, `/tresorerie/reglages-paiement`, `ORG_SETTINGS`), with « Voir un exemple ». The usual
   modes are already there: a small company never needs this page.
+- « Dans HYDRA, pas à la banque » (V1.10, `/tresorerie/non-vues`, `BANK_RECONCILE`): second tab of « À expliquer »; filters, total, Excel.
 - « Mes actions »: « Argent à réceptionner » for the holder (1 click from home, DS-03).
 
 ## 9. Excel
@@ -204,7 +215,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.5 | `feature/v1-5-supplier-rib` | T19–T20: supplier RIB, second person, RIB kept on the transfer | V72 | PartyRib |
 | V1.6 | `feature/v1-6-month-review` | T21–T22: « Valider le mois », overrides, Excel pack | — | MonthReview |
 | V1.9 (1) | `feature/v1-9-bon-paiement` | T23–T26: bon, PDF, filing, payment modes per company | V77 | Voucher, VoucherPdf |
-| V1.10 | `feature/v1-10-before-trial` (next) | Gaps of `cash/QUI-FAIT-FOI.md` §4: transfers not seen at the bank, double entry from a bank line, « vu en banque », month closed too early, balance hidden during a count | — | One end-to-end month |
+| V1.10 | `feature/v1-10-before-trial` | T27–T30: gaps of `cash/QUI-FAIT-FOI.md` §4 | V79 | BeforeTrial (whole life of a purchase), BankGroupFinder |
 | Single form | `feature/front-v2-money-form` (plan, D151) | Replaces V1.9 step 2: one form to pay, receive, transfer (`docs/core/FRONT-COMPONENTS.md` §3) | — | — |
 
 ## 12. Acceptance (owner, by hand)
@@ -233,6 +244,10 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 17. (V1.9) Refuser un paiement → son numéro reste dans la liste, « Refusé ».
 18. (V1.9) « Modes de paiement et modèle du bon » : ajouter un mode avec une liste obligatoire, changer le titre, « Voir un
     exemple » ; le nouveau mode est proposé au paiement suivant, les anciens bons ne changent pas.
+19. (V1.10) Saisir deux paiements de 500 et 700, importer un relevé avec une seule ligne de 1 200 : « Créer l'opération » est remplacé
+    par « Rapprocher avec ces opérations ». Cliquer → la facture dit « Vu en banque le … ».
+20. (V1.10) Essayer de clôturer le mois en cours → refusé ; le gérant peut forcer avec un motif.
+21. (V1.10) Caisse à compter depuis trop longtemps : le porteur lit « Comptez d'abord » à la place du solde ; après le comptage il le voit.
 
 ## 13. Open questions (accountant, A7)
 Tunisian equivalent of the transit account; the account of « écarts de caisse » (cost or income); whether the self-post limit should be per role.

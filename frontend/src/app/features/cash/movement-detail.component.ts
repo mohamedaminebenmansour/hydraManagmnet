@@ -11,6 +11,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageService } from 'primeng/api';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
 import { VoucherCardComponent } from './voucher/voucher-card.component';
+import { BankSeenComponent } from './bank/bank-seen.component';
 import { CashService } from '@app/core/services/cash.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
@@ -41,7 +42,7 @@ import {
 @Component({
   selector: 'app-movement-detail',
   standalone: true,
-  imports: [ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
+  imports: [BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
   DocumentFileActionsComponent, PaymentRibComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
   styleUrl: './movement-detail.component.scss',
   template: `
@@ -79,6 +80,7 @@ import {
         </header>
 
         <!-- Details grid -->
+        <app-bank-seen [movementId]="m.id" />
         @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" /> }
         @if (m.paymentMode === 'VIREMENT' && m.partyId) { <app-payment-rib [movementId]="m.id" /> }
         @if (m.movementType === 'OUT' && m.status !== 'VOID') { <app-cost-key-card kind="MOVEMENT" [docId]="m.id" /> }

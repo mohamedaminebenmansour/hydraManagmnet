@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.payable.AllocationService;
@@ -120,11 +121,12 @@ public class CashService {
     private final LedgerRules ledger;
     private final AllocationService allocations;
     private final CashCountRules counts;
+    private final BalanceVisibility visibility;
 
     public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                       DocumentService documentService, PurchaseOrderService purchaseOrders,
-            DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations,
-                       CashCountRules counts) {
+                       DocumentService documentService, PurchaseOrderService purchaseOrders, DomainEventService domainEvents,
+                       LedgerRules ledger, AllocationService allocations, CashCountRules counts, BalanceVisibility visibility) {
+        this.visibility = visibility;
         this.counts = counts;
         this.allocations = allocations;
         this.domainEvents = domainEvents;
@@ -146,13 +148,11 @@ public class CashService {
                               // V1.1: bank account (RIB masked « •••• 1234 ») and holder of a cash box
                               String bankName, String ribMasked, UUID holderId) {}
 
-    /**
-     * V1.1 (R2, R3): balance = written; nonReal + real = balance (only REAL is income or cost);
+    /** V1.1 (R2, R3): balance = written; nonReal + real = balance (only REAL is income or cost);
      * transitOut = sent from this pocket and not yet received; transitIn = on its way to this pocket.
      */
     public record BalanceResponse(UUID potId, BigDecimal balance, String currency,
-                                  BigDecimal nonReal, BigDecimal real,
-                                  BigDecimal transitOut, BigDecimal transitIn, BigDecimal transitGap) {}
+                                  BigDecimal nonReal, BigDecimal real, BigDecimal transitOut, BigDecimal transitIn, BigDecimal transitGap, boolean hidden) {}
 
     public record MovementResponse(UUID id, UUID orgId, String movementType,
                                     BigDecimal amount, String currency, LocalDate movementDate,
@@ -615,7 +615,7 @@ public class CashService {
                 """, BigDecimal.class, pot.id(), pot.id());
         return new BalanceResponse(pot.id(), (BigDecimal) b.get("balance"), pot.currency(),
                 (BigDecimal) b.get("non_real"), (BigDecimal) b.get("real_amount"),
-                (BigDecimal) t.get("transit_out"), (BigDecimal) t.get("transit_in"), gap);
+                (BigDecimal) t.get("transit_out"), (BigDecimal) t.get("transit_in"), gap, false);
     }
 
     /**
@@ -649,7 +649,7 @@ public class CashService {
         if (after.signum() < 0) {
             throw new BusinessRuleException("CAISSE_INSUFFISANTE",
                     "Solde insuffisant dans la caisse « " + names.get(0) + " » : "
-                            + formatTnd(before) + " TND disponibles, "
+                            + (visibility.hiddenFromCaller(potId) ? "comptez d'abord la caisse, " : formatTnd(before) + " TND disponibles, ")
                             + formatTnd(amount) + " TND demandés.");
         }
         return after;
@@ -1577,7 +1577,7 @@ public class CashService {
                 DomainEventService.payload("movementId", id, "movementType", type, "amount", amount,
                         "fromPotId", fromPotId, "toPotId", toPotId, "force", force ? "true" : null));
 
-        return new PostResponse(id, newStatus, fromPotBalanceAfter);
+        return new PostResponse(id, newStatus, visibility.hiddenFromCaller(fromPotId) ? null : fromPotBalanceAfter);
     }
 
     /** Backward-compat overload — defaults force=false. */

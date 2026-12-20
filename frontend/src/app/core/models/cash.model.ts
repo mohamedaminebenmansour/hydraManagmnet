@@ -199,6 +199,13 @@ export interface BalanceResponse {
   transitIn: number;
   /** Sent but not received (« Reçu en partie »): in no box until someone decides. */
   transitGap: number;
+  /** D154: this person must count the box first; the amounts are not sent. */
+  hidden: boolean;
+}
+
+/** D154: a balance is a number, null when it is hidden until the count, undefined when it is not known (yet). */
+export function balanceText(b: number | null | undefined): string {
+  return b === null ? "Comptez d'abord" : formatAmount(b);
 }
 
 /** R2 — the type of money. Only REAL is real money of the company; the others must be given back or are internal. */
@@ -242,6 +249,7 @@ export function mapBalance(raw: any): BalanceResponse {
     transitOut: n(raw?.transitOut),
     transitIn: n(raw?.transitIn),
     transitGap: n(raw?.transitGap),
+    hidden: raw?.hidden === true,
   };
 }
 

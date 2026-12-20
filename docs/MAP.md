@@ -116,6 +116,9 @@ V77 payment_voucher (D150: `payment_mode_def` the payment modes of a company, `p
 V78 rights_per_job (D151, `docs/core/ACCESS-MATRIX.md`: permissions PURCHASE_READ / PURCHASE_WRITE / INVOICE_READ / INVOICE_WRITE /
 BANK_READ, functions `hydra_has_permission`, `hydra_sees_project_any`, `hydra_sees_pot`, `hydra_sees_money`, `hydra_sees_process`,
 readers of the folders 01, 03, 05 to 08; tests `security/AccessMatrixTest`, front `app.routes.spec.ts`).
+V79 before_trial (D154: `bank_line_part` one bank line for several payments, view `bank_seen`, one link per movement and per account;
+back `cash/bank/BankGroupFinder`, `BankUnseenQuery`, `cash/count/BalanceVisibility`; page `/tresorerie/non-vues`; tests
+`cash/BeforeTrialTest`, `cash/bank/BankGroupFinderTest`).
 V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
 (member of the chantier, or a role that covers the whole company).
 

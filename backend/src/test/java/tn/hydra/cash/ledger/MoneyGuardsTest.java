@@ -227,7 +227,7 @@ class MoneyGuardsTest {
         assertThat(balance(bank)).isEqualByComparingTo("18000");
         as(gerant, auth -> ledger.reverse(advance, new CorrectionService.ReverseRequest("saisie en double"), auth));
         as(gerant, auth -> periods.close(auth,
-                new tn.hydra.period.PeriodCloseService.CloseRequest(YearMonth.now().toString(), null)));
+                new tn.hydra.period.PeriodCloseService.CloseRequest(YearMonth.now().toString(), null, "arrêt de fin de mois avant la date")));
         assertThat(balance(bank)).isEqualByComparingTo("15000");
         assertThat(balance(box)).isEqualByComparingTo("3800");
         assertThatThrownBy(() -> voided(gerant, out)).hasMessageContaining("PERIOD_CLOSED");

@@ -25,7 +25,7 @@ import { MyTask, STATUS_INFO } from '@app/core/models/process.model';
 import { FolderAccessService } from '@app/core/services/folder-access.service';
 import { UserService } from '@app/core/services/user.service';
 import { CashService } from '@app/core/services/cash.service';
-import { formatAmount } from '@app/core/models/cash.model';
+import { balanceText, formatAmount } from '@app/core/models/cash.model';
 import {
   Project, ProjectFolder, ProjectMember, ProjectRole,
   PROJECT_TYPE_LABELS, PROJECT_ROLE_OPTS, PROJECT_ROLE_LABELS
@@ -513,10 +513,10 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
   // ───────────────────────────────────────────────────────────────────
 
   projectPot = signal<any | null>(null);
-  projectPotBalance = signal<number | null>(null);
+  projectPotBalance = signal<number | null | undefined>(undefined);
+  readonly balanceText = balanceText;
   cashLoading = signal(false);
 
-  fmtAmount = (a: number | null | undefined) => formatAmount(a ?? 0);
 
   /** Load (and auto-ensure) this project's cash pot, then its balance. */
   loadProjectCash(): void {
@@ -526,7 +526,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
       if (pot) {
         this.projectPot.set(pot);
         this.cashService.getBalance(pot.id).subscribe(bal => {
-          this.projectPotBalance.set(bal ?? 0);
+          this.projectPotBalance.set(bal);
           this.cashLoading.set(false);
         });
       } else {
