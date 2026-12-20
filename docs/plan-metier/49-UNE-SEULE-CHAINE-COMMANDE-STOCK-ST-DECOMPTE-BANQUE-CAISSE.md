@@ -1,6 +1,6 @@
 # 49 — Une seule chaîne : commande, stock, sous-traitant, décompte, banque, caisse
 
-Version 0.1 du 20/12/2026. Étude, **rien n'est codé ici**. Décision proposée : D152 (`39` §9.3), attend l'accord du gérant.
+Version 0.1 du 20/12/2026. Étude, **rien n'est codé ici**. Décision : D152 (`39` §9.3), approuvée par le gérant le 20/12/2026.
 Base : le dossier réel PRJ-B (déjà étudié dans `32`, anonymisé), 170 bons pour paiement, les fichiers de suivi, et une recherche.
 Les vrais montants restent hors du dépôt. Ce document **relie** `10` (M13, M16), `27` (contrat ST, stock), `44` (achat → banque) et
 `46` (imputation) ; il ne les répète pas. Le numéro 48 est celui d'une revue extérieure gardée hors du dépôt.

@@ -12,7 +12,7 @@ Mis à jour le 18/12/2026.
 | `39` (argent, décisions D137 et suivantes), `35`, `36` | **Décisions en vigueur** |
 | `22` | **Règles en vigueur** pour le code |
 | `44`, `45`, `46`, `47` | Études du 17/12 : une partie est codée (V1.3 à V1.8, voir `39` §9.3), le reste est pour la version 2 |
-| `49` | Étude du 20/12, D152 proposée : attend l'accord du gérant, sert de base à T23 à T27 |
+| `49` | Étude du 20/12, D152 approuvée : sert de base à T23 à T27, après T17 |
 | `37`, `38`, `40`, `41`, `42` | Directions pour plus tard : ne pas coder maintenant |
 | `01` à `21`, `23` à `34` | Contexte métier. Utile pour comprendre, **jamais un ordre de travail** |
 
