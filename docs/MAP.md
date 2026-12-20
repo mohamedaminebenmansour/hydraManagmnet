@@ -126,6 +126,8 @@ V81 invoice_match (D157: view `purchase_line_state`; rule of the company in `com
 back `purchase/match/`, front `features/stock/invoice/`; tests `purchase/match/GapsTest`, `InvoiceMatchTest`).
 V82 money_flow (D158: views `money_flow`, one row per part of a movement, and `money_road`, money that left and has not arrived; no table;
 back `cash/insight/` (`FlowFilter`, `FlowTree`, `FlowQuery`, `FlowLines`, `FlowPath`), front `features/cash/flow/`; tests `cash/insight/FlowTreeTest`, `MoneyTreeTest`).
+V83 money_alerts (D159: `money_alert_setting`, what a company changed; `money_alert_snooze`, alerts postponed; the alerts are calculated;
+back `cash/alert/` (`AlertKind`, `AlertRules`, `AccountStateQuery`, `AlertQuery`, `AlertSnooze`), front `features/cash/state/`, home card `features/home/watch-card.component.ts`; test `cash/alert/MoneyAlertTest`).
 V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
 (member of the chantier, or a role that covers the whole company).
 

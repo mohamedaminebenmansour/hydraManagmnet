@@ -259,6 +259,12 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D159 (20/12/2026, recommended option taken, as the owner asked; « État des comptes », branch `feature/m2-accounts-alerts`)**: (a) an alert is calculated each time, never stored: repaired = gone;
+(b) one responsible person and one action per alert; the home page shows it to that person, and the red ones to the gérant too; (c) the difference with the bank is cut into « not seen », « to explain » and
+« without explanation », and only the last part is an alert; (d) an alert is postponed with a date (60 days at most) and a reason, never deleted, and comes back before the date when the amount gets worse;
+(e) every limit has a default and changes per company; no minimum = no minimum alert; (f) the cash limit warns in the form before the payment and does not block. The defaults (15 days for a statement,
+5 working days, 7 days, 30 days, 5,000 TND) wait for the answers to `51`. Rules AL1–AL8: `docs/modules/cash/etat-comptes-alertes.md`.
+
 **D158 (20/12/2026, recommended option taken, as the owner asked; « Où va l'argent », branch `feature/m1-money-tree`)**: (a) the tree, the lines, the Excel file and the totals read **one view**, `money_flow`;
 (b) start + entries − exits is compared with the accounts and the money on the road, computed apart, and a difference is shown in red: a report that hides its own error is worse than no report;
 (c) a transfer is never an exit, and money that must come back (advance, caution, loan) is apart from expenses; (d) « proven » for a bank account means **seen on the statement**, a paper is not

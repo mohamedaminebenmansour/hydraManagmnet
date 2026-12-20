@@ -11,6 +11,7 @@ import { Home, HomeApi } from './home.api';
 import { lineView } from './home-lines';
 import { HomeMoneyComponent } from './money-card.component';
 import { HomeShortcutsComponent } from './shortcuts.component';
+import { HomeWatchComponent } from './watch-card.component';
 
 /** Lines shown before « Voir les n autres ». */
 const FIRST = 6;
@@ -21,7 +22,7 @@ const FIRST = 6;
  */
 @Component({
   selector: 'app-home',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeWatchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
@@ -47,6 +48,7 @@ const FIRST = 6;
         </section>
         <div class="side">
           @if (acts.all.length) { <app-home-shortcuts [acts]="acts.all" [main]="acts.main" /> }
+          @if (home()?.alerts; as alerts) { @if (alerts.length) { <app-home-watch [alerts]="alerts" /> } }
           @if (home()?.money; as m) { <app-home-money [money]="m" /> }
           @if (home()?.sites; as sites) {
             <section class="card" aria-label="Mes chantiers">
