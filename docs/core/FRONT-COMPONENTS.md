@@ -33,7 +33,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | Native `date`, `select`, text with class `hy-input` (`styles/_forms.scss`) | The phone shows its own calendar, list and keyboard |
 
 ### `shared/list` — exists, to extend
-`hydra-filter-bar`, `hydra-grid`, saved views. To add: status buttons with counts, default view per role (§4), several rows → one action.
+`hydra-filter-bar`, `hydra-grid`, saved views. Built with T23: a column can carry a second value (`sub`), and on a phone each row is a card (state first, then label and value). To add: status buttons with counts, default view per role (§4), several rows → one action.
 
 ## 2. One pattern for all lists and all forms
 - A list row opens the **panel**, not a page. The list stays behind, with its filters.

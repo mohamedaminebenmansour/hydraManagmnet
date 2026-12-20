@@ -1,0 +1,73 @@
+@if (failed()) { <hydra-error text="Impossible d'ouvrir cette facture." (retry)="load()" /> }
+@if (fac(); as f) {
+  <hydra-page [title]="'Facture ' + (f.reference || 'sans numéro')" [sub]="sub()">
+    @if (canPay()) { <hydra-button action kind="main" icon="pay" label="Payer" (press)="paying.set(true)" /> }
+
+    <div class="stack">
+      <section class="head">
+        <hydra-status [tone]="state().tone" [label]="state().label" />
+        <dl>
+          <div><dt>Total TTC</dt><dd class="big"><hydra-money [value]="f.amountTtc" [unit]="true" /></dd></div>
+          <div><dt>Total HT</dt><dd><hydra-money [value]="f.amountHt" /></dd></div>
+          <div><dt>TVA</dt><dd><hydra-money [value]="f.amountTva" /></dd></div>
+          @if (f.withheldAmount) { <div><dt>Retenue</dt><dd><hydra-money [value]="f.withheldAmount" /></dd></div> }
+          <div><dt>Date</dt><dd>{{ (f.invoiceDate | date: 'dd/MM/yyyy') || '—' }}</dd></div>
+          <div><dt>Échéance</dt><dd>{{ (f.dueDate | date: 'dd/MM/yyyy') || 'Non indiquée' }}</dd></div>
+          @if (f.bcId) {
+            <div><dt>Commande</dt><dd>@if (seesOrders) { <a [routerLink]="['/stock/commandes', f.bcId]">{{ f.bcReference || 'Ouvrir' }}</a> } @else { {{ f.bcReference || '—' }} }</dd></div>
+          }
+          @if (f.blId) { <div><dt>Réception</dt><dd>{{ f.blReference || '—' }}</dd></div> }
+        </dl>
+        <div class="paper">
+          @if (f.documentId) { <span>Papier de la facture</span> <app-document-file-actions [documentId]="f.documentId" [autoLoadLatest]="true" /> }
+          @else {
+            <span>Aucun papier joint.</span>
+            @if (mayWrite) { <hydra-button kind="quiet" icon="document" label="Joindre la facture" (press)="picking.set(true)" /> }
+          }
+        </div>
+        @if (f.notes) { <p class="note">{{ f.notes }}</p> }
+      </section>
+
+      @if (f.status === 'VALIDATED' && f.balance; as b) {
+        <section>
+          <h2>Paiement</h2>
+          <dl>
+            <div><dt>Reste à payer</dt><dd class="big"><hydra-money [value]="b.leftToPay" [unit]="true" /></dd></div>
+            <div><dt>Net à payer</dt><dd><hydra-money [value]="b.netToPay" /></dd></div>
+            <div><dt>Payé</dt><dd><hydra-money [value]="b.paid" /></dd></div>
+            <div><dt>En validation</dt><dd><hydra-money [value]="b.inProgress" /></dd></div>
+          </dl>
+          @if (f.payments?.length) {
+            <ul aria-label="Paiements de cette facture">
+              @for (p of f.payments; track p.movementId) {
+                <li>
+                  <span class="when">{{ p.date | date: 'dd/MM/yyyy' }} @if (seesCash) { <a [routerLink]="['/tresorerie/operations', p.movementId]">{{ p.number || 'Sans numéro' }}</a> } @else { {{ p.number || '' }} }</span>
+                  <hydra-status [tone]="payments[p.state].tone" [label]="payments[p.state].label" />
+                  @if (p.byBank && p.state === 'PAID') { <app-bank-seen-mark [seenOn]="p.seenOn ?? null" /> }
+                  <strong><hydra-money [value]="p.amount" /></strong>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      <app-invoice-match [invoice]="f" [mayValidate]="mayWrite" (validated)="validated($event)" />
+
+      @if (f.status !== 'CANCELLED') { <app-cost-key-card kind="FACTURE" [docId]="f.id" /> }
+
+      @if (canCancel()) {
+        @if (cancelling()) {
+          <div class="ask" role="alert">
+            <span>Annuler cette facture ? Elle reste dans l'historique et ne peut plus être payée.</span>
+            <hydra-button label="Garder la facture" (press)="cancelling.set(false)" />
+            <hydra-button kind="danger" label="Annuler la facture" [busy]="busy()" (press)="cancel()" />
+          </div>
+        } @else { <hydra-button class="left" kind="quiet" icon="close" label="Annuler cette facture" (press)="cancelling.set(true)" /> }
+      }
+    </div>
+  </hydra-page>
+
+  <app-document-picker-dialog [projectId]="f.projectId" kind="FACTURE" [(visible)]="picking" (picked)="link($event)" />
+  <app-pay-panel [factureId]="f.id" [(open)]="paying" (paid)="load()" />
+} @else if (!failed()) { <p>Chargement…</p> }

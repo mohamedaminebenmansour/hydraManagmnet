@@ -185,7 +185,7 @@ export const routes: Routes = [
       // Part 3.4 — Factures UI
       { path: 'stock/factures', canActivate: [permGuard(PERM.INVOICE_READ)],
         loadComponent: () => import('./features/stock/facture-list.component').then(m => m.FactureListComponent) },
-      { path: 'stock/factures/new', canActivate: [permGuard(PERM.INVOICE_WRITE)],
+      { path: 'stock/factures/new', canActivate: [permGuard(PERM.INVOICE_WRITE)], canDeactivate: [leaveGuard],
         loadComponent: () => import('./features/stock/facture-form.component').then(m => m.FactureFormComponent) },
       { path: 'stock/factures/:id', canActivate: [permGuard(PERM.INVOICE_READ)],
         loadComponent: () => import('./features/stock/facture-detail.component').then(m => m.FactureDetailComponent) },

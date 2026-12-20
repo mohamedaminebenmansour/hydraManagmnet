@@ -72,19 +72,6 @@ const NONE: string[] = [];
 
         <p-select [options]="views()" optionLabel="name" [ngModel]="null" (ngModelChange)="applyView($event)"
                   placeholder="Vues" ariaLabel="Vues enregistrées" styleClass="views" />
-        @if (naming()) {
-          <span class="name-view">
-            <input pInputText [(ngModel)]="viewName" placeholder="Nom de la vue" aria-label="Nom de la vue"
-                   (keydown.enter)="saveView()" />
-            <button pButton type="button" label="Enregistrer" icon="pi pi-check" size="small"
-                    [disabled]="!viewName.trim()" (click)="saveView()"></button>
-            <button pButton type="button" label="Annuler" icon="pi pi-times" size="small" [text]="true"
-                    (click)="naming.set(false)"></button>
-          </span>
-        } @else {
-          <button pButton type="button" label="Enregistrer la vue" icon="pi pi-bookmark" size="small"
-                  [text]="true" (click)="naming.set(true)"></button>
-        }
       </div>
 
       <div class="row chips-row">
@@ -108,6 +95,19 @@ const NONE: string[] = [];
             }
           </span>
         }
+        @if (naming()) {
+          <span class="name-view">
+            <input pInputText [(ngModel)]="viewName" placeholder="Nom de la vue" aria-label="Nom de la vue"
+                   (keydown.enter)="saveView()" />
+            <button pButton type="button" label="Enregistrer" icon="pi pi-check" size="small"
+                    [disabled]="!viewName.trim()" (click)="saveView()"></button>
+            <button pButton type="button" label="Annuler" icon="pi pi-times" size="small" [text]="true"
+                    (click)="naming.set(false)"></button>
+          </span>
+        } @else {
+          <button pButton type="button" label="Enregistrer la vue" icon="pi pi-bookmark" size="small"
+                  [text]="true" (click)="naming.set(true)"></button>
+        }
         <span class="spacer"></span>
         <span class="total" aria-live="polite"><strong>{{ total() }}</strong> {{ total() > 1 ? 'lignes' : 'ligne' }}</span>
         <button pButton type="button" label="Exporter Excel" icon="pi pi-file-excel" size="small"
@@ -117,28 +117,30 @@ const NONE: string[] = [];
     </div>
   `,
     styles: [`
-    .bar { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px;
+    .bar { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: 10px 12px;
            display: flex; flex-direction: column; gap: 8px; }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .spacer { flex: 1; }
     .search { position: relative; display: inline-flex; align-items: center; }
-    .search i { position: absolute; inset-inline-start: 10px; color: #94a3b8; }
-    .search input { padding-inline-start: 32px; min-width: 240px; }
+    .search i { position: absolute; inset-inline-start: 10px; color: var(--hy-ink-2); }
+    .search { flex: 1 1 200px; max-width: 320px; }
+    .search input { width: 100%; padding-inline-start: 32px; }
     :host ::ng-deep .flt { min-width: 170px; }
     :host ::ng-deep .views { min-width: 150px; }
-    .date { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #475569; }
-    .date input { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; font: inherit; }
+    .date { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--hy-ink-2); }
+    .date input { border: 1px solid var(--hy-field-line); border-radius: 6px; padding: 6px 8px; font: inherit; }
     .name-view { display: inline-flex; gap: 6px; align-items: center; }
     .chips-row { min-height: 30px; font-size: 13px; }
-    .chip { display: inline-flex; align-items: center; gap: 4px; background: #eff6ff; color: #1d4ed8;
+    .chip { display: inline-flex; align-items: center; gap: 4px; background: var(--hy-brand-soft); color: var(--hy-brand-strong);
             border-radius: 999px; padding-block: 3px; padding-inline: 10px 4px; font-weight: 600; }
     .chip-x, .clear, .view-x { border: 0; background: transparent; cursor: pointer; color: inherit; font: inherit; }
     .chip-x { border-radius: 999px; padding: 2px 4px; }
-    .chip-x:hover { background: #dbeafe; }
-    .clear { color: #b91c1c; font-weight: 600; }
+    .chip-x:hover { background: var(--hy-surface); }
+    .clear { color: var(--hy-bad); font-weight: 600; }
     .my-views { display: inline-flex; gap: 4px; }
-    .view-x { color: #64748b; font-size: 12px; }
-    .total { color: #334155; }
+    .view-x { color: var(--hy-ink-2); font-size: 12px; }
+    .total { color: var(--hy-ink); }
+    @media (max-width: 640px) { .search { flex: 1 1 100%; max-width: none; } :host ::ng-deep .flt, :host ::ng-deep .views { flex: 1 1 40%; min-width: 0; } .row > .spacer { display: none; } .total { margin-inline-start: auto; } }
   `]
 })
 export class FilterBarComponent {

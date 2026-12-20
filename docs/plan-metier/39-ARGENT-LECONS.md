@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D157 (20/12/2026, recommended option taken, as the owner asked; invoice against delivery, branch `feature/c1-invoice-match`)**: (a) an invoice is compared with what was **received** and with the price
+of the order, per order line, all validated invoices together, before it is validated; (b) a quantity above the received one is always a gap; a price is a gap above 1 % **or** 50 TND per line,
+whichever comes first, because a percentage alone lets large lines pass and an amount alone stops small ones; a total HT that differs from its lines by more than 5 TND is a gap; (c) the company
+chooses: show only, **ask for a reason (default)**, or block. In « block » only the gérant validates, with a reason. The default does not block, because a wrong block stops a real payment while a
+written reason is read by the payer and stays in the history; (d) the reason is shown in the payment form and on the payment; (e) HYDRA fills the lines (received, not invoiced yet) but **never** the total
+of the paper, otherwise the comparison would compare HYDRA with itself; (f) an invoice without an order passes, with a notice when the same supplier has an order received and not invoiced.
+
 **D156 (20/12/2026, recommended option taken, as the owner asked; one money form, branch `feature/front-v2-money-form`)**: (a) one form for Payer, Encaisser and Transférer, also from an
 invoice; it writes nothing itself and calls the services that already write the money; (b) rule of the sure value: a value comes from a document, or is a habit shown with its origin, or is only a
 suggestion to click; amount and chantier stay empty without a document; (c) the consequences are shown **before** sending and asked to the same rules that apply at sending; a possible double payment

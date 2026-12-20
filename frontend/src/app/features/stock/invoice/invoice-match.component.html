@@ -1,0 +1,66 @@
+<section>
+  <header>
+    <h2>{{ compares() ? 'Facturé, reçu, commandé' : 'Lignes' }}</h2>
+    @if (match()) {
+      @if (hard()) { <span class="state wait"><hydra-icon name="late" /> {{ hard() }} {{ hard() > 1 ? 'écarts' : 'écart' }}</span> }
+      @else if (compares()) { <span class="state ok"><hydra-icon name="ok" /> Conforme</span> }
+    }
+  </header>
+
+  @if (failed()) { <hydra-error text="Impossible de comparer cette facture." (retry)="load()" /> }
+  @if (match(); as m) {
+    <table>
+      <thead><tr>
+        <th scope="col">Désignation</th><th scope="col" class="n">Facturé</th>
+        @if (compares()) { <th scope="col" class="n">Reçu</th><th scope="col" class="n">Commandé</th> }
+        <th scope="col" class="n">Prix unitaire</th><th scope="col" class="n">Montant HT</th>
+      </tr></thead>
+      <tbody>
+        @for (c of m.lines; track c.line.id) {
+          <tr [class.gap]="c.gaps.length">
+            <td class="what">{{ c.line.description }}</td>
+            <td class="n" data-label="Facturé"><span>{{ qty(c.line.qty) }} {{ c.line.uom }}@if (c.line.before) { <small>+ {{ qty(c.line.before) }} déjà facturé</small> }</span></td>
+            @if (compares()) {
+              <td class="n" data-label="Reçu">{{ c.line.linked ? qty(c.line.received) : '—' }}</td>
+              <td class="n" data-label="Commandé">{{ c.line.linked ? qty(c.line.ordered) : '—' }}</td>
+            }
+            <td class="n" data-label="Prix unitaire">{{ money(c.line.unitPrice) }}</td>
+            <td class="n" data-label="Montant HT"><strong>{{ money(c.line.amount) }}</strong></td>
+          </tr>
+          @if (c.gaps.length) {
+            <tr class="why"><td [attr.colspan]="compares() ? 6 : 4">
+              @for (g of c.gaps; track g.code) { <p><hydra-icon name="late" /> {{ g.text }}</p> }
+            </td></tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    @if (whole().length) {
+      <ul>@for (g of whole(); track g.code) { <li [class.soft]="g.soft"><hydra-icon [name]="g.soft ? 'info' : 'late'" /> {{ g.text }}</li> }</ul>
+    }
+
+    @if (m.reason) {
+      <p class="accepted"><hydra-icon name="approve" /><span><b>Écart accepté.</b> « {{ m.reason }} »
+        @if (m.acceptedBy) { <em>{{ m.acceptedBy }}, le {{ m.acceptedAt | date: "dd/MM/yyyy 'à' HH:mm" }}</em> }</span></p>
+    }
+
+    @if (draft() && mayValidate()) {
+      <div class="decide">
+        @if (m.needs === 'BLOCKED') {
+          <p class="refused"><hydra-icon name="refused" /><span><b>Validation bloquée.</b> Votre entreprise demande une facture sans écart.
+            Faites corriger la facture, enregistrez la réception manquante, ou demandez au gérant.</span></p>
+        } @else {
+          @if (m.needs === 'REASON') {
+            <hydra-field label="Pourquoi accepter cet écart ?" for="m-why" help="La personne qui paie lira cette raison." [error]="tried() && short() ? 'Expliquez en quelques mots.' : ''">
+              <input #why id="m-why" class="hy-input" maxlength="500" autocomplete="off" placeholder="Reste livré demain, prix accepté par téléphone…" [value]="reason()"
+                     [attr.aria-invalid]="tried() && short() ? true : null" (input)="reason.set(why.value)" (keydown.enter)="validate()" />
+            </hydra-field>
+          }
+          <hydra-button kind="main" icon="approve" [label]="m.needs === 'REASON' ? 'Valider avec cet écart' : 'Valider la facture'" [busy]="busy()" (press)="validate()" />
+        }
+        @if (refused()) { <p class="refused" role="alert"><hydra-icon name="refused" /><span>{{ refused() }}</span></p> }
+      </div>
+    }
+  } @else if (!failed()) { <p class="hint">Comparaison en cours…</p> }
+</section>
