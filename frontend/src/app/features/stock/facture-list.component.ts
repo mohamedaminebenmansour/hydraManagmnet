@@ -14,7 +14,7 @@ import { localDay } from '@app/core/models/payable.model';
 import { factureStatusVisual } from '@app/core/models/stock.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
-import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared } from '@app/shared/list/list-query';
 
 /** Supplier invoices (V1.3: shared list, what is paid and left, total of the filtered rows, Excel). */
 @Component({
@@ -31,7 +31,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
         <div class="actions">
           <a class="back" [routerLink]="'/stock'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Stock</a>
           @if (canPay) { <a class="back" [routerLink]="'/tresorerie/a-payer'"><i class="pi pi-money-bill" aria-hidden="true"></i> À payer</a> }
-          @if (canMove) { <button pButton label="Nouvelle facture" icon="pi pi-plus" severity="success" [routerLink]="'/stock/factures/new'"></button> }
+          @if (canMove) { <button pButton label="Nouvelle facture" icon="pi pi-plus" [routerLink]="'/stock/factures/new'"></button> }
         </div>
       </header>
 
@@ -41,7 +41,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
       <p class="sum">Total TTC des lignes filtrées (sans les annulées) : <strong>{{ fmt(totalAmount()) }}</strong>
         · reste à payer : <strong>{{ fmt(totalLeft()) }}</strong></p>
 
-      <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
+      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look" emptyText="Aucune facture pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
     </section>
@@ -93,6 +93,10 @@ export class FactureListComponent {
   ]);
 
   query = signal<ListQuery>(emptyQuery());
+
+  protected readonly filtered = computed(() => isFiltered(this.query()));
+
+  protected readonly clearedQuery = () => cleared(this.query());
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
   totalAmount = signal(0);

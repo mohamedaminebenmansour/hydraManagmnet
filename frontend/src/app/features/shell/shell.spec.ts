@@ -46,8 +46,9 @@ describe('ShellComponent', () => {
     await open(['PROJECT_READ', 'CASH_READ', 'CASH_SUBMIT'], '/tresorerie/a-payer');
     expect(all('app-side-nav .place span')).toEqual(['Accueil', 'Chantiers', 'Argent']);
     expect(all('app-side-nav .on')).toEqual(['Argent']);
-    expect(all('hydra-tabs .line a')).toEqual(['À payer', 'Vue d\'ensemble', 'Caisses']);
+    expect(all('hydra-tabs .line a')).toEqual(['À payer', 'Où va l\'argent', 'État des comptes', 'Caisses']);
     expect(all('hydra-tabs .list a')).toContain('Bons pour paiement');
+    expect(all('hydra-tabs .list a')).toContain('Vue d\'ensemble');   // the old hub, kept for one version
     expect(all('hydra-tabs .on')).toEqual(['À payer']);
   });
 

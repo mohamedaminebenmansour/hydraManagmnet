@@ -11,7 +11,7 @@ import { formatAmount } from '@app/core/models/cash.model';
 import { dueLook, localDay } from '@app/core/models/payable.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
-import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared } from '@app/shared/list/list-query';
 import { PayPanelComponent } from '../operation/pay-panel.component';
 
 const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, label: dueLook(value).label }));
@@ -42,7 +42,7 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
       <p class="sum">Reste à payer des lignes filtrées : <strong>{{ fmt(totalLeft()) }}</strong></p>
 
-      <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
+      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look"
                   emptyText="Aucune facture à payer pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
@@ -95,6 +95,10 @@ export class PayablesComponent {
   ]);
 
   query = signal<ListQuery>(emptyQuery());
+
+  protected readonly filtered = computed(() => isFiltered(this.query()));
+
+  protected readonly clearedQuery = () => cleared(this.query());
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
   totalLeft = signal(0);

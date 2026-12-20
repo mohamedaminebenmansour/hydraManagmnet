@@ -81,7 +81,7 @@ import {
             </tbody>
           </table>
           @if (canManage) {
-            <button pButton label="Enregistrer les rôles" icon="pi pi-save" severity="success"
+            <button pButton label="Enregistrer les rôles" icon="pi pi-save"
                     (click)="saveRoles()" [loading]="savingRoles()" [disabled]="!rolesDirty()"></button>
           }
         }

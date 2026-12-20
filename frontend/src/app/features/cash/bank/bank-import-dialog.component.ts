@@ -108,7 +108,7 @@ type Step = 'file' | 'columns' | 'done';
             <p-button label="Importer quand même" icon="pi pi-exclamation-triangle" severity="warn"
                       [disabled]="!forceReason.trim()" [loading]="busy()" (onClick)="run(true)" />
           }
-          <p-button label="Importer" icon="pi pi-upload" severity="success" [disabled]="!usable()"
+          <p-button label="Importer" icon="pi pi-upload" [disabled]="!usable()"
                     [loading]="busy()" (onClick)="run(false)" />
         }
       </ng-template>

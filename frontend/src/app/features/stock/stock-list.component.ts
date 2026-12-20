@@ -42,9 +42,8 @@ interface ProjectOption { id: string; name: string; }
           <p>Suivi du stock par article et emplacement.</p>
         </div>
         <div class="head-actions">
-          <a class="back-link" [routerLink]="'/stock'"><i class="pi pi-arrow-left"></i> Hub stock</a>
           @if (canMove()) {
-            <button pButton label="Nouveau mouvement" icon="pi pi-plus" severity="success"
+            <button pButton label="Nouveau mouvement" icon="pi pi-plus"
                     (click)="openMovePicker()"></button>
           }
         </div>
@@ -105,7 +104,7 @@ interface ProjectOption { id: string; name: string; }
           <p>Créez d'abord des articles et emplacements, puis saisissez une entrée.</p>
           @if (canAdmin()) {
             <div class="empty-actions">
-              <button pButton label="Ajouter un article" icon="pi pi-plus" severity="success"
+              <button pButton label="Ajouter un article" icon="pi pi-plus"
                       [routerLink]="'/stock/articles'"></button>
               <button pButton label="Gérer les emplacements" icon="pi pi-map-marker" severity="info"
                       [routerLink]="'/stock/emplacements'"></button>
@@ -120,7 +119,7 @@ interface ProjectOption { id: string; name: string; }
                 <tr>
                   <th>Article</th>
                   <th>Emplacement</th>
-                  <th>Projet</th>
+                  <th>Chantier</th>
                   <th class="num">Qté</th>
                   <th>Unité</th>
                   <th>Niveau</th>
@@ -159,7 +158,7 @@ interface ProjectOption { id: string; name: string; }
                     </td>
                     @if (canMove()) {
                       <td class="col-actions">
-                        <button pButton icon="pi pi-arrow-down" [text]="true" severity="success"
+                        <button pButton icon="pi pi-arrow-down" [text]="true"
                                 pTooltip="Entrée" tooltipPosition="left"
                                 (click)="newMove('IN', row)"></button>
                         <button pButton icon="pi pi-arrow-up" [text]="true" severity="danger"

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal } from '@angular/core';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
@@ -37,7 +38,7 @@ const UNREADABLE = 'Montant illisible. Exemple : 1 250,500.';
  */
 @Component({
   selector: 'app-invoice-form',
-  imports: [RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, MoneyInputComponent, PickComponent],
+  imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, MoneyInputComponent, PickComponent],
   providers: [InvoicePaper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'dirty.set(true)' },

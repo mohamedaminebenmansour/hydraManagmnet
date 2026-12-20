@@ -29,7 +29,7 @@ import { PasswordFieldComponent } from '@app/shared/password-field.component';
                               (valueChange)="newPassword = $event" />
         </div>
 
-        <p-button label="Enregistrer" icon="pi pi-check" severity="success" [loading]="sending()"
+        <p-button label="Enregistrer" icon="pi pi-check" [loading]="sending()"
                   (onClick)="submit()" styleClass="full-btn" />
 
         <p-button label="Se déconnecter" icon="pi pi-power-off" [text]="true"

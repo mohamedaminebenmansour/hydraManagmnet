@@ -157,6 +157,8 @@ class MoneyAlertTest {
         assertThat(home(finance)).containsExactly("GAP", "UNSEEN");
         assertThat(home(lead)).containsExactly("NOT_COUNTED", "NO_PAPER");                   // the holder repairs their box
         assertThat(home(owner)).containsExactly("GAP");                                      // the red ones only
+        assertThat(JsonPath.<Integer>read(ok(get(owner, "/api/home")), "$.othersWatch")).isPositive();   // never « tout est à jour »
+        assertThat(JsonPath.<Integer>read(ok(get(finance, "/api/home")), "$.othersWatch")).isZero();
         String s = state(lead);
         assertThat(JsonPath.<List<String>>read(s, "$.accounts[*].name")).containsExactly("Caisse PRJ-A");
         assertThat(snooze(lead, "GAP", bank, today.plusDays(7), "Essai").statusCode()).isEqualTo(404);

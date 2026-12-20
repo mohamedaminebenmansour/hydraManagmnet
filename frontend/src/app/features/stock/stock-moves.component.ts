@@ -37,9 +37,8 @@ import {
           <p>Toutes les entrées, sorties, transferts et ajustements — journal append-only.</p>
         </div>
         <div class="head-actions">
-          <a class="back-link" [routerLink]="'/stock'"><i class="pi pi-arrow-left"></i> Hub stock</a>
           @if (canMove()) {
-            <button pButton label="Nouveau mouvement" icon="pi pi-plus" severity="success"
+            <button pButton label="Nouveau mouvement" icon="pi pi-plus"
                     [routerLink]="'/stock/mouvements/new'"></button>
           }
         </div>
@@ -73,7 +72,7 @@ import {
           <h3>Aucun mouvement</h3>
           <p>Les entrées et sorties de stock apparaîtront ici.</p>
           @if (canMove()) {
-            <button pButton label="Saisir une entrée" icon="pi pi-arrow-down" severity="success"
+            <button pButton label="Saisir une entrée" icon="pi pi-arrow-down"
                     [routerLink]="'/stock/mouvements/new?type=IN'"></button>
           }
         </div>
@@ -230,8 +229,7 @@ import {
         }
         @if (canMove()) {
           <div class="dialog-add-action">
-            <button pButton label="Ajouter un justificatif" icon="pi pi-plus"
-                    severity="success" [text]="true"
+            <button pButton label="Ajouter un justificatif" icon="pi pi-plus" [text]="true"
                     (click)="openAddDocPicker()"></button>
           </div>
         }

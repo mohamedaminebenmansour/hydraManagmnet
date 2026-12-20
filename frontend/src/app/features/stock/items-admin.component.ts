@@ -48,12 +48,11 @@ const UOM_OPTIONS = [
           <h1><i class="pi pi-tags"></i> Articles</h1>
           <p>Répertoire des articles stockés. Ajoutez le nom, l'unité et un code optionnel.</p>
         </div>
-        <a class="back-link" [routerLink]="'/stock'"><i class="pi pi-arrow-left"></i> Hub stock</a>
       </header>
 
       @if (canAdmin()) {
         <div class="ia-toolbar">
-          <button pButton label="Nouvel article" icon="pi pi-plus" severity="success" (click)="openAdd()"></button>
+          <button pButton label="Nouvel article" icon="pi pi-plus" (click)="openAdd()"></button>
         </div>
       }
 
@@ -65,7 +64,7 @@ const UOM_OPTIONS = [
           <h3>Aucun article</h3>
           <p>Le répertoire est vide. Ajoutez votre premier article pour commencer.</p>
           @if (canAdmin()) {
-            <button pButton label="Ajouter" icon="pi pi-plus" severity="success" (click)="openAdd()"></button>
+            <button pButton label="Ajouter" icon="pi pi-plus" (click)="openAdd()"></button>
           }
         </div>
       } @else {
@@ -151,7 +150,7 @@ const UOM_OPTIONS = [
         </div>
         <ng-template pTemplate="footer">
           <p-button label="Annuler" [text]="true" (onClick)="formVisible.set(false)" />
-          <p-button [label]="editing() ? 'Enregistrer' : 'Créer'" icon="pi pi-check" severity="success"
+          <p-button [label]="editing() ? 'Enregistrer' : 'Créer'" icon="pi pi-check"
                     [disabled]="!formName.trim() || !formUom.trim()" [loading]="saving()"
                     (onClick)="save()" />
         </ng-template>
@@ -168,7 +167,7 @@ const UOM_OPTIONS = [
         <div class="alias-add">
           <input pInputText [(ngModel)]="newAlias" placeholder="Ex : gris foncé"
                  (keyup.enter)="addAlias()" />
-          <button pButton icon="pi pi-plus" severity="success" [disabled]="!newAlias.trim()"
+          <button pButton icon="pi pi-plus" [disabled]="!newAlias.trim()"
                   (click)="addAlias()"></button>
         </div>
         @if (aliases().length === 0) {

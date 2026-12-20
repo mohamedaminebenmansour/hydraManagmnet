@@ -68,7 +68,7 @@ import { StockDocKind } from '@app/core/models/stock.model';
       </div>
       <ng-template pTemplate="footer">
         <p-button label="Annuler" [text]="true" (onClick)="cancel()" />
-        <p-button label="Lier ce document" icon="pi pi-link" severity="success"
+        <p-button label="Lier ce document" icon="pi pi-link"
                   [disabled]="!selectedId()" (onClick)="confirm()" />
       </ng-template>
     </p-dialog>

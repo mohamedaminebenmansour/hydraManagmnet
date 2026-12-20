@@ -91,7 +91,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
             <label class="lbl" for="dec-note">Motif{{ needsNote(decision()) ? '' : ' (facultatif)' }}</label>
             <textarea id="dec-note" rows="2" [(ngModel)]="note" maxlength="500"></textarea>
             <div class="actions">
-              <p-button label="Enregistrer la décision" icon="pi pi-check" severity="success" [loading]="busy()"
+              <p-button label="Enregistrer la décision" icon="pi pi-check" [loading]="busy()"
                         [disabled]="!decision() || (needsNote(decision()) && !note.trim())" (onClick)="decide(g)" />
             </div>
           }

@@ -37,7 +37,7 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
           </div>
           <p-button label="Exporter (CSV)" icon="pi pi-download" [outlined]="true" size="small" (onClick)="exportCSV()"></p-button>
           @if (canCreate()) {
-            <p-button label="+ Nouvel utilisateur" icon="pi pi-plus" severity="success" size="small" (onClick)="showCreate()"></p-button>
+            <p-button label="Nouvel utilisateur" icon="pi pi-plus" size="small" (onClick)="showCreate()"></p-button>
           }
         </div>
       </header>

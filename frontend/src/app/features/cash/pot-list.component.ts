@@ -29,7 +29,7 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
                     (click)="bankVisible.set(true)"></button>
           }
           @if (canDraft) {
-            <button pButton label="Nouvelle opération" icon="pi pi-plus" severity="success"
+            <button pButton label="Nouvelle opération" icon="pi pi-plus"
                     routerLink="/tresorerie/operations/new"></button>
           }
         </div>
@@ -45,8 +45,7 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
           <h3>Aucune caisse</h3>
           @if (canCreateCompany) {
             <p>Créez la caisse centrale de l'entreprise pour commencer.</p>
-            <button pButton label="Créer la caisse centrale" icon="pi pi-plus"
-                    severity="success" (click)="ensureCompany()"></button>
+            <button pButton label="Créer la caisse centrale" icon="pi pi-plus" (click)="ensureCompany()"></button>
           } @else {
             <p>Aucune caisse de vos chantiers pour le moment.</p>
           }

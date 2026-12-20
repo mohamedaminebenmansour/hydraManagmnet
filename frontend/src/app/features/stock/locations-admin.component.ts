@@ -41,12 +41,11 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
           <h1><i class="pi pi-map-marker"></i> Emplacements</h1>
           <p>Dépôt central + un emplacement par chantier.</p>
         </div>
-        <a class="back-link" [routerLink]="'/stock'"><i class="pi pi-arrow-left"></i> Hub stock</a>
       </header>
 
       @if (canAdmin()) {
         <div class="la-toolbar">
-          <button pButton label="Nouvel emplacement" icon="pi pi-plus" severity="success" (click)="openAdd()"></button>
+          <button pButton label="Nouvel emplacement" icon="pi pi-plus" (click)="openAdd()"></button>
         </div>
       }
 
@@ -58,7 +57,7 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
           <h3>Aucun emplacement</h3>
           <p>Créez d'abord le dépôt central, puis un emplacement par chantier.</p>
           @if (canAdmin()) {
-            <button pButton label="Créer" icon="pi pi-plus" severity="success" (click)="openAdd()"></button>
+            <button pButton label="Créer" icon="pi pi-plus" (click)="openAdd()"></button>
           }
         </div>
       } @else {
@@ -69,7 +68,7 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
                 <th>Type</th>
                 <th>Nom</th>
                 <th>Code</th>
-                <th>Projet</th>
+                <th>Chantier</th>
                 <th>Statut</th>
               </tr>
             </thead>
@@ -131,7 +130,7 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
 
           @if (formType === 'SITE') {
             <div class="field">
-              <label>Projet <span class="req">*</span></label>
+              <label>Chantier <span class="req">*</span></label>
               <p-select [options]="projectOptions()" [(ngModel)]="formProjectId"
                         placeholder="Sélectionner un chantier"
                         optionLabel="name" optionValue="id"
@@ -154,7 +153,7 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
         </div>
         <ng-template pTemplate="footer">
           <p-button label="Annuler" [text]="true" (onClick)="formVisible.set(false)" />
-          <p-button label="Créer" icon="pi pi-check" severity="success"
+          <p-button label="Créer" icon="pi pi-check"
                     [disabled]="!canSave()" [loading]="saving()"
                     (onClick)="save()" />
         </ng-template>

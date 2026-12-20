@@ -43,6 +43,9 @@ public class AlertQuery {
     /** One line of the home page. name and amount only when there is one. */
     public record HomeAlert(AlertKind code, boolean red, int count, String name, BigDecimal amount) {}
 
+    /** others: for the gérant, the alerts that another person repairs (not shown one by one). */
+    public record HomeWatch(List<HomeAlert> alerts, int others) {}
+
     private record Found(AlertKind code, UUID subject, String name, UUID holder, String holderName, BigDecimal amount, long operations, LocalDate since, LocalDate upTo) {}
 
     private record Person(UUID id, String name) {}
@@ -77,13 +80,17 @@ public class AlertQuery {
 
     /** AL4. counting: the home page already asks this person to count a box. */
     @Transactional(readOnly = true)
-    public List<HomeAlert> home(Authentication auth, AppUser me, boolean counting) {
-        Map<AlertKind, List<Alert>> mine = alerts(me, accounts.list(auth, me)).stream()
-                .filter(a -> a.mine() && !a.snoozed() && !(counting && a.code() == AlertKind.NOT_COUNTED)).collect(Collectors.groupingBy(Alert::code));
-        return mine.entrySet().stream().sorted(Map.Entry.comparingByKey()).limit(ON_HOME).map(e -> {
+    public HomeWatch home(Authentication auth, AppUser me, boolean counting) {
+        List<Alert> all = alerts(me, accounts.list(auth, me)).stream()
+                .filter(a -> !a.snoozed() && !(counting && a.code() == AlertKind.NOT_COUNTED)).toList();
+        Map<AlertKind, List<Alert>> mine = all.stream().filter(Alert::mine).collect(Collectors.groupingBy(Alert::code));
+        List<HomeAlert> shown = mine.entrySet().stream().sorted(Map.Entry.comparingByKey()).limit(ON_HOME).map(e -> {
             Alert one = e.getValue().size() == 1 ? e.getValue().get(0) : null;
             return new HomeAlert(e.getKey(), e.getKey().red, e.getValue().size(), one == null ? null : one.name(), one == null ? null : one.amount());
         }).toList();
+        // The gérant gets the red ones only (AL4), but must not read « tout est à jour » while others repair something: a count.
+        long others = Boolean.TRUE.equals(me.getIsOwner()) ? all.stream().filter(a -> !a.mine()).count() : 0;
+        return new HomeWatch(shown, (int) others);
     }
 
     private List<Alert> alerts(AppUser me, List<Account> seen) {

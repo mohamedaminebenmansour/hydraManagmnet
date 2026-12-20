@@ -19,8 +19,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
           <p>Bons de livraison fournisseur — réceptions de stock.</p>
         </div>
         <div class="actions">
-          <a class="back" [routerLink]="'/stock'"><i class="pi pi-arrow-left"></i> Hub</a>
-          @if (canMove()) { <button pButton label="Nouvelle réception" icon="pi pi-plus" severity="success" [routerLink]="'/stock/receptions/new'"></button> }
+          @if (canMove()) { <button pButton label="Nouvelle réception" icon="pi pi-plus" [routerLink]="'/stock/receptions/new'"></button> }
         </div>
       </header>
       <div class="filters">

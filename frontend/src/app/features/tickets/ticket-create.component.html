@@ -177,7 +177,7 @@
 
     <div class="save-bar">
       <p-button label="Annuler" [text]="true" (onClick)="cancel()" />
-      <p-button label="Enregistrer le signalement" icon="pi pi-check" severity="success" size="large"
+      <p-button label="Enregistrer le signalement" icon="pi pi-check" size="large"
                 (onClick)="save()" [disabled]="sending() || !canWrite()" styleClass="save-btn" />
     </div>
     @if (sending()) {

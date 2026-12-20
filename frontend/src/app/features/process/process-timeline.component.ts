@@ -155,8 +155,7 @@ import {
                 <!-- Actions (only for the current PENDING step + only if user can act) -->
                 @if (step.status === 'PENDING' && canActOnStep(step)) {
                   <div class="step-actions">
-                    <button pButton label="Valider l'étape" icon="pi pi-check"
-                            severity="success" size="small"
+                    <button pButton label="Valider l'étape" icon="pi pi-check" size="small"
                             (click)="openComplete(step)"></button>
                     <button pButton label="Rejeter" icon="pi pi-times"
                             severity="danger" size="small" [text]="true"
@@ -192,8 +191,7 @@ import {
                       rows="3" placeholder="Commentaire (optionnel)"
                       class="action-text"></textarea>
             <div class="action-buttons">
-              <button pButton label="Confirmer et avancer" icon="pi pi-check"
-                      severity="success" [loading]="acting()"
+              <button pButton label="Confirmer et avancer" icon="pi pi-check" [loading]="acting()"
                       (click)="confirmComplete(cs)"></button>
             </div>
           </div>

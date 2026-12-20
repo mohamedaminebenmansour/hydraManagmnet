@@ -20,33 +20,33 @@ import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
     template: `
     <section class="bl-form">
       <header class="head">
-        <h1><i class="pi pi-truck"></i> Nouvelle réception fournisseur</h1>
-        <a class="back" [routerLink]="'/stock/receptions'"><i class="pi pi-arrow-left"></i> Retour</a>
+        <h1>Nouvelle réception</h1>
+        <a class="back" [routerLink]="'/stock/receptions'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Retour</a>
       </header>
       <div class="card">
         <div class="grid">
           <div class="field">
-            <label>Projet <span class="req">*</span></label>
-            <p-select [options]="projects()" [(ngModel)]="projectId" placeholder="Sélectionner"
+            <label for="bl-site">Chantier <span class="req">*</span></label>
+            <p-select inputId="bl-site" [options]="projects()" [(ngModel)]="projectId" placeholder="Choisir le chantier"
                       optionLabel="name" optionValue="id" filter="true" styleClass="w-100" (onChange)="onProjectChange()" />
           </div>
           <div class="field">
-            <label>Bon de commande</label>
-            <p-select [options]="confirmedBcs()" [(ngModel)]="bcId" placeholder="Sélectionner un BC confirmé"
+            <label for="bl-bc">Bon de commande</label>
+            <p-select inputId="bl-bc" [options]="confirmedBcs()" [(ngModel)]="bcId" placeholder="Choisir une commande confirmée"
                       optionLabel="label" optionValue="id" [disabled]="!projectId" styleClass="w-100" (onChange)="onBcChange()" />
           </div>
           <div class="field">
-            <label>Lieu de réception <span class="req">*</span></label>
-            <p-select [options]="locationOptions()" [(ngModel)]="locationId" placeholder="Sélectionner"
+            <label for="bl-place">Lieu de réception <span class="req">*</span></label>
+            <p-select inputId="bl-place" [options]="locationOptions()" [(ngModel)]="locationId" placeholder="Choisir le lieu"
                       optionLabel="label" optionValue="id" styleClass="w-100" />
           </div>
           <div class="field">
-            <label>Référence BL</label>
-            <input pInputText [(ngModel)]="reference" placeholder="BL-2026-001" />
+            <label for="bl-ref">N° du bon de livraison</label>
+            <input pInputText id="bl-ref" [(ngModel)]="reference" placeholder="BL-2026-001" />
           </div>
           <div class="field field-wide">
-            <label>Notes</label>
-            <textarea pTextarea [(ngModel)]="notes" rows="2"></textarea>
+            <label for="bl-notes">Notes</label>
+            <textarea pTextarea id="bl-notes" [(ngModel)]="notes" rows="2"></textarea>
           </div>
         </div>
 
@@ -62,7 +62,7 @@ import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
                     <td class="num">{{ line.qtyOrdered }}</td>
                     <td class="num">
                       <p-inputNumber [(ngModel)]="line.qtyReceived" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="3"
-                                     [min]="0" [max]="line.qtyOrdered" styleClass="qty-input" />
+                                     [min]="0" [max]="line.qtyOrdered" styleClass="qty-input" [ariaLabel]="'Quantité reçue : ' + line.itemName" />
                     </td>
                     <td>{{ line.uom }}</td>
                   </tr>
@@ -80,7 +80,7 @@ import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
     </section>
   `,
     styles: [`.bl-form { max-width: 800px; }
-    .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .head { display: flex; flex-wrap: wrap; gap: var(--hy-2); justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .head h1 { margin: 0; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #16a34a; }
     .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }

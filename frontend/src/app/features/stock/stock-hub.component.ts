@@ -118,7 +118,7 @@ interface QuickAction {
             <i class="pi pi-box"></i>
             <p>Aucun article en stock pour le moment.</p>
             @if (canAdmin()) {
-              <p-button label="Ajouter un article" icon="pi pi-plus" severity="success"
+              <p-button label="Ajouter un article" icon="pi pi-plus"
                         routerLink="/stock/articles"></p-button>
             }
           </div>

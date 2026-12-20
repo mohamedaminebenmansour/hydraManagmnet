@@ -1,4 +1,5 @@
 import { Component, HostListener, computed, effect, inject, signal } from '@angular/core';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -19,7 +20,7 @@ import {
  */
 @Component({
     selector: 'ctl-line-drawer',
-    imports: [FormsModule, ButtonModule, DrawerModule],
+    imports: [DateInputComponent, FormsModule, ButtonModule, DrawerModule],
     template: `
     <!-- Only in the page while open: a closed drawer must not leave a mask that catches clicks -->
     @if (visible()) {
@@ -93,7 +94,7 @@ import {
             </label>
             <label>
               Date du document
-              <input type="date" [ngModel]="docDate()" (ngModelChange)="docDate.set($event)" [disabled]="!canWrite()" />
+              <hydra-date-input inputId="ld-doc-date" label="Date du document" [value]="docDate()" (valueChange)="docDate.set($event)" [disabled]="!canWrite()" />
             </label>
             <label>
               Montant du document (TND)

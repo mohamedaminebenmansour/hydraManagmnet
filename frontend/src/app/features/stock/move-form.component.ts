@@ -245,8 +245,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
         <!-- Submit -->
         <div class="mf-actions">
           <p-button label="Annuler" [text]="true" routerLink="/stock/mouvements" />
-          <p-button [label]="submitLabel()" [icon]="mtv(moveType()).icon"
-                    severity="success" [loading]="submitting()"
+          <p-button [label]="submitLabel()" [icon]="mtv(moveType()).icon" [loading]="submitting()"
                     [disabled]="!canSubmit()"
                     (onClick)="submit()"></p-button>
         </div>
@@ -714,7 +713,8 @@ export class MoveFormComponent implements OnInit {
     });
   }
 
+  /** The day chosen in Tunis. toISOString() would give the day before (midnight here is 23:00 UTC). */
   private toIsoDate(d: Date): string {
-    return d.toISOString().slice(0, 10);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 }

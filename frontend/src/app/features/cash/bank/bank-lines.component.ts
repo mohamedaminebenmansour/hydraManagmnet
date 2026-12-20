@@ -75,7 +75,7 @@ const AGE_OPTIONS = [
                   {{ entered().length === 1 ? 'une opération' : entered().length + ' opérations' }} de ce montant. La valider
                   compterait peut-être cet argent deux fois.</p>
               }
-              <p-button label="Valider l'opération" icon="pi pi-check" severity="success" [loading]="busy()"
+              <p-button label="Valider l'opération" icon="pi pi-check" [loading]="busy()"
                         (onClick)="create(l)" />
               <p-button label="Retirer la proposition" icon="pi pi-times" severity="secondary" [text]="true"
                         [loading]="busy()" (onClick)="drop(l)" />
@@ -120,7 +120,7 @@ const AGE_OPTIONS = [
               <p-button label="Ce n'est pas la même chose, créer" icon="pi pi-plus" severity="secondary" [outlined]="true"
                         [loading]="busy()" (onClick)="create(l)" />
             } @else {
-              <p-button label="Créer l'opération" icon="pi pi-plus" severity="success" [loading]="busy()"
+              <p-button label="Créer l'opération" icon="pi pi-plus" [loading]="busy()"
                         (onClick)="create(l)" />
             }
           } @else {
@@ -133,7 +133,7 @@ const AGE_OPTIONS = [
               <p class="muted"><i class="pi pi-eye" aria-hidden="true"></i> Créée depuis la banque au-delà du seuil :
                 à vérifier (fournisseur, chantier, type d'argent). En cas d'erreur : « Contre-passer » sur l'opération.</p>
               @if (canReview) {
-                <p-button label="Vu" icon="pi pi-eye" severity="success" [loading]="busy()" (onClick)="reviewed(l)" />
+                <p-button label="Vu" icon="pi pi-eye" [loading]="busy()" (onClick)="reviewed(l)" />
               }
             }
             <p-button label="Délier" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="busy()"

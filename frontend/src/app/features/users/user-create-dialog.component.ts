@@ -64,7 +64,7 @@ import { UserDto } from '@app/core/models/user.model';
       </div>
       <ng-template pTemplate="footer">
         <p-button label="Annuler" [text]="true" (onClick)="close()"></p-button>
-        <p-button label="Créer" icon="pi pi-check" severity="success" [loading]="saving()"
+        <p-button label="Créer" icon="pi pi-check" [loading]="saving()"
                   (onClick)="submit()"></p-button>
       </ng-template>
     </p-dialog>
@@ -89,7 +89,7 @@ import { UserDto } from '@app/core/models/user.model';
         </div>
       }
       <ng-template pTemplate="footer">
-        <p-button label="J'ai transmis le mot de passe" icon="pi pi-check" severity="success"
+        <p-button label="J'ai transmis le mot de passe" icon="pi pi-check"
                   (onClick)="closeResult()"></p-button>
       </ng-template>
     </p-dialog>

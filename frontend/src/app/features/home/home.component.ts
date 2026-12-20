@@ -43,12 +43,12 @@ const FIRST = 6;
               <hydra-button kind="quiet" icon="more" [label]="hidden() === 1 ? 'Voir la suivante' : 'Voir les ' + hidden() + ' autres'" (press)="all.set(true)" />
             }
           } @else {
-            <div class="card"><hydra-empty icon="ok" text="Rien à faire. Tout est à jour." /></div>
+            <div class="card" [class.calm]="acts.all.length > 0"><hydra-empty icon="ok" [text]="calmText()" /></div>
           }
         </section>
         <div class="side">
           @if (acts.all.length) { <app-home-shortcuts [acts]="acts.all" [main]="acts.main" /> }
-          @if (home()?.alerts; as alerts) { @if (alerts.length) { <app-home-watch [alerts]="alerts" /> } }
+          @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
           @if (home()?.money; as m) { <app-home-money [money]="m" /> }
           @if (home()?.sites; as sites) {
             <section class="card" aria-label="Mes chantiers">
@@ -70,7 +70,11 @@ const FIRST = 6;
     p { margin: 0; padding: var(--hy-4); color: var(--hy-ink-2); }
     @media (max-width: 860px) {
       .cols { grid-template-columns: minmax(0, 1fr); }
-      .main { display: none; } /* a tile below does it */
+      .main { display: none; } /* a tile does it */
+      /* Phone: the big tiles come first (DESIGN-RULES §2), then the work, then the rest. Nothing to do = no empty card. */
+      .side { display: contents; }
+      app-home-shortcuts { order: -1; }
+      .calm { display: none; }
     }
   `,
 })
@@ -90,6 +94,9 @@ export class HomeComponent {
   protected readonly lines = computed(() => (this.home()?.lines ?? []).map(l => lineView(l, this.can)));
   protected readonly shown = computed(() => (this.all() ? this.lines() : this.lines().slice(0, FIRST)));
   protected readonly hidden = computed(() => this.lines().length - this.shown().length);
+  protected readonly watching = computed(() => (this.home()?.alerts?.length ?? 0) + (this.home()?.othersWatch ?? 0) > 0);
+  /** Alerts are waiting: « tout est à jour » would contradict the card beside. */
+  protected readonly calmText = computed(() => (this.watching() ? 'Rien à valider. Voyez « À surveiller ».' : 'Rien à faire. Tout est à jour.'));
 
   constructor() { this.load(); }
 

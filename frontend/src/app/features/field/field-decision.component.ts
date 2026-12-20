@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -22,7 +23,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
+    imports: [DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (entry().kind) {
@@ -71,7 +72,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
               <p-inputnumber inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
                              [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             <div class="f"><label for="fd-d">Date de paiement</label>
-              <input pInputText id="fd-d" type="date" [ngModel]="date()" (ngModelChange)="date.set($event)" /></div>
+              <hydra-date-input inputId="fd-d" [value]="date()" (valueChange)="date.set($event)" /></div>
             @if (differs()) {
               <div class="f wide"><label for="fd-x">Pourquoi un autre montant que {{ num(entry().amount) }} TND ? <span class="req">*</span></label>
                 <input pInputText id="fd-x" maxlength="300" [ngModel]="difference()" (ngModelChange)="difference.set($event)" /></div>
@@ -107,7 +108,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
         </div>
       } @else {
         <div class="actions">
-          <button pButton type="button" label="Accepter" icon="pi pi-check" severity="success" [loading]="busy()" [disabled]="!body()" (click)="accept()"></button>
+          <button pButton type="button" label="Accepter" icon="pi pi-check" [loading]="busy()" [disabled]="!body()" (click)="accept()"></button>
           <button pButton type="button" label="Refuser…" icon="pi pi-times" severity="danger" [outlined]="true" [disabled]="busy()" (click)="refusing.set(true)"></button>
           @if (!body()) { <small>Complétez les champs marqués *.</small> }
         </div>

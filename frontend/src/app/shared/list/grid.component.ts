@@ -37,11 +37,17 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
         <button pButton type="button" label="Réessayer" icon="pi pi-refresh" size="small" (click)="retry.emit()"></button>
       </div>
     } @else if (loading() && rows().length === 0) {
-      <div class="state"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</div>
+      <!-- The shape of the list while it loads: the page does not jump when the rows arrive. -->
+      <div class="wrap skeleton" role="status" aria-label="Chargement de la liste">
+        @for (i of [1, 2, 3, 4, 5]; track i) { <div class="bar"><span></span><span></span><span></span></div> }
+      </div>
     } @else if (rows().length === 0) {
       <div class="state">
         <i class="pi pi-inbox" aria-hidden="true"></i>
         <p>{{ emptyText() }}</p>
+        @if (filtered()) {
+          <button pButton type="button" label="Effacer les filtres" icon="pi pi-filter-slash" size="small" [outlined]="true" (click)="clearFilters.emit()"></button>
+        }
         <ng-content select="[empty]" />
       </div>
     } @else {
@@ -121,6 +127,12 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
              color: var(--hy-ink-2); display: flex; flex-direction: column; align-items: center; gap: var(--hy-3); }
     .state i { font-size: var(--hy-title-l); }
     .state.error i { color: var(--hy-bad); }
+    .skeleton { display: grid; gap: 0; }
+    .bar { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--hy-4); padding: 14px var(--hy-4); border-bottom: 1px solid var(--hy-line); }
+    .bar:last-child { border-bottom: 0; }
+    .bar span { height: 12px; border-radius: var(--hy-r-s); background: var(--hy-ground); animation: pulse 1.2s ease-in-out infinite alternate; }
+    @keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .bar span { animation: none; } }
     .state p { margin: 0; }
     .pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--hy-2); margin-top: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     /* On a phone each row is a card: its state first, then label and value. Nothing is hidden on the right. */
@@ -142,6 +154,9 @@ export class GridComponent {
   columns = input.required<GridColumn[]>();
   rows = input.required<Record<string, unknown>[]>();
   total = input(0);
+  /** A search or a filter is on: the empty state offers « Effacer les filtres » (isFiltered in list-query.ts). */
+  filtered = input(false);
+  clearFilters = output<void>();
   page = input(0);
   size = input(50);
   sort = input('');

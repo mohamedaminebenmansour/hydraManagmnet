@@ -283,11 +283,11 @@ import {
                 </div>
               }
               @if (canSubmit) {
-                <button pButton [label]="isRejected() ? 'Corriger et renvoyer' : 'Compléter et envoyer'" icon="pi pi-send" severity="success"
+                <button pButton [label]="isRejected() ? 'Corriger et renvoyer' : 'Compléter et envoyer'" icon="pi pi-send"
                         [routerLink]="['/tresorerie/operations', m.id, 'edit']"></button>
               }
             } @else if (canPost) {
-              <button pButton label="Valider (poster)" icon="pi pi-check" severity="success"
+              <button pButton label="Valider (poster)" icon="pi pi-check"
                       [loading]="acting()"
                       (click)="post()"></button>
             } @else {
@@ -306,7 +306,7 @@ import {
               « {{ potName(m.toPotId) }} ». Le détenteur de la caisse confirme la réception.
             </div>
             @if (m.canConfirm) {
-              <button pButton label="Reçu" icon="pi pi-check" severity="success"
+              <button pButton label="Reçu" icon="pi pi-check"
                       [loading]="acting()" (click)="confirmReceived(null)"></button>
               <button pButton label="Reçu en partie" icon="pi pi-percentage" severity="warn" [outlined]="true"
                       (click)="showPartialDialog(m)"></button>
@@ -431,7 +431,7 @@ import {
         </div>
         <ng-template pTemplate="footer">
           <p-button label="Retour" [text]="true" (onClick)="partialVisible = false" />
-          <p-button label="Enregistrer" icon="pi pi-check" severity="success"
+          <p-button label="Enregistrer" icon="pi pi-check"
                     [disabled]="partialAmount == null" [loading]="acting()"
                     (onClick)="confirmReceived(partialAmount)" />
         </ng-template>

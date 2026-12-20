@@ -24,13 +24,9 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
     styleUrl: './cash-hub.component.scss',
     template: `
     <section class="cash-hub">
-      <!-- Hero -->
-      <header class="hub-hero">
-        <div class="hero-icon"><i class="pi pi-wallet"></i></div>
-        <div class="hero-text">
-          <h1>Trésorerie</h1>
-          <p>Caisses, paiements, sous-traitants — l'argent de l'entreprise en un coup d'œil.</p>
-        </div>
+      <header class="hub-head">
+        <h1>Vue d'ensemble</h1>
+        <p>Caisses, paiements et tiers, en un coup d'œil.</p>
       </header>
 
       <!-- Quick stats -->
@@ -41,7 +37,7 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
         </div>
         <div class="stat">
           <span class="s-n">{{ totalBalance() }}</span>
-          <span class="s-l"><i class="pi pi-euro" style="color: var(--hy-brand)"></i> Total TND</span>
+          <span class="s-l"><i class="pi pi-euro"></i> Total TND</span>
         </div>
         <div class="stat">
           <span class="s-n">{{ parties().length }}</span>
@@ -123,9 +119,7 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
           </header>
           <div class="pv-grid">
             @for (p of topPots(); track p.id) {
-              <a [routerLink]="['/tresorerie/caisses', p.id]" class="pot-chip"
-                 [style.--pot-color]="pv(p.type).color"
-                 [style.--pot-soft]="pv(p.type).soft">
+              <a [routerLink]="['/tresorerie/caisses', p.id]" class="pot-chip">
                 <i class="pi" [class]="pv(p.type).icon"></i>
                 <div class="pot-info">
                   <div class="pot-name">{{ p.name }}</div>
@@ -139,35 +133,6 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
         </section>
       }
 
-      <!-- How it works -->
-      <section class="hub-how">
-        <h2><i class="pi pi-info-circle"></i> Comment ça marche</h2>
-        <div class="how-steps">
-          <div class="how-step">
-            <div class="hs-num">1</div>
-            <div class="hs-body">
-              <div class="hs-title">Saisir</div>
-              <div class="hs-desc">Créez une opération (paiement, encaissement, transfert) — elle reste en brouillon.</div>
-            </div>
-          </div>
-          <i class="pi pi-arrow-right how-arrow"></i>
-          <div class="how-step">
-            <div class="hs-num">2</div>
-            <div class="hs-body">
-              <div class="hs-title">Valider</div>
-              <div class="hs-desc">Validez l'opération — le solde de la caisse est mis à jour immédiatement.</div>
-            </div>
-          </div>
-          <i class="pi pi-arrow-right how-arrow"></i>
-          <div class="how-step">
-            <div class="hs-num">3</div>
-            <div class="hs-body">
-              <div class="hs-title">Suivre</div>
-              <div class="hs-desc">Retrouvez l'historique sur la caisse et sur la fiche du sous-traitant.</div>
-            </div>
-          </div>
-        </div>
-      </section>
     </section>
   `
 })

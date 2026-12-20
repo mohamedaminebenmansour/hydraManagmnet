@@ -191,8 +191,7 @@ interface SubjectTypeOption {
         <div class="sp-actions">
           <button pButton type="button" label="Annuler" icon="pi pi-times" severity="secondary" [text]="true"
                   routerLink="/processus"></button>
-          <button pButton type="submit" label="Lancer le processus" icon="pi pi-play"
-                  severity="success" [loading]="submitting()"
+          <button pButton type="submit" label="Lancer le processus" icon="pi pi-play" [loading]="submitting()"
                   [disabled]="form.invalid || !selectedTemplate()"></button>
         </div>
       </form>

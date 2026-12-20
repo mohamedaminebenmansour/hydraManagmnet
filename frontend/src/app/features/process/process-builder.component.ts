@@ -103,7 +103,7 @@ interface DraftStep {
               <button pButton type="button" label="Annuler" severity="secondary" [text]="true"
                       (click)="router.navigate(['/processus'])"></button>
               <button pButton type="button" [label]="isEdit() ? 'Continuer' : 'Créer & continuer'"
-                      icon="pi pi-arrow-right" severity="success"
+                      icon="pi pi-arrow-right"
                       (click)="continueFromQuoi()" [loading]="saving()" [disabled]="!name().trim()"></button>
             </div>
           </div>
@@ -196,7 +196,7 @@ interface DraftStep {
           <div class="form-actions">
             <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary" [text]="true"
                     (click)="goto(1)"></button>
-            <button pButton label="Continuer" icon="pi pi-arrow-right" severity="success"
+            <button pButton label="Continuer" icon="pi pi-arrow-right"
                     (click)="continueFromQuand()" [loading]="saving()"
                     [disabled]="!!amountError('amount_min') || !!amountError('amount_max')"></button>
           </div>
@@ -250,7 +250,7 @@ interface DraftStep {
           <div class="form-actions">
             <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary" [text]="true"
                     (click)="goto(2)"></button>
-            <button pButton label="Continuer" icon="pi pi-arrow-right" severity="success"
+            <button pButton label="Continuer" icon="pi pi-arrow-right"
                     (click)="goto(4); loadSentence()"></button>
           </div>
         </div>
@@ -310,7 +310,7 @@ interface DraftStep {
           <div class="form-actions">
             <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary" [text]="true"
                     (click)="goto(3)"></button>
-            <button pButton label="Enregistrer" icon="pi pi-check" severity="success"
+            <button pButton label="Enregistrer" icon="pi pi-check"
                     (click)="saveAndFinish()" [loading]="saving()"></button>
           </div>
         </div>

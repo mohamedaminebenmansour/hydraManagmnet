@@ -163,7 +163,7 @@ import {
                 <label class="toggle"><input type="checkbox" [(ngModel)]="edit.assujettiTva" /> Assujetti</label>
               </div>
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check" severity="success" [loading]="saving()" (onClick)="saveProfile()" />
+            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
           </div>
         }
 
@@ -202,7 +202,7 @@ import {
               </div>
               <div class="field"><label>Site web</label><input pInputText [(ngModel)]="edit.siteWeb" /></div>
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check" severity="success" [loading]="saving()" (onClick)="saveProfile()" />
+            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
           </div>
         }
 
@@ -225,7 +225,7 @@ import {
                 }
               </div>
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check" severity="success" [loading]="saving()" (onClick)="saveProfile()" />
+            <p-button label="Enregistrer" icon="pi pi-check" [loading]="saving()" (onClick)="saveProfile()" />
           </div>
         }
 
@@ -256,7 +256,7 @@ import {
           <div class="tab-content">
             <div class="grp-header">
               <h3>Groupements</h3>
-              <p-button label="+ Nouveau groupement" icon="pi pi-plus" severity="success" size="small" (onClick)="panel.openNew()" />
+              <p-button label="Nouveau groupement" icon="pi pi-plus" size="small" (onClick)="panel.openNew()" />
             </div>
             <label class="toggle"><input type="checkbox" [(ngModel)]="showArchived" (ngModelChange)="loadGroupements()" /> Afficher les archivés</label>
 

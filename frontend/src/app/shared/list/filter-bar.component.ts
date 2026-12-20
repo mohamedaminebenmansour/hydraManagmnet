@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FormsModule } from '@angular/forms';
 import { Params, convertToParamMap } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -35,7 +36,7 @@ const NONE: string[] = [];
 @Component({
     selector: 'hydra-filter-bar',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, ButtonModule, InputTextModule, MultiSelectModule, SelectModule],
+    imports: [DateInputComponent, FormsModule, ButtonModule, InputTextModule, MultiSelectModule, SelectModule],
     template: `
     <div class="bar" role="search">
       <div class="row">
@@ -61,8 +62,7 @@ const NONE: string[] = [];
             @case ('date') {
               <label class="date">
                 <span><i class="pi" [class]="fd.icon" aria-hidden="true"></i> {{ fd.label }}</span>
-                <input type="date" [ngModel]="values(fd.key)[0] ?? ''"
-                       (ngModelChange)="set(fd.key, $event ? [$event] : [])" />
+                <hydra-date-input [inputId]="'fb-' + fd.key" [label]="fd.label" [value]="values(fd.key)[0] ?? ''" (valueChange)="set(fd.key, $event ? [$event] : [])" />
               </label>
             }
           }
