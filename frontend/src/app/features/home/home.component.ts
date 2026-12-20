@@ -270,7 +270,6 @@ const TILES: Tile[] = [
       margin: 0 auto;
       padding: 4px;
       display: flex; flex-direction: column; gap: 28px;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
       color: #0f172a;
     }
 

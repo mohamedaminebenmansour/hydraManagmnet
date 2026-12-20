@@ -290,7 +290,7 @@ import {
                     <div class="grp-actions">
                       @if (!g.archived) {
                         <p-button label="Modifier" icon="pi pi-pencil" [text]="true" size="small" (onClick)="editGroupement(g)" />
-                        <p-button label="Archiver" icon="pi pi-archive" [text]="true" size="small" severity="warn" (onClick)="confirmArchive(g)" />
+                        <p-button label="Archiver" icon="pi pi-folder" [text]="true" size="small" severity="warn" (onClick)="confirmArchive(g)" />
                       }
                     </div>
                   </div>

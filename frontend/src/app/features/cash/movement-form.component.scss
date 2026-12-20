@@ -5,7 +5,6 @@
   margin: 0 auto;
   padding: 4px;
   display: flex; flex-direction: column; gap: 18px;
-  font-family: 'Inter', system-ui, sans-serif;
   color: #0f172a;
 }
 
@@ -164,6 +163,7 @@
 
 /* ACTIONS */
 .mf-actions {
+  flex-wrap: wrap;
   display: flex; justify-content: space-between; align-items: center;
   gap: 10px;
   padding-top: 6px;

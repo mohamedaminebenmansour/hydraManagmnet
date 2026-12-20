@@ -6,6 +6,7 @@ export const PROJECTS_MANIFEST: ModuleManifest = {
   code: 'projects',
   label: 'Chantiers',
   menu: [
-    { label: 'Chantiers', icon: 'pi-briefcase', path: '/projects', perm: PERM.PROJECT_READ, color: '#0d9488', order: 70 },
+    { label: 'Chantiers', icon: 'pi-briefcase', path: '/projects', perm: PERM.PROJECT_READ, color: '#0d9488', order: 70,
+      tab: { place: 'chantiers', label: 'Liste', order: 1, also: ['/documents'] } },
   ]
 };

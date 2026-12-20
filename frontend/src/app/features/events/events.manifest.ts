@@ -5,6 +5,7 @@ export const EVENTS_MANIFEST: ModuleManifest = {
   code: 'events',
   label: 'Journal des événements',
   menu: [
-    { label: 'Journal des événements', icon: 'pi-bolt', path: '/evenements', perm: '', color: '#64748b', order: 150, ownerOnly: true },
+    { label: 'Journal des événements', icon: 'pi-bolt', path: '/evenements', perm: '', color: '#64748b', order: 150, ownerOnly: true,
+      tab: { place: 'reglages', label: 'Journal des événements', order: 6 } },
   ]
 };

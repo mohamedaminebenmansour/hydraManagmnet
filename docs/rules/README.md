@@ -19,6 +19,10 @@ Over 400 lines: warning, split if you can. Over 800: refused for a new file. A f
 put new logic in a new class. **GitHub refuses the pull request otherwise** (inside the `frontend` check, for both sides). Not counted: tests,
 migrations, documents. Check before pushing, after the commit: `python tools/size/size.py`. Never change the limits to pass.
 
+## Colours in the screens (FV-06)
+A screen uses `var(--hy-…)` and the `hydra-…` components, never a colour number. GitHub counts them: the total in `frontend/src/app/features/` may only go
+down. Check before pushing, after the commit: `python tools/colors/colors.py`.
+
 ## Model to copy
 - Backend: `backend/src/main/java/tn/hydra/cash/bank/`
 - Screen with a list: `frontend/src/app/features/field/`

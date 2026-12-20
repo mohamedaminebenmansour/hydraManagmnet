@@ -6,6 +6,7 @@ export const AUDIT_MANIFEST: ModuleManifest = {
   code: 'audit',
   label: 'Journal',
   menu: [
-    { label: 'Journal', icon: 'pi-history', path: '/audit', perm: PERM.AUDIT_VIEW, color: '#64748b', order: 140 },
+    { label: 'Journal', icon: 'pi-history', path: '/audit', perm: PERM.AUDIT_VIEW, color: '#64748b', order: 140,
+      tab: { place: 'reglages', label: 'Journal', order: 5, otherwise: 'compte' } },
   ]
 };

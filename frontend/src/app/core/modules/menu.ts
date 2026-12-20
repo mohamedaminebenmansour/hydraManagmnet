@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { PlaceCode } from './places';
 
 /**
  * F6 (SH-01, MOD-01/05): each module declares its menu entries in `features/<module>/<module>.manifest.ts`.
@@ -19,6 +20,23 @@ export interface MenuEntry {
   badge?: 'count';
   /** Kept for the business-event log until its backend check is a permission. */
   ownerOnly?: boolean;
+  /** T18: where the page is in the menu of six places (`places.ts`). `label` above stays the old name, found by « Ctrl K ». */
+  tab: TabInfo;
+}
+
+export interface TabInfo {
+  place: PlaceCode;
+  /** Name of the tab. */
+  label: string;
+  order: number;
+  /** Opened less than weekly: listed under « Plus » at the end of the tabs. */
+  more?: boolean;
+  /** The page does not make its place appear alone: if nothing else does, it goes to this place. */
+  otherwise?: PlaceCode;
+  /** Other addresses that belong to this page: a second tab inside it, or fiches with another address than their list. */
+  also?: string[];
+  /** The page has its own tabs: those of the place are not shown above them. */
+  ownTabs?: boolean;
 }
 
 export interface ModuleManifest {
@@ -36,6 +54,7 @@ export type MenuLine =
   | { kind: 'group'; label: string; icon: string; color: string; order: number; children: MenuEntry[] };
 
 /**
+ * The menu in one column used before T18. The shell now uses `buildPlaces` (`places.ts`).
  * Pure: manifests + « can the user see this entry » → the menu lines, in order.
  * A group appears only if at least one of its pages is visible.
  */

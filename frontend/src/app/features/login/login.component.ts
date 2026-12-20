@@ -1,9 +1,10 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../core/auth.service';
+import { ButtonComponent } from '../../shared/ui/button.component';
+import { ErrorComponent } from '../../shared/ui/error.component';
+import { IconComponent } from '../../shared/ui/icon.component';
 
 /** Only a 401 means a wrong password. 429 = too many attempts: the server's French message. */
 export function loginError(err: { status?: number; error?: { message?: string } } | null): string {
@@ -12,69 +13,79 @@ export function loginError(err: { status?: number; error?: { message?: string } 
   return 'Connexion impossible pour le moment. Réessayez dans un instant.';
 }
 
+/**
+ * Two fields in a real form: password managers fill it, Entrée sends it.
+ * The same message for a wrong e-mail or a wrong password, so nobody learns which addresses exist.
+ */
 @Component({
-    selector: 'app-login',
-    imports: [FormsModule, ButtonModule, InputTextModule, RouterLink],
-    template: `
-    <div class="login-page">
-      <div class="login-card">
-        <div class="logo"><i class="pi pi-shield"></i></div>
-        <h2>HYDRA</h2>
-        <p class="sub">Suivi des chantiers</p>
-        @if (resetOk) {
-          <div class="success-msg"><i class="pi pi-check-circle"></i> Mot de passe modifié. Connectez-vous.</div>
-        }
-        <input pInputText type="email" placeholder="Email" [(ngModel)]="email" autofocus />
-        <input pInputText type="password" placeholder="Mot de passe"
-               [(ngModel)]="password" (keyup.enter)="submit()" />
-        <p-button label="Se connecter" icon="pi pi-sign-in" [loading]="loading"
-                  (onClick)="submit()" styleClass="full-btn" />
-        <a class="forgot-link" routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
-        @if (error) {
-          <div class="error"><i class="pi pi-exclamation-circle"></i> {{ error }}</div>
-        }
-      </div>
-    </div>
+  selector: 'app-login',
+  imports: [FormsModule, RouterLink, ButtonComponent, ErrorComponent, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="picture" aria-hidden="true"></div>
+    <main>
+      <form (ngSubmit)="submit()" novalidate>
+        <div class="logo"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</div>
+        <h1>Bonjour</h1>
+        @if (resetOk) { <p class="done" role="status"><hydra-icon name="ok" />Mot de passe modifié. Connectez-vous.</p> }
+        @if (error()) { <hydra-error [text]="error()" [canRetry]="false" /> }
+        <label for="email">Adresse e-mail
+          <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"
+                 [ngModel]="email()" (ngModelChange)="email.set($event)" autofocus /></label>
+        <label for="password">Mot de passe
+          <input id="password" name="password" type="password" autocomplete="current-password"
+                 [ngModel]="password()" (ngModelChange)="password.set($event)" /></label>
+        <hydra-button label="Se connecter" icon="signIn" kind="main" type="submit" [busy]="loading()" />
+        <a routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+      </form>
+    </main>
   `,
-    styles: [`
-    .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(160deg, #0f172a, #1e293b); }
-    .login-card { background: #fff; border-radius: 16px; padding: 40px 36px; width: 380px;
-      display: flex; flex-direction: column; gap: 14px; text-align: center; }
-    .logo { width: 64px; height: 64px; margin: 0 auto; border-radius: 16px; background: #0ea5e9;
-      color: #fff; display: flex; align-items: center; justify-content: center; }
-    .logo i { font-size: 2rem; }
-    h2 { margin: 4px 0 0; letter-spacing: 4px; }
-    .sub { margin: 0 0 10px; color: #64748b; }
-    input { font-size: 18px; width: 100%; }
-    :host ::ng-deep .full-btn { width: 100%; }
-    .error { color: #dc2626; font-weight: 600; display: flex; gap: 8px; justify-content: center; }
-    .success-msg { color: #16a34a; font-weight: 600; font-size: 14px; padding: 8px 12px;
-      background: #f0fdf4; border-radius: 8px; display: flex; gap: 8px; align-items: center; justify-content: center; }
-    .forgot-link { color: #0ea5e9; font-size: 14px; text-decoration: none; }
-    .forgot-link:hover { text-decoration: underline; }
-  `]
+  styles: `
+    :host { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 100vh; background: var(--hy-surface); }
+    .picture { background: var(--hy-brand-soft) url('/img/connexion.svg') center bottom / cover no-repeat; }
+    main { display: grid; align-content: center; padding: var(--hy-6) clamp(20px, 6vw, 88px); }
+    form { display: grid; gap: var(--hy-4); width: 100%; max-width: 440px; }
+    .logo { display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-l); font-weight: 700; }
+    h1 { margin: 0; font-size: var(--hy-title-l); line-height: 1.15; }
+    label { display: grid; gap: 6px; font-weight: 600; }
+    input { width: 100%; min-height: 48px; padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r);
+      background: var(--hy-surface); color: var(--hy-ink); font-size: 16px; }
+    input:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+    .done { display: flex; align-items: center; gap: var(--hy-2); margin: 0; padding: var(--hy-3); border-radius: var(--hy-r);
+      background: var(--hy-ok-soft); color: var(--hy-ok); font-weight: 600; }
+    a { display: flex; align-items: center; justify-content: center; min-height: var(--hy-touch); color: var(--hy-brand); font-weight: 600; }
+    @media (max-width: 860px) {
+      :host { grid-template-columns: minmax(0, 1fr); grid-template-rows: 26vh 1fr; }
+      main { align-content: start; padding: var(--hy-5) var(--hy-4); }
+      form { margin: 0 auto; }
+    }
+  `,
 })
 export class LoginComponent {
-  email = ''; password = ''; error = ''; loading = false;
-  resetOk = false;
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor(private auth: AuthService, private router: Router) {
-    // U3: ?reset=ok → green message « Mot de passe modifié. Connectez-vous. »
-    const params = new URLSearchParams(window.location.search);
-    this.resetOk = params.get('reset') === 'ok';
-  }
+  protected readonly email = signal('');
+  protected readonly password = signal('');
+  protected readonly error = signal('');
+  protected readonly loading = signal(false);
+  /** U3: ?reset=ok → « Mot de passe modifié. Connectez-vous. » */
+  protected readonly resetOk = new URLSearchParams(window.location.search).get('reset') === 'ok';
 
   submit(): void {
-    if (this.loading) return;
-    this.loading = true;
-    this.error = '';
-    this.auth.login(this.email, this.password).subscribe({
+    if (this.loading()) return;
+    if (!this.email().trim() || !this.password()) {
+      this.error.set('Écrivez votre adresse e-mail et votre mot de passe.');
+      return;
+    }
+    this.loading.set(true);
+    this.error.set('');
+    this.auth.login(this.email().trim(), this.password()).subscribe({
       next: () => this.router.navigate(['/']),
-      error: (err) => {
-        this.error = loginError(err);
-        this.loading = false;
-      }
+      error: err => {
+        this.error.set(loginError(err));
+        this.loading.set(false);
+      },
     });
   }
 }

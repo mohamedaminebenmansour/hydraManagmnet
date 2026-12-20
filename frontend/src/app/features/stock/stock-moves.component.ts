@@ -255,7 +255,7 @@ import {
     .sm-head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .sm-head h1 i { color: #0d9488; }
     .sm-head p { margin: 0; color: #64748b; font-size: 14px; }
-    .head-actions { display: flex; align-items: center; gap: 12px; }
+    .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .back-link { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600;
       display: inline-flex; align-items: center; gap: 6px; }
     .back-link:hover { color: #0d9488; }

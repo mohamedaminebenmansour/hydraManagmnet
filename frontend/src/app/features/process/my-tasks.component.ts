@@ -93,7 +93,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
                     ></button>
                     <button pButton
                           label="Rejeter"
-                          icon="pi pi-close"
+                          icon="pi pi-times"
                           severity="danger"
                           size="small"
                           [outlined]="true"
@@ -122,7 +122,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
         </div>
         <ng-template pTemplate="footer">
           <p-button label="Annuler" [text]="true" (onClick)="closeRejectDialog()" />
-          <p-button label="Confirmer le rejet" icon="pi pi-close" severity="danger"
+          <p-button label="Confirmer le rejet" icon="pi pi-times" severity="danger"
                     (onClick)="confirmReject()" [disabled]="!rejectComment.trim()" />
         </ng-template>
       </p-dialog>

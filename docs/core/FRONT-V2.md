@@ -1,6 +1,6 @@
 # Front V2 — simple screens, one menu per job, clean Angular
 
-> **Status 18/12/2026: plan, waiting for the owner's approval (D151). No code yet.**
+> **Status 20/12/2026: approved (D151). Built: S0 to S3 (rights, money gaps, Angular 21, menu + components + login, T18). Next: S4, the home page.**
 > Clickable mock-up: `docs/core/maquette/v2.html` (open it in a browser, change the role at the top).
 > Companion pages: `ACCESS-MATRIX.md` (who sees what), `FRONT-COMPONENTS.md` (every component, the money form, the filters).
 > Where this page and `FRONT-FOUNDATION.md` disagree, this page wins. The five page types, the filter bar rules (FB) and the
@@ -47,6 +47,16 @@ A menu entry is a **place**; its pages are **tabs** inside it. Nothing disappear
 - A « bon pour paiement » is the paper of an operation, so it is a filter and a column of « Opérations », not a place.
 - Old addresses redirect to the new ones for one version, so saved links keep working.
 
+**Built in T18 (`core/modules/places.ts`, one `tab` per page in each `*.manifest.ts`):**
+- Addresses did not change: the new menu opens the existing pages. An address moves when its place is redone (S6 to S9), with a redirect.
+- « Opérations » does not exist as a list yet: the tab is « Vue d'ensemble » (the old « Trésorerie » page) until S6.
+- Rare pages are under « Plus » at the end of the tabs (bons, comptages, écarts, tiers, Espace Finance).
+- **Two pages change place with the person** (`otherwise`): « Réceptions » is under Stock for who sees no purchase (chef de chantier);
+  « Journal » is under the person's name for who sets nothing (direction, comptable externe), so « Réglages » does not appear for one page.
+- Tabs show on the pages of the menu only, not above a fiche, nor above Contrôle, which has its own.
+- « Ctrl K » finds pages by new name, old name or place, and chantiers by name. The list « Mes chantiers » of the old menu is replaced by it.
+- Phone: bar at the bottom with four places at most, then « Menu ». With five places, Achats is in « Menu ».
+
 ### Menu per role, after the new rights (`ACCESS-MATRIX.md` §3)
 | Role | Places | Today |
 |---|---|---|
@@ -91,6 +101,10 @@ A screen shows **one** main button. Anything used less than weekly goes under «
 - **Icons**: one file `shared/ui/icons.ts`, name by meaning (`pay`, `receive`, `transfer`, `approve`, `late`…), never by drawing.
   Always with a word; alone only in a dense table, with `aria-label`. An icon without a meaning in that file does not exist.
 - PrimeNG is themed once with `definePreset` (semantic tokens only). Dark mode: not now; tokens make it possible later.
+
+Where: tokens `frontend/src/styles/_tokens.scss` (`--hy-…`), PrimeNG `frontend/src/app/core/theme.ts`, icons `frontend/src/app/shared/ui/icons.ts`, font and its
+licence (SIL OFL 1.1) `frontend/public/fonts/`. Dark mode is switched off: before, a computer in dark mode gave dark fields on light pages.
+The old screens keep their own colours until they are redone; `tools/colors/colors.py` refuses a pull request that adds one.
 
 ## 6. Angular architecture
 
@@ -166,7 +180,7 @@ One step = one branch = one pull request the owner merges. Each starts with its 
 | **S0** | `fix/access-matrix` | `ACCESS-MATRIX.md`: rights per job, route guards, folders, session rules, web headers | The test « role × data » passes for the 14 default roles |
 | **S1** | `feature/v1-10-before-trial` | Money truths before the trial month (`docs/modules/cash/QUI-FAIT-FOI.md` §4) | The end-to-end month test passes |
 | **S2** | `chore/angular-upgrade` | Angular and PrimeNG 18 → 21, the 3 old failing tests repaired | Build, tests, and a visit of every menu page by hand |
-| **S3** | `feature/front-v2-shell` | Tokens, icons, `shared/ui`, « Modèles » page, new menu, login | Each role sees its places of §3; old addresses redirect |
+| **S3** | `feature/front-v2-shell` | Tokens, icons, `shared/ui`, « Modèles » page, new menu, login | **Done (T18)**: each role sees its places of §3 (`places.spec.ts`); addresses unchanged |
 | **S4** | `feature/front-v2-home` | Home « À faire », `GET /api/home`, default view per role | Every daily task of `ROLES-ROUTINES.md` that exists in HYDRA in 1 click |
 | **S5** | `feature/front-v2-money-form` | « Nouvelle opération », suggestions; replaces V1.9 step 2 and `movement-form` | Click budget of `FRONT-COMPONENTS.md` §3 measured by hand |
 | — | **Trial month** on one real project (T12; needs O6 and O9) | People learn the new form once, not two forms | Figures equal to the bank |

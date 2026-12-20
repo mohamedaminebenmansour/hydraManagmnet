@@ -39,7 +39,8 @@ Wait for the owner's OK.
 
 ## 6. Verify
 - `cd backend && ./mvnw -q test 2>&1 | tail -40` and `cd frontend && npm run build 2>&1 | grep -E "ERROR|error TS|✘" | head -20`.
-- After the commit, before the push: `python tools/size/size.py` (a big file may not grow, no file passes 800 lines).
+- After the commit, before the push: `python tools/size/size.py` (a big file may not grow, no file passes 800 lines)
+  and `python tools/colors/colors.py` (no new colour number in a screen: use the tokens).
 - If a tool is missing on this PC, push and use the GitHub Actions result; say so.
 - Run the app (`run` skill) for any screen change and check the click budget by hand.
 

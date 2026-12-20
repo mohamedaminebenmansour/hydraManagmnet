@@ -180,7 +180,7 @@ export function factureMissing(f: { projectId: string | null; supplierId: string
     .total { color: #475569; font-size: 14px; display: block; }
     .field-hint { font-size: 12px; color: #64748b; }
     .hint-inline { font-weight: 400; color: #94a3b8; font-size: 12px; }
-    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } .line-row { flex-wrap: wrap; } .desc-input { flex: 1 1 100%; } }
   `]
 })
 export class FactureFormComponent implements OnInit {
