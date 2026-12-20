@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, controle, event, field, history, period, process, project, role, security, stock, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, controle, event, field, history, period, process, project, purchase, role, security, stock, ticket | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
@@ -24,7 +24,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
-| `company_profile` | V54 | cash, organization | config | ⚠ |
+| `company_profile` | V54 | cash, organization, purchase | config | ⚠ |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
@@ -43,7 +43,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
-| `facture` | V34 | — | cash, cost, period, purchase |  |
+| `facture` | V34 | purchase | cash, cost, period |  |
 | `facture_line` | V34 | — | cost, purchase |  |
 | `folder_access` | V15 | security | — |  |
 | `groupement` | V54 | organization | config |  |
@@ -81,7 +81,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `stock_item` | V30 | — | field, purchase, stock |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
-| `stock_move` | V30 | — | purchase, stock |  |
+| `stock_move` | V30 | — | stock |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `tag` | V10 | — | document |  |
 | `ticket` | V1 | config, process, ticket | user | ⚠ |

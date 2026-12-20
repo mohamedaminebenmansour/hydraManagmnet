@@ -11,6 +11,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.purchase.match.LineStateQuery;
 import tn.hydra.purchase.domain.PurchaseOrder;
 import tn.hydra.purchase.domain.PurchaseOrderLine;
 import tn.hydra.purchase.domain.PurchaseOrderStatus;
@@ -62,6 +63,7 @@ public class PurchaseOrderService {
 
     /** F7: visa of a BC above the threshold (D135). */
     private final PurchaseOrderApproval approval;
+    private final LineStateQuery lineStates;
     /** F8: legal number given at validation (D136). */
     private final tn.hydra.common.numbering.DocumentNumbering numbering;
 
@@ -71,7 +73,8 @@ public class PurchaseOrderService {
                                 StockItemRepository items,
             DomainEventService domainEvents,
             PurchaseOrderApproval approval,
-            tn.hydra.common.numbering.DocumentNumbering numbering) {
+            tn.hydra.common.numbering.DocumentNumbering numbering, LineStateQuery lineStates) {
+        this.lineStates = lineStates;
         this.domainEvents = domainEvents;
         this.approval = approval;
         this.numbering = numbering;
@@ -134,14 +137,6 @@ public class PurchaseOrderService {
     public record CorrectRequest(String reason) {}
 
     public record LinkDocumentRequest(UUID documentId) {}
-
-    // ── Match DTOs (Part 2.3 — read-only soft match) ──────────────────────
-    public record BcLineMatchRow(UUID bcLineId, UUID bcId, String bcReference,
-                                  UUID itemId, String itemName, String uom,
-                                  java.math.BigDecimal qtyOrdered, java.math.BigDecimal qtyReceived,
-                                  java.math.BigDecimal qtyInStockMoves,
-                                  java.math.BigDecimal qtyInvoiced, String status) {}
-    public record MatchPage(List<BcLineMatchRow> items, long total, int page, int size) {}
 
     // ══════════════════════════════════════════════════════════════
     //  CREATE — POST /api/purchase-orders
@@ -596,19 +591,8 @@ public class PurchaseOrderService {
             }
         } else {
             // Default: all lines must be MATCHED
-            List<BcLineMatchRow> matchRows;
-            try {
-                matchRows = matchForBc(auth, bcId);
-            } catch (Exception e) {
-                throw new BusinessRuleException("BC_MATCH_CHECK_FAILED",
-                        "Vérification du rapprochement impossible — " + e.getMessage());
-            }
-            List<String> unmatched = new ArrayList<>();
-            for (BcLineMatchRow row : matchRows) {
-                if (!"MATCHED".equals(row.status())) {
-                    unmatched.add(row.itemName() + " : " + row.status());
-                }
-            }
+            List<String> unmatched = lineStates.ofOrder(me.getOrgId(), bcId).stream().filter(l -> !"MATCHED".equals(l.state()))
+                    .map(l -> l.itemName() + " : " + LineStateQuery.word(l.state()).toLowerCase(java.util.Locale.FRENCH)).toList();
             if (!unmatched.isEmpty()) {
                 throw new BusinessRuleException("BC_NOT_FULLY_MATCHED",
                         unmatched.size() + " ligne(s) non conforme(s) — "
@@ -654,182 +638,30 @@ public class PurchaseOrderService {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  MATCH (Part 2.3 — read-only soft match, never blocks payments)
-    // ══════════════════════════════════════════════════════════════
-
-    public MatchPage matchOverview(Authentication auth, UUID projectId, String statusFilter, int page, int size) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "PURCHASE_READ", "match-overview");
-        if (page < 0) page = 0;
-        if (size <= 0 || size > 200) size = 50;
-        if (projectId != null) requireProjectVisible(me, projectId);
-
-        StringBuilder sql = new StringBuilder(
-            "select pol.id as bc_line_id, pol.purchase_order_id as bc_id, po.reference as bc_reference, " +
-            "pol.item_id, i.name as item_name, i.uom, pol.qty_ordered, " +
-            "coalesce(sum(bll.qty_received), 0) as qty_received, " +
-            "coalesce((select sum(sm.qty) from stock_move sm where sm.bc_line_id = pol.id and sm.move_type = 'IN'), 0) as qty_in_stock_moves, " +
-            "coalesce((select sum(fl.qty) from facture_line fl join facture f on f.id = fl.facture_id where fl.bc_line_id = pol.id and f.org_id = pol.org_id and f.status = 'VALIDATED'), 0) as qty_invoiced " +
-            "from purchase_order_line pol " +
-            "join purchase_order po on po.id = pol.purchase_order_id " +
-            "join stock_item i on i.id = pol.item_id " +
-            "left join bon_livraison_line bll on bll.bc_line_id = pol.id " +
-            "and exists (select 1 from bon_livraison bl where bl.id = bll.bon_livraison_id and bl.org_id = pol.org_id and bl.status = 'POSTED') " +
-            "where pol.org_id = ? ");
-        List<Object> args = new ArrayList<>();
-        args.add(me.getOrgId());
-        if (projectId != null) { sql.append(" and pol.purchase_order_id in (select id from purchase_order where project_id = ?) "); args.add(projectId); }
-        if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'PURCHASE_READ')) ");
-            args.add(me.getOrgId()); args.add(me.getId());
-        }
-        sql.append(" group by pol.id, pol.purchase_order_id, po.reference, pol.item_id, i.name, i.uom, pol.qty_ordered, pol.created_at");
-        sql.append(" order by pol.created_at desc limit ? offset ?");
-        args.add(size); args.add(page * size);
-
-        List<Map<String, Object>> rows = jdbc.queryForList(sql.toString(), args.toArray());
-        List<BcLineMatchRow> items = rows.stream().map(r -> {
-            java.math.BigDecimal qtyOrdered = (java.math.BigDecimal) r.get("qty_ordered");
-            java.math.BigDecimal qtyReceived = (java.math.BigDecimal) r.get("qty_received");
-            java.math.BigDecimal qtyInStock = (java.math.BigDecimal) r.get("qty_in_stock_moves");
-            java.math.BigDecimal qtyInvoiced = (java.math.BigDecimal) r.get("qty_invoiced");
-            return new BcLineMatchRow(
-                    (UUID) r.get("bc_line_id"),
-                    (UUID) r.get("bc_id"),
-                    (String) r.get("bc_reference"),
-                    (UUID) r.get("item_id"),
-                    (String) r.get("item_name"),
-                    (String) r.get("uom"),
-                    qtyOrdered, qtyReceived, qtyInStock, qtyInvoiced,
-                    deriveMatchStatus(qtyOrdered, qtyReceived, qtyInStock, qtyInvoiced));
-        }).toList();
-
-        StringBuilder csql = new StringBuilder("select count(*) from purchase_order_line pol where pol.org_id = ? ");
-        List<Object> cargs = new ArrayList<>(); cargs.add(me.getOrgId());
-        if (projectId != null) { csql.append(" and pol.purchase_order_id in (select id from purchase_order where project_id = ?) "); cargs.add(projectId); }
-        if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            csql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'PURCHASE_READ')) ");
-            cargs.add(me.getOrgId()); cargs.add(me.getId());
-        }
-        Long total = jdbc.queryForObject(csql.toString(), Long.class, cargs.toArray());
-        if (total == null) total = 0L;
-        return new MatchPage(items, total, page, size);
-    }
-
-    public List<BcLineMatchRow> matchForBc(Authentication auth, UUID bcId) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "PURCHASE_READ", "match-for-bc");
-        PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
-        requireProjectVisible(me, po.getProjectId());
-
-        List<Map<String, Object>> rows = jdbc.queryForList(
-            "select pol.id as bc_line_id, pol.purchase_order_id as bc_id, po.reference as bc_reference, " +
-            "pol.item_id, i.name as item_name, i.uom, pol.qty_ordered, " +
-            "coalesce(sum(bll.qty_received), 0) as qty_received, " +
-            "coalesce((select sum(sm.qty) from stock_move sm where sm.bc_line_id = pol.id and sm.move_type = 'IN'), 0) as qty_in_stock_moves, " +
-            "coalesce((select sum(fl.qty) from facture_line fl join facture f on f.id = fl.facture_id where fl.bc_line_id = pol.id and f.org_id = pol.org_id and f.status = 'VALIDATED'), 0) as qty_invoiced " +
-            "from purchase_order_line pol " +
-            "join purchase_order po on po.id = pol.purchase_order_id " +
-            "join stock_item i on i.id = pol.item_id " +
-            "left join bon_livraison_line bll on bll.bc_line_id = pol.id " +
-            "and exists (select 1 from bon_livraison bl where bl.id = bll.bon_livraison_id and bl.org_id = pol.org_id and bl.status = 'POSTED') " +
-            "where pol.org_id = ? and pol.purchase_order_id = ? " +
-            "group by pol.id, pol.purchase_order_id, po.reference, pol.item_id, i.name, i.uom, pol.qty_ordered " +
-            "order by pol.created_at",
-            me.getOrgId(), bcId);
-
-        return rows.stream().map(r -> {
-            java.math.BigDecimal qtyOrdered = (java.math.BigDecimal) r.get("qty_ordered");
-            java.math.BigDecimal qtyReceived = (java.math.BigDecimal) r.get("qty_received");
-            java.math.BigDecimal qtyInStock = (java.math.BigDecimal) r.get("qty_in_stock_moves");
-            java.math.BigDecimal qtyInvoiced = (java.math.BigDecimal) r.get("qty_invoiced");
-            return new BcLineMatchRow(
-                    (UUID) r.get("bc_line_id"),
-                    (UUID) r.get("bc_id"),
-                    (String) r.get("bc_reference"),
-                    (UUID) r.get("item_id"),
-                    (String) r.get("item_name"),
-                    (String) r.get("uom"),
-                    qtyOrdered, qtyReceived, qtyInStock, qtyInvoiced,
-                    deriveMatchStatus(qtyOrdered, qtyReceived, qtyInStock, qtyInvoiced));
-        }).toList();
-    }
-
-    /**
-     * Derive the match status from 4 quantities:
-     *   qtyOrdered     — BC line
-     *   qtyReceived    — POSTED BLs
-     *   qtyInStock     — stock_move IN with bc_line_id
-     *   qtyInvoiced    — VALIDATED facture lines with bc_line_id
-     *
-     * Status priority (checked in order):
-     *   1. MISSING_BL       — no BL received (qtyReceived == 0)
-     *   2. MISSING_FACTURE   — received but no invoice (qtyInvoiced == 0)
-     *   3. OVER_INVOICE      — invoiced > ordered (alert; soft, no block)
-     *   4. PARTIAL_RECEIVE   — received < ordered
-     *   5. PARTIAL_INVOICE   — received >= ordered but invoiced < ordered
-     *   6. QTY_MISMATCH      — stock < received (goods received but consumed/missing)
-     *   7. MATCHED           — ordered ≈ received ≈ invoiced ≈ in_stock (tolerance 0 for v1)
-     */
-    private String deriveMatchStatus(java.math.BigDecimal qtyOrdered, java.math.BigDecimal qtyReceived,
-                                      java.math.BigDecimal qtyInStock, java.math.BigDecimal qtyInvoiced) {
-        if (qtyReceived == null) qtyReceived = java.math.BigDecimal.ZERO;
-        if (qtyInStock == null) qtyInStock = java.math.BigDecimal.ZERO;
-        if (qtyInvoiced == null) qtyInvoiced = java.math.BigDecimal.ZERO;
-
-        // 1. No BL at all
-        if (qtyReceived.compareTo(java.math.BigDecimal.ZERO) == 0) return "MISSING_BL";
-        // 2. Received but no invoice
-        if (qtyInvoiced.compareTo(java.math.BigDecimal.ZERO) == 0) return "MISSING_FACTURE";
-        // 3. Over-invoice (invoiced > ordered) — alert, soft
-        if (qtyInvoiced.compareTo(qtyOrdered) > 0) return "OVER_INVOICE";
-        // 4. Partial receive (received < ordered)
-        if (qtyReceived.compareTo(qtyOrdered) < 0) return "PARTIAL_RECEIVE";
-        // 5. Partial invoice (received >= ordered but invoiced < ordered)
-        if (qtyInvoiced.compareTo(qtyOrdered) < 0) return "PARTIAL_INVOICE";
-        // 6. Stock mismatch (received ok + invoiced ok, but stock < received)
-        if (qtyInStock.compareTo(qtyReceived) < 0) return "QTY_MISMATCH";
-        // 7. All aligned
-        return "MATCHED";
-    }
-
-    // ══════════════════════════════════════════════════════════════
     //  MATERIAL WARNINGS (Part 4.2 — shared by PaymentFacade + CashService)
     // ══════════════════════════════════════════════════════════════
 
     /**
-     * Compute material-proof warnings for a BC. Never throws.
-     * Returns French advisory strings for each non-MATCHED BC line.
-     * If matchForBc fails → empty list + log (caller never sees the error).
+     * Material-proof warnings of a BC: one French sentence for each line that does not agree.
      */
-    public java.util.List<String> computeMaterialWarnings(Authentication auth, UUID bcId) {
-        if (bcId == null) return java.util.List.of();
-        java.util.List<String> warnings = new java.util.ArrayList<>();
-        try {
-            var matchRows = matchForBc(auth, bcId);
-            for (var row : matchRows) {
-                String status = row.status();
-                if ("MATCHED".equals(status)) continue;
-                String itemName = row.itemName() != null ? row.itemName() : "article";
-                String msg = switch (status) {
-                    case "MISSING_BL" -> "Ligne « " + itemName + " » : aucune réception (BL) enregistrée.";
-                    case "MISSING_FACTURE" -> "Ligne « " + itemName + " » : reçu sans facture validée.";
-                    case "OVER_INVOICE" -> "Ligne « " + itemName + " » : facturation supérieure à la commande.";
-                    case "PARTIAL_RECEIVE" -> "Ligne « " + itemName + " » : réception partielle ("
-                            + row.qtyReceived() + "/" + row.qtyOrdered() + ").";
-                    case "PARTIAL_INVOICE" -> "Ligne « " + itemName + " » : facturation partielle ("
-                            + row.qtyInvoiced() + "/" + row.qtyOrdered() + ").";
-                    case "QTY_MISMATCH" -> "Ligne « " + itemName + " » : écart stock ("
-                            + row.qtyInStockMoves() + "/" + row.qtyReceived() + ").";
-                    default -> "Ligne « " + itemName + " » : statut de rapprochement non conforme (" + status + ").";
-                };
-                warnings.add(msg);
-            }
-        } catch (Exception e) {
-            System.err.println("[PurchaseOrderService] computeMaterialWarnings failed (bcId="
-                    + bcId + "): " + e.getMessage());
-        }
-        return warnings;
+    public List<String> warningsToShow(Authentication auth, UUID bcId) {
+        List<String> all = new ArrayList<>(computeMaterialWarnings(auth, bcId));
+        all.addAll(jdbc.query("""
+                select coalesce(reference, 'sans numéro'), match_reason from facture
+                 where bc_id = ? and org_id = ? and status = 'VALIDATED' and match_reason is not null order by match_accepted_at
+                """, (rs, i) -> "Facture " + rs.getString(1) + " validée avec un écart : « " + rs.getString(2) + " »", bcId, currentUser(auth).getOrgId()));
+        return all;
+    }
+
+    /** Only the lines of the order, without the gaps accepted on its invoices. */
+    public List<String> computeMaterialWarnings(Authentication auth, UUID bcId) {
+        if (bcId == null) return List.of();
+        AppUser me = currentUser(auth);
+        if (pos.findByIdAndOrgId(bcId, me.getOrgId()).isEmpty()) return List.of();
+        return lineStates.ofOrder(me.getOrgId(), bcId).stream().filter(l -> !"MATCHED".equals(l.state()))
+                .map(l -> "Ligne « " + l.itemName() + " » : " + LineStateQuery.word(l.state()).toLowerCase(java.util.Locale.FRENCH) + " (commandé "
+                        + l.ordered().stripTrailingZeros().toPlainString() + ", reçu " + l.received().stripTrailingZeros().toPlainString()
+                        + ", facturé " + l.invoiced().stripTrailingZeros().toPlainString() + ").").toList();
     }
 
     // ══════════════════════════════════════════════════════════════

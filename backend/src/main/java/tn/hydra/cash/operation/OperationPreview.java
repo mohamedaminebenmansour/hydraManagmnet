@@ -140,6 +140,8 @@ public class OperationPreview {
             }, me.getOrgId(), a.partyId(), a.amount(), a.replaces(), a.date(), a.date(), me.getId());
         }
         if (a.factureId() != null) {
+            jdbc.queryForList("select match_reason from facture where id = ? and org_id = ? and match_reason is not null", String.class, a.factureId(), me.getOrgId())
+                    .forEach(why -> out.add(new Line("WARN", "document", "Facture validée avec un écart : « " + why + " »")));
             BigDecimal waiting = jdbc.queryForObject("""
                     select coalesce(sum(s.amount), 0) from payment_allocation_state s
                      where s.org_id = ? and s.facture_id = ? and s.state = 'IN_PROGRESS'

@@ -53,6 +53,20 @@ public class FactureRules {
                 (UUID) f.get("id"));
     }
 
+    /** A line may only point to the order of its own invoice, and to a delivery of the same chantier. */
+    public void checkLineOrigin(Facture f, UUID bcLineId, UUID blLineId) {
+        if (bcLineId != null && (f.getBcId() == null || jdbc.queryForObject("select count(*) from purchase_order_line where id = ? and purchase_order_id = ? and org_id = ?",
+                Integer.class, bcLineId, f.getBcId(), f.getOrgId()) == 0)) {
+            throw new BusinessRuleException("FACTURE_LINE_ORDER_MISMATCH", "Cette ligne n'appartient pas à la commande de la facture.");
+        }
+        if (blLineId != null && jdbc.queryForObject("""
+                select count(*) from bon_livraison_line l join bon_livraison b on b.id = l.bon_livraison_id
+                 where l.id = ? and b.org_id = ? and b.project_id = ? and (?::uuid is null or b.id = ?::uuid)
+                """, Integer.class, blLineId, f.getOrgId(), f.getProjectId(), f.getBlId(), f.getBlId()) == 0) {
+            throw new BusinessRuleException("FACTURE_LINE_DELIVERY_MISMATCH", "Cette ligne n'appartient pas à la réception de la facture.");
+        }
+    }
+
     public void checkComplete(Facture f) {
         if (f.getSupplierPartyId() == null) {
             throw new BusinessRuleException("FACTURE_SUPPLIER_REQUIRED",
