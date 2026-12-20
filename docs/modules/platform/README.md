@@ -31,12 +31,11 @@ What every module uses: company isolation, history of every change, events, numb
 
 ## 5. State and next step
 Angular and PrimeNG are on 21 since T11 (versions and licences: `docs/core/FRONT-V2.md` §6). File size is checked by GitHub (`tools/size/size.py`, T13); module boundaries are not yet.
-The menu in six places, the shared components and the login are done (T18). Next: the home page (T19).
+The menu in six places, the shared components and the login are done (T18), the home page too (T19: `GET /api/home`, `backend/src/main/java/tn/hydra/home/`, tests `HomeTest` and `home.spec.ts`; rules in `docs/core/FRONT-V2.md` §4). Next: one form for all money (T21).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
 | File | Lines |
 |---|---|
 | `DemoDataRunner.java` | 699 |
-| `home.component.ts` | 622 |
 | `audit.component.ts` | 419 |

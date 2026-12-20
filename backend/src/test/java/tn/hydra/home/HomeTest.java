@@ -47,6 +47,7 @@ class HomeTest {
     private UUID bank;
     private UUID box;
     private UUID supplier;
+    private UUID depot;
 
     @BeforeEach
     void company() {
@@ -57,6 +58,7 @@ class HomeTest {
         bank = id("insert into cash_pot (org_id, type, name, bank_name) values (?, 'BANK', 'BQ-1', 'Banque X') returning id", org);
         box = id("insert into cash_pot (org_id, type, project_id, name) values (?, 'PROJECT', ?, 'Caisse PRJ-A') returning id", org, site);
         supplier = id("insert into party (org_id, type, name) values (?, 'SUPPLIER', 'ST-1') returning id", org);
+        depot = id("insert into stock_location (org_id, type, name, created_by) values (?, 'CENTRAL', 'Dépôt', ?) returning id", org, gerant);
     }
 
     @Test
@@ -242,12 +244,10 @@ class HomeTest {
     }
 
     private void receive(UUID order, int quantity) {
-        UUID location = id("insert into stock_location (org_id, type, project_id, name, created_by) values (?, 'CENTRAL', null, ?, ?) returning id",
-                org, "Dépôt " + UUID.randomUUID(), gerant);
         UUID bl = id("""
                 insert into bon_livraison (org_id, project_id, bc_id, supplier_party_id, status, received_at, location_id, created_by)
                 values (?, ?, ?, ?, 'POSTED', now(), ?, ?) returning id
-                """, org, site, order, supplier, location, gerant);
+                """, org, site, order, supplier, depot, gerant);
         jdbc.update("""
                 insert into bon_livraison_line (org_id, bon_livraison_id, bc_line_id, item_id, qty_received, uom, created_by)
                 select org_id, ?, id, item_id, ?, uom, created_by from purchase_order_line where purchase_order_id = ?

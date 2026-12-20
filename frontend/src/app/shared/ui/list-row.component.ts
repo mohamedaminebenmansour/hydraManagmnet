@@ -16,8 +16,10 @@ import { StatusComponent } from './status.component';
   template: `
     <ng-template #content>
       @if (icon(); as i) { <span class="ic"><hydra-icon [name]="i" /></span> }
-      <span class="text"><strong>{{ title() }}</strong>@if (detail()) { <em>{{ detail() }}</em> }</span>
-      @if (late()) { <hydra-status tone="bad" [label]="late()" /> }
+      <span class="text">
+        <span class="words"><strong>{{ title() }}</strong>@if (detail()) { <em>{{ detail() }}</em> }</span>
+        @if (late()) { <hydra-status tone="bad" [label]="late()" /> }
+      </span>
       @if (count() != null) { <span class="n">{{ count() }}</span> }
       <hydra-icon class="go" name="open" />
     </ng-template>
@@ -37,7 +39,8 @@ import { StatusComponent } from './status.component';
     .row:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: -3px; }
     .ic { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--hy-r);
       background: var(--hy-brand-soft); color: var(--hy-brand-strong); font-size: var(--hy-text-l); }
-    .text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .text { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: var(--hy-1) var(--hy-3); min-width: 0; }
+    .words { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; } /* no room for both (phone): the late mark goes under */
     em { display: block; font-style: normal; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     .n { font-size: var(--hy-text-l); font-weight: 700; }
     .go { color: var(--hy-ink-2); }

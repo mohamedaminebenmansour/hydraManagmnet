@@ -259,6 +259,12 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D155 (20/12/2026, plan approved by the owner; home page, branch `feature/front-v2-home`)**: (a) one definition of « what waits for me » (`MyActionsSql`), read by the bell,
+« Mes actions » and the home page; (b) a number on the home page is the total of the list it opens; (c) a refused payment or order comes back to its author only. A refused payment is sent again
+as a **new** payment, so its line leaves when the author makes a new one for the same beneficiary and chantier, and after 30 days in any case (a draft cannot be cancelled today; to redo in T21);
+(d) a delivery is expected until the received quantities are complete, not until the order is closed by hand; (e) a list opens on the person's work through the menu link, visible and removable;
+(f) the total of the boxes is hidden from who must count one first, as its balance is (D154).
+
 **D154 (20/12/2026, plan approved by the owner; V1.10, branch `feature/v1-10-before-trial`)**: (a) one bank line may be linked to several payments now, not later:
 without it the warning against double entry has no way out and people create the double to close the month; (b) « Créer l'opération » is refused while
 operations already entered make the amount, unless the person confirms (logged); (c) an operation absent from the statements warns and never blocks; (d) a

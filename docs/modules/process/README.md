@@ -20,6 +20,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 - Never write a second approval engine: implement `ProcessSubjectHandler` in your module.
 - Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135).
 - Who may act on a step = SQL `hydra_holds_role`.
+- « What waits for me » has one definition, `MyActionsSql`: the bell, « Mes actions » and the home page read it (D155). A new kind goes there, in `ACTION_TYPE_LABELS` and in `home-lines.ts`.
 - Never read `ProcessService` whole: search the method, read around it.
 
 ## 4. Read next, in this order
