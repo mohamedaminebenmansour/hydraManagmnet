@@ -64,7 +64,7 @@ import { balanceText,
           </div>
           <div class="pd-balance-wrap">
             <div class="pd-balance-label">Solde</div>
-            <div class="pd-balance" [class.neg]="(balance() ?? 0) < 0">{{ balanceText(balance()) }}</div>
+            <div class="pd-balance" [class.neg]="(balance() ?? 0) < 0" [class.words]="balance() === null">{{ balanceText(balance()) }}</div>
           </div>
         </header>
         @if (p.type === 'BANK' && (p.bankName || p.ribMasked)) {
