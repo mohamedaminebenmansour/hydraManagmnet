@@ -74,7 +74,7 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
           </table>
           <div class="actions">
             @if (bc()?.status === 'DRAFT' && canMove()) {
-              <button pButton label="Confirmer" icon="pi pi-check" severity="success" (click)="confirm()"></button>
+              <button pButton label="Confirmer" icon="pi pi-check" (click)="confirm()"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
             @if (bc()?.status === 'PENDING_APPROVAL') {

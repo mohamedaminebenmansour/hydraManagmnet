@@ -50,8 +50,7 @@ import { balanceText,
           <p>Caisses, paiements en attente, export mensuel pour le cabinet.</p>
         </div>
         <div class="hero-cta">
-          <button pButton label="Exporter la période" icon="pi pi-download"
-                  severity="success" (click)="openExport()"></button>
+          <button pButton label="Exporter la période" icon="pi pi-download" (click)="openExport()"></button>
         </div>
       </header>
 
@@ -168,7 +167,7 @@ import { balanceText,
         <ng-template pTemplate="footer">
           <button pButton label="Annuler" severity="secondary" [text]="true"
                   (click)="exportOpen = false"></button>
-          <button pButton label="Exporter CSV" icon="pi pi-download" severity="success"
+          <button pButton label="Exporter CSV" icon="pi pi-download"
                   [loading]="exporting()" (click)="runExport()"></button>
         </ng-template>
       </p-dialog>

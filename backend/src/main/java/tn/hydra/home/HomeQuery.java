@@ -43,7 +43,8 @@ public class HomeQuery {
     public record Site(UUID id, String name) {}
 
     /** money, alerts (T29): absent without CASH_READ; sites: given instead of it, to who may open chantiers. */
-    public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites, List<AlertQuery.HomeAlert> alerts) {}
+    /** othersWatch: for the gérant, how many money alerts another person repairs (T29 shows him the red ones only). */
+    public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites, List<AlertQuery.HomeAlert> alerts, int othersWatch) {}
 
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
@@ -96,9 +97,10 @@ public class HomeQuery {
         lines.sort(Comparator.comparing((Line l) -> l.late() == 0).thenComparing(l -> rank(l.code())));
 
         boolean readsMoney = can(auth, "CASH_READ");
+        AlertQuery.HomeWatch watch = readsMoney ? alerts.home(auth, me, lines.stream().anyMatch(l -> "CASH_COUNT".equals(l.code()))) : null;
         return new Home(lines, readsMoney ? money.read(auth, me, toPay) : null,
                 !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null,
-                readsMoney ? alerts.home(auth, me, lines.stream().anyMatch(l -> "CASH_COUNT".equals(l.code()))) : null);
+                watch == null ? null : watch.alerts(), watch == null ? 0 : watch.others());
     }
 
     /** The lines of « Mes actions ». Who explains the bank gets one line for all its lines, not a second one for the old ones. */

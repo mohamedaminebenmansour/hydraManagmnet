@@ -88,6 +88,7 @@ export class ProjectsComponent implements OnInit {
   readonly WIZARD_STEPS = ['Identité', 'Ouvrages', 'Calendrier', 'Contrat']; // PHASE-OUVRAGE-UI: 4 steps
   step = signal(1);
   typeKeys = Object.keys(CHANTIER_TYPE_VISUAL);
+  readonly typeOptions = this.typeKeys.map(t => ({ value: t, label: CHANTIER_TYPE_VISUAL[t as keyof typeof CHANTIER_TYPE_VISUAL].label }));
   // ⚠️ Signaux obligatoires : un computed() qui lit des propriétés simples ne
   //    se recalcule JAMAIS (dépendance non trackée) → grille figée sur "vide".
   statusFilter = signal<'ALL' | 'ACTIF' | 'CLOTURE'>('ALL');

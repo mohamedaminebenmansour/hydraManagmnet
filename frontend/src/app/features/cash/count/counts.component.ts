@@ -77,7 +77,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
                 <p-button label="Pas d'accord" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="busy()"
                           (onClick)="sign(c, false)" />
               }
-              <p-button label="Signer" icon="pi pi-check" severity="success" [loading]="busy()" (onClick)="sign(c, true)" />
+              <p-button label="Signer" icon="pi pi-check" [loading]="busy()" (onClick)="sign(c, true)" />
             </div>
           }
           @if (c.canCancel) {

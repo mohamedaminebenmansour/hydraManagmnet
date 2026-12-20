@@ -123,7 +123,7 @@ import { PartyRibService } from '@app/core/services/party-rib.service';
         <div class="actions">
           <p-button label="Refuser" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="busy()"
                     [disabled]="!note.trim()" (onClick)="decide(w, false)" />
-          <p-button label="Valider" icon="pi pi-check" severity="success" [loading]="busy()" [disabled]="!check"
+          <p-button label="Valider" icon="pi pi-check" [loading]="busy()" [disabled]="!check"
                     (onClick)="decide(w, true)" />
         </div>
       }

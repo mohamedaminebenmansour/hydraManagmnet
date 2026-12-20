@@ -49,15 +49,16 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T19 | **S4** Home « À faire » per role, default view per list | account2 | done (PR #115) | `feature/front-v2-home` | T18 |
 | T21 | **S5** One form for all money; replaces `movement-form` and V1.9 step 2 (`docs/core/FRONT-COMPONENTS.md` §3) | account2 | done | `feature/front-v2-money-form` | T17, T18 |
 | T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | — | todo | one branch per place | T21, trial month |
-| T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10) | account2 | done | `feature/c1-invoice-match` | T17 |
+| T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10). Fix 20/12: invoice without order follows the rule, access out of the controller, gap said once | account2 | done | `feature/c1-invoice-match` | T17 |
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon. Spec first | — | todo | `feature/c2-subcontract` | T18, T23 |
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person | — | todo | `feature/c3-cash-batch` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client attachement and décompte, quantity checks | — | todo | `feature/c5-client-decompte` | T24 |
-| T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first | account2 | done | `feature/m1-money-tree` | T17, T18 |
-| T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company | account2 | done | `feature/m2-accounts-alerts` | T19, T28 |
+| T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first. Fix 20/12: rights checked once per chantier (V84) | account2 | done | `feature/m1-money-tree` | T17, T18 |
+| T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company. Fix 20/12: the gérant home counts the alerts followed by the team | account2 | done | `feature/m2-accounts-alerts` | T19, T28 |
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 | — | todo | `feature/m3-dashboards` | T29 |
 | T31 | **M4** Forecast over 13 weeks, tax dates as settings | — | todo | `feature/m4-forecast` | T30, due dates filled |
+| T31b | **UX1** Fixes of the UX review of 20/12 (problems 1–10), T23 and T28 points: tabs, blue buttons, dates jj/mm/aaaa, grid totals and selection, site face on a phone. Left: Arabic/RTL, labels of old forms (Entreprise, mouvements) | claude | review | `claude/project-thread-vk1ja2` | T28, T29 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -76,6 +77,11 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
+
+- 20/12/2026 — claude — **UX review fixes (T31b)** on `claude/project-thread-vk1ja2`. V84, next V85. Screens: home « À surveiller » count for the gérant,
+  Argent tabs (À payer, Où va l'argent, État des comptes first), `hydra-date-input` everywhere a date is typed, `hydra-grid` `totals` and `selectable`,
+  filters folded on a phone, photo first in a field entry, BC form on a phone. Screenshots outside the repo (project files `revue-ux-2026-12-20/apres-corrections/`).
+  Left: Arabic/RTL, labels of Entreprise and mouvements forms, server totals on « Où va l'argent » lines. Next: T30.
 
 - 20/12/2026 — account2 — **Accounts and alerts (T29)** on `feature/m2-accounts-alerts`, on top of T28: merge T28 first. V83, next V84. Spec `docs/modules/cash/etat-comptes-alertes.md`.
   Back `cash/alert/`, front `features/cash/state/`, home card « À surveiller », cash limit in the payment form (`OperationPreview`). D159. Seen by hand at 1280 and 375 px with invented data.

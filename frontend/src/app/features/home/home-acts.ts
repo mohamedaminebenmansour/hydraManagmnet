@@ -12,7 +12,7 @@ export interface Act {
   perm: string;
 }
 
-const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'work' | 'problem', Act> = {
+const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'work' | 'problem' | 'photoReceive', Act> = {
   money: { label: 'Nouvelle opération', short: 'Opération', icon: 'money', link: '/tresorerie/operations/new', perm: PERM.CASH_DRAFT },
   order: { label: 'Nouvelle commande', short: 'Commande', icon: 'buy', link: '/stock/commandes/new', perm: PERM.PURCHASE_WRITE },
   invoice: { label: 'Nouvelle facture', short: 'Facture', icon: 'document', link: '/stock/factures/new', perm: PERM.INVOICE_WRITE },
@@ -20,14 +20,19 @@ const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'work' | 
   move: { label: 'Mouvement de matériel', short: 'Matériel', icon: 'stock', link: '/stock/mouvements/new', perm: PERM.STOCK_MOVE },
   work: { label: 'Travail réalisé', short: 'Travail', icon: 'work', link: '/terrain', params: { nouveau: 'WORK' }, perm: PERM.FIELD_CREATE },
   problem: { label: 'Signaler un problème', short: 'Problème', icon: 'problem', link: '/tickets/new', perm: PERM.TICKET_READ },
+  /** On site: a photo of the delivery note, the office matches it with the order (DESIGN-RULES §2, « Réception »). */
+  photoReceive: { label: 'Photo d\'une livraison', short: 'Réception', icon: 'delivery', link: '/terrain', params: { nouveau: 'RECEPTION' }, perm: PERM.FIELD_CREATE },
 };
 
 /** `main`: the one button of the page. `all`: up to four acts, the main one included (a tile on a phone, the button elsewhere). */
 export function actsFor(can: (perm: string) => boolean): { main: Act | null; all: Act[] } {
   const companyMoney = can(PERM.BANK_READ) && can(PERM.CASH_DRAFT);
-  const order = companyMoney || can(PERM.PURCHASE_WRITE)
+  const office = companyMoney || can(PERM.PURCHASE_WRITE);
+  // Who sees no order receives with a photo; the office matches it with the order.
+  const receive = !office && can(PERM.FIELD_CREATE) && !can(PERM.PURCHASE_READ) ? ACT.photoReceive : ACT.receive;
+  const order = office
     ? [ACT.money, ACT.order, ACT.invoice, ACT.receive, ACT.problem, ACT.work]
-    : [ACT.work, ACT.problem, ACT.move, ACT.receive, ACT.money];
-  const main = companyMoney ? ACT.money : [ACT.order, ACT.receive, ACT.problem].find(a => can(a.perm)) ?? null;
+    : [ACT.work, ACT.problem, ACT.move, receive, ACT.money];
+  const main = companyMoney ? ACT.money : [ACT.order, receive, ACT.problem].find(a => can(a.perm)) ?? null;
   return { main, all: order.filter(a => can(a.perm)).slice(0, 4) };
 }

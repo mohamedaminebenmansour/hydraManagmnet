@@ -29,7 +29,7 @@
     <!-- action bar -->
     <div class="action-bar">
       @if (primaryAction(); as pa) {
-        <p-button [label]="actionLabels[pa]" severity="success" size="large"
+        <p-button [label]="actionLabels[pa]" size="large"
                   (onClick)="doAction(pa)" [disabled]="!canWrite()" styleClass="primary-btn" />
       }
       @for (sa of secondaryActions(); track sa) {
@@ -153,7 +153,7 @@
     <!-- mobile fixed primary -->
     @if (primaryAction(); as pa) {
       <div class="mobile-primary">
-        <p-button [label]="actionLabels[pa]" severity="success" size="large"
+        <p-button [label]="actionLabels[pa]" size="large"
                   (onClick)="doAction(pa)" [disabled]="!canWrite()" styleClass="w100" />
       </div>
     }
@@ -197,7 +197,7 @@
   </div>
   <ng-template pTemplate="footer">
     <p-button label="Annuler" [text]="true" (onClick)="showResolve.set(false)" />
-    <p-button label="Résoudre" icon="pi pi-check" severity="success"
+    <p-button label="Résoudre" icon="pi pi-check"
               (onClick)="confirmResolve()" [disabled]="sending() || resolveNote().trim().length < 5" [loading]="sending()" />
   </ng-template>
 </p-dialog>
@@ -212,7 +212,7 @@
   }
   <ng-template pTemplate="footer">
     <p-button label="Non, rouvrir" [text]="true" (onClick)="showVerify.set(false); showReopen.set(true)" />
-    <p-button label="Oui, clore" icon="pi pi-check" severity="success" (onClick)="confirmVerify()" [loading]="sending()" />
+    <p-button label="Oui, clore" icon="pi pi-check" (onClick)="confirmVerify()" [loading]="sending()" />
   </ng-template>
 </p-dialog>
 

@@ -69,7 +69,7 @@ import { userStatusVisual } from './user-status';
                 <label>Fonction</label>
                 <input pInputText [(ngModel)]="editJobTitle" />
               </div>
-              <p-button label="Enregistrer" icon="pi pi-check" severity="success" size="small"
+              <p-button label="Enregistrer" icon="pi pi-check" size="small"
                         [loading]="savingProfile()" (onClick)="saveProfile()"></p-button>
             </div>
           }
@@ -94,7 +94,7 @@ import { userStatusVisual } from './user-status';
                   </div>
                 </div>
               }
-              <p-button label="Enregistrer" icon="pi pi-check" severity="success" size="small"
+              <p-button label="Enregistrer" icon="pi pi-check" size="small"
                         [loading]="savingRoles()" (onClick)="saveRoles(false)"></p-button>
             </div>
           }

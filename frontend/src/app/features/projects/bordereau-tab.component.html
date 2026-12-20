@@ -23,7 +23,7 @@
         <p-button label="Importer Excel" icon="pi pi-upload" [outlined]="true"
                   (onClick)="fileInput.click()" [loading]="importLoading()" />
         @if (isDraft()) {
-          <p-button label="Activer cette version" icon="pi pi-check-circle" severity="success"
+          <p-button label="Activer cette version" icon="pi pi-check-circle"
                     (onClick)="openActivate()" />
         }
         <p-button label="Comparer" icon="pi pi-arrow-right-arrow-left" [text]="true"
@@ -249,7 +249,7 @@
   <p class="note">La version active actuelle sera archivée.</p>
   <ng-template pTemplate="footer">
     <p-button label="Annuler" [text]="true" (onClick)="showActivateDialog = false" />
-    <p-button label="Activer quand même" icon="pi pi-check-circle" severity="success" (onClick)="activateCurrent()" />
+    <p-button label="Activer quand même" icon="pi pi-check-circle" (onClick)="activateCurrent()" />
   </ng-template>
 </p-dialog>
 

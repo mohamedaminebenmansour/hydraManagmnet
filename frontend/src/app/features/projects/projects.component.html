@@ -33,19 +33,9 @@
     </button>
   </div>
 
-  <div class="type-filters" role="group" aria-label="Filtrer par type">
-    @for (t of typeKeys; track t) {
-      <button type="button" class="type-chip"
-              [class.on]="typeFilter() === t"
-              [style.--c]="tv(t).color" [style.--s]="tv(t).soft"
-              (click)="toggleTypeFilter(t)"
-              [attr.aria-label]="'Filtrer : ' + tv(t).label"
-              pTooltip="{{ tv(t).label }}" tooltipPosition="bottom">
-        <i class="pi" [class]="tv(t).icon"></i>
-        <span class="tf-label">{{ tv(t).label }}</span>
-      </button>
-    }
-  </div>
+  <!-- Type in words: twelve coloured icons without a word were a riddle (UX-RULES §1). -->
+  <p-select class="type-select" [options]="typeOptions" optionLabel="label" optionValue="value" [ngModel]="typeFilter()"
+            (ngModelChange)="typeFilter.set($event)" placeholder="Tous les types" [showClear]="true" ariaLabel="Filtrer par type" />
 
   <span class="spacer"></span>
 
@@ -62,10 +52,10 @@
 
   <div class="view-toggle">
     <button pButton [text]="true" [outlined]="viewMode() !== 'table'"
-            icon="pi pi-list" pTooltip="Tableau" tooltipPosition="bottom"
+            icon="pi pi-list" label="Tableau" [attr.aria-pressed]="viewMode() === 'table'"
             (click)="viewModeService.set('projects', 'table')"></button>
     <button pButton [text]="true" [outlined]="viewMode() !== 'cards'"
-            icon="pi pi-th-large" pTooltip="Cartes" tooltipPosition="bottom"
+            icon="pi pi-th-large" label="Cartes" [attr.aria-pressed]="viewMode() === 'cards'"
             (click)="viewModeService.set('projects', 'cards')"></button>
   </div>
 </div>

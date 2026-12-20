@@ -4,8 +4,34 @@ import { MoneyInputComponent } from './money-input.component';
 import { PickComponent, PickOption } from './pick.component';
 import { leaveGuard } from './leave.guard';
 import { readMoney } from './money-text';
+import { DateInputComponent } from './date-input.component';
+import { dateText, readDate } from './date-text';
 
 describe('shared/forms', () => {
+  it('reads a date day first, whatever the browser language, and refuses a date that does not exist', () => {
+    for (const t of ['20/12/2026', '20122026', '20-12-26', '20.12.2026', ' 20 12 2026 ']) expect(readDate(t)).withContext(t).toBe('2026-12-20');
+    expect(readDate('2/1/27')).toBe('2027-01-02');
+    expect(readDate('')).toBe('');
+    for (const t of ['31/02/2026', '12/20/2026', 'demain', '2026']) expect(readDate(t)).withContext(t).toBeUndefined();
+    expect(dateText('2026-12-20')).toBe('20/12/2026');
+  });
+
+  it('date: shows jj/mm/aaaa, gives ISO to the page, and empties the value while the text is wrong', () => {
+    const f = TestBed.createComponent(DateInputComponent);
+    f.componentRef.setInput('inputId', 'd');
+    f.componentRef.setInput('value', '2026-12-20');
+    f.detectChanges();
+    const box = f.nativeElement.querySelector('input') as HTMLInputElement;
+    expect(box.value).toBe('20/12/2026');
+    box.value = '01012027'; box.dispatchEvent(new Event('input')); f.detectChanges();
+    expect(f.componentInstance.value()).toBe('2027-01-01');
+    box.dispatchEvent(new Event('blur')); f.detectChanges();
+    expect(box.value).toBe('01/01/2027');
+    box.value = '32/01/2027'; box.dispatchEvent(new Event('input')); f.detectChanges();
+    expect(f.componentInstance.value()).toBe('');
+    expect(box.getAttribute('aria-invalid')).toBe('true');
+  });
+
   it('reads every way of writing an amount, and never rounds in silence', () => {
     for (const t of ['1250,5', '1 250,500', '1\u202f250,5', '1.250,5', '1250.5', '1,250.5', ' 1250,5 TND ']) expect(readMoney(t)).withContext(t).toBe(1250.5);
     expect(readMoney('')).toBeNull();

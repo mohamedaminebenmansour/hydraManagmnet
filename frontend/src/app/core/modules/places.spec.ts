@@ -76,9 +76,9 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
     expect(tabsOf(owner, 'Réglages')).toContain('Journal');
   });
 
-  it('opens « Argent » on « À payer » for who pays, on the overview for who only reads', () => {
+  it('opens « Argent » on « À payer » for who pays, on « Où va l\'argent » for who only reads', () => {
     expect(buildPlaces(MODULES, may(ROLES['FINANCE'])).find(p => p.code === 'argent')?.path).toBe('/tresorerie/a-payer');
-    expect(buildPlaces(MODULES, may(ROLES['CONDUCTEUR'])).find(p => p.code === 'argent')?.path).toBe('/tresorerie');
+    expect(buildPlaces(MODULES, may(ROLES['CONDUCTEUR'])).find(p => p.code === 'argent')?.path).toBe('/tresorerie/ou-va-argent');
   });
 
   it('knows the place of an address, also for a fiche', () => {

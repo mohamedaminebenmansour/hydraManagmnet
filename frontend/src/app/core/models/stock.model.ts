@@ -292,9 +292,10 @@ export function formatDateTime(iso: string | null | undefined): string {
   });
 }
 
-/** Today's date as yyyy-MM-dd (default moveDate for the move form). */
+/** Today's date as yyyy-MM-dd, in the local day (toISOString() gives yesterday between midnight and 1 a.m. in Tunis). */
 export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 // ── Defensive mappers (any raw backend row → typed interface) ─────────────

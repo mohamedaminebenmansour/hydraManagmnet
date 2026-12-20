@@ -76,7 +76,6 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
                     <button pButton
                           label="Voir le dossier"
                           icon="pi pi-folder-open"
-                          severity="success"
                           size="small"
                           (click)="onOpenDesk($event, task)"
                           class="btn-desk"
@@ -85,7 +84,6 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
                     <button pButton
                           label="Valider"
                           icon="pi pi-check"
-                          severity="success"
                           size="small"
                           [outlined]="true"
                           (click)="onValidate($event, task)"

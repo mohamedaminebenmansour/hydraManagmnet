@@ -174,7 +174,7 @@ class BeforeTrialTest {
                 "F-001", day(4), null, null, null, new BigDecimal("1200"), null, null,
                 List.of(new FactureService.CreateFactureLineRequest(item, null, null, "Ciment", new BigDecimal("100"), "sac", null, null, null)),
                 null))).id();
-        as(finance1, auth -> invoices.validate(auth, invoice));
+        as(finance1, auth -> invoices.validate(auth, invoice, "Facture de test sans commande"));
 
         // Two payments.
         UUID first = pay(invoice, "500", day(6));

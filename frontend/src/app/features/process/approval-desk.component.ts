@@ -259,7 +259,7 @@ import {
               <button pButton label="Rejeter" icon="pi pi-times" severity="danger"
                       [outlined]="true" [disabled]="acting()"
                       (click)="openRejectDialog()"></button>
-              <button pButton label="Approuver" icon="pi pi-check" severity="success"
+              <button pButton label="Approuver" icon="pi pi-check"
                       [disabled]="!canApprove(d) || acting()"
                       (click)="approve()"></button>
             </div>

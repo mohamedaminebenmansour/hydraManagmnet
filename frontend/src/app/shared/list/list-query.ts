@@ -15,6 +15,16 @@ export interface ListQuery {
 
 export const DEFAULT_SIZE = 50;
 
+/** A search or a filter is chosen: an empty list may come from it, so the empty state offers to clear them. */
+export function isFiltered(q: ListQuery): boolean {
+  return !!q.q?.trim() || Object.values(q.f).some(v => v.length > 0);
+}
+
+/** Same list, same sort, without search nor filter. */
+export function cleared(q: ListQuery): ListQuery {
+  return { ...q, q: '', f: {}, page: 0 };
+}
+
 export function emptyQuery(sort = ''): ListQuery {
   return { q: '', f: {}, sort, page: 0, size: DEFAULT_SIZE };
 }

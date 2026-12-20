@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { AuthService } from '@app/core/auth.service';
 import { MONEY_KIND_LABELS, NATURE_OPTIONS } from '@app/core/models/cash.model';
 import { PERM } from '@app/core/permissions';
@@ -16,7 +17,7 @@ import { OperationState } from './operation.state';
  */
 @Component({
   selector: 'app-operation-options',
-  imports: [FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, PaymentModeFieldsComponent],
+  imports: [DateInputComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, PaymentModeFieldsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button type="button" class="head" [attr.aria-expanded]="open()" aria-controls="op-more" (click)="open.set(!open())">
@@ -24,7 +25,7 @@ import { OperationState } from './operation.state';
     </button>
     <div id="op-more" class="in" [hidden]="!open()">
       <hydra-field label="Date" for="op-date" [error]="s.tried() ? s.problems().date : ''">
-        <input #day id="op-date" type="date" class="hy-input" [value]="s.date()" (input)="s.date.set(day.value)" />
+        <hydra-date-input inputId="op-date" [value]="s.date()" (valueChange)="s.date.set($event)" />
       </hydra-field>
 
       @if (s.kind() === 'OUT') {

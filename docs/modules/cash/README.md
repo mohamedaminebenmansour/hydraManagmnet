@@ -10,7 +10,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/cash/` |
 | Screens | `frontend/src/app/features/cash/` |
-| Pages | `/tresorerie`, `/tresorerie/ou-va-argent` (tree, T28), `/tresorerie/etat-comptes` (accounts and alerts, T29) |
+| Pages | `/tresorerie` (tab « À payer » first), `/tresorerie/ou-va-argent` (tree, T28, 2nd tab), `/tresorerie/etat-comptes` (accounts and alerts, T29, 3rd tab); the old « Vue d'ensemble » is under « Plus » |
 | API | `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts and the alerts: `/api/cash/insight`), `/api/parties`, `/api/party-ribs`, `/api/payables` |
 | Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key` |
 | Permissions | `BANK_READ`, `BANK_RECONCILE`, `CASH_DRAFT`, `CASH_GAP_DECIDE`, `CASH_POST`, `CASH_POT_MANAGE`, `CASH_READ`, `CASH_SUBMIT`, `CASH_VOID`, `ORG_SETTINGS`, `PARTY_ADMIN`, `PARTY_MANAGE`, `PERIOD_CLOSE`, `RIB_APPROVE` |

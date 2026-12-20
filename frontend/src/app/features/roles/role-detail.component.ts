@@ -180,7 +180,7 @@ interface PermGroup {
           <span class="mod-count">{{ modifications() }} modification{{ modifications() > 1 ? 's' : '' }}</span>
           <div class="save-actions">
             <p-button label="Annuler" [text]="true" (onClick)="cancel()" />
-            <p-button label="Enregistrer" icon="pi pi-check" severity="success" (onClick)="save()" />
+            <p-button label="Enregistrer" icon="pi pi-check" (onClick)="save()" />
           </div>
         </div>
       }
@@ -203,7 +203,7 @@ interface PermGroup {
       </div>
       <ng-template pTemplate="footer">
         <p-button label="Annuler" [text]="true" (onClick)="duplicateVisible.set(false)" />
-        <p-button label="Dupliquer" icon="pi pi-copy" severity="success"
+        <p-button label="Dupliquer" icon="pi pi-copy"
                   [disabled]="!duplicateLabel().trim()"
                   (onClick)="submitDuplicate()" />
       </ng-template>

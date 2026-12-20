@@ -126,7 +126,7 @@
                 (click)="payFromProjectPot()"></button>
       }
       @if (canReceive()) {
-        <button pButton label="Encaisser" icon="pi pi-arrow-circle-down" severity="success" size="small"
+        <button pButton label="Encaisser" icon="pi pi-arrow-circle-down" size="small"
                 [outlined]="true" (click)="receiveToProjectPot()"></button>
       }
       @if (projectPot()) {
@@ -281,7 +281,7 @@
           }
 
           <div class="proc-actions">
-            <p-button label="Lancer un processus" icon="pi pi-play" severity="success"
+            <p-button label="Lancer un processus" icon="pi pi-play"
                       (onClick)="startProcess()" [disabled]="processesLoading()" />
           </div>
 

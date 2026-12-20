@@ -53,7 +53,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
               <label>Fonction</label>
               <input pInputText [(ngModel)]="editJobTitle" placeholder="Ex. : Conducteur de travaux" />
             </div>
-            <p-button label="Enregistrer" icon="pi pi-check" severity="success"
+            <p-button label="Enregistrer" icon="pi pi-check"
                       [disabled]="!profileChanged()" [loading]="savingProfile()"
                       (onClick)="saveProfile()" size="small"></p-button>
           </section>
@@ -121,7 +121,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
                             placeholder="jj/mm/aa" />
             </div>
             <div class="btn-row">
-              <p-button label="Enregistrer" icon="pi pi-check" severity="success"
+              <p-button label="Enregistrer" icon="pi pi-check"
                         [loading]="savingAbsence()" (onClick)="saveAbsence()" size="small"></p-button>
               @if (profile()?.absentUntil) {
                 <p-button label="Je suis de retour" icon="pi pi-check-circle" [text]="true"
@@ -146,7 +146,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
       </div>
       <ng-template pTemplate="footer">
         <p-button label="Annuler" [text]="true" (onClick)="showChangePw.set(false)"></p-button>
-        <p-button label="Enregistrer" icon="pi pi-check" severity="success"
+        <p-button label="Enregistrer" icon="pi pi-check"
                   [loading]="savingPw()" (onClick)="savePassword()"></p-button>
       </ng-template>
     </p-dialog>

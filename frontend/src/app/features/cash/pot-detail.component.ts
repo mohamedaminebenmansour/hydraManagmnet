@@ -75,7 +75,7 @@ import { balanceText,
         <!-- CTAs -->
         @if (canDraft) {
           <div class="pd-actions">
-            <button pButton label="Encaisser" icon="pi pi-arrow-circle-down" severity="success"
+            <button pButton label="Encaisser" icon="pi pi-arrow-circle-down"
                     [routerLink]="['/tresorerie/operations/new']"
                     [queryParams]="{ toPotId: p.id, type: 'IN' }"></button>
             <button pButton label="Payer" icon="pi pi-arrow-circle-up" severity="danger"

@@ -22,8 +22,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
         </div>
         @if (isOwner) {
           <div class="hero-cta">
-            <button pButton label="Créer un processus" icon="pi pi-plus"
-                    severity="success" size="large"
+            <button pButton label="Créer un processus" icon="pi pi-plus" size="large"
                     routerLink="/processes/builder"></button>
           </div>
         }
@@ -71,7 +70,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
                   <div class="ready-name">{{ tpl.name }}</div>
                   <div class="ready-key">{{ tpl.key }}</div>
                 </div>
-                <button pButton label="Utiliser" icon="pi pi-copy" size="small" severity="success"
+                <button pButton label="Utiliser" icon="pi pi-copy" size="small"
                         (click)="useTemplate(tpl)" [loading]="copyingId() === tpl.id"></button>
               </article>
             }
@@ -83,8 +82,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
         <div class="section-head">
           <h2><i class="pi pi-objects-column"></i> Modèles de processus</h2>
           @if (isOwner) {
-            <button pButton label="Nouveau" icon="pi pi-plus" size="small"
-                    severity="success" [outlined]="true"
+            <button pButton label="Nouveau" icon="pi pi-plus" size="small" [outlined]="true"
                     routerLink="/processes/builder"></button>
           }
         </div>
@@ -99,8 +97,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
             <h3>Aucun processus défini</h3>
             <p>Créez votre premier modèle de processus métier en quelques clics.</p>
             @if (isOwner) {
-              <button pButton label="Créer mon premier processus" icon="pi pi-plus"
-                      severity="success" routerLink="/processes/builder"></button>
+              <button pButton label="Créer mon premier processus" icon="pi pi-plus" routerLink="/processes/builder"></button>
             }
           </div>
         } @else {
@@ -162,8 +159,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
                                 severity="info" [text]="true"
                                 [routerLink]="['/processes/builder', tpl.id]"></button>
                       }
-                      <button pButton icon="pi pi-play" label="Lancer" size="small"
-                              severity="success" [text]="true"
+                      <button pButton icon="pi pi-play" label="Lancer" size="small" [text]="true"
                               [routerLink]="['/processes/start']"
                               [queryParams]="{ template: tpl.key }"></button>
                     </div>

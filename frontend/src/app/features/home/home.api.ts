@@ -36,6 +36,8 @@ export interface Home {
   money: HomeMoney | null;
   sites: HomeSite[] | null;
   alerts?: HomeAlert[] | null;
+  /** For the gérant: money alerts that another person repairs (shown as one line, T29 shows him the red ones only). */
+  othersWatch?: number;
 }
 
 @Injectable({ providedIn: 'root' })

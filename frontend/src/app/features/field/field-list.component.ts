@@ -11,7 +11,7 @@ import { localDay } from '@app/core/models/payable.model';
 import { ENTRY_KINDS, ENTRY_STATUSES, EntryKind, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent, moneyCell } from '@app/shared/list/grid.component';
-import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared } from '@app/shared/list/list-query';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 
 /** V1.8 (D148) — the inbox of what happens on site. Filters in the URL, total of the filtered rows, Excel export. */
@@ -32,7 +32,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
                         searchPlaceholder="Tiers, n° ou note…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
       <p class="sum">Lignes filtrées : <strong>{{ pending() }}</strong> à vérifier · bons de caisse <strong>{{ money(amount()) }}</strong></p>
-      <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size" [loading]="loading()"
+      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size" [loading]="loading()"
                   [error]="error()" [statusVisual]="look" emptyText="Aucune saisie pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
       <app-field-entry-dialog [(visible)]="adding" [startWith]="startWith()" [projectId]="query().f['projectId']?.[0] ?? null" (saved)="created($event.entry.id)" />
@@ -77,6 +77,10 @@ export class FieldListComponent {
   ]);
 
   query = signal<ListQuery>(emptyQuery());
+
+  protected readonly filtered = computed(() => isFiltered(this.query()));
+
+  protected readonly clearedQuery = () => cleared(this.query());
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
   pending = signal(0);

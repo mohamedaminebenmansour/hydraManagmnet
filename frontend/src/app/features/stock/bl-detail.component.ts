@@ -47,7 +47,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
           </table>
           <div class="actions">
             @if (bl()?.status === 'DRAFT' && canMove()) {
-              <button pButton label="Poster (réceptionner)" icon="pi pi-check" severity="success" [loading]="posting()" (click)="post()"></button>
+              <button pButton label="Poster (réceptionner)" icon="pi pi-check" [loading]="posting()" (click)="post()"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
           </div>

@@ -29,9 +29,9 @@
                [attr.aria-describedby]="errors().reference ? 'f-ref-error' : null" (input)="reference.set(ref.value)" />
       </hydra-field>
       <div class="two">
-        <hydra-field label="Date" for="f-date"><input #day id="f-date" type="date" class="hy-input" [value]="date()" (input)="date.set(day.value)" /></hydra-field>
+        <hydra-field label="Date" for="f-date"><hydra-date-input inputId="f-date" [value]="date()" (valueChange)="date.set($event)" /></hydra-field>
         <hydra-field label="Échéance" for="f-due" [optional]="true">
-          <input #end id="f-due" type="date" class="hy-input" [min]="date()" [value]="due()" (input)="due.set(end.value)" />
+          <hydra-date-input inputId="f-due" [value]="due()" (valueChange)="due.set($event)" />
         </hydra-field>
       </div>
       <hydra-field label="Photo ou PDF de la facture" for="f-file" [optional]="true"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field>

@@ -38,8 +38,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
                     severity="warn" (click)="mergeVisible = true"></button>
           }
           @if (canManageParty) {
-            <button pButton label="Nouveau sous-traitant" icon="pi pi-user-plus"
-                    severity="success" (click)="openAdd()"></button>
+            <button pButton label="Nouveau sous-traitant" icon="pi pi-user-plus" (click)="openAdd()"></button>
           }
         </div>
       </header>
@@ -73,7 +72,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
           <h3>Aucun sous-traitant</h3>
           <p>Ajoutez votre premier tiers pour suivre les paiements.</p>
           @if (canManageParty) {
-            <button pButton label="Ajouter" icon="pi pi-plus" severity="success" (click)="openAdd()"></button>
+            <button pButton label="Ajouter" icon="pi pi-plus" (click)="openAdd()"></button>
           }
         </div>
       } @else {
@@ -174,7 +173,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
         </div>
         <ng-template pTemplate="footer">
           <p-button label="Annuler" [text]="true" (onClick)="addVisible = false" />
-          <p-button [label]="candidates().length ? 'Créer quand même' : 'Créer'" icon="pi pi-check" severity="success"
+          <p-button [label]="candidates().length ? 'Créer quand même' : 'Créer'" icon="pi pi-check"
                     [disabled]="!addName.trim() || (candidates().length > 0 && (sameTaxId() || !forceReason.trim()))"
                     [loading]="saving()" (onClick)="saveAdd()" />
         </ng-template>

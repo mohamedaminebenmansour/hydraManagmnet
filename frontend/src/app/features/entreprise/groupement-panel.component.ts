@@ -201,7 +201,7 @@ interface ProjectOption { id: string; name: string; }
 
         <div class="panel-actions">
           <p-button label="Annuler" [text]="true" (onClick)="close()" />
-          <p-button label="Enregistrer" icon="pi pi-check" severity="success"
+          <p-button label="Enregistrer" icon="pi pi-check"
                     [disabled]="!canSave()" [loading]="saving()" (onClick)="save()" />
         </div>
       </div>

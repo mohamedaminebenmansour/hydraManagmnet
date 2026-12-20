@@ -12,7 +12,7 @@ import { ProjectService } from '@app/core/services/project.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
-import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared } from '@app/shared/list/list-query';
 
 const DEFAULT_SORT = '-date';
 const STATUS_OPTIONS = [
@@ -39,9 +39,8 @@ const STATUS_OPTIONS = [
           <p>Bons de commande (BC) par chantier.</p>
         </div>
         <div class="actions">
-          <a class="back" [routerLink]="'/stock'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Hub</a>
           @if (canMove()) {
-            <button pButton label="Nouveau BC" icon="pi pi-plus" severity="success"
+            <button pButton label="Nouveau BC" icon="pi pi-plus"
                     [routerLink]="'/stock/commandes/new'"></button>
           }
         </div>
@@ -52,13 +51,13 @@ const STATUS_OPTIONS = [
                         searchPlaceholder="N°, référence, fournisseur ou chantier…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
 
-      <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
+      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
                   [size]="query().size" [sort]="query().sort" [loading]="loading()" [error]="error()"
                   [statusVisual]="sv" emptyText="Aucune commande ne correspond aux filtres."
                   (rowClick)="open($event)" (sortChange)="sortBy($event)"
                   (pageChange)="toPage($event)" (retry)="load(query())">
         @if (canMove()) {
-          <button empty pButton label="Nouveau BC" icon="pi pi-plus" severity="success"
+          <button empty pButton label="Nouveau BC" icon="pi pi-plus"
                   [routerLink]="'/stock/commandes/new'"></button>
         }
       </hydra-grid>
@@ -113,6 +112,10 @@ export class BcListComponent {
   ]);
 
   query = signal<ListQuery>(emptyQuery(DEFAULT_SORT));
+
+  protected readonly filtered = computed(() => isFiltered(this.query()));
+
+  protected readonly clearedQuery = () => cleared(this.query());
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
   counts = signal<Record<string, Record<string, number>>>({});

@@ -36,7 +36,7 @@ import { ribKeyMatches } from '@app/core/models/cash.model';
       </div>
       <ng-template pTemplate="footer">
         <p-button label="Retour" [text]="true" (onClick)="visible.set(false)" />
-        <p-button label="Ajouter" icon="pi pi-plus" severity="success" [loading]="saving()"
+        <p-button label="Ajouter" icon="pi pi-plus" [loading]="saving()"
                   [disabled]="!bankName.trim() || !name.trim() || (ribDigits().length > 0 && ribDigits().length !== 20)"
                   (onClick)="save()" />
       </ng-template>
