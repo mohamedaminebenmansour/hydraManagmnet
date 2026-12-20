@@ -1,7 +1,8 @@
 # Screen tests (Playwright)
 
 A robot opens every page of the menu, as several people, on a computer (1280 × 900) and on a phone (375 × 812),
-against the **real server** and a real PostgreSQL with the invented « HYDRA Démo » company (`docs/DEMO.md`).
+against the **real server** and a real PostgreSQL with the invented « HYDRA Démo » company (`docs/DEMO.md`),
+with its invented money (`HYDRA_DEMO_MONEY=true`, T33): the money pages are photographed full.
 GitHub runs it on every pull request: job `screens` in `.github/workflows/ci.yml`.
 
 ## What a page must do to pass
@@ -35,7 +36,7 @@ Add a line to `PEOPLE` with an e-mail of the demo cast. Choose people with diffe
    `docker run --rm -v "<path to backend>:/src" -v hydra-m2:/root/.m2 -w /src maven:3.9-eclipse-temurin-21 mvn -q -B -DskipTests package`
 3. Start it: `java -jar target/hydra-0.0.1-SNAPSHOT.jar` with `DB_URL=jdbc:postgresql://127.0.0.1:55432/hydra_screens`,
    `DB_USER=postgres`, `DB_PASSWORD=hydra`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `HYDRA_DEMO_PASSWORD`,
-   `SPRING_PROFILES_ACTIVE=demo`, `HYDRA_COOKIE_SECURE=false`, `HYDRA_ALLOWED_ORIGINS=http://localhost:3000`.
+   `SPRING_PROFILES_ACTIVE=demo`, `HYDRA_DEMO_MONEY=true`, `HYDRA_COOKIE_SECURE=false`, `HYDRA_ALLOWED_ORIGINS=http://localhost:3000`.
    Without the last one the server refuses the sign-in (« Invalid CORS request »).
 4. The front: `cd frontend`, `npm run build`, `node serve-dist.mjs` (port 3000).
 5. The robot: `HYDRA_DEMO_PASSWORD=<same>` and `PW_CHANNEL=msedge` (the Edge already installed, nothing to download), then `npx playwright test`.
@@ -43,7 +44,6 @@ Add a line to `PEOPLE` with an e-mail of the demo cast. Choose people with diffe
 Passwords are made for the run and kept out of the repository and the chat.
 
 ## Not covered yet
-- Money data: the demo company has no bank, cash box or payment, so the money pages are tested empty.
 - Clicks inside a page (forms, buttons): only the opening of each page is checked.
 - The GitHub pictures do not include the Playwright trace: it records typed values.
 - The server runs as `postgres`, not as `hydra_app`: row security is tested by the backend tests, not here.

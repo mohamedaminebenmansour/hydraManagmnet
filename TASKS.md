@@ -61,7 +61,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T31b | **UX1** Fixes of the UX review of 20/12 (problems 1–10), T23 and T28 points: tabs, blue buttons, dates jj/mm/aaaa, grid totals and selection, site face on a phone. Left: Arabic/RTL, labels of old forms (Entreprise, mouvements) | claude | review | `claude/project-thread-vk1ja2` | T28, T29 |
 | T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | review | `chore/screen-tests-v2` | — |
 | T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | account2 | review | `fix/screen-findings` | T32, after PR #122 |
-| T33 | Invented money data in the demo company (banks, cash boxes, payments, invoices), so the screen tests photograph full money pages | — | todo | `chore/demo-money` | T32 |
+| T33 | Invented money data in the demo company (banks, cash boxes, payments, invoices), so the screen tests photograph full money pages | claude | review | `claude/project-thread-wttndr` | T32 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -78,6 +78,13 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **T33 (claude, 2026-12-20)** — demo money, branch `claude/project-thread-wttndr`. New `config/demo/DemoArgentScenario.java`, on with
+  `HYDRA_DEMO_MONEY=true` (set in the `screens` job of `ci.yml`): 2 bank accounts, 2 cash boxes, 5 third parties, receipts, transfers,
+  payments with their visas (approved, waiting, refused), 3 invoices, a bank statement with 2 lines to explain, a cash count with a gap.
+  All invented, all through the services, one transaction. Content: `docs/DEMO.md` « Money scenario ». No migration. Test
+  `DemoArgentScenarioTest` (4). Off by default: posted money cannot be deleted, and `DemoScenarioRunnerTest` deletes the demo company.
+  Left: stock and bordereau of the demo.
 
 - **T34 (account2, 2026-12-20)** — review, branch `fix/screen-findings`. Done: new read-only address `GET /api/processes/templates/active` (`ProcessTemplateReader`, active models of my company and the shared ones, with steps) used by « Processus » and « Lancer un processus » for people without `PROCESS_ADMIN`; « Processus » rebuilt with `hydra-page`, list rows, cards (old `.scss` removed); h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal wrap on a phone; home « Argent » card hidden when it has nothing to show. `KNOWN` in `screens.spec.ts` is now empty: any problem fails the pull request. Tests: `ProcessTemplateReaderTest` (4), process tests 75/75, front 150/150, robot 3 people on the PC. Left: nothing for T34.
 

@@ -142,6 +142,7 @@ jobs:
           DB_PASSWORD: hydra
           OWNER_EMAIL: owner@test.local
           SPRING_PROFILES_ACTIVE: demo
+          HYDRA_DEMO_MONEY: "true"
           HYDRA_COOKIE_SECURE: "false"
           HYDRA_ALLOWED_ORIGINS: http://localhost:3000
           HYDRA_STORAGE_ROOT: ${{ runner.temp }}/hydra-files
