@@ -26,7 +26,8 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 2. `docs/modules/tresorerie.md` T6, T12–T14
 
 ## 5. State and next step
-Automatic comparison of BC, BL and invoice: version 2 (`44` §5.3).
+Automatic comparison of BC, BL and invoice: T23 (`docs/plan-metier/44` §5.3, `49` §3 and §10). Today the validation of an invoice does not
+compare it with the delivery.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
