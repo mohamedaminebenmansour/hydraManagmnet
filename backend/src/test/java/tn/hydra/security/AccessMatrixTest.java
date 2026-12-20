@@ -39,6 +39,9 @@ class AccessMatrixTest {
     private final HttpClient http = HttpClient.newHttpClient();
     private final String secret = UUID.randomUUID().toString();
 
+    /** Long on purpose: a short price such as 777 is sometimes found in a time or an id of the answer. */
+    private static final String PRICE = "48151623";
+
     private UUID org;
     private UUID gerant;
     private UUID mine;
@@ -148,11 +151,11 @@ class AccessMatrixTest {
         HttpResponse<String> one = get(chef, "/api/purchase-orders/" + toReceive);
         assertThat(one.statusCode()).isEqualTo(200);
         assertThat(JsonPath.<Object>read(one.body(), "$.lines[0].qtyOrdered")).isNotNull();
-        assertThat(one.body()).doesNotContain("777");                          // the price, under any name
+        assertThat(one.body()).doesNotContain(PRICE);                          // the price, under any name
         assertThat(get(chef, "/api/purchase-orders/" + draft).statusCode()).isEqualTo(404);
         assertThat(get(chef, "/api/purchase-orders/" + toReceive + "/history").statusCode()).isEqualTo(403);
 
-        assertThat(get(signIn("CHEF_PROJET"), "/api/purchase-orders/" + toReceive).body()).contains("777");
+        assertThat(get(signIn("CHEF_PROJET"), "/api/purchase-orders/" + toReceive).body()).contains(PRICE);
     }
 
     @Test
@@ -289,8 +292,8 @@ class AccessMatrixTest {
                 org, "T" + UUID.randomUUID().toString().substring(0, 8), gerant);
         jdbc.update("""
                 insert into purchase_order_line (org_id, purchase_order_id, item_id, qty_ordered, uom, unit_price, notes, created_by)
-                values (?, ?, ?, 5, 'ML', 777, 'prix 777 le ML', ?)
-                """, org, po, item, gerant);
+                values (?, ?, ?, 5, 'ML', ?::numeric, 'prix ' || ? || ' le ML', ?)
+                """, org, po, item, PRICE, PRICE, gerant);
         if (!"DRAFT".equals(status)) jdbc.update("update purchase_order set status = ? where id = ?", status, po);
         return po;
     }
