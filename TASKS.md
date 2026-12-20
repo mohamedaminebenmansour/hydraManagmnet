@@ -59,7 +59,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 | — | todo | `feature/m3-dashboards` | T29 |
 | T31 | **M4** Forecast over 13 weeks, tax dates as settings | — | todo | `feature/m4-forecast` | T30, due dates filled |
 | T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | review | `chore/screen-tests` | — |
-| T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone | — | todo | `fix/screen-findings` | T32, after PR #122 |
+| T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | — | todo | `fix/screen-findings` | T32, after PR #122 |
 | T33 | Invented money data in the demo company (banks, cash boxes, payments, invoices), so the screen tests photograph full money pages | — | todo | `chore/demo-money` | T32 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
