@@ -163,6 +163,7 @@
 
 /* ACTIONS */
 .mf-actions {
+  flex-wrap: wrap;
   display: flex; justify-content: space-between; align-items: center;
   gap: 10px;
   padding-top: 6px;
