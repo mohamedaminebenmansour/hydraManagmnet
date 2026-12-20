@@ -23,10 +23,9 @@ interface MemberRow {
 interface ProjectOption { id: string; name: string; }
 
 @Component({
-  selector: 'app-groupement-panel',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, DrawerModule],
-  template: `
+    selector: 'app-groupement-panel',
+    imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, DrawerModule],
+    template: `
     <p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
               [style]="{width: '640px'}" styleClass="groupement-panel-drawer">
       <div class="panel-header">
@@ -208,7 +207,7 @@ interface ProjectOption { id: string; name: string; }
       </div>
     </p-drawer>
   `,
-  styles: [`
+    styles: [`
     .panel-header { display: flex; justify-content: space-between; align-items: center;
       padding: 16px 20px; border-bottom: 1px solid #e2e8f0; }
     .panel-header h2 { margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; }

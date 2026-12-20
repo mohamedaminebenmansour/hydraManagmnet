@@ -27,10 +27,9 @@ import {
  * Per-row actions: reverse (with reason dialog), view linked documents.
  */
 @Component({
-  selector: 'app-stock-moves',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, SelectModule, DialogModule, TooltipModule, DocumentPickerDialogComponent],
-  template: `
+    selector: 'app-stock-moves',
+    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, DialogModule, TooltipModule, DocumentPickerDialogComponent],
+    template: `
     <section class="sm">
       <header class="sm-head">
         <div>
@@ -249,7 +248,7 @@ import {
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .sm { display: flex; flex-direction: column; gap: 18px; }
 
     .sm-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }

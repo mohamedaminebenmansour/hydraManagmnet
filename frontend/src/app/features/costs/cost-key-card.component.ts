@@ -8,11 +8,10 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
 
 /** V1.7 — « Imputation » on an order, an invoice or a payment. Shows nothing to a person without a cost permission. */
 @Component({
-  selector: 'app-cost-key-card',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, CostKeyDialogComponent],
-  template: `
+    selector: 'app-cost-key-card',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ButtonModule, CostKeyDialogComponent],
+    template: `
     @if (state(); as s) {
       <section class="ck" aria-label="Imputation">
         <div class="top">
@@ -44,7 +43,7 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
       </section>
     }
   `,
-  styles: [`
+    styles: [`
     .ck { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; background: #fff; }
     .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .top button { margin-inline-start: auto; }
@@ -52,7 +51,7 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px;
             font-weight: 700; background: var(--s); color: var(--c); }
     ul { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-  `],
+  `]
 })
 export class CostKeyCardComponent {
   private costs = inject(CostService);

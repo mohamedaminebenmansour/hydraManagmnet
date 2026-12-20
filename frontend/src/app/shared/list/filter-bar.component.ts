@@ -31,11 +31,10 @@ export interface ListView {
  * It only emits a new query: the page puts it in the URL (FB-05) and the server filters (FB-07).
  */
 @Component({
-  selector: 'hydra-filter-bar',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, InputTextModule, MultiSelectModule, SelectModule],
-  template: `
+    selector: 'hydra-filter-bar',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, ButtonModule, InputTextModule, MultiSelectModule, SelectModule],
+    template: `
     <div class="bar" role="search">
       <div class="row">
         <span class="search">
@@ -115,7 +114,7 @@ export interface ListView {
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .bar { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px;
            display: flex; flex-direction: column; gap: 8px; }
     .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

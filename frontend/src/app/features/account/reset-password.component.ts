@@ -6,10 +6,9 @@ import { AccountService } from '@app/core/services/account.service';
 import { PasswordFieldComponent } from '@app/shared/password-field.component';
 
 @Component({
-  selector: 'app-reset-password',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, PasswordFieldComponent, RouterLink],
-  template: `
+    selector: 'app-reset-password',
+    imports: [FormsModule, ButtonModule, PasswordFieldComponent, RouterLink],
+    template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="logo"><i class="pi pi-shield"></i></div>
@@ -40,7 +39,7 @@ import { PasswordFieldComponent } from '@app/shared/password-field.component';
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center;
       background: linear-gradient(160deg, #0f172a, #1e293b); padding: 20px; }
     .auth-card { background: #fff; border-radius: 16px; padding: 36px; width: 420px; max-width: 100%;

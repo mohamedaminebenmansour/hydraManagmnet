@@ -16,11 +16,10 @@ import { PERM } from '@app/core/permissions';
 import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/models/stock.model';
 
 @Component({
-  selector: 'app-facture-detail',
-  standalone: true,
-  imports: [RouterLink, ButtonModule, BankSeenMarkComponent, DocumentPickerDialogComponent,
-  DocumentFileActionsComponent, PayInvoiceDialogComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
-  template: `
+    selector: 'app-facture-detail',
+    imports: [RouterLink, ButtonModule, BankSeenMarkComponent, DocumentPickerDialogComponent,
+        DocumentFileActionsComponent, PayInvoiceDialogComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
+    template: `
     <section class="fac-detail">
       @if (fac()) {
         <header class="head">
@@ -118,7 +117,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .fac-detail { max-width: 800px; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }

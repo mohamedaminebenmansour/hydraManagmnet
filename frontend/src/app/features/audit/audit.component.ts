@@ -91,19 +91,18 @@ function actionVisual(a: string | null | undefined) {
 }
 
 @Component({
-  selector: 'app-audit',
-  standalone: true,
-  imports: [
-    FormsModule,
-    ButtonModule,
-    InputTextModule,
-    DatePickerModule,
-    SelectModule,
-    DatePipe,
-    RouterLink,
-    EmptyStateComponent,
-  ],
-  template: `
+    selector: 'app-audit',
+    imports: [
+        FormsModule,
+        ButtonModule,
+        InputTextModule,
+        DatePickerModule,
+        SelectModule,
+        DatePipe,
+        RouterLink,
+        EmptyStateComponent,
+    ],
+    template: `
     <section class="audit">
       <!-- Header -->
       <header class="a-head">
@@ -241,7 +240,7 @@ function actionVisual(a: string | null | undefined) {
       }
     </section>
   `,
-  styleUrl: './audit.component.scss',
+    styleUrl: './audit.component.scss'
 })
 export class AuditComponent implements OnInit {
   private http = inject(HttpClient);

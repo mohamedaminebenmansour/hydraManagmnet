@@ -2,10 +2,9 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 
 @Component({
-  selector: 'app-empty-state',
-  standalone: true,
-  imports: [ButtonModule],
-  template: `
+    selector: 'app-empty-state',
+    imports: [ButtonModule],
+    template: `
     <div class="empty-state">
       <i class="pi {{ icon }}"></i>
       <p>{{ message }}</p>
@@ -15,7 +14,7 @@ import { ButtonModule } from 'primeng/button';
       <ng-content></ng-content>
     </div>
   `,
-  styles: [`
+    styles: [`
     .empty-state { text-align: center; padding: 60px 20px; color: #64748b;
       display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .empty-state i { font-size: 3rem; color: #94a3b8; }

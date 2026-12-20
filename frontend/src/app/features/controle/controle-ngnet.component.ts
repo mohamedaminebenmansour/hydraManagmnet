@@ -26,10 +26,9 @@ interface NgnetSection {
  * lines, and a validation block.
  */
 @Component({
-  selector: 'app-controle-ngnet',
-  standalone: true,
-  imports: [RouterLink, ButtonModule, LinesTableComponent, ValidationBlockComponent],
-  template: `
+    selector: 'app-controle-ngnet',
+    imports: [RouterLink, ButtonModule, LinesTableComponent, ValidationBlockComponent],
+    template: `
     <div class="no-print">
       <button class="ctl-btn" type="button" (click)="print()">
         <i class="pi pi-print"></i> Version imprimable
@@ -103,7 +102,7 @@ interface NgnetSection {
       <div class="empty">Aucun projet du groupement NGNET (Hajeb, Hammed, Ouled Khalfallah) dans les données importées.</div>
     }
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
     .muted { color: var(--ctl-muted, #58656f); }

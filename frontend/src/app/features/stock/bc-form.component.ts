@@ -16,10 +16,9 @@ import { PERM } from '@app/core/permissions';
 import { StockItem } from '@app/core/models/stock.model';
 
 @Component({
-  selector: 'app-bc-form',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule, DatePickerModule],
-  template: `
+    selector: 'app-bc-form',
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule, DatePickerModule],
+    template: `
     <section class="bc-form">
       <header class="head">
         <h1><i class="pi pi-shopping-cart"></i> Nouveau bon de commande</h1>
@@ -74,7 +73,7 @@ import { StockItem } from '@app/core/models/stock.model';
       </div>
     </section>
   `,
-  styles: [`.bc-form { max-width: 800px; }
+    styles: [`.bc-form { max-width: 800px; }
     .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .head h1 { margin: 0; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #2563eb; }

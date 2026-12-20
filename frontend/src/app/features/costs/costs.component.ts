@@ -21,11 +21,10 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
  * opens its expenses. « Marché » is the selling price of the bordereau, never shown as a cost budget.
  */
 @Component({
-  selector: 'app-costs',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, SelectModule, LoadErrorComponent],
-  template: `
+    selector: 'app-costs',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, SelectModule, LoadErrorComponent],
+    template: `
     <section class="costs">
       <header>
         <h1><i class="pi pi-chart-bar" aria-hidden="true"></i> Coûts par lot</h1>
@@ -115,7 +114,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .costs { display: flex; flex-direction: column; gap: 14px; }
     h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     header p, .legend { margin: 0; color: #64748b; font-size: 14px; }
@@ -144,7 +143,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px;
             font-weight: 700; background: var(--s); color: var(--c); white-space: nowrap; }
     .empty { text-align: center; color: #64748b; padding: 32px 16px; margin: 0; }
-  `],
+  `]
 })
 export class CostsComponent {
   private costs = inject(CostService);

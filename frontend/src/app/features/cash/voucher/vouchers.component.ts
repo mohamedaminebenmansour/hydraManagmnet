@@ -18,11 +18,10 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 
 /** V1.9 (D150) — « Bons pour paiement »: every number, what a paid bon still misses, and the payments without any bon. */
 @Component({
-  selector: 'app-vouchers',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FilterBarComponent, GridComponent],
-  template: `
+    selector: 'app-vouchers',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, FilterBarComponent, GridComponent],
+    template: `
     <section class="page">
       <header class="head">
         <div>
@@ -50,7 +49,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
     </section>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 12px; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
@@ -60,7 +59,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
     .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tabs a { color: #475569; text-decoration: none; font-weight: 600; padding: 6px 12px; border-bottom: 3px solid transparent; }
     .tabs a.on { color: #0f766e; border-color: #0d9488; }
-  `],
+  `]
 })
 export class VouchersComponent {
   private svc = inject(VoucherService);

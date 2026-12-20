@@ -32,10 +32,9 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
  * a project selection.
  */
 @Component({
-  selector: 'app-locations-admin',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
-  template: `
+    selector: 'app-locations-admin',
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
+    template: `
     <section class="la">
       <header class="la-head">
         <div>
@@ -162,7 +161,7 @@ interface ProjectOption { id: string; name: string; projectType?: string | null;
       </p-dialog>
     </section>
   `,
-  styles: [`
+    styles: [`
     .la { display: flex; flex-direction: column; gap: 14px; }
     .la-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
     .la-head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }

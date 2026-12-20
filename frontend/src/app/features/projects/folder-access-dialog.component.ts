@@ -25,11 +25,10 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 const D = [true, false, false, false, false];
 
 @Component({
-  selector: 'app-folder-access-dialog',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DialogModule, InputTextModule, ButtonModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
-  templateUrl: './folder-access-dialog.component.html',
-  styleUrl: './folder-access-dialog.component.scss'
+    selector: 'app-folder-access-dialog',
+    imports: [CommonModule, FormsModule, DialogModule, InputTextModule, ButtonModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
+    templateUrl: './folder-access-dialog.component.html',
+    styleUrl: './folder-access-dialog.component.scss'
 })
 export class FolderAccessDialogComponent implements OnChanges {
   readonly roleOpts = COMPANY_ROLE_OPTS;

@@ -19,10 +19,9 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
  * A separate component so pot-detail does not grow (FE-08).
  */
 @Component({
-  selector: 'app-pot-ledger-panel',
-  standalone: true,
-  imports: [FormsModule, RouterLink, SelectModule, ButtonModule, DialogModule],
-  template: `
+    selector: 'app-pot-ledger-panel',
+    imports: [FormsModule, RouterLink, SelectModule, ButtonModule, DialogModule],
+    template: `
     @if (b()?.hidden) {
       <p class="plp-hidden"><i class="pi pi-calculator" aria-hidden="true"></i> <strong>Comptez d'abord.</strong>
         Le solde s'affiche après le comptage de la caisse.</p>
@@ -82,7 +81,7 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
       </p-dialog>
     }
   `,
-  styles: [`
+    styles: [`
     .plp-hidden { margin: 0 0 12px; padding: 12px 14px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 10px; }
     .plp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
     .plp-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
@@ -95,7 +94,7 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
     .plp-card small, .plp-holder small { color: #64748b; font-size: 11px; }
     .plp-reason { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
     .plp-holder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
-  `],
+  `]
 })
 export class PotLedgerPanelComponent implements OnChanges {
   pot = input.required<CashPot>();

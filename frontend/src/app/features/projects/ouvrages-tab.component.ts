@@ -33,16 +33,15 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
  * project-detail SCSS budget).
  */
 @Component({
-  selector: 'app-ouvrages-tab',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule,
-    ButtonModule, InputTextModule, InputNumberModule, SelectModule,
-    ToggleSwitchModule, DialogModule, TooltipModule,
-    EmptyStateComponent,
-  ],
-  templateUrl: './ouvrages-tab.component.html',
-  styleUrl: './ouvrages-tab.component.scss'
+    selector: 'app-ouvrages-tab',
+    imports: [
+        CommonModule, FormsModule,
+        ButtonModule, InputTextModule, InputNumberModule, SelectModule,
+        ToggleSwitchModule, DialogModule, TooltipModule,
+        EmptyStateComponent,
+    ],
+    templateUrl: './ouvrages-tab.component.html',
+    styleUrl: './ouvrages-tab.component.scss'
 })
 export class OuvragesTabComponent implements OnInit {
   private projectService = inject(ProjectService);

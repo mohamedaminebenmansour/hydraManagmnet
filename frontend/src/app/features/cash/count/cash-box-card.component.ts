@@ -22,12 +22,11 @@ import { CountDialogComponent } from './count-dialog.component';
  * and for who manages the boxes: float, frequency, surprise count. Opens the count directly with ?compter=1.
  */
 @Component({
-  selector: 'app-cash-box-card',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule,
-    CountDialogComponent],
-  template: `
+    selector: 'app-cash-box-card',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule,
+        CountDialogComponent],
+    template: `
     @if (box(); as b) {
       <section class="cbc" aria-label="Comptage de la caisse">
         <div class="line">
@@ -109,7 +108,7 @@ import { CountDialogComponent } from './count-dialog.component';
       </div>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .cbc { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; margin: 0 0 12px;
            display: flex; flex-direction: column; gap: 8px; }
     .line { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
@@ -120,7 +119,7 @@ import { CountDialogComponent } from './count-dialog.component';
     .field label { font-size: 13px; font-weight: 600; color: #475569; }
     .field small { color: #64748b; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-  `],
+  `]
 })
 export class CashBoxCardComponent {
   private svc = inject(CashCountService);

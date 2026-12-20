@@ -9,10 +9,9 @@ import { HistoryEntry } from '@app/core/models/history.model';
  * <app-history-timeline [entries]="h()" [loading]="l()" [error]="e()" (retry)="load()" />
  */
 @Component({
-  selector: 'app-history-timeline',
-  standalone: true,
-  imports: [EmptyStateComponent, LoadErrorComponent],
-  template: `
+    selector: 'app-history-timeline',
+    imports: [EmptyStateComponent, LoadErrorComponent],
+    template: `
     @if (loading) {
       <div class="state"><i class="pi pi-spin pi-spinner"></i> Chargement de l'historique…</div>
     } @else if (error) {
@@ -51,7 +50,7 @@ import { HistoryEntry } from '@app/core/models/history.model';
       </ol>
     }
   `,
-  styles: [`
+    styles: [`
     .state { text-align: center; padding: 32px; color: #64748b; }
     .timeline { list-style: none; margin: 0; padding: 0; }
     .timeline > li { border-left: 2px solid #e2e8f0; padding: 0 0 18px 16px; position: relative; }

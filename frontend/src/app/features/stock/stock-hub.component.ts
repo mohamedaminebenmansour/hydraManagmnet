@@ -31,10 +31,9 @@ interface QuickAction {
  * STOCK_MOVE (the move-form re-checks at submit time).
  */
 @Component({
-  selector: 'app-stock-hub',
-  standalone: true,
-  imports: [RouterLink, ButtonModule, TooltipModule],
-  template: `
+    selector: 'app-stock-hub',
+    imports: [RouterLink, ButtonModule, TooltipModule],
+    template: `
     <section class="hub">
       <!-- Hero header -->
       <header class="hub-hero">
@@ -153,7 +152,7 @@ interface QuickAction {
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     .hub { display: flex; flex-direction: column; gap: 28px; }
 
     /* Hero */

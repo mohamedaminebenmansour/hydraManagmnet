@@ -18,11 +18,10 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 
 /** Supplier invoices (V1.3: shared list, what is paid and left, total of the filtered rows, Excel). */
 @Component({
-  selector: 'app-facture-list',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonModule, FilterBarComponent, GridComponent],
-  template: `
+    selector: 'app-facture-list',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, ButtonModule, FilterBarComponent, GridComponent],
+    template: `
     <section class="fac-list">
       <header class="head">
         <div>
@@ -47,7 +46,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
     </section>
   `,
-  styles: [`
+    styles: [`
     .fac-list { display: flex; flex-direction: column; gap: 12px; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
@@ -56,7 +55,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
     .actions { display: flex; align-items: center; gap: 12px; }
     .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
     .sum { margin: 0; color: #475569; }
-  `],
+  `]
 })
 export class FactureListComponent {
   private payables = inject(PayableService);

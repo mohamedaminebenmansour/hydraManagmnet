@@ -37,11 +37,10 @@ const AGE_OPTIONS = [
  * nobody entered), or « Délier » for a linked line. Filters in the URL, total of the filtered rows, Excel export.
  */
 @Component({
-  selector: 'app-bank-lines',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormsModule, ButtonModule, DialogModule, InputTextModule, FilterBarComponent, GridComponent, BankTabsComponent],
-  template: `
+    selector: 'app-bank-lines',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, FormsModule, ButtonModule, DialogModule, InputTextModule, FilterBarComponent, GridComponent, BankTabsComponent],
+    template: `
     <section class="bl">
       <header class="head">
         <div>
@@ -144,7 +143,7 @@ const AGE_OPTIONS = [
       </p-dialog>
     </section>
   `,
-  styles: [`
+    styles: [`
     .bl { display: flex; flex-direction: column; gap: 12px; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
@@ -162,7 +161,7 @@ const AGE_OPTIONS = [
     .prop-wait { border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 8px; padding: 8px 12px; }
     .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     h3 { font-size: 14px; margin: 14px 0 6px; }
-  `],
+  `]
 })
 export class BankLinesComponent {
   private bank = inject(BankService);

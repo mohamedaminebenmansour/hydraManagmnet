@@ -75,10 +75,9 @@ const LEVEL_CLASS: Record<FactureLevel, string> = {
  * inner tab live in the URL (?g=ngnet&p=Hajeb&tab=recap).
  */
 @Component({
-  selector: 'app-controle-synthese',
-  standalone: true,
-  imports: [LinesTableComponent],
-  template: `
+    selector: 'app-controle-synthese',
+    imports: [LinesTableComponent],
+    template: `
     <div>
       <h1>Synthèse</h1>
       <p class="lead">Où va l'argent d'un groupement : par compte, par famille de dépenses, et comparé au
@@ -287,7 +286,7 @@ const LEVEL_CLASS: Record<FactureLevel, string> = {
       </div>
     }
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     h2 { font-size: 15px; margin: 0; }
     h3 { font-size: 13px; margin: 6px 0 0; color: var(--ctl-muted, #58656f); font-weight: 600; }

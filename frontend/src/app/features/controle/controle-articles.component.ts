@@ -13,10 +13,9 @@ import { downloadCsv } from './controle-format';
  * store is reloaded when the page is left, if something was saved.
  */
 @Component({
-  selector: 'app-controle-articles',
-  standalone: true,
-  imports: [FormsModule],
-  template: `
+    selector: 'app-controle-articles',
+    imports: [FormsModule],
+    template: `
     <div>
       <h1>Regroupement des articles</h1>
       <p class="lead">Chaque texte de la colonne « Destination / Sous-traitant » de l'Excel est rangé sous un article.
@@ -97,7 +96,7 @@ import { downloadCsv } from './controle-format';
       }
     </div>
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
     .ctl-card {

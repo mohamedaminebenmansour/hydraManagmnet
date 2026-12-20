@@ -21,12 +21,11 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
  * Répertoire des sous-traitants + fournisseurs. Search + add dialog.
  */
 @Component({
-  selector: 'app-party-list',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, SelectModule, RouterLink, TooltipModule,
-            PartyMergeDialogComponent],
-  styleUrl: './party-list.component.scss',
-  template: `
+    selector: 'app-party-list',
+    imports: [FormsModule, ButtonModule, DialogModule, InputTextModule, SelectModule, RouterLink, TooltipModule,
+        PartyMergeDialogComponent],
+    styleUrl: './party-list.component.scss',
+    template: `
     <section class="party-list">
       <header class="pl-head">
         <div>
@@ -183,7 +182,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
 
       <app-party-merge-dialog [(visible)]="mergeVisible" (merged)="reload()" />
     </section>
-  `,
+  `
 })
 export class PartyListComponent implements OnInit {
   private partyService = inject(PartyService);

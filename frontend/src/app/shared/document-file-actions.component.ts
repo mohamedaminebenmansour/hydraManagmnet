@@ -26,10 +26,9 @@ import { DocumentService, OpenOutcome, isPreviewable } from '@app/core/services/
  *   - popup-blocked fallback to download
  */
 @Component({
-  selector: 'app-document-file-actions',
-  standalone: true,
-  imports: [CommonModule, ButtonModule, TooltipModule],
-  template: `
+    selector: 'app-document-file-actions',
+    imports: [CommonModule, ButtonModule, TooltipModule],
+    template: `
     <span class="dfa" role="group" aria-label="Actions sur le fichier">
       @if (variant === 'compact') {
         <!-- COMPACT: icon-only buttons with tooltips — for dense table rows -->
@@ -79,7 +78,7 @@ import { DocumentService, OpenOutcome, isPreviewable } from '@app/core/services/
       }
     </span>
   `,
-  styles: [`
+    styles: [`
     .dfa { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
     .dfa-btn { font-size: 13px; font-weight: 600; }
     :host { display: inline-flex; }

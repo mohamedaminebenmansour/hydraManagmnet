@@ -21,11 +21,10 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
  * A click on a line opens « Payer », pre-filled. Filters in the URL, total of the filtered rows, Excel export.
  */
 @Component({
-  selector: 'app-payables',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FilterBarComponent, GridComponent, PayInvoiceDialogComponent],
-  template: `
+    selector: 'app-payables',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, FilterBarComponent, GridComponent, PayInvoiceDialogComponent],
+    template: `
     <section class="pay">
       <header class="head">
         <div>
@@ -51,7 +50,7 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
       <app-pay-invoice-dialog [invoice]="invoice()" [(visible)]="payVisible" (paid)="load(query())" />
     </section>
   `,
-  styles: [`
+    styles: [`
     .pay { display: flex; flex-direction: column; gap: 12px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head p { margin: 0; color: #64748b; font-size: 14px; }
@@ -59,7 +58,7 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
     .tabs { display: flex; gap: 8px; }
     .tabs a { color: #475569; text-decoration: none; font-weight: 600; padding: 6px 12px; border-bottom: 3px solid transparent; }
     .tabs a.on { color: #0f766e; border-color: #0d9488; }
-  `],
+  `]
 })
 export class PayablesComponent {
   private payables = inject(PayableService);

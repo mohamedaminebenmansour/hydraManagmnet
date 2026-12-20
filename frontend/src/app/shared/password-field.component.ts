@@ -14,10 +14,9 @@ import { AccountService } from '@app/core/services/account.service';
  * Usage: <app-password-field [(value)]="pw" [showConfirm]="true" />
  */
 @Component({
-  selector: 'app-password-field',
-  standalone: true,
-  imports: [FormsModule, ButtonModule],
-  template: `
+    selector: 'app-password-field',
+    imports: [FormsModule, ButtonModule],
+    template: `
     <div class="pw-field">
       <div class="input-row">
         <input [type]="visible() ? 'text' : 'password'"
@@ -63,7 +62,7 @@ import { AccountService } from '@app/core/services/account.service';
       }
     </div>
   `,
-  styles: [`
+    styles: [`
     .pw-field { display: flex; flex-direction: column; gap: 8px; }
     .input-row { position: relative; display: flex; align-items: center; }
     .input-row input {

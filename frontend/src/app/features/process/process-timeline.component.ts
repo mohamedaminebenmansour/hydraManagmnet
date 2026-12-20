@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
-import { InputTextarea } from 'primeng/inputtextarea';
+import { Textarea } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { ProcessService } from '@app/core/services/process.service';
@@ -13,11 +13,10 @@ import {
 } from '@app/shared/process-visual';
 
 @Component({
-  selector: 'app-process-timeline',
-  standalone: true,
-  imports: [ButtonModule, InputTextarea, FormsModule, DatePipe, RouterLink],
-  styleUrl: './process-timeline.component.scss',
-  template: `
+    selector: 'app-process-timeline',
+    imports: [ButtonModule, Textarea, FormsModule, DatePipe, RouterLink],
+    styleUrl: './process-timeline.component.scss',
+    template: `
     @if (loading()) {
       <div class="tl-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
     } @else {
@@ -189,7 +188,7 @@ import {
               </div>
               <button pButton icon="pi pi-times" [text]="true" (click)="cancelAction()"></button>
             </header>
-            <textarea pInputTextarea [(ngModel)]="actionComment"
+            <textarea pTextarea [(ngModel)]="actionComment"
                       rows="3" placeholder="Commentaire (optionnel)"
                       class="action-text"></textarea>
             <div class="action-buttons">
@@ -210,7 +209,7 @@ import {
               </div>
               <button pButton icon="pi pi-times" [text]="true" (click)="cancelAction()"></button>
             </header>
-            <textarea pInputTextarea [(ngModel)]="actionComment" rows="3"
+            <textarea pTextarea [(ngModel)]="actionComment" rows="3"
                       placeholder="Motif du rejet (obligatoire)"
                       class="action-text"></textarea>
             <div class="action-buttons">
@@ -224,7 +223,7 @@ import {
       </section>
       }
     }
-  `,
+  `
 })
 export class ProcessTimelineComponent implements OnInit {
   private route = inject(ActivatedRoute);

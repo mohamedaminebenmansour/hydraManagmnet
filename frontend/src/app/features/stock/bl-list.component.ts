@@ -9,10 +9,9 @@ import { PERM } from '@app/core/permissions';
 import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/stock.model';
 
 @Component({
-  selector: 'app-bl-list',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, SelectModule],
-  template: `
+    selector: 'app-bl-list',
+    imports: [FormsModule, RouterLink, ButtonModule, SelectModule],
+    template: `
     <section class="bl-list">
       <header class="head">
         <div>
@@ -51,7 +50,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .bl-list { display: flex; flex-direction: column; gap: 16px; }
     .head { display: flex; justify-content: space-between; align-items: flex-end; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }

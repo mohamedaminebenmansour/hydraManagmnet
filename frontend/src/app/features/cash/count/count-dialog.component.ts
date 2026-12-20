@@ -16,11 +16,10 @@ import { CashCountService } from '@app/core/services/cash-count.service';
  * expected balance is shown only after saving.
  */
 @Component({
-  selector: 'app-count-dialog',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule],
-  template: `
+    selector: 'app-count-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, InputTextModule],
+    template: `
     <p-dialog [header]="result() ? 'Résultat du comptage' : 'Compter la caisse'" [(visible)]="visible" [modal]="true"
               [style]="{ width: 'min(560px, 96vw)' }">
       @if (result(); as r) {
@@ -79,7 +78,7 @@ import { CashCountService } from '@app/core/services/cash-count.service';
       }
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .hint { color: #475569; margin: 0 0 12px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px; }
     .cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -95,7 +94,7 @@ import { CashCountService } from '@app/core/services/cash-count.service';
     .res .bad { border-color: #fde68a; background: #fffbeb; color: #92400e; }
     .res .good { border-color: #bbf7d0; background: #f0fdf4; color: #166534; }
     :host ::ng-deep .w-100, :host ::ng-deep .w-100 input { width: 100%; }
-  `],
+  `]
 })
 export class CountDialogComponent {
   private svc = inject(CashCountService);

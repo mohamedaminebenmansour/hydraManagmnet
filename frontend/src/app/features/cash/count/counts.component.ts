@@ -19,11 +19,10 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
 
 /** V1.4 (D144) — « Comptages »: every count of the boxes I see. A click shows it, and lets me sign it. */
 @Component({
-  selector: 'app-cash-counts',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, FilterBarComponent, GridComponent],
-  template: `
+    selector: 'app-cash-counts',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, DialogModule, FilterBarComponent, GridComponent],
+    template: `
     <section class="page">
       <header class="head">
         <h1><i class="pi pi-calculator" aria-hidden="true"></i> Comptages de caisse</h1>
@@ -91,7 +90,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
       </p-dialog>
     </section>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 12px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head p { margin: 0; color: #64748b; font-size: 14px; }
@@ -105,7 +104,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
     .lbl { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
     textarea { width: 100%; font: inherit; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-  `],
+  `]
 })
 export class CashCountsComponent {
   private svc = inject(CashCountService);

@@ -40,12 +40,11 @@ import {
  * VOID   → read-only
  */
 @Component({
-  selector: 'app-movement-detail',
-  standalone: true,
-  imports: [BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
-  DocumentFileActionsComponent, PaymentRibComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
-  styleUrl: './movement-detail.component.scss',
-  template: `
+    selector: 'app-movement-detail',
+    imports: [BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
+        DocumentFileActionsComponent, PaymentRibComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
+    styleUrl: './movement-detail.component.scss',
+    template: `
     <section class="mv-detail">
       <nav class="md-bc">
         <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
@@ -436,7 +435,7 @@ import {
         </ng-template>
       </p-dialog>
     </section>
-  `,
+  `
 })
 export class MovementDetailComponent implements OnInit {
   private route = inject(ActivatedRoute);

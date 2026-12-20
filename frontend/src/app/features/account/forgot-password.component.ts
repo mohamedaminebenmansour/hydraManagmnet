@@ -6,10 +6,9 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AccountService } from '@app/core/services/account.service';
 
 @Component({
-  selector: 'app-forgot-password',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, RouterLink],
-  template: `
+    selector: 'app-forgot-password',
+    imports: [FormsModule, ButtonModule, InputTextModule, RouterLink],
+    template: `
     <div class="auth-page">
       <div class="auth-card">
         <div class="logo"><i class="pi pi-shield"></i></div>
@@ -42,7 +41,7 @@ import { AccountService } from '@app/core/services/account.service';
       </div>
     </div>
   `,
-  styles: [`
+    styles: [`
     .auth-page { min-height: 100vh; display: flex; align-items: center; justify-content: center;
       background: linear-gradient(160deg, #0f172a, #1e293b); padding: 20px; }
     .auth-card { background: #fff; border-radius: 16px; padding: 36px; width: 420px; max-width: 100%;

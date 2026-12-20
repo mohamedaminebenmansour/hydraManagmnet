@@ -20,10 +20,9 @@ import { UserPanelComponent } from './user-panel.component';
 import { UserCreateDialogComponent } from './user-create-dialog.component';
 
 @Component({
-  selector: 'app-users',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, TableModule, SelectModule, TooltipModule, RouterLink, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent],
-  template: `
+    selector: 'app-users',
+    imports: [FormsModule, ButtonModule, InputTextModule, TableModule, SelectModule, TooltipModule, RouterLink, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent],
+    template: `
     <section class="users">
       <!-- Header -->
       <header class="u-head">
@@ -210,7 +209,7 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
     <!-- Create dialog -->
     <app-user-create-dialog (created)="onCreated($event)"></app-user-create-dialog>
   `,
-  styles: [`
+    styles: [`
     .users { display: flex; flex-direction: column; gap: 16px; }
     .u-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
     .u-head h1 { font-size: 22px; color: #0f172a; margin: 0; }

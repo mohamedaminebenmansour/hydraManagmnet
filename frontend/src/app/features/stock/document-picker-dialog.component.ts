@@ -25,10 +25,9 @@ import { StockDocKind } from '@app/core/models/stock.model';
  * Pattern mirrors folder-access-dialog.component.ts (@Input/@Output shape).
  */
 @Component({
-  selector: 'app-document-picker-dialog',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, DialogModule],
-  template: `
+    selector: 'app-document-picker-dialog',
+    imports: [FormsModule, ButtonModule, InputTextModule, DialogModule],
+    template: `
     <p-dialog header="Choisir un document existant" [(visible)]="visible" [modal]="true"
               [style]="{ width: '600px' }" (onHide)="onHide()">
       <div class="dpd">
@@ -74,7 +73,7 @@ import { StockDocKind } from '@app/core/models/stock.model';
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .dpd { display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
     .dpd-loading, .dpd-empty, .dpd-error {
       text-align: center; padding: 30px 20px; color: #64748b;

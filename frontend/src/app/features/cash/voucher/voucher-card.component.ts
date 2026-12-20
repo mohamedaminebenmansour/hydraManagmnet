@@ -11,11 +11,10 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
 
 /** V1.9 (D150) — the « bon pour paiement » of a payment. Hidden when there is none (payments before V1.9, transfers). */
 @Component({
-  selector: 'app-voucher-card',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule, DocumentFileActionsComponent],
-  template: `
+    selector: 'app-voucher-card',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ButtonModule, DocumentFileActionsComponent],
+    template: `
     @if (card(); as c) {
       @let k = look(c.state);
       <section class="vc" aria-label="Bon pour paiement">
@@ -44,7 +43,7 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
       </section>
     }
   `,
-  styles: [`
+    styles: [`
     .vc { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; background: #fff; }
     .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .btns { margin-inline-start: auto; display: flex; gap: 8px; flex-wrap: wrap; }
@@ -52,7 +51,7 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
             font-weight: 700; background: var(--s); color: var(--c); }
     .line { margin: 8px 0 0; font-size: 14px; color: #475569; }
     .todo { margin: 8px 0 0; color: #b45309; font-weight: 600; font-size: 14px; }
-  `],
+  `]
 })
 export class VoucherCardComponent {
   private svc = inject(VoucherService);

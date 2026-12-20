@@ -17,11 +17,10 @@ import { PERM } from '@app/core/permissions';
 import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
 
 @Component({
-  selector: 'app-bc-detail',
-  standalone: true,
-  imports: [RouterLink, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
-  DocumentFileActionsComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
-  template: `
+    selector: 'app-bc-detail',
+    imports: [RouterLink, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
+        DocumentFileActionsComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
+    template: `
     <section class="bc-detail">
       @if (bc()) {
         <header class="head">
@@ -141,7 +140,7 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
       </p-dialog>
     </section>
   `,
-  styles: [`.bc-detail { max-width: 800px; }
+    styles: [`.bc-detail { max-width: 800px; }
     .ref, .link-bc { margin: 2px 0 0; color: #64748b; font-size: 13px; display: flex; align-items: center; gap: 6px; }
     .link-bc a { color: #2563eb; font-weight: 600; }
     .reason-label { display: block; margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: #334155; }

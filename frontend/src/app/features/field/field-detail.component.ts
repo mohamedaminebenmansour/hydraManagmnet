@@ -10,11 +10,10 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 
 /** V1.8 (D148) — one entry: the paper on the left, the decision on the right, so nobody types from memory. */
 @Component({
-  selector: 'app-field-detail',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent],
-  template: `
+    selector: 'app-field-detail',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent],
+    template: `
     <a class="back" [routerLink]="'/terrain'" [queryParams]="{ status: 'PENDING' }"><i class="pi pi-arrow-left" aria-hidden="true"></i> Saisies à vérifier</a>
     @if (data(); as d) {
       @let e = d.entry;
@@ -77,7 +76,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
       <p><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Chargement…</p>
     }
   `,
-  styles: [`
+    styles: [`
     .back { color: #475569; text-decoration: none; font-weight: 600; font-size: 14px; }
     header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
     h1 { margin: 0; font-size: 22px; font-weight: 800; } h2 { margin: 0 0 14px; font-size: 17px; }
@@ -92,7 +91,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
     .warn { padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #92400e; }
     .result { padding: 12px; border-radius: 8px; background: #f0fdf4; }
     @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
-  `],
+  `]
 })
 export class FieldDetailComponent {
   private entries = inject(SiteEntryService);

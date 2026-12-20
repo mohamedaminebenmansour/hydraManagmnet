@@ -18,10 +18,9 @@ import {
  * or a subcontractor line, with its justification form.
  */
 @Component({
-  selector: 'ctl-line-drawer',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, DrawerModule],
-  template: `
+    selector: 'ctl-line-drawer',
+    imports: [FormsModule, ButtonModule, DrawerModule],
+    template: `
     <!-- Only in the page while open: a closed drawer must not leave a mask that catches clicks -->
     @if (visible()) {
     <p-drawer [visible]="visible()" (visibleChange)="onVisibleChange($event)"
@@ -138,7 +137,7 @@ import {
     </p-drawer>
     }
   `,
-  styles: [`
+    styles: [`
     .dr-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start;
       padding: 16px; border-bottom: 1px solid var(--ctl-line, #dbe1df); }
     .dr-body { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }

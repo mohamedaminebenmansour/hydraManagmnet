@@ -7,11 +7,10 @@ import { FIELD_TYPE_OPTIONS, PayField } from '@app/core/models/voucher.model';
 
 /** V1.9 (D150) — the list of fields a payment mode (or every bon) asks. Emits a new list at each change. */
 @Component({
-  selector: 'app-fields-editor',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, InputTextModule, SelectModule],
-  template: `
+    selector: 'app-fields-editor',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, ButtonModule, InputTextModule, SelectModule],
+    template: `
     @for (f of fields(); track $index) {
       <div class="row">
         <input pInputText class="name" [ngModel]="f.label" (ngModelChange)="set($index, { label: $event })" maxlength="60"
@@ -31,13 +30,13 @@ import { FIELD_TYPE_OPTIONS, PayField } from '@app/core/models/voucher.model';
       <button pButton type="button" label="Ajouter un champ" icon="pi pi-plus" size="small" [text]="true" (click)="add()"></button>
     }
   `,
-  styles: [`
+    styles: [`
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid #f1f5f9; }
     .name { flex: 1 1 180px; }
     .opts { flex: 1 1 100%; }
     .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; min-height: 32px; }
     small { flex: 1 1 100%; color: #64748b; }
-  `],
+  `]
 })
 export class FieldsEditorComponent {
   fields = input.required<PayField[]>();

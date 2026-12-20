@@ -13,11 +13,10 @@ import { BankImportDialogComponent } from './bank-import-dialog.component';
  * À expliquer by age, « Importer un relevé » and the link to the lines. Shown with BANK_RECONCILE only.
  */
 @Component({
-  selector: 'app-bank-account-card',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonModule, BankImportDialogComponent],
-  template: `
+    selector: 'app-bank-account-card',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, ButtonModule, BankImportDialogComponent],
+    template: `
     @if (can) {
       <section class="bac" aria-label="Rapprochement bancaire">
         <div class="bac-head">
@@ -54,7 +53,7 @@ import { BankImportDialogComponent } from './bank-import-dialog.component';
       </section>
     }
   `,
-  styles: [`
+    styles: [`
     .bac { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin: 12px 0; background: #fff; }
     .bac-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .bac-head h2 { font-size: 16px; margin: 0; display: flex; gap: 8px; align-items: center; }
@@ -67,7 +66,7 @@ import { BankImportDialogComponent } from './bank-import-dialog.component';
     .bac-value { font-size: 18px; font-weight: 700; }
     .bac-card small { color: #64748b; font-size: 11px; }
     .bac-empty { color: #64748b; margin: 8px 0 0; }
-  `],
+  `]
 })
 export class BankAccountCardComponent implements OnChanges {
   potId = input.required<string>();

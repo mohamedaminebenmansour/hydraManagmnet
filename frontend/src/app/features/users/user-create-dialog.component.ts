@@ -11,10 +11,9 @@ import { ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { UserDto } from '@app/core/models/user.model';
 
 @Component({
-  selector: 'app-user-create-dialog',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, DialogModule, ToggleSwitchModule],
-  template: `
+    selector: 'app-user-create-dialog',
+    imports: [FormsModule, ButtonModule, InputTextModule, DialogModule, ToggleSwitchModule],
+    template: `
     <p-dialog header="Nouvel utilisateur" [visible]="visible()" (visibleChange)="visible.set($event)"
               [modal]="true" [style]="{width: '480px'}" [dismissableMask]="true">
       <div class="dlg">
@@ -95,7 +94,7 @@ import { UserDto } from '@app/core/models/user.model';
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .dlg { display: flex; flex-direction: column; gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 13px; font-weight: 600; color: #475569; }

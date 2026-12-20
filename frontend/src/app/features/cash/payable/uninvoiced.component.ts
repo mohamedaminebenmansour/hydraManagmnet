@@ -21,11 +21,10 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
  * shows the supplier's open invoices; « Lier » takes the payment off this list and off what is left to pay.
  */
 @Component({
-  selector: 'app-uninvoiced',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ButtonModule, DialogModule, FilterBarComponent, GridComponent],
-  template: `
+    selector: 'app-uninvoiced',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, ButtonModule, DialogModule, FilterBarComponent, GridComponent],
+    template: `
     <section class="pay">
       <header class="head">
         <h1><i class="pi pi-inbox" aria-hidden="true"></i> Payé sans facture</h1>
@@ -70,7 +69,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
       </p-dialog>
     </section>
   `,
-  styles: [`
+    styles: [`
     .pay { display: flex; flex-direction: column; gap: 12px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head p { margin: 0; color: #64748b; font-size: 14px; }
@@ -83,7 +82,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/s
     .list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     .list li { display: flex; justify-content: space-between; gap: 8px; align-items: center;
                border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; }
-  `],
+  `]
 })
 export class UninvoicedComponent {
   private payables = inject(PayableService);

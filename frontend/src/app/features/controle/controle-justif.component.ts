@@ -15,10 +15,9 @@ interface ProjKpi { name: string; dj: number; d: number; }
  * unless the URL has ?flag=x, then filter flag = x and statut empty.
  */
 @Component({
-  selector: 'app-controle-justif',
-  standalone: true,
-  imports: [LinesTableComponent],
-  template: `
+    selector: 'app-controle-justif',
+    imports: [LinesTableComponent],
+    template: `
     <div>
       <h1>Justificatifs</h1>
       <p class="lead">Chaque sortie doit avoir sa facture, son attachement ou son reçu. Les lignes sont classées par montant, les plus grosses d'abord. Cliquez une ligne pour noter son justificatif.</p>
@@ -47,7 +46,7 @@ interface ProjKpi { name: string; dj: number; d: number; }
       [initialFilters]="initialFilters()"
       [sort]="amountSort" />
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
     .kpis { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }

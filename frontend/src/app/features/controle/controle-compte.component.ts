@@ -10,10 +10,9 @@ import { money, slug } from './controle-format';
  * id 'caisse-central' = virtual view (lines whose sheet is 'Caisse Central').
  */
 @Component({
-  selector: 'app-controle-compte',
-  standalone: true,
-  imports: [RouterLink, LinesTableComponent],
-  template: `
+    selector: 'app-controle-compte',
+    imports: [RouterLink, LinesTableComponent],
+    template: `
     @if (found()) {
       <p class="crumb"><a routerLink="/controle/comptes">Comptes</a> / {{ accountName() }}</p>
       <div>
@@ -79,7 +78,7 @@ import { money, slug } from './controle-format';
       <ctl-lines-table [preset]="presetFn" [hideAcct]="!isVirtual()" title="Toutes les lignes du compte" />
     }
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
     .crumb { font-size: 13px; color: var(--ctl-muted, #58656f); margin: 0; }

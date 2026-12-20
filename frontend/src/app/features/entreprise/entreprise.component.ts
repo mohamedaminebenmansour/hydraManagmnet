@@ -16,14 +16,13 @@ import {
 } from '@app/shared/tunisian-ids';
 
 @Component({
-  selector: 'app-entreprise',
-  standalone: true,
-  imports: [
-    FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-    ConfirmDialogModule, EmptyStateComponent, LoadErrorComponent, GroupementPanelComponent
-  ],
-  providers: [ConfirmationService],
-  template: `
+    selector: 'app-entreprise',
+    imports: [
+        FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
+        ConfirmDialogModule, EmptyStateComponent, LoadErrorComponent, GroupementPanelComponent
+    ],
+    providers: [ConfirmationService],
+    template: `
     <div class="page">
       <header class="head">
         <div>
@@ -307,7 +306,7 @@ import {
     <app-groupement-panel #panel [profile]="profile()" (saved)="loadGroupements()" />
     <p-confirmdialog />
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 16px; }
     .head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
     .head h1 { margin: 0; font-size: 24px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 10px; }

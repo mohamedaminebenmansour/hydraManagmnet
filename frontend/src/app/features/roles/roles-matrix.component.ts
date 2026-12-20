@@ -40,18 +40,17 @@ interface SelectOption {
 }
 
 @Component({
-  selector: 'app-roles-matrix',
-  standalone: true,
-  imports: [
-    FormsModule,
-    ButtonModule,
-    InputTextModule,
-    TooltipModule,
-    SelectModule,
-    EmptyStateComponent,
-    LoadErrorComponent,
-  ],
-  template: `
+    selector: 'app-roles-matrix',
+    imports: [
+        FormsModule,
+        ButtonModule,
+        InputTextModule,
+        TooltipModule,
+        SelectModule,
+        EmptyStateComponent,
+        LoadErrorComponent,
+    ],
+    template: `
     <div class="page">
       <header class="head">
         <div>
@@ -206,7 +205,7 @@ interface SelectOption {
       }
     </div>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 16px; }
 
     /* Header */
@@ -289,7 +288,7 @@ interface SelectOption {
       .module-bar { display: none; }
       .module-body { padding: 4px 16px 8px; }
     }
-  `],
+  `]
 })
 export class RolesMatrixComponent implements OnInit {
   private http = inject(HttpClient);

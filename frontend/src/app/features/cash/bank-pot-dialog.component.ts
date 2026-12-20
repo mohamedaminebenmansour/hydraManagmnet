@@ -12,10 +12,9 @@ import { ribKeyMatches } from '@app/core/models/cash.model';
  * warning, not a block (the server checks the same rule). Needs CASH_POT_MANAGE.
  */
 @Component({
-  selector: 'app-bank-pot-dialog',
-  standalone: true,
-  imports: [FormsModule, DialogModule, ButtonModule, InputTextModule],
-  template: `
+    selector: 'app-bank-pot-dialog',
+    imports: [FormsModule, DialogModule, ButtonModule, InputTextModule],
+    template: `
     <p-dialog header="Ajouter un compte bancaire" [(visible)]="visible" [modal]="true" [style]="{ width: '460px' }">
       <div class="bpd-field">
         <label for="bpd-bank">Banque</label>
@@ -43,11 +42,11 @@ import { ribKeyMatches } from '@app/core/models/cash.model';
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .bpd-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
     .bpd-err { color: #b91c1c; }
     .bpd-warn { color: #92400e; }
-  `],
+  `]
 })
 export class BankPotDialogComponent {
   visible = model(false);

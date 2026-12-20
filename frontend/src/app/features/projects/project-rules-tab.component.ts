@@ -20,10 +20,9 @@ import {
  * (toggle + threshold with error revert), En attente (pending approvals).
  */
 @Component({
-  selector: 'app-project-rules-tab',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
-  template: `
+    selector: 'app-project-rules-tab',
+    imports: [FormsModule, ButtonModule, InputTextModule, SelectModule, ToggleSwitchModule, DatePickerModule, LoadErrorComponent],
+    template: `
     <section class="rules-tab">
       <!-- ═══ 1. Rôles du chantier ═══ -->
       <div class="block">
@@ -175,7 +174,7 @@ import {
       }
     </section>
   `,
-  styles: [`
+    styles: [`
     .rules-tab { display: flex; flex-direction: column; gap: 20px; padding: 4px 0; }
     .block { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; }
     h3 { margin: 0 0 6px; font-size: 15px; color: #0f172a; display: inline-flex; align-items: center; gap: 8px;
@@ -209,7 +208,7 @@ import {
     .absence-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .absence-error { color: #dc2626; font-size: 12px; margin-top: 8px; }
     @media (max-width: 640px) { .rule-row { flex-direction: column; align-items: flex-start; } }
-  `],
+  `]
 })
 export class ProjectRulesTabComponent implements OnInit {
   @Input({ required: true }) projectId!: string;

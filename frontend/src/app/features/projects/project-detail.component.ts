@@ -46,33 +46,32 @@ import { FolderAccessDialogComponent } from './folder-access-dialog.component';
 import { ProjectRoleAssigneesComponent } from './project-role-assignees.component';
 
 @Component({
-  selector: 'app-project-detail',
-  standalone: true,
-  imports: [
-    FormsModule,
-    ButtonModule,
-    InputTextModule,
-    SelectModule,
-    ToggleSwitchModule,
-    TabsModule,
-    DialogModule,
-    TagModule,
-    ChipModule,
-    BadgeModule,
-    CardModule,
-    TooltipModule,
-    RouterLink,
-    DatePipe,
-    EmptyStateComponent,
-    LoadErrorComponent,
-    OuvragesTabComponent,
-    ProjectRulesTabComponent,
-    BordereauTabComponent,
-    FolderAccessDialogComponent,
-    ProjectRoleAssigneesComponent
-  ],
-  templateUrl: './project-detail.component.html',
-  styleUrl: './project-detail.component.scss'
+    selector: 'app-project-detail',
+    imports: [
+        FormsModule,
+        ButtonModule,
+        InputTextModule,
+        SelectModule,
+        ToggleSwitchModule,
+        TabsModule,
+        DialogModule,
+        TagModule,
+        ChipModule,
+        BadgeModule,
+        CardModule,
+        TooltipModule,
+        RouterLink,
+        DatePipe,
+        EmptyStateComponent,
+        LoadErrorComponent,
+        OuvragesTabComponent,
+        ProjectRulesTabComponent,
+        BordereauTabComponent,
+        FolderAccessDialogComponent,
+        ProjectRoleAssigneesComponent
+    ],
+    templateUrl: './project-detail.component.html',
+    styleUrl: './project-detail.component.scss'
 })
 export class ProjectDetailComponent implements OnInit, OnDestroy {
   private projectService = inject(ProjectService);

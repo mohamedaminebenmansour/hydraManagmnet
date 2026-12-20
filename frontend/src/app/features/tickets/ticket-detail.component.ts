@@ -19,12 +19,11 @@ import { roleVisual } from '@app/shared/hydra-design';
 interface PhotoItem { file: File; url: string; }
 
 @Component({
-  selector: 'app-ticket-detail',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, TextareaModule, DialogModule,
-    EmptyStateComponent, LoadErrorComponent],
-  templateUrl: './ticket-detail.component.html',
-  styleUrl: './ticket-detail.component.scss'
+    selector: 'app-ticket-detail',
+    imports: [FormsModule, ButtonModule, InputTextModule, TextareaModule, DialogModule,
+        EmptyStateComponent, LoadErrorComponent],
+    templateUrl: './ticket-detail.component.html',
+    styleUrl: './ticket-detail.component.scss'
 })
 export class TicketDetailComponent implements OnInit {
   private ticketService = inject(TicketService);

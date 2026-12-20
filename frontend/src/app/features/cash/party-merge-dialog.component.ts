@@ -16,10 +16,9 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
  * and keeps the others as inactive aliases; nothing is deleted, the reason goes into the history.
  */
 @Component({
-  selector: 'app-party-merge-dialog',
-  standalone: true,
-  imports: [FormsModule, KeyValuePipe, ButtonModule, DialogModule, InputTextModule, EmptyStateComponent, LoadErrorComponent],
-  template: `
+    selector: 'app-party-merge-dialog',
+    imports: [FormsModule, KeyValuePipe, ButtonModule, DialogModule, InputTextModule, EmptyStateComponent, LoadErrorComponent],
+    template: `
     <p-dialog header="Doublons probables" [visible]="visible" (visibleChange)="visibleChange.emit($event)"
               [modal]="true" [style]="{ width: '640px' }" (onShow)="load()">
       @if (loading()) {
@@ -62,7 +61,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
       }
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .state { text-align: center; padding: 32px; color: #64748b; }
     .hint { font-size: 13px; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; }
     .hint i { color: #2563eb; margin-inline-end: 6px; }

@@ -37,10 +37,9 @@ const TILES: Tile[] = [
 ];
 
 @Component({
-  selector: 'app-home',
-  standalone: true,
-  imports: [RouterLink, ButtonModule, DatePipe, EmptyStateComponent, LoadErrorComponent],
-  template: `
+    selector: 'app-home',
+    imports: [RouterLink, ButtonModule, DatePipe, EmptyStateComponent, LoadErrorComponent],
+    template: `
     <section class="home">
       <!-- Hero with greeting + role badge -->
       <header class="home-hero" [style.background]="heroGradient()">
@@ -266,7 +265,7 @@ const TILES: Tile[] = [
       </section>
     </section>
   `,
-  styles: [`
+    styles: [`
     .home {
       max-width: 1280px;
       margin: 0 auto;

@@ -17,10 +17,9 @@ interface PartyRow { name: string; amount: number; }
  * via a @for track key when the filter changes.
  */
 @Component({
-  selector: 'app-controle-projet',
-  standalone: true,
-  imports: [RouterLink, SourceMatrixComponent, LinesTableComponent],
-  template: `
+    selector: 'app-controle-projet',
+    imports: [RouterLink, SourceMatrixComponent, LinesTableComponent],
+    template: `
     @if (found()) {
       <p class="crumb"><a routerLink="/controle/projets">Projets</a> / {{ projectName() }}</p>
       <div>
@@ -87,7 +86,7 @@ interface PartyRow { name: string; amount: number; }
       </div>
     }
   `,
-  styles: [`
+    styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }
     .lead { color: var(--ctl-muted, #58656f); max-width: 80ch; font-size: 14px; margin: 0; }
     .crumb { font-size: 13px; color: var(--ctl-muted, #58656f); margin: 0; }

@@ -27,16 +27,15 @@ export class BankSeenMarkComponent {
 
 /** The mark on the page of an operation: one per bank account it goes through, nothing for cash. */
 @Component({
-  selector: 'app-bank-seen',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [BankSeenMarkComponent],
-  template: `
+    selector: 'app-bank-seen',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [BankSeenMarkComponent],
+    template: `
     @for (s of seen(); track $index) {
       <p class="line">{{ s.potName }} : <app-bank-seen-mark [seenOn]="s.seenOn" /></p>
     }
   `,
-  styles: [`.line { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #475569; }`],
+    styles: [`.line { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: #475569; }`]
 })
 export class BankSeenComponent {
   private bank = inject(BankService);

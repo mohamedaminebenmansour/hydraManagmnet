@@ -22,11 +22,10 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
  * person who only reads). Filters in the URL, totals of the filtered rows, Excel export.
  */
 @Component({
-  selector: 'app-cost-parts',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FilterBarComponent, GridComponent, CostKeyDialogComponent],
-  template: `
+    selector: 'app-cost-parts',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [RouterLink, FilterBarComponent, GridComponent, CostKeyDialogComponent],
+    template: `
     <section class="parts">
       <header>
         <a [routerLink]="'/couts'" [queryParams]="{ projectId: query().f['projectId']?.[0] }"><i class="pi pi-arrow-left" aria-hidden="true"></i> Coûts par lot</a>
@@ -44,13 +43,13 @@ import { CostKeyDialogComponent } from './cost-key-dialog.component';
       <app-cost-key-dialog [state]="key()" [(visible)]="keyVisible" (saved)="load(query())" />
     </section>
   `,
-  styles: [`
+    styles: [`
     .parts { display: flex; flex-direction: column; gap: 12px; }
     header a { color: #475569; text-decoration: none; font-weight: 600; font-size: 14px; }
     h1 { margin: 6px 0 4px; font-size: 22px; font-weight: 800; }
     header p { margin: 0; color: #64748b; font-size: 14px; }
     .sum { margin: 0; color: #475569; }
-  `],
+  `]
 })
 export class CostPartsComponent {
   private costs = inject(CostService);

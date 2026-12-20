@@ -23,11 +23,10 @@ const NO_LOT = [
  * between lots or chantiers. The last key of the same supplier is proposed, one click to take it.
  */
 @Component({
-  selector: 'app-cost-key-dialog',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, SelectModule],
-  template: `
+    selector: 'app-cost-key-dialog',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, SelectModule],
+    template: `
     <p-dialog header="Imputer la dépense" [(visible)]="visible" [modal]="true" [style]="{ width: 'min(680px, 96vw)' }">
       @if (state(); as s) {
         <p class="who">
@@ -96,7 +95,7 @@ const NO_LOT = [
       }
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .who { margin: 0 0 12px; }
     .hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;
             padding: 10px 12px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; color: #115e59; }
@@ -112,7 +111,7 @@ const NO_LOT = [
     .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
     :host ::ng-deep .w-100 { width: 100%; }
     @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
-  `],
+  `]
 })
 export class CostKeyDialogComponent {
   private costs = inject(CostService);

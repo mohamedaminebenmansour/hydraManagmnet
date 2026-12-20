@@ -46,14 +46,13 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
  *   ?type=IN&itemId=…&fromLocationId=…&toLocationId=…
  */
 @Component({
-  selector: 'app-move-form',
-  standalone: true,
-  imports: [
-    FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule,
-    SelectModule, TextareaModule, DatePickerModule, FileUploadModule, ProgressBarModule,
-    DocumentPickerDialogComponent,
-  ],
-  template: `
+    selector: 'app-move-form',
+    imports: [
+        FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule,
+        SelectModule, TextareaModule, DatePickerModule, FileUploadModule, ProgressBarModule,
+        DocumentPickerDialogComponent,
+    ],
+    template: `
     <section class="mf">
       <header class="mf-head">
         <div>
@@ -254,7 +253,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
       </div>
     </section>
   `,
-  styles: [`
+    styles: [`
     .mf { display: flex; flex-direction: column; gap: 18px; max-width: 900px; }
 
     .mf-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }

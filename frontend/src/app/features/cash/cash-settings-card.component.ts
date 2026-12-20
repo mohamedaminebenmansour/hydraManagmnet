@@ -16,11 +16,10 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
  * company and a big one both work normally. Every change is logged.
  */
 @Component({
-  selector: 'app-cash-settings-card',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, RadioButtonModule],
-  template: `
+    selector: 'app-cash-settings-card',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, RadioButtonModule],
+    template: `
     @if (can && loaded()) {
       <details class="csc">
         <summary><i class="pi pi-sliders-h" aria-hidden="true"></i> Règles de la trésorerie</summary>
@@ -55,14 +54,14 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
       </details>
     }
   `,
-  styles: [`
+    styles: [`
     .csc { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 14px; background: #fff; margin: 12px 0; }
     .csc summary { cursor: pointer; font-weight: 700; display: flex; gap: 8px; align-items: center; }
     .csc-field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; border: 0; padding: 0; }
     .csc-field legend { font-weight: 600; margin-bottom: 6px; }
     .csc-opt { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
     .csc-opt small, .csc-note { color: #64748b; }
-  `],
+  `]
 })
 export class CashSettingsCardComponent implements OnInit {
   private bank = inject(BankService);

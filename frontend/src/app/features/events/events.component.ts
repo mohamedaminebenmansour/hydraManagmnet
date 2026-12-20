@@ -12,11 +12,10 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 
 /** Owner-only "Journal des événements": business events (GET /api/events), newest first. */
 @Component({
-  selector: 'app-events',
-  standalone: true,
-  imports: [DatePipe, FormsModule, RouterLink, ButtonModule, SelectModule, DatePickerModule,
-            EmptyStateComponent, LoadErrorComponent],
-  template: `
+    selector: 'app-events',
+    imports: [DatePipe, FormsModule, RouterLink, ButtonModule, SelectModule, DatePickerModule,
+        EmptyStateComponent, LoadErrorComponent],
+    template: `
     <div class="ev-head">
       <h2><i class="pi pi-bolt" aria-hidden="true"></i> Journal des événements</h2>
       <p class="ev-sub">Les actions métier enregistrées (paiements, réceptions, factures, bordereaux, documents…).</p>
@@ -76,7 +75,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
       </div>
     }
   `,
-  styles: [`
+    styles: [`
     .ev-head h2 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
     .ev-sub { margin: 0 0 16px; color: #64748b; }
     .ev-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }

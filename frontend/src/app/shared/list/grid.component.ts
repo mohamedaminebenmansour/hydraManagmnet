@@ -24,11 +24,10 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
  * sorted and paged by the server; it shows them, the sort arrows, the pager and the empty / loading / error states.
  */
 @Component({
-  selector: 'hydra-grid',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonModule],
-  template: `
+    selector: 'hydra-grid',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ButtonModule],
+    template: `
     @if (error()) {
       <div class="state error" role="alert">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -98,7 +97,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
       </nav>
     }
   `,
-  styles: [`
+    styles: [`
     .wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: auto; }
     .wrap.busy { opacity: .6; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }

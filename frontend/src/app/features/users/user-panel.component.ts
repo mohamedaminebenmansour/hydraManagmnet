@@ -14,10 +14,9 @@ import { roleVisual, avatarGradient, initials, ROLE_OPTIONS } from '@app/shared/
 import { userStatusVisual } from './user-status';
 
 @Component({
-  selector: 'app-user-panel',
-  standalone: true,
-  imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, DialogModule, RouterLink],
-  template: `
+    selector: 'app-user-panel',
+    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, DialogModule, RouterLink],
+    template: `
     <p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
               [style]="{width: '560px'}" styleClass="user-panel-drawer">
       @if (user()) {
@@ -170,7 +169,7 @@ import { userStatusVisual } from './user-status';
       </ng-template>
     </p-dialog>
   `,
-  styles: [`
+    styles: [`
     .panel-header { padding: 20px; display: flex; gap: 14px; align-items: center; color: #fff; }
     .big-avatar { width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.25);
       display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }

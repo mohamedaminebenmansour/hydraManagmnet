@@ -23,15 +23,14 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 
 @Component({
-  selector: 'app-document-detail',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, ButtonModule, DialogModule, SelectModule, TagModule, ChipModule,
-    FileUploadModule, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
-    DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
-  ],
-  templateUrl: './document-detail.component.html',
-  styleUrl: './document-detail.component.scss'
+    selector: 'app-document-detail',
+    imports: [
+        CommonModule, FormsModule, ButtonModule, DialogModule, SelectModule, TagModule, ChipModule,
+        FileUploadModule, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
+        DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
+    ],
+    templateUrl: './document-detail.component.html',
+    styleUrl: './document-detail.component.scss'
 })
 export class DocumentDetailComponent implements OnInit {
   private documentService = inject(DocumentService);

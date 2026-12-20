@@ -39,10 +39,9 @@ const UOM_OPTIONS = [
  * covers create + edit. Aliases are managed in a secondary dialog.
  */
 @Component({
-  selector: 'app-items-admin',
-  standalone: true,
-  imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
-  template: `
+    selector: 'app-items-admin',
+    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
+    template: `
     <section class="ia">
       <header class="ia-head">
         <div>
@@ -191,7 +190,7 @@ const UOM_OPTIONS = [
       </p-dialog>
     </section>
   `,
-  styles: [`
+    styles: [`
     .ia { display: flex; flex-direction: column; gap: 14px; }
     .ia-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
     .ia-head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }

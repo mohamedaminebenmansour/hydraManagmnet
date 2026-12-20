@@ -32,17 +32,16 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
 };
 
 @Component({
-  selector: 'app-roles',
-  standalone: true,
-  imports: [
-    TableModule,
-    ButtonModule,
-    RouterLink,
-    TooltipModule,
-    EmptyStateComponent,
-    LoadErrorComponent,
-  ],
-  template: `
+    selector: 'app-roles',
+    imports: [
+        TableModule,
+        ButtonModule,
+        RouterLink,
+        TooltipModule,
+        EmptyStateComponent,
+        LoadErrorComponent,
+    ],
+    template: `
     <div class="page">
       <header class="head">
         <div class="head-text">
@@ -137,7 +136,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
       }
     </div>
   `,
-  styles: [`
+    styles: [`
     .page { display: flex; flex-direction: column; gap: 18px; }
     .head { display: flex; justify-content: space-between; align-items: flex-end;
       gap: 16px; flex-wrap: wrap; }
@@ -209,7 +208,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
     .act-btn.ghost:hover { background: #f8fafc; }
     .act-btn.ghost:disabled { opacity: .6; cursor: wait; }
     .act-btn .pi { font-size: 12px; }
-  `],
+  `]
 })
 export class RolesComponent implements OnInit {
   private http = inject(HttpClient);

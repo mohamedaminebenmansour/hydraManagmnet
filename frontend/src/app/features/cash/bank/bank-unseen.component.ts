@@ -16,11 +16,10 @@ import { BankTabsComponent } from './bank-tabs.component';
  * yet, a transfer never sent, a double entry. To check, never blocking. A click opens the operation.
  */
 @Component({
-  selector: 'app-bank-unseen',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FilterBarComponent, GridComponent, BankTabsComponent],
-  template: `
+    selector: 'app-bank-unseen',
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [FilterBarComponent, GridComponent, BankTabsComponent],
+    template: `
     <section class="bu">
       <header>
         <h1><i class="pi pi-eye-slash" aria-hidden="true"></i> Pas encore vues en banque</h1>
@@ -40,12 +39,12 @@ import { BankTabsComponent } from './bank-tabs.component';
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
     </section>
   `,
-  styles: [`
+    styles: [`
     .bu { display: flex; flex-direction: column; gap: 12px; }
     h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     header p { margin: 0; color: #64748b; font-size: 14px; }
     .sum { margin: 0; color: #475569; }
-  `],
+  `]
 })
 export class BankUnseenComponent {
   private bank = inject(BankService);
