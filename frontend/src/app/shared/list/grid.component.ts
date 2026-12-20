@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 
 /** How a cell is shown. 'status' uses the list's statusVisual (colour + icon + word, DESIGN-RULES §4). */
@@ -55,6 +55,10 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
         <table>
           <thead>
             <tr>
+              @if (selectable()) {
+                <th class="pick"><input type="checkbox" aria-label="Choisir toutes les lignes de la page" [checked]="allPicked()"
+                       [indeterminate]="picked().size > 0 && !allPicked()" (change)="pickAll($any($event.target).checked)" /></th>
+              }
               @for (c of columns(); track c.key) {
                 <th [class.num]="c.kind === 'num' || c.kind === 'money'" [attr.aria-sort]="ariaSort(c)">
                   @if (c.sortKey) {
@@ -70,8 +74,12 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
             </tr>
           </thead>
           <tbody>
-            @for (r of rows(); track $index) {
-              <tr tabindex="0" (click)="rowClick.emit(r)" (keydown.enter)="rowClick.emit(r)">
+            @for (r of rows(); track $index; let i = $index) {
+              <tr tabindex="0" [class.on]="picked().has(i)" (click)="rowClick.emit(r)" (keydown.enter)="rowClick.emit(r)">
+                @if (selectable()) {
+                  <td class="pick" (click)="$event.stopPropagation()"><input type="checkbox" [attr.aria-label]="'Choisir la ligne ' + (i + 1)"
+                      [checked]="picked().has(i)" (change)="pick(i, $any($event.target).checked)" /></td>
+                }
                 @for (c of columns(); track c.key) {
                   @switch (c.kind) {
                     @case ('status') {
@@ -93,6 +101,31 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
               </tr>
             }
           </tbody>
+          @if (footer()) {
+            <!-- Like Excel: the total of the filtered rows (from the server, exact), and the sum of the chosen rows (here, in millimes). -->
+            <tfoot>
+              @if (totals(); as t) {
+                <tr>
+                  @if (selectable()) { <td></td> }
+                  @for (c of columns(); track c.key; let first = $first) {
+                    @if (c.kind === 'money' && t[c.key] != null) { <td class="num" [attr.data-label]="c.label">{{ money(t[c.key]) }}</td> }
+                    @else if (first) { <th scope="row">Total des {{ total() }} lignes filtrées</th> }
+                    @else { <td></td> }
+                  }
+                </tr>
+              }
+              @if (picked().size > 0) {
+                <tr class="chosen">
+                  @if (selectable()) { <td></td> }
+                  @for (c of columns(); track c.key; let first = $first) {
+                    @if (c.kind === 'money') { <td class="num" [attr.data-label]="c.label">{{ money(pickedSum()[c.key]) }}</td> }
+                    @else if (first) { <th scope="row">Sélection : {{ picked().size }} {{ picked().size > 1 ? 'lignes' : 'ligne' }}</th> }
+                    @else { <td></td> }
+                  }
+                </tr>
+              }
+            </tfoot>
+          }
         </table>
       </div>
       <nav class="pager" aria-label="Pages">
@@ -120,6 +153,12 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     tbody tr:hover td { background: var(--hy-ground); }
     tbody tr:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: -3px; }
     tbody tr:last-child td { border-bottom: none; }
+    tbody tr.on td { background: var(--hy-brand-soft); }
+    .pick { width: 40px; text-align: center; }
+    .pick input { width: 18px; height: 18px; cursor: pointer; }
+    tfoot th, tfoot td { padding: 10px var(--hy-4); border-top: 1px solid var(--hy-line); font-weight: 700; text-align: start; }
+    tfoot td.num { text-align: end; }
+    tfoot .chosen th, tfoot .chosen td { background: var(--hy-brand-soft); }
     .sort { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
     .chip { display: inline-flex; white-space: nowrap; align-items: center; gap: 6px; padding: 3px var(--hy-2); border-radius: var(--hy-r-s);
             font-size: var(--hy-text-s); font-weight: 600; background: var(--s); color: var(--c); }
@@ -138,7 +177,11 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     /* On a phone each row is a card: its state first, then label and value. Nothing is hidden on the right. */
     @media (max-width: 640px) {
       thead { display: none; }
-      table, tbody { display: block; }
+      table, tbody, tfoot { display: block; }
+      tfoot tr { display: grid; gap: 2px; padding: var(--hy-3) var(--hy-4); border-top: 1px solid var(--hy-line); }
+      tfoot th, tfoot td { border: 0; padding: 2px 0; }
+      tfoot td:empty { display: none; }
+      td.pick { justify-content: flex-start; width: auto; }
       tbody tr { display: grid; gap: 2px; padding: var(--hy-3) var(--hy-4); border-bottom: 1px solid var(--hy-line); }
       tbody tr:last-child { border-bottom: 0; }
       tbody tr:hover td { background: none; }
@@ -154,6 +197,10 @@ export class GridComponent {
   columns = input.required<GridColumn[]>();
   rows = input.required<Record<string, unknown>[]>();
   total = input(0);
+  /** Total of the filtered rows per money column, computed by the server (BigDecimal). Null: no total line. */
+  totals = input<Record<string, number | null> | null>(null);
+  /** Rows can be chosen: their sum per money column is shown, labelled « Sélection ». */
+  selectable = input(false);
   /** A search or a filter is on: the empty state offers « Effacer les filtres » (isFiltered in list-query.ts). */
   filtered = input(false);
   clearFilters = output<void>();
@@ -171,6 +218,36 @@ export class GridComponent {
   retry = output<void>();
 
   money = moneyCell;
+
+  /** Indexes of the chosen rows on this page. New rows (page, filter, reload) = nothing chosen. */
+  readonly picked = signal<ReadonlySet<number>>(new Set());
+  readonly allPicked = computed(() => this.rows().length > 0 && this.picked().size === this.rows().length);
+  readonly footer = computed(() => !!this.totals() || this.picked().size > 0);
+  /** Sum per money column of the chosen rows, in whole millimes so that 0,1 + 0,2 stays 0,300. */
+  readonly pickedSum = computed(() => {
+    const sums: Record<string, number> = {};
+    for (const c of this.columns().filter(c => c.kind === 'money')) {
+      let m = 0;
+      for (const i of this.picked()) m += Math.round(Number(this.rows()[i]?.[c.key] ?? 0) * 1000);
+      sums[c.key] = m / 1000;
+    }
+    return sums;
+  });
+
+  constructor() {
+    effect(() => { this.rows(); untracked(() => this.picked.set(new Set())); });
+  }
+
+  pick(i: number, on: boolean): void {
+    const next = new Set(this.picked());
+    if (on) next.add(i); else next.delete(i);
+    this.picked.set(next);
+  }
+
+  pickAll(on: boolean): void {
+    this.picked.set(on ? new Set(this.rows().map((_, i) => i)) : new Set());
+  }
+
   pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.size())));
   firstRow = computed(() => (this.total() === 0 ? 0 : this.page() * this.size() + 1));
   lastRow = computed(() => Math.min(this.total(), (this.page() + 1) * this.size()));

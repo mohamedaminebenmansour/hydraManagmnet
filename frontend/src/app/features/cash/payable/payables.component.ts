@@ -7,7 +7,6 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { PartyService } from '@app/core/services/party.service';
 import { PayableService } from '@app/core/services/payable.service';
 import { ProjectService } from '@app/core/services/project.service';
-import { formatAmount } from '@app/core/models/cash.model';
 import { dueLook, localDay } from '@app/core/models/payable.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
@@ -40,9 +39,8 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
       <hydra-filter-bar listKey="payables" [query]="query()" [filters]="filters()" [total]="total()"
                         [defaultViews]="views" searchPlaceholder="N° facture ou fournisseur…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
-      <p class="sum">Reste à payer des lignes filtrées : <strong>{{ fmt(totalLeft()) }}</strong></p>
 
-      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
+      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [totals]="{ leftToPay: totalLeft() }" [selectable]="true" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look"
                   emptyText="Aucune facture à payer pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
@@ -54,7 +52,6 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
     .pay { display: flex; flex-direction: column; gap: 12px; }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .sum { margin: 0; color: #475569; }
     .tabs { display: flex; gap: 8px; }
     .tabs a { color: #475569; text-decoration: none; font-weight: 600; padding: 6px 12px; border-bottom: 3px solid transparent; }
     .tabs a.on { color: #0f766e; border-color: #0d9488; }
@@ -107,7 +104,6 @@ export class PayablesComponent {
   exporting = signal(false);
   invoice = signal<string | null>(null);
   payVisible = signal(false);
-  fmt = (a: number) => formatAmount(a);
 
   private pending: Subscription | null = null;
 
