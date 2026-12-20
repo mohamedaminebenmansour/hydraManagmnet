@@ -25,7 +25,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | 3 | Combien de caisses chantier, quel fonds fixe, quel porteur ? | T25 |
 | 4 | Seuils : visa unique sous quel montant ; deux personnes au-dessus de quel montant ; le chef de projet signe seul jusqu'à combien ? | `44` couloirs, T24 |
 | 5 | Accepteriez-vous d'approuver une **liste de paiement par semaine**, et quel jour ? | `44`, T24 |
-| 6 | Montant minimum par compte (plancher de trésorerie) ? | T29, T31 |
+| 6 | Montant minimum par compte (plancher de trésorerie) ? | T31 (déjà réglable dans « État des comptes » ; sans réponse, pas d'alerte) |
 | 7 | Sable, engins, carburant payés pour un ST : déduits de son décompte, offerts, selon le contrat ? | T24 |
 | 8 | Avance maximale à un ST, taux et durée de sa retenue de garantie ? | T24 |
 | 9 | Quel logiciel et quel format veut votre comptable, chaque mois, pour quel jour ? | Export comptable |
@@ -74,7 +74,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | C-06 | Appels de fonds et distributions formels (mode M2) ? | G | — | `16` Q-G10 |
 | C-07 | Quand vous êtes sous-traitant du titulaire (PRJ-B) : qui calcule le relevé de partage, chaque combien, qui le signe ? Dernier solde signé par les deux ? | G | Relevé mensuel calculé par HYDRA | `32` Q5, `51` P-10 |
 | C-08 | Les factures que le titulaire paie pour vous : comment les recevez-vous et les vérifiez-vous ? Facture-t-il le sable HT ou TTC ? | G, F | — | `32` Q6, `49` Q4 |
-| C-09 | Sur PRJ-B, les 70 % sont-ils la part de SOC-A ou celle du titulaire ? Les libellés du fichier se contredisent | G | — | PRJ-B |
+| C-09 | Sur PRJ-B, la part indiquée dans le fichier est-elle celle de SOC-A ou celle du titulaire ? Les libellés du fichier se contredisent | G | — | PRJ-B |
 | C-10 | La trésorerie consolidée montre-t-elle votre part de chaque groupement, ou 100 % ? | G | Votre part, avec le détail | `16` Q-T2 |
 
 ## D. Paiements et bons de paiement
