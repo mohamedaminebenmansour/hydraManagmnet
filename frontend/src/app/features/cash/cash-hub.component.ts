@@ -41,7 +41,7 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
         </div>
         <div class="stat">
           <span class="s-n">{{ totalBalance() }}</span>
-          <span class="s-l"><i class="pi pi-euro" style="color: #0d9488"></i> Total TND</span>
+          <span class="s-l"><i class="pi pi-euro" style="color: var(--hy-brand)"></i> Total TND</span>
         </div>
         <div class="stat">
           <span class="s-n">{{ parties().length }}</span>
