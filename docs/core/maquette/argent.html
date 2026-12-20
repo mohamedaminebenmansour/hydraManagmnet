@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HYDRA voir l'argent (maquette)</title>
+<style>
+/* Reference for docs/plan-metier/50. Same tokens as v2.html (docs/core/FRONT-V2.md §5). All data is invented; every total is computed from LINES. */
+:root{color-scheme:light;--brand:#0369a1;--brand-strong:#075985;--brand-soft:#e3f1f9;--ink:#12222d;--ink-2:#516472;--line:#dfe6ea;--ground:#f6f8f9;--surface:#fff;
+--ok:#15803d;--ok-soft:#e7f5ec;--wait:#a65308;--wait-soft:#fdf1dd;--bad:#c22525;--bad-soft:#fcebea}
+*{box-sizing:border-box}body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #7cc0e6;outline-offset:2px}
+h1,h2,p{margin:0}h1{font-size:26px;line-height:1.2}h2{font-size:17px}
+.demo{background:var(--ink);color:#fff;padding:10px 20px;font-size:13px}
+.page{max-width:1240px;margin:auto;padding:22px 20px 60px}
+.say{color:var(--ink-2);margin:6px 0 16px;max-width:75ch;font-size:17px}.say b{color:var(--ink)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs button{flex:none;min-height:44px;border:0;background:none;padding:0 14px;font-weight:600;color:var(--ink-2);border-bottom:3px solid transparent}
+.tabs [aria-selected=true]{color:var(--brand-strong);border-color:var(--brand)}
+.law{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:14px 18px;margin-bottom:16px}.law div span{display:block;color:var(--ink-2);font-size:13px}.law div b{font-size:17px}.law i{font-style:normal;font-size:26px;color:var(--ink-2)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:18px}.card>h2{padding:16px 18px 4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-bottom:1px solid var(--line);align-items:center}
+.bar input{min-height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;flex:1 1 200px}
+.chip{min-height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 12px;font-weight:600}.chip[aria-pressed=true]{background:var(--brand-soft);border-color:#a9d3ea;color:var(--brand-strong)}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th{font-size:13px;color:var(--ink-2);text-align:left}th,td{padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}.r{text-align:right}
+tbody tr:hover{background:var(--ground)}.l0 td{font-weight:700;background:#fbfcfc}td small{color:var(--ink-2);font-size:13px;font-weight:400}
+.open{border:0;background:none;min-height:32px;padding:0;text-align:left;display:inline-flex;gap:8px;align-items:center;font-weight:inherit}.open i{font-style:normal;width:14px;color:var(--brand);transition:transform .12s}.open[aria-expanded=true] i{transform:rotate(90deg)}
+.part{display:inline-flex;gap:8px;align-items:center;justify-content:flex-end}.part u{display:block;width:70px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}.part s{display:block;height:100%;background:var(--brand)}
+.st{display:inline-flex;gap:6px;font-weight:600;font-size:13px;border-radius:8px;padding:3px 9px}.ok{color:var(--ok);background:var(--ok-soft)}.wait{color:var(--wait);background:var(--wait-soft)}.bad{color:var(--bad);background:var(--bad-soft)}
+.neg{color:var(--bad)}.todo button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:12px 18px;min-height:60px}.todo button:hover{background:var(--ground)}.todo small{display:block;color:var(--ink-2)}
+.two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px}.two>*{min-width:0}svg{display:block;width:100%;height:auto;padding:8px 18px 16px}
+.note{color:var(--ink-2);padding:10px 18px 16px;font-size:13px}
+.veil{position:fixed;inset:0;background:rgba(18,34,45,.42);display:none}.veil.on{display:block}.panel{position:absolute;inset:0 0 0 auto;width:min(520px,100%);background:#fff;padding:20px;overflow:auto}
+.path{list-style:none;padding:0;margin:16px 0}.path li{border-left:3px solid var(--brand);padding:0 0 18px 16px}.path li:last-child{padding-bottom:0}.path small{display:block;color:var(--ink-2)}
+@media(max-width:760px){.two{grid-template-columns:1fr}.x{display:none}th,td{padding:10px}.page{padding:16px 12px 40px}.tree td:first-child{white-space:normal}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="demo">Maquette. Tous les noms et montants sont inventés. Référence : docs/plan-metier/50</div>
+<main class="page"><h1>Argent</h1><p class="say" id="say"></p><div class="tabs" role="tablist" id="tabs"></div><div id="view"></div></main>
+<div class="veil" id="veil"><section class="panel" role="dialog" aria-modal="true" aria-label="Suivre un paiement" id="panel"></section></div>
+<script>
+// account: opening balance, minimum, age of last proof in days (statement or count)
+const ACC={'BQ-1':[182400,50000,3],'BQ-2':[64200,30000,19],'Caisse bureau':[6300,1000,5],'Caisse PRJ-A':[1450,300,6],'Caisse PRJ-B':[820,300,null]};
+// date, from, to, chantier, nature, tiers, libellé, montant, preuve (bank | cash | wait | none), money that must come back
+const LINES=[
+['02/12','Client','BQ-1','PRJ-A','Décompte','MO-A','Décompte n° 4',146200,'bank'],['09/12','Client','BQ-2','PRJ-B','Décompte','MO-B','Décompte n° 2',58750.5,'bank'],['11/12','Client','BQ-1','PRJ-C','Avance','MO-C','Avance de démarrage',40000,'bank'],
+['01/12','BQ-1','Tiers','PRJ-A','Matériel','FRN-1','Tuyaux DN 200, facture F-118',48300.75,'bank'],['03/12','BQ-1','Tiers','PRJ-A','Sous-traitance','ST-1','Situation n° 3',31500,'bank'],['04/12','BQ-1','Tiers','PRJ-B','Matériel','FRN-1','Tuyaux DN 110, facture F-121',22680.4,'bank'],
+['05/12','BQ-2','Tiers','PRJ-B','Sous-traitance','ST-2','Situation n° 1',27400,'bank'],['08/12','BQ-1','Tiers','PRJ-C','Matériel','FRN-2','Ciment, facture F-124',12960,'bank'],['09/12','BQ-2','Tiers','PRJ-B','Location','FRN-3','Pelle, 18 jours',14400,'bank'],
+['10/12','BQ-1','Tiers','Siège','Main d’œuvre','Salariés','Salaires du bureau',18250,'bank'],['12/12','BQ-1','Tiers','PRJ-A','Transport','FRN-4','12 voyages de sable',4200,'wait'],['15/12','BQ-2','Tiers','PRJ-B','Matériel','FRN-2','Vannes et raccords, facture F-130',19875.25,'wait'],
+['16/12','BQ-2','Tiers','PRJ-B','Sous-traitance','ST-2','Avance à reprendre',15000,'bank',1],['17/12','BQ-1','Tiers','PRJ-C','Caution','BQ-1 garantie','Caution définitive',12000,'bank',1],
+['03/12','BQ-1','Caisse bureau','','Transfert','','Alimentation de la caisse',8000,'bank'],['04/12','Caisse bureau','Caisse PRJ-A','','Transfert','','Alimentation PRJ-A',3000,'cash'],['05/12','Caisse bureau','Caisse PRJ-B','','Transfert','','Alimentation PRJ-B',3500,'cash'],['17/12','BQ-1','Caisse PRJ-B','','Transfert','','Mandat vers PRJ-B, en route',2500,'transit'],
+['06/12','Caisse PRJ-A','Tiers','PRJ-A','Carburant','Station','Gasoil groupe électrogène',640,'cash'],['08/12','Caisse PRJ-A','Tiers','PRJ-A','Main d’œuvre','Journaliers','3 ouvriers, 5 jours',1350,'cash'],['11/12','Caisse PRJ-A','Tiers','PRJ-A','Divers','Quincaillerie','Clous et fil d’attache',87.5,'none'],
+['06/12','Caisse PRJ-B','Tiers','PRJ-B','Carburant','Station','Gasoil pelle',1180,'cash'],['10/12','Caisse PRJ-B','Tiers','PRJ-B','Main d’œuvre','Journaliers','4 ouvriers, 6 jours',1920,'cash'],['13/12','Caisse PRJ-B','Tiers','PRJ-B','Divers','Quincaillerie','Petites fournitures',412.3,'none'],['15/12','Caisse PRJ-B','Tiers','PRJ-B','Transport','Transporteur','Camion, 1 jour',560,'none'],
+['09/12','Caisse bureau','Tiers','Siège','Divers','Papeterie','Fournitures',215.4,'cash']
+].map((a,i)=>({id:i,d:a[0],from:a[1],to:a[2],p:a[3],n:a[4],t:a[5],l:a[6],m:Math.round(a[7]*1000),proof:a[8],back:!!a[9],kind:a[4]=='Transfert'?'TR':a[1]=='Client'?'IN':'OUT'}));
+const SITE={'PRJ-A':[612000,198400],'PRJ-B':[438000,176900],'PRJ-C':[295000,31200]}; // marché, engagé (HT)
+const WEEKS=[-22,-18,35,-30,-26,-41,-24,-12,48,-20,-15,62,-18]; // milliers de TND, prévus
+const $=s=>document.querySelector(s),sum=a=>a.reduce((x,l)=>x+l.m,0);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f=m=>{const s=Math.abs(m),e=String(Math.floor(s/1000)).replace(/\B(?=(\d{3})+$)/g,'\u202f');return(m<0?'−':'')+e+','+String(s%1000).padStart(3,'0')};
+const k=m=>Math.round(m/1e6).toLocaleString('fr-FR')+' 000';
+const st=(c,t)=>`<span class="st ${c}"><span aria-hidden="true">${{ok:'✓',wait:'◷',bad:'!'}[c]}</span>${t}</span>`;
+const PROOF={bank:['ok','Vu en banque'],cash:['ok','Reçu signé'],wait:['wait','Pas encore vu en banque'],none:['bad','Sans pièce'],transit:['wait','En route']};
+const bal=a=>Math.round(ACC[a][0]*1000)+LINES.reduce((x,l)=>x-(l.from==a?l.m:0)+(l.to==a&&l.proof!='transit'?l.m:0),0);
+const start=Object.values(ACC).reduce((x,a)=>x+a[0]*1000,0),IN=LINES.filter(l=>l.kind=='IN'),OUT=LINES.filter(l=>l.kind=='OUT'),road=sum(LINES.filter(l=>l.proof=='transit'));
+const held=Object.keys(ACC).reduce((x,a)=>x+bal(a),0),end=start+sum(IN)-sum(OUT);
+const weeks=[];WEEKS.reduce((x,w)=>(weeks.push(x+w*1e6),x+w*1e6),end);const low=Math.min(...weeks),lowW=weeks.indexOf(low)+1,MIN=90e6;
+const VIEWS={p:['Par chantier',['p','n','t']],t:['Par tiers',['t','p','n']],a:['Par compte',['a','p','n']],m:['Par semaine',['w','p','n']]};
+const key=(l,c)=>c=='a'?(l.kind=='IN'?l.to:l.from):c=='w'?'Semaine du '+['01','08','15'][Math.min(2,Math.floor((+l.d.slice(0,2)-1)/7))]+'/12':l[c];
+let tab='tree',view='p',flat=false,q='';const opened=new Set(['Sorties','Sorties/Dépenses']);
+const TABS={tree:'Où va l’argent',home:'La société',acc:'Banques et caisses',site:'Chantiers'};
+const proven=a=>Math.round(100*sum(a.filter(l=>PROOF[l.proof][0]=='ok'))/(sum(a)||1)),check=a=>a.filter(l=>PROOF[l.proof][0]!='ok').length;
+const hit=l=>!q||[l.d,l.from,l.to,l.p,l.n,l.t,l.l,f(l.m)].join(' ').toLowerCase().includes(q.toLowerCase());
+function row(name,lines,path,lvl,parent,leaf){const o=opened.has(path)||!!q;return`<tr class="l${lvl}"><td style="padding-left:${14+lvl*22}px"><button class="open" data-node="${esc(path)}" aria-expanded="${o}"><i aria-hidden="true">›</i>${esc(name)}</button></td><td class="r">${f(sum(lines))}</td><td class="r x">${parent?`<span class="part">${Math.round(100*sum(lines)/parent)} %<u><s style="width:${100*sum(lines)/parent}%"></s></u></span>`:''}</td><td class="r x">${proven(lines)} %</td><td class="r x">${lines.length}</td><td class="r">${check(lines)||'—'}</td></tr>`+(o?leaf():'')}
+const op=(l,lvl)=>`<tr><td style="padding-left:${36+lvl*22}px"><button class="open" data-op="${l.id}">${esc(l.l)} <small>${l.d}</small></button></td><td class="r">${f(l.m)}</td><td class="x"></td><td class="x" colspan="2">${st(...PROOF[l.proof])}</td><td class="r">${PROOF[l.proof][0]=='ok'?'—':'1'}</td></tr>`;
+function branch(lines,cols,path,lvl){if(!cols.length)return lines.map(l=>op(l,lvl-1)).join('');const g=new Map;lines.forEach(l=>{const x=key(l,cols[0]);g.has(x)?g.get(x).push(l):g.set(x,[l])});const all=sum(lines);
+ return[...g].sort((a,b)=>cols[0]=='w'?a[0].localeCompare(b[0]):sum(b[1])-sum(a[1])).map(([n,ls])=>row(n,ls,path+'/'+n,lvl,all,()=>branch(ls,cols.slice(1),path+'/'+n,lvl+1))).join('')}
+const LAW=()=>`<div class="card law"><div><span>Au 1er décembre</span><b>${f(start)}</b></div><i>+</i><div><span>Entrées</span><b>${f(sum(IN))}</b></div><i>−</i><div><span>Sorties</span><b>${f(sum(OUT))}</b></div><i>=</i><div><span>Au 18 décembre</span><b>${f(end)}</b></div>${end==held+road?st('ok','Égal aux comptes + argent en route'):st('bad','Écart '+f(end-held-road))}</div>`;
+const V={
+tree(){const c=VIEWS[view][1],w=a=>a.filter(hit),i=w(IN),o=w(OUT),real=o.filter(l=>!l.back),back=o.filter(l=>l.back),tr=w(LINES.filter(l=>l.kind=='TR')),all=w(LINES);
+ const body=flat?all.map(l=>`<tr><td>${l.d}</td><td>${{IN:'Entrée',OUT:'Sortie',TR:'Transfert'}[l.kind]}</td><td>${esc(l.from)}</td><td>${esc(l.to=='Tiers'?l.t:l.to)}</td><td>${l.p||'—'}</td><td>${l.n}</td><td><button class="open" data-op="${l.id}">${esc(l.l)}</button></td><td class="r">${f(l.m)}</td><td>${st(...PROOF[l.proof])}</td></tr>`).join('')
+ :row('Entrées',i,'Entrées',0,0,()=>branch(i,c,'Entrées',1))+row('Sorties',o,'Sorties',0,0,()=>row('Dépenses',real,'Sorties/Dépenses',1,sum(o),()=>branch(real,c,'Sorties/Dépenses',2))+row('Argent qui doit revenir',back,'Sorties/Retour',1,sum(o),()=>back.map(l=>op(l,1)).join('')))+row('Transferts entre nos comptes (ni entrée, ni sortie)',tr,'Transferts',0,0,()=>tr.map(l=>op(l,0)).join(''));
+ return LAW()+`<div class="card"><div class="bar">${Object.entries(VIEWS).map(([a,b])=>`<button class="chip" data-view="${a}" aria-pressed="${!flat&&a==view}">${b[0]}</button>`).join('')}<button class="chip" data-flat aria-pressed="${flat}">Comme Excel</button><input id="q" aria-label="Chercher" placeholder="Chercher un nom, une facture, un montant" value="${esc(q)}"><button class="chip" data-say>Exporter Excel</button></div><div class="scroll"><table class="${flat?'':'tree'}"><thead><tr>${flat?'<th>Date<th>Sens<th>De<th>Vers<th>Chantier<th>Nature<th>Désignation<th class="r">Montant<th>Preuve':'<th>Nom<th class="r">Montant (TND)<th class="r x">Part<th class="r x">Prouvé<th class="r x">Opérations<th class="r">À vérifier'}</tr></thead><tbody>${body}</tbody></table></div><p class="note">${all.length} opérations${flat?` · entrées ${f(sum(i))} · sorties ${f(sum(o))} · transferts ${f(sum(tr))}`:' · cliquez sur une opération pour suivre son chemin'}</p></div>`},
+home(){const pts=weeks.map((w,i)=>[40+i*56,190-(w/1e6)*0.5]),y=190-(MIN/1e6)*0.5;return LAW()+`<div class="two"><div class="card todo"><h2>À décider aujourd’hui</h2>${alerts().map(a=>`<button data-go="${a[3]}">${st(a[0],a[0]=='bad'?'Urgent':'À voir')}<span>${a[1]}<small>${a[2]}</small></span><span aria-hidden="true">›</span></button>`).join('')}</div>
+ <div class="card"><h2>Les 13 prochaines semaines</h2><svg viewBox="0 0 740 220" role="img" aria-label="Solde prévu par semaine. Point bas semaine ${lowW} : ${k(low)} TND. Minimum : ${k(MIN)} TND"><line x1="30" x2="730" y1="${y}" y2="${y}" stroke="#c22525" stroke-dasharray="6 5"/><text x="30" y="${y+20}" font-size="17" fill="#c22525">Minimum ${k(MIN)}</text><polyline fill="none" stroke="#0369a1" stroke-width="3" points="${pts.map(p=>p.join()).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${i+1==lowW?8:4}" fill="${weeks[i]<MIN?'#c22525':'#0369a1'}"/><text x="${p[0]}" y="216" font-size="15" text-anchor="middle" fill="#516472">S${i+1}</text>`).join('')}</svg><p class="note">Point bas : semaine ${lowW}, ${k(low)} TND. Prévision, à relire chaque semaine.</p></div></div>`+V.site()},
+acc(){return`<div class="card"><div class="scroll"><table><thead><tr><th>Compte<th>État<th class="r">Solde HYDRA<th class="r">Minimum<th>Dernière preuve<th class="r">Non vu en banque ou sans pièce</tr></thead><tbody>${Object.entries(ACC).map(([a,[,min,age]])=>{const b=bal(a),n=LINES.filter(l=>l.from==a&&['wait','none'].includes(l.proof)),bank=a[0]=='B',s=b<0||b<min*1000?['bad',b<0?'Solde négatif':'Sous le minimum']:age===null?['bad','Jamais compté']:age>15?['bad',bank?'Relevé trop vieux':'À compter']:n.length?['wait','À vérifier']:['ok','En ordre'];return`<tr><td><b>${a}</b></td><td>${st(...s)}</td><td class="r ${b<0?'neg':''}">${f(b)}</td><td class="r">${f(min*1000)}</td><td>${age===null?'Aucun comptage':(bank?'Relevé':'Comptage')+' il y a '+age+' jours'}</td><td class="r">${n.length?f(sum(n))+' · '+n.length+' op.':'—'}</td></tr>`}).join('')}<tr><td><b>En route</b></td><td>${st('wait','À confirmer')}</td><td class="r">${f(road)}</td><td></td><td>Le porteur n’a pas confirmé</td><td></td></tr></tbody><tfoot><tr><td><b>Total</b></td><td></td><td class="r"><b>${f(held+road)}</b></td><td colspan="3"></td></tr></tfoot></table></div><p class="note">Un solde n’est prouvé que par un relevé récent ou un comptage. Les minimums sont réglés par le gérant.</p></div>`},
+site(){return`<div class="card"><h2>Chantiers, décembre</h2><div class="scroll"><table><thead><tr><th>Chantier<th class="r">Marché (HT)<th class="r">Engagé (HT)<th class="r">Encaissé<th class="r">Payé<th class="r">Encaissé − payé<th>Marge</tr></thead><tbody>${Object.entries(SITE).map(([p,[c,e]])=>{const i=sum(IN.filter(l=>l.p==p)),o=sum(OUT.filter(l=>l.p==p));return`<tr><td><b>${p}</b></td><td class="r">${f(c*1000)}</td><td class="r">${f(e*1000)} <small>${Math.round(100*e/c)} %</small></td><td class="r">${f(i)}</td><td class="r">${f(o)}</td><td class="r ${i<o?'neg':''}">${f(i-o)}</td><td><small>Après les décomptes</small></td></tr>`}).join('')}</tbody></table></div><p class="note">« Encaissé − payé » dit si le chantier vit de son argent. Ce n’est pas son bénéfice.</p></div>`}};
+function alerts(){const none=LINES.filter(l=>l.proof=='none'),w=LINES.filter(l=>l.proof=='wait'),r=[];if(low<MIN)r.push(['bad',`Argent sous le minimum en semaine ${lowW}`,`Prévu ${k(low)} TND, minimum ${k(MIN)}`,'home']);Object.entries(ACC).forEach(([a,[,m,age]])=>{const b=bal(a);if(b<m*1000)r.push(['bad',`${a} : ${b<0?'solde négatif':'sous le minimum'}`,`Solde ${f(b)} TND`,'acc'])});r.push(['bad','Relevé de BQ-2 trop vieux','Dernier relevé il y a 19 jours','acc'],['wait',`${w.length} paiements pas encore vus en banque`,f(sum(w))+' TND','tree'],['wait',`${none.length} dépenses sans pièce`,f(sum(none))+' TND','tree']);return r.slice(0,5)}
+function draw(){$('#say').innerHTML=`<b>${f(end)} TND</b> disponibles. Point bas prévu en semaine ${lowW}. ${check(LINES)} opérations sur ${LINES.length} restent à prouver.`;$('#tabs').innerHTML=Object.entries(TABS).map(([a,b])=>`<button role="tab" data-go="${a}" aria-selected="${a==tab}">${b}</button>`).join('');$('#view').innerHTML=V[tab]()}
+function show(id){const l=LINES[id],feed=l.kind=='OUT'&&l.from.startsWith('Caisse')?LINES.find(x=>x.kind=='TR'&&x.to==l.from):null;$('#panel').innerHTML=`<button class="chip" id="shut" style="float:right">Fermer</button><h2>${esc(l.l)}</h2><p style="font-size:26px;font-weight:700">${f(l.m)} TND</p>${st(...PROOF[l.proof])}<ol class="path">${feed?`<li><b>${feed.from}</b><small>a alimenté cette caisse le ${feed.d} : ${f(feed.m)}</small></li>`:''}<li><b>${esc(l.from=='Client'?l.t:l.from)}</b><small>${l.d}</small></li><li><b>${esc(l.to=='Tiers'?l.t:l.to)}</b><small>${[l.p,l.n].filter(Boolean).join(' · ')}</small></li></ol>${feed?'<p class="note" style="padding:0">Dans une caisse, l’argent se mélange. HYDRA montre qui l’a alimentée, sans dire quel billet a payé quoi.</p>':''}`;$('#veil').classList.add('on');$('#shut').focus()}
+const shut=()=>$('#veil').classList.remove('on');
+document.addEventListener('click',e=>{if(e.target.id=='veil'||e.target.id=='shut')return shut();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go){tab=d.go;draw()}else if(d.view){view=d.view;flat=false;draw()}else if('flat'in d){flat=!flat;draw()}else if(d.op)show(+d.op);else if('say'in d){b.textContent='Maquette : pas d’export'}
+ else if(d.node){opened.has(d.node)?opened.delete(d.node):opened.add(d.node);draw();document.querySelector(`[data-node="${CSS.escape(d.node)}"]`)?.focus()}});
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;draw();const i=$('#q');i.focus();i.setSelectionRange(q.length,q.length)}});
+document.addEventListener('keydown',e=>{if(e.key=='Escape')shut();const b=document.activeElement;if(b?.dataset?.node&&(e.key=='ArrowRight'&&!opened.has(b.dataset.node)||e.key=='ArrowLeft'&&opened.has(b.dataset.node))){e.preventDefault();b.click()}});
+draw();
+</script>
+</body>
+</html>
