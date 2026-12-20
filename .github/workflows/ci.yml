@@ -65,6 +65,11 @@ jobs:
         run: |
           python3 tools/size/test_size.py
           python3 tools/size/size.py origin/main
+      # T18 (FV-06): the screens use the tokens; the old ones may only lose colours.
+      - name: Colours written in the screens (the number may only go down)
+        run: |
+          python3 tools/colors/test_colors.py
+          python3 tools/colors/colors.py origin/main
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

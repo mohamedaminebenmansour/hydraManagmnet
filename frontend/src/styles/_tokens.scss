@@ -1,0 +1,47 @@
+/* HYDRA tokens (docs/core/FRONT-V2.md §5). The only place where a colour, a size or a space is a number. */
+:root {
+  /* Colours: brand = what you can click; ok / wait / bad / info = states only, always with an icon and a word. */
+  --hy-brand: #0369a1;
+  --hy-brand-strong: #075985;
+  --hy-brand-soft: #e3f1f9;
+  --hy-on-brand: #ffffff;
+  --hy-ink: #12222d;
+  --hy-ink-2: #516472;
+  --hy-ground: #f6f8f9;
+  --hy-surface: #ffffff;
+  --hy-line: #dfe6ea;
+  --hy-field-line: #7d919e;
+  --hy-focus: #0284c7;
+  --hy-veil: rgba(18, 34, 45, .42);
+  --hy-ok: #15803d;
+  --hy-ok-soft: #e7f5ec;
+  --hy-wait: #a65308;
+  --hy-wait-soft: #fdf1dd;
+  --hy-bad: #c22525;
+  --hy-bad-soft: #fcebea;
+  --hy-info: #2459c9;
+  --hy-info-soft: #e9effc;
+
+  /* Text sizes: 13, 15, 17, 26, 32. Nothing else. */
+  --hy-font: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hy-text-s: 13px;
+  --hy-text: 15px;
+  --hy-text-l: 17px;
+  --hy-title: 26px;
+  --hy-title-l: 32px;
+
+  /* Spaces: 4, 8, 12, 16, 24, 40. Corners: 8, 10, 14. */
+  --hy-1: 4px;
+  --hy-2: 8px;
+  --hy-3: 12px;
+  --hy-4: 16px;
+  --hy-5: 24px;
+  --hy-6: 40px;
+  --hy-r-s: 8px;
+  --hy-r: 10px;
+  --hy-r-l: 14px;
+
+  /* A finger needs 44 px. One shadow, for what floats. */
+  --hy-touch: 44px;
+  --hy-shadow: 0 8px 28px rgba(18, 34, 45, .16);
+}

@@ -150,7 +150,7 @@ export const DOC_STATUS_VISUAL: Record<string, DocStatusVisual> = {
   APPROVED:   { icon: 'pi-check-circle', color: '#16a34a', soft: '#f0fdf4', label: 'Approuvé' },
   REJECTED:   { icon: 'pi-times-circle', color: '#dc2626', soft: '#fef2f2', label: 'Rejeté' },
   SUPERSEDED: { icon: 'pi-history',      color: '#94a3b8', soft: '#f8fafc', label: 'Obsolète' },
-  ARCHIVED:   { icon: 'pi-archive',      color: '#64748b', soft: '#f1f5f9', label: 'Archivé' }
+  ARCHIVED:   { icon: 'pi-folder',      color: '#64748b', soft: '#f1f5f9', label: 'Archivé' }
 };
 
 export function docStatusVisual(s: string | null | undefined): DocStatusVisual {

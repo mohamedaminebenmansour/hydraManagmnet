@@ -37,7 +37,7 @@
                 <i class="pi pi-ticket"></i> {{ d.ticketId }}
               </span>
               @if (canLink()) {
-                <p-button icon="pi pi-unlink" [rounded]="true" [text]="true" severity="danger"
+                <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="danger"
                           (onClick)="unlinkTicket()" [attr.aria-label]="'Délier le ticket'"
                           [loading]="linking()" />
               }

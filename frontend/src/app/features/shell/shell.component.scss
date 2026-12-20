@@ -1,0 +1,49 @@
+.shell { display: flex; min-height: 100vh; }
+aside { position: sticky; top: 0; flex: none; width: 228px; height: 100vh; overflow-y: auto; background: var(--hy-surface); border-right: 1px solid var(--hy-line); }
+.col { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+
+header {
+  display: flex; align-items: center; gap: var(--hy-3);
+  padding: var(--hy-2) var(--hy-5);
+  background: var(--hy-surface); border-bottom: 1px solid var(--hy-line);
+}
+app-page-finder { flex: 1; max-width: 520px; min-width: 0; }
+app-account-menu { margin-left: auto; }
+
+.todo {
+  display: inline-flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-3);
+  border: 0; border-radius: var(--hy-r); background: none; color: var(--hy-ink-2);
+  font: 600 var(--hy-text)/1.3 var(--hy-font); text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.todo:hover { background: var(--hy-ground); color: var(--hy-ink); }
+.todo.bad { color: var(--hy-bad); }
+.todo:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
+
+main { flex: 1; min-width: 0; padding: var(--hy-5); outline: 0; }
+.tabs { margin: calc(-1 * var(--hy-3)) 0 var(--hy-4); }
+
+.storage-banner {
+  display: flex; align-items: flex-start; gap: var(--hy-2); margin-bottom: var(--hy-4); padding: var(--hy-3) var(--hy-4);
+  border-radius: var(--hy-r); background: var(--hy-bad); color: var(--hy-on-brand); font-weight: 600;
+}
+
+/* Keyboard: the first Tab of a page offers to jump over the menu. */
+.skip { position: fixed; left: var(--hy-3); top: -60px; z-index: 1100; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-brand); color: var(--hy-on-brand); }
+.skip:focus { top: var(--hy-3); }
+
+.bottom, .veil { display: none; }
+
+@media (max-width: 860px) {
+  aside {
+    position: fixed; inset: 0 auto 0 0; z-index: 1000; width: min(280px, 85vw); height: 100dvh;
+    visibility: hidden; transform: translateX(-100%); transition: transform .18s ease, visibility .18s;
+  }
+  aside.open { visibility: visible; transform: none; }
+  .veil { display: block; position: fixed; inset: 0; z-index: 999; background: var(--hy-veil); }
+  .bottom { display: block; position: fixed; inset: auto 0 0; z-index: 900; }
+  header { padding: var(--hy-2) var(--hy-3); gap: var(--hy-2); }
+  .todo { padding: 0 var(--hy-2); }
+  main { padding: var(--hy-4) var(--hy-3) calc(72px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { aside { transition: none; } }
+@media print { aside, header, .bottom, .tabs { display: none; } }

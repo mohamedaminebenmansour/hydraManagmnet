@@ -1,0 +1,20 @@
+/**
+ * Icons by meaning, never by drawing (FRONT-V2.md §5). An icon without a meaning in this file does not exist.
+ * The type makes a wrong name a build error: before, a wrong PrimeIcons name showed nothing, without any message.
+ */
+export const ICONS = {
+  // places
+  home: 'pi-home', site: 'pi-building', buy: 'pi-shopping-cart', stock: 'pi-box', money: 'pi-wallet', settings: 'pi-cog',
+  // money
+  pay: 'pi-arrow-circle-up', receive: 'pi-arrow-circle-down', transfer: 'pi-arrow-right-arrow-left', bank: 'pi-credit-card',
+  // states
+  ok: 'pi-check-circle', waiting: 'pi-clock', late: 'pi-exclamation-triangle', refused: 'pi-times-circle', info: 'pi-info-circle',
+  // actions
+  add: 'pi-plus', approve: 'pi-check', search: 'pi-search', retry: 'pi-refresh', close: 'pi-times', open: 'pi-chevron-right',
+  more: 'pi-chevron-down', menu: 'pi-bars', signIn: 'pi-sign-in', signOut: 'pi-power-off', export: 'pi-file-excel',
+  // things
+  todo: 'pi-inbox', bell: 'pi-bell', person: 'pi-user', document: 'pi-file', photo: 'pi-camera', history: 'pi-history',
+  empty: 'pi-inbox', busy: 'pi-spinner',
+} as const;
+
+export type IconName = keyof typeof ICONS;

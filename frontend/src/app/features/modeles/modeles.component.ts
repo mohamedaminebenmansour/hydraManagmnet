@@ -1,0 +1,75 @@
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { EmptyComponent } from '@app/shared/ui/empty.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { ICONS, IconName } from '@app/shared/ui/icons';
+import { ListRowComponent } from '@app/shared/ui/list-row.component';
+import { MoneyComponent } from '@app/shared/ui/money.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { PanelComponent } from '@app/shared/ui/panel.component';
+import { StatusComponent } from '@app/shared/ui/status.component';
+
+/**
+ * « Modèles »: every shared component in each of its states, with invented data (FV-08). Address /modeles.
+ * Development only: the route is not in the version people use (`app.routes.ts`).
+ */
+@Component({
+  selector: 'app-modeles',
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, ListRowComponent, MoneyComponent, PageComponent,
+    PanelComponent, StatusComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page title="Modèles" sub="Les pièces de HYDRA, dans tous leurs états.">
+      <hydra-button action kind="main" icon="add" label="Ouvrir le panneau" (press)="open.set(true)" />
+
+      <h2>Boutons</h2>
+      <div class="line">
+        <hydra-button kind="main" icon="pay" label="Payer" /><hydra-button icon="export" label="Exporter Excel" />
+        <hydra-button kind="danger" label="Annuler le bon" /><hydra-button kind="quiet" label="Voir tout" />
+        <hydra-button kind="main" label="Envoi en cours" [busy]="true" /><hydra-button label="Pas autorisé" [disabled]="true" />
+      </div>
+
+      <h2>États</h2>
+      <div class="line">
+        <hydra-status tone="ok" label="Validé" /><hydra-status tone="wait" label="Chez le gérant" />
+        <hydra-status tone="bad" label="En retard de 3 j" /><hydra-status tone="info" label="Reste à payer" /><hydra-status tone="off" label="Archivé" />
+      </div>
+
+      <h2>Montants</h2>
+      <div class="line">
+        <hydra-money [value]="12345.678" [unit]="true" /><hydra-money [value]="-250.5" /><hydra-money [value]="80" [signed]="true" />
+        <hydra-money [value]="null" />
+      </div>
+
+      <h2>Lignes</h2>
+      <div class="card">
+        <hydra-list-row icon="pay" title="Factures à payer cette semaine" detail="Dont 1 en retard" [count]="4" />
+        <hydra-list-row icon="bank" title="Lignes de banque à expliquer" [count]="3" />
+      </div>
+
+      <h2>Vide et erreur</h2>
+      <div class="card"><hydra-empty text="Aucune facture à payer." action="Nouvelle facture" /></div>
+      <hydra-error text="Impossible de charger les factures." />
+
+      <h2>Icônes</h2>
+      <div class="line">@for (i of icons; track i) { <span class="icon"><hydra-icon [name]="i" />{{ i }}</span> }</div>
+    </hydra-page>
+
+    <hydra-panel title="Panneau avec une saisie" [(open)]="open" [dirty]="true">
+      <p>Fermez-le : il demande avant de perdre la saisie.</p>
+      <hydra-button foot kind="main" label="Enregistrer" (press)="open.set(false)" />
+    </hydra-panel>
+  `,
+  styles: `
+    :host { display: block; padding: var(--hy-5); }
+    h2 { margin: var(--hy-5) 0 var(--hy-3); font-size: var(--hy-text-l); }
+    .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); }
+    .card { margin-bottom: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
+    .icon { display: inline-flex; align-items: center; gap: var(--hy-2); min-width: 120px; }
+  `,
+})
+export class ModelesComponent {
+  protected readonly open = signal(false);
+  protected readonly icons = Object.keys(ICONS) as IconName[];
+}

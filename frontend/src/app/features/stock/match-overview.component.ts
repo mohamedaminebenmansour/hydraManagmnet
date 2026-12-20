@@ -13,7 +13,7 @@ import { BcLineMatchRow, matchStatusVisual, formatQty } from '@app/core/models/s
     <section class="match">
       <header class="head">
         <div>
-          <h1><i class="pi pi-verify"></i> Rapprochement</h1>
+          <h1><i class="pi pi-verified"></i> Rapprochement</h1>
           <p>Conformité des réceptions (BL) et entrées en stock par rapport aux commandes (BC).</p>
         </div>
         <a class="back" [routerLink]="'/stock'"><i class="pi pi-arrow-left"></i> Hub</a>
@@ -25,7 +25,7 @@ import { BcLineMatchRow, matchStatusVisual, formatQty } from '@app/core/models/s
       </div>
       @if (loading()) { <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div> }
       @else if (filtered().length === 0) {
-        <div class="empty"><i class="pi pi-verify"></i><h3>Aucun rapprochement</h3><p>Créez d'abord des commandes.</p></div>
+        <div class="empty"><i class="pi pi-verified"></i><h3>Aucun rapprochement</h3><p>Créez d'abord des commandes.</p></div>
       } @else {
         <div class="table-wrap">
           <table class="table">

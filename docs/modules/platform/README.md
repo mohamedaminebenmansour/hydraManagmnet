@@ -20,15 +20,18 @@ What every module uses: company isolation, history of every change, events, numb
 - Every new table has `org_id`, a row-level-security policy and `select hydra_enable_history('t');`.
 - A legal number comes from `common/numbering/DocumentNumbering`, inside the validation transaction.
 - A list screen uses `shared/list/` (`hydra-filter-bar` + `hydra-grid`), never its own table.
-- A menu entry comes from `features/<module>/<module>.manifest.ts`.
+- A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
+- A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 
 ## 4. Read next, in this order
 1. `docs/core/DB-ROLES.md`
 2. `docs/core/FOUNDATION-STEPS.md` F1–F3, F6, F8
-3. `docs/core/FRONT-FOUNDATION.md`
+3. `docs/core/FRONT-V2.md`, `docs/core/FRONT-COMPONENTS.md`
+4. `docs/core/FRONT-FOUNDATION.md`
 
 ## 5. State and next step
 Angular and PrimeNG are on 21 since T11 (versions and licences: `docs/core/FRONT-V2.md` §6). File size is checked by GitHub (`tools/size/size.py`, T13); module boundaries are not yet.
+The menu in six places, the shared components and the login are done (T18). Next: the home page (T19).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
@@ -36,5 +39,4 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 |---|---|
 | `DemoDataRunner.java` | 699 |
 | `home.component.ts` | 622 |
-| `shell.component.ts` | 474 |
 | `audit.component.ts` | 419 |

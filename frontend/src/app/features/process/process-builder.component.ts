@@ -264,12 +264,12 @@ interface DraftStep {
           </header>
 
           <div class="sentence-box">
-            <i class="pi pi-quote-right"></i>
+            <i class="pi pi-comment"></i>
             <p>{{ sentence() || 'Chargement…' }}</p>
           </div>
 
           <div class="test-box">
-            <h3><i class="pi pi-flask"></i> Tester la règle</h3>
+            <h3><i class="pi pi-play-circle"></i> Tester la règle</h3>
             <div class="test-row">
               <input pInputText type="number" [ngModel]="testAmount()"
                      (ngModelChange)="testAmount.set(toAmount($event))" placeholder="Montant (TND)" />

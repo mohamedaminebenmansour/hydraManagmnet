@@ -3,7 +3,12 @@ import { authGuard } from '@app/core/auth.guard';
 import { permGuard, ownerGuard } from '@app/core/perm.guard';
 import { PERM } from '@app/core/permissions';
 
+/** False in the version people use: the build then drops what depends on it. */
+declare const ngDevMode: unknown;
+const DEV = typeof ngDevMode === 'undefined' || !!ngDevMode;
+
 export const routes: Routes = [
+  ...(DEV ? [{ path: 'modeles', loadComponent: () => import('./features/modeles/modeles.component').then(m => m.ModelesComponent) }] : []),
   { path: 'login', loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent) },
   // U3 — account pages (outside the shell, no menu)
   { path: 'premiere-connexion', loadComponent: () => import('./features/account/first-login.component').then(m => m.FirstLoginComponent) },

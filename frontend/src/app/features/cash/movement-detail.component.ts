@@ -188,7 +188,7 @@ import {
                   </a>
                 }
                 <a [routerLink]="'/stock/rapprochement'" class="mwp-link">
-                  <i class="pi pi-verify"></i> Rapprochement
+                  <i class="pi pi-verified"></i> Rapprochement
                 </a>
               </div>
               <small>Le paiement n'est pas bloqué — ces alertes sont informatives.</small>

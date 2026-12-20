@@ -1,0 +1,109 @@
+import { Route } from '@angular/router';
+import { MODULES } from '../../app.modules';
+import { routes } from '../../app.routes';
+import { MenuEntry } from './menu';
+import { Place, buildPlaces, locate, searchPages } from './places';
+
+/**
+ * Rights of the 14 default roles, copied from the migrations V2, V4, V11, V14, V22, V30, V63 to V78 (only those that open a page).
+ * The server side of the same table is AccessMatrixTest. If a migration changes a role, change it here too.
+ */
+const ROLES: Record<string, string> = {
+  DIRECTION: 'PROJECT_READ TICKET_READ AUDIT_VIEW STOCK_VIEW PERIOD_CLOSE BANK_RECONCILE COST_READ PURCHASE_READ INVOICE_READ CASH_READ',
+  FINANCE: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT CASH_SUBMIT BANK_RECONCILE COST_READ FIELD_CREATE PURCHASE_READ INVOICE_READ',
+  COMPTABLE_EXT: 'PROJECT_READ TICKET_READ CASH_READ CTL_READ AUDIT_VIEW COST_READ PURCHASE_READ INVOICE_READ',
+  ACHAT: 'PROJECT_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE PURCHASE_READ PURCHASE_WRITE INVOICE_READ INVOICE_WRITE',
+  CHEF_PROJET: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT CASH_SUBMIT STOCK_VIEW STOCK_MOVE COST_READ FIELD_CREATE PURCHASE_READ PURCHASE_WRITE INVOICE_READ',
+  CONDUCTEUR: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT STOCK_VIEW STOCK_MOVE COST_READ FIELD_CREATE PURCHASE_READ',
+  BUREAU: 'PROJECT_READ TICKET_READ FIELD_CREATE PURCHASE_READ',
+  CHEF_CHANTIER: 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE',
+  INGENIEUR: 'PROJECT_READ TICKET_READ FIELD_CREATE',
+  QA: 'PROJECT_READ TICKET_READ',
+  HSE: 'PROJECT_READ',
+  DOC_CTRL: 'PROJECT_READ',
+  SOUS_TRAITANT: 'PROJECT_READ',
+};
+
+const entries = MODULES.flatMap(m => m.menu);
+const owner = buildPlaces(MODULES, () => true);
+const may = (perms: string) => (e: MenuEntry) => !e.ownerOnly && (!e.perm || perms.split(' ').includes(e.perm));
+const menuOf = (places: Place[]) => places.filter(p => p.code !== 'compte').map(p => p.label).join(', ');
+const tabsOf = (places: Place[], label: string) => places.find(p => p.label === label)?.pages.map(p => p.tab.label);
+
+describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
+  it('gives each default role its places, and nothing else', () => {
+    const found = Object.fromEntries(Object.entries(ROLES).map(([role, perms]) => [role, menuOf(buildPlaces(MODULES, may(perms)))]));
+    expect(found).toEqual({
+      DIRECTION: 'Accueil, Chantiers, Achats, Stock, Argent',
+      FINANCE: 'Accueil, Chantiers, Achats, Argent',
+      COMPTABLE_EXT: 'Accueil, Chantiers, Achats, Argent',
+      ACHAT: 'Accueil, Chantiers, Achats, Stock',
+      CHEF_PROJET: 'Accueil, Chantiers, Achats, Stock, Argent',
+      CONDUCTEUR: 'Accueil, Chantiers, Achats, Stock, Argent',
+      BUREAU: 'Accueil, Chantiers, Achats',
+      CHEF_CHANTIER: 'Accueil, Chantiers, Stock',
+      INGENIEUR: 'Accueil, Chantiers',
+      QA: 'Accueil, Chantiers',
+      HSE: 'Accueil, Chantiers',
+      DOC_CTRL: 'Accueil, Chantiers',
+      SOUS_TRAITANT: 'Accueil, Chantiers',
+    });
+    expect(menuOf(owner)).toBe('Accueil, Chantiers, Achats, Stock, Argent, Réglages');
+  });
+
+  it('loses no page: whoever has the right to a page finds it once', () => {
+    for (const perms of [...Object.values(ROLES), 'AUDIT_VIEW', 'STOCK_VIEW', 'CTL_READ', 'PERIOD_CLOSE', '']) {
+      const shown = buildPlaces(MODULES, may(perms)).flatMap(p => p.pages.map(e => e.path)).sort();
+      expect(shown).withContext(perms).toEqual(entries.filter(may(perms)).map(e => e.path).sort());
+    }
+  });
+
+  it('every list page of the app is in the menu', () => {
+    // Opened from another page, by name on purpose.
+    const inside = ['mon-compte', 'mes-taches', 'processes/start', 'processes/builder', 'roles/matrice', 'couts/depenses',
+      'tresorerie/a-payer/sans-facture', 'tresorerie/non-vues'];
+    const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
+    const missing = pages.map(r => r.path ?? '').filter(p => !/:|\/new$/.test(p) && !inside.includes(p))
+      .filter(p => !entries.some(e => e.path === '/' + p));
+    expect(missing).toEqual([]);
+  });
+
+  it('puts the deliveries under Stock for who does not see the purchases, the journal under the account for who sets nothing', () => {
+    expect(tabsOf(buildPlaces(MODULES, may(ROLES['CHEF_CHANTIER'])), 'Stock')).toContain('Réceptions');
+    expect(tabsOf(buildPlaces(MODULES, may(ROLES['ACHAT'])), 'Achats')).toContain('Réceptions');
+    expect(tabsOf(buildPlaces(MODULES, may(ROLES['ACHAT'])), 'Stock')).not.toContain('Réceptions');
+    expect(tabsOf(buildPlaces(MODULES, may(ROLES['COMPTABLE_EXT'])), 'Mon compte')).toEqual(['Journal']);
+    expect(tabsOf(owner, 'Réglages')).toContain('Journal');
+  });
+
+  it('opens « Argent » on « À payer » for who pays, on the overview for who only reads', () => {
+    expect(buildPlaces(MODULES, may(ROLES['FINANCE'])).find(p => p.code === 'argent')?.path).toBe('/tresorerie/a-payer');
+    expect(buildPlaces(MODULES, may(ROLES['CONDUCTEUR'])).find(p => p.code === 'argent')?.path).toBe('/tresorerie');
+  });
+
+  it('knows the place of an address, also for a fiche', () => {
+    const at = (url: string) => { const f = locate(owner, url); return f && `${f.place.label} / ${f.page.tab.label}${f.exact ? '' : ' / fiche'}`; };
+    expect(at('/')).toBe('Accueil / Aujourd\'hui');
+    expect(at('/tresorerie?page=2')).toBe('Argent / Vue d\'ensemble');
+    expect(at('/tresorerie/operations/12')).toBe('Argent / Vue d\'ensemble / fiche');
+    expect(at('/tresorerie/caisses/12')).toBe('Argent / Caisses / fiche');
+    expect(at('/stock/receptions/4')).toBe('Achats / Réceptions / fiche');
+    expect(at('/tresorerie/a-payer/sans-facture')).toBe('Argent / À payer');   // a tab inside the page: those of the place stay
+    expect(at('/tresorerie/non-vues')).toBe('Argent / Banque');
+    expect(at('/documents/9')).toBe('Chantiers / Liste / fiche');
+    expect(at('/mon-compte')).toBeNull();
+    expect(at('/stockage')).toBeNull();
+  });
+
+  it('finds a page by its new name, its old name, without accents', () => {
+    const find = (q: string) => searchPages(owner, q).map(f => f.path);
+    expect(find('trésorerie')[0]).toBe('/tresorerie');
+    expect(find('TRESORERIE')[0]).toBe('/tresorerie');
+    expect(find('materiel')).toEqual(['/stock']);
+    expect(find('expliquer')).toEqual(['/tresorerie/a-expliquer']);
+    expect(find('mes actions')).toEqual(['/mes-actions']);
+    expect(find('argent caisse').length).toBeGreaterThan(2);
+    expect(find('zzz')).toEqual([]);
+    expect(searchPages(buildPlaces(MODULES, may(ROLES['HSE'])), 'caisse')).toEqual([]);
+  });
+});

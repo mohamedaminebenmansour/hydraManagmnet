@@ -174,7 +174,7 @@ interface QuickAction {
     }
     .hero-body h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
     .hero-body p  { margin: 0 0 12px; font-size: 14px; color: rgba(255,255,255,0.9); }
-    .hero-stats { display: flex; gap: 22px; }
+    .hero-stats { display: flex; flex-wrap: wrap; gap: 12px 22px; }
     .hero-stat { display: flex; flex-direction: column; align-items: flex-start; }
     .hero-stat-num { font-size: 22px; font-weight: 800; line-height: 1; }
     .hero-stat-lbl { font-size: 11px; color: rgba(255,255,255,0.85); text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }

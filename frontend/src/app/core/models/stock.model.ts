@@ -181,7 +181,7 @@ export const STOCK_MOVE_TYPE_VISUAL: Record<StockMoveType, MoveTypeVisual> = {
     label: 'Sortie', verb: 'Sortir', direction: 'out',
   },
   DIRECT_USE: {
-    icon: 'pi-fire', color: '#ea580c', soft: '#fff7ed',
+    icon: 'pi-bolt', color: '#ea580c', soft: '#fff7ed',
     label: 'Consommation chantier', verb: 'Consommer', direction: 'out',
   },
   TRANSFER: {

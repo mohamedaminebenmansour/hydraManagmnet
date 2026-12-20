@@ -6,7 +6,9 @@ export const PROCESS_MANIFEST: ModuleManifest = {
   code: 'process',
   label: 'Processus',
   menu: [
-    { label: 'Mes actions', icon: 'pi-inbox', path: '/mes-actions', perm: '', color: '#f59e0b', order: 20, badge: 'count' },
-    { label: 'Processus', icon: 'pi-sitemap', path: '/processus', perm: PERM.PROJECT_READ, color: '#7c3aed', order: 60 },
+    { label: 'Mes actions', icon: 'pi-inbox', path: '/mes-actions', perm: '', color: '#f59e0b', order: 20, badge: 'count',
+      tab: { place: 'accueil', label: 'À faire', order: 2 } },
+    { label: 'Processus', icon: 'pi-sitemap', path: '/processus', perm: PERM.PROJECT_READ, color: '#7c3aed', order: 60,
+      tab: { place: 'accueil', label: 'Demandes et circuits', order: 3, also: ['/processes'] } },
   ]
 };

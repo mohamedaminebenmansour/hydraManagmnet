@@ -137,7 +137,9 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 | `core/models/` | `project.model.ts`, `ouvrage.model.ts`, `cash.model.ts` (~560), `stock.model.ts` (~740), `process.model.ts` (~490) | TypeScript types + mappers |
 | `core/services/` | one service per backend module (`project`, `cash`, `stock`, `purchase`, `process`, `document`, …) | HTTP calls |
 | `core/` | `auth.service.ts`, `perm.guard.ts`, `permissions.ts`, `api.interceptor.ts` | Auth, permission constants and guards |
-| `core/modules/` + `app.modules.ts` + `features/<module>/<module>.manifest.ts` | `menu.ts` (`MenuEntry`, `ModuleManifest`, `buildMenu`, token `MODULE_MANIFESTS`) | F6 (SH-01): each module declares its menu entries and their permission; the shell builds the menu from them. Add / remove a module = one line in `app.modules.ts` |
+| `core/modules/` + `app.modules.ts` + `features/<module>/<module>.manifest.ts` | `menu.ts` (`MenuEntry`, `ModuleManifest`, `buildMenu` (old, one column), token `MODULE_MANIFESTS`), `places.ts` (`buildPlaces`: six places with tabs, `locate`, `searchPages`) | F6 (SH-01): each module declares its menu entries and their permission; the shell builds the menu from them; `tab` says in which place and under which name. Add / remove a module = one line in `app.modules.ts` |
+| `core/theme.ts` + `src/styles/` | `HydraPreset`, `_tokens.scss` (`--hy-…`), `_fonts.scss` | T18: the only place where a colour is a number |
+| `shared/ui/` | `hydra-page`, `-button`, `-status`, `-money`, `-list-row`, `-empty`, `-error`, `-panel`, `-tabs`, `-icon`, `icons.ts` (icons by meaning) | T18: pieces of every new screen. Seen together on `/modeles` (`features/modeles/`, development only) |
 | `shared/list/` | `list-query.ts` (URL ⇄ query, FB-05), `filter-bar.component.ts` (`hydra-filter-bar`: search, promoted filters with count per status, chips, « Tout effacer », saved views in the browser, total, « Exporter Excel »), `grid.component.ts` (`hydra-grid`: server sort and pages, empty / loading / error) | F6 shared « Liste » page. First user: `features/stock/bc-list` |
 | `features/projects/` | `projects.component` (list + creation wizard), `project-detail.component` (~535 ts; tabs 0 Dossiers, 3 Ouvrages, 1 Équipe, 2 Processus, 4 Règles, 5 Bordereau), `ouvrages-tab.component`, `bordereau-tab.component` (~390: Excel import + preview, Ouvrage column: dropdown + "Affecter à…" while DRAFT, read-only name otherwise), `project-rules-tab.component` (~415: rôles + remplaçants + absences, règles actives, en attente), `project-role-assignees` (read-only), `folder-access-dialog` | Chantiers |
 | `features/cash/` | `movement-form` (~875), `movement-detail`, `finance-hub`, `cash-hub`, pots, parties (`party-list`: duplicate warning on create, `party-merge-dialog`: « Doublons probables », owner), V1.1 `pot-ledger-panel` (Écrit · non réel · Réel · En transit, holder), `bank-pot-dialog`, `money-kind-select`, V1.2 `bank/` (`bank-import-dialog`, `bank-account-card`, `bank-lines` = /tresorerie/a-expliquer) | Trésorerie |
@@ -147,7 +149,8 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 | `features/process/` | `process-builder` (~640: 4-screen rule builder Quoi/Quand/Qui/Aperçu), `process-hub` ("Modèles prêts"), `my-actions` (F7 « Mes actions », `/mes-actions`, the bell opens it), `my-tasks` (old, unused), `approval-desk`, `process-timeline`, `start-process` | Rules and approvals |
 | `features/home/` | `home.component` (~510) | Home page |
 | `features/events/` | `events.component` | "Journal des événements" (owner only, `/evenements`) |
-| `features/shell/` | `shell.component.ts` | Sidebar menu (built from the manifests) and top bar |
+| `features/shell/` | `shell.component`, `side-nav`, `bottom-bar` (phone), `page-finder` (« Ctrl K »), `account-menu` | Frame of every page: places, tabs of the place, search, account |
+| `features/login/` | `login.component` | Sign-in page |
 | `shared/` | `hydra-design.ts`, `chantier-visual.ts`, `document-file-actions.component.ts`, `empty-state.component.ts`, `history-timeline.component.ts` (F3 « Historique » list) | Design system and shared components |
 | root | `app.routes.ts`, `app.config.ts` | Routes and providers |
 
@@ -192,8 +195,9 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
 
-## Tools — `tools/size/`, `tools/impact/`
+## Tools — `tools/size/`, `tools/colors/`, `tools/impact/`
 - `size/size.py` — file-size guard run by GitHub (T13): no file passes 800 lines, a bigger one never grows; `size/test_size.py` its tests
+- `colors/colors.py` — colour guard run by GitHub (T18, FV-06): the number of colours written in `features/` may only go down; `colors/test_colors.py` its tests
 - `impact/impact.py` — who reads and writes each table (`IMPACT-MAP.md`)
 
 ## Tools — `tools/controle/`

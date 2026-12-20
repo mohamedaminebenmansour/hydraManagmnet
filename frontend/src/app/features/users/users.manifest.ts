@@ -6,6 +6,7 @@ export const USERS_MANIFEST: ModuleManifest = {
   code: 'users',
   label: 'Utilisateurs',
   menu: [
-    { label: 'Utilisateurs', icon: 'pi-users', path: '/users', perm: PERM.USER_CREATE, color: '#2563eb', order: 110 },
+    { label: 'Utilisateurs', icon: 'pi-users', path: '/users', perm: PERM.USER_CREATE, color: '#2563eb', order: 110,
+      tab: { place: 'reglages', label: 'Personnes', order: 2 } },
   ]
 };

@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights) merged; T17 (V1.10) and T11 (Angular 21) in review. Next: T18 → T19 → T21, then one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights) merged; T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) in review. Next: T19 → T21, then one real project beside Excel for a month (needs O6 and O9).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -45,7 +45,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T15 | **Money V1.9**: step 1 automatic « bon pour paiement » + payment modes per company; step 2 (short payment form) moved to T21 | account2 | step 1 done (PR #107) | `feature/v1-9-bon-paiement` | T12 |
 | T16 | **S0** Rights per job, route guards, folders, session rules, web headers, test role × data (`docs/core/ACCESS-MATRIX.md`) | account2 | done (PR #109) | `fix/access-matrix` | T15 |
 | T17 | **S1** Money V1.10, gaps before the trial month (`docs/modules/cash/QUI-FAIT-FOI.md` §4, D154) | account2 | review | `feature/v1-10-before-trial` | T16 |
-| T18 | **S3** New front, base: tokens, icons, shared components, menu in six places, login (`docs/core/FRONT-V2.md`) | — | todo | `feature/front-v2-shell` | T11, T16 |
+| T18 | **S3** New front, base: tokens, icons, shared components, menu in six places, login (`docs/core/FRONT-V2.md`) | account2 | review | `feature/front-v2-shell` | T11, T16 |
 | T19 | **S4** Home « À faire » per role, default view per list | — | todo | `feature/front-v2-home` | T18 |
 | T21 | **S5** One form for all money; replaces `movement-form` and V1.9 step 2 (`docs/core/FRONT-COMPONENTS.md` §3) | — | todo | `feature/front-v2-money-form` | T17, T18 |
 | T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | — | todo | one branch per place | T21, trial month |
@@ -74,6 +74,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
 
+- 20/12/2026 — account2 — **New front, base (T18)** on `feature/front-v2-shell`, on top of T11: merge #111, #112, #113 first, in this order. Menu in six
+  places (`core/modules/places.ts`, one `tab` per page in the manifests), tokens, font, `shared/ui`, « Ctrl K », login, phone bar, colour check
+  (`tools/colors/`). Addresses unchanged. What differs from the plan and why: `docs/core/FRONT-V2.md` §3 « Built in T18 ». Left for later: the old pages
+  keep their look, also « mot de passe oublié » and « première connexion »; `buildMenu` is kept only because its tests are. Next: T19.
 - 20/12/2026 — account2 — **Angular and PrimeNG 21 (T11)** on `chore/angular-upgrade`, on top of T17: merge T17 first. One commit per major version.
   Theme and icon packages went **back** to their last free versions (`docs/core/FRONT-V2.md` §6). CI uses Node 22 and now runs the front unit
   tests. No change of look or behaviour meant. After a `git pull`: `npm ci` in `frontend`. Known: 11 icon names in the code exist in no version of the icon

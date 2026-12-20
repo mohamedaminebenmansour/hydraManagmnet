@@ -6,9 +6,9 @@ import { provideHttpClient, withFetch, withInterceptors, withXsrfConfiguration }
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { providePrimeNG } from 'primeng/config';
 import { MessageService, Translation } from 'primeng/api';
-import Aura from '@primeuix/themes/aura';
 import { routes } from './app.routes';
 import { apiInterceptor } from './core/api.interceptor';
+import { HydraPreset } from './core/theme';
 
 const CHUNK_RELOAD_KEY = 'hydra.chunkReloadAt';
 const CHUNK_RELOAD_WINDOW_MS = 10_000;
@@ -60,7 +60,8 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([apiInterceptor])
     ),
     provideAnimationsAsync(),
-    providePrimeNG({ theme: { preset: Aura }, translation: PRIMENG_FR }),
+    // Light only: the default follows the computer, and gave dark fields on light pages.
+    providePrimeNG({ theme: { preset: HydraPreset, options: { darkModeSelector: false } }, translation: PRIMENG_FR }),
     MessageService,
     { provide: MODULE_MANIFESTS, useValue: MODULES }
   ]

@@ -1,6 +1,7 @@
 # Components, the money form and the filters
 
-> **Status 18/12/2026: plan (D151), no code yet.** Part of `FRONT-V2.md`. Build a component only when the first screen needs it.
+> **Status 20/12/2026 (T18).** Built in `frontend/src/app/shared/ui/`: page, button, panel, status, money, list-row, empty, error, tabs, icon. The rest is
+> plan (D151). Part of `FRONT-V2.md`. Build a component only when the first screen needs it. See them all: `npm start`, then `/modeles` (development only).
 
 ## 1. Catalogue
 
@@ -9,11 +10,12 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 ### `shared/ui` — no business word, no HTTP
 | Component | Job | Receives | Replaces |
 |---|---|---|---|
-| `hydra-page` | Title, one main button, tabs, content | `title`, `tabs`, slot `action` | Coloured banners, own layouts |
-| `hydra-button` | `main`, `plain`, `danger`; busy state blocks the double click | `icon`, `label`, `busy` | Raw buttons |
+| `hydra-page` | Title, one sentence, one main button, content. The tabs of the place are drawn by the shell | `title`, `sub`, slot `action` | Coloured banners, own layouts |
+| `hydra-tabs` | Pages of a place, rare ones under « Plus » | `tabs`, `more`, `current` | Own tab bars |
+| `hydra-button` | `main`, `plain`, `danger`, `quiet`; busy state blocks the double click; with `link`, a real link | `kind`, `icon`, `label`, `busy`, `link` | Raw buttons |
 | `hydra-panel` | Side panel, closes with Échap, asks before losing typing | `title`, `dirty` | Dialogs and full-page forms |
-| `hydra-status` | Colour + icon + word | `state` code | Local tags |
-| `hydra-money` | `12 345,678`, red with sign if negative | `value`, `signed` | Local pipes |
+| `hydra-status` | Colour + icon + word | `tone` (ok, wait, bad, info, off), `label` | Local tags |
+| `hydra-money` | `12 345,678`, red with sign if negative, « — » if unknown (never 0) | `value`, `signed`, `unit` | Local pipes |
 | `hydra-list-row` | Icon, title, detail, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `count` | Tiles and cards |
 | `hydra-empty`, `hydra-error` | What happened, what to do, one button | `text`, `action` | `empty-state`, `load-error` |
 | `hydra-steps` | Who approved, who is next, since when | `steps` | Process timelines |

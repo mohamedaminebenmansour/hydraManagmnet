@@ -26,7 +26,7 @@
           <p-button label="Activer cette version" icon="pi pi-check-circle" severity="success"
                     (onClick)="openActivate()" />
         }
-        <p-button label="Comparer" icon="pi pi-arrows-left-right" [text]="true"
+        <p-button label="Comparer" icon="pi pi-arrow-right-arrow-left" [text]="true"
                   (onClick)="openCompare()" [disabled]="versions().length < 2" />
       </div>
     }
@@ -303,7 +303,7 @@
                   placeholder="Choisir…" styleClass="w100" />
       </div>
     </div>
-    <p-button label="Comparer" icon="pi pi-arrows-left-right" (onClick)="runCompare()"
+    <p-button label="Comparer" icon="pi pi-arrow-right-arrow-left" (onClick)="runCompare()"
               [disabled]="!compareOldId || !compareNewId || compareOldId === compareNewId"
               [loading]="compareLoading()" />
     @if (diffs().length) {

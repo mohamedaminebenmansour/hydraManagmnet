@@ -26,7 +26,7 @@ repeat them.
 
 | Rule | Content |
 |---|---|
-| SH-01 | Left menu is **built from the module manifests** and the user's permissions, never written by hand (today it is, in `shell.component.ts`) |
+| SH-01 | Left menu is **built from the module manifests** and the user's permissions, never written by hand. Since T18: six places with tabs (`core/modules/places.ts`, `FRONT-V2.md` §3) |
 | SH-02 | Company and project selectors set the **scope**; every list respects it; the choice is in the URL |
 | SH-03 | Global search (Ctrl+K) opens from anywhere (`36` FIL-06) |
 | SH-04 | The bell opens « Mes actions », the home page (`36` NOT-B) |

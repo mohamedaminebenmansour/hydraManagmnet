@@ -65,6 +65,8 @@ PROBLEME; a « Matériel » request is a ticket DEMANDE that becomes a BC; a rec
 ## 4. Colours — one meaning each, everywhere
 
 **Status colours are reserved.** Nothing else may use them as main colour.
+In new screens, write the token, not the number: `--hy-ok`, `--hy-wait`, `--hy-bad`, `--hy-info` (`FRONT-V2.md` §5; their values win over this table).
+
 | Meaning | Colour | Hex (Tailwind-like) | Icon |
 |---------|--------|----------------------|------|
 | OK / validé / fait | green | `#16a34a` | ✔ `pi-check-circle` |
@@ -74,7 +76,7 @@ PROBLEME; a « Matériel » request is a ticket DEMANDE that becomes a BC; a rec
 | Inactif / archivé | grey | `#6b7280` | `pi-inbox` |
 | Commandé / en route | orange | `#ea580c` | 🚚 `pi-truck` |
 
-- Brand colour (water blue, e.g. `#0369a1`) for headers and the logo only.
+- Brand colour (water blue, `--hy-brand`) for what can be clicked (main button, link, open tab) and the logo.
 - **Never colour alone**: always colour + icon + word (colour-blind users, sun glare).
 - Contrast ≥ 4.5:1 for text, ≥ 3:1 for big icons. Test in sunlight mode (high contrast).
 - Known conflict to fix: `shared/hydra-design.ts` gives `CHEF_CHANTIER` red and

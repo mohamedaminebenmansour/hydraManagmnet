@@ -124,7 +124,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
               <p-button label="Enregistrer" icon="pi pi-check" severity="success"
                         [loading]="savingAbsence()" (onClick)="saveAbsence()" size="small"></p-button>
               @if (profile()?.absentUntil) {
-                <p-button label="Je suis de retour" icon="pi pi-user-check" [text]="true"
+                <p-button label="Je suis de retour" icon="pi pi-check-circle" [text]="true"
                           (onClick)="clearAbsence()" size="small"></p-button>
               }
             </div>

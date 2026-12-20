@@ -1,0 +1,72 @@
+import { ChangeDetectionStrategy, Component, ElementRef, effect, input, model, signal, viewChild } from '@angular/core';
+import { ButtonComponent } from './button.component';
+
+/**
+ * Side panel: the list stays behind, with its filters. Closes with Échap, « Fermer » or a click beside it.
+ * With `dirty`, closing asks first, so typing is never lost. The browser's own dialog keeps the keyboard inside
+ * and gives the focus back to the button that opened it.
+ * `<hydra-panel title="Nouvelle opération" [(open)]="open" [dirty]="form.dirty"> … <div foot> … </div></hydra-panel>`
+ */
+@Component({
+  selector: 'hydra-panel',
+  imports: [ButtonComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <dialog #box [attr.aria-label]="title()" (cancel)="$event.preventDefault(); ask()"
+            (keydown.escape)="$event.preventDefault(); ask()" (close)="open.set(false)" (click)="beside($event)">
+      @if (open()) {
+        <div class="inside">
+          <header><h2>{{ title() }}</h2><hydra-button label="Fermer" icon="close" (press)="ask()" /></header>
+          @if (asking()) {
+            <div class="ask" role="alert">
+              <span>Fermer sans enregistrer ? Ce que vous avez écrit sera perdu.</span>
+              <hydra-button label="Continuer à écrire" (press)="asking.set(false)" />
+              <hydra-button label="Fermer sans enregistrer" kind="danger" (press)="open.set(false)" />
+            </div>
+          }
+          <div class="body"><ng-content /></div>
+          <footer><ng-content select="[foot]" /></footer>
+        </div>
+      }
+    </dialog>
+  `,
+  styles: `
+    dialog { margin: 0 0 0 auto; width: min(560px, 100%); height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0;
+      background: var(--hy-surface); color: var(--hy-ink); box-shadow: var(--hy-shadow); }
+    dialog::backdrop { background: var(--hy-veil); }
+    .inside { display: flex; flex-direction: column; height: 100%; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-3); padding: var(--hy-3) var(--hy-5);
+      border-bottom: 1px solid var(--hy-line); }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
+    .body { flex: 1; overflow: auto; padding: var(--hy-4) var(--hy-5); }
+    footer { padding: var(--hy-3) var(--hy-5); border-top: 1px solid var(--hy-line); }
+    footer:empty { display: none; }
+    .ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); padding: var(--hy-3) var(--hy-5);
+      background: var(--hy-wait-soft); color: var(--hy-wait); font-weight: 600; }
+    .ask span { flex: 1 1 100%; }
+  `,
+})
+export class PanelComponent {
+  readonly title = input.required<string>();
+  readonly dirty = input(false);
+  readonly open = model(false);
+  protected readonly asking = signal(false);
+  private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
+
+  constructor() {
+    effect(() => {
+      const el = this.box().nativeElement;
+      if (this.open() && !el.open) { this.asking.set(false); el.showModal(); }
+      if (!this.open() && el.open) el.close();
+    });
+  }
+
+  protected ask(): void {
+    if (this.dirty()) this.asking.set(true);
+    else this.open.set(false);
+  }
+
+  protected beside(e: MouseEvent): void {
+    if (e.target === this.box().nativeElement) this.ask();
+  }
+}
