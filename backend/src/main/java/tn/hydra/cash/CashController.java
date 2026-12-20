@@ -11,6 +11,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import tn.hydra.cash.count.BalanceVisibility;
+
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.time.LocalDate;
@@ -42,8 +44,10 @@ public class CashController {
 
     private final CashService svc;
     private final PaymentFacade paymentFacade;
+    private final BalanceVisibility visibility;
 
-    public CashController(CashService svc, PaymentFacade paymentFacade) {
+    public CashController(CashService svc, PaymentFacade paymentFacade, BalanceVisibility visibility) {
+        this.visibility = visibility;
         this.svc = svc;
         this.paymentFacade = paymentFacade;
     }
@@ -79,7 +83,7 @@ public class CashController {
     @PreAuthorize("hasAuthority('PERM_CASH_READ')")
     public ResponseEntity<CashService.BalanceResponse> balance(
             @PathVariable UUID id, Authentication auth) {
-        return ResponseEntity.ok(svc.balance(auth, id));
+        return ResponseEntity.ok(visibility.mask(auth, svc.balance(auth, id)));
     }
 
     /**

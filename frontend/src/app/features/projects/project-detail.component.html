@@ -112,7 +112,7 @@
       } @else {
         @if (projectPot()) {
           <div class="cs-balance" [class.neg]="(projectPotBalance() ?? 0) < 0">
-            {{ fmtAmount(projectPotBalance()) }}
+            {{ balanceText(projectPotBalance()) }}
           </div>
         } @else {
           <div class="cs-balance muted">Caisse non disponible</div>

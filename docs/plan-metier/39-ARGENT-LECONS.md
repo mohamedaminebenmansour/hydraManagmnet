@@ -259,6 +259,12 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D154 (20/12/2026, plan approved by the owner; V1.10, branch `feature/v1-10-before-trial`)**: (a) one bank line may be linked to several payments now, not later:
+without it the warning against double entry has no way out and people create the double to close the month; (b) « Créer l'opération » is refused while
+operations already entered make the amount, unless the person confirms (logged); (c) an operation absent from the statements warns and never blocks; (d) a
+month closes only when it is over, the gérant may force it with a reason; (e) the balance is hidden from who must count: the holder when the count is due,
+the appointed person for a surprise count, never the holder in that case because it would give the surprise away. Rules T27–T30 of `docs/modules/tresorerie.md`.
+
 **D152 (20/12/2026, approved by the owner; asked how stock, subcontractors, décompte, bank and cash box work together)**: (a) an invoice is validated against a proof (delivery, days worked, measured work) and closed by a second one
 (bank line, or signed receipt and cash count); (b) one calculated account per subcontractor: work, less guarantee, material given, bills paid
 for them, advances and payments; what is left becomes the bon; (c) the same calculation, reversed, is the account with the main contractor;

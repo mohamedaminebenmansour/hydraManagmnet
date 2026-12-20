@@ -13,7 +13,7 @@ import { ViewModeService } from '@app/core/view-mode.service';
 import { PotLedgerPanelComponent } from './pot-ledger-panel.component';
 import { CashBoxCardComponent } from './count/cash-box-card.component';
 import { BankAccountCardComponent } from './bank/bank-account-card.component';
-import {
+import { balanceText,
   CashMovement, CashPot, StatementLine,
   PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON, NATURE_LABEL,
   formatAmount, formatDate,
@@ -64,7 +64,7 @@ import {
           </div>
           <div class="pd-balance-wrap">
             <div class="pd-balance-label">Solde</div>
-            <div class="pd-balance" [class.neg]="balance() < 0">{{ fmt(balance()) }}</div>
+            <div class="pd-balance" [class.neg]="(balance() ?? 0) < 0">{{ balanceText(balance()) }}</div>
           </div>
         </header>
         @if (p.type === 'BANK' && (p.bankName || p.ribMasked)) {
@@ -306,7 +306,8 @@ export class PotDetailComponent implements OnInit {
 
   pot = signal<CashPot | null>(null);
   loading = signal(true);
-  balance = signal(0);
+  balance = signal<number | null | undefined>(undefined);
+  readonly balanceText = balanceText;
 
   movements = signal<CashMovement[]>([]);
   movementsLoading = signal(true);
@@ -344,7 +345,7 @@ export class PotDetailComponent implements OnInit {
       this.loading.set(false);
       if (found) {
         this.cashService.getBalance(found.id).subscribe(b => {
-          this.balance.set(b ?? 0);
+          this.balance.set(b);
         });
       }
     });
@@ -359,7 +360,7 @@ export class PotDetailComponent implements OnInit {
   /** V1.4: a count may post a small gap, so the balance and the statement are read again. */
   afterCount(): void {
     this.counted.update(n => n + 1);
-    this.cashService.getBalance(this.potId).subscribe(b => this.balance.set(b ?? 0));
+    this.cashService.getBalance(this.potId).subscribe(b => this.balance.set(b));
     this.loadMovements();
     this.reloadStatement();
   }

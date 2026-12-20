@@ -7,7 +7,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { Subscription } from 'rxjs';
-import { BankService, serverMessage } from '@app/core/services/bank.service';
+import { BankService, serverCode, serverMessage } from '@app/core/services/bank.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
@@ -15,6 +15,7 @@ import { BankLine, BankProposal, bankLineLook, bankLineState } from '@app/core/m
 import { formatAmount, formatDate } from '@app/core/models/cash.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { BankTabsComponent } from './bank-tabs.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 
 const STATUS_OPTIONS = [
@@ -39,7 +40,7 @@ const AGE_OPTIONS = [
   selector: 'app-bank-lines',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FormsModule, ButtonModule, DialogModule, InputTextModule, FilterBarComponent, GridComponent],
+  imports: [RouterLink, FormsModule, ButtonModule, DialogModule, InputTextModule, FilterBarComponent, GridComponent, BankTabsComponent],
   template: `
     <section class="bl">
       <header class="head">
@@ -49,6 +50,8 @@ const AGE_OPTIONS = [
         </div>
         <a class="back" [routerLink]="'/tresorerie/caisses'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Caisses et banques</a>
       </header>
+
+      <app-bank-tabs />
 
       <hydra-filter-bar listKey="bank-lines" [query]="query()" [filters]="filters()" [total]="total()"
                         [defaultViews]="views" searchPlaceholder="Libellé de la banque…" [exporting]="exporting()"
@@ -68,6 +71,11 @@ const AGE_OPTIONS = [
             <div class="prop-wait">
               <p><i class="pi pi-user-plus" aria-hidden="true"></i> Opération proposée par <strong>{{ l.proposedBy }}</strong>
                 @if (l.proposedLabel) { : « {{ l.proposedLabel }} » }. Une autre personne la valide.</p>
+              @if (entered().length) {
+                <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Attention : HYDRA a déjà
+                  {{ entered().length === 1 ? 'une opération' : entered().length + ' opérations' }} de ce montant. La valider
+                  compterait peut-être cet argent deux fois.</p>
+              }
               <p-button label="Valider l'opération" icon="pi pi-check" severity="success" [loading]="busy()"
                         (onClick)="create(l)" />
               <p-button label="Retirer la proposition" icon="pi pi-times" severity="secondary" [text]="true"
@@ -88,6 +96,19 @@ const AGE_OPTIONS = [
                 </li>
               }
             </ul>
+            @if (entered().length > 1) {
+              <div class="entered">
+                <p><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Ces {{ entered().length }} opérations déjà
+                  saisies font ensemble {{ fmt(l.amount) }} :</p>
+                <ul>
+                  @for (p of entered(); track p.movementId) {
+                    <li>{{ p.number || 'Sans n°' }} · {{ date(p.movementDate) }} · {{ fmt(p.amount) }}
+                      @if (p.partyName) { · {{ p.partyName }} }</li>
+                  }
+                </ul>
+                <p-button label="Rapprocher avec ces opérations" icon="pi pi-link" [loading]="busy()" (onClick)="matchGroup(l)" />
+              </div>
+            }
             <h3>Ou créer l'opération</h3>
             <p class="muted">Pour ce que la banque montre et que personne n'a saisi (frais, virement). Elle sera
               validée à la date de la banque et liée à cette ligne.</p>
@@ -95,12 +116,20 @@ const AGE_OPTIONS = [
               <label for="bl-label">Libellé</label>
               <input id="bl-label" pInputText [(ngModel)]="newLabel" maxlength="200" />
             </div>
-            <p-button label="Créer l'opération" icon="pi pi-plus" severity="success" [loading]="busy()"
-                      (onClick)="create(l)" />
+            @if (entered().length) {
+              <p class="warn">HYDRA a déjà cet argent. Créez seulement si c'est un autre mouvement.</p>
+              <p-button label="Ce n'est pas la même chose, créer" icon="pi pi-plus" severity="secondary" [outlined]="true"
+                        [loading]="busy()" (onClick)="create(l)" />
+            } @else {
+              <p-button label="Créer l'opération" icon="pi pi-plus" severity="success" [loading]="busy()"
+                        (onClick)="create(l)" />
+            }
           } @else {
             <p><i class="pi pi-check-circle ok" aria-hidden="true"></i> Rapprochée
               @if (l.matchedAuto) { automatiquement } avec
-              <a [routerLink]="['/tresorerie/operations', l.movementId]">{{ l.movementNumber || "l'opération" }}</a>.</p>
+              @if (l.parts > 0) { {{ l.parts }} opérations : {{ l.movementNumber }}. } @else {
+                <a [routerLink]="['/tresorerie/operations', l.movementId]">{{ l.movementNumber || "l'opération" }}</a>.
+              }</p>
             @if (l.toReview) {
               <p class="muted"><i class="pi pi-eye" aria-hidden="true"></i> Créée depuis la banque au-delà du seuil :
                 à vérifier (fournisseur, chantier, type d'argent). En cas d'erreur : « Contre-passer » sur l'opération.</p>
@@ -125,6 +154,9 @@ const AGE_OPTIONS = [
     .props { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
     .props li { display: flex; justify-content: space-between; gap: 8px; align-items: center;
                 border: 1px solid #e2e8f0; border-radius: 8px; padding: 6px 10px; }
+    .entered { border: 1px solid #fcd34d; background: #fffbeb; border-radius: 8px; padding: 8px 12px; margin-top: 12px; }
+    .entered p { margin: 0 0 6px; } .entered ul { margin: 0 0 10px; padding-inline-start: 18px; }
+    .warn { color: #b45309; font-weight: 600; }
     .muted { color: #64748b; }
     .ok { color: #15803d; }
     .prop-wait { border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 8px; padding: 8px 12px; }
@@ -176,6 +208,8 @@ export class BankLinesComponent {
   busy = signal(false);
   line = signal<BankLine | null>(null);
   proposals = signal<BankProposal[]>([]);
+  /** D154: operations already entered that make this amount, alone or together. */
+  entered = signal<BankProposal[]>([]);
   lineVisible = signal(false);
   newLabel = '';
   fmt = (a: number) => formatAmount(a);
@@ -230,10 +264,23 @@ export class BankLinesComponent {
     this.line.set(l);
     this.newLabel = l.label;
     this.proposals.set([]);
+    this.entered.set([]);
     this.lineVisible.set(true);
     if (l.status === 'UNMATCHED') {
       this.bank.proposals(l.id).subscribe({ next: p => this.proposals.set(p), error: () => this.proposals.set([]) });
+      this.loadEntered(l);
     }
+  }
+
+  private loadEntered(l: BankLine): void {
+    this.bank.alreadyEntered(l.id).subscribe({
+      next: p => { if (this.line()?.id === l.id) this.entered.set(p); },
+      error: () => this.entered.set([]),      // the server still refuses to create the double
+    });
+  }
+
+  matchGroup(l: BankLine): void {
+    this.act(this.bank.matchGroup(l.id, this.entered().map(p => p.movementId)), 'Ligne rapprochée');
   }
 
   match(l: BankLine, p: BankProposal): void {
@@ -242,7 +289,7 @@ export class BankLinesComponent {
 
   create(l: BankLine): void {
     this.busy.set(true);
-    this.bank.createMovement(l.id, { label: this.newLabel.trim() || null }).subscribe({
+    this.bank.createMovement(l.id, { label: this.newLabel.trim() || null, notEntered: this.entered().length > 0 }).subscribe({
       next: r => {
         this.busy.set(false);
         this.lineVisible.set(false);
@@ -253,6 +300,7 @@ export class BankLinesComponent {
       },
       error: err => {
         this.busy.set(false);
+        if (serverCode(err) === 'ALREADY_ENTERED') this.loadEntered(l);
         this.msgs.add({ severity: 'error', summary: 'Action impossible', detail: serverMessage(err, 'Réessayez.') });
       },
     });

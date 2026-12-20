@@ -241,7 +241,7 @@ public class MyActionsService {
                     from bank_line bl
                     join cash_pot bp on bp.id = bl.pot_id
                     left join cash_movement bm on bm.id = bl.movement_id
-                   where bl.org_id = ? and (bl.status = 'UNMATCHED' or bm.status = 'VOID')
+                   where bl.org_id = ? and (bl.status = 'UNMATCHED' or coalesce(bm.status, '') = 'VOID' or exists (select 1 from bank_line_part bx join cash_movement bv on bv.id = bx.movement_id where bx.bank_line_id = bl.id and bv.status = 'VOID'))
                      and bl.op_date < current_date - 90
                      and (? = true or exists (
                            select 1 from user_role ur3 join role_permission rp3 on rp3.role_id = ur3.role_id

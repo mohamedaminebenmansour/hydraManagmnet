@@ -125,7 +125,8 @@ class MonthReviewTest {
     @Test
     void aCleanMonth_showsTheMoneyOfEachBox_andCloses() {
         MonthReview r = review(gerant, null);
-        assertThat(r.blocks()).isEmpty();
+        // D154: the only block is that the current month is not over; the gérant closes it with a reason.
+        assertThat(r.blocks()).extracting(Check::code).containsExactly("MONTH_NOT_OVER");
         assertThat(r.overrides()).isEmpty();
         assertThat(r.pots()).filteredOn(p -> p.id().equals(office)).singleElement().satisfies(p -> {
             assertThat(p.opening()).isEqualByComparingTo("10000");
@@ -135,7 +136,7 @@ class MonthReviewTest {
         });
         // Last month has money and is still open: worth a look, not a block.
         assertThat(r.warnings()).extracting(Check::code).contains("PREVIOUS_OPEN");
-        assertThat(as(gerant, auth -> periods.close(auth, new CloseRequest(month, null))).closed()).isTrue();
+        assertThat(as(gerant, auth -> periods.close(auth, new CloseRequest(month, null, "arrêt du chantier"))).closed()).isTrue();
         assertThat(review(gerant, null).state().closed()).isTrue();
     }
 
@@ -144,7 +145,7 @@ class MonthReviewTest {
         posted("TRANSFER", "200", office, box);                       // not received
         as(chef, auth -> counts.count(auth, box, new CountRequest(null, new BigDecimal("900"), null, null)));   // 100 missing
         MonthReview r = review(gerant, null);
-        assertThat(r.blocks()).extracting(Check::code).containsExactly("TRANSIT_OPEN", "GAP_OPEN");
+        assertThat(r.blocks()).extracting(Check::code).containsExactly("TRANSIT_OPEN", "GAP_OPEN", "MONTH_NOT_OVER");
         assertThat(r.canForce()).isTrue();
         assertThatThrownBy(() -> as(gerant, auth -> periods.close(auth, new CloseRequest(month, null))))
                 .hasMessage(r.blocks().get(0).message());

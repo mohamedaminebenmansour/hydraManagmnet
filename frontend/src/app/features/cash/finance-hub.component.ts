@@ -10,7 +10,7 @@ import { MessageService } from 'primeng/api';
 import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import {
+import { balanceText,
   CashMovement, formatAmount, formatDate,
   movementTypeVisual, movementStatusVisual, movementPending, potTypeVisual,
 } from '@app/core/models/cash.model';
@@ -82,7 +82,7 @@ import {
                 </div>
                 <div class="pc-name">{{ p.name }}</div>
                 <div class="pc-balance" [class.neg]="(balances()[p.id] || 0) < 0">
-                  {{ fmt(balances()[p.id] || 0) }}
+                  {{ balanceText(balances()[p.id]) }}
                 </div>
                 <div class="pc-currency">{{ p.currency || 'TND' }}</div>
               </a>
@@ -187,6 +187,7 @@ export class FinanceHubComponent implements OnInit {
 
   pots = this.cashService.visiblePots;
   balances = this.cashService.balances;
+  readonly balanceText = balanceText;
 
   // Pending payments = DRAFT movements with a linked process_instance_id
   pending = signal<CashMovement[]>([]);

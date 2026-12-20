@@ -18,6 +18,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
     case 'BOX_NOT_COUNTED': return { path: '/tresorerie/caisses', query: {}, label: 'Voir les caisses' };
     case 'NO_STATEMENT': return { path: '/tresorerie/caisses', query: {}, label: 'Voir les comptes' };
     case 'BANK_UNEXPLAINED': return { path: '/tresorerie/a-expliquer', query: {}, label: 'Expliquer les lignes' };
+    case 'NOT_AT_BANK': return { path: '/tresorerie/non-vues', query: {}, label: 'Voir les opérations' };
     case 'NO_INVOICE': return { path: '/tresorerie/a-payer/sans-facture', query: {}, label: 'Lier les factures' };
     case 'TRANSIT_OPEN': case 'DRAFT_LEFT': return { path: '/tresorerie', query: {}, label: 'Voir les opérations' };
     case 'NO_RIB': return { path: '/tresorerie/parties', query: {}, label: 'Voir les tiers' };

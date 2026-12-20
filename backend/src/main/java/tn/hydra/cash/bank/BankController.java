@@ -29,6 +29,10 @@ import java.util.UUID;
  *   GET  /api/bank/lines?(filters)&page&size     lines, total of the filtered rows
  *   GET  /api/bank/lines/export?(filters)        Excel of the filtered rows
  *   GET  /api/bank/lines/{id}/proposals          movements that may be linked
+ *   GET  /api/bank/lines/{id}/already-entered    operations that may already be this line (D154)
+ *   GET  /api/bank/unseen[/export]               operations absent from the statements (D154)
+ *   GET  /api/bank/seen/{movementId}             « Vu en banque le … » (CASH_READ)
+ *   POST /api/bank/lines/{id}/match-group        one line for several operations (D154)
  *   POST /api/bank/lines/{id}/match | unmatch | create-movement | drop-proposal
  *   POST /api/bank/lines/{id}/reviewed           « Vu » on a movement created from the bank (PERIOD_CLOSE, D141)
  */
@@ -42,9 +46,13 @@ public class BankController {
     private final BankReconcileService reconcile;
     private final BankLineQuery query;
     private final BankMatcher matcher;
+    private final BankGroupFinder groups;
+    private final BankUnseenQuery unseen;
 
     public BankController(BankImportService imports, BankReconcileService reconcile, BankLineQuery query,
-                          BankMatcher matcher) {
+                          BankMatcher matcher, BankGroupFinder groups, BankUnseenQuery unseen) {
+        this.groups = groups;
+        this.unseen = unseen;
         this.imports = imports;
         this.reconcile = reconcile;
         this.query = query;
@@ -112,6 +120,52 @@ public class BankController {
     @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
     public List<BankMatcher.Proposal> proposals(@PathVariable UUID id, Authentication auth) {
         return matcher.proposals(imports.me(auth).getOrgId(), id);
+    }
+
+    /** D154: operations already entered that may be this line, alone or together. */
+    @GetMapping("/lines/{id}/already-entered")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
+    public List<BankMatcher.Proposal> alreadyEntered(@PathVariable UUID id, Authentication auth) {
+        return groups.find(imports.me(auth).getOrgId(), id);
+    }
+
+    @PostMapping("/lines/{id}/match-group")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
+    public BankReconcileService.LineResult matchGroup(@PathVariable UUID id,
+                                                      @RequestBody BankReconcileService.MatchGroupRequest req, Authentication auth) {
+        return reconcile.matchGroup(auth, id, req);
+    }
+
+    /** D154: operations of HYDRA that the imported statements should show and do not. */
+    @GetMapping("/unseen")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
+    public BankUnseenQuery.Page unseen(
+            @RequestParam(required = false) UUID potId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
+        return unseen.list(auth, new BankUnseenQuery.Filter(potId, from, to, q), page, size);
+    }
+
+    @GetMapping("/unseen/export")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
+    public ResponseEntity<byte[]> exportUnseen(
+            @RequestParam(required = false) UUID potId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String q, Authentication auth) {
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=\"non-vues-en-banque.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(unseen.export(auth, new BankUnseenQuery.Filter(potId, from, to, q)));
+    }
+
+    /** « Vu en banque le … » of one operation: who may see the operation may see this. */
+    @GetMapping("/seen/{movementId}")
+    @PreAuthorize("hasAuthority('PERM_CASH_READ')")
+    public List<BankUnseenQuery.Seen> seen(@PathVariable UUID movementId, Authentication auth) {
+        return unseen.seen(auth, movementId);
     }
 
     @PostMapping("/lines/{id}/match")

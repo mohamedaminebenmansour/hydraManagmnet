@@ -1,4 +1,4 @@
-import { mapStatementLine, potDirection } from '@app/core/models/cash.model';
+import { balanceText, mapBalance, mapStatementLine, potDirection } from '@app/core/models/cash.model';
 import { loginError } from '@app/features/login/login.component';
 import { factureMissing } from '@app/features/stock/facture-form.component';
 import { moneyCell } from '@app/shared/list/grid.component';
@@ -9,6 +9,14 @@ describe('money screens (hand test of V1.1–V1.6)', () => {
     expect(potDirection(line, 'box')).toBe('IN');
     expect(potDirection(line, 'bank')).toBe('OUT');
     expect(potDirection({ movementType: 'OUT', toPotId: null }, 'box')).toBe('OUT');
+  });
+
+  it('a hidden balance says « count first », never zero (D154)', () => {
+    expect(balanceText(null)).toBe("Comptez d'abord");
+    expect(balanceText(undefined)).not.toContain('0');
+    expect(balanceText(0)).toContain('0,000');
+    expect(mapBalance({ balance: null, hidden: true }).hidden).toBeTrue();
+    expect(mapBalance({ balance: 5 }).hidden).toBeFalse();
   });
 
   it('only a 401 says the password is wrong', () => {

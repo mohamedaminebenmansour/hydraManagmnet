@@ -4,7 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { CashPot, formatAmount, potTypeVisual } from '@app/core/models/cash.model';
+import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/models/cash.model';
 import { BankPotDialogComponent } from './bank-pot-dialog.component';
 import { CashSettingsCardComponent } from './cash-settings-card.component';
 
@@ -70,7 +70,7 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
                   </div>
                   @if (p.type === 'BANK' && p.ribMasked) { <div class="pc-cur">RIB {{ p.ribMasked }}</div> }
                   <div class="pc-balance" [class.neg]="(balances()[p.id] || 0) < 0">
-                    {{ fmt(balances()[p.id]) }}
+                    {{ balanceText(balances()[p.id]) }}
                   </div>
                 </div>
                 <i class="pi pi-angle-right pc-arrow"></i>
@@ -94,6 +94,7 @@ export class PotListComponent implements OnInit {
 
   pots = this.cashService.visiblePots;
   balances = this.cashService.balances;
+  readonly balanceText = balanceText;
   loading = signal(true);
 
   pv = potTypeVisual;

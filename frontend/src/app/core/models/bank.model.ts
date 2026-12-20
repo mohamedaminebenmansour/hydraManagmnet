@@ -67,6 +67,8 @@ export interface BankLine {
   /** D141: proposed by this person, waits for a second person (mode APPROVAL). */
   proposedBy: string | null;
   proposedLabel: string | null;
+  /** D154: number of operations this line pays, 0 when it is linked to one only. */
+  parts: number;
 }
 
 export interface BankLinePage {
@@ -86,6 +88,29 @@ export interface BankProposal {
   partyName: string | null;
   daysApart: number;
 }
+
+/** D154: an operation of HYDRA that the imported statements should show and do not. */
+export interface BankUnseen {
+  movementId: string;
+  number: string | null;
+  movementDate: string;
+  label: string | null;
+  partyName: string | null;
+  potName: string;
+  amount: number;
+  ageDays: number;
+}
+
+export interface BankUnseenPage {
+  items: BankUnseen[];
+  total: number;
+  totalAmount: number;
+  page: number;
+  size: number;
+}
+
+/** One bank account of an operation; seenOn null: no statement shows it yet. */
+export interface BankSeen { potName: string; seenOn: string | null }
 
 export interface StateLook { label: string; icon: string; color: string; soft: string }
 

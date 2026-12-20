@@ -11,6 +11,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `app_user` | V1 | auth, config, user | audit, cash, controle, event, field, history, period, process, project, role, security, stock, ticket | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
+| `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | field, purchase |  |
 | `bon_livraison_line` | V33 | — | field, purchase |  |
@@ -20,7 +21,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_gap` | V71 | cash | period, process |  |
 | `cash_movement` | V20 | cash, config | cost, field, period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, period, process |  |
+| `cash_pot` | V20 | cash, config | field, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | cash, organization | config | ⚠ |
 | `cost_key` | V75 | cost | cash |  |

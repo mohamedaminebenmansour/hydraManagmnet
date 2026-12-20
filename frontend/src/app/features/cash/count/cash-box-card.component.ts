@@ -39,7 +39,7 @@ import { CountDialogComponent } from './count-dialog.component';
           </span>
           @if (b.floatAmount != null) {
             <span>Fonds fixe : <strong>{{ fmt(b.floatAmount) }}</strong></span>
-            @if (b.balance > b.floatAmount) {
+            @if (b.balance == null) {} @else if (b.balance > b.floatAmount) {
               <span class="late"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Au-dessus du fonds fixe</span>
             } @else if (b.balance < b.floatAmount * 0.2) {
               <span class="late"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Presque vide</span>

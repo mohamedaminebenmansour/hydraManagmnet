@@ -35,7 +35,18 @@ public class BankReconcileService {
 
     public record MatchRequest(UUID movementId) {}
 
-    public record CreateRequest(String nature, UUID partyId, UUID projectId, String label, String moneyKind) {}
+    /** The movements a grouped bank line pays (D154). */
+    public record MatchGroupRequest(List<UUID> movementIds) {}
+
+    /** notEntered (D154): the person saw what HYDRA already has and says it is other money. */
+    public record CreateRequest(String nature, UUID partyId, UUID projectId, String label, String moneyKind, Boolean notEntered) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public CreateRequest {}
+
+        public CreateRequest(String nature, UUID partyId, UUID projectId, String label, String moneyKind) {
+            this(nature, partyId, projectId, label, moneyKind, null);
+        }
+    }
 
     /** status: MATCHED, UNMATCHED, or PROPOSED (waits for a second person, mode APPROVAL). */
     public record LineResult(UUID lineId, String status, UUID movementId) {}
@@ -44,8 +55,11 @@ public class BankReconcileService {
     private final BankImportService imports;
     private final LedgerRules rules;
     private final EventLogService audit;
+    private final BankGroupFinder groups;
 
-    public BankReconcileService(JdbcTemplate jdbc, BankImportService imports, LedgerRules rules, EventLogService audit) {
+    public BankReconcileService(JdbcTemplate jdbc, BankImportService imports, LedgerRules rules, EventLogService audit,
+                                BankGroupFinder groups) {
+        this.groups = groups;
         this.jdbc = jdbc;
         this.imports = imports;
         this.rules = rules;
@@ -71,11 +85,7 @@ public class BankReconcileService {
                     + BankImportService.fmt(leg.get(0)) + " dans HYDRA, " + BankImportService.fmt((BigDecimal) l.get("amount"))
                     + " à la banque.");
         }
-        Integer taken = jdbc.queryForObject("select count(*) from bank_line where movement_id = ? and id <> ?",
-                Integer.class, movementId, lineId);
-        if (taken != null && taken > 0) {
-            throw new BusinessRuleException("MOVEMENT_ALREADY_MATCHED", "Cette opération est déjà rapprochée d'une autre ligne.");
-        }
+        requireFree(List.of(movementId), l);
         jdbc.update("""
                 update bank_line set status = 'MATCHED', movement_id = ?, matched_auto = false, matched_by = ?,
                        matched_at = now() where id = ?
@@ -85,13 +95,62 @@ public class BankReconcileService {
         return new LineResult(lineId, "MATCHED", movementId);
     }
 
+    /** D154: one bank line for several operations already entered (a grouped transfer). Their sum is the line, to the millime. */
+    @Transactional
+    public LineResult matchGroup(Authentication auth, UUID lineId, MatchGroupRequest req) {
+        AppUser me = imports.me(auth);
+        Map<String, Object> l = openLine(me, lineId);
+        List<UUID> ids = req == null || req.movementIds() == null ? List.of() : req.movementIds().stream().distinct().toList();
+        if (ids.size() < 2 || ids.size() > 50) {
+            throw new BadRequestException("MOVEMENTS_REQUIRED", "Choisissez de 2 à 50 opérations à rapprocher de cette ligne.");
+        }
+        UUID[] all = ids.toArray(UUID[]::new);
+        List<BigDecimal> legs = jdbc.queryForList("""
+                select g.signed_amount from cash_pot_leg g
+                 where g.org_id = ? and g.movement_id = any(?) and g.pot_id = ? and g.status in ('POSTED', 'IN_TRANSIT')
+                """, BigDecimal.class, me.getOrgId(), all, l.get("pot_id"));
+        if (legs.size() != ids.size()) {
+            throw new BadRequestException("MOVEMENT_NOT_ON_ACCOUNT",
+                    "Une de ces opérations n'est pas une opération validée de ce compte bancaire.");
+        }
+        BigDecimal sum = legs.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (sum.compareTo((BigDecimal) l.get("amount")) != 0) {
+            throw new BadRequestException("AMOUNT_DIFFERENT", "Les montants diffèrent : " + BankImportService.fmt(sum)
+                    + " dans HYDRA, " + BankImportService.fmt((BigDecimal) l.get("amount")) + " à la banque.");
+        }
+        requireFree(ids, l);
+        jdbc.update("""
+                update bank_line set status = 'EXPLAINED', movement_id = null, matched_auto = false, matched_by = ?,
+                       matched_at = now() where id = ?
+                """, me.getId(), lineId);
+        for (UUID id : ids.stream().sorted().toList()) {
+            jdbc.update("insert into bank_line_part (org_id, bank_line_id, movement_id, pot_id, created_by) values (?, ?, ?, ?, ?)",
+                    me.getOrgId(), lineId, id, l.get("pot_id"), me.getId());
+        }
+        if (l.get("proposed_by") != null) clearProposal(lineId);
+        audit.log("BANK_LINE_MATCHED", "bank_line", lineId, "{\"movements\":["
+                + String.join(",", ids.stream().map(i -> "\"" + i + "\"").toList()) + "]}");
+        return new LineResult(lineId, "MATCHED", null);
+    }
+
+    /** A movement is on one line per account. The database says it too (V79), for two people at the same moment. */
+    private void requireFree(List<UUID> movementIds, Map<String, Object> line) {
+        Integer taken = jdbc.queryForObject("""
+                select count(*) from bank_seen where movement_id = any(?) and pot_id = ? and bank_line_id <> ?
+                """, Integer.class, movementIds.toArray(UUID[]::new), line.get("pot_id"), line.get("id"));
+        if (taken != null && taken > 0) {
+            throw new BusinessRuleException("MOVEMENT_ALREADY_MATCHED", "Cette opération est déjà rapprochée d'une autre ligne.");
+        }
+    }
+
     @Transactional
     public LineResult unmatch(Authentication auth, UUID lineId) {
         AppUser me = imports.me(auth);
         Map<String, Object> l = line(me, lineId);
-        if (!"MATCHED".equals(l.get("status"))) {
+        if ("UNMATCHED".equals(l.get("status"))) {
             throw new BusinessRuleException("LINE_NOT_MATCHED", "Cette ligne n'est pas rapprochée.");
         }
+        jdbc.update("delete from bank_line_part where bank_line_id = ?", lineId);
         jdbc.update("""
                 update bank_line set status = 'UNMATCHED', movement_id = null, matched_auto = false, matched_by = null,
                        matched_at = null, review_needed = false, reviewed_by = null, reviewed_at = null where id = ?
@@ -105,6 +164,17 @@ public class BankReconcileService {
         AppUser me = imports.me(auth);
         Map<String, Object> l = openLine(me, lineId);
         BigDecimal signed = (BigDecimal) l.get("amount");
+        boolean notEntered = req != null && Boolean.TRUE.equals(req.notEntered());
+        List<BankMatcher.Proposal> entered = groups.find(me.getOrgId(), lineId);
+        if (!entered.isEmpty() && !notEntered) {
+            throw new BusinessRuleException("ALREADY_ENTERED", (entered.size() == 1 ? "Une opération" : entered.size() + " opérations")
+                    + " de ce compte " + (entered.size() == 1 ? "a" : "ont") + " déjà ce montant : rapprochez la ligne, ou confirmez que "
+                    + "c'est un autre argent.");
+        }
+        if (!entered.isEmpty()) {
+            audit.log("BANK_LINE_NOT_ENTERED_CONFIRMED", "bank_line", lineId, "{\"movements\":["
+                    + String.join(",", entered.stream().map(p -> "\"" + p.movementId() + "\"").toList()) + "]}");
+        }
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
         boolean above = signed.abs().compareTo(rules.selfPostLimit(me.getOrgId())) > 0;
         String mode = rules.bankCreateControl(me.getOrgId());
@@ -218,10 +288,11 @@ public class BankReconcileService {
 
     private Map<String, Object> openLine(AppUser me, UUID lineId) {
         Map<String, Object> l = line(me, lineId);
-        if ("MATCHED".equals(l.get("status")) && !"VOID".equals(l.get("movement_status"))) {
+        if (!"UNMATCHED".equals(l.get("status")) && !"VOID".equals(l.get("movement_status"))) {
             throw new BusinessRuleException("LINE_ALREADY_MATCHED", "Cette ligne est déjà rapprochée.");
         }
-        if (l.get("movement_id") != null) {     // linked to a movement that was cancelled since: free it first
+        if (!"UNMATCHED".equals(l.get("status"))) {     // linked to a movement that was cancelled since: free it first
+            jdbc.update("delete from bank_line_part where bank_line_id = ?", lineId);
             jdbc.update("update bank_line set status = 'UNMATCHED', movement_id = null where id = ?", lineId);
         }
         return l;
@@ -229,7 +300,10 @@ public class BankReconcileService {
 
     private Map<String, Object> line(AppUser me, UUID lineId) {
         List<Map<String, Object>> r = jdbc.queryForList("""
-                select l.id, l.pot_id, l.op_date, l.label, l.amount, l.status, l.movement_id, m.status as movement_status,
+                select l.id, l.pot_id, l.op_date, l.label, l.amount, l.status, l.movement_id,
+                       case when l.status = 'EXPLAINED' and exists (select 1 from bank_line_part x join cash_movement xm
+                              on xm.id = x.movement_id where x.bank_line_id = l.id and xm.status = 'VOID')
+                            then 'VOID' else m.status end as movement_status,
                        l.matched_by, l.review_needed, l.reviewed_at, l.proposed_by, l.proposed_label, l.proposed_nature,
                        l.proposed_party_id, l.proposed_project_id, l.proposed_money_kind
                   from bank_line l left join cash_movement m on m.id = l.movement_id

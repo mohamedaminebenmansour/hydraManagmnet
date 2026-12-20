@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
-  BankAccountSummary, BankImportResult, BankLinePage, BankPreview, BankProfile, BankProposal, CashSettings,
+  BankAccountSummary, BankImportResult, BankLinePage, BankPreview, BankProfile, BankProposal, BankSeen,
+  BankUnseenPage, CashSettings,
 } from '@app/core/models/bank.model';
 
 /** V1.2 — /api/bank (BANK_RECONCILE). Errors are left to the caller, which shows the server's French message. */
@@ -53,6 +54,28 @@ export class BankService {
     return this.http.post(`/api/bank/lines/${lineId}/match`, { movementId });
   }
 
+  /** D154: operations already entered that make the amount of this line, alone or together. */
+  alreadyEntered(lineId: string): Observable<BankProposal[]> {
+    return this.http.get<BankProposal[]>(`/api/bank/lines/${lineId}/already-entered`);
+  }
+
+  matchGroup(lineId: string, movementIds: string[]): Observable<unknown> {
+    return this.http.post(`/api/bank/lines/${lineId}/match-group`, { movementIds });
+  }
+
+  unseen(params: Record<string, string | string[]>): Observable<BankUnseenPage> {
+    return this.http.get<BankUnseenPage>('/api/bank/unseen', { params });
+  }
+
+  exportUnseen(params: Record<string, string | string[]>): Observable<Blob> {
+    return this.http.get('/api/bank/unseen/export', { params, responseType: 'blob' });
+  }
+
+  /** « Vu en banque le … » (CASH_READ); empty when the operation touches no bank account. */
+  seen(movementId: string): Observable<BankSeen[]> {
+    return this.http.get<BankSeen[]>(`/api/bank/seen/${movementId}`);
+  }
+
   unmatch(lineId: string): Observable<unknown> {
     return this.http.post(`/api/bank/lines/${lineId}/unmatch`, {});
   }
@@ -74,7 +97,7 @@ export class BankService {
     return this.http.put<CashSettings>('/api/cash/settings', s);
   }
 
-  createMovement(lineId: string, body: { nature?: string | null; label?: string | null }):
+  createMovement(lineId: string, body: { nature?: string | null; label?: string | null; notEntered?: boolean }):
       Observable<{ status: string; movementId: string | null }> {
     return this.http.post<{ status: string; movementId: string | null }>(`/api/bank/lines/${lineId}/create-movement`, body);
   }

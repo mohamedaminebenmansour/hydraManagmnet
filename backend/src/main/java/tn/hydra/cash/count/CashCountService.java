@@ -52,10 +52,11 @@ public class CashCountService {
 
     public record SignRequest(Boolean agreed, String note) {}
 
-    /** toRefill: what brings the box back to its fixed float. requestId: a surprise count waits for me. */
+    /** toRefill: what brings the box back to its fixed float. balanceHidden (D154): count first, amounts are absent. requestId: a surprise count waits for me. */
     public record BoxState(UUID potId, BigDecimal floatAmount, Integer countEveryDays, Instant lastCountAt,
                            String lastNumber, Instant dueAt, boolean overdue, String holderName, BigDecimal balance,
-                           BigDecimal toRefill, int openGaps, boolean canCount, UUID requestId) {}
+                           BigDecimal toRefill, int openGaps, boolean canCount, UUID requestId,
+                           boolean balanceHidden) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -63,9 +64,12 @@ public class CashCountService {
     private final DocumentNumbering numbering;
     private final CashService cash;
     private final CashGapService gaps;
+    private final BalanceVisibility visibility;
 
     public CashCountService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                            DocumentNumbering numbering, CashService cash, CashGapService gaps) {
+                            DocumentNumbering numbering, CashService cash, CashGapService gaps,
+                            BalanceVisibility visibility) {
+        this.visibility = visibility;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -100,12 +104,13 @@ public class CashCountService {
             due = (last != null && last.isAfter(since) ? last : since).plus(every, ChronoUnit.DAYS);
         }
         BigDecimal fund = (BigDecimal) r.get("float_amount");
-        BigDecimal balance = (BigDecimal) r.get("balance");
+        boolean hidden = visibility.hidden(auth, potId);
+        BigDecimal balance = hidden ? null : (BigDecimal) r.get("balance");
         UUID requestId = (UUID) r.get("request_id");
         return new BoxState(potId, fund, every, last, (String) r.get("number"), due,
                 due != null && due.isBefore(Instant.now()), (String) r.get("holder_name"), balance,
-                fund == null ? null : fund.subtract(balance).max(BigDecimal.ZERO),
-                ((Number) r.get("gaps")).intValue(), requestId != null || mayCount(auth, me, pot.holderId()), requestId);
+                fund == null || hidden ? null : fund.subtract(balance).max(BigDecimal.ZERO),
+                ((Number) r.get("gaps")).intValue(), requestId != null || mayCount(auth, me, pot.holderId()), requestId, hidden);
     }
 
     /** Fixed float and count frequency; both optional, so a small company is not reminded of anything. */

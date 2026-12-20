@@ -2,6 +2,8 @@ package tn.hydra.period;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import tn.hydra.cash.bank.BankLineQuery;
+import tn.hydra.cash.bank.BankUnseenQuery;
 import tn.hydra.cash.count.CashCountRules;
 
 import java.math.BigDecimal;
@@ -53,13 +55,17 @@ public class MonthChecks {
                     select count(*), coalesce(sum(l.amount), 0) from bank_line l
                       left join cash_movement m on m.id = l.movement_id
                      where l.org_id = ? and l.op_date >= ? and l.op_date < ?
-                       and (l.status = 'UNMATCHED' or m.status = 'VOID')
-                    """, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)}, orgId, month, next);
+                       and """ + BankLineQuery.UNEXPLAINED, (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)}, orgId, month, next);
             long n = bank == null ? 0 : (Long) bank[0];
             if (n > 0) {
                 out.add(block("BANK_UNEXPLAINED", n + " ligne(s) bancaire(s) de " + PeriodCloseService.monthLabel(month)
                         + " restent à expliquer (total " + tnd((BigDecimal) bank[1]) + " TND). Rapprochez-les avant de clôturer.", n));
             }
+        }
+        // D154: last, so the checks a person can solve come first.
+        if (!next.isBefore(LocalDate.now().plusDays(1))) {
+            out.add(block("MONTH_NOT_OVER", "Le mois de " + PeriodCloseService.monthLabel(month) + " n'est pas terminé. "
+                    + "Clôturez-le à partir du " + String.format("%te/%<tm/%<tY", next) + ".", 1));
         }
         return out;
     }
@@ -108,6 +114,14 @@ public class MonthChecks {
                    and (?::uuid is null or c.project_id = ?::uuid)
                 """, orgId, month, next, projectId);
         if (projectId == null) {
+            // D154: « Payé » in HYDRA, absent from a statement that covers its date.
+            Object[] unseen = jdbc.queryForObject("select count(*), coalesce(sum(abs(g.signed_amount)), 0)" + BankUnseenQuery.FROM
+                    + " and g.movement_date >= ? and g.movement_date < ?",
+                    (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)}, orgId, month, next);
+            if (unseen != null && (Long) unseen[0] > 0) {
+                out.add(new Check("NOT_AT_BANK", "WARN", unseen[0] + " opération(s) non vue(s) en banque ("
+                        + tnd((BigDecimal) unseen[1]) + " TND).", (Long) unseen[0]));
+            }
             List<String> banks = jdbc.queryForList("""
                     select p.name from cash_pot p
                      where p.org_id = ? and p.type = 'BANK' and p.active and p.created_at < ?

@@ -1,4 +1,4 @@
-import { Component, OnChanges, inject, input, signal } from '@angular/core';
+import { Component, OnChanges, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
@@ -23,7 +23,11 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
   standalone: true,
   imports: [FormsModule, RouterLink, SelectModule, ButtonModule, DialogModule],
   template: `
-    @if (b(); as b) {
+    @if (b()?.hidden) {
+      <p class="plp-hidden"><i class="pi pi-calculator" aria-hidden="true"></i> <strong>Comptez d'abord.</strong>
+        Le solde s'affiche après le comptage de la caisse.</p>
+    }
+    @if (visible(); as b) {
       <div class="plp-cards" role="group" aria-label="Soldes de la caisse">
         <div class="plp-card">
           <div class="plp-label">Écrit</div>
@@ -79,6 +83,7 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
     }
   `,
   styles: [`
+    .plp-hidden { margin: 0 0 12px; padding: 12px 14px; border: 1px solid #fcd34d; background: #fffbeb; border-radius: 10px; }
     .plp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
     .plp-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; }
     .plp-card.strong { border-color: #16a34a; background: #f0fdf4; }
@@ -104,6 +109,7 @@ export class PotLedgerPanelComponent implements OnChanges {
 
   canManage = this.auth.can(PERM.CASH_POT_MANAGE);
   b = signal<BalanceResponse | null>(null);
+  visible = computed(() => (this.b()?.hidden ? null : this.b()));
   users = signal<UserOptionDto[]>([]);
   holderId: string | null = null;
   forceVisible = signal(false);

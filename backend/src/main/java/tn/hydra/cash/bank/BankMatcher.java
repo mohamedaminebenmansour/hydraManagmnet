@@ -30,7 +30,7 @@ public class BankMatcher {
                                  and g.status in ('POSTED', 'IN_TRANSIT')
                                  and abs(g.movement_date - l.op_date) <= %d
              where l.org_id = ? and l.pot_id = ? and l.status = 'UNMATCHED'
-               and not exists (select 1 from bank_line b where b.movement_id = g.movement_id)
+               and not exists (select 1 from bank_seen b where b.movement_id = g.movement_id and b.pot_id = g.pot_id)
             """;
 
     private final JdbcTemplate jdbc;
@@ -64,7 +64,7 @@ public class BankMatcher {
                   join cash_movement m on m.id = g.movement_id
                   left join party p on p.id = m.party_id
                  where l.org_id = ? and l.id = ? and abs(g.movement_date - l.op_date) <= ?
-                   and not exists (select 1 from bank_line b where b.movement_id = g.movement_id)
+                   and not exists (select 1 from bank_seen b where b.movement_id = g.movement_id and b.pot_id = g.pot_id)
                  order by days, m.movement_date
                  limit 10
                 """, (rs, i) -> new Proposal(rs.getObject(1, UUID.class), rs.getString(2),
