@@ -140,8 +140,10 @@ class MoneyTreeTest {
 
     @Test
     void moneyOnTheRoad_isNotLost_evenWhenItArrivesInPart() {
-        UUID sent = move("TRANSFER", "200", bank, box, null, null, null, "INTERNAL", "2026-03-01");
-        jdbc.update("update cash_movement set status = 'IN_TRANSIT' where id = ?", sent);
+        UUID sent = id("""
+                insert into cash_movement (org_id, movement_type, amount, movement_date, from_pot_id, to_pot_id, money_kind, label, status, created_by)
+                values (?, 'TRANSFER', 200, '2026-03-01', ?, ?, 'INTERNAL', 'Essai', 'IN_TRANSIT', ?) returning id
+                """, org, bank, box, gerant);
         String onTheRoad = ok(get(owner, API + "/summary"));
         assertThat(number(onTheRoad, "$.law.road")).isEqualByComparingTo("200");
         assertThat(number(onTheRoad, "$.law.difference")).isEqualByComparingTo("0");

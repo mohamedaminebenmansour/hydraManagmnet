@@ -19,7 +19,7 @@ import java.util.UUID;
 @Service
 public class FlowPath {
 
-    /** kind: ORDER, INVOICE, VOUCHER, PARTY, ACCOUNT, REVERSAL. state: OK, WAIT, NONE (a proof is missing), or null (nothing to prove). */
+    /** kind: ORDER, INVOICE, VOUCHER, PARTY, BANK, BOX, REVERSAL. state: OK, WAIT, NONE (a proof is missing), or null (nothing to prove). */
     public record Step(String kind, UUID id, String title, BigDecimal amount, LocalDate date, String state) {}
 
     /** mixed: the money comes out of a cash box, where the notes are mixed: what came in before is not « the source ». */
@@ -99,10 +99,10 @@ public class FlowPath {
         if (bank) {
             LocalDate seen = jdbc.query("select min(seen_on) from bank_seen where movement_id = ? and pot_id = ?", (rs, i) -> day(rs.getDate(1)), movement, pot)
                     .stream().filter(Objects::nonNull).findFirst().orElse(null);
-            return new Step("ACCOUNT", pot, name, amount, seen, seen != null ? "OK" : m.cancelled() ? null : "WAIT");
+            return new Step("BANK", pot, name, amount, seen, seen != null ? "OK" : m.cancelled() ? null : "WAIT");
         }
         String state = gives || !"TRANSFER".equals(m.type()) ? null : "IN_TRANSIT".equals(m.status()) ? "WAIT" : m.received() ? "OK" : null;
-        return new Step("ACCOUNT", pot, name, amount, m.date(), state);
+        return new Step("BOX", pot, name, amount, m.date(), state);
     }
 
     private String cashProof(UUID id) {
