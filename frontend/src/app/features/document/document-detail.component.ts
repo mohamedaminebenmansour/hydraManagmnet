@@ -1,6 +1,5 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -25,7 +24,7 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
 @Component({
     selector: 'app-document-detail',
     imports: [
-        CommonModule, FormsModule, ButtonModule, DialogModule, SelectModule, TagModule, ChipModule,
+        FormsModule, ButtonModule, DialogModule, SelectModule, TagModule, ChipModule,
         FileUploadModule, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
         DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
     ],

@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { PartyService } from '@app/core/services/party.service';
@@ -27,7 +26,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
  */
 @Component({
     selector: 'app-party-detail',
-    imports: [ButtonModule, RouterLink, DatePipe, PartyRibCardComponent],
+    imports: [ButtonModule, RouterLink, PartyRibCardComponent],
     styleUrl: './party-detail.component.scss',
     template: `
     <section class="party-detail">

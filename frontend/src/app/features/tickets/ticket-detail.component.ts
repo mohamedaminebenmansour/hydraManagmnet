@@ -11,7 +11,6 @@ import { PERM } from '@app/core/permissions';
 import { TicketService, PhotoResponse, TimelineEntry } from '@app/core/services/ticket.service';
 import { Ticket } from '@app/core/models/ticket.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
-import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { typeVisual, statusVisual } from './signalement-visual';
 import { compressImage } from '@app/shared/image-compress';
 import { roleVisual } from '@app/shared/hydra-design';
@@ -21,7 +20,7 @@ interface PhotoItem { file: File; url: string; }
 @Component({
     selector: 'app-ticket-detail',
     imports: [FormsModule, ButtonModule, InputTextModule, TextareaModule, DialogModule,
-        EmptyStateComponent, LoadErrorComponent],
+        EmptyStateComponent],
     templateUrl: './ticket-detail.component.html',
     styleUrl: './ticket-detail.component.scss'
 })

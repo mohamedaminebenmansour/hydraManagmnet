@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { PaymentRibComponent } from './rib/payment-rib.component';
@@ -41,7 +40,7 @@ import {
  */
 @Component({
     selector: 'app-movement-detail',
-    imports: [BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
+    imports: [BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
         DocumentFileActionsComponent, PaymentRibComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     template: `

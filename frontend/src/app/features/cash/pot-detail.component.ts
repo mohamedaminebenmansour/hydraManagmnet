@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -32,7 +31,7 @@ import { balanceText,
  */
 @Component({
     selector: 'app-pot-detail',
-    imports: [ButtonModule, RouterLink, DatePipe, CommonModule, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    imports: [ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
     styleUrl: './pot-detail.component.scss',
     template: `
     <section class="pot-detail">

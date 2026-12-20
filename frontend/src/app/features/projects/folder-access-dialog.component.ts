@@ -1,5 +1,4 @@
 import { Component, inject, Input, Output, signal, EventEmitter, SimpleChanges, SimpleChange, OnChanges } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { first } from 'rxjs/operators';
@@ -26,7 +25,7 @@ const D = [true, false, false, false, false];
 
 @Component({
     selector: 'app-folder-access-dialog',
-    imports: [CommonModule, FormsModule, DialogModule, InputTextModule, ButtonModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
+    imports: [FormsModule, DialogModule, InputTextModule, ButtonModule, TagModule, TooltipModule, ChipModule, BadgeModule, LoadErrorComponent],
     templateUrl: './folder-access-dialog.component.html',
     styleUrl: './folder-access-dialog.component.scss'
 })

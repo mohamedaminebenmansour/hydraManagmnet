@@ -1,5 +1,4 @@
 import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -22,7 +21,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
 @Component({
     selector: 'app-bordereau-tab',
     imports: [
-        CommonModule, FormsModule, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
+        FormsModule, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
         EmptyStateComponent, LoadErrorComponent,
     ],
     templateUrl: './bordereau-tab.component.html',

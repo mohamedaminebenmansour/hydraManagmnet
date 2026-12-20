@@ -1,5 +1,4 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -46,7 +45,7 @@ import {
 @Component({
     selector: 'app-movement-form',
     imports: [
-        CommonModule, FormsModule,
+        FormsModule,
         ButtonModule, InputTextModule, InputNumberModule, MoneyKindSelectComponent, PaymentModeFieldsComponent,
         DatePickerModule, SelectModule, TextareaModule, RouterLink,
     ],

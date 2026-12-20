@@ -1,5 +1,4 @@
 import { Component, Input, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
@@ -27,7 +26,7 @@ import { DocumentService, OpenOutcome, isPreviewable } from '@app/core/services/
  */
 @Component({
     selector: 'app-document-file-actions',
-    imports: [CommonModule, ButtonModule, TooltipModule],
+    imports: [ButtonModule, TooltipModule],
     template: `
     <span class="dfa" role="group" aria-label="Actions sur le fichier">
       @if (variant === 'compact') {

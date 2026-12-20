@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
@@ -21,7 +21,7 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
 
 @Component({
     selector: 'app-users',
-    imports: [FormsModule, ButtonModule, InputTextModule, TableModule, SelectModule, TooltipModule, RouterLink, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent],
+    imports: [FormsModule, ButtonModule, InputTextModule, TableModule, SelectModule, TooltipModule, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent],
     template: `
     <section class="users">
       <!-- Header -->

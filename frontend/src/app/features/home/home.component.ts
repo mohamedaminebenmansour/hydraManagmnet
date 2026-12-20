@@ -1,7 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { DatePipe } from '@angular/common';
 import { AuthService } from '../../core/auth.service';
 import { PERM } from '../../core/permissions';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
@@ -38,7 +37,7 @@ const TILES: Tile[] = [
 
 @Component({
     selector: 'app-home',
-    imports: [RouterLink, ButtonModule, DatePipe, EmptyStateComponent, LoadErrorComponent],
+    imports: [RouterLink, ButtonModule, EmptyStateComponent, LoadErrorComponent],
     template: `
     <section class="home">
       <!-- Hero with greeting + role badge -->

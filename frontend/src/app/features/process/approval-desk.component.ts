@@ -1,5 +1,4 @@
 import { Component, OnInit, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -38,7 +37,7 @@ import {
 @Component({
     selector: 'app-approval-desk',
     imports: [
-        CommonModule, FormsModule, RouterLink,
+        FormsModule, RouterLink,
         ButtonModule, DialogModule, TextareaModule, PaymentRibComponent, VoucherCardComponent,
     ],
     styleUrl: './approval-desk.component.scss',

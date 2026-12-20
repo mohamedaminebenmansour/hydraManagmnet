@@ -7,7 +7,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/company.service';
-import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
 import {
@@ -19,7 +18,7 @@ import {
     selector: 'app-entreprise',
     imports: [
         FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        ConfirmDialogModule, EmptyStateComponent, LoadErrorComponent, GroupementPanelComponent
+        ConfirmDialogModule, LoadErrorComponent, GroupementPanelComponent
     ],
     providers: [ConfirmationService],
     template: `

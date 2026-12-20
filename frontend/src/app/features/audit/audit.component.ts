@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
@@ -10,7 +9,6 @@ import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../core/auth.service';
 import { PERM } from '../../core/permissions';
-import { EmptyStateComponent } from '../../shared/empty-state.component';
 import {
   roleVisual, avatarGradient, initials,
 } from '../../shared/hydra-design';
@@ -99,8 +97,6 @@ function actionVisual(a: string | null | undefined) {
         DatePickerModule,
         SelectModule,
         DatePipe,
-        RouterLink,
-        EmptyStateComponent,
     ],
     template: `
     <section class="audit">
