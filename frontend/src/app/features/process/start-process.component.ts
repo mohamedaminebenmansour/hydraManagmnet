@@ -292,7 +292,7 @@ export class StartProcessComponent implements OnInit {
 
   loadTemplates(): void {
     this.templatesError.set(false);
-    this.processService.listTemplatesAdmin().subscribe({
+    this.processService.listTemplatesActive().subscribe({
       next: (list) => {
         this.templates.set(list ?? []);
         if (this.form.controls.templateKey.value) {

@@ -18,17 +18,10 @@ const SIZES = [
 const PASSWORD = process.env['HYDRA_DEMO_PASSWORD'] ?? '';
 
 /**
- * Problems already known, fixed by task T34 (TASKS.md). Each one is skipped here, with its reason; any other problem fails.
- * When T34 fixes one, delete its line: a known problem must not hide a new one.
+ * Problems already known, each with the task that fixes it and its reason; any other problem fails.
+ * Empty since T34. Add a line only with a task in TASKS.md, and delete it when that task is done.
  */
-const KNOWN: { page: RegExp; problem: RegExp; why: string }[] = [
-  { page: /^\/processus$/, problem: /templates\/admin|403 \(Forbidden\)|Impossible de charger les processus/,
-    why: 'the page reads the admin list of models (/api/processes/templates/admin) also for people who may not manage them' },
-  { page: /^\/(projects|tickets|controle|evenements)$/, problem: /^pas de titre$/,
-    why: 'older pages: their title is not a heading h1 yet (hydra-page)' },
-  { page: /^\/(entreprise|audit)$/, problem: /px dépassent à droite$/,
-    why: 'a few pixels too wide on a phone' },
-];
+const KNOWN: { page: RegExp; problem: RegExp; why: string }[] = [];
 const known = (url: string, problem: string) => KNOWN.some(k => k.page.test(url.split('?')[0]) && k.problem.test(problem));
 const MAX_PAGES = 60;
 

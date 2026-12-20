@@ -24,9 +24,11 @@ import java.util.UUID;
 public class ProcessController {
 
     private final ProcessService svc;
+    private final ProcessTemplateReader reader;
 
-    public ProcessController(ProcessService svc) {
+    public ProcessController(ProcessService svc, ProcessTemplateReader reader) {
         this.svc = svc;
+        this.reader = reader;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -39,6 +41,13 @@ public class ProcessController {
     public ResponseEntity<List<ProcessService.TemplateOption>> listTemplates() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         return ResponseEntity.ok(svc.listTemplatesForOrg(auth));
+    }
+
+    /** T34: the active models with their steps, for whoever launches one (read only). */
+    @PreAuthorize("isAuthenticated()")
+    @GetMapping("/api/processes/templates/active")
+    public ResponseEntity<List<ProcessService.AdminTemplateOption>> activeTemplates() {
+        return ResponseEntity.ok(reader.active(SecurityContextHolder.getContext().getAuthentication()));
     }
 
     /** List ALL templates (incl. inactive) — owner only. */

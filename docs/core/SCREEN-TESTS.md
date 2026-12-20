@@ -13,7 +13,7 @@ GitHub runs it on every pull request: job `screens` in `.github/workflows/ci.yml
 
 All problems of all pages are listed together at the end, with the page and the size.
 
-Problems already known are listed in `KNOWN` at the top of `screens.spec.ts`, each with its reason; they are task T34.
+`KNOWN` at the top of `screens.spec.ts` lists problems already known, each with the task that fixes it. It is empty since T34: any problem fails the pull request. Add a line only together with a task in `TASKS.md`.
 When one is fixed, delete its line.
 
 ## The pictures

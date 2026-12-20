@@ -14,7 +14,7 @@ button:focus-visible, a:focus-visible, input:focus-visible,
 
 // ── head ─────────────────────────────────────────────────────────────────
 .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.head h2 { margin: 0; display: flex; gap: 10px; align-items: center; font-size: 22px; }
+.head h1 { margin: 0; display: flex; gap: 10px; align-items: center; font-size: 22px; }
 .head-title { display: flex; flex-direction: column; gap: 2px; }
 .head-sub { margin: 0; font-size: 13px; color: #64748b; }
 .new-desktop { display: inline-flex; }
