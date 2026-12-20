@@ -14,6 +14,8 @@ import { BankSeenComponent } from './bank/bank-seen.component';
 import { CashService } from '@app/core/services/cash.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
+import { serverMessage } from '@app/core/services/bank.service';
+import { OperationApi } from './operation/operation.api';
 import { PartyService } from '@app/core/services/party.service';
 import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
@@ -32,7 +34,7 @@ import {
  * Shows all fields + status chip + audit timeline (B6, GET /timeline).
  * DRAFT (no process) IN/TRANSFER → Valider (poster, CASH_POST) + Modifier
  * DRAFT (no process) OUT → NO direct post (B5): payments must go through the
- *   approval workflow — offers "Dupliquer et soumettre" (prefilled payment form)
+ *   approval workflow — « Compléter et envoyer » opens the form on this draft (T21)
  * DRAFT (process en cours) → "En attente" chip, no action buttons
  * DRAFT (process rejeté)  → "Rejeté" chip (TASK 4) + resubmission shortcut
  * POSTED → Annuler (CASH_VOID) with required reason dialog
@@ -262,7 +264,7 @@ import {
               <a [routerLink]="['/mes-actions']">Mes actions</a>
             </div>
           } @else if (m.status === 'DRAFT') {
-            @if (canDraft) {
+            @if (canDraft && m.movementType !== 'OUT') {
               <button pButton label="Modifier" icon="pi pi-pencil" severity="info" [outlined]="true"
                       [routerLink]="['/tresorerie/operations', m.id, 'edit']"></button>
             }
@@ -281,10 +283,8 @@ import {
                 </div>
               }
               @if (canSubmit) {
-                <button pButton [label]="isRejected() ? 'Soumettre à nouveau' : 'Dupliquer et soumettre'"
-                        icon="pi pi-send" severity="success"
-                        [loading]="acting()"
-                        (click)="duplicateAndSubmit()"></button>
+                <button pButton [label]="isRejected() ? 'Corriger et renvoyer' : 'Compléter et envoyer'" icon="pi pi-send" severity="success"
+                        [routerLink]="['/tresorerie/operations', m.id, 'edit']"></button>
               }
             } @else if (canPost) {
               <button pButton label="Valider (poster)" icon="pi pi-check" severity="success"
@@ -295,6 +295,9 @@ import {
                 <i class="pi pi-lock"></i>
                 Seul un utilisateur autorisé peut comptabiliser cette opération — soumettez-la via un processus d'approbation.
               </div>
+            }
+            @if (canCancel()) {
+              <button pButton label="Abandonner" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="acting()" (click)="giveUp()"></button>
             }
           } @else if (m.status === 'IN_TRANSIT') {
             <div class="md-note warn">
@@ -465,6 +468,8 @@ export class MovementDetailComponent implements OnInit {
   canPost = this.auth.can(PERM.CASH_POST);
   canVoid = this.auth.can(PERM.CASH_VOID);
   canSubmit = this.auth.can(PERM.CASH_SUBMIT);
+  canCancel = signal(false);
+  private operations = inject(OperationApi);
   canReadDocs = this.auth.can(PERM.DOCUMENT_READ);
 
   // Template helpers
@@ -558,6 +563,10 @@ export class MovementDetailComponent implements OnInit {
       this.materialWarnings.set(m?.materialWarnings ?? []);
       this.voidReason = '';
       this.loading.set(false);
+      this.canCancel.set(false);
+      if (m?.status === 'DRAFT' && !m.processInstanceId && this.canDraft) {
+        this.operations.draft(m.id).subscribe({ next: d => this.canCancel.set(d.canCancel), error: () => {} });
+      }
       // If the movement has a linked process, fetch the process timeline
       // to show the step strip (visual progress: done / current / waiting).
       if (m?.processInstanceId) {
@@ -572,23 +581,13 @@ export class MovementDetailComponent implements OnInit {
     this.cashService.loadPots().subscribe();
   }
 
-  /**
-   * B5 — OUT drafts cannot be posted directly. This opens the prefilled
-   * payment form (amount/date/pot/party/label/project) where the user clicks
-   * « Envoyer pour validation » — creating a fresh submit-payment request.
-   */
-  duplicateAndSubmit(): void {
-    const m = this.movement();
-    if (!m) return;
-    this.router.navigate(['/tresorerie/operations/new'], {
-      queryParams: {
-        type: 'OUT',
-        fromPotId: m.fromPotId ?? '',
-        projectId: m.projectId ?? '',
-        partyId: m.partyId ?? '',
-        amount: m.amount,
-        label: m.label ?? '',
-      },
+  /** T21: a draft nobody needs, or a refused request, leaves the lists and stays in the history. */
+  giveUp(): void {
+    if (!confirm("Abandonner cette opération ? Elle reste dans l'historique, comme annulée. Aucun argent ne bouge.")) return;
+    this.acting.set(true);
+    this.operations.cancel(this.id, null).subscribe({
+      next: () => { this.acting.set(false); this.msgs.add({ severity: 'success', summary: 'Opération abandonnée' }); this.load(); },
+      error: err => { this.acting.set(false); this.msgs.add({ severity: 'error', summary: 'Impossible', detail: serverMessage(err, 'Réessayez.') }); },
     });
   }
 

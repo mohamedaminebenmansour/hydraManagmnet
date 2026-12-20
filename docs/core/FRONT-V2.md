@@ -1,6 +1,6 @@
 # Front V2 — simple screens, one menu per job, clean Angular
 
-> **Status 20/12/2026: approved (D151). Built: S0 to S4 (rights, money gaps, Angular 21, menu + components + login, home page T19). Next: S5, one form for all money (T21).**
+> **Status 20/12/2026: approved (D151). Built: S0 to S5 (rights, money gaps, Angular 21, menu + components + login, home page T19, one money form T21). Next: S6 to S9, place by place (T22).**
 > Clickable mock-up: `docs/core/maquette/v2.html` (open it in a browser, change the role at the top).
 > Companion pages: `ACCESS-MATRIX.md` (who sees what), `FRONT-COMPONENTS.md` (every component, the money form, the filters).
 > Where this page and `FRONT-FOUNDATION.md` disagree, this page wins. The five page types, the filter bar rules (FB) and the
@@ -188,7 +188,7 @@ One step = one branch = one pull request the owner merges. Each starts with its 
 | **S2** | `chore/angular-upgrade` | Angular and PrimeNG 18 → 21, the 3 old failing tests repaired | Build, tests, and a visit of every menu page by hand |
 | **S3** | `feature/front-v2-shell` | Tokens, icons, `shared/ui`, « Modèles » page, new menu, login | **Done (T18)**: each role sees its places of §3 (`places.spec.ts`); addresses unchanged |
 | **S4** | `feature/front-v2-home` | Home « À faire », `GET /api/home`, default view per role | **Done (T19)**: every daily task of `ROLES-ROUTINES.md` that exists in HYDRA in 1 click |
-| **S5** | `feature/front-v2-money-form` | « Nouvelle opération », suggestions; replaces V1.9 step 2 and `movement-form` | Click budget of `FRONT-COMPONENTS.md` §3 measured by hand |
+| **S5** | `feature/front-v2-money-form` | « Nouvelle opération », suggestions; replaces V1.9 step 2 and `movement-form` | **Done (T21)**: invoice paid in 2 clicks; `movement-form` and `pay-invoice-dialog` deleted |
 | — | **Trial month** on one real project (T12; needs O6 and O9) | People learn the new form once, not two forms | Figures equal to the bank |
 | **S6–S9** | one per place: Argent, Achats + Stock, Chantiers, Réglages | Lists and fiches on the shared components; old files deleted | FV-06 count of the place = 0 |
 

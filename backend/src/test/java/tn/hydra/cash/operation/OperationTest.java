@@ -172,6 +172,26 @@ class OperationTest {
     }
 
     @Test
+    void aRefusal_isReadByItsAuthor_withItsReason() {
+        String s = signIn(finance);
+        UUID sent = uuid(ok(post(s, API, payment(UUID.randomUUID(), "300", null))));
+        assertThat(JsonPath.<Boolean>read(ok(get(s, API + "/" + sent)), "$.canCancel")).isFalse();            // a visa is judging it
+        String visa = jdbc.queryForObject("""
+                select '/api/processes/' || i.id || '/steps/' || s.id || '/reject' from process_instance i
+                  join process_step_instance s on s.instance_id = i.id and s.status = 'PENDING' where i.subject_id = ?
+                """, String.class, sent);
+        ok(post(signIn(gerant), visa, "{\"comment\":\"Le montant ne correspond pas au devis\"}"));
+
+        String mine = ok(get(s, API + "/" + sent));
+        assertThat(JsonPath.<String>read(mine, "$.refusal")).isEqualTo("Le montant ne correspond pas au devis");
+        assertThat(JsonPath.<String>read(mine, "$.noInvoiceReason")).isEqualTo("Avance");
+        assertThat(JsonPath.<Boolean>read(mine, "$.canCancel")).isTrue();
+        assertThat(JsonPath.<Boolean>read(ok(get(signIn(user("FINANCE", false)), API + "/" + sent)), "$.canCancel")).isFalse();
+        org = id("insert into organization (name) values (?) returning id", "SOC-B " + UUID.randomUUID());
+        assertThat(get(signIn(user(null, true)), API + "/" + sent).statusCode()).isEqualTo(404);
+    }
+
+    @Test
     void aTransfer_waitsForTheHolder_andALargeReceiptForSomeoneElse() {
         UUID holder = user("CHEF_PROJET", false);
         jdbc.update("update cash_pot set holder_id = ? where id = ?", holder, box);

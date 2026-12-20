@@ -98,6 +98,9 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 - **T29 The month must be over**: before its last day has passed, only the gérant closes it, with a reason.
 - **T30 Count first**: when a count is due the holder does not receive the balance, « à remettre », nor the amount in a refusal message. A surprise
   count hides them from the person who counts; the holder sees no change, so the surprise stays one.
+- **T31 One form**: Payer, Encaisser and Transférer use `/api/cash/operations` only. It calls `PaymentFacade` and `CashService`; it never writes money itself.
+- **T32 Sent once**: each opened form has a key (`cash_operation_key`). The same key again gives the first answer, never a second operation.
+- **T33 Give up**: a draft or a refused request becomes VOID by its author or the gérant, never during a visa. « Corriger et renvoyer » does it for the old request in the same transaction.
 
 ## 7. Controls
 
@@ -216,7 +219,7 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.6 | `feature/v1-6-month-review` | T21–T22: « Valider le mois », overrides, Excel pack | — | MonthReview |
 | V1.9 (1) | `feature/v1-9-bon-paiement` | T23–T26: bon, PDF, filing, payment modes per company | V77 | Voucher, VoucherPdf |
 | V1.10 | `feature/v1-10-before-trial` | T27–T30: gaps of `cash/QUI-FAIT-FOI.md` §4 | V79 | BeforeTrial (whole life of a purchase), BankGroupFinder |
-| Single form | `feature/front-v2-money-form` (plan, D151) | Replaces V1.9 step 2: one form to pay, receive, transfer (`docs/core/FRONT-COMPONENTS.md` §3) | — | — |
+| T21 | `feature/front-v2-money-form` | T31–T33: one form for all money | V80 | OperationTest, operation.spec, forms.spec |
 
 ## 12. Acceptance (owner, by hand)
 1. Ajouter un compte bancaire « BQ-1 » avec un RIB de 20 chiffres.
@@ -248,6 +251,9 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
     par « Rapprocher avec ces opérations ». Cliquer → la facture dit « Vu en banque le … ».
 20. (V1.10) Essayer de clôturer le mois en cours → refusé ; le gérant peut forcer avec un motif.
 21. (V1.10) Caisse à compter depuis trop longtemps : le porteur lit « Comptez d'abord » à la place du solde ; après le comptage il le voit.
+22. (T21) « À payer », cliquer une facture : tout est rempli. « Envoyer … TND » → le paiement attend sa validation.
+23. (T21) Saisir le même paiement une deuxième fois → « À vérifier : même bénéficiaire et même montant ».
+24. (T21) Refuser un paiement ; son auteur ouvre « Paiement refusé à corriger », lit le motif, corrige, renvoie → l'ancienne demande est annulée. « Abandonner » la retire de l'accueil.
 
 ## 13. Open questions (accountant, A7)
 Tunisian equivalent of the transit account; the account of « écarts de caisse » (cost or income); whether the self-post limit should be per role.

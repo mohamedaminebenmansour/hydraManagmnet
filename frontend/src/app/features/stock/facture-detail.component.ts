@@ -4,10 +4,10 @@ import { RouterLink, ActivatedRoute } from '@angular/router';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { ButtonModule } from 'primeng/button';
-import { PayInvoiceDialogComponent } from '@app/features/cash/payable/pay-invoice-dialog.component';
+import { PayPanelComponent } from '@app/features/cash/operation/pay-panel.component';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
 import { formatAmount } from '@app/core/models/cash.model';
-import { InvoiceToPay, invoicePaymentLook } from '@app/core/models/payable.model';
+import { invoicePaymentLook } from '@app/core/models/payable.model';
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
@@ -18,7 +18,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
 @Component({
     selector: 'app-facture-detail',
     imports: [RouterLink, ButtonModule, BankSeenMarkComponent, DocumentPickerDialogComponent,
-        DocumentFileActionsComponent, PayInvoiceDialogComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
+        DocumentFileActionsComponent, PayPanelComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="fac-detail">
       @if (fac()) {
@@ -113,7 +113,7 @@ import { Facture, factureStatusVisual, formatDate, formatQty } from '@app/core/m
         <app-document-picker-dialog [projectId]="fac()!.projectId" kind="FACTURE"
                                     [(visible)]="docPickerVisible"
                                     (picked)="onDocPicked($event)" />
-        <app-pay-invoice-dialog [invoice]="toPay()" [(visible)]="payVisible" (paid)="refresh()" />
+        <app-pay-panel [factureId]="fac()!.id" [(open)]="payVisible" (paid)="refresh()" />
       }
     </section>
   `,
@@ -161,7 +161,6 @@ export class FactureDetailComponent implements OnInit {
   canMove = computed(() => this.auth.can(PERM.INVOICE_WRITE) || !!this.auth.me()?.isOwner);
   docPickerVisible = signal(false);
   payVisible = signal(false);
-  toPay = signal<InvoiceToPay | null>(null);
   canSeeCash = this.auth.can(PERM.CASH_READ);
   canPay = computed(() => this.fac()?.status === 'VALIDATED' && (this.fac()?.balance?.leftToPay ?? 0) > 0
     && this.auth.can(PERM.CASH_SUBMIT));
@@ -176,12 +175,7 @@ export class FactureDetailComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id');
     if (id) this.purchase.getFacture(id).subscribe(f => { this.fac.set(f); this.loading.set(false); });
   }
-  openPay(): void {
-    const f = this.fac(); if (!f) return;
-    this.toPay.set({ id: f.id, reference: f.reference ?? null, supplierName: f.supplierName ?? null,
-      leftToPay: f.balance?.leftToPay ?? 0 });
-    this.payVisible.set(true);
-  }
+  openPay(): void { this.payVisible.set(true); }
   refresh(): void {
     const f = this.fac(); if (!f) return;
     this.purchase.getFacture(f.id).subscribe(r => { if (r) this.fac.set(r); });

@@ -22,6 +22,7 @@ import java.util.UUID;
  * T21 (D156): the one form for all money, Payer · Encaisser · Transférer.
  *   GET  /api/cash/operations/who          payees by name, tax number or invoice number; the recent ones without text
  *   GET  /api/cash/operations/prepare      the values HYDRA is sure of, each with its origin
+ *   GET  /api/cash/operations/{id}           what a draft keeps and the usual sheet does not show (invoice, order, refusal)
  *   GET  /api/cash/operations/labels       wordings already used, to click
  *   GET  /api/cash/operations/check        « Ce qui va se passer », before sending
  *   POST /api/cash/operations              draft or send, through the existing services
@@ -29,7 +30,7 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/cash/operations")
-@PreAuthorize("hasAuthority('PERM_CASH_DRAFT')")
+@PreAuthorize("hasAnyAuthority('PERM_CASH_DRAFT', 'PERM_CASH_SUBMIT')")
 public class OperationController {
 
     private final OperationQuery query;
@@ -51,6 +52,11 @@ public class OperationController {
     public OperationQuery.Prepared prepare(@RequestParam String kind, @RequestParam(required = false) UUID partyId,
                                            @RequestParam(required = false) UUID factureId, Authentication auth) {
         return query.prepare(auth, kind, partyId, factureId);
+    }
+
+    @GetMapping("/{id}")
+    public OperationQuery.Draft draft(@PathVariable UUID id, Authentication auth) {
+        return query.draft(auth, id);
     }
 
     @GetMapping("/labels")

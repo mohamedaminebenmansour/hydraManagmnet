@@ -104,6 +104,7 @@ public class OperationService {
     }
 
     private Result write(Authentication auth, AppUser me, String kind, Request r) {
+        if (!can(auth, "PERM_CASH_DRAFT")) throw new AccessDeniedException("CASH_DRAFT");
         boolean out = "OUT".equals(kind);
         BigDecimal assessed = out ? r.amount() : null;
         BigDecimal claimed = out ? r.claimedAmount() == null ? r.amount() : r.claimedAmount() : null;

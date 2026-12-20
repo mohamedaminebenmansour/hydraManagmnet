@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D156 (20/12/2026, recommended option taken, as the owner asked; one money form, branch `feature/front-v2-money-form`)**: (a) one form for Payer, Encaisser and Transférer, also from an
+invoice; it writes nothing itself and calls the services that already write the money; (b) rule of the sure value: a value comes from a document, or is a habit shown with its origin, or is only a
+suggestion to click; amount and chantier stay empty without a document; (c) the consequences are shown **before** sending and asked to the same rules that apply at sending; a possible double payment
+(same beneficiary, same amount, 7 days) warns and never blocks; (d) one key per sending: a double click or a lost answer never pays twice; (e) a refused payment, or a draft, is given up by its author
+or the gérant (DRAFT → VOID, kept in the history, possible even in a closed month because no money moved); sending it again makes a new request and gives up the old one in the same
+transaction. This replaces D155 (c), second sentence. Rules T31–T33 of `docs/modules/tresorerie.md`.
+
 **D155 (20/12/2026, plan approved by the owner; home page, branch `feature/front-v2-home`)**: (a) one definition of « what waits for me » (`MyActionsSql`), read by the bell,
 « Mes actions » and the home page; (b) a number on the home page is the total of the list it opens; (c) a refused payment or order comes back to its author only. A refused payment is sent again
 as a **new** payment, so its line leaves when the author makes a new one for the same beneficiary and chantier, and after 30 days in any case (a draft cannot be cancelled today; to redo in T21);

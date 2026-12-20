@@ -37,6 +37,9 @@ public class OperationQuery {
                            String projectName, UUID bcId, BigDecimal amount, String amountOrigin, String label, String partLabel,
                            String paymentMode, Invoice invoice, List<Invoice> openInvoices) {}
 
+    /** refusal: the words of the person who refused it; null when nobody did. canCancel: its author or the gérant. */
+    public record Draft(UUID factureId, UUID bcId, String noInvoiceReason, String refusal, boolean canCancel) {}
+
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
 
@@ -116,6 +119,22 @@ public class OperationQuery {
         return new Prepared(account, origin, party, (String) who[0], (String) who[1],
                 invoice == null ? null : invoice.projectId(), invoice == null ? null : invoice.projectName(), bc, amount,
                 invoice == null ? null : "Reste à payer de la facture", label, part, usualMode(me, party), invoice, open);
+    }
+
+    public Draft draft(Authentication auth, UUID id) {
+        AppUser me = me(auth);
+        return jdbc.query("""
+                select m.facture_id, m.bc_id, m.no_invoice_reason,
+                       (select coalesce(nullif(trim(s.comment), ''), 'Sans motif écrit') from process_step_instance s
+                         where s.status = 'REJECTED' and s.instance_id = (   -- a refusal clears the link: look for its last visa
+                                 select i.id from process_instance i where i.org_id = m.org_id and i.subject_type = 'CASH_MOVEMENT'
+                                    and i.subject_id = m.id order by i.created_at desc limit 1) limit 1) as refusal,
+                       m.status = 'DRAFT' and m.process_instance_id is null and (m.created_by = ? or ?) as can_cancel
+                  from cash_movement m
+                 where m.id = ? and m.org_id = ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+                """, (rs, i) -> new Draft(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBoolean(5)),
+                me.getId(), Boolean.TRUE.equals(me.getIsOwner()), id, me.getOrgId(), me.getId()).stream().findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Opération introuvable"));
     }
 
     /** Wordings of operations this person may read: same payee first, then same chantier, then the most used. */

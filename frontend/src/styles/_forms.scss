@@ -1,0 +1,11 @@
+/* One look for every field (docs/core/FRONT-V2.md §5). Native controls: the phone shows its own keyboard, list and calendar. */
+.hy-input {
+  width: 100%; min-height: var(--hy-touch); padding: 0 var(--hy-3);
+  border: 1px solid var(--hy-field-line); border-radius: var(--hy-r);
+  background: var(--hy-surface); color: var(--hy-ink); font: 400 16px/1.4 var(--hy-font); /* under 16 px, iPhone zooms the page */
+}
+textarea.hy-input { padding: var(--hy-2) var(--hy-3); resize: vertical; }
+.hy-input::placeholder { color: var(--hy-ink-2); }
+.hy-input:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 0; }
+.hy-input[aria-invalid='true'] { border-color: var(--hy-bad); box-shadow: inset 0 0 0 1px var(--hy-bad); }
+.hy-input:disabled { background: var(--hy-ground); color: var(--hy-ink-2); }
