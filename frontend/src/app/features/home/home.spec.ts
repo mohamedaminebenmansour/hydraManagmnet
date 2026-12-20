@@ -74,7 +74,9 @@ describe('Home page: acts by right (T19)', () => {
     expect(seen('CASH_READ BANK_READ CASH_DRAFT CASH_SUBMIT INVOICE_WRITE TICKET_READ FIELD_CREATE'))          // finance
       .toEqual(['Nouvelle opération', ['Opération', 'Facture', 'Problème', 'Travail']]);
     expect(seen('PURCHASE_WRITE INVOICE_WRITE STOCK_MOVE FIELD_CREATE')).toEqual(['Nouvelle commande', ['Commande', 'Facture', 'Réception', 'Travail']]);
-    expect(seen('STOCK_MOVE TICKET_READ FIELD_CREATE')).toEqual(['Réceptionner', ['Travail', 'Problème', 'Matériel', 'Réception']]); // chantier
+    expect(seen('STOCK_MOVE TICKET_READ FIELD_CREATE')).toEqual(['Photo d\'une livraison', ['Travail', 'Problème', 'Matériel', 'Réception']]); // chantier
+    expect(actsFor(has('STOCK_MOVE TICKET_READ FIELD_CREATE')).all.find(a => a.short === 'Réception')?.params).toEqual({ nouveau: 'RECEPTION' }); // a photo
+    expect(seen('STOCK_MOVE PURCHASE_READ TICKET_READ FIELD_CREATE')[0]).toBe('Réceptionner');   // who sees the orders gets the form
     expect(seen('TICKET_READ')).toEqual(['Signaler un problème', ['Problème']]);
     expect(seen('PROJECT_READ')).toEqual([null, []]);
   });

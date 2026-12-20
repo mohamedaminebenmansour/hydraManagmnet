@@ -38,13 +38,17 @@ const NONE: string[] = [];
     changeDetection: ChangeDetectionStrategy.OnPush,
     imports: [DateInputComponent, FormsModule, ButtonModule, InputTextModule, MultiSelectModule, SelectModule],
     template: `
-    <div class="bar" role="search">
+    <div class="bar" role="search" [class.open]="open()">
       <div class="row">
         <span class="search">
           <i class="pi pi-search" aria-hidden="true"></i>
           <input pInputText type="search" [placeholder]="searchPlaceholder()" aria-label="Rechercher"
                  [ngModel]="query().q" (ngModelChange)="typed($event)" />
         </span>
+        <!-- Phone: the search stays, the filters fold under one button (a site phone has no room for five lists). -->
+        <button type="button" class="fold-btn" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+          <i class="pi pi-sliders-h" aria-hidden="true"></i> Filtres@if (chosen() > 0) { <span class="n">{{ chosen() }}</span> }
+        </button>
 
         @for (fd of filters(); track fd.key) {
           @switch (fd.kind) {
@@ -105,12 +109,12 @@ const NONE: string[] = [];
                     (click)="naming.set(false)"></button>
           </span>
         } @else {
-          <button pButton type="button" label="Enregistrer la vue" icon="pi pi-bookmark" size="small"
+          <button pButton type="button" class="act" label="Enregistrer la vue" icon="pi pi-bookmark" size="small"
                   [text]="true" (click)="naming.set(true)"></button>
         }
         <span class="spacer"></span>
         <span class="total" aria-live="polite"><strong>{{ total() }}</strong> {{ total() > 1 ? 'lignes' : 'ligne' }}</span>
-        <button pButton type="button" label="Exporter Excel" icon="pi pi-file-excel" size="small"
+        <button pButton type="button" class="act" label="Exporter Excel" icon="pi pi-file-excel" size="small"
                 severity="secondary" [loading]="exporting()" [disabled]="total() === 0"
                 (click)="exportClick.emit()"></button>
       </div>
@@ -138,6 +142,16 @@ const NONE: string[] = [];
     .chip-x:hover { background: var(--hy-surface); }
     .clear { color: var(--hy-bad); font-weight: 600; }
     .my-views { display: inline-flex; gap: 4px; }
+    .fold-btn { display: none; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-3);
+                border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: inherit; font-weight: 600; }
+    .fold-btn .n { background: var(--hy-brand); color: var(--hy-on-brand); border-radius: 999px; padding: 0 var(--hy-2); font-size: var(--hy-text-s); }
+    @media (max-width: 640px) {
+      .fold-btn { display: inline-flex; }
+      .search { max-width: none; }
+      .bar:not(.open) .row:first-child > :not(.search):not(.fold-btn) { display: none; }
+      .bar:not(.open) .act, .bar:not(.open) .my-views { display: none; }
+      .bar.open .row:first-child > :not(.search):not(.fold-btn):not(.spacer) { flex: 1 1 100%; }
+    }
     .view-x { color: var(--hy-ink-2); font-size: 12px; }
     .total { color: var(--hy-ink); }
     @media (max-width: 640px) { .search { flex: 1 1 100%; max-width: none; } :host ::ng-deep .flt, :host ::ng-deep .views { flex: 1 1 40%; min-width: 0; } .row > .spacer { display: none; } .total { margin-inline-start: auto; } }
@@ -160,6 +174,10 @@ export class FilterBarComponent {
   exportClick = output<void>();
 
   naming = signal(false);
+  /** Phone only: the filters are shown. */
+  open = signal(false);
+  /** Filters chosen (the search apart): the number on the « Filtres » button of a phone. */
+  chosen = computed(() => Object.values(this.query().f).filter(v => v.length > 0).length);
   viewName = '';
   private saved = signal<ListView[]>([]);
   private searchTimer: ReturnType<typeof setTimeout> | null = null;

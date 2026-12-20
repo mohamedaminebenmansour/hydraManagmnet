@@ -24,7 +24,7 @@ const MAX_FILES = 5;
     imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule],
     template: `
     <p-dialog [header]="corrects() ? 'Corriger la saisie' : 'Nouvelle saisie de terrain'" [(visible)]="visible" [modal]="true"
-              [style]="{ width: 'min(640px, 96vw)' }">
+              [style]="{ width: 'min(640px, 96vw)' }" [breakpoints]="{ '640px': '100vw' }">
       <div class="kinds" role="radiogroup" aria-label="Ce qui s'est passé">
         @for (k of kinds; track k.value) {
           <button type="button" role="radio" [attr.aria-checked]="kind() === k.value" [class.on]="kind() === k.value"
@@ -34,15 +34,11 @@ const MAX_FILES = 5;
         }
       </div>
       <div class="grid">
-        <div class="f wide">
-          <label for="fe-p">Chantier <span class="req">*</span></label>
-          <p-select inputId="fe-p" [options]="projects()" optionLabel="label" optionValue="id" [ngModel]="project()" (ngModelChange)="project.set($event)"
-                    [disabled]="!!corrects()" placeholder="Choisir un chantier" [filter]="projects().length > 8" appendTo="body" styleClass="w-100" />
-        </div>
+        <!-- Photo first (DESIGN-RULES §2): on site the camera opens before any field. -->
         <div class="f wide">
           <span class="lbl">Photos ou PDF ({{ files().length }}/{{ max }})</span>
           <div class="pick">
-            <label><input type="file" accept="image/*" capture="environment" (change)="pick($event)" hidden /><i class="pi pi-camera" aria-hidden="true"></i> Prendre une photo</label>
+            <label class="camera"><input type="file" accept="image/*" capture="environment" (change)="pick($event)" hidden /><i class="pi pi-camera" aria-hidden="true"></i> Prendre une photo</label>
             <label><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple (change)="pick($event)" hidden /><i class="pi pi-images" aria-hidden="true"></i> Choisir un fichier</label>
           </div>
           @if (preparing()) { <small>Préparation…</small> }
@@ -55,6 +51,11 @@ const MAX_FILES = 5;
               </div>
             }
           </div>
+        </div>
+        <div class="f wide">
+          <label for="fe-p">Chantier <span class="req">*</span></label>
+          <p-select inputId="fe-p" [options]="projects()" optionLabel="label" optionValue="id" [ngModel]="project()" (ngModelChange)="project.set($event)"
+                    [disabled]="!!corrects()" placeholder="Choisir un chantier" [filter]="projects().length > 8" appendTo="body" styleClass="w-100" />
         </div>
         @if (kind() !== 'WORK') {
           <div class="f"><label for="fe-t">{{ kind() === 'CASH' ? 'Payé à' : 'Fournisseur' }}</label>
@@ -94,7 +95,7 @@ const MAX_FILES = 5;
     .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .kinds button { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; padding: 10px 6px; background: #fff;
                     border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; color: #334155; font: inherit; font-size: 14px; }
-    .kinds button.on { border-color: #ea580c; background: #fff7ed; color: #9a3412; }
+    .kinds button.on { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand-strong); }
     .kinds i { font-size: 20px; } .kinds small { color: #64748b; font-size: 12px; text-align: center; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .f { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .wide { grid-column: 1 / -1; }
@@ -107,7 +108,11 @@ const MAX_FILES = 5;
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
     .thumb button { position: absolute; top: 2px; inset-inline-end: 2px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: rgba(15,23,42,.75); color: #fff; cursor: pointer; }
     .why { margin-inline-end: auto; color: #b45309; font-size: 13px; align-self: center; }
-    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .kinds small { display: none; } }
+    .pick .camera { background: var(--hy-brand); color: var(--hy-on-brand); border-color: var(--hy-brand); }
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; } .kinds small { display: none; }
+      .pick .camera { flex-basis: 100%; min-height: 64px; font-size: var(--hy-text-l); }
+    }
   `]
 })
 export class FieldEntryDialogComponent {
