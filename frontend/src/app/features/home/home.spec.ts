@@ -1,0 +1,153 @@
+import { provideZoneChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Route, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { AuthService } from '@app/core/auth.service';
+import { buildPlaces, searchPages } from '@app/core/modules/places';
+import { PermGuard } from '@app/core/perm.guard';
+import { ACTION_TYPE_LABELS } from '@app/core/services/my-actions.service';
+import { MODULES } from '../../app.modules';
+import { routes } from '../../app.routes';
+import { actsFor } from './home-acts';
+import { KINDS, lineView, waitText } from './home-lines';
+import { Home, HomeLine } from './home.api';
+import { HomeComponent } from './home.component';
+
+const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
+const pageOf = (link: string) => pages.find(r => new RegExp('^/' + (r.path ?? '').replace(/:\w+/g, '[^/]+') + '$').test(link));
+const rights = (r: Route | undefined) => (r?.canActivate ?? []).map(g => (g as PermGuard).perm).filter(Boolean);
+const has = (perms: string) => (p: string) => perms.split(' ').includes(p);
+const line = (code: string, over: Partial<HomeLine> = {}): HomeLine =>
+  ({ code, count: 1, late: 0, oldest: null, target: null, stepInstanceId: null, instanceId: null, ...over });
+
+describe('Home page: lines (T19)', () => {
+  const all = () => true;
+  const today = new Date(2026, 11, 20, 9);
+
+  it('every kind of « Mes actions » has its words, so no new kind is forgotten', () => {
+    const actions = Object.keys(KINDS).filter(c => !KINDS[c].opens).sort();
+    expect(actions).toEqual(Object.keys(ACTION_TYPE_LABELS).sort());
+  });
+
+  it('every line opens a page that exists, alone or in number', () => {
+    for (const code of Object.keys(KINDS)) {
+      const one = lineView(line(code, { target: 'id-1', stepInstanceId: 's-1', instanceId: 'i-1' }), all);
+      const many = lineView(line(code, { count: 3 }), all);
+      expect(pageOf(one.link)).withContext(code + ' ' + one.link).toBeDefined();
+      expect(pageOf(many.link)).withContext(code + ' ' + many.link).toBeDefined();
+      expect(one.title).withContext(code).not.toBe('');
+    }
+  });
+
+  it('one action opens the action; several open « À faire » with this kind only', () => {
+    expect(lineView(line('CASH_MOVEMENT', { stepInstanceId: 's-1' }), all).link).toBe('/processus/etapes/s-1/validation');
+    const many = lineView(line('CASH_MOVEMENT', { count: 4, late: 1 }), all);
+    expect([many.link, many.params, many.title, many.late]).toEqual(['/mes-actions', { type: 'CASH_MOVEMENT' }, 'Paiements à valider', '1 en retard']);
+    expect(lineView(line('CASH_COUNT', { target: 'p-1' }), all).params).toEqual({ compter: '1' });
+  });
+
+  it('a delivery opens the reception already filled; without the right to see orders, never the list of orders', () => {
+    expect(lineView(line('DELIVERY', { target: 'bc-1' }), all).params).toEqual({ bcId: 'bc-1' });
+    expect(lineView(line('DELIVERY', { count: 2 }), has('PURCHASE_READ')).link).toBe('/stock/commandes');
+    expect(lineView(line('DELIVERY', { count: 2 }), has('STOCK_MOVE')).link).toBe('/stock/receptions/new');
+  });
+
+  it('a kind added later by the server is shown, not lost', () => {
+    const l = lineView(line('NEW_KIND', { instanceId: 'i-9' }), all);
+    expect([l.title, l.link]).toEqual(['Demande à traiter', '/processes/i-9']);
+  });
+
+  it('says since when it waits, and the month in words', () => {
+    expect(waitText('2026-12-20', today)).toBe('Arrivé aujourd\'hui');
+    expect(waitText('2026-12-19', today)).toBe('Attend depuis hier');
+    expect(lineView(line('TICKET', { count: 2, oldest: '2026-12-17' }), all, today).detail).toBe('Le plus ancien : attend depuis 3 jours');
+    expect(lineView(line('INVOICE_LATE', { oldest: '2026-12-02' }), all, today).detail).toContain('02/12/2026');
+    expect(lineView(line('MONTH', { target: '2026-11' }), all).detail).toBe('novembre 2026');
+  });
+});
+
+describe('Home page: acts by right (T19)', () => {
+  const seen = (perms: string) => { const a = actsFor(has(perms)); return [a.main?.label ?? null, a.all.map(x => x.short)]; };
+
+  it('gives each kind of person their acts', () => {
+    expect(seen('CASH_READ BANK_READ CASH_DRAFT CASH_SUBMIT INVOICE_WRITE TICKET_READ FIELD_CREATE'))          // finance
+      .toEqual(['Nouvelle opération', ['Opération', 'Facture', 'Problème', 'Travail']]);
+    expect(seen('PURCHASE_WRITE INVOICE_WRITE STOCK_MOVE FIELD_CREATE')).toEqual(['Nouvelle commande', ['Commande', 'Facture', 'Réception', 'Travail']]);
+    expect(seen('STOCK_MOVE TICKET_READ FIELD_CREATE')).toEqual(['Réceptionner', ['Travail', 'Problème', 'Matériel', 'Réception']]); // chantier
+    expect(seen('TICKET_READ')).toEqual(['Signaler un problème', ['Problème']]);
+    expect(seen('PROJECT_READ')).toEqual([null, []]);
+  });
+
+  it('each act opens a page with the same right, and the main act is always one of the tiles', () => {
+    const everything = actsFor(() => true);
+    for (const a of [...everything.all, ...actsFor(has('STOCK_MOVE TICKET_READ FIELD_CREATE')).all, ...actsFor(has('INVOICE_WRITE')).all]) {
+      expect(rights(pageOf(a.link))).withContext(a.label).toContain(a.perm);
+    }
+    for (const p of ['BANK_READ CASH_DRAFT', 'CASH_DRAFT STOCK_MOVE TICKET_READ FIELD_CREATE', 'PURCHASE_WRITE CASH_DRAFT STOCK_MOVE']) {
+      const a = actsFor(has(p));
+      expect(a.all).withContext(p).toContain(a.main!);
+    }
+  });
+});
+
+describe('Lists that open on my work (T19, D155)', () => {
+  const places = (perms: string) => buildPlaces(MODULES, e => !e.perm || has(perms)(e.perm), has(perms));
+
+  it('the filter is for who does the work, not for who only reads', () => {
+    const buyer = places('PURCHASE_READ PURCHASE_WRITE INVOICE_READ INVOICE_WRITE');
+    expect(buyer.find(p => p.code === 'achats')?.params).toEqual({ status: 'CONFIRMED' });
+    expect(searchPages(buyer, 'factures')[0].params).toEqual({ status: 'DRAFT' });
+    const reader = places('PURCHASE_READ INVOICE_READ');
+    expect(reader.find(p => p.code === 'achats')?.params).toBeUndefined();
+    expect(searchPages(reader, 'factures')[0].params).toBeUndefined();
+  });
+});
+
+describe('HomeComponent (T19)', () => {
+  let f: ComponentFixture<HomeComponent>;
+  let http: HttpTestingController;
+  const text = (s: string) => Array.from(f.nativeElement.querySelectorAll(s) as NodeListOf<HTMLElement>).map(e => e.textContent!.replace(/\s+/g, ' ').trim());
+
+  function open(perms: string): void {
+    TestBed.configureTestingModule({
+      imports: [HomeComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { can: has(perms) } }],
+    });
+    f = TestBed.createComponent(HomeComponent);
+    http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+  }
+  const answer = (h: Partial<Home>) => { http.expectOne('/api/home').flush({ lines: [], money: null, sites: null, ...h }); f.detectChanges(); };
+
+  it('one request, six lines, then the others on demand', () => {
+    open('CASH_READ');
+    answer({ lines: Object.keys(KINDS).slice(0, 8).map(c => line(c)) });
+    expect(text('hydra-list-row').length).toBe(6);
+    const more = f.nativeElement.querySelector('.todo > hydra-button button') as HTMLButtonElement;
+    expect(more.textContent).toContain('Voir les 2 autres');
+    more.click();
+    f.detectChanges();
+    expect(text('hydra-list-row').length).toBe(8);
+    expect(text('.todo > hydra-button')).toEqual([]);
+  });
+
+  it('nothing to do is said; a failure is never « rien à faire » and can be tried again', () => {
+    open('PROJECT_READ');
+    http.expectOne('/api/home').flush('', { status: 500, statusText: 'x' });
+    f.detectChanges();
+    expect(text('hydra-error').length).toBe(1);
+    expect(text('hydra-empty')).toEqual([]);
+    (f.nativeElement.querySelector('hydra-error button') as HTMLButtonElement).click();
+    answer({ sites: [{ id: '7', name: 'PRJ-B' }] });
+    expect(text('hydra-empty')[0]).toContain('Rien à faire');
+    expect(f.nativeElement.querySelector('.side hydra-list-row a').getAttribute('href')).toBe('/projects/7');
+  });
+
+  it('a box to count first hides the total, and an absent amount is not shown as zero', () => {
+    open('CASH_READ');
+    answer({ money: { banks: null, boxes: null, countFirst: true, inTransit: 0, toPay: null } });
+    expect(text('app-home-money a')).toEqual(['CaissesComptez d\'abord']);
+  });
+});

@@ -16,6 +16,18 @@ import java.util.UUID;
 @Component
 public class BalanceVisibility {
 
+    private static final String HIDDEN = """
+            select exists (
+              select 1 from cash_pot p join app_user u on u.org_id = p.org_id and lower(u.email) = lower(?)
+               where p.type <> 'BANK' and not coalesce(u.is_owner, false)
+                 and (p.holder_id = u.id and p.count_every_days is not null
+                      and greatest(p.count_since, (select max(c.counted_at) from cash_count c
+                                                    where c.pot_id = p.id and c.status = 'COUNTED'))
+                          < now() - p.count_every_days * interval '1 day'
+                      or exists (select 1 from cash_count q
+                                  where q.pot_id = p.id and q.status = 'REQUESTED' and q.assigned_to = u.id))
+            """;
+
     private final JdbcTemplate jdbc;
 
     public BalanceVisibility(JdbcTemplate jdbc) {
@@ -24,17 +36,12 @@ public class BalanceVisibility {
 
     public boolean hidden(Authentication auth, UUID potId) {
         if (auth == null || potId == null) return false;
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (
-                  select 1 from cash_pot p join app_user u on u.org_id = p.org_id and lower(u.email) = lower(?)
-                   where p.id = ? and p.type <> 'BANK' and not coalesce(u.is_owner, false)
-                     and (p.holder_id = u.id and p.count_every_days is not null
-                          and greatest(p.count_since, (select max(c.counted_at) from cash_count c
-                                                        where c.pot_id = p.id and c.status = 'COUNTED'))
-                              < now() - p.count_every_days * interval '1 day'
-                          or exists (select 1 from cash_count q
-                                      where q.pot_id = p.id and q.status = 'REQUESTED' and q.assigned_to = u.id)))
-                """, Boolean.class, auth.getName(), potId));
+        return Boolean.TRUE.equals(jdbc.queryForObject(HIDDEN + " and p.id = ?)", Boolean.class, auth.getName(), potId));
+    }
+
+    /** T19: this person must count some box first, so a total of the boxes is not shown either: it would give the answer. */
+    public boolean hidesOne(Authentication auth) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(HIDDEN + ")", Boolean.class, auth.getName()));
     }
 
     /** Same question for the person whose request is running (refusal messages that would say the balance). */

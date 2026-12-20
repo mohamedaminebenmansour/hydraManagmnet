@@ -123,7 +123,7 @@ export class PageFinderComponent {
 
   protected go(r: Found): void {
     this.box().nativeElement.close();
-    this.router.navigateByUrl(r.path);
+    void this.router.navigate([r.path], { queryParams: r.params });
   }
 
   protected beside(e: MouseEvent): void {

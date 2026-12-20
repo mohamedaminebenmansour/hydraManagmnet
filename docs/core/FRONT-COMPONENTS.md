@@ -16,7 +16,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-panel` | Side panel, closes with Échap, asks before losing typing | `title`, `dirty` | Dialogs and full-page forms |
 | `hydra-status` | Colour + icon + word | `tone` (ok, wait, bad, info, off), `label` | Local tags |
 | `hydra-money` | `12 345,678`, red with sign if negative, « — » if unknown (never 0) | `value`, `signed`, `unit` | Local pipes |
-| `hydra-list-row` | Icon, title, detail, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `count` | Tiles and cards |
+| `hydra-list-row` | Icon, title, detail, late mark, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `late`, `count`, `link`, `params` | Tiles and cards |
 | `hydra-empty`, `hydra-error` | What happened, what to do, one button | `text`, `action` | `empty-state`, `load-error` |
 | `hydra-steps` | Who approved, who is next, since when | `steps` | Process timelines |
 | `hydra-next` | Box « Ce qui va se passer » | `lines` from the server | — |
@@ -110,6 +110,10 @@ Each list opens on the **default view that fits the person's rights**, shown as 
 | Signalements | Ouverts · Fermés | Chantier, priority, person | HSE, QA: « Ouverts », their chantiers |
 | Documents | — | Type, date, state | Folder last opened |
 | Journaux | — | Person, action, period | Today |
+
+**How (T19, D155):** the filter is in the **menu link** (`tab.opensOn` in the module manifest: a right and the filter), never hidden in the page: it shows in the address,
+« Tout effacer » really clears it, a copied link gives the same list. Built: Commandes « En cours » (`PURCHASE_WRITE`), Factures « Brouillon » (`INVOICE_WRITE`), Saisies « À vérifier »
+(`FIELD_CHECK`); Banque, À payer and Signalements already opened on the work. The other lines of the table need filters their pages do not have yet: T22.
 
 The view is chosen from **permissions** (example: who may approve opens on « En validation »), since the code never reads a role name.
 A person can save their own view as the default. Filter rules FB-01 to FB-07 of `FRONT-FOUNDATION.md` §3 apply.

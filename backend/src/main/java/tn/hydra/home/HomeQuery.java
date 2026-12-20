@@ -1,0 +1,188 @@
+package tn.hydra.home;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.bank.BankLineQuery;
+import tn.hydra.cash.voucher.VoucherQuery;
+import tn.hydra.period.PeriodCloseService;
+import tn.hydra.process.MyActionsService;
+import tn.hydra.purchase.FactureQuery;
+import tn.hydra.purchase.PurchaseOrderListService;
+import tn.hydra.ticket.TicketService;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * T19 (D155) « À faire aujourd'hui »: what waits for this person, one line per kind of work, late first.
+ * <p>Two rules. A line exists only with the right to do the work AND to open its list. Its number is the total of that
+ * list, asked to the query of the list itself, so the home page never says something else than the page behind it.
+ * The screen has the French words and the addresses; here are only codes.
+ */
+@Service
+public class HomeQuery {
+
+    /**
+     * code: kind of work. late: how many of them are late. oldest: since when, or the oldest due date. target: what to open
+     * when there is one item only; stepInstanceId and instanceId: the same for an approval.
+     */
+    public record Line(String code, long count, long late, LocalDate oldest, String target, UUID stepInstanceId, UUID instanceId) {}
+
+    public record Site(UUID id, String name) {}
+
+    /** money: absent without CASH_READ; sites: given instead of it, to who may open chantiers. */
+    public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites) {}
+
+    /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
+    static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
+            "CASH_TRANSIT", "CASH_COUNT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+
+    private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final MyActionsService actions;
+    private final FactureQuery invoices;
+    private final BankLineQuery bank;
+    private final PurchaseOrderListService orders;
+    private final TicketService tickets;
+    private final VoucherQuery vouchers;
+    private final PeriodCloseService periods;
+    private final HomeMoneyQuery money;
+
+    public HomeQuery(JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
+                     PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
+                     HomeMoneyQuery money) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.actions = actions;
+        this.invoices = invoices;
+        this.bank = bank;
+        this.orders = orders;
+        this.tickets = tickets;
+        this.vouchers = vouchers;
+        this.periods = periods;
+        this.money = money;
+    }
+
+    @Transactional(readOnly = true)
+    public Home read(Authentication auth) {
+        AppUser me = users.findByEmail(auth.getName())
+                .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+        List<Line> lines = new ArrayList<>();
+        waiting(auth, lines);
+        BigDecimal toPay = can(auth, "CASH_SUBMIT") ? payable(me, lines) : null;
+        if (can(auth, "BANK_RECONCILE")) bankLines(auth, lines);
+        if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
+        if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
+        if (can(auth, "TICKET_READ")) myTickets(auth, lines);
+        if (can(auth, "PERIOD_CLOSE") && can(auth, "CASH_READ")) lastMonth(auth, me, lines);
+        if (can(auth, "CASH_SUBMIT") && can(auth, "CASH_READ")) incompleteVouchers(me, lines);
+        lines.sort(Comparator.comparing((Line l) -> l.late() == 0).thenComparing(l -> rank(l.code())));
+
+        boolean readsMoney = can(auth, "CASH_READ");
+        return new Home(lines, readsMoney ? money.read(auth, me, toPay) : null,
+                !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null);
+    }
+
+    /** The lines of « Mes actions ». Who explains the bank gets one line for all its lines, not a second one for the old ones. */
+    private void waiting(Authentication auth, List<Line> lines) {
+        boolean bankLine = can(auth, "BANK_RECONCILE");
+        for (MyActionsService.Group g : actions.groups(auth)) {
+            if (bankLine && "BANK_LINE".equals(g.type())) continue;
+            lines.add(new Line(g.type(), g.count(), g.late(), day(g.oldest()), text(g.subjectId()), g.stepInstanceId(), g.instanceId()));
+        }
+    }
+
+    private BigDecimal payable(AppUser me, List<Line> lines) {
+        BigDecimal left = BigDecimal.ZERO;
+        for (String due : List.of("LATE", "WEEK")) {
+            FactureQuery.FacturePage p = invoices.list(me, "CASH_SUBMIT",
+                    new FactureQuery.Filter(null, null, null, due, null, null, null, true), 0, 1);
+            left = left.add(p.totalLeft());
+            boolean late = "LATE".equals(due);
+            add(lines, late ? "INVOICE_LATE" : "INVOICE_WEEK", p.total(), late ? p.total() : 0,
+                    p.items().isEmpty() ? null : p.items().getFirst().dueDate(), null);
+        }
+        return left;
+    }
+
+    private void bankLines(Authentication auth, List<Line> lines) {
+        long all = bank.list(auth, new BankLineQuery.Filter(null, null, null, null, null, null), 0, 1).total();
+        long old = all == 0 ? 0 : bank.list(auth, new BankLineQuery.Filter(null, null, "OVER_90", null, null, null), 0, 1).total();
+        add(lines, "BANK", all, old, null, null);
+    }
+
+    private void deliveries(Authentication auth, AppUser me, List<Line> lines) {
+        PurchaseOrderListService.ToReceive r = orders.toReceive(me, can(auth, "PURCHASE_READ"));
+        add(lines, "DELIVERY", r.count(), r.late(), r.oldest(), text(r.onlyId()));
+    }
+
+    private void drafts(AppUser me, List<Line> lines) {
+        FactureQuery.FacturePage p = invoices.list(me, "INVOICE_READ",
+                new FactureQuery.Filter(null, null, "DRAFT", null, null, null, null, false), 0, 1);
+        add(lines, "INVOICE_DRAFT", p.total(), 0, null, p.total() == 1 ? text(p.items().getFirst().id()) : null);
+    }
+
+    private void myTickets(Authentication auth, List<Line> lines) {
+        long mine = tickets.search(auth, null, null, "ACTIVE", true, false, null, 0, 1).total();
+        long late = mine == 0 ? 0 : tickets.search(auth, null, null, "ACTIVE", true, true, null, 0, 1).total();
+        add(lines, "MY_TICKETS", mine, late, null, null);
+    }
+
+    /** The month before this one, when money moved in it and the company has not closed it. */
+    private void lastMonth(Authentication auth, AppUser me, List<Line> lines) {
+        YearMonth last = YearMonth.now(TUNIS).minusMonths(1);
+        boolean moved = Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from cash_movement where org_id = ? and status = 'POSTED' and movement_date >= ? and movement_date <= ?)
+                """, Boolean.class, me.getOrgId(), last.atDay(1), last.atEndOfMonth()));
+        if (moved && !periods.year(auth, last.getYear(), null).get(last.getMonthValue() - 1).closed()) {
+            add(lines, "MONTH", 1, 0, null, last.toString());
+        }
+    }
+
+    private void incompleteVouchers(AppUser me, List<Line> lines) {
+        add(lines, "VOUCHER", vouchers.list(me, new VoucherQuery.Filter("TODO", null, null, null, null, null, null), 0, 1).total(), 0, null, null);
+    }
+
+    private List<Site> sites(AppUser me) {
+        return jdbc.query("""
+                select p.id, p.name from project p
+                 where p.org_id = ? and p.kind = 'CHANTIER' and p.status = 'ACTIF' and hydra_sees_project(p.id, ?, 'PROJECT_READ')
+                 order by p.name limit 5
+                """, (rs, i) -> new Site(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), me.getId());
+    }
+
+    private static void add(List<Line> lines, String code, long count, long late, LocalDate oldest, String target) {
+        if (count > 0) lines.add(new Line(code, count, late, oldest, target, null, null));
+    }
+
+    static int rank(String code) {
+        int i = ORDER.indexOf(code);
+        return i < 0 ? ORDER.size() : i;
+    }
+
+    private static boolean can(Authentication auth, String permission) {
+        return auth.getAuthorities().stream().anyMatch(a -> ("PERM_" + permission).equals(a.getAuthority()));
+    }
+
+    private static LocalDate day(Instant t) {
+        return t == null ? null : LocalDate.ofInstant(t, TUNIS);
+    }
+
+    private static String text(UUID id) {
+        return id == null ? null : id.toString();
+    }
+}

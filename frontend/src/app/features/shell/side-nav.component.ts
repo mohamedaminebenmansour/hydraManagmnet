@@ -12,13 +12,13 @@ import { IconComponent } from '@app/shared/ui/icon.component';
     <a class="logo" routerLink="/"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</a>
     <nav aria-label="Menu principal">
       @for (p of work(); track p.code) {
-        <a class="place" [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path">
+        <a class="place" [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path" [queryParams]="p.params">
           <hydra-icon [name]="p.icon" /><span>{{ p.label }}</span>
           @if (p.code === 'accueil' && todo() > 0) { <b [attr.aria-label]="todo() + ' à faire'">{{ todo() }}</b> }
         </a>
       }
       @for (p of settings(); track p.code) {
-        <a class="place end" [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path">
+        <a class="place end" [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path" [queryParams]="p.params">
           <hydra-icon [name]="p.icon" /><span>{{ p.label }}</span>
         </a>
       }

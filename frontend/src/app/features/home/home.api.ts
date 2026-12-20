@@ -1,0 +1,41 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+/** One kind of work waiting for me. `target`, `stepInstanceId`, `instanceId`: what to open when there is only one. */
+export interface HomeLine {
+  code: string;
+  count: number;
+  late: number;
+  oldest: string | null;
+  target: string | null;
+  stepInstanceId: string | null;
+  instanceId: string | null;
+}
+
+/** null = not for this person, or no such account; never shown as 0. */
+export interface HomeMoney {
+  banks: number | null;
+  boxes: number | null;
+  countFirst: boolean;
+  inTransit: number | null;
+  toPay: number | null;
+}
+
+export interface HomeSite {
+  id: string;
+  name: string;
+}
+
+export interface Home {
+  lines: HomeLine[];
+  money: HomeMoney | null;
+  sites: HomeSite[] | null;
+}
+
+@Injectable({ providedIn: 'root' })
+export class HomeApi {
+  private readonly http = inject(HttpClient);
+
+  read(): Observable<Home> { return this.http.get<Home>('/api/home'); }
+}

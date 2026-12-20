@@ -166,6 +166,7 @@ building each module. Periods: Daily · Weekly · Monthly · Quarterly (3 mois) 
 | Yearly | Contracts renewal, leave balances | ⚡ contract end |
 
 ## Home page rule
-Each role's home shows **only** its tiles, ordered: overdue first, then today, then this week.
-Each tile = icon + label + count + age of the oldest item; one click opens the filtered list.
+Built in T19 (`docs/core/FRONT-V2.md` §4). Each person's home shows **only** their lines: overdue first, then by importance (decide, pay, bank, receive, check, the rest).
+Each line = icon + label + count + age of the oldest item; one click opens the filtered list, or the item itself when there is one.
+A task of the tables above without a line is a task HYDRA does not do yet: HSE, document control and subcontractor have none today.
 Periodic tasks (weekly/monthly/…) appear as tiles only when due (configurable lead time).

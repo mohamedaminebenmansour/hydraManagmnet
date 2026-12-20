@@ -11,7 +11,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
   template: `
     <nav aria-label="Menu du téléphone">
       @for (p of shown(); track p.code) {
-        <a [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path">
+        <a [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path" [queryParams]="p.params">
           <hydra-icon [name]="p.icon" />{{ p.label }}
         </a>
       }

@@ -1,6 +1,6 @@
 # Front V2 — simple screens, one menu per job, clean Angular
 
-> **Status 20/12/2026: approved (D151). Built: S0 to S3 (rights, money gaps, Angular 21, menu + components + login, T18). Next: S4, the home page.**
+> **Status 20/12/2026: approved (D151). Built: S0 to S4 (rights, money gaps, Angular 21, menu + components + login, home page T19). Next: S5, one form for all money (T21).**
 > Clickable mock-up: `docs/core/maquette/v2.html` (open it in a browser, change the role at the top).
 > Companion pages: `ACCESS-MATRIX.md` (who sees what), `FRONT-COMPONENTS.md` (every component, the money form, the filters).
 > Where this page and `FRONT-FOUNDATION.md` disagree, this page wins. The five page types, the filter bar rules (FB) and the
@@ -82,6 +82,12 @@ The menu is built from **permissions**, never from role names. A person with two
 | **Fiche** | Number, state, key amounts, main action; tabs. Opens in a side panel from a list, full page from a link | 1 |
 | **Nouvelle opération** | `FRONT-COMPONENTS.md` §3 | 2 from an invoice |
 | **Mon chantier (phone)** | Four big buttons: Travail, Problème, Matériel, Réception (`DESIGN-RULES.md` §2) | 1 |
+
+**Built in T19 (`GET /api/home`, package `tn.hydra.home`, `features/home/`), decision D155:**
+- A line is there only for who may do the work **and** open its list. Its number is the total of that list: the server asks the query of the list, it never counts in its own way.
+- New kind of line: `HomeQuery.ORDER` (place in the order) and `home-lines.ts` (words, icon, page). A kind of « Mes actions » also goes in `ACTION_TYPE_LABELS`; a test refuses a kind without words.
+- The main button and the shortcuts come from rights (`home-acts.ts`). On a phone the main button is one of the four tiles.
+- Amounts come from `cash_pot_leg`. An amount the person may not read is absent, never 0; if a box must be counted first, « Comptez d'abord ».
 
 A screen shows **one** main button. Anything used less than weekly goes under « Plus d'options » or in the « ⋯ » menu, with a word.
 
@@ -181,7 +187,7 @@ One step = one branch = one pull request the owner merges. Each starts with its 
 | **S1** | `feature/v1-10-before-trial` | Money truths before the trial month (`docs/modules/cash/QUI-FAIT-FOI.md` §4) | The end-to-end month test passes |
 | **S2** | `chore/angular-upgrade` | Angular and PrimeNG 18 → 21, the 3 old failing tests repaired | Build, tests, and a visit of every menu page by hand |
 | **S3** | `feature/front-v2-shell` | Tokens, icons, `shared/ui`, « Modèles » page, new menu, login | **Done (T18)**: each role sees its places of §3 (`places.spec.ts`); addresses unchanged |
-| **S4** | `feature/front-v2-home` | Home « À faire », `GET /api/home`, default view per role | Every daily task of `ROLES-ROUTINES.md` that exists in HYDRA in 1 click |
+| **S4** | `feature/front-v2-home` | Home « À faire », `GET /api/home`, default view per role | **Done (T19)**: every daily task of `ROLES-ROUTINES.md` that exists in HYDRA in 1 click |
 | **S5** | `feature/front-v2-money-form` | « Nouvelle opération », suggestions; replaces V1.9 step 2 and `movement-form` | Click budget of `FRONT-COMPONENTS.md` §3 measured by hand |
 | — | **Trial month** on one real project (T12; needs O6 and O9) | People learn the new form once, not two forms | Figures equal to the bank |
 | **S6–S9** | one per place: Argent, Achats + Stock, Chantiers, Réglages | Lists and fiches on the shared components; old files deleted | FV-06 count of the place = 0 |

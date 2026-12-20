@@ -24,19 +24,26 @@ export interface Place {
   icon: IconName;
   /** The page that opens from the menu: the first tab the person may see. */
   path: string;
+  /** Filter the first page opens with, if this person has one. */
+  params?: Record<string, string>;
   pages: MenuEntry[];
 }
 
-/** Pure: manifests + « may the person see this page » → the places, in order, each with its pages in order. */
-export function buildPlaces(manifests: ModuleManifest[], visible: (e: MenuEntry) => boolean): Place[] {
-  const entries = manifests.flatMap(m => m.menu).filter(visible);
+/**
+ * Pure: manifests + « may the person see this page » → the places, in order, each with its pages in order.
+ * `can` says which default filters (`opensOn`) are for this person; the others are removed.
+ */
+export function buildPlaces(manifests: ModuleManifest[], visible: (e: MenuEntry) => boolean,
+                            can: (perm: string) => boolean = () => false): Place[] {
+  const entries = manifests.flatMap(m => m.menu).filter(visible)
+    .map(e => (e.tab.opensOn && !can(e.tab.opensOn.perm) ? { ...e, tab: { ...e.tab, opensOn: undefined } } : e));
   const open = new Set(entries.filter(e => !e.tab.otherwise).map(e => e.tab.place));
   const placeOf = (e: MenuEntry) => (e.tab.otherwise && !open.has(e.tab.place) ? e.tab.otherwise : e.tab.place);
   return PLACES.map(p => {
     // A page that came from another place goes after the pages of this one.
     const rank = (e: MenuEntry) => e.tab.order + (e.tab.place === p.code ? 0 : 50) + (e.tab.more ? 100 : 0);
     const pages = entries.filter(e => placeOf(e) === p.code).sort((a, b) => rank(a) - rank(b));
-    return { ...p, pages, path: pages[0]?.path ?? '' };
+    return { ...p, pages, path: pages[0]?.path ?? '', params: pages[0]?.tab.opensOn?.params };
   }).filter(p => p.pages.length > 0);
 }
 
@@ -65,6 +72,7 @@ export interface Found {
   label: string;
   detail: string;
   path: string;
+  params?: Record<string, string>;
 }
 
 const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, ' ').toLowerCase();
@@ -81,5 +89,6 @@ export function searchPages(places: Place[], query: string): Found[] {
       label: page.tab.label,
       detail: page.label === page.tab.label || page.label === place.label ? place.label : `${place.label} (${page.label})`,
       path: page.path,
+      params: page.tab.opensOn?.params,
     }));
 }

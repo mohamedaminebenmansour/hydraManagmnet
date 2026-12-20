@@ -1,0 +1,101 @@
+import { PERM } from '@app/core/permissions';
+import { actionLink, actionQuery } from '@app/core/services/my-actions.service';
+import { IconName } from '@app/shared/ui/icons';
+import { HomeLine } from './home.api';
+
+/**
+ * T19 (D155): the words, the icon and the page of each line the server sends (`HomeQuery`).
+ * Pure: rights, never role names. Tested in home.spec.ts against the routes.
+ */
+export interface LineView {
+  code: string;
+  icon: IconName;
+  title: string;
+  detail: string;
+  late: string;
+  count: number;
+  link: string;
+  params: Record<string, string>;
+}
+
+export type Can = (perm: string) => boolean;
+type Target = [link: string, params?: Record<string, string>];
+interface Kind {
+  icon: IconName;
+  one: string;
+  many: string;
+  /** Words before the oldest date; without them the line says since when it waits. */
+  date?: string;
+  /** Absent: a line of « Mes actions ». */
+  opens?: (l: HomeLine, can: Can) => Target;
+}
+
+export const KINDS: Record<string, Kind> = {
+  CASH_MOVEMENT: { icon: 'approve', one: 'Paiement à valider', many: 'Paiements à valider' },
+  PURCHASE_ORDER: { icon: 'approve', one: 'Commande à valider', many: 'Commandes à valider' },
+  BANK_APPROVAL: { icon: 'bank', one: 'Ligne de banque à valider', many: 'Lignes de banque à valider' },
+  PARTY_RIB: { icon: 'bank', one: 'RIB à valider', many: 'RIB à valider' },
+  CASH_GAP: { icon: 'money', one: 'Écart de caisse à décider', many: 'Écarts de caisse à décider' },
+  CASH_TRANSIT: { icon: 'receive', one: 'Envoi d\'argent à confirmer', many: 'Envois d\'argent à confirmer' },
+  CASH_COUNT: { icon: 'count', one: 'Caisse à compter', many: 'Caisses à compter' },
+  CASH_SIGN: { icon: 'sign', one: 'Comptage à signer', many: 'Comptages à signer' },
+  CASH_TO_FIX: { icon: 'redo', one: 'Paiement refusé, à corriger', many: 'Paiements refusés, à corriger' },
+  ORDER_TO_FIX: { icon: 'redo', one: 'Commande refusée, à corriger', many: 'Commandes refusées, à corriger' },
+  BANK_LINE: { icon: 'bank', one: 'Vieille ligne de banque à expliquer', many: 'Vieilles lignes de banque à expliquer' },
+  BANK_REVIEW: { icon: 'bank', one: 'Ligne de banque à vérifier', many: 'Lignes de banque à vérifier' },
+  SITE_ENTRY: { icon: 'photo', one: 'Saisie de terrain à vérifier', many: 'Saisies de terrain à vérifier' },
+  TICKET: { icon: 'problem', one: 'Signalement à valider', many: 'Signalements à valider' },
+  INVOICE_LATE: { icon: 'pay', one: 'Facture en retard de paiement', many: 'Factures en retard de paiement',
+    date: 'Échéance la plus ancienne :', opens: () => ['/tresorerie/a-payer', { due: 'LATE' }] },
+  INVOICE_WEEK: { icon: 'pay', one: 'Facture à payer sous 7 jours', many: 'Factures à payer sous 7 jours',
+    date: 'Première échéance :', opens: () => ['/tresorerie/a-payer', { due: 'WEEK' }] },
+  BANK: { icon: 'bank', one: 'Ligne de banque à expliquer', many: 'Lignes de banque à expliquer',
+    opens: () => ['/tresorerie/a-expliquer'] },
+  DELIVERY: { icon: 'delivery', one: 'Livraison attendue', many: 'Livraisons attendues', date: 'Prévue le',
+    opens: (l, can) => l.target ? ['/stock/receptions/new', { bcId: l.target }]
+      : can(PERM.PURCHASE_READ) ? ['/stock/commandes', { toReceive: 'true' }] : ['/stock/receptions/new'] },
+  MY_TICKETS: { icon: 'problem', one: 'Signalement à traiter', many: 'Signalements à traiter',
+    opens: () => ['/tickets', { tab: 'mine' }] },
+  INVOICE_DRAFT: { icon: 'document', one: 'Facture saisie, à valider', many: 'Factures saisies, à valider',
+    opens: l => l.target ? ['/stock/factures/' + l.target] : ['/stock/factures', { status: 'DRAFT' }] },
+  MONTH: { icon: 'month', one: 'Mois à clôturer', many: 'Mois à clôturer', opens: l => ['/clotures' + (l.target ? '/' + l.target : '')] },
+  VOUCHER: { icon: 'document', one: 'Bon de paiement à compléter', many: 'Bons de paiement à compléter',
+    opens: () => ['/tresorerie/bons', { tab: 'TODO' }] },
+};
+
+/** A kind this version does not know (a circuit added by the company): still shown. */
+const OTHER: Kind = { icon: 'todo', one: 'Demande à traiter', many: 'Demandes à traiter',
+  opens: l => [l.count === 1 && l.instanceId ? '/processes/' + l.instanceId : '/mes-actions'] };
+
+const dayOf = (iso: string) => new Date(iso + 'T00:00:00');
+
+export function waitText(iso: string, today = new Date()): string {
+  const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const days = Math.round((midnight.getTime() - dayOf(iso).getTime()) / 86_400_000);
+  return days <= 0 ? 'Arrivé aujourd\'hui' : days === 1 ? 'Attend depuis hier' : `Attend depuis ${days} jours`;
+}
+
+/** One action: the action itself. Several: « À faire » with only this kind, so the number is the number of rows. */
+function action(l: HomeLine): Target {
+  if (l.count > 1) return ['/mes-actions', { type: l.code }];
+  const a = { subjectType: l.code, stepInstanceId: l.stepInstanceId ?? '', instanceId: l.instanceId ?? '', subjectId: l.target ?? '' };
+  return [actionLink(a).join('/'), actionQuery(a)];
+}
+
+function detailOf(l: HomeLine, k: Kind, today: Date): string {
+  if (l.code === 'MONTH' && l.target) {
+    return dayOf(l.target + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+  }
+  if (!l.oldest) return '';
+  if (k.date) return `${k.date} ${dayOf(l.oldest).toLocaleDateString('fr-FR')}`;
+  return (l.count > 1 ? 'Le plus ancien : ' : '') + waitText(l.oldest, today).replace(/^A/, x => (l.count > 1 ? x.toLowerCase() : x));
+}
+
+export function lineView(l: HomeLine, can: Can, today = new Date()): LineView {
+  const k = KINDS[l.code] ?? OTHER;
+  const [link, params = {}] = k.opens ? k.opens(l, can) : action(l);
+  return {
+    code: l.code, icon: k.icon, title: l.count > 1 ? k.many : k.one, detail: detailOf(l, k, today), count: l.count, link, params,
+    late: l.late <= 0 ? '' : l.late === l.count ? 'En retard' : `${l.late} en retard`,
+  };
+}

@@ -19,9 +19,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bordereau_version` | V37 | project | cost |  |
 | `cash_count` | V71 | cash | process |  |
 | `cash_gap` | V71 | cash | period, process |  |
-| `cash_movement` | V20 | cash, config | cost, field, period, process, purchase |  |
+| `cash_movement` | V20 | cash, config | cost, field, home, period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, period, process, purchase |  |
+| `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | cash, organization | config | ⚠ |
 | `cost_key` | V75 | cost | cash |  |
@@ -66,7 +66,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
-| `project` | V5 | config, project | cash, cost, document, event, field, organization, period, process, purchase, security, stock, ticket, user |  |
+| `project` | V5 | config, project | cash, cost, document, event, field, home, organization, period, process, purchase, security, stock, ticket, user |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |

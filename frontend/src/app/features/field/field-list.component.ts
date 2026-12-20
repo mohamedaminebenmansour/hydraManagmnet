@@ -8,7 +8,7 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { localDay } from '@app/core/models/payable.model';
-import { ENTRY_KINDS, ENTRY_STATUSES, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { ENTRY_KINDS, ENTRY_STATUSES, EntryKind, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent, moneyCell } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
@@ -26,7 +26,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
           <h1><i class="pi pi-camera" aria-hidden="true"></i> Saisies de terrain</h1>
           <p>Livraisons, travaux et dépenses du chantier. Rien n'est compté avant la vérification du bureau.</p>
         </div>
-        <button pButton type="button" label="Nouvelle saisie" icon="pi pi-plus" (click)="adding.set(true)"></button>
+        <button pButton type="button" label="Nouvelle saisie" icon="pi pi-plus" (click)="startWith.set(null); adding.set(true)"></button>
       </header>
       <hydra-filter-bar listKey="field-entries" [query]="query()" [filters]="filters()" [total]="total()" [defaultViews]="views"
                         searchPlaceholder="Tiers, n° ou note…" [exporting]="exporting()"
@@ -35,7 +35,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
       <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size" [loading]="loading()"
                   [error]="error()" [statusVisual]="look" emptyText="Aucune saisie pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
-      <app-field-entry-dialog [(visible)]="adding" [projectId]="query().f['projectId']?.[0] ?? null" (saved)="created($event.entry.id)" />
+      <app-field-entry-dialog [(visible)]="adding" [startWith]="startWith()" [projectId]="query().f['projectId']?.[0] ?? null" (saved)="created($event.entry.id)" />
     </section>
   `,
     styles: [`
@@ -85,12 +85,19 @@ export class FieldListComponent {
   error = signal(false);
   exporting = signal(false);
   adding = signal(false);
+  startWith = signal<EntryKind | null>(null);
   private request: Subscription | null = null;
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       this.query.set(fromParams(p, ['status', 'projectId', 'kind', 'source']));
       this.load(this.query());
+      const wanted = ENTRY_KINDS.find(k => k.value === p.get('nouveau'));
+      if (wanted) { // the form opens at once; a reload of the list does not open it again
+        this.startWith.set(wanted.value);
+        this.adding.set(true);
+        void this.router.navigate([], { relativeTo: this.route, queryParams: toParams(this.query()), replaceUrl: true });
+      }
     });
     inject(ProjectService).carriers().pipe(takeUntilDestroyed()).subscribe({
       next: list => this.projectOptions.set(list.filter(p => p.kind !== 'SIEGE').map(p => ({ value: p.id, label: p.name }))),
