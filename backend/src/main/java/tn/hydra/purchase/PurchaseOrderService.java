@@ -849,8 +849,7 @@ public class PurchaseOrderService {
     }
 
     private void requirePermission(Authentication auth, String perm, String action) {
-        boolean owner = !auth.getAuthorities().isEmpty() && Boolean.TRUE.equals(currentUser(auth).getIsOwner());
-        if (!owner && !hasPermission(auth, perm)) {
+        if (!hasPermission(auth, perm) && (auth.getAuthorities().isEmpty() || !Boolean.TRUE.equals(currentUser(auth).getIsOwner()))) {
             throw new BusinessRuleException("FORBIDDEN",
                     "Permission manquante: PERM_" + perm + " — action: " + action);
         }
