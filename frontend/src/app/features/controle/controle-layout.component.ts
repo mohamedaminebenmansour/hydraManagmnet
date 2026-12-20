@@ -16,7 +16,7 @@ import { dfmt } from './controle-format';
       <!-- Header (like the prototype top bar) -->
       <header class="ctl-top">
         <div class="ctl-brand">
-          <b>Contrôle de trésorerie</b>
+          <h1>Contrôle de trésorerie</h1>
           @if (metaLine()) {
             <small>{{ metaLine() }}</small>
           }
@@ -103,7 +103,7 @@ import { dfmt } from './controle-format';
       align-items: center; padding: 12px 16px;
     }
     .ctl-brand { display: flex; flex-direction: column; margin-right: auto; min-width: 0; }
-    .ctl-brand b { font-size: 17px; letter-spacing: -.01em; }
+    .ctl-brand h1 { margin: 0; font-size: 17px; letter-spacing: -.01em; }
     .ctl-brand small { color: var(--ctl-muted); font-size: 12px; }
 
     .ctl-seg {

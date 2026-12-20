@@ -60,7 +60,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T31 | **M4** Forecast over 13 weeks, tax dates as settings | — | todo | `feature/m4-forecast` | T30, due dates filled |
 | T31b | **UX1** Fixes of the UX review of 20/12 (problems 1–10), T23 and T28 points: tabs, blue buttons, dates jj/mm/aaaa, grid totals and selection, site face on a phone. Left: Arabic/RTL, labels of old forms (Entreprise, mouvements) | claude | review | `claude/project-thread-vk1ja2` | T28, T29 |
 | T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | review | `chore/screen-tests-v2` | — |
-| T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | — | todo | `fix/screen-findings` | T32, after PR #122 |
+| T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | account2 | review | `fix/screen-findings` | T32, after PR #122 |
 | T33 | Invented money data in the demo company (banks, cash boxes, payments, invoices), so the screen tests photograph full money pages | — | todo | `chore/demo-money` | T32 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
@@ -78,6 +78,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **T34 (account2, 2026-12-20)** — review, branch `fix/screen-findings`. Done: new read-only address `GET /api/processes/templates/active` (`ProcessTemplateReader`, active models of my company and the shared ones, with steps) used by « Processus » and « Lancer un processus » for people without `PROCESS_ADMIN`; « Processus » rebuilt with `hydra-page`, list rows, cards (old `.scss` removed); h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal wrap on a phone; home « Argent » card hidden when it has nothing to show. `KNOWN` in `screens.spec.ts` is now empty: any problem fails the pull request. Tests: `ProcessTemplateReaderTest` (4), process tests 75/75, front 150/150, robot 3 people on the PC. Left: nothing for T34.
 
 - 20/12/2026 — account2 — **Screen tests (T32)** on `chore/screen-tests-v2`: Playwright in `frontend/e2e/`, job `screens` in `ci.yml`, guide
   `docs/core/SCREEN-TESTS.md`. Pages are read from the menu. Pictures: run → « Artifacts » → `ecrans`. Next: T33 (money data for the demo).

@@ -48,6 +48,13 @@ export class ProcessService {
     );
   }
 
+  /** GET /api/processes/templates/active — the active models with their steps, for anyone who launches one (T34). */
+  listTemplatesActive(): Observable<TemplateDetail[]> {
+    return this.http.get<AnyRaw>('/api/processes/templates/active').pipe(
+      map(raw => (Array.isArray(raw) ? raw : []).map((r: any) => this.normalizeTemplateDetail(r)))
+    );
+  }
+
   /** GET /api/processes/templates/{id} — full template detail with steps. */
   getTemplate(id: string): Observable<TemplateDetail | null> {
     return this.http.get<AnyRaw>(`/api/processes/templates/${id}`).pipe(

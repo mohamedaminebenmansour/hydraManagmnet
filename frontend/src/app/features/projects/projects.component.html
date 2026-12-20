@@ -4,11 +4,11 @@
      ========================================================================== -->
 <div class="head">
   <div class="head-left">
-    <h2 class="page-title">
+    <h1 class="page-title">
       <span class="title-icon"><i class="pi pi-briefcase"></i></span>
       Chantiers
       @if (projects().length) { <span class="count-pill">{{ projects().length }}</span> }
-    </h2>
+    </h1>
   </div>
   @if (canWrite()) {
     <p-button icon="pi pi-plus" label="Nouveau chantier" (onClick)="openCreate()" />

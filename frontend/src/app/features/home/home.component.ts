@@ -7,7 +7,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { actsFor } from './home-acts';
-import { Home, HomeApi } from './home.api';
+import { Home, HomeApi, HomeMoney } from './home.api';
 import { lineView } from './home-lines';
 import { HomeMoneyComponent } from './money-card.component';
 import { HomeShortcutsComponent } from './shortcuts.component';
@@ -49,7 +49,7 @@ const FIRST = 6;
         <div class="side">
           @if (acts.all.length) { <app-home-shortcuts [acts]="acts.all" [main]="acts.main" /> }
           @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
-          @if (home()?.money; as m) { <app-home-money [money]="m" /> }
+          @if (home()?.money; as m) { @if (showsMoney(m)) { <app-home-money [money]="m" /> } }
           @if (home()?.sites; as sites) {
             <section class="card" aria-label="Mes chantiers">
               <h2>Mes chantiers</h2>
@@ -87,6 +87,10 @@ export class HomeComponent {
   protected readonly day = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   protected readonly acts = actsFor(this.can);
   protected readonly home = signal<Home | null>(null);
+  /** The card only with something in it: who must count first, or may read no total, sees no empty « Argent » (T34). */
+  protected showsMoney(m: HomeMoney): boolean {
+    return m.banks != null || m.boxes != null || m.countFirst || !!m.inTransit || m.toPay != null;
+  }
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   protected readonly all = signal(false);

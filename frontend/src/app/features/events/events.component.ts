@@ -17,7 +17,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
         EmptyStateComponent, LoadErrorComponent],
     template: `
     <div class="ev-head">
-      <h2><i class="pi pi-bolt" aria-hidden="true"></i> Journal des événements</h2>
+      <h1><i class="pi pi-bolt" aria-hidden="true"></i> Journal des événements</h1>
       <p class="ev-sub">Les actions métier enregistrées (paiements, réceptions, factures, bordereaux, documents…).</p>
     </div>
 
@@ -76,7 +76,7 @@ import { LoadErrorComponent } from '@app/shared/load-error.component';
     }
   `,
     styles: [`
-    .ev-head h2 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+    .ev-head h1 { margin: 0 0 4px; font-size: 1.5em; display: flex; align-items: center; gap: 8px; }
     .ev-sub { margin: 0 0 16px; color: #64748b; }
     .ev-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
     :host ::ng-deep .ev-f { min-width: 200px; }

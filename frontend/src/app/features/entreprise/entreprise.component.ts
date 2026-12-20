@@ -340,7 +340,12 @@ import {
 
     .tab-content { background: #fff; border: 1px solid #e2e8f0; border-radius: 0 0 12px 12px; padding: 20px; }
     .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-    @media (max-width: 640px) { .fields { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .fields { grid-template-columns: 1fr; }
+      .preview-card { grid-template-columns: minmax(0, 1fr); }
+      .preview-right { text-align: left; }
+      .preview-right, .preview-rib { overflow-wrap: anywhere; }
+    }
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 13px; font-weight: 600; color: #475569; }
     .field input { font-size: 15px; }
