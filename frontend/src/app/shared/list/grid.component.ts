@@ -106,7 +106,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
          letter-spacing: .04em; text-align: start; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
     td { padding: 11px 16px; border-bottom: 1px solid #f1f5f9; }
     .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .mono { font-family: 'Courier New', monospace; font-weight: 600; }
+    .mono { font-family: 'Courier New', monospace; font-weight: 600; white-space: nowrap; }
     tbody tr { cursor: pointer; }
     tbody tr:hover td, tbody tr:focus td { background: #f8fafc; }
     tbody tr:last-child td { border-bottom: none; }

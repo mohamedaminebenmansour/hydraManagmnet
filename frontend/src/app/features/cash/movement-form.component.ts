@@ -6,6 +6,8 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MoneyKindSelectComponent } from './money-kind-select.component';
+import { PaymentModeFieldsComponent } from './voucher/payment-mode-fields.component';
+import { PayChoiceState } from '@app/core/models/voucher.model';
 import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
@@ -20,7 +22,7 @@ import {
   CashMovement, MovementBody, MovementType,
   PaymentMode, MovementNature, MoneyKind,
   PAYMENT_MODE_OPTIONS, NATURE_OPTIONS,
-  PAYMENT_MODE_LABEL, NATURE_LABEL,
+  NATURE_LABEL,
   paymentModeNeedsRef,
   formatAmount, movementTypeVisual, MOVEMENT_TYPE_VISUAL,
 } from '@app/core/models/cash.model';
@@ -46,7 +48,7 @@ import {
   standalone: true,
   imports: [
     CommonModule, FormsModule,
-    ButtonModule, InputTextModule, InputNumberModule, MoneyKindSelectComponent,
+    ButtonModule, InputTextModule, InputNumberModule, MoneyKindSelectComponent, PaymentModeFieldsComponent,
     DatePickerModule, SelectModule, TextareaModule, RouterLink,
   ],
   styleUrl: './movement-form.component.scss',
@@ -164,31 +166,7 @@ import {
         <!-- V26 (TASK 3) — Mode de règlement / Bon / Nature / Réf facture -->
         <div class="mf-section">
           <h2><span class="s-num">4</span> Mode et nature</h2>
-          <div class="field-row">
-            <div class="field">
-              <label>Mode de règlement <span class="req">*</span></label>
-              <p-select [options]="paymentModeOptions" optionValue="value" optionLabel="label"
-                        [(ngModel)]="paymentMode" placeholder="Comment payez-vous ?"
-                        filter styleClass="w-100" [showClear]="true" />
-              <small class="field-hint">
-                @if (paymentMode) {
-                  @if (needsRef()) {
-                    {{ paymentModeLabel() }} — indiquez le n° de référence ci-dessous.
-                  } @else {
-                    {{ paymentModeLabel() }} — mode sans référence obligatoire.
-                  }
-                } @else {
-                  Espèces, chèque, virement, versement, mandat ou autre.
-                }
-              </small>
-            </div>
-            <div class="field">
-              <label>Bon N° <small>(recommandé)</small></label>
-              <input pInputText [(ngModel)]="voucherNo" maxlength="60"
-                     placeholder="Ex: BON-0142" />
-              <small class="field-hint">Numéro du bon de caisse (petty-cash voucher).</small>
-            </div>
-          </div>
+          <app-payment-mode-fields (changed)="onPayChoice($event)" />
           <div class="field-row">
             <div class="field">
               <label>Nature</label>
@@ -204,16 +182,6 @@ import {
               <small class="field-hint">Pour le rapprochement avec la pièce justificative.</small>
             </div>
           </div>
-          @if (needsRef()) {
-            <div class="field">
-              <label>Référence du règlement <span class="req">*</span></label>
-              <input pInputText [(ngModel)]="paymentRef" maxlength="100"
-                     [placeholder]="paymentMode === 'CHEQUE' ? 'N° de chèque' :
-                                    paymentMode === 'VIREMENT' ? 'Réf. virement' :
-                                    paymentMode === 'MANDAT' ? 'Réf. mandat' : 'Référence'" />
-              <small class="field-hint">{{ paymentModeLabel() }} — saisissez le n° visible sur le document bancaire.</small>
-            </div>
-          }
         </div>
 
         <!-- Section 5: Contrôle matériel (BC + Facture) -->
@@ -278,6 +246,11 @@ import {
               <textarea pInputTextarea [(ngModel)]="note" rows="2"
                         placeholder="Détails, référence facture, acompte %, …"></textarea>
             </div>
+            <div class="field">
+              <label for="mf-paper">N° du carnet papier <small>(si un bon papier existe déjà)</small></label>
+              <input id="mf-paper" pInputText [(ngModel)]="voucherNo" maxlength="60" />
+              <small class="field-hint">HYDRA crée et numérote le bon pour paiement quand vous envoyez.</small>
+            </div>
           </div>
         </details>
 
@@ -326,11 +299,8 @@ import {
                 Vous payez un montant différent de celui réclamé — indiquez le motif de l'écart.
               </div>
             }
-            @if (!paymentMode) {
-              <div class="mf-warn" style="width: 100%">
-                <i class="pi pi-info-circle"></i>
-                Sélectionnez un mode de règlement (espèces, chèque, virement…) pour valider.
-              </div>
+            @if (payChoice?.problem; as p) {
+              <div class="mf-warn" style="width: 100%"><i class="pi pi-info-circle"></i> {{ p }}</div>
             }
           }
         </div>
@@ -553,9 +523,12 @@ export class MovementFormComponent implements OnInit {
   /** Whether the chosen paymentMode usually needs a payment_ref (cheque / virement / …). */
   needsRef = computed(() => paymentModeNeedsRef(this.paymentMode));
 
-  /** Friendly French label for the selected paymentMode (used in hints). */
-  paymentModeLabel(): string {
-    return this.paymentMode ? (PAYMENT_MODE_LABEL[this.paymentMode as PaymentMode] ?? this.paymentMode) : '';
+  /** V1.9 (D150): mode and fields of the company; the draft keeps its family and its reference. */
+  payChoice: PayChoiceState | null = null;
+  onPayChoice(c: PayChoiceState | null): void {
+    this.payChoice = c;
+    this.paymentMode = (c?.kind as PaymentMode) ?? null;
+    this.paymentRef = c?.reference ?? '';
   }
 
   /** Optional payment proof (facture / BL / situation) — TASK 3 upload after submit. */
@@ -711,10 +684,8 @@ export class MovementFormComponent implements OnInit {
     if (!this.amount || this.amount <= 0) return false;
     if (this.hasVariance() && !this.varianceReason.trim()) return false; // TASK 5
     if (!this.movementDate) return false;
-    // V26 — OUT short form requires paymentMode (how was it paid?). The other
-    // V26 fields (voucherNo / paymentRef / nature / invoiceRef) are optional
-    // or conditionally shown (paymentRef appears when mode needs a ref).
-    if (!this.isEdit() && this.movementType === 'OUT' && !this.paymentMode) {
+    // V1.9 — the mode and the fields the company asks for it (app-payment-mode-fields).
+    if (!this.isEdit() && this.movementType === 'OUT' && (!this.payChoice || this.payChoice.problem)) {
       return false;
     }
     switch (this.movementType) {
@@ -849,6 +820,7 @@ export class MovementFormComponent implements OnInit {
       bcId: this.bcId ?? undefined,
       factureId: this.factureId ?? undefined,
       noInvoiceReason: this.needsNoInvoiceReason() ? this.noInvoiceReason.trim() : undefined,
+      mode: this.payChoice?.choice,
     }).subscribe(res => {
       if (!res) {
         this.saving.set(false);

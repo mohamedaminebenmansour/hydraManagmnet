@@ -10,6 +10,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageService } from 'primeng/api';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
+import { VoucherCardComponent } from './voucher/voucher-card.component';
 import { CashService } from '@app/core/services/cash.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
@@ -41,7 +42,7 @@ import {
   selector: 'app-movement-detail',
   standalone: true,
   imports: [ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, DatePipe, RouterLink,
-  DocumentFileActionsComponent, PaymentRibComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
+  DocumentFileActionsComponent, PaymentRibComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
   styleUrl: './movement-detail.component.scss',
   template: `
     <section class="mv-detail">
@@ -78,6 +79,7 @@ import {
         </header>
 
         <!-- Details grid -->
+        @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" /> }
         @if (m.paymentMode === 'VIREMENT' && m.partyId) { <app-payment-rib [movementId]="m.id" /> }
         @if (m.movementType === 'OUT' && m.status !== 'VOID') { <app-cost-key-card kind="MOVEMENT" [docId]="m.id" /> }
         <div class="md-grid">

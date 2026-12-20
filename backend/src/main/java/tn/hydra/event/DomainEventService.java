@@ -2,6 +2,8 @@ package tn.hydra.event;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -25,7 +27,8 @@ import java.util.UUID;
 
 /**
  * Domain events (V47): one row per business action, written in the caller's
- * transaction, so a failed action leaves no event. Nothing consumes them yet.
+ * transaction, so a failed action leaves no event. Code that must run after the business action
+ * is saved listens to {@link Published} with @TransactionalEventListener (first one: VoucherFiling, V1.9).
  * Not the audit log (EventLogService / event_log), which keeps its own purpose.
  */
 @Service
@@ -40,6 +43,9 @@ public class DomainEventService {
 
     public record DomainEventPage(List<DomainEventResponse> items, long total, int page, int size) {}
 
+    /** Told to the application when an event is written. */
+    public record Published(EventType type, UUID subjectId) {}
+
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final JdbcTemplate jdbc;
@@ -48,6 +54,9 @@ public class DomainEventService {
     /** Same rule as BordereauImportService: flush JPA writes before the JDBC insert. */
     @PersistenceContext
     private EntityManager entityManager;
+
+    @Autowired
+    private ApplicationEventPublisher publisher;
 
     public DomainEventService(JdbcTemplate jdbc, AppUserRepository users) {
         this.jdbc = jdbc;
@@ -64,11 +73,13 @@ public class DomainEventService {
                         UUID projectId, Map<String, ?> payload) {
         // The caller may have written through JPA: make those rows visible to this JDBC insert.
         entityManager.flush();
-        return jdbc.queryForObject("""
+        UUID id = jdbc.queryForObject("""
                 insert into domain_event (org_id, type, subject_type, subject_id, project_id, payload, created_by)
                 values (?, ?, ?, ?, ?, ?::jsonb, ?) returning id
                 """, UUID.class, orgId, type.name(), subjectType, subjectId, projectId,
                 toJson(payload), currentUserId());
+        publisher.publishEvent(new Published(type, subjectId));
+        return id;
     }
 
     /** Payload builder: key, value, key, value… (null values allowed, they are dropped). */

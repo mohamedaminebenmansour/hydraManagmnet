@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { RadioButtonModule } from 'primeng/radiobutton';
@@ -18,7 +19,7 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
   selector: 'app-cash-settings-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ButtonModule, InputNumberModule, RadioButtonModule],
+  imports: [FormsModule, RouterLink, ButtonModule, InputNumberModule, RadioButtonModule],
   template: `
     @if (can && loaded()) {
       <details class="csc">
@@ -49,6 +50,7 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
             <small>Sans cette règle, HYDRA avertit mais laisse partir le virement.</small></label>
         </div>
         <p class="csc-note">Le gérant n'est jamais bloqué ; ce qu'il fait au-delà du seuil est journalisé.</p>
+        <p><a [routerLink]="'/tresorerie/reglages-paiement'"><i class="pi pi-receipt" aria-hidden="true"></i> Modes de paiement et modèle du bon</a></p>
         <p-button label="Enregistrer" icon="pi pi-save" [loading]="saving()" (onClick)="save()" />
       </details>
     }

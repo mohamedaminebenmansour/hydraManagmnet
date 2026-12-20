@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1 (T12): V1.0 to V1.8 coded and merged. Next: one real project beside Excel for a month (needs O6).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1 (T12): V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in two steps (T15), step 1 in review. Then one real project beside Excel for a month (needs O6).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -40,8 +40,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
 | T11 | Upgrade Angular 18 → 22 (one major version at a time, `ng update`), then remove the Angular ignore rule in `.github/dependabot.yml` | — | todo | `chore/angular-upgrade` | T3 |
 | T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.8 merged (PR #86, #87, #90 to #97); left: the trial month, waits for O6 | — | T9 |
-| T13 | Automatic check in GitHub: a new file over 800 lines is refused, a file already over the limit may not grow (BE-04, FE-08) | account2 | done, in review | `chore/size-guard` | — |
+| T13 | Automatic check in GitHub: a new file over 800 lines is refused, a file already over the limit may not grow (BE-04, FE-08) | account2 | done (PR #99) | `chore/size-guard` | — |
 | T14 | Split `CashService` and `ProcessService` in small steps, same behaviour, after the trial month | — | blocked | one branch per step | T12, T13 |
+| T15 | **Money V1.9**: step 1 automatic « bon pour paiement » + payment modes per company; step 2 short payment form with defaults | account2 | step 1 in review; step 2 after its merge | `feature/v1-9-bon-paiement`, then `feature/v1-9-saisie-courte` | T12 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -58,6 +59,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
 
+- 18/12/2026 — account2 — **V1.9 step 1 « Bon pour paiement » coded** on `feature/v1-9-bon-paiement`. Rules T23–T26 of
+  `docs/modules/tresorerie.md`, choices D150. Migration V77, next V78. New: `cash/voucher/`, front `features/cash/voucher/`, library
+  OpenPDF. Tried by hand with invented data (steps 16 to 18). Step 2 (short form, last values proposed, two warnings on the
+  month) starts after the merge. Known, older: the 3 `AppComponent` unit tests fail (no `MessageService` in the test).
 - 18/12/2026 — account2 — **File-size check (T13)** on `chore/size-guard`, on top of PR #98: merge #98 first. New: `tools/size/size.py`
   (+ its tests), run inside the `frontend` check because only `backend` and `frontend` are required to merge. The reference is the
   base branch, so there is no list of exceptions. Not covered: module boundaries (MOD-02, MOD-05), method length.
