@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.alert.AlertQuery;
 import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.voucher.VoucherQuery;
 import tn.hydra.period.PeriodCloseService;
@@ -41,8 +42,8 @@ public class HomeQuery {
 
     public record Site(UUID id, String name) {}
 
-    /** money: absent without CASH_READ; sites: given instead of it, to who may open chantiers. */
-    public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites) {}
+    /** money, alerts (T29): absent without CASH_READ; sites: given instead of it, to who may open chantiers. */
+    public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites, List<AlertQuery.HomeAlert> alerts) {}
 
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
@@ -61,10 +62,11 @@ public class HomeQuery {
     private final VoucherQuery vouchers;
     private final PeriodCloseService periods;
     private final HomeMoneyQuery money;
+    private final AlertQuery alerts;
 
     public HomeQuery(JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
-                     HomeMoneyQuery money) {
+                     HomeMoneyQuery money, AlertQuery alerts) {
         this.jdbc = jdbc;
         this.users = users;
         this.actions = actions;
@@ -75,6 +77,7 @@ public class HomeQuery {
         this.vouchers = vouchers;
         this.periods = periods;
         this.money = money;
+        this.alerts = alerts;
     }
 
     @Transactional(readOnly = true)
@@ -94,7 +97,8 @@ public class HomeQuery {
 
         boolean readsMoney = can(auth, "CASH_READ");
         return new Home(lines, readsMoney ? money.read(auth, me, toPay) : null,
-                !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null);
+                !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null,
+                readsMoney ? alerts.home(auth, me, lines.stream().anyMatch(l -> "CASH_COUNT".equals(l.code()))) : null);
     }
 
     /** The lines of « Mes actions ». Who explains the bank gets one line for all its lines, not a second one for the old ones. */

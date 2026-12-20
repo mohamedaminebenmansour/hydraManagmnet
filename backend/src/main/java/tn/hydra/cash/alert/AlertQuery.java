@@ -1,0 +1,215 @@
+package tn.hydra.cash.alert;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.alert.AccountStateQuery.Account;
+import tn.hydra.cash.alert.AlertRules.Rule;
+import tn.hydra.cash.bank.BankUnseenQuery;
+import tn.hydra.cash.insight.FlowFilter;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/** The money alerts (T29, AL1 to AL6): calculated each time from the accounts and the movements, so a repaired one is gone. */
+@Service
+public class AlertQuery {
+
+    /**
+     * subject: an account, or a third party for ADVANCE. amount: what is missing, in excess or concerned; null when it has no amount.
+     * upTo: the last day of the operations concerned, for the list that opens. who: one name; null = several persons may do it.
+     * mine: shown on my home page. snoozed: postponed and not worse since.
+     */
+    public record Alert(AlertKind code, boolean red, UUID subject, String name, BigDecimal amount, long operations, LocalDate since, LocalDate upTo,
+                        String who, boolean mine, boolean snoozed, Snooze snooze) {}
+
+    public record Snooze(LocalDate until, String reason, String by) {}
+
+    /** canSettle: may change the limits. canSnooze: may postpone any alert; else only mine. */
+    public record State(List<Account> accounts, List<Alert> alerts, boolean canSnooze) {}
+
+    /** One line of the home page. name and amount only when there is one. */
+    public record HomeAlert(AlertKind code, boolean red, int count, String name, BigDecimal amount) {}
+
+    private record Found(AlertKind code, UUID subject, String name, UUID holder, String holderName, BigDecimal amount, long operations, LocalDate since, LocalDate upTo) {}
+
+    private record Person(UUID id, String name) {}
+
+    private record Asleep(AlertKind code, UUID subject, BigDecimal amount, Snooze snooze) {}
+
+    static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
+    private static final int ON_HOME = 5;
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final AccountStateQuery accounts;
+    private final AlertRules rules;
+
+    public AlertQuery(JdbcTemplate jdbc, AppUserRepository users, AccountStateQuery accounts, AlertRules rules) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.accounts = accounts;
+        this.rules = rules;
+    }
+
+    AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+    }
+
+    @Transactional(readOnly = true)
+    public State state(Authentication auth) {
+        AppUser me = me(auth);
+        List<Account> seen = accounts.list(auth, me);
+        return new State(seen, alerts(me, seen), Boolean.TRUE.equals(me.getIsOwner()) || can(auth, "BANK_RECONCILE"));
+    }
+
+    /** AL4. counting: the home page already asks this person to count a box. */
+    @Transactional(readOnly = true)
+    public List<HomeAlert> home(Authentication auth, AppUser me, boolean counting) {
+        Map<AlertKind, List<Alert>> mine = alerts(me, accounts.list(auth, me)).stream()
+                .filter(a -> a.mine() && !a.snoozed() && !(counting && a.code() == AlertKind.NOT_COUNTED)).collect(Collectors.groupingBy(Alert::code));
+        return mine.entrySet().stream().sorted(Map.Entry.comparingByKey()).limit(ON_HOME).map(e -> {
+            Alert one = e.getValue().size() == 1 ? e.getValue().get(0) : null;
+            return new HomeAlert(e.getKey(), e.getKey().red, e.getValue().size(), one == null ? null : one.name(), one == null ? null : one.amount());
+        }).toList();
+    }
+
+    private List<Alert> alerts(AppUser me, List<Account> seen) {
+        Map<AlertKind, Rule> limits = rules.of(me.getOrgId());
+        LocalDate today = LocalDate.now(TUNIS);
+        List<Found> found = new ArrayList<>();
+        for (Account a : seen) ofAccount(a, limits, today, found);
+        Map<UUID, Account> byId = seen.stream().collect(Collectors.toMap(Account::id, a -> a));
+        if (limits.get(AlertKind.UNSEEN).active()) unseen(me, byId, workingDaysBefore(today, limits.get(AlertKind.UNSEEN).days()).minusDays(1), found);
+        if (limits.get(AlertKind.NO_PAPER).active()) noPaper(me, byId, today.minusDays(limits.get(AlertKind.NO_PAPER).days() + 1L), found);
+        if (limits.get(AlertKind.ADVANCE).active()) advances(me, today.minusDays(limits.get(AlertKind.ADVANCE).days()), found);
+        if (found.isEmpty()) return List.of();
+
+        List<Person> finance = finance(me);
+        List<Asleep> asleep = asleep(me);
+        return found.stream().filter(f -> limits.get(f.code()).active()).map(f -> alert(me, f, limits.get(f.code()), finance, asleep, today))
+                .sorted(Comparator.comparing(Alert::code).thenComparing(a -> a.amount() == null ? BigDecimal.ZERO : a.amount().abs().negate()).thenComparing(Alert::name)).toList();
+    }
+
+    private static void ofAccount(Account a, Map<AlertKind, Rule> limits, LocalDate today, List<Found> found) {
+        if (a.bank()) {
+            if (a.gap() != null && a.gap().rest().signum() != 0) found.add(of(AlertKind.GAP, a, a.gap().rest(), a.lastCheck()));
+            LocalDate last = a.lastCheck() != null ? a.lastCheck() : a.firstUse();
+            if (last != null && last.isBefore(today.minusDays(limits.get(AlertKind.STATEMENT).days()))) found.add(of(AlertKind.STATEMENT, a, null, a.lastCheck()));
+        } else if (a.firstUse() != null) {
+            int days = a.countEveryDays() != null ? a.countEveryDays() : limits.get(AlertKind.NOT_COUNTED).days();
+            LocalDate last = a.lastCheck() != null ? a.lastCheck() : a.firstUse();
+            if (last.isBefore(today.minusDays(days))) found.add(of(AlertKind.NOT_COUNTED, a, null, a.lastCheck()));
+        }
+        if (a.balance() == null) return;
+        if (!a.bank() && a.balance().signum() < 0) found.add(of(AlertKind.NEGATIVE, a, a.balance(), null));
+        else if (a.minimum() != null && a.balance().compareTo(a.minimum()) < 0) found.add(of(AlertKind.LOW, a, a.balance().subtract(a.minimum()), null));
+    }
+
+    private static Found of(AlertKind code, Account a, BigDecimal amount, LocalDate since) {
+        return new Found(code, a.id(), a.name(), a.holderId(), a.holderName(), amount, 0, since, null);
+    }
+
+    /** The same operations as « Non vues en banque » up to that day. */
+    private void unseen(AppUser me, Map<UUID, Account> seen, LocalDate upTo, List<Found> found) {
+        jdbc.query("select p.id, count(*), sum(g.signed_amount), min(m.movement_date)" + BankUnseenQuery.FROM + " and m.movement_date <= ? group by p.id",
+                rs -> { add(found, AlertKind.UNSEEN, seen.get(rs.getObject(1, UUID.class)), rs.getBigDecimal(3), rs.getLong(2), rs.getDate(4), upTo); },
+                me.getOrgId(), Date.valueOf(upTo));
+    }
+
+    /** The same lines as « Où va l'argent », « Comme Excel », filter « Sans pièce ». */
+    private void noPaper(AppUser me, Map<UUID, Account> seen, LocalDate upTo, List<Found> found) {
+        FlowFilter.Lines lines = new FlowFilter(null, upTo, null, null, null, FlowFilter.NO_PAPER, null).lines(me);
+        jdbc.query("select coalesce(f.from_pot_id, f.to_pot_id), count(*), sum(f.amount), min(f.movement_date)" + lines.sql() + " group by 1",
+                rs -> { add(found, AlertKind.NO_PAPER, seen.get(rs.getObject(1, UUID.class)), rs.getBigDecimal(3), rs.getLong(2), rs.getDate(4), upTo); }, lines.args());
+    }
+
+    private static void add(List<Found> found, AlertKind code, Account a, BigDecimal amount, long operations, Date since, LocalDate upTo) {
+        if (a != null) found.add(new Found(code, a.id(), a.name(), a.holderId(), a.holderName(), a.countFirst() ? null : amount, operations, since.toLocalDate(), upTo));
+    }
+
+    /** What each person or company still owes us on its advances, and since when: what came back pays the oldest first. */
+    private void advances(AppUser me, LocalDate before, List<Found> found) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, 'BANK_READ')", Boolean.class, me.getId()))) return;
+        jdbc.query("""
+                with a as (select f.party_id, f.movement_id, f.movement_date, f.branch, f.amount from money_flow f
+                            where f.org_id = ? and f.money_kind = 'ADVANCE' and f.party_id is not null and f.branch in ('IN', 'OUT')),
+                     back as (select party_id, coalesce(sum(amount) filter (where branch = 'IN'), 0) as total, sum(case branch when 'OUT' then amount else -amount end) as left_open
+                                from a group by party_id),
+                     given as (select party_id, movement_date, sum(amount) over (partition by party_id order by movement_date, movement_id) as so_far from a where branch = 'OUT')
+                select t.id, t.name, b.left_open, min(g.movement_date) as since
+                  from back b join given g on g.party_id = b.party_id and g.so_far > b.total join party t on t.id = b.party_id
+                 where b.left_open > 0 group by t.id, t.name, b.left_open having min(g.movement_date) < ?
+                """, rs -> {
+            found.add(new Found(AlertKind.ADVANCE, rs.getObject(1, UUID.class), rs.getString(2), null, null, rs.getBigDecimal(3), 0, rs.getDate(4).toLocalDate(), null));
+        }, me.getOrgId(), Date.valueOf(before));
+    }
+
+    /** AL3 and AL6: who repairs it, and whether someone postponed it. */
+    private static Alert alert(AppUser me, Found f, Rule rule, List<Person> finance, List<Asleep> asleep, LocalDate today) {
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        String who;
+        boolean mine;
+        if (rule.userId() != null) {
+            who = rule.userName();
+            mine = rule.userId().equals(me.getId());
+        } else if (f.code().holders() && f.holder() != null) {
+            who = f.holderName();
+            mine = f.holder().equals(me.getId());
+        } else if (finance.isEmpty()) {
+            who = "Le gérant";
+            mine = owner;
+        } else {
+            who = finance.size() == 1 ? finance.get(0).name() : null;
+            mine = finance.stream().anyMatch(p -> p.id().equals(me.getId()));
+        }
+        Asleep s = asleep.stream().filter(x -> x.code() == f.code() && x.subject().equals(f.subject())).findFirst().orElse(null);
+        boolean worse = s != null && s.amount() != null && f.amount() != null && f.amount().abs().compareTo(s.amount().abs()) > 0;
+        boolean snoozed = s != null && !worse && s.snooze().until().isAfter(today);
+        return new Alert(f.code(), f.code().red, f.subject(), f.name(), f.amount(), f.operations(), f.since(), f.upTo(), who,
+                mine || owner && f.code().red, snoozed, snoozed ? s.snooze() : null);
+    }
+
+    /** Who reconciles the bank, the gérant apart: in a small company this list is empty and the gérant gets everything. */
+    private List<Person> finance(AppUser me) {
+        return jdbc.query("""
+                select distinct u.id, coalesce(u.full_name, u.email) as name from app_user u
+                  join user_role r on r.user_id = u.id join role_permission p on p.role_id = r.role_id and p.permission_id = 'BANK_RECONCILE'
+                 where u.org_id = ? and coalesce(u.is_active, true) and not coalesce(u.is_owner, false) order by 2
+                """, (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId());
+    }
+
+    private List<Asleep> asleep(AppUser me) {
+        return jdbc.query("""
+                select s.code, s.subject_id, s.amount, s.until_date, s.reason, coalesce(u.full_name, u.email) from money_alert_snooze s join app_user u on u.id = s.created_by
+                 where s.org_id = ?
+                """, (rs, i) -> new Asleep(AlertKind.valueOf(rs.getString(1)), rs.getObject(2, UUID.class), rs.getBigDecimal(3),
+                new Snooze(rs.getDate(4).toLocalDate(), rs.getString(5), rs.getString(6))), me.getOrgId());
+    }
+
+    /** Saturday and Sunday off. Public holidays are not known here. */
+    static LocalDate workingDaysBefore(LocalDate day, int days) {
+        LocalDate d = day;
+        for (int left = days; left > 0; ) {
+            d = d.minusDays(1);
+            if (d.getDayOfWeek() != DayOfWeek.SATURDAY && d.getDayOfWeek() != DayOfWeek.SUNDAY) left--;
+        }
+        return d;
+    }
+
+    static boolean can(Authentication auth, String permission) {
+        return auth.getAuthorities().stream().anyMatch(a -> ("PERM_" + permission).equals(a.getAuthority()));
+    }
+}
