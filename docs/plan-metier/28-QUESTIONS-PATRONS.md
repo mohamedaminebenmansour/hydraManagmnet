@@ -4,6 +4,7 @@
 > Une fiche par entreprise. Cocher, ou écrire la réponse. Il n'y a pas de mauvaise réponse :
 > HYDRA doit s'adapter à **votre** façon de travailler.
 > Remplace Q35–Q39 de 26.
+> Questions sur l'argent (patron, finance, comptable, chantier) : `51-QUESTIONS-ARGENT-PATRON-ET-BUREAU.md`.
 
 Entreprise : ________________  Personne interrogée : ________________  Date : ________
 

@@ -265,6 +265,12 @@ for them, advances and payments; what is left becomes the bon; (c) the same calc
 (d) HYDRA never deducts alone: the contract says « deducted » or « offered »; (e) small cash tickets are checked as one batch, without a bon;
 (f) order T17, T23, then T24 to T27. Study: `docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md`.
 
+**D153 (20/12/2026, PROPOSED, waits for the owner; asked to see where money goes, dashboards, warnings per bank)**: (a) one new screen, a tree that reads like
+Excel, « Où va l'argent », with four ready views; no flow diagram at first; (b) transfers and money that must come back are never shown as a cost; (c) three short
+dashboards (company, chantier, account), at most six figures, each with its date and its lines; (d) alerts are computed, not stored: one person, one action, five at most
+on the home page; (e) « encaissé − payé » is shown now, « marge » only after the client décomptes (T27); (f) no screen keeps its own total: all read the same view.
+Study: `50`. Questions: `51`. Order: T28 → T29 → T30 → T31, after T17 and T18.
+
 **D151 (18/12/2026, proposed by Claude when the owner asked for a new design of all screens; waits for the owner's approval)**:
 (a) the menu is six places at most, built from permissions, pages become tabs; (b) rights per job are put in place before any new screen
 (`docs/core/ACCESS-MATRIX.md`); (c) purchase orders, invoices and bank accounts get their own rights, separate from stock and cash

@@ -13,6 +13,7 @@ Mis à jour le 18/12/2026.
 | `22` | **Règles en vigueur** pour le code |
 | `44`, `45`, `46`, `47` | Études du 17/12 : une partie est codée (V1.3 à V1.8, voir `39` §9.3), le reste est pour la version 2 |
 | `49` | Étude du 20/12, D152 approuvée : sert de base à T23 à T27, après T17 |
+| `50`, `51` | Étude et questions du 20/12, D153 **proposée** : sert à T28 à T31 si le gérant l'approuve |
 | `37`, `38`, `40`, `41`, `42` | Directions pour plus tard : ne pas coder maintenant |
 | `01` à `21`, `23` à `34` | Contexte métier. Utile pour comprendre, **jamais un ordre de travail** |
 
@@ -78,6 +79,8 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 46 | `46-IMPUTATION-PROJET-SOCIETE-ARTICLE.md` | Projet ou société (porteur « Siège »), article du bordereau sans fatiguer l'utilisateur, clé à 4 segments, bon de paiement redessiné | avant V1.3 et les achats |
 | 47 | `47-REVUE-CODE-ARGENT-V1.md` | Revue du code argent V1.0 + V1.1 : constats vérifiés et trous à corriger avant V1.3 | **avant de coder V1.3** |
 | 49 | `49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` | Une seule chaîne : commande, stock, sous-traitant, décompte, banque, caisse ; compte de situation du ST et du titulaire ; ordre T23 à T27 (D152) | avant T23 à T27 |
+| 50 | `50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` | Voir l'argent : arbre « Où va l'argent », tableaux société, chantier et compte, alertes, prévision à 13 semaines, une seule saisie ; ordre T28 à T31 (D153 proposée) | avant T28 à T31 |
+| 51 | `51-QUESTIONS-ARGENT-PATRON-ET-BUREAU.md` | Questions sur l'argent à imprimer, une partie par personne ; complète `28` | avant T24, T28 à T31 |
 | — | `modules/_MODELE-FICHE.md` | Ancien modèle de fiche, remplacé par `docs/product/MODULE-SPEC-TEMPLATE.md` (D149) | ne plus utiliser |
 
 Fiches module : `docs/modules/<module>/` (D149).
