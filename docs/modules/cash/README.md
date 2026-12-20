@@ -23,7 +23,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A payment request has one numbered bon; the payment mode of the company has a fixed family under it (T23–T26).
 - One form writes money: `features/cash/operation/` + `cash/operation/`. Never a second form, never money written in it (T31–T33).
 - « Where did the money go » has one source: the view `money_flow` (V82, D158). Never a second SQL for a tree, a total or a chart of money.
-- A new money alert = one value of `AlertKind` (back), one entry of `ALERTS` in `alert-words.ts` (front) and the check of V83. Never a table of alerts (D159).
+- A new money alert = one value of `AlertKind` (back), one entry of `ALERTS` in `alert-words.ts` (front) and a new migration that widens the `code` check of `money_alert_setting`. Never a table of alerts (D159).
 - Copy the layout of `cash/bank/`. Do not add logic to `CashService`: one-line calls only.
 
 ## 4. Read next, in this order
