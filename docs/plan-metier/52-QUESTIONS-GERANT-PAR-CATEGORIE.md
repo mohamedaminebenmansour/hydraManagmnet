@@ -1,0 +1,275 @@
+# 52 — Toutes les questions au gérant, par catégorie (une seule liste)
+
+> 20/12/2026. Rassemble, sans doublon, les questions encore ouvertes de `07`, `15`, `16`, `21`, `26`, `28`, `30`, `31`,
+> `32`–`38`, `40`–`42`, `44`–`46`, `49`, `51`, `AUDIT-2026-12.md`, `docs/modules/terrain-mobile.md`, `tresorerie.md`,
+> `docs/product/*`, de l'analyse des bons d'un chantier réel (PRJ-B) et du rapport « finance sans effort » du 20/12/2026.
+> **Cette liste remplace la lecture des sections « Questions » de ces documents.** Les anciens numéros restent dans la colonne
+> « Sources » pour retrouver le contexte. Une réponse reçue devient une décision (D-number) dans le document du module, puis la
+> ligne passe dans la partie Z.
+>
+> Qui répond : **G** gérant · **F** finance et caisse · **C** comptable · **I** ingénieurs (chef de projet, conducteur, métreur) ·
+> **CC** chef de chantier · **A** avocat ou conseiller. « Par défaut » = ce que HYDRA fait sans réponse (★ dans les docs d'origine).
+>
+> Les réponses remplies contiennent de vrais noms et montants : elles ne vont **pas** dans le dépôt (AGENTS.md §3).
+> Pour un entretien, imprimer `28` et `51` (formulaires à cocher, partie F « regarder travailler » d'abord) ; cette liste sert à
+> savoir **ce qui reste ouvert**.
+
+## 0. Les 12 questions à poser en premier
+
+Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
+
+| # | Question | Bloque |
+|---|---|---|
+| 1 | Quel chantier pour le mois d'essai en double avec Excel (petit, en cours, avec un ST) ? | Mois d'essai |
+| 2 | Quelles banques, combien de comptes, et quel format de relevé (Excel, CSV, MT940, PDF) ? | T7, rapprochement |
+| 3 | Combien de caisses chantier, quel fonds fixe, quel porteur ? | T25 |
+| 4 | Seuils : visa unique sous quel montant ; deux personnes au-dessus de quel montant ; le chef de projet signe seul jusqu'à combien ? | `44` couloirs, T24 |
+| 5 | Accepteriez-vous d'approuver une **liste de paiement par semaine**, et quel jour ? | `44`, T24 |
+| 6 | Montant minimum par compte (plancher de trésorerie) ? | T29, T31 |
+| 7 | Sable, engins, carburant payés pour un ST : déduits de son décompte, offerts, selon le contrat ? | T24 |
+| 8 | Avance maximale à un ST, taux et durée de sa retenue de garantie ? | T24 |
+| 9 | Quel logiciel et quel format veut votre comptable, chaque mois, pour quel jour ? | Export comptable |
+| 10 | Le comptable confirme-t-il les règles fiscales « à confirmer » (§K : espèces ≥ 5 000 DT, RS, taxe « 8 % » des ST) ? | `49` §9 |
+| 11 | Le décompte client : qui le prépare, délai réel entre dépôt et paiement ? | T27, T31 |
+| 12 | Si HYDRA ne pouvait faire qu'une seule chose pour vous cette année, laquelle ? Qu'est-ce qui vous ferait revenir à Excel ? | Priorités |
+
+## A. Priorités et façon de travailler
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| A-01 | La seule chose que HYDRA doit faire pour vous faire gagner du temps cette année ? | G | — | `28` Q-FIN-01 |
+| A-02 | Qu'est-ce qui vous ferait arrêter le logiciel et revenir à Excel et WhatsApp ? | G | — | `28` Q-FIN-02 |
+| A-03 | Le matin, quelles sont les trois choses que vous voulez savoir en premier ? | G | Argent prouvé, à payer sous 7 jours, à encaisser | `51` P-01, `36` Q36 |
+| A-04 | Pilote d'un mois sur un seul chantier, en double avec Excel : quel chantier ? | G | — | `33` Q26, `35` Q32 |
+| A-05 | Peut-on chronométrer cinq tâches réelles avant HYDRA, puis après un mois ? (`51` partie F) | G, F | Oui | `51` F, `32` Q15, `33` Q24 |
+| A-06 | Les trois problèmes qui vous ont coûté le plus cher sur vos chantiers passés ? | G | — | `42` Q5 |
+| A-07 | Quelles listes regardez-vous chaque jour, avec quels filtres ? Quelles colonnes de votre Excel regardez-vous vraiment ? | G, F | — | `36` Q36, `51` F-11 |
+
+## B. Organisation, rôles, droits, signatures
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| B-01 | Combien de personnes au bureau et sur chantier ? Qui fait quoi (métré, achats, paiements, ST, courrier, qualité) ? Quels départements ? | G | — | `28` Q-ENT-01/02, `07` Q17 |
+| B-02 | Une même personne peut-elle demander **et** valider une dépense ? Sous quel montant ? | G | Deux personnes au-dessus du seuil rouge | `28` Q-ENT-04, `16` Q-U2 |
+| B-03 | Qui prépare les bons de paiement, qui les signe aujourd'hui, et qui exécute le virement en banque en ligne ? | G | — | `16` Q-S1, `44` Q-BP1 |
+| B-04 | Seuil vert et seuil rouge des paiements ; deux personnes au-delà du rouge, ou vous seul avec un motif ? | G | 2 000 et 20 000 TND ; seul possible avec motif journalisé | `44` Q-BP2/BP4, `32` Q9, `16` Q-U2 |
+| B-05 | Jusqu'à quel montant le chef de projet signe-t-il seul ? (sur PRJ-B, il signe seul à partir d'un certain bon) | G | — | `49` Q3, `51` P-14, PRJ-B |
+| B-06 | Quelles décisions gardez-vous pour vous (paiements, commandes, avances ST, nouveau fournisseur) ? | G | Seuils actuels de HYDRA | `51` P-04 |
+| B-07 | Au-dessus de quel montant une modification d'argent doit-elle être « Validée » et pas seulement « Vue » ? | G | Réglage par société | `07` Q18 |
+| B-08 | Qui peut créer un nouveau fournisseur ou sous-traitant ? | G | Achats et finance | `36` Q34 |
+| B-09 | Quels documents et quels montants le chef de chantier ne doit-il pas voir ? Qui voit les montants d'un chantier ? | G, I | Le chantier voit ses opérations, pas les soldes | `34` Q28, `51` CP-05 |
+| B-10 | Signature certifiée TunTrust (DigiGo) exigée au-dessus de quel montant ? Avez-vous déjà DigiGo, ID-Trust ou un cachet ? | G | 20 000 TND | `16` Q-S2/S3, `44` Q-BP8 |
+| B-11 | Paiement en espèces : signature du bénéficiaire sur téléphone et photo de la CIN au-dessus de quel montant ? | G | 500 TND | `16` Q-S4 |
+| B-12 | Faut-il encore imprimer les bons, ou seulement le PDF signé ? | G | PDF seulement | `16` Q-S6 |
+
+## C. Sociétés, banques, groupements, partenaires
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| C-01 | Combien de sociétés dans HYDRA ? Combien de comptes bancaires par société, dans quelles banques ? | G | — | `16` Q-G1/G2, `07` Q07 |
+| C-02 | Pour chaque groupement : membres, parts, mandataire, mode (M1 mandataire, M2 compte unique, M3 conjoint) ? Convention type (PDF) ? | G | Entité groupement, parts datées | `16` Q-G3/G4/G7 |
+| C-03 | Les parts peuvent-elles changer pendant le marché ? Partage par parts, par lots ou par avancement ? | G | Oui avec date d'effet ; par parts | `16` Q-G5/G6 |
+| C-04 | Qui facture le client dans un groupement : le mandataire seul ou chaque membre ? | G | Selon le marché | `07` Q06, `16` Q-H6 |
+| C-05 | Le partenaire voit-il son relevé dans HYDRA, ou le reçoit-il en PDF signé ? Qui saisit quand il paie lui-même un fournisseur ? | G | PDF signé ; le mandataire saisit, le partenaire confirme | `16` Q-G8/G9 |
+| C-06 | Appels de fonds et distributions formels (mode M2) ? | G | — | `16` Q-G10 |
+| C-07 | Quand vous êtes sous-traitant du titulaire (PRJ-B) : qui calcule le relevé de partage, chaque combien, qui le signe ? Dernier solde signé par les deux ? | G | Relevé mensuel calculé par HYDRA | `32` Q5, `51` P-10 |
+| C-08 | Les factures que le titulaire paie pour vous : comment les recevez-vous et les vérifiez-vous ? Facture-t-il le sable HT ou TTC ? | G, F | — | `32` Q6, `49` Q4 |
+| C-09 | Sur PRJ-B, les 70 % sont-ils la part de SOC-A ou celle du titulaire ? Les libellés du fichier se contredisent | G | — | PRJ-B |
+| C-10 | La trésorerie consolidée montre-t-elle votre part de chaque groupement, ou 100 % ? | G | Votre part, avec le détail | `16` Q-T2 |
+
+## D. Paiements et bons de paiement
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| D-01 | Un petit bon répété (gasoil, électricité, loyer) peut-il être validé par les règles si vous le voyez dans un résumé et pouvez le retirer ? | G | Oui, après 3 mois | `44` Q-BP3 |
+| D-02 | Conditions avant paiement : attestation fiscale, CNSS, assurance, RIB exigés pour quels tiers, au-dessus de quel montant ? | G | — | `16` Q-S5, `28` Q-ST-11 |
+| D-03 | Pièce jointe obligatoire au-dessus de quel montant ? | G | Toujours, sauf ticket de caisse en lot | PRJ-B |
+| D-04 | Un virement paie-t-il souvent plusieurs factures ? Où est noté le détail ? Mettez-vous une référence dans le libellé ? | F | — | `51` F-05, `44` Q-BP7 |
+| D-05 | Chèques et traites émis mais pas encore débités : où sont-ils notés, combien en ce moment ? | F | — | `51` F-08 |
+| D-06 | Sur PRJ-B : les 3 doublons probables ont-ils été payés deux fois ou un bon a-t-il été annulé ? Où sont les bons après le dernier scanné ? | F | — | PRJ-B |
+| D-07 | Un compte personnel utilisé pour payer pour la société : à traiter comme « payé par le porteur » (dette de la société envers lui) ? | G, C | Oui | PRJ-B, `15` D31 |
+
+## E. Banque et rapprochement
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| E-01 | Format du relevé par banque, fréquence, nombre de lignes par mois ? Une API existe-t-elle chez votre banque ? | F | Import une fois par semaine ; alerte après 15 jours | `07` Q07, `16` Q-U4, `44` Q-BP5/BP6, `51` F-04 |
+| E-02 | Après un virement, combien de jours avant de le voir à la banque ? Un chèque ? | F | 5 jours ouvrés | `51` F-06 |
+| E-03 | Délai maximal accepté entre l'opération et sa saisie avant alerte ? | G | 48 h | `16` Q-U3 |
+| E-04 | Facilités bancaires : découvert, taux, escompte ou mobilisation de décomptes ? | G | — | `07` Q22 |
+
+## F. Caisses chantier
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| F-01 | Chaque chef d'équipe a-t-il une caisse ? Montant confié, fonds fixe, porteur ? Une personne = une caisse pour tous ses chantiers ? | G, F | Une caisse par porteur | `07` Q08/Q23, `15` Q23, `26` Q39, `28` Q-CAI-01/02/03 |
+| F-02 | Dépenses autorisées sans demander, montant maximum par dépense ? | G | — | `28` Q-CAI-04 |
+| F-03 | Comment le chef rend-il compte (reçus, photo WhatsApp, cahier, Excel) ? Délai pour justifier ? | F, CC | 7 jours | `28` Q-CAI-05/07, `51` F-10, S-01 |
+| F-04 | Comment la finance renvoie l'argent, et tous les combien ? Comment le porteur confirme qu'il l'a reçu ? Qui peut confirmer un transit ? | F, CC | — | `28` Q-CAI-06, `51` S-04, `15` Q23 |
+| F-05 | Qui compte la caisse, et quand ? Quel écart est normal ? Que fait-on d'un écart ? Un arrêté du soir de 30 secondes ? | G, F | Chaque semaine ; écart décidé par le gérant | `51` F-09, `31` §7 |
+| F-06 | Quand la caisse du chef est négative, qui le sait, en combien de jours est-il remboursé ? | F | « Payé par le porteur » | `33` Q16 |
+| F-07 | Pourquoi deux copies de la caisse d'un même projet ? Laquelle est la vraie ? | F | — | `33` Q17 |
+| F-08 | Le chef a-t-il l'argent du chantier mélangé avec le sien ? Internet sur le chantier ? Écrire, parler ou photo ? | CC | — | `51` S-02/03/05 |
+| F-09 | Votre argent personnel entre-t-il dans la caisse de la société, ou l'inverse ? Comment le voir ? | G, C | Compte de l'associé, à part | `51` P-09 |
+
+## G. Achats, fournisseurs, factures reçues
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| G-01 | Qui fait la demande de matériel ? Combien d'offres avant d'acheter, au-dessus de quel montant ? Critères de choix ? | G, I | — | `28` Q-ACH-01/02/03 |
+| G-02 | Paiement du fournisseur : avant, à la livraison, à N jours ? Connaissez-vous la date d'échéance de chaque facture ? | F | — | `28` Q-ACH-04, `51` F-07 |
+| G-03 | Qui reçoit et signe le BL sur chantier ? | CC | — | `28` Q-ACH-05 |
+| G-04 | Pourquoi un bon de commande est-il rectifié après l'envoi ? Qui le vérifie avant ? | I | — | `33` Q20 |
+| G-05 | Une pièce non conforme ou remplacée : qui l'accepte, la facture change-t-elle ? | I | — | `33` Q19 |
+| G-06 | Combien de factures reçues et émises par mois ? Comment arrivent-elles (papier, WhatsApp, e-mail) ? | G | — | `45` Q-FA2/FA6, rapport du 20/12 |
+| G-07 | Vos fournisseurs envoient-ils déjà la facture El Fatoora (QR, référence TTN, fichier XML) ? | F | — | `45` Q-FA3 |
+| G-08 | Une adresse e-mail dédiée aux factures, par société ? | G | Oui | `45` Q-FA7 |
+| G-09 | Les pièces commandées pour un autre projet : comment les refacturez-vous au bon projet ou au partenaire ? | G | — | `33` Q21 |
+
+## H. Sous-traitants
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| H-01 | Quelles formes de sous-traitance (tout compris, fourniture par vous, pose seule, régie, forfait) ? La plus fréquente ? | G | — | `28` Q-ST-01, `21` Q30, `SUBCONTRACT-MODEL` Q1 |
+| H-02 | Contrat ou bon de commande écrit pour chaque ST ? Prix par article ou forfait ? Planning par mois ? | G | — | `07` Q10, `16` Q-ST1, `28` Q-ST-09 |
+| H-03 | Le prix du ST : « prix du marché − X % » fixe, ou négocié ligne par ligne ? | G | — | `26` Q35, `28` Q-ST-02 |
+| H-04 | Le ST est payé quand : après l'attachement, « payé quand payé », date fixe ? Par étapes, au mètre ou aux quantités, qui choisit ? | G | — | `26` Q36, `28` Q-ST-03, `33` Q18 |
+| H-05 | Qui valide l'attachement du ST avant paiement ? | G | — | `28` Q-ST-04 |
+| H-06 | Retenue de garantie du ST : taux, durée, libération ? Avance avant le début : montant, remboursement ? | G | — | `16` Q-ST2/ST3, `28` Q-ST-05/06, `SUBCONTRACT-MODEL` Q4 |
+| H-07 | Ce que vous fournissez au ST (matériaux, gasoil, engins, logement) : déduit au coût, avec marge, offert ? À quel prix pour le gasoil ? | G, I | Selon le contrat | `28` Q-ST-07, `32` Q11, `49` Q1, `51` P-13 |
+| H-08 | Le ST qui n'avance pas : que faites-vous ? Pénalité de retard, plafond ? | G | — | `28` Q-ST-08/10 |
+| H-09 | Comment payez-vous le ST (virement, chèque, mandat, espèces) ? | F | — | `28` Q-ST-12 |
+| H-10 | Clauses type (minimum de jours d'engin, congés, présence par mauvais temps) dans tous les contrats ? | G | — | `32` Q10 |
+| H-11 | Les ST sont-ils autorisés par écrit par l'acheteur public ? Ont-ils donné la garantie de 20 % et leurs déclarations CNSS ? | G, A | — | `49` Q5, `51` P-15, PRJ-B |
+| H-12 | Après la loi 2025-9 : payez-vous encore les ouvriers du tâcheron ? Votre conseiller a-t-il changé vos contrats ? | G, A | — | `28` Q-ST-13, `SUBCONTRACT-MODEL` Q2 |
+| H-13 | Le ST accepterait-il d'être payé seulement sur les quantités saisies et vérifiées ? Voudrait-il voir sur son téléphone ce qu'on lui doit ? | G | — | `37` Q39, `38` Q42 |
+| H-14 | Un compte HYDRA gratuit pour le ST, ou le chef d'équipe déclare pour lui ? Voit-il les prix du client ? Portail ST plus tard ? | G | Pas de prix client | `terrain-mobile` Q4, `SUBCONTRACT-MODEL` Q3/Q5, `16` Q-ST4 |
+
+## I. Stock, matériel, engins, carburant
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| I-01 | Magasin ou dépôt central, ou tout acheté pour un chantier ? Matériel réutilisable, et comment savez-vous où il est ? | G | — | `16` Q-SK1, `42` Q2 |
+| I-02 | Pourquoi faire entrer en stock ce qui est livré sur chantier (loi, comptable, coût, inventaire, contrôle) ? Peut-on demander au comptable ? | G, C | — | `28` Q-STK-01 |
+| I-03 | Matériaux livrés pas encore posés : comptés à l'inventaire ? Inventaire du reste sur chantier : chaque mois, fin de chantier, jamais ? Livré > posé : comment le noter ? | G, C | — | `28` Q-STK-02/03/04 |
+| I-04 | Valorisation du stock : coût moyen ou dernier prix ? Quels articles suivis en quantité dès le début (tubes, ciment, gasoil) ? | C | Coût moyen | `07` Q12/Q27, `15` Q27 |
+| I-05 | Matériel du dépôt prêté à un chantier : facturé (location interne) ? Engins de la société : coût horaire interne ? | G | Oui (V2) | `42` Q3, `46` Q-IM6 |
+| I-06 | Historique des pannes et du gasoil par engin ? Engins loués : qui suit la date de fin ? Jours d'engin payés inutilement ? | G | — | `42` Q4, `38` Q41 |
+| I-07 | Un engin du partenaire partagé entre deux projets : qui pointe, qui paie quoi ? Notez-vous pour qui travaille un engin ? | G, CC | — | `33` Q22, `51` S-06 |
+
+## J. Marché client : attachements, décomptes, avenants, encaissements
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| J-01 | Attachements signés chaque mois avec le client ? Sur quel modèle ? Le bureau de contrôle valide-t-il chaque attachement ? | I | — | `07` Q02, `28` Q-DEC-02 |
+| J-02 | Le décompte est-il préparé par vous ou par le client ? Pourquoi son numéro diffère de l'attachement (toujours +1) ? | I | Deux numéros liés | `07` Q03, `32` Q1 |
+| J-03 | Pièces obligatoires d'un dossier d'attachement (liste écrite du client) ? Combien de refus avant acceptation, pourquoi ? Heures par mois pour le préparer ? | I | — | `32` Q2/Q3/Q15 |
+| J-04 | Délai réel entre dépôt du décompte et argent reçu, par client ? Étape la plus lente ? | G | — | `07` Q21, `28` Q-DEC-03, `32` Q4, `51` CP-04 |
+| J-05 | Dépassement de quantité : avenant, ordre de service, tolérance en % ? À partir de quel écart prévenir le client ? | I | — | `26` Q37, `28` Q-DEC-01, `32` Q7 |
+| J-06 | Travaux en plus avant l'accord écrit : qui décide, comment c'est tracé ? | G | — | `32` Q8 |
+| J-07 | Le client paie-t-il la pose, l'essai et le remblai séparément, ou un prix global ? Par client ? | I | — | `21` Q31, `PROGRESS-AND-METRE` Q1 |
+| J-08 | Qui mesure l'attachement final (topographe, client, métreur) ? Écart GPS / déclaré acceptable ? | I | — | `PROGRESS-AND-METRE` Q2/Q4 |
+| J-09 | Délai consommé compté comme le client (ordres de service) ? Litige déjà eu ? Délai du CCAP et pénalités ? | I | — | `33` Q25, `41` Q8 |
+| J-10 | Réserves du PV provisoire : qui les lève, en combien de temps, comment le client confirme ? | I | — | `32` Q12 |
+| J-11 | Combien de marchés en cours, combien financés par un bailleur (TVA suspendue) ? | G | — | `07` Q05, `16` Q-H3 |
+
+## K. Impôts et taxes (à faire confirmer par le comptable)
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| K-01 | Espèces : non-déductibilité et amende à partir de 5 000 TND ; plusieurs paiements en espèces sur la même facture comptés ensemble ? Avance d'un autre entrepreneur reçue en espèces : risque ? | C | Comptés ensemble ; HYDRA bloque avant l'envoi | `07` Q24, `15` Q24, `51` C-04/C-05 |
+| K-02 | Vos clients publics retiennent-ils 25 % de la TVA et 1 % ou 1,5 % ? Sur le TTC ? Taux d'IS ? Crédits de RS récupérés ou accumulés ? | C | — | `07` Q15, `16` Q-H1/H4/H5 |
+| K-03 | Retenue de garantie client sur le HT ou le TTC ? | C | Selon le marché | `16` Q-H2 |
+| K-04 | Arrondi des taxes : par ligne ou sur le total ? | C | — | `07` Q04 |
+| K-05 | RS fournisseurs : calculée à la facture ou au paiement ? Taux ? Qui produit les certificats sur TEJ, à partir de quoi ? | C | — | `51` C-03, `45` Q-FA5 |
+| K-06 | La ligne « HTVA » à 8 % dans les décomptes ST : quelle taxe, quel taux, quelle base ? Le ST donne-t-il une facture ? | C | — | `49` Q2, `51` C-07, PRJ-B |
+| K-07 | Vos décomptes à l'État doivent-ils passer par El Fatoora ? Les travaux sont-ils des « services » au sens de la LF 2026 ? | C | Fichiers préparés, dépôt manuel | `45` Q-FA1 |
+| K-08 | Mentions obligatoires de vos factures et décomptes (droit de timbre, TVA suspendue) ? | C | — | `45` Q-FA4 |
+| K-09 | Dates réelles : déclaration mensuelle, CNSS, acomptes, déclaration employeur ? | C | — | `51` C-02 |
+
+## L. Comptable externe : export, clôture, conservation
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| L-01 | Que vous faut-il chaque mois, dans quel format, pour quel jour ? Quel logiciel ? Que devez-vous redemander chaque mois ? | C | — | `07` Q11, `16` Q-C1, `51` C-01/C-08 |
+| L-02 | Compte d'attente pour les transferts entre nos comptes (transit) ? Compte des écarts de caisse (charge ou produit) ? Limite d'auto-validation par rôle ? | C | — | `51` C-06, `tresorerie.md` §13, `07` Q24 |
+| L-03 | Conservation des pièces : 10 ans ? Papier ou scan ? Où gardez-vous les décharges ? | C, G | Scan dans HYDRA | `31` §7, `07` Q24, `28` Q-DOC-02 |
+| L-04 | Clôture : caisses chaque semaine et tout chaque mois ? | F | Oui | `16` Q-C2 |
+| L-05 | Date de « nouveau départ » pour les contrôles de pièces ? | G | Début du mois d'essai | `07` Q28, `15` Q28 |
+
+## M. Coût, marge, imputation, estimation
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| M-01 | Quand un chantier « gagne », que regardez-vous ? La finance suit-elle la marge par article aujourd'hui ? | G | « Encaissé − payé », jamais « bénéfice » avant T27 | `51` P-06, `35` Q33 |
+| M-02 | Frais du bureau partagés entre chantiers ? Comment ? | G | À part, dans « Siège » | `51` P-07 |
+| M-03 | Un chantier peut-il prendre l'argent d'un autre ? Faut-il noter qu'il doit le rendre ? | G | Oui, noté | `51` P-08 |
+| M-04 | Comment savez-vous qu'une dépense est pour un chantier ou pour le bureau ? Comment classez-vous une dépense aujourd'hui ? | G, F | — | `46` Q-IM1, `51` F-12 |
+| M-05 | Le chef de chantier peut-il dire pour quel ouvrage est un achat ? Qui connaît le mieux l'article ? Quand vous commandez du gravier, savez-vous pour quel lot ? | I | Liste courte d'ouvrages | `46` Q-IM2/IM3, `35` Q31 |
+| M-06 | Au démarrage, exiger seulement le lot pour tous les projets ? | G | Oui, puis monter | `46` Q-IM4 |
+| M-07 | Dépenses communes (gasoil, camion, gardien) : répartir par jours, par litres, à parts fixes ? | G | Par bons de gasoil ou jours, sinon parts fixes | `46` Q-IM5 |
+| M-08 | Quel dépassement voulez-vous connaître avant qu'il arrive (quantité, prix, carburant, ST, main-d'œuvre) ? Le chef de projet sait-il le reste à dépenser ? | I | — | `51` CP-01/02/03/06 |
+| M-09 | Sous-détails de prix et rendements connus par article ? Bordereaux de vos offres passées (gagnées et perdues) avec vos prix ? | G | — | `07` Q20, `40` Q2/Q3, `42` Q1 |
+| M-10 | Études de prix dans HYDRA, ou elles restent dans Excel ? Le site des bordereaux est-il TUNEPS, en PDF texte ? | G | — | `07` Q13, `40` Q1 |
+| M-11 | Questions de l'offre lot 2 (ratio coffrage, poses à 0 DT, carrière, engins, ouvriers, eau d'essai, métallerie) | G, I | — | `40` Q4/Q5, `41` Q1–Q7 |
+
+## N. Trésorerie et prévision
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| N-01 | Plancher par compte et par caisse en dessous duquel vous voulez une alerte ? | G | Pas d'alerte de minimum | `07` Q26, `16` Q-T1, `51` P-03 |
+| N-02 | Jour de mise à jour de la prévision à 13 semaines ? Comment savez-vous aujourd'hui combien vous avez partout ? | G | Lundi | `07` Q26, `51` P-02 |
+| N-03 | Cautions : presque toutes chez Banque 1 en garanties, ou souvent en argent bloqué ou chèque certifié ? Suivez-vous les commissions ? | G | — | `07` Q09/Q25, `15` Q25 |
+| N-04 | Quelles alertes voulez-vous recevoir vous-même (trois au plus) ? | G | Compte sous le minimum, écart de banque | `51` P-11 |
+| N-05 | Le récap du lundi : dans HYDRA, PDF, e-mail ? En français ou en arabe ? À quelle heure ? | G | Dans HYDRA, français | `51` P-12, `30` §8 |
+
+## O. Documents et courrier
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| O-01 | Qui numérote aujourd'hui les documents ? Le client impose-t-il un format ? | I | — | `34` Q27 |
+| O-02 | Comment envoyez-vous les documents au client et au BET ? Gardez-vous une preuve ? Accepteriez-vous que chaque document montre « chez qui » il est et depuis combien de jours ? | G, I | Oui | `34` Q29, `32` Q14 |
+| O-03 | Un plan ou un profil modifié : gardez-vous l'ancienne version ? Quelle version est la bonne (« nouveau », « VF », « actualisé ») ? Qui décide ? | I | Versions A, B, C | `34` Q30, `32` Q13 |
+| O-04 | Lettres en arabe : modèles Word ? Peut-on avoir les modèles vides ? | G | — | `26` Q38, `28` Q-DOC-01 |
+
+## P. Terrain, mobile, notifications, cartes
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| P-01 | Les chefs de chantier et ST ont-ils un téléphone Android récent ? iPhone aussi ? Qui le paie ? Réseau sur les chantiers ? | G | Android d'abord | `21` Q29, `37` Q38, `terrain-mobile` Q3 |
+| P-02 | Combien de ST et d'équipes sur un chantier en même temps ? | G | — | `37` Q37 |
+| P-03 | Libellés en arabe pour le terrain ? | G | Arabe d'abord sur la face Terrain | `21` Q34 |
+| P-04 | WhatsApp professionnel au nom de la société (vérification Meta) pour les notifications ? | G | Non au début | `21` Q33, `30` §8 |
+| P-05 | Quels événements doivent vous réveiller la nuit ? Qui est le suivant si le chef de chantier ne répond pas en 15 minutes ? | G | — | `30` §8 |
+| P-06 | Votre rapport journalier de chantier : qui le lit, pour quelle décision ? | CC | — | `33` Q23 |
+| P-07 | Une photo reçue au bureau : qu'est-ce qui manque le plus (netteté, endroit, échelle) ? | F, I | — | `38` Q40 |
+| P-08 | Tracés en KML ou DXF, ou plans papier ? Plans des concessionnaires en numérique ? Le client voit-il une carte en lecture ? | I | — | `21` Q32, `PROGRESS-AND-METRE` Q3, `PROJECT-MAP` Q2/Q3 |
+| P-09 | Fonds de carte : source gratuite pour le pilote, puis payante ou hébergée avant de vendre ? | G | Gratuite pour le pilote | `terrain-mobile` Q5, `PROJECT-MAP` Q1 |
+
+## Q. Plateforme, sécurité, dépôt
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| Q-01 | Le dépôt doit-il rester public ? | G | Privé avant le mois d'essai | `AUDIT` §7 |
+| Q-02 | Le projet Supabase de test peut-il être coupé ? | G | — | `AUDIT` §7 |
+| Q-03 | Pousser le dernier code de l'application terrain (l'ancien dossier a des commits absents de GitHub) | G | — | `terrain-mobile` Q1 |
+| Q-04 | Accepteriez-vous un code (SMS ou application) à chaque connexion depuis un nouvel appareil ? | G | — | `36` Q35 |
+| Q-05 | Délai d'escalade d'une alerte non traitée (J+2, J+5) ? Résumé par e-mail chaque jour ? | G | — | revue socle du 19/12 |
+
+## R. Pays et avenir
+
+| # | Question | Qui | Par défaut | Sources |
+|---|---|---|---|---|
+| R-01 | L'Afrique : quel pays en premier, et quand ? Mobile money ou chantiers hors de Tunisie ? | G | — | `16` Q-P1/P2 |
+
+## Z. Déjà répondu ou mis de côté
+
+| Question | Réponse | Source |
+|---|---|---|
+| Socle complet avant le métier | Décidé par le gérant le 12/12/2026 | `07` D20 |
+| Structure « partie argent seulement » avant le moteur d'argent | Demandé par le gérant | `07` D44 |
+| Le serveur se connecte-t-il avec `hydra_app` ? | Oui | `AUDIT` §7 Q1 |
+| Les données de l'application terrain sont-elles réelles ? | Données de test seulement | `terrain-mobile` Q2 |
+| Spec v1.0 et projet finance épinglé à partager | Remplacés par les docs 15–51 et le dossier de l'ancien outil sur le PC du gérant | `07` Q01, Q16 |
+| Notes vocales utilisées pour apprendre le darija au système ; lecture automatique (OCR) des factures et des bons scannés | **Mis de côté par D160** : aucun modèle d'IA pour l'instant | `38` Q43, `45` A3, `32` F12 |
+| Lire les pièces par un service d'IA externe ? (rapport « finance sans effort ») | **Non** pour l'instant (D160) | Gérant, 20/12/2026 |

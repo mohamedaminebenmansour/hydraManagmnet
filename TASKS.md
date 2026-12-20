@@ -63,6 +63,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Shared findings
 
+- 20/12 — **D160, owner**: no external AI and no machine-learning model in HYDRA (no LLM, OCR, speech recognition). Money
+  logic is deterministic algorithms (AI-RULES 17). All open questions to the owner, by category, without duplicates:
+  `docs/plan-metier/52-QUESTIONS-GERANT-PAR-CATEGORIE.md` (read it instead of the « Questions » sections of other docs).
 - 16/12 — The repo is **public**: keep every example anonymised (AGENTS.md §3).
 - 13/12 — Mobile `hydra_v0`: direct Supabase access, role chosen at build time (`USER_ROLE`), no
   login. Its Supabase project was inactive on 13/12. Never connect it to real data; it moves behind

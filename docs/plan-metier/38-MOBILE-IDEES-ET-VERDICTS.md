@@ -19,7 +19,7 @@ Sources en fin de page.
 | I-9 | Alerte de fin de location d'engin | Oui | **V2** |
 | I-10 | Paie des ouvriers du sous-traitant, gestion complète du sous-traitant | Utile pour la diffusion, mais c'est **son** métier et des données sociales | **V3**, version simple |
 | I-11 | Carnet de contacts par zone (mécanicien, citerne, pneus) | **Bonne idée, peu coûteuse** | **V2** |
-| I-12 | La voix devient des données (IA, darija) | Oui pour l'avenir ; **commencer maintenant à collecter proprement** | Collecte **V1**, IA **V3** |
+| I-12 | La voix devient des données (IA, darija) | Oui pour l'avenir ; **commencer maintenant à collecter proprement** | Collecte **V1** ; IA **mise de côté par D160** (20/12/2026) |
 | I-13 | Le propriétaire donne des ordres sur la carte | **Oui, fort** | **V2** (une version « envoie-moi une photo de ce point » possible en fin de V1) |
 | I-14 | Diffusion : le propriétaire montre aux autres propriétaires | Oui, mais le levier le plus fort est le **sous-traitant** qui travaille pour plusieurs sociétés | Décision commerciale **maintenant** |
 

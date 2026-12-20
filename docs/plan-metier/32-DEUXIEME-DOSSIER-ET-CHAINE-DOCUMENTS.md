@@ -101,7 +101,7 @@ les **crédits du MO** par source de financement, le **partage avec le titulaire
 | F9 Planning des essais béton 7 j / 28 j | AJOUTER | Basse (simple, utile) |
 | F10 Gasoil = stock entre porteurs | AJOUTER | Moyenne |
 | F11 Réserves du PV provisoire → tickets + compte à rebours garantie | GARDER (tickets) | Moyenne |
-| F12 Lecture automatique (OCR) des 170 bons scannés pour reprendre l'historique | REPORTER | Après F6 ; l'historique peut rester en PDF |
+| F12 Lecture automatique (OCR) des 170 bons scannés pour reprendre l'historique | REPORTER, puis **mis de côté par D160** (pas d'OCR) | L'historique reste en PDF |
 | F13 Lecture des DWG dans HYDRA | REPORTER | Exporter en PDF suffit (R23) |
 
 Règles d'ingénierie : documents en ajout seul (22 DB-05) ; une pièce = un fichier unique référencé
