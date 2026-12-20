@@ -50,8 +50,9 @@ export class ShellComponent implements OnInit {
   /** Pages for « Ctrl K »: the menu and what is under the person's name. */
   protected readonly findable = this.all;
 
+  private path = '';
   private readonly url = toSignal(this.router.events.pipe(
-    filter(e => e instanceof NavigationEnd), tap(() => this.navOpen.set(false)), map(e => e.urlAfterRedirects)),
+    filter(e => e instanceof NavigationEnd), tap(e => { this.navOpen.set(false); this.toTop(e.urlAfterRedirects); }), map(e => e.urlAfterRedirects)),
     { initialValue: this.router.url });
   private readonly here = computed(() => locate(this.all(), this.url()));
   protected readonly current = computed(() => this.here()?.place.code ?? null);
@@ -65,6 +66,13 @@ export class ShellComponent implements OnInit {
   });
 
   private storageChecked = false;
+
+  /** Another page starts at its top. A filter, or « back » in the browser, keeps the position. */
+  private toTop(url: string): void {
+    const path = url.split(/[?#]/)[0];
+    if (this.path && path !== this.path && !url.includes('#') && this.router.getCurrentNavigation()?.trigger !== 'popstate') window.scrollTo(0, 0);
+    this.path = path;
+  }
 
   constructor() {
     // Once the current user is known to be the owner, ask the backend (no banner for others).
