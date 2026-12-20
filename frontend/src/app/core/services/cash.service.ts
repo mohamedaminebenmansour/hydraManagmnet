@@ -6,8 +6,8 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 
 import {
-  CashPot, CashMovement, MovementBody, BalanceResponse, PostResponse,
-  SubmitPaymentBody, SubmitPaymentResponse, MovementTimeline,
+  CashPot, CashMovement, BalanceResponse, PostResponse,
+  MovementTimeline,
   StatementLine, CashSummary,
   mapPot, mapMovement, mapStatementLine, mapCashSummary, mapBalance,
   formatAmount,
@@ -113,34 +113,12 @@ export class CashService {
 
   // ── MOVEMENTS ──────────────────────────────────────────────────
 
-  /** POST /api/cash/movements — create DRAFT. */
-  createMovement(body: MovementBody): Observable<CashMovement | null> {
-    return this.http.post<AnyRaw>('/api/cash/movements', body).pipe(
-      map(raw => mapMovement(raw)),
-      catchError(err => {
-        this.toastError(err, 'Impossible de créer l\'opération');
-        return of(null);
-      })
-    );
-  }
-
   /** GET /api/cash/movements/{id}/detail: the only read that says whether « Reçu » is allowed and lists the material warnings. */
   getMovement(id: string): Observable<CashMovement | null> {
     return this.http.get<AnyRaw>(`/api/cash/movements/${id}/detail`).pipe(
       map(raw => mapMovement(raw)),
       catchError(err => {
         this.toastError(err, 'Opération introuvable');
-        return of(null);
-      })
-    );
-  }
-
-  /** PUT /api/cash/movements/{id} — update DRAFT only. */
-  updateMovement(id: string, body: MovementBody): Observable<CashMovement | null> {
-    return this.http.put<AnyRaw>(`/api/cash/movements/${id}`, body).pipe(
-      map(raw => mapMovement(raw)),
-      catchError(err => {
-        this.toastError(err, 'Impossible de modifier l\'opération (brouillon uniquement)');
         return of(null);
       })
     );
@@ -231,25 +209,6 @@ export class CashService {
       catchError(err => {
         this.toastError(err, 'Impossible de charger les opérations');
         return of([]);
-      })
-    );
-  }
-
-  /**
-   * POST /api/cash/movements/submit-payment — B5 short payment UX.
-   * Creates the OUT draft + starts the PAYMENT_APPROVAL workflow atomically.
-   * Returns null (with a toast) on failure.
-   */
-  submitPayment(body: SubmitPaymentBody): Observable<SubmitPaymentResponse | null> {
-    return this.http.post<AnyRaw>('/api/cash/movements/submit-payment', body).pipe(
-      map(raw => ({
-        movement: mapMovement(raw?.['movement']),
-        processInstanceId: String(raw?.['processInstanceId'] ?? ''),
-        warnings: Array.isArray(raw?.['warnings']) ? raw['warnings'] : [],
-      })),
-      catchError(err => {
-        this.toastError(err, 'Impossible d\'envoyer le paiement pour validation');
-        return of(null);
       })
     );
   }

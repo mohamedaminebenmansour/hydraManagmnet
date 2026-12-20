@@ -1,3 +1,4 @@
+import { leaveGuard } from '@app/shared/forms/leave.guard';
 import { Routes } from '@angular/router';
 import { authGuard } from '@app/core/auth.guard';
 import { permGuard, ownerGuard } from '@app/core/perm.guard';
@@ -103,12 +104,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/bank/bank-unseen.component').then(m => m.BankUnseenComponent) },
       { path: 'tresorerie/caisses/:potId', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/pot-detail.component').then(m => m.PotDetailComponent) },
-      { path: 'tresorerie/operations/new', canActivate: [permGuard(PERM.CASH_DRAFT)],
-        loadComponent: () => import('./features/cash/movement-form.component').then(m => m.MovementFormComponent) },
+      { path: 'tresorerie/operations/new', canActivate: [permGuard(PERM.CASH_DRAFT)], canDeactivate: [leaveGuard],
+        loadComponent: () => import('./features/cash/operation/operation-page.component').then(m => m.OperationPageComponent) },
       { path: 'tresorerie/operations/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/movement-detail.component').then(m => m.MovementDetailComponent) },
-      { path: 'tresorerie/operations/:id/edit', canActivate: [permGuard(PERM.CASH_DRAFT)],
-        loadComponent: () => import('./features/cash/movement-form.component').then(m => m.MovementFormComponent) },
+      { path: 'tresorerie/operations/:id/edit', canActivate: [permGuard(PERM.CASH_DRAFT)], canDeactivate: [leaveGuard],
+        loadComponent: () => import('./features/cash/operation/operation-page.component').then(m => m.OperationPageComponent) },
       { path: 'tresorerie/parties', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party-list.component').then(m => m.PartyListComponent) },
       { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],

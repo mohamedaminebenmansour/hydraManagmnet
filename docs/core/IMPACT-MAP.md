@@ -21,6 +21,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_gap` | V71 | cash | period, process |  |
 | `cash_movement` | V20 | cash, config | cost, field, home, period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
+| `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
 | `company_profile` | V54 | cash, organization | config | ⚠ |

@@ -162,32 +162,6 @@ export interface CashMovement {
   materialWarnings?: string[];
 }
 
-/** Create/edit body for POST/PUT /api/cash/movements. */
-export interface MovementBody {
-  movementType: MovementType;
-  amount: number;
-  movementDate: string; // yyyy-MM-dd
-  fromPotId: string | null;
-  toPotId: string | null;
-  projectId?: string | null;
-  partyId?: string | null;
-  label?: string;
-  note?: string;
-  processInstanceId?: string | null;
-  /** TASK 1 — claimed vs assessed (OUT short form; omitted for IN/TRANSFER). */
-  claimedAmount?: number;
-  assessedAmount?: number;
-  varianceReason?: string;
-  /** V26 — Tunisian état de caisse enriched fields (all optional). */
-  paymentMode?: PaymentMode | string | null;
-  paymentRef?: string | null;
-  voucherNo?: string | null;
-  nature?: MovementNature | string | null;
-  invoiceRef?: string | null;
-  bcId?: string | null;
-  moneyKind?: MoneyKind | null;
-}
-
 /** GET /api/cash/pots/{id}/balance response. V1.1: written = balance; real = written − non-real (R2). */
 export interface BalanceResponse {
   potId: string;
@@ -258,43 +232,6 @@ export interface PostResponse {
   id: string;
   status: string;
   fromPotBalanceAfter?: number | null;
-}
-
-/** Body for POST /api/cash/movements/submit-payment (B5 short payment UX). */
-export interface SubmitPaymentBody {
-  fromPotId: string;
-  amount: number;
-  movementDate: string; // yyyy-MM-dd
-  projectId: string;
-  partyId?: string | null;
-  label?: string;
-  note?: string;
-  /** TASK 1 — claimed = what the party asked; assessed = what we accept to pay
-   *  (amount posted). When assessed differs from claimed, varianceReason is
-   *  REQUIRED (backend-enforced, mirrored in the payment form). */
-  claimedAmount?: number;
-  assessedAmount?: number;
-  varianceReason?: string;
-  /** V26 — Tunisian état de caisse enriched fields (all optional). */
-  paymentMode?: PaymentMode | string | null;
-  paymentRef?: string | null;
-  voucherNo?: string | null;
-  nature?: MovementNature | string | null;
-  invoiceRef?: string | null;
-  bcId?: string | null;
-  factureId?: string | null;
-  /** V1.3 (D143): why a supplier is paid without an invoice. */
-  noInvoiceReason?: string | null;
-  /** V1.9 (D150): the company's payment mode and its fields. */
-  mode?: PayChoice | null;
-}
-
-/** Response of submit-payment: the new DRAFT movement + the running process. */
-export interface SubmitPaymentResponse {
-  movement: CashMovement;
-  processInstanceId: string;
-  /** Part 3.3 — soft advisory warnings (material proof, process guardrails). Empty when all OK. */
-  warnings?: string[];
 }
 
 /** One event of the movement timeline (from event_log). */

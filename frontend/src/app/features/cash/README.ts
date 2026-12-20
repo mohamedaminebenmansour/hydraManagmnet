@@ -19,13 +19,9 @@
  *      GET  /api/cash/movements?potId=
  *      CTAs → /tresorerie/operations/new?type=IN|OUT|TRANSFER&fromPotId=&toPotId=
  *
- *  /tresorerie/operations/new      MovementFormComponent (create)
- *  /tresorerie/operations/:id/edit MovementFormComponent (edit DRAFT only)
- *      GET  /api/parties (party select)
- *      GET  /api/cash/pots (pot selects; project options derived from PROJECT pots)
- *      POST /api/cash/movements            (Enregistrer brouillon)
- *      PUT  /api/cash/movements/{id}       (edit mode)
- *      POST /api/cash/movements/{id}/post  (Enregistrer et valider)
+ *  /tresorerie/operations/new      operation/OperationPageComponent: Payer · Encaisser · Transférer (T21)
+ *  /tresorerie/operations/:id/edit the same form on a draft or a refused payment
+ *      /api/cash/operations/*: who, prepare, labels, check, send, cancel
  *
  *  /tresorerie/operations/:id      MovementDetailComponent
  *      GET  /api/cash/movements/{id}

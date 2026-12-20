@@ -1,0 +1,278 @@
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Observable, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
+import { CashMovement } from '@app/core/models/cash.model';
+import { localDay, payProblem } from '@app/core/models/payable.model';
+import { PayChoiceState } from '@app/core/models/voucher.model';
+import { CashService } from '@app/core/services/cash.service';
+import { ProjectService } from '@app/core/services/project.service';
+import { OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResult, Prepared, Preview } from './operation.api';
+
+/** Where the form was opened from. `factureId`: « Payer » of an invoice, the choice Payer/Encaisser is then already made. */
+export interface OperationStart {
+  kind?: OperationKind; partyId?: string | null; factureId?: string | null; projectId?: string | null;
+  fromPotId?: string | null; toPotId?: string | null; amount?: number | null; label?: string | null; editId?: string | null;
+}
+
+export type Problems = Partial<Record<'amount' | 'from' | 'to' | 'project' | 'date' | 'variance' | 'noInvoice' | 'mode', string>>;
+const NOTHING: Preview = { lines: [], canSend: true, canPost: true };
+const same = (a: number, b: number) => Math.round(a * 1000) === Math.round(b * 1000);
+
+/**
+ * What is written in the form, and what HYDRA adds to it. The rule of the sure value (FRONT-COMPONENTS.md §3): a value of a
+ * document is written; a habit is written with its origin; what the person typed is never replaced.
+ */
+@Injectable()
+export class OperationState {
+  private readonly api = inject(OperationApi);
+  private readonly cash = inject(CashService);
+
+  readonly kind = signal<OperationKind>('OUT');
+  readonly amount = signal<number | null>(null);
+  readonly badAmount = signal(false);
+  readonly date = signal(localDay(new Date()));
+  readonly from = signal<string | null>(null);
+  readonly to = signal<string | null>(null);
+  readonly accountOrigin = signal<string | null>(null);
+  readonly project = signal<string | null>(null);
+  readonly projectOrigin = signal<string | null>(null);
+  readonly party = signal<{ id: string; name: string; type: string } | null>(null);
+  readonly invoice = signal<OpenInvoice | null>(null);
+  readonly openInvoices = signal<OpenInvoice[]>([]);
+  readonly label = signal('');
+  readonly pay = signal<PayChoiceState | null>(null);
+  readonly usualMode = signal<string | null>(null);
+  readonly paymentRef = signal('');
+  readonly claimed = signal<number | null>(null);
+  readonly variance = signal('');
+  readonly noInvoice = signal('');
+  readonly nature = signal('');
+  readonly moneyKind = signal('REAL');
+  readonly invoiceRef = signal('');
+  readonly voucherNo = signal('');
+  readonly note = signal('');
+  readonly bc = signal<string | null>(null);
+  readonly file = signal<File | null>(null);
+
+  readonly replaces = signal<string | null>(null);
+  readonly refusal = signal<string | null>(null);
+  /** True once the person changed something: closing then asks. */
+  readonly dirty = signal(false);
+  readonly tried = signal(false);
+  readonly preview = signal<Preview>(NOTHING);
+  readonly checking = signal(false);
+  readonly suggestions = signal<string[]>([]);
+  readonly loadFailed = signal<string | null>(null);
+  readonly pots = computed(() => this.cash.pots().filter(p => p.active !== false));
+  readonly sites = signal<{ id: string; name: string }[]>([]);
+
+  private key = crypto.randomUUID();
+  private prepared: Prepared | null = null;
+  private autoLabel = '';
+
+  readonly needsReason = computed(() => this.kind() === 'OUT' && !this.invoice() && this.party()?.type === 'SUPPLIER');
+  readonly hasVariance = computed(() => this.claimed() != null && this.amount() != null && !same(this.claimed()!, this.amount()!));
+
+  /** What is missing, field by field. Shown after the first try only: nobody is told off before typing. */
+  readonly problems = computed<Problems>(() => {
+    const p: Problems = {};
+    const kind = this.kind();
+    if (this.badAmount()) p.amount = 'Écrivez un montant comme 1250,500 (trois décimales au plus).';
+    else p.amount = payProblem(this.amount(), this.invoice()?.leftToPay ?? Infinity, 'asked below') ?? undefined;
+    if (!p.amount) delete p.amount;
+    if (kind !== 'IN' && !this.from()) p.from = kind === 'OUT' ? 'Choisissez le compte qui paie.' : 'Choisissez le compte de départ.';
+    if (kind !== 'OUT' && !this.to()) p.to = 'Choisissez le compte qui reçoit.';
+    else if (kind === 'TRANSFER' && this.from() === this.to()) p.to = 'Choisissez un autre compte que celui de départ.';
+    if (kind === 'OUT' && !this.project()) p.project = 'Choisissez le chantier, ou « Siège » pour un frais de bureau.';
+    if (!this.date()) p.date = 'Indiquez la date.';
+    if (kind === 'OUT' && this.hasVariance() && !this.variance().trim()) p.variance = "Expliquez l'écart avec le montant demandé.";
+    if (this.needsReason() && !this.noInvoice().trim()) p.noInvoice = 'Expliquez pourquoi il n\'y a pas de facture.';
+    if (kind === 'OUT') {
+      const problem = this.pay() ? this.pay()!.problem : 'Choisissez le mode de paiement.';
+      if (problem) p.mode = problem;
+    }
+    return p;
+  });
+
+  constructor() {
+    this.cash.loadPots(true).pipe(takeUntilDestroyed()).subscribe();
+    inject(ProjectService).carriers().pipe(catchError(() => of([])), takeUntilDestroyed()).subscribe(list => this.sites.set(list));
+
+    // A box belongs to one chantier: that chantier is sure, not guessed.
+    effect(() => {
+      const box = this.pots().find(p => p.id === (this.kind() === 'IN' ? this.to() : this.from()));
+      if (box?.projectId && this.kind() !== 'TRANSFER' && !untracked(this.project)) {
+        this.project.set(box.projectId);
+        this.projectOrigin.set('Chantier de cette caisse');
+      }
+    });
+
+    const asked = computed(() => JSON.stringify({
+      kind: this.kind(), amount: this.amount(), fromPotId: this.from(), toPotId: this.to(), projectId: this.project(), partyId: this.party()?.id ?? null,
+      factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, replaces: this.replaces(), date: this.date(),
+    }));
+    toObservable(asked).pipe(
+      distinctUntilChanged(), tap(() => this.checking.set(true)), debounceTime(300),
+      switchMap(text => this.api.check(JSON.parse(text)).pipe(catchError(() => of(null)))),
+      takeUntilDestroyed(),
+    ).subscribe(p => {
+      this.checking.set(false);
+      // No answer: the form still works, and the server checks everything again when it receives it.
+      this.preview.set(p ?? { ...NOTHING, lines: [{ level: 'WARN', icon: 'info', text: "Aperçu indisponible. Le contrôle se fera à l'envoi." }] });
+    });
+
+    const words = computed(() => JSON.stringify([this.kind(), this.invoice() || this.kind() === 'TRANSFER' ? null : this.label().trim(), this.party()?.id ?? null, this.project()]));
+    toObservable(words).pipe(
+      debounceTime(250), distinctUntilChanged(),
+      switchMap(text => {
+        const [kind, q, party, site] = JSON.parse(text) as [OperationKind, string | null, string | null, string | null];
+        return q === null || (q.length < 2 && !party) ? of([]) : this.api.labels(kind, q, party, site).pipe(catchError(() => of([])));
+      }),
+      takeUntilDestroyed(),
+    ).subscribe(list => this.suggestions.set(list.filter(s => s !== this.label())));
+  }
+
+  open(s: OperationStart): void {
+    if (s.editId) return this.edit(s.editId);
+    this.kind.set(s.kind ?? 'OUT');
+    this.amount.set(s.amount ?? null);
+    this.from.set(s.fromPotId || null);
+    this.to.set(s.toPotId || null);
+    this.project.set(s.projectId || null);
+    this.label.set(s.label ?? '');
+    this.prepare(s.partyId ?? null, s.factureId ?? null);
+  }
+
+  setKind(kind: OperationKind): void {
+    if (kind === this.kind()) return;
+    // The account stays on its side: « Payer depuis » and « Transférer depuis » are the same question.
+    if (kind === 'IN') { this.to.set(this.to() ?? this.from()); this.from.set(null); }
+    else if (this.kind() === 'IN') { this.from.set(this.to()); this.to.set(null); }
+    else if (kind === 'OUT') this.to.set(null);
+    this.kind.set(kind);
+    this.tried.set(false);
+    this.preview.set(NOTHING);
+    if (kind !== 'OUT') this.dropInvoice();
+    this.prepare(this.party()?.id ?? null, null);
+  }
+
+  /** A third party was chosen, or an invoice (which brings its third party), or nothing. */
+  choose(partyId: string | null, factureId: string | null): void {
+    this.dropInvoice();
+    if (!partyId) { this.party.set(null); this.openInvoices.set([]); this.usualMode.set(null); return; }
+    this.prepare(partyId, factureId);
+  }
+
+  dropInvoice(): void {
+    const left = this.invoice();
+    if (!left) return;
+    this.invoice.set(null);
+    this.bc.set(null);
+    if (this.amount() != null && same(this.amount()!, left.leftToPay)) this.amount.set(null);
+    if (this.project() === left.projectId) { this.project.set(null); this.projectOrigin.set(null); }
+    if (this.label() === this.autoLabel) this.label.set('');
+  }
+
+  /** The wording follows the amount: the whole rest, or one more part. Never once the person wrote their own. */
+  followAmount(): void {
+    const p = this.prepared;
+    if (!this.invoice() || !p?.label || !p.partLabel || (this.label() && this.label() !== this.autoLabel)) return;
+    this.autoLabel = this.amount() == null || same(this.amount()!, this.invoice()!.leftToPay) ? p.label : p.partLabel;
+    this.label.set(this.autoLabel);
+  }
+
+  setAccount(side: 'from' | 'to', id: string | null): void {
+    this[side].set(id);
+    this.accountOrigin.set(null);
+    if (this.projectOrigin() === 'Chantier de cette caisse') { this.project.set(null); this.projectOrigin.set(null); }
+  }
+
+  setProject(id: string | null): void {
+    this.project.set(id);
+    this.projectOrigin.set(null);
+    this.bc.set(null);
+  }
+
+  send(send: boolean): Observable<OperationResult> { return this.api.save(this.body(send)); }
+
+  body(send: boolean): OperationBody {
+    const out = this.kind() === 'OUT';
+    const text = (s: string) => s.trim() || null;
+    const site = this.kind() === 'TRANSFER' ? null : this.project();
+    return {
+      key: this.key, kind: this.kind(), send, replaces: this.replaces(), amount: this.amount()!, date: this.date(),
+      fromPotId: this.kind() === 'IN' ? null : this.from(), toPotId: out ? null : this.to(), projectId: site,
+      partyId: this.kind() === 'TRANSFER' ? null : this.party()?.id ?? null, factureId: out ? this.invoice()?.id ?? null : null, bcId: out ? this.bc() : null,
+      label: text(this.label()) ?? this.transferLabel(), note: text(this.note()),
+      claimedAmount: out ? this.claimed() : null, varianceReason: out && this.hasVariance() ? text(this.variance()) : null,
+      noInvoiceReason: this.needsReason() ? text(this.noInvoice()) : null,
+      nature: this.nature() || null, moneyKind: this.kind() === 'IN' ? this.moneyKind() : null, invoiceRef: text(this.invoiceRef()),
+      voucherNo: text(this.voucherNo()), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null,
+      mode: out ? this.pay()?.choice ?? null : null,
+    };
+  }
+
+  /** Nobody types the wording of a transfer: its two accounts say it all. */
+  private transferLabel(): string | null {
+    const name = (id: string | null) => this.pots().find(p => p.id === id)?.name ?? '';
+    return this.kind() === 'TRANSFER' ? `Transfert ${name(this.from())} vers ${name(this.to())}`.slice(0, 120) : null;
+  }
+
+  private prepare(partyId: string | null, factureId: string | null): void {
+    this.api.prepare(this.kind(), this.kind() === 'TRANSFER' ? null : partyId, factureId).subscribe({
+      next: p => this.fill(p),
+      error: err => { if (factureId || partyId) this.loadFailed.set(err?.error?.message ?? 'Impossible de préparer cette opération.'); },
+    });
+  }
+
+  private fill(p: Prepared): void {
+    this.prepared = p;
+    const side = this.kind() === 'IN' ? this.to : this.from;
+    if (p.accountId && !side()) { side.set(p.accountId); this.accountOrigin.set(p.accountOrigin); }
+    this.party.set(p.partyId ? { id: p.partyId, name: p.partyName ?? '', type: p.partyType ?? 'OTHER' } : null);
+    this.openInvoices.set(p.openInvoices);
+    this.usualMode.set(p.paymentMode ?? (p.invoice ? 'VIREMENT' : null));
+    if (!p.invoice) return;
+    this.invoice.set(p.invoice);
+    this.project.set(p.projectId);
+    this.projectOrigin.set('Chantier de la facture');
+    this.bc.set(p.bcId);
+    if (!this.replaces() || this.amount() == null) this.amount.set(p.amount);
+    this.followAmount();
+  }
+
+  private edit(id: string): void {
+    this.cash.getMovement(id).subscribe(m => {
+      if (!m) return this.loadFailed.set('Opération introuvable.');
+      if (m.status !== 'DRAFT' || m.processInstanceId) return this.loadFailed.set('Cette opération ne se modifie plus.');
+      this.api.draft(id).pipe(catchError(() => of(null))).subscribe(x => {
+        this.refusal.set(x?.refusal ?? null);
+        this.copy(m);
+        this.noInvoice.set(x?.noInvoiceReason ?? '');
+        this.prepare(m.partyId ?? null, x?.factureId ?? null);
+        if (!x?.factureId) this.bc.set(x?.bcId ?? null);
+      });
+    });
+  }
+
+  private copy(m: CashMovement): void {
+    this.replaces.set(m.id);
+    this.kind.set(m.movementType);
+    this.amount.set(m.amount);
+    // A payment sent again is a request of today; a draft keeps its day.
+    this.date.set(this.refusal() ? localDay(new Date()) : String(m.movementDate).slice(0, 10));
+    this.from.set(m.fromPotId ?? null);
+    this.to.set(m.toPotId ?? null);
+    this.project.set(m.projectId ?? null);
+    this.label.set(m.label ?? '');
+    this.note.set(m.note ?? '');
+    this.usualMode.set(m.paymentMode ?? null);
+    this.paymentRef.set(m.paymentRef ?? '');
+    this.voucherNo.set(m.voucherNo ?? '');
+    this.nature.set(m.nature ?? '');
+    this.invoiceRef.set(m.invoiceRef ?? '');
+    this.moneyKind.set(m.moneyKind ?? 'REAL');
+    if (m.claimedAmount != null && !same(m.claimedAmount, m.amount)) this.claimed.set(m.claimedAmount);
+    this.variance.set(m.varianceReason ?? '');
+  }
+}

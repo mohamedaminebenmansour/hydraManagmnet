@@ -1,4 +1,9 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChoiceComponent } from '@app/shared/forms/choice.component';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { FileInputComponent } from '@app/shared/forms/file-input.component';
+import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { PickComponent } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -6,6 +11,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { ICONS, IconName } from '@app/shared/ui/icons';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
+import { NextComponent, NextLine } from '@app/shared/ui/next.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
@@ -16,8 +22,8 @@ import { StatusComponent } from '@app/shared/ui/status.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, ListRowComponent, MoneyComponent, PageComponent,
-    PanelComponent, StatusComponent],
+  imports: [ButtonComponent, ChoiceComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
+    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Modèles" sub="Les pièces de HYDRA, dans tous leurs états.">
@@ -48,6 +54,18 @@ import { StatusComponent } from '@app/shared/ui/status.component';
         <hydra-list-row icon="bank" title="Lignes de banque à expliquer" [count]="3" />
       </div>
 
+      <h2>Champs</h2>
+      <div class="form">
+        <hydra-choice label="Type" [options]="types" [(value)]="type" />
+        <hydra-field label="Montant" for="m-a"><hydra-money-input inputId="m-a" [big]="true" [value]="1250.5" /></hydra-field>
+        <hydra-field label="Montant" for="m-b" error="Saisissez le montant."><hydra-money-input inputId="m-b" [invalid]="true" /></hydra-field>
+        <hydra-field label="Chantier" for="m-c" origin="Chantier de cette caisse">
+          <hydra-pick inputId="m-c" [options]="sites" [chosen]="site()" (picked)="site.set($event?.label ?? '')" /></hydra-field>
+        <hydra-field label="Désignation" for="m-d" [optional]="true" help="Ce qui sera écrit sur le bon."><input id="m-d" class="hy-input" /></hydra-field>
+        <hydra-field label="Justificatif" for="m-f" [optional]="true"><hydra-file-input inputId="m-f" /></hydra-field>
+        <hydra-next [lines]="next" /><hydra-next [lines]="[]" />
+      </div>
+
       <h2>Vide et erreur</h2>
       <div class="card"><hydra-empty text="Aucune facture à payer." action="Nouvelle facture" /></div>
       <hydra-error text="Impossible de charger les factures." />
@@ -66,10 +84,17 @@ import { StatusComponent } from '@app/shared/ui/status.component';
     h2 { margin: var(--hy-5) 0 var(--hy-3); font-size: var(--hy-text-l); }
     .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); }
     .card { margin-bottom: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
+    .form { display: grid; gap: var(--hy-4); max-width: 560px; }
     .icon { display: inline-flex; align-items: center; gap: var(--hy-2); min-width: 120px; }
   `,
 })
 export class ModelesComponent {
   protected readonly open = signal(false);
+  protected readonly type = signal('OUT');
+  protected readonly types = [{ value: 'OUT', label: 'Payer', icon: 'pay' as const }, { value: 'IN', label: 'Encaisser', icon: 'receive' as const }];
+  protected readonly site = signal('PRJ-A');
+  protected readonly sites = [{ id: '1', label: 'PRJ-A' }, { id: '2', label: 'PRJ-B', detail: 'Réservoir' }];
+  protected readonly next: NextLine[] = [{ level: 'INFO', icon: 'approve', text: 'À approuver par : Visa finance (MO-A).' },
+    { level: 'WARN', icon: 'late', text: 'Même montant il y a 4 jours.' }, { level: 'BLOCK', icon: 'month', text: 'Le mois est clôturé.' }];
   protected readonly icons = Object.keys(ICONS) as IconName[];
 }

@@ -1,0 +1,102 @@
+@if (s.loadFailed(); as text) {
+  <hydra-error [text]="text" />
+} @else {
+  <form [class.narrow]="narrow()" (submit)="$event.preventDefault()" novalidate>
+    <div class="fields">
+      @if (s.refusal(); as why) {
+        <p class="why"><hydra-icon name="refused" /><span><b>Refusé.</b> « {{ why }} » Corrigez, puis renvoyez : la nouvelle demande remplace l'ancienne.</span></p>
+      }
+      @if (!start().factureId && !start().editId) {
+        <hydra-choice label="Type d'opération" [options]="kinds" [value]="s.kind()" (valueChange)="kind($event)" />
+      }
+
+      @if (s.kind() !== 'TRANSFER') {
+        @if (!start().factureId) {
+          <hydra-field [label]="s.kind() === 'OUT' ? 'Payer à' : 'Reçu de'" for="op-who" [optional]="true">
+            <hydra-pick inputId="op-who" [remote]="true" [options]="whoOptions()" [busy]="whoBusy()" [chosen]="s.party()?.name ?? ''"
+                        [placeholder]="s.kind() === 'OUT' ? 'Nom ou n° de facture' : 'Nom du tiers'"
+                        emptyText="Personne à ce nom. Ajoutez-le d'abord dans « Tiers »." (search)="searchWho($event)" (picked)="who($event)" />
+          </hydra-field>
+        }
+        @if (s.invoice(); as f) {
+          <div class="invoice">
+            <hydra-icon name="document" />
+            <span>
+              <strong>@if (start().factureId) { {{ s.party()?.name }}, facture } @else { Facture } {{ f.reference || 'sans numéro' }}</strong>
+              <em>Reste {{ money(f.leftToPay) }} TND@if (f.dueDate) {, échéance {{ f.dueDate | date: 'dd/MM/yyyy' }}}. {{ f.projectName }}</em>
+            </span>
+            @if (!start().factureId) { <hydra-button kind="quiet" icon="close" label="Retirer" (press)="s.dropInvoice()" /> }
+          </div>
+        } @else if (s.openInvoices().length) {
+          <div class="open">
+            <p>{{ s.openInvoices().length === 1 ? 'Une facture est à payer :' : 'Factures à payer :' }}</p>
+            @for (f of s.openInvoices(); track f.id) {
+              <button type="button" (click)="s.choose(s.party()!.id, f.id)">
+                <hydra-icon name="add" /><span>{{ f.reference || 'Sans numéro' }}</span><b>{{ money(f.leftToPay) }}</b>
+              </button>
+            }
+          </div>
+        }
+      }
+
+      <hydra-field label="Montant" for="op-amount" [error]="errors().amount">
+        <hydra-money-input inputId="op-amount" [big]="true" [value]="s.amount()" [invalid]="!!errors().amount" (valueChange)="amount($event)"
+                           (unreadable)="s.badAmount.set($event)" />
+      </hydra-field>
+
+      @if (s.kind() !== 'IN') {
+        <hydra-field [label]="s.kind() === 'OUT' ? 'Payé depuis' : 'De'" for="op-from" [origin]="s.accountOrigin()" [error]="errors().from">
+          <hydra-pick inputId="op-from" [options]="accounts()" [chosen]="accountName(s.from())" [invalid]="!!errors().from" placeholder="Compte ou caisse"
+                      (picked)="s.setAccount('from', $event?.id ?? null)" />
+        </hydra-field>
+      }
+      @if (s.kind() !== 'OUT') {
+        <hydra-field [label]="s.kind() === 'IN' ? 'Reçu sur' : 'Vers'" for="op-to" [origin]="s.kind() === 'IN' ? s.accountOrigin() : ''" [error]="errors().to">
+          <hydra-pick inputId="op-to" [options]="accounts()" [chosen]="accountName(s.to())" [invalid]="!!errors().to" placeholder="Compte ou caisse"
+                      (picked)="s.setAccount('to', $event?.id ?? null)" />
+        </hydra-field>
+      }
+
+      @if (s.kind() !== 'TRANSFER') {
+        @if (!s.invoice()) {
+          <hydra-field label="Chantier" for="op-site" [optional]="s.kind() === 'IN'" [origin]="s.projectOrigin()" [error]="errors().project">
+            <hydra-pick inputId="op-site" [options]="siteOptions()" [chosen]="siteName()" [invalid]="!!errors().project" placeholder="Choisir le chantier"
+                        (picked)="s.setProject($event?.id ?? null)" />
+          </hydra-field>
+        }
+        <hydra-field label="Désignation" for="op-label" [optional]="true">
+          <input #label id="op-label" class="hy-input" maxlength="120" autocomplete="off" [placeholder]="s.kind() === 'OUT' ? 'Location grue, semaine 2' : 'Acompte du client'"
+                 [value]="s.label()" (input)="s.label.set(label.value)" />
+          @if (s.suggestions().length) {
+            <div class="chips" aria-label="Désignations déjà utilisées" role="group">
+              @for (t of s.suggestions(); track t) { <button type="button" (click)="use(t)">{{ t }}</button> }
+            </div>
+          }
+        </hydra-field>
+      }
+
+      @if (s.kind() === 'OUT' && !s.invoice()) {
+        @if (s.needsReason()) {
+          <hydra-field label="Pourquoi sans facture ?" for="op-why" [error]="errors().noInvoice">
+            <input #why id="op-why" class="hy-input" maxlength="300" placeholder="Avance avant livraison, facture à recevoir…" [value]="s.noInvoice()"
+                   [attr.aria-invalid]="errors().noInvoice ? true : null" (input)="s.noInvoice.set(why.value)" />
+          </hydra-field>
+        }
+        <hydra-field label="Justificatif" for="op-file" [optional]="true"><hydra-file-input inputId="op-file" [(file)]="s.file" /></hydra-field>
+      }
+
+      <app-operation-options />
+    </div>
+
+    <aside>
+      <hydra-next [lines]="s.preview().lines" [busy]="s.checking()" />
+      @if (refused()) { <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" /> {{ refused() }}</p> }
+      <div class="acts">
+        <hydra-button kind="main" [icon]="s.kind() === 'OUT' ? 'send' : 'ok'" [label]="mainLabel()" [busy]="busy()" (press)="submit(direct())" />
+        @if (direct() && mayDraft && !start().factureId && !s.refusal()) {
+          <hydra-button kind="quiet" label="Garder en brouillon" [disabled]="busy()" (press)="submit(false)" />
+        }
+      </div>
+    </aside>
+  </form>
+}

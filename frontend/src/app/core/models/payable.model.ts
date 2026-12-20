@@ -1,4 +1,3 @@
-import { PayChoice } from './voucher.model';
 /** V1.3 (D143) — supplier invoices to pay: types of /api/payables and /api/factures, and their labels. */
 
 export type DueBand = 'LATE' | 'WEEK' | 'LATER' | 'NONE';
@@ -58,24 +57,6 @@ export interface UninvoicedPage {
   size: number;
 }
 
-export interface PayInvoiceBody {
-  fromPotId: string;
-  amount: number;
-  movementDate: string;
-  paymentMode: string;
-  paymentRef: string | null;
-  note: string | null;
-  mode?: PayChoice | null;
-}
-
-/** What the payment dialog needs to know about the invoice. */
-export interface InvoiceToPay {
-  id: string;
-  reference: string | null;
-  supplierName: string | null;
-  leftToPay: number;
-}
-
 export interface StateLook { label: string; icon: string; color: string; soft: string }
 
 export function dueLook(band: string): StateLook {
@@ -104,7 +85,7 @@ export function invoicePaymentLook(state: string): StateLook {
 /** Why « Payer » cannot be sent yet, or null. The server checks the amount again. */
 export function payProblem(amount: number | null, left: number, potId: string | null): string | null {
   if (!potId) return 'Choisissez le compte ou la caisse qui paie.';
-  if (amount == null || amount <= 0) return 'Saisissez le montant à payer.';
+  if (amount == null || amount <= 0) return 'Saisissez le montant.';
   if (Math.round(amount * 1000) > Math.round(left * 1000)) return 'Le montant dépasse ce qui reste à payer.';
   return null;
 }

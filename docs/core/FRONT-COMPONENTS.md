@@ -1,7 +1,7 @@
 # Components, the money form and the filters
 
-> **Status 20/12/2026 (T18).** Built in `frontend/src/app/shared/ui/`: page, button, panel, status, money, list-row, empty, error, tabs, icon. The rest is
-> plan (D151). Part of `FRONT-V2.md`. Build a component only when the first screen needs it. See them all: `npm start`, then `/modeles` (development only).
+> **Status 20/12/2026 (T21).** Built in `frontend/src/app/shared/ui/`: page, button, panel, status, money, list-row, empty, error, tabs, icon, next. Built in
+> `shared/forms/`: the second table of §1. The money form (§3) is built in `features/cash/operation/`. The rest is plan (D151). Part of `FRONT-V2.md`. Build a component only when the first screen needs it. See them all: `npm start`, then `/modeles` (development only).
 
 ## 1. Catalogue
 
@@ -19,18 +19,18 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-list-row` | Icon, title, detail, late mark, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `late`, `count`, `link`, `params` | Tiles and cards |
 | `hydra-empty`, `hydra-error` | What happened, what to do, one button | `text`, `action` | `empty-state`, `load-error` |
 | `hydra-steps` | Who approved, who is next, since when | `steps` | Process timelines |
-| `hydra-next` | Box « Ce qui va se passer » | `lines` from the server | — |
+| `hydra-next` | Box « Ce qui va se passer »: blocking lines first, each with a word | `lines` from the server | — |
 
 ### `shared/forms` — fields that know how to help
 | Component | Help given |
 |---|---|
-| `money-input` | Accepts `1250,5` and `1 250,500`; shows 3 decimals; never rounds silently |
-| `party-picker` | One search on name, tax number and invoice number; recent ones first; « Nouveau fournisseur » at the end |
-| `project-picker` | Only the chantiers the person sees; last ones first; « Siège » if allowed |
-| `account-picker` | Banks and boxes the person may use, with balance if allowed |
-| `label-suggest` | Suggestions of designation (§3), free typing always possible |
-| `date-input` | Today; accepts `18/12`; refuses a closed month at once, with the reason |
-| `file-input` | Photo on a phone, drag on a PC; reduces photos |
+| `hydra-field` | Label, « facultatif », help, origin of a filled value, error under the field |
+| `hydra-money-input` | Accepts `1250,5` and `1 250,500`; shows 3 decimals; a 4th decimal is refused, never rounded |
+| `hydra-pick` | One choice in a list with search: accents ignored, keyboard, finger. Same piece for third party (`remote`: search on the server), chantier and account |
+| `hydra-choice` | Two to four choices side by side, icon + word |
+| `hydra-file-input` | Photo on a phone, drop on a PC; reduces photos; 50 Mo |
+| `leaveGuard` | A page with typing not sent asks before leaving |
+| Native `date`, `select`, text with class `hy-input` (`styles/_forms.scss`) | The phone shows its own calendar, list and keyboard |
 
 ### `shared/list` — exists, to extend
 `hydra-filter-bar`, `hydra-grid`, saved views. To add: status buttons with counts, default view per role (§4), several rows → one action.
@@ -75,16 +75,15 @@ Number of the bon, who must approve, control of the RIB, money left on the invoi
 All shown in « Ce qui va se passer » **before** sending. Two warnings, never blocking: same supplier and same amount within 7 days;
 a request already waiting on the same invoice.
 
-### API (proposed)
-- `GET /api/cash/operations/prepare?kind&partyId&factureId&projectId` → values, origin of each value, approver, balance after, warnings.
-- `GET /api/cash/operations/labels?q&partyId&projectId` → suggestions.
-- Sending uses the **existing** services (payment request, receipt, transfer). No second way to write money.
+### API (built, package `tn.hydra.cash.operation`, decision D156)
+- `GET /api/cash/operations/who` payees and invoices · `/prepare` sure values with their origin · `/labels` suggestions · `/check` « Ce qui va se passer ».
+- `POST /api/cash/operations` sends or keeps a draft, with one key per form; `POST …/{id}/cancel` gives up. The **existing** services write the money.
 - Balance after and account balances only with the right to read that account.
 
 ### Click budget
 | Task | Today | Target |
 |---|---|---|
-| Pay an invoice in full, from « À payer » | to count by hand before S5 | 2 (Payer, Envoyer) |
+| Pay an invoice in full, from « À payer » | 2 (line, Envoyer) | **2** (line, Envoyer) |
 | Pay without an invoice | same | 5 fields (who, amount, account, chantier, designation), account already filled, + 1 click |
 | Transfer bank → box | same | 3 fields + 1 click |
 | Cash voucher of a site, on a phone | Terrain mode | photo + amount + 1 tap |

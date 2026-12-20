@@ -1,0 +1,164 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { AuthService } from '@app/core/auth.service';
+import { OperationFormComponent } from './operation-form.component';
+import { OperationResult, Prepared } from './operation.api';
+import { OperationStart } from './operation.state';
+
+const INVOICE = { id: 'f1', reference: 'FA-112', dueDate: '2026-12-12', leftToPay: 1190, projectId: 'p1', projectName: 'PRJ-A' };
+const PREPARED: Prepared = { accountId: 'b1', accountOrigin: 'Votre dernier compte', partyId: null, partyName: null, partyType: null, projectId: null, projectName: null,
+  bcId: null, amount: null, amountOrigin: null, label: null, partLabel: null, paymentMode: null, invoice: null, openInvoices: [] };
+const OF_INVOICE: Prepared = { ...PREPARED, partyId: 's1', partyName: 'Fournisseur A', partyType: 'SUPPLIER', projectId: 'p1', projectName: 'PRJ-A', amount: 1190,
+  label: 'Facture FA-112, solde', partLabel: 'Facture FA-112, versement 2', invoice: INVOICE };
+const SETTINGS = { title: 'BON', footer: null, paper: 'A5', hidden: [], fields: [], version: 0, modes: [{ id: 'm1', kind: 'VIREMENT', label: 'Virement', proof: 'BANK', active: true, fields: [] }] };
+
+describe('T21: one form for all money', () => {
+  let http: HttpTestingController;
+  let f: ComponentFixture<OperationFormComponent>;
+  let done: OperationResult | null;
+  let may: Set<string>;
+
+  beforeEach(() => {
+    may = new Set(['CASH_DRAFT', 'CASH_SUBMIT', 'CASH_POST']);
+    localStorage.removeItem('hydra.pay.lastMode.ALL'); localStorage.removeItem('hydra.pay.lastMode.VIREMENT');
+    TestBed.configureTestingModule({ imports: [OperationFormComponent], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService,
+      { provide: AuthService, useValue: { can: (p: string) => may.has(p), me: () => null } }] });
+    http = TestBed.inject(HttpTestingController);
+    done = null;
+  });
+
+  /** Answers every waiting request with what the test gives, else with nothing special. */
+  const answer = (prepared: Prepared, lines: unknown[] = []) => {
+    const one = (r: TestRequest) => {
+      if (r.cancelled) return;
+      const url = r.request.url;
+      if (url === '/api/cash/pots') r.flush([{ id: 'b1', type: 'BANK', name: 'BQ-1', active: true }, { id: 'x1', type: 'PROJECT', projectId: 'p1', name: 'Caisse PRJ-A', active: true }]);
+      else if (url === '/api/projects/options') r.flush([{ id: 'p1', name: 'PRJ-A' }, { id: 'p2', name: 'PRJ-B' }]);
+      else if (url.endsWith('/payment-settings')) r.flush(SETTINGS);
+      else if (url.endsWith('/prepare')) r.flush(prepared);
+      else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true });
+      else r.flush([]);
+    };
+    for (let i = 0; i < 4; i++) { http.match(r => r.method === 'GET').forEach(one); f.detectChanges(); tick(350); }
+  };
+  const open = (start: OperationStart, prepared: Prepared, lines: unknown[] = []) => {
+    f = TestBed.createComponent(OperationFormComponent);
+    f.componentRef.setInput('start', start);
+    f.componentInstance.done.subscribe(r => done = r);
+    f.detectChanges();
+    answer(prepared, lines);
+  };
+  const main = () => f.nativeElement.querySelector('button.main') as HTMLButtonElement;
+  const click = (b: HTMLElement) => { b.click(); f.detectChanges(); };
+
+  it('an invoice: everything is there, one click sends it, the button says the amount', fakeAsync(() => {
+    open({ factureId: 'f1' }, OF_INVOICE);
+    expect(main().textContent).toContain('Envoyer 1\u00a0190,000 TND');
+    expect(f.nativeElement.querySelector('hydra-choice')).withContext('the kind is not asked').toBeNull();
+    click(main());
+    const r = http.expectOne(x => x.method === 'POST' && x.url === '/api/cash/operations');
+    expect(r.request.body).toEqual(jasmine.objectContaining({ kind: 'OUT', send: true, amount: 1190, fromPotId: 'b1', projectId: 'p1', partyId: 's1', factureId: 'f1',
+      label: 'Facture FA-112, solde', noInvoiceReason: null, mode: { modeId: 'm1', details: {} } }));
+    click(main());
+    http.expectNone(x => x.method === 'POST');                           // busy: a double click sends nothing
+    r.flush({ id: 'm1', state: 'SENT', warnings: [] });
+    expect(done!.state).toBe('SENT');
+    flush();
+  }));
+
+  it('a part of an invoice changes the wording, but never the words of the person', fakeAsync(() => {
+    open({ factureId: 'f1' }, OF_INVOICE);
+    const s = f.componentInstance.s;
+    s.amount.set(500); s.followAmount();
+    expect(s.label()).toBe('Facture FA-112, versement 2');
+    s.label.set('Acompte négocié'); s.amount.set(1190); s.followAmount();
+    expect(s.label()).toBe('Acompte négocié');
+    s.amount.set(1190.001);
+    expect(s.problems().amount).toContain('dépasse');
+    flush();
+  }));
+
+  it('without an invoice the amount and the chantier stay empty, and errors wait for the first try', fakeAsync(() => {
+    open({ partyId: 's1' }, { ...PREPARED, partyId: 's1', partyName: 'Fournisseur A', partyType: 'SUPPLIER', openInvoices: [INVOICE] });
+    const s = f.componentInstance.s;
+    expect(s.amount()).toBeNull();
+    expect(s.project()).toBeNull();
+    expect(f.nativeElement.textContent).toContain('Une facture est à payer');
+    expect(f.nativeElement.querySelector('.bad')).toBeNull();
+    click(main());
+    http.expectNone(x => x.method === 'POST');
+    const text = f.nativeElement.textContent;
+    for (const m of ['Saisissez le montant', 'Choisissez le chantier', "Expliquez pourquoi il n'y a pas de facture"]) expect(text).toContain(m);
+    flush();
+  }));
+
+  it('a lost answer is sent again with the same key', fakeAsync(() => {
+    open({ factureId: 'f1' }, OF_INVOICE);
+    click(main());
+    const first = http.expectOne(x => x.method === 'POST');
+    first.error(new ProgressEvent('offline'));
+    f.detectChanges(); tick();
+    expect(f.nativeElement.querySelector('.refused').textContent).toContain('rien ne sera payé deux fois');
+    click(main());
+    expect(http.expectOne(x => x.method === 'POST').request.body.key).toBe(first.request.body.key);
+    flush();
+  }));
+
+  it('what the server would refuse is not sent', fakeAsync(() => {
+    open({ factureId: 'f1' }, OF_INVOICE, [{ level: 'INFO', icon: 'approve', text: 'À approuver' }, { level: 'BLOCK', icon: 'month', text: 'Mois clôturé' }]);
+    expect(f.nativeElement.querySelector('hydra-next li').textContent).withContext('the blocking line first').toContain('Impossible.');
+    click(main());
+    http.expectNone(x => x.method === 'POST');
+    flush();
+  }));
+
+  it('Payer to Encaisser keeps the account on the right side; a transfer needs two accounts', fakeAsync(() => {
+    open({}, PREPARED);
+    const s = f.componentInstance.s;
+    s.setKind('IN'); answer({ ...PREPARED, accountId: null });
+    expect([s.from(), s.to()]).toEqual([null, 'b1']);
+    s.setKind('TRANSFER'); answer({ ...PREPARED, accountId: null });
+    expect([s.from(), s.to()]).toEqual(['b1', null]);
+    s.to.set('b1');
+    expect(s.problems().to).toContain('autre compte');
+    s.to.set('x1'); s.amount.set(10);
+    expect(s.body(true)).toEqual(jasmine.objectContaining({ kind: 'TRANSFER', projectId: null, partyId: null, mode: null, label: 'Transfert BQ-1 vers Caisse PRJ-A' }));
+    flush();
+  }));
+
+  it('the box of a chantier gives its chantier; another account takes it back', fakeAsync(() => {
+    open({ fromPotId: 'x1' }, PREPARED);
+    const s = f.componentInstance.s;
+    expect([s.project(), s.projectOrigin()]).toEqual(['p1', 'Chantier de cette caisse']);
+    s.setAccount('from', 'b1'); f.detectChanges();
+    expect(s.project()).toBeNull();
+    flush();
+  }));
+
+  it('without the right to send, the request is kept as a draft', fakeAsync(() => {
+    may = new Set(['CASH_DRAFT']);
+    open({}, PREPARED);
+    expect(main().textContent).toContain('Enregistrer le brouillon');
+    f.componentInstance.s.amount.set(10);
+    click(main());
+    expect(http.expectOne(x => x.method === 'POST').request.body.send).toBeFalse();
+    flush();
+  }));
+
+  it('a refused payment opens with the reason, today, and replaces the old request', fakeAsync(() => {
+    f = TestBed.createComponent(OperationFormComponent);
+    f.componentRef.setInput('start', { editId: 'm9' });
+    f.detectChanges();
+    http.expectOne('/api/cash/movements/m9/detail').flush({ id: 'm9', movementType: 'OUT', status: 'DRAFT', amount: 800, movementDate: '2026-01-05', fromPotId: 'b1', projectId: 'p1',
+      partyId: 's1', label: 'Avance ciment' });
+    http.expectOne('/api/cash/operations/m9').flush({ factureId: null, bcId: null, noInvoiceReason: 'Avance', refusal: 'Montant faux', canCancel: true });
+    answer({ ...PREPARED, partyId: 's1', partyName: 'Fournisseur A', partyType: 'SUPPLIER' });
+    expect(f.nativeElement.textContent).toContain('Montant faux');
+    expect(f.componentInstance.s.body(true)).toEqual(jasmine.objectContaining({ replaces: 'm9', amount: 800, noInvoiceReason: 'Avance', label: 'Avance ciment' }));
+    expect(f.componentInstance.s.date()).not.toBe('2026-01-05');
+    flush();
+  }));
+});

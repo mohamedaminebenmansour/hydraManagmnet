@@ -8,11 +8,11 @@ import { PartyService } from '@app/core/services/party.service';
 import { PayableService } from '@app/core/services/payable.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { formatAmount } from '@app/core/models/cash.model';
-import { InvoiceRow, InvoiceToPay, dueLook, localDay } from '@app/core/models/payable.model';
+import { dueLook, localDay } from '@app/core/models/payable.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
-import { PayInvoiceDialogComponent } from './pay-invoice-dialog.component';
+import { PayPanelComponent } from '../operation/pay-panel.component';
 
 const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, label: dueLook(value).label }));
 
@@ -23,7 +23,7 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
 @Component({
     selector: 'app-payables',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, FilterBarComponent, GridComponent, PayInvoiceDialogComponent],
+    imports: [RouterLink, FilterBarComponent, GridComponent, PayPanelComponent],
     template: `
     <section class="pay">
       <header class="head">
@@ -47,7 +47,7 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
                   emptyText="Aucune facture à payer pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
 
-      <app-pay-invoice-dialog [invoice]="invoice()" [(visible)]="payVisible" (paid)="load(query())" />
+      <app-pay-panel [factureId]="invoice()" [(open)]="payVisible" (paid)="load(query())" />
     </section>
   `,
     styles: [`
@@ -101,7 +101,7 @@ export class PayablesComponent {
   loading = signal(true);
   error = signal(false);
   exporting = signal(false);
-  invoice = signal<InvoiceToPay | null>(null);
+  invoice = signal<string | null>(null);
   payVisible = signal(false);
   fmt = (a: number) => formatAmount(a);
 
@@ -150,8 +150,7 @@ export class PayablesComponent {
   }
 
   open(row: Record<string, unknown>): void {
-    const f = row as unknown as InvoiceRow;
-    this.invoice.set({ id: f.id, reference: f.reference, supplierName: f.supplierName, leftToPay: f.leftToPay ?? 0 });
+    this.invoice.set(String(row['id']));
     this.payVisible.set(true);
   }
 
