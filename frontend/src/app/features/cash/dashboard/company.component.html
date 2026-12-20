@@ -1,0 +1,50 @@
+<hydra-page title="Tableau de bord" [sub]="sub()">
+  <hydra-button action kind="main" icon="pdf" label="Récap du lundi (PDF)" [busy]="printing()" (press)="monday()" />
+  @if (failed()) { <hydra-error text="Impossible de lire le tableau de bord." (retry)="load()" /> }
+  @else if (board(); as b) {
+    <div class="stack">
+      <section class="sentence" aria-label="En une phrase">
+        @for (w of b.sentence; track $index) { <p>{{ w }}</p> }
+        @if (b.part) { <p class="part"><hydra-icon name="info" /> Vous voyez une partie de l'argent seulement : ces chiffres sont ceux de votre partie.</p> }
+      </section>
+
+      <section class="figures" aria-label="Les chiffres">
+        <app-dash-figure label="Argent disponible" icon="money" [value]="b.money.available" [words]="b.money.countFirst ? 'Comptez d\'abord' : null"
+                         [note]="statement()" link="/tresorerie/etat-comptes" />
+        <app-dash-figure label="Encaissé ce mois" icon="receive" [value]="b.month.in" [note]="compare(b.month.in, b.month.inBefore)"
+                         [link]="inLink().link" [params]="inLink().params" />
+        <app-dash-figure label="Payé ce mois" icon="pay" [value]="b.month.out" [note]="compare(b.month.out, b.month.outBefore)"
+                         [link]="outLink().link" [params]="outLink().params" />
+        @if (b.toPay; as t) {
+          <app-dash-figure label="À payer sous 7 jours" icon="todo" [value]="t.amount" link="/tresorerie/a-payer"
+                           [note]="t.invoices === 0 ? 'Aucune facture' : (t.invoices === 1 ? '1 facture' : t.invoices + ' factures') + (t.late ? ', dont ' + t.late + ' en retard' : '')" />
+        }
+        <app-dash-figure label="À surveiller" icon="late" [words]="watchWords()" [unit]="false" link="/tresorerie/etat-comptes"
+                         [note]="b.watch.red + b.watch.orange ? 'Chaque alerte a une personne et une action' : 'Banques et caisses en ordre'" />
+        <app-dash-figure label="On nous doit" icon="document" [unit]="false" absent="Pas encore suivi" note="Arrive avec les décomptes client (T27)" />
+      </section>
+
+      <section aria-labelledby="tb-d">
+        <h2 id="tb-d">Ce qui demande votre décision</h2>
+        <div class="card">
+          @for (d of b.decisions; track d.stepInstanceId ?? $index) {
+            <hydra-list-row icon="approve" [title]="title(d)" [detail]="detail(d)" [late]="d.late ? 'En retard' : ''" [link]="open(d).link" [params]="open(d).params" />
+          } @empty { <hydra-empty icon="ok" text="Rien n'attend votre décision." /> }
+        </div>
+        @if (b.decisionCount > b.decisions.length) {
+          <hydra-button kind="quiet" icon="more" [label]="'Voir les ' + b.decisionCount + ' décisions'" link="/mes-actions" />
+        }
+      </section>
+
+      <section aria-labelledby="tb-c">
+        <h2 id="tb-c">Chantiers en cours</h2>
+        <p class="hint">Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas. « Encaissé − payé » n'est pas un bénéfice.</p>
+        <hydra-filter-bar listKey="dashboard-sites" [query]="query()" [filters]="filters" [total]="found().length" searchPlaceholder="Chantier ou client…"
+                          [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" />
+        <hydra-grid [columns]="columns()" [rows]="rows()" [total]="found().length" [page]="query().page" [size]="query().size" [statusVisual]="look"
+                    [totals]="totals()" emptyText="Aucun chantier en cours pour ces filtres." (rowClick)="openSite($event)"
+                    (pageChange)="go({ ...query(), page: $event })" />
+      </section>
+    </div>
+  } @else { <p role="status">Chargement…</p> }
+</hydra-page>

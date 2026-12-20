@@ -16,6 +16,7 @@ export const ICONS = {
   // things
   todo: 'pi-inbox', bell: 'pi-bell', person: 'pi-user', document: 'pi-file', photo: 'pi-camera', history: 'pi-history',
   delivery: 'pi-truck', work: 'pi-hammer', problem: 'pi-megaphone', month: 'pi-calendar', empty: 'pi-inbox', busy: 'pi-spinner',
+  board: 'pi-chart-bar', pdf: 'pi-file-pdf',
 } as const;
 
 export type IconName = keyof typeof ICONS;

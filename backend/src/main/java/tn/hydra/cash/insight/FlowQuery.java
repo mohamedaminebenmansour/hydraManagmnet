@@ -57,7 +57,7 @@ public class FlowQuery {
         this.visibility = visibility;
     }
 
-    AppUser me(Authentication auth) {
+    public AppUser me(Authentication auth) {
         return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
     }
 
@@ -128,7 +128,7 @@ public class FlowQuery {
      * that may carry money (a movement or an invoice of it), never once per operation. A chantier with only an invoice counts:
      * the law is then hidden a little more often, never shown wrong.
      */
-    private boolean seesAll(AppUser me) {
+    public boolean seesAll(AppUser me) {
         return Boolean.TRUE.equals(me.getIsOwner()) || Boolean.TRUE.equals(jdbc.queryForObject("""
                 select hydra_has_permission(?, 'BANK_READ') and not exists (
                   select 1 from project p

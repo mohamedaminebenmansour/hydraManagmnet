@@ -1,0 +1,54 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+/** T30 (docs/modules/cash/tableaux-de-bord.md): mirrors tn.hydra.cash.dashboard. A figure the person may not read is null, never 0. */
+export interface DashMoney {
+  available: number | null; banks: number; boxes: number | null; road: number; accountsBefore: number | null; beforeDay: string;
+  oldestBank: string | null; oldestStatement: string | null; countFirst: boolean;
+}
+
+/** This month up to today, and the same days of the month before (TB3). */
+export interface DashMonth { from: string; to: string; beforeFrom: string; beforeTo: string; in: number; inBefore: number; out: number; outBefore: number }
+
+export interface Decision {
+  type: string; label: string | null; project: string | null; amount: number | null; since: string | null; late: boolean;
+  stepInstanceId: string | null; instanceId: string | null; subjectId: string | null;
+}
+
+/** committed and cost are HT, in and out TTC (TB5). */
+export interface DashSite {
+  id: string; name: string; client: string | null; market: number | null; committed: number | null; cost: number | null;
+  in: number; out: number; balance: number; alert: boolean; snoozed: boolean;
+}
+
+export interface CompanyBoard {
+  today: string; sentence: string[]; part: boolean; money: DashMoney; month: DashMonth;
+  toPay: { amount: number; invoices: number; late: number } | null; watch: { red: number; orange: number };
+  decisions: Decision[]; decisionCount: number; sites: DashSite[]; siteLimit: number | null; seesCost: boolean;
+}
+
+export interface MonthRow { month: string; in: number; out: number; net: number; running: number }
+
+export interface SiteBoard {
+  id: string; name: string; client: string | null; status: string; today: string; sentence: string[]; seesCost: boolean; seesMoney: boolean;
+  market: number | null; committed: number | null; committedPercent: number | null; cost: number | null;
+  in: number | null; out: number | null; advanced: number | null; balance: number | null;
+  from: string; beforeFrom: string; beforeTo: string; inMonth: number | null; inBefore: number | null; outMonth: number | null; outBefore: number | null;
+  months: MonthRow[]; alert: boolean; siteLimit: number | null;
+}
+
+const API = '/api/cash/insight/dashboard';
+
+@Injectable({ providedIn: 'root' })
+export class DashboardApi {
+  private readonly http = inject(HttpClient);
+
+  company(): Observable<CompanyBoard> { return this.http.get<CompanyBoard>(API); }
+
+  site(id: string): Observable<SiteBoard> { return this.http.get<SiteBoard>(`${API}/projects/${id}`); }
+
+  exportSites(): Observable<Blob> { return this.http.get(`${API}/sites/export`, { responseType: 'blob' }); }
+
+  monday(): Observable<Blob> { return this.http.get(`${API}/monday.pdf`, { responseType: 'blob' }); }
+}

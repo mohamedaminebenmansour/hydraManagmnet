@@ -1,0 +1,208 @@
+package tn.hydra.cash.dashboard;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.alert.AlertKind;
+import tn.hydra.cash.alert.AlertQuery;
+import tn.hydra.cash.alert.AlertRules;
+import tn.hydra.cash.count.BalanceVisibility;
+import tn.hydra.cash.dashboard.DashboardWords.Period;
+import tn.hydra.cash.insight.FlowQuery;
+import tn.hydra.cash.insight.SiteMoney;
+import tn.hydra.common.ExcelTable;
+import tn.hydra.process.MyActionsService;
+import tn.hydra.purchase.FactureQuery;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+
+/**
+ * T30 « Tableau de bord » of the company (docs/modules/cash/tableaux-de-bord.md §4.1, D161). It only reads, and every figure is asked to the
+ * query of the page behind it: the accounts (cash_pot_leg), the tree (money_flow through SiteMoney), « À payer », « Mes actions », the alerts.
+ */
+@Service
+public class CompanyDashboardQuery {
+
+    /** TB6. available = banks + boxes + road; absent when a box must be counted first. accountsBefore: banks + boxes at the end of last month. */
+    public record Money(BigDecimal available, BigDecimal banks, BigDecimal boxes, BigDecimal road, BigDecimal accountsBefore, LocalDate beforeDay,
+                        String oldestBank, LocalDate oldestStatement, boolean countFirst) {}
+
+    /** TB3: this month up to today, and the same days of the month before. */
+    public record Month(LocalDate from, LocalDate to, LocalDate beforeFrom, LocalDate beforeTo, BigDecimal in, BigDecimal inBefore,
+                        BigDecimal out, BigDecimal outBefore) {}
+
+    /** Late invoices and invoices due within 7 days; absent without the right to pay. */
+    public record ToPay(BigDecimal amount, long invoices, long late) {}
+
+    public record Watch(int red, int orange) {}
+
+    /** TB7. One action waiting for me; the ids open it like a line of « Mes actions ». */
+    public record Decision(String type, String label, String project, BigDecimal amount, Instant since, boolean late,
+                           UUID stepInstanceId, UUID instanceId, UUID subjectId) {}
+
+    /** One chantier in progress. committed and cost are HT, in and out TTC (TB5). alert: A12 (TB8), snoozed apart. */
+    public record Site(UUID id, String name, String client, BigDecimal market, BigDecimal committed, BigDecimal cost, BigDecimal in,
+                       BigDecimal out, BigDecimal balance, boolean alert, boolean snoozed) {}
+
+    /** part: this person sees only a part of the money (FlowQuery.seesAll); the figures are those of that part. */
+    public record Company(LocalDate today, List<String> sentence, boolean part, Money money, Month month, ToPay toPay, Watch watch,
+                          List<Decision> decisions, int decisionCount, List<Site> sites, BigDecimal siteLimit, boolean seesCost) {}
+
+    static final List<String> DECISIONS = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP");
+    static final int DECISIONS_SHOWN = 5;
+    /** Counted up to this number for the sentence; beyond, « 200 décisions » is already the message. */
+    static final int DECISIONS_COUNTED = 200;
+    static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
+
+    private final JdbcTemplate jdbc;
+    private final FlowQuery flows;
+    private final SiteMoney money;
+    private final AlertQuery alerts;
+    private final AlertRules rules;
+    private final MyActionsService actions;
+    private final FactureQuery invoices;
+    private final BalanceVisibility visibility;
+
+    public CompanyDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules,
+                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility) {
+        this.jdbc = jdbc;
+        this.flows = flows;
+        this.money = money;
+        this.alerts = alerts;
+        this.rules = rules;
+        this.actions = actions;
+        this.invoices = invoices;
+        this.visibility = visibility;
+    }
+
+    @Transactional(readOnly = true)
+    public Company read(Authentication auth) {
+        AppUser me = flows.me(auth);
+        LocalDate today = LocalDate.now(TUNIS);
+        Period p = Period.of(today);
+        Money m = money(auth, me, today);
+        SiteMoney.Sums now = money.total(me, p.from(), p.to()), before = money.total(me, p.beforeFrom(), p.beforeTo());
+        Month month = new Month(p.from(), p.to(), p.beforeFrom(), p.beforeTo(), now.in(), before.in(), now.out(), before.out());
+        ToPay toPay = can(auth, "CASH_SUBMIT") ? toPay(me) : null;
+        List<AlertQuery.Alert> all = alerts.state(auth).alerts();
+        List<AlertQuery.Alert> awake = all.stream().filter(a -> !a.snoozed()).toList();
+        Watch watch = new Watch((int) awake.stream().filter(AlertQuery.Alert::red).count(), (int) awake.stream().filter(a -> !a.red()).count());
+        List<MyActionsService.Action> waiting = actions.biggest(auth, DECISIONS, DECISIONS_COUNTED);
+        List<Decision> decisions = waiting.stream().limit(DECISIONS_SHOWN)
+                .map(a -> new Decision(a.subjectType(), a.subjectLabel(), a.projectName(), a.subjectAmount(), a.startedAt(), a.late(),
+                        a.stepInstanceId(), a.instanceId(), a.subjectId())).toList();
+        boolean seesCost = can(auth, "COST_READ");
+        List<Site> sites = sites(me, today, all, seesCost);
+
+        List<String> shortSites = sites.stream().filter(s -> s.alert() && !s.snoozed()).map(Site::name).toList();
+        List<String> sentence = DashboardWords.company(new DashboardWords.CompanyFacts(m.available(), m.countFirst(), m.oldestBank(), m.oldestStatement(),
+                m.oldestBank() != null, waiting.size(), decisions.isEmpty() ? null : decisions.getFirst().amount(),
+                toPay == null ? null : toPay.amount(), toPay == null ? 0 : toPay.late(), watch.red(), shortSites, today));
+        return new Company(today, sentence, !flows.seesAll(me), m, month, toPay, watch, decisions, waiting.size(), sites, rules.siteLimit(me.getOrgId()), seesCost);
+    }
+
+    /** The chantiers as Excel: the same lines and the same total as the page (TB1). */
+    @Transactional(readOnly = true)
+    public byte[] exportSites(Authentication auth) {
+        Company c = read(auth);
+        List<Object[]> rows = new ArrayList<>(c.sites().stream().map(s -> new Object[] {s.name(), s.client(), s.market(), s.committed(), s.cost(),
+                s.in(), s.out(), s.balance(), s.alert() ? "Payé plus qu'encaissé" : "En ordre"}).toList());
+        rows.add(new Object[] {"Total", null, sum(c.sites(), Site::market), sum(c.sites(), Site::committed), sum(c.sites(), Site::cost), sum(c.sites(), Site::in),
+                sum(c.sites(), Site::out), sum(c.sites(), Site::balance), null});
+        return ExcelTable.write("Chantiers", new String[] {"Chantier", "Client", "Marché", "Engagé HT", "Coût HT", "Encaissé TTC", "Payé TTC",
+                "Encaissé − payé", "État"}, rows);
+    }
+
+    /** TB9: the Monday summary, from the very figures of the page. */
+    @Transactional(readOnly = true)
+    public byte[] monday(Authentication auth) {
+        Company c = read(auth);
+        UUID org = flows.me(auth).getOrgId();
+        String name = jdbc.query("""
+                select coalesce(nullif(trim(c.raison_sociale), ''), o.name) from organization o left join company_profile c on c.org_id = o.id where o.id = ?
+                """, (rs, i) -> rs.getString(1), org).stream().findFirst().orElse(null);
+        return MondayPdf.write(name, c, LocalDateTime.now(TUNIS));
+    }
+
+    private Money money(Authentication auth, AppUser me, LocalDate today) {
+        boolean countFirst = visibility.hidesOne(auth);
+        LocalDate beforeDay = YearMonth.from(today).minusMonths(1).atEndOfMonth();
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        return jdbc.queryForObject("""
+                with mine as (select id, type, name, org_id from cash_pot where org_id = ? and active and (? or hydra_sees_pot(id, ?))),
+                     sums as (select coalesce(sum(l.signed_amount) filter (where p.type = 'BANK'), 0) as banks,
+                                     coalesce(sum(l.signed_amount) filter (where p.type <> 'BANK'), 0) as boxes,
+                                     coalesce(sum(l.signed_amount) filter (where l.movement_date <= ?), 0) as before
+                                from mine p left join cash_pot_leg l on l.pot_id = p.id),
+                     oldest as (select p.name, (select max(s.last_date) from bank_statement s where s.org_id = p.org_id and s.pot_id = p.id) as last_date
+                                  from mine p where p.type = 'BANK' order by 2 nulls first, 1 limit 1)
+                select s.banks, s.boxes, s.before,
+                       (select coalesce(sum(m.amount), 0) from cash_movement m where m.org_id = ? and m.status = 'IN_TRANSIT'
+                           and (m.from_pot_id in (select id from mine) or m.to_pot_id in (select id from mine))) as road,
+                       (select name from oldest), (select last_date from oldest)
+                  from sums s
+                """, (rs, i) -> {
+            BigDecimal banks = rs.getBigDecimal(1), boxes = rs.getBigDecimal(2), road = rs.getBigDecimal(4);
+            Date last = rs.getDate(6);
+            return new Money(countFirst ? null : banks.add(boxes).add(road), banks, countFirst ? null : boxes, road, countFirst ? null : rs.getBigDecimal(3),
+                    beforeDay, rs.getString(5), last == null ? null : last.toLocalDate(), countFirst);
+        }, me.getOrgId(), owner, me.getId(), Date.valueOf(beforeDay), me.getOrgId());
+    }
+
+    /** The same two lists as the home page: late, then due within 7 days (HomeQuery.payable). */
+    private ToPay toPay(AppUser me) {
+        BigDecimal amount = BigDecimal.ZERO;
+        long count = 0, late = 0;
+        for (String due : List.of("LATE", "WEEK")) {
+            FactureQuery.FacturePage p = invoices.list(me, "CASH_SUBMIT", new FactureQuery.Filter(null, null, null, due, null, null, null, true), 0, 1);
+            amount = amount.add(p.totalLeft());
+            count += p.total();
+            if ("LATE".equals(due)) late = p.total();
+        }
+        return new ToPay(amount, count, late);
+    }
+
+    /** Chantiers in progress that this person may open; the worst first (the lowest encaissé − payé). */
+    private List<Site> sites(AppUser me, LocalDate today, List<AlertQuery.Alert> all, boolean seesCost) {
+        Map<UUID, SiteMoney.Sums> sums = money.byProject(me, today);
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        return jdbc.query("""
+                select p.id, p.name, p.client_name, p.contract_value,
+                       (select coalesce(sum(c.committed), 0) from cost_part c where c.org_id = p.org_id and c.project_id = p.id) as committed,
+                       (select coalesce(sum(c.cost), 0) from cost_part c where c.org_id = p.org_id and c.project_id = p.id) as cost
+                  from project p
+                 where p.org_id = ? and p.kind = 'CHANTIER' and p.status = 'ACTIF' and (? or hydra_sees_project(p.id, ?, 'PROJECT_READ'))
+                """, (rs, i) -> {
+            UUID id = rs.getObject("id", UUID.class);
+            SiteMoney.Sums s = sums.getOrDefault(id, SiteMoney.Sums.ZERO);
+            AlertQuery.Alert a = all.stream().filter(x -> x.code() == AlertKind.SITE_CASH && id.equals(x.subject())).findFirst().orElse(null);
+            return new Site(id, rs.getString("name"), rs.getString("client_name"), rs.getBigDecimal("contract_value"),
+                    seesCost ? rs.getBigDecimal("committed") : null, seesCost ? rs.getBigDecimal("cost") : null, s.in(), s.out(), s.balance(),
+                    a != null, a != null && a.snoozed());
+        }, me.getOrgId(), owner, me.getId()).stream()
+                .sorted(Comparator.comparing(Site::balance).thenComparing(Site::name)).toList();
+    }
+
+    private static BigDecimal sum(List<Site> sites, Function<Site, BigDecimal> f) {
+        return sites.stream().map(f).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    static boolean can(Authentication auth, String permission) {
+        return auth.getAuthorities().stream().anyMatch(a -> ("PERM_" + permission).equals(a.getAuthority()));
+    }
+}

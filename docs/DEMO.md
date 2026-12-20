@@ -147,6 +147,7 @@ company with money can no longer be removed (the older demo tests remove theirs)
 | Payments | 3 approved and posted (FA-D-101, gasoil 450,000 from the site box, sous-traitant advance 18 000,000); 2 waiting for a visa (9 500,000, 5 950,000); 1 refused (2 200,000, « Le montant ne correspond pas au devis ») | Bons pour paiement, Mes actions |
 | Bank statement | 7 lines on the main account: 5 linked, 2 bank fees (35,400 and 12,500) left to explain | Banque, À expliquer |
 | Cash count | Site box counted 2 530,000 for 2 550,000 expected: a gap of 20,000 | Comptages, Écarts de caisse |
+| Chantiers (T30) | DEMO-01 gets a market of 1 200 000,000 (its advance is 10 %); a second chantier « Démo — Station de pompage » (market 380 000,000, `finance.demo` manager) pays its sous-traitant 26 000,000 (−6 days) before any receipt: « payé plus qu'encaissé » above the 20 000 limit | Tableau de bord, État des comptes |
 
-Balances after the seed: main account 158 450,500, works account 12 000,000,
+Balances after the seed: main account 132 450,500, works account 12 000,000,
 site box 2 550,000. Test: `DemoArgentScenarioTest` (each test rolls back).

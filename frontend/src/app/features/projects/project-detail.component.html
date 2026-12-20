@@ -59,6 +59,11 @@
           <span class="hs-n">{{ stats().ouvrages }}</span>
           <span class="hs-l">Ouvrages</span>
         </button>
+        <!-- T30: coûts et argent du chantier, chaque chiffre selon les droits -->
+        <a class="hstat" [routerLink]="['/projects', projectId, 'tableau']">
+          <i class="pi pi-chart-bar"></i>
+          <span class="hs-l">Tableau de bord</span>
+        </a>
       </div>
 
       <div class="hero-meta">

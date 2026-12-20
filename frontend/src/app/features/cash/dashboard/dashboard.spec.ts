@@ -1,0 +1,106 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZoneChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { routes } from '@app/app.routes';
+import { CASH_MANIFEST } from '../cash.manifest';
+import { ALERTS } from '../state/alert-words';
+import { CompanyComponentHarness } from './dashboard.spec.data';
+import { CompanyDashboardComponent } from './company.component';
+import { compareText, dayOfInstant, daysText, decisionLink, flowLink, monthName, siteState, statementText } from './dashboard-words';
+import { SiteDashboardComponent } from './site.component';
+
+const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+const paths = routes.flatMap(r => r.children ?? []).map(r => r.path ?? '');
+const exists = (to: string) => paths.some(p => new RegExp('^/' + p.replace(/:\w+/g, '[^/]+') + '$').test(to));
+
+describe('Dashboards: words and links (T30)', () => {
+  it('compares a month with the same days of the month before, in words', () => {
+    expect(daysText('2026-11-01', '2026-11-20')).toBe('du 1er au 20 novembre');
+    expect(flat(compareText(100000, 60000, '2026-11-01', '2026-11-20'))).toBe('du 1er au 20 novembre : 60 000,000 (+40 000,000)');
+    expect(flat(compareText(5, 5, '2026-11-01', '2026-11-20'))).toContain('(pareil)');
+    expect(compareText(null, 5, '2026-11-01', '2026-11-20')).toBe('');
+    expect(monthName('2026-02')).toBe('février 2026');
+    expect(dayOfInstant('2026-12-20T23:45:00Z')).toBe('21/12/2026');            // already Monday in Tunis
+  });
+
+  it('says how old the oldest statement is, or that there is none', () => {
+    expect(statementText('BQ-2', '2026-12-01', '2026-12-20')).toBe('Relevé le plus ancien : BQ-2, il y a 19 jours');
+    expect(statementText('BQ-2', null, '2026-12-20')).toBe('BQ-2 : aucun relevé, solde non prouvé');
+    expect(statementText(null, null, '2026-12-20')).toBe('Aucun compte en banque');
+  });
+
+  it('every link opens a page that exists, with the same filter as the figure', () => {
+    expect(flowLink('2026-12-01', '2026-12-20', 'OUT')).toEqual({ link: '/tresorerie/ou-va-argent',
+      params: { view: 'PROJECT', period: 'DATES', from: '2026-12-01', to: '2026-12-20', branch: 'OUT' } });
+    expect(exists(flowLink(null, '2026-12-20', 'IN', 'p1').link)).toBeTrue();
+    const pay = decisionLink({ type: 'CASH_MOVEMENT', label: 'Paiement', project: 'PRJ-A', amount: 900, since: null, late: false, stepInstanceId: 's1', instanceId: 'i1', subjectId: 'm1' });
+    expect(exists(pay.link)).withContext(pay.link).toBeTrue();
+    expect(exists('/tableau-de-bord')).toBeTrue();
+    expect(exists('/projects/p1/tableau')).toBeTrue();
+    expect(exists(ALERTS.SITE_CASH.action({ subject: 'p1' } as never, () => true).link!)).toBeTrue();
+    expect(CASH_MANIFEST.menu.find(e => e.path === '/tableau-de-bord')?.tab).toEqual({ place: 'accueil', label: 'Tableau de bord', order: 2 });
+  });
+
+  it('names the state of a chantier with a word, never a colour alone (A12)', () => {
+    const s = { id: 'p', name: 'PRJ-A', client: null, market: null, committed: null, cost: null, in: 0, out: 30000, balance: -30000, alert: true, snoozed: false };
+    expect(siteState(s)).toBe("wait|Payé plus qu'encaissé");
+    expect(siteState({ ...s, alert: false })).toBe('info|Vit de la société');
+    expect(siteState({ ...s, alert: false, balance: 10 })).toBe('ok|Vit de son argent');
+  });
+});
+
+describe('Company dashboard (T30)', () => {
+  let f: ComponentFixture<CompanyDashboardComponent>;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [CompanyDashboardComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService],
+    });
+    f = TestBed.createComponent(CompanyDashboardComponent);
+    http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/cash/insight/dashboard').flush(CompanyComponentHarness.board());
+    f.detectChanges();
+  });
+
+  it('shows the sentence first, then six figures at most, each opening its lines', () => {
+    const el: HTMLElement = f.nativeElement;
+    expect(flat(el.querySelector('.sentence')!.textContent!)).toContain('Argent disponible : 73 000,000 TND.');
+    const figures = Array.from(el.querySelectorAll('app-dash-figure'));
+    expect(figures.length).toBeLessThanOrEqual(6);
+    const paid = el.querySelector('[data-figure="Payé ce mois"] a') as HTMLAnchorElement;
+    expect(paid.getAttribute('href')).toContain('branch=OUT');
+    expect(flat(paid.textContent!)).toContain('du 1er au 20 novembre : 70 000,000 (+10 000,000)');
+    expect(flat(el.querySelector('[data-figure="On nous doit"]')!.textContent!)).toContain('Pas encore suivi');
+  });
+
+  it('lists the chantiers worst first, with the total of the filtered lines', () => {
+    const rows = Array.from(f.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>).map(r => flat(r.textContent!));
+    expect(rows[0]).toContain('PRJ-B');
+    expect(rows[0]).toContain("Payé plus qu'encaissé");
+    expect(flat(f.nativeElement.querySelector('tfoot')?.textContent ?? '')).toContain('50 000,000');
+  });
+});
+
+describe('Chantier dashboard (T30)', () => {
+  it('shows only the figures the person may read, and never a margin', () => {
+    TestBed.configureTestingModule({
+      imports: [SiteDashboardComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }) } } }],
+    });
+    const f = TestBed.createComponent(SiteDashboardComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/cash/insight/dashboard/projects/p1').flush(CompanyComponentHarness.site({ seesMoney: false, in: null, out: null, balance: null }));
+    f.detectChanges();
+    const labels = Array.from(f.nativeElement.querySelectorAll('app-dash-figure') as NodeListOf<HTMLElement>).map(e => e.getAttribute('data-figure'));
+    expect(labels).toEqual(['Marché', 'Engagé HT', 'Coût HT']);
+    expect(f.nativeElement.textContent).not.toMatch(/bénéfice|Marge à ce jour/i);
+  });
+});

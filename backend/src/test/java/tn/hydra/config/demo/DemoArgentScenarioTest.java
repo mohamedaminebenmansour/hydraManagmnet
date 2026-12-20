@@ -45,8 +45,8 @@ class DemoArgentScenarioTest {
     @Transactional
     void theBalances_areWhatTheScenarioSays() {
         seed();
-        // 120 000 + 86 450,500 in, 30 000 + 3 000 to the other accounts, 15 000 paid; the 1 500 on its way is not counted.
-        assertThat(balance(DemoArgentScenario.BANK_MAIN)).isEqualByComparingTo("158450.500");
+        // 120 000 + 86 450,500 in, 30 000 + 3 000 to the other accounts, 15 000 and 26 000 (the second chantier, T30) paid; the 1 500 on its way is not counted.
+        assertThat(balance(DemoArgentScenario.BANK_MAIN)).isEqualByComparingTo("132450.500");
         assertThat(balance(DemoArgentScenario.BANK_WORKS)).isEqualByComparingTo("12000.000");     // 30 000 − 18 000
         assertThat(balanceOfSiteBox()).isEqualByComparingTo("2550.000");                          // 3 000 − 450
     }

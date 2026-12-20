@@ -259,6 +259,14 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D161 (20/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; dashboards, T30)**:
+(a) the company dashboard is the 2nd tab of « Accueil » (`/tableau-de-bord`, `BANK_READ`), the home page « À faire » stays first (D155); a chantier has its own
+dashboard (`/projects/:id/tableau`), each figure only with its right; (b) a sentence built by written rules comes before at most six figures, each with its date and
+one click to the page that gives the same amount; (c) « this month » is compared with the **same days** of the month before; (d) encaissé and payé count only the money
+that stays (`REAL`), money that must come back is « avancé », transfers are nothing; « encaissé − payé » is never called a profit, and HT is never subtracted from TTC;
+(e) new alert `SITE_CASH` (doc 50 A12), default 20,000 TND, followed by the gérant, set and postponed like the others (D159); (f) the Monday summary is one A4 PDF made
+on demand from the same figures; sending it waits for `52` N-05. Rules TB1–TB9: `docs/modules/cash/tableaux-de-bord.md`.
+
 **D160 (20/12/2026, asked by the owner: « don't use external AI or any model, these money things are maths, we can do them with algorithms »)**:
 (a) HYDRA uses **no external AI service and no machine-learning model** for now: no LLM, no OCR, no speech recognition, no learned
 prediction, in the backend, the frontend or a script; (b) every money result, control, match, alert and suggestion is a **deterministic

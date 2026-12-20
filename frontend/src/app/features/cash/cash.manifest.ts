@@ -28,6 +28,8 @@ export const CASH_MANIFEST: ModuleManifest = {
       tab: { place: 'argent', label: 'Où va l\'argent', order: 2 } },
     { label: 'État des comptes', icon: 'pi-shield', path: '/tresorerie/etat-comptes', perm: PERM.CASH_READ, color: 'var(--hy-brand)', order: 33,
       tab: { place: 'argent', label: 'État des comptes', order: 3 } },
+    { label: 'Tableau de bord', icon: 'pi-chart-bar', path: '/tableau-de-bord', perm: PERM.BANK_READ, color: 'var(--hy-brand)', order: 11,
+      tab: { place: 'accueil', label: 'Tableau de bord', order: 2 } },
     { label: 'Réglages de paiement', icon: 'pi-cog', path: '/tresorerie/reglages-paiement', perm: PERM.ORG_SETTINGS, color: '#0f766e', order: 131,
       tab: { place: 'reglages', label: 'Paiements', order: 4 } },
   ]

@@ -155,10 +155,28 @@ public class DemoArgentScenario implements DemoScenario {
             refused(pay(bank, hardware, null, "2200.000", -3, "CHEQUE", "MATERIEL", "Avance sur vannes", "Avance"),
                     "Le montant ne correspond pas au devis");
 
+            secondSite(digger);
             statement();
             as(chef, a -> counts.count(a, box, new CashCountService.CountRequest(null, new BigDecimal("2530.000"),
                     "Comptage de fin de semaine", null)));
             log.debug("[DemoArgentScenario] FA-D-202 {} left to pay", fa202);
+        }
+
+        /**
+         * T30: the market of the first chantier (its start advance is 10 %), and a second chantier that pays its subcontractor before
+         * its client pays anything, so the dashboards show a chantier living on the company's money (A12, above the 20 000 TND default).
+         */
+        private void secondSite(UUID sub) {
+            jdbc.update("update project set contract_value = 1200000, client_name = coalesce(client_name, 'CRDA Démo') where id = ?", project);
+            UUID station = jdbc.queryForObject("""
+                    insert into project (org_id, name, kind, status, client_name, contract_value, created_by)
+                    values (?, 'Démo — Station de pompage', 'CHANTIER', 'ACTIF', 'Commune Démo', 380000, ?) returning id
+                    """, UUID.class, ctx.orgId(), gerant.id());
+            jdbc.update("insert into project_member (project_id, user_id, project_role, can_upload, created_by) values (?, ?, 'MANAGER', true, ?) on conflict do nothing",
+                    station, finance.id(), gerant.id());
+            approved(as(finance, a -> operations.save(a, new OperationService.Request(UUID.randomUUID(), "OUT", true, null,
+                    new BigDecimal("26000.000"), today.plusDays(-6), bank, null, station, sub, null, null,
+                    "Situation n°1 génie civil de la station", null, null, null, "Situation", "SOUS_TRAITANCE", null, null, null, "VIREMENT", null, null)).id()));
         }
 
         private void accounts() {

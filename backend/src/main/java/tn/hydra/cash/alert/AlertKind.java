@@ -13,6 +13,8 @@ public enum AlertKind {
     NOT_COUNTED(false, 7, false),
     NO_PAPER(false, 7, false),
     ADVANCE(false, 30, true),
+    /** T30 (TB8, doc 50 A12): a chantier paid more than it received, beyond this amount in TND. The gérant follows it. */
+    SITE_CASH(false, 20000, true),
     /** Said in the payment form, before the payment: afterwards nobody can repair it. */
     CASH_LIMIT(false, 5000, false);
 
@@ -27,7 +29,10 @@ public enum AlertKind {
         this.bank = bank;
     }
 
-    boolean inDays() { return limit != null && this != CASH_LIMIT; }
+    boolean inDays() { return limit != null && !inTnd(); }
+
+    /** The limit is an amount, not a number of days. */
+    boolean inTnd() { return this == CASH_LIMIT || this == SITE_CASH; }
 
     /** The holder of the box repairs these two, unless the company chose someone. */
     boolean holders() { return this == NOT_COUNTED || this == NO_PAPER; }
