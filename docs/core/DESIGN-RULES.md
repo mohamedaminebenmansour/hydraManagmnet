@@ -1,5 +1,7 @@
 # Design rules — « understood without reading »
 
+> Office face: exact colours, sizes and icons are proposed in `FRONT-V2.md` §5 (plan, D151). The site face below does not change.
+
 Goal: a sous-traitant or a worker on site who reads little French (or none) uses HYDRA
 like WhatsApp, Facebook or Instagram: **picture, icon, colour, big button, voice**.
 Office staff keep the Excel-like screens (`VIEWS-RULES.md`). Same app, **two faces**.

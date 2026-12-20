@@ -203,7 +203,8 @@ Audit `CASH_MOVEMENT_REVERSED`, `CASH_TRANSIT_CONFIRMED`, `CASH_BANK_POT_CREATED
 | V1.5 | `feature/v1-5-supplier-rib` | T19–T20: supplier RIB, second person, RIB kept on the transfer | V72 | PartyRib |
 | V1.6 | `feature/v1-6-month-review` | T21–T22: « Valider le mois », overrides, Excel pack | — | MonthReview |
 | V1.9 (1) | `feature/v1-9-bon-paiement` | T23–T26: bon, PDF, filing, payment modes per company | V77 | Voucher, VoucherPdf |
-| V1.9 (2) | `feature/v1-9-saisie-courte` (next) | Short payment form, « Ce qui va se passer », two warnings on the month | — | — |
+| V1.10 | `feature/v1-10-before-trial` (next) | Gaps of `cash/QUI-FAIT-FOI.md` §4: transfers not seen at the bank, double entry from a bank line, « vu en banque », month closed too early, balance hidden during a count | — | One end-to-end month |
+| Single form | `feature/front-v2-money-form` (plan, D151) | Replaces V1.9 step 2: one form to pay, receive, transfer (`docs/core/FRONT-COMPONENTS.md` §3) | — | — |
 
 ## 12. Acceptance (owner, by hand)
 1. Ajouter un compte bancaire « BQ-1 » avec un RIB de 20 chiffres.

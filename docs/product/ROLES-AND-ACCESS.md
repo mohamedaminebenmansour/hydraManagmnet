@@ -80,8 +80,9 @@ In a 2-person office the same person must sometimes enter **and** validate. So:
 - **« Voir comme… »** (owner, read-only): see the app with another role's menu and home.
   Used to configure — and to **test roles easily without other accounts**.
 
-## 7. Testing roles simply (security hardening comes later)
-Website hardening (HTTPS rules, rate limits, 2FA, audits) is **out of scope for now**.
+## 7. Testing roles simply
+18/12/2026: the target rights per role are in `docs/core/ACCESS-MATRIX.md`. Session, web headers and second factor are no
+longer « later »: they are planned there, before real data (plan, D151).
 What stays on because removing it later is expensive: login, org isolation, permission checks.
 To keep testing easy:
 - Profile `demo` creates a company with one user per role (`docs/DEMO.md`), one password.

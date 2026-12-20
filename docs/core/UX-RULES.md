@@ -1,5 +1,7 @@
 # HYDRA UX rules (Angular 18 + PrimeNG 18)
 
+> Menu, forms and default filter per role: `FRONT-V2.md` and `FRONT-COMPONENTS.md` (plan, D151). The rules below still apply.
+
 Users: office and site staff, French-speaking, often under pressure, many used to Excel and
 WhatsApp, not to software. The product must feel like **Excel** (grids), **Jira** (work items and
 inbox) and **GitHub** (history and review) — without their jargon.

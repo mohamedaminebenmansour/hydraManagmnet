@@ -1,0 +1,184 @@
+# Front V2 — simple screens, one menu per job, clean Angular
+
+> **Status 18/12/2026: plan, waiting for the owner's approval (D151). No code yet.**
+> Clickable mock-up: `docs/core/maquette/v2.html` (open it in a browser, change the role at the top).
+> Companion pages: `ACCESS-MATRIX.md` (who sees what), `FRONT-COMPONENTS.md` (every component, the money form, the filters).
+> Where this page and `FRONT-FOUNDATION.md` disagree, this page wins. The five page types, the filter bar rules (FB) and the
+> technical rules (FE) stay valid.
+
+## 1. In short
+
+1. **Rights before looks** (step S0): each role gets only its own places, data and folders, proven by a test.
+2. **Six menu entries at most**, two or three for many roles. Today: 25 for the gérant, 18 for finance, 9 for HSE.
+3. **One money form** for paying, receiving and transferring, opened from anywhere, filled by HYDRA as far as it is sure.
+4. **One set of components.** Screens are assembled from it; no screen draws its own table, button or colour.
+5. **Step by step**: each step is one branch, usable when merged. The old screens keep working until replaced.
+
+## 2. What we measured on 18/12/2026
+
+Local run on invented data, one account per role, and counts in the code.
+
+| Subject | Measured | Why it hurts |
+|---|---|---|
+| Menu | 25 entries (gérant), 18 (finance), 17 (chef de projet, comptable), 9 (HSE) | Two money hubs (« Trésorerie », « Espace Finance »), and tools mixed with jobs |
+| Access | Nine menu entries for HSE, most of them not their work | Rights too wide: one right opens several jobs |
+| Look | 2 966 colour codes written in screens (104 different), 36 gradients, 53 font sizes | Each page looks like another product |
+| Home | A large coloured banner, then the same number of actions shown three times | The work starts below the middle of the screen |
+| Money form | 893 lines, a full page in numbered sections | Long, and it asks what HYDRA already knows |
+| Tables | 11 screens use the shared grid, 34 files still draw their own | Filters and totals differ from page to page |
+| Angular | 119 components, 33 with `OnPush`; 15 test files; first load 639 kB for a limit of 500 kB | Slow on a site phone, risky to change |
+| Theme | PrimeNG « Aura » unchanged, so buttons are green while the brand is blue | Green is reserved for « validé » |
+
+## 3. The menu: six places, named after the work
+
+A menu entry is a **place**; its pages are **tabs** inside it. Nothing disappears, pages move one level down.
+
+| Place | Tabs | Replaces |
+|---|---|---|
+| **Accueil** | À faire · Mes demandes | Accueil, Mes actions, Processus |
+| **Chantiers** | Liste ; in a chantier: Résumé · Terrain · Bordereau · Argent · Achats · Documents · Équipe | Chantiers, Saisies de terrain, Signalements, Coûts par lot, « Mes chantiers » |
+| **Achats** | Commandes · Réceptions · Factures · Rapprochement | The four « Achats » entries |
+| **Stock** | En stock · Mouvements · Articles · Emplacements | Matériel |
+| **Argent** | À payer · Opérations · Caisses · Banque · Fin de mois · Contrôle Excel | Trésorerie, Espace Finance, À payer, Bons, Comptages, À expliquer, Clôtures, Contrôle caisse |
+| **Réglages** (bottom) | Entreprise · Personnes et accès · Argent · Circuits · Journaux | Entreprise, Utilisateurs, Rôles, payment settings, both journals |
+
+- « Saisies de terrain », « Signalements » and « Coûts » of **all** chantiers are tabs beside the Chantiers list, for those who follow several.
+- « Contrôle Excel » is only a link to `/controle`. The Contrôle module stays separate: no shared table, no shared route.
+- A « bon pour paiement » is the paper of an operation, so it is a filter and a column of « Opérations », not a place.
+- Old addresses redirect to the new ones for one version, so saved links keep working.
+
+### Menu per role, after the new rights (`ACCESS-MATRIX.md` §3)
+| Role | Places | Today |
+|---|---|---|
+| Gérant | Accueil, Chantiers, Achats, Stock, Argent, Réglages (**6**) | 25 |
+| Direction | Accueil, Chantiers, Achats, Stock, Argent (**5**) | 14 |
+| Chef de projet, conducteur | Accueil, Chantiers, Achats, Stock, Argent of their chantiers (**5**) | 17, 16 |
+| Finance, comptable externe | Accueil, Chantiers, Achats, Argent (**4**) | 18, 17 |
+| Achats | Accueil, Chantiers, Achats, Stock (**4**) | 15 |
+| Bureau | Accueil, Chantiers, Achats (Commandes) (**3**) | 15 |
+| Chef de chantier | Accueil, Chantiers, Stock (**3**); on a phone: 4 big buttons | 11 |
+| Ingénieur, QA, HSE, contrôle documentaire | Accueil, Chantiers (**2**) | 11, 14, 9, 9 |
+| Sous-traitant | Accueil, Chantiers: the documents shared with them (**2**) | 4 |
+
+The menu is built from **permissions**, never from role names. A person with two roles sees the sum, once.
+
+## 4. Main screens
+
+| Screen | Content | Daily clicks |
+|---|---|---|
+| **Connexion** | Picture of the trade on one side, two fields on the other. Password managers must work (`autocomplete`). One message for a wrong e-mail or password | 1 |
+| **Accueil** | « À faire aujourd'hui »: at most 6 lines, overdue first, each opens the filtered list. Money block only for those who hold the right. One main button for the role's most frequent act | 1 |
+| **Liste** (all modules) | Status buttons, search, 3 to 5 filters, total of the filtered rows, « Exporter Excel », one action per row | 1 to find, 1 to act |
+| **Fiche** | Number, state, key amounts, main action; tabs. Opens in a side panel from a list, full page from a link | 1 |
+| **Nouvelle opération** | `FRONT-COMPONENTS.md` §3 | 2 from an invoice |
+| **Mon chantier (phone)** | Four big buttons: Travail, Problème, Matériel, Réception (`DESIGN-RULES.md` §2) | 1 |
+
+A screen shows **one** main button. Anything used less than weekly goes under « Plus d'options » or in the « ⋯ » menu, with a word.
+
+## 5. Look: one set of tokens
+
+| Token | Value | Use |
+|---|---|---|
+| `brand` / `brand-strong` / `brand-soft` | `#0369a1` / `#075985` / `#e3f1f9` | Main button, selected entry, links |
+| `ink` / `ink-2` | `#12222d` / `#516472` | Text / secondary text |
+| `ground` / `surface` / `line` | `#f6f8f9` / `#ffffff` / `#dfe6ea` | Page / cards / borders |
+| `ok` / `wait` / `bad` / `info` + `-soft` | green / amber / red / blue | **States only**, always with icon and word |
+
+- Font: Hanken Grotesk, shipped with the app (no outside request), figures of equal width. Sizes: 13, 15, 17, 26, 32. Nothing else.
+- Spacing: 4, 8, 12, 16, 24, 40. Corners: 8, 10, 14. One light shadow, for what floats.
+- Light menu. No gradient, no coloured banner, no colour per module: the colour says **the state**, the place says **where you are**.
+- Text contrast 4.5:1 at least, to check on the real screens.
+- **Icons**: one file `shared/ui/icons.ts`, name by meaning (`pay`, `receive`, `transfer`, `approve`, `late`…), never by drawing.
+  Always with a word; alone only in a dense table, with `aria-label`. An icon without a meaning in that file does not exist.
+- PrimeNG is themed once with `definePreset` (semantic tokens only). Dark mode: not now; tokens make it possible later.
+
+## 6. Angular architecture
+
+```
+src/app/
+  core/       session, HTTP, permissions, navigation (menu + route guard from one table), error messages
+  shared/
+    ui/       hydra-button, hydra-page, hydra-panel, hydra-status, hydra-money…  no business word, no HTTP
+    forms/    money-input, party-picker, project-picker, label-suggest, date-input, file-input
+    list/     filter bar, grid, saved views (exists: keep)
+  features/<module>/
+    data/        <module>.api.ts (HTTP) + models of this module only
+    pages/       one page = one route = the only place that loads data
+    components/  receive input(), send output(), know nothing of HTTP
+    <module>.routes.ts   <module>.manifest.ts
+```
+
+| Rule | Content |
+|---|---|
+| FV-01 | Folders by **feature** first. `app.routes.ts` only lists the `<module>.routes.ts` files, loaded on demand |
+| FV-02 | A feature never imports another one. What two features need goes to `shared/` or becomes a link |
+| FV-03 | Page loads, component shows. State in `signal()`, values in `computed()`, no logic in the template, `OnPush` everywhere |
+| FV-04 | Business calculation is done by the server (left to pay, who approves, allowed actions). The screen shows `allowedActions` |
+| FV-05 | Only `shared/` imports PrimeNG. Screens use `hydra-…` components |
+| FV-06 | No colour, font size or spacing number in `features/`: tokens only. Checked in CI like the file size (the count may only go down) |
+| FV-07 | Component ≤ 300 lines, page ≤ 250, template above 80 lines in its own file. `core/services` and `core/models` move to the module's `data/` when the module is redone |
+| FV-08 | Each `shared/` component: one unit test and its states on one page « Modèles » (development only) |
+
+The pickers of `shared/forms` receive a search function from the page: they never call the API themselves.
+
+**Why wrap PrimeNG (FV-05).** PrimeNG 22 changed its licence: free only under conditions (company size, revenue), paid otherwise;
+version 21 is the last under the free MIT licence. With one layer of our own, replacing a component is a few files, not all the screens.
+To re-read on the publisher's page before the upgrade.
+
+**Angular version.** Versions 18 and 19 receive no more security fixes, and the support of version 20 ended in November 2026. Target:
+**18 → 21 with PrimeNG 21**, one version at a time (T11). 21 is supported until about May 2027. The move to 22 is a separate decision,
+because of the licence. Dependabot PRs #100 to #106 jump too far: do not merge them, close them after T11.
+
+**Not chosen, on purpose**: micro-frontends and a global store (NgRx) — one team, one app, signals are enough. Drag-and-drop home
+pages — people come to work, not to configure. A second design for small companies — rights and packs already do it.
+
+## 7. Performance budget
+
+| What | Limit | How |
+|---|---|---|
+| First load | ≤ 500 kB, today 639 kB | Routes per module, no business module at start, `@defer` for heavy tabs and charts |
+| A list | Answer ≤ 300 ms on 50 000 rows, 50 rows per page | Filter, sort and total **in SQL**, one index per default filter, no query in a loop |
+| A click | Reaction ≤ 100 ms | Pressed state at once; list kept on screen while it reloads |
+| Typing in a search | Wait 300 ms, cancel the previous request | `switchMap` (FE-05) |
+| Home | One request, ≤ 400 ms | `GET /api/home` returns counts already filtered by right |
+| Suggestions | ≤ 150 ms, 8 answers at most | Index on normalised text; from 2 letters |
+
+These are targets. None has been measured yet except the first load.
+
+## 8. Order of the work
+
+One step = one branch = one pull request the owner merges. Each starts with its own short plan.
+
+| Step | Branch | Content | Done when |
+|---|---|---|---|
+| **S0** | `fix/access-matrix` | `ACCESS-MATRIX.md`: rights per job, route guards, folders, session rules, web headers | The test « role × data » passes for the 14 default roles |
+| **S1** | `feature/v1-10-before-trial` | Money truths before the trial month (`docs/modules/cash/QUI-FAIT-FOI.md` §4) | The end-to-end month test passes |
+| **S2** | `chore/angular-upgrade` | Angular and PrimeNG 18 → 21, the 3 old failing tests repaired | Build, tests, and a visit of every menu page by hand |
+| **S3** | `feature/front-v2-shell` | Tokens, icons, `shared/ui`, « Modèles » page, new menu, login | Each role sees its places of §3; old addresses redirect |
+| **S4** | `feature/front-v2-home` | Home « À faire », `GET /api/home`, default view per role | Every daily task of `ROLES-ROUTINES.md` that exists in HYDRA in 1 click |
+| **S5** | `feature/front-v2-money-form` | « Nouvelle opération », suggestions; replaces V1.9 step 2 and `movement-form` | Click budget of `FRONT-COMPONENTS.md` §3 measured by hand |
+| — | **Trial month** on one real project (T12; needs O6 and O9) | People learn the new form once, not two forms | Figures equal to the bank |
+| **S6–S9** | one per place: Argent, Achats + Stock, Chantiers, Réglages | Lists and fiches on the shared components; old files deleted | FV-06 count of the place = 0 |
+
+S0 does not wait for anything. S1 and S5 touch the money code: one account at a time (`TASKS.md`).
+
+### How we know it is better
+Same five tasks, before and after, with one person per role: pay an invoice, find a payment, approve, receive a delivery, find a
+document. We note clicks, time and questions asked. A screen that is not faster is not finished.
+
+### Risks
+| Risk | Answer |
+|---|---|
+| Redesign without end | Place by place; nothing new is added to a place while it is redone |
+| People lose their page | Redirects, and « Ctrl K » finds the **old name** too (« Trésorerie » → Argent) |
+| A right removed blocks someone | `ACCESS-MATRIX.md` §3 lists each change; the gérant can give it back in « Personnes et accès » |
+| Nice screen, wrong default | HYDRA writes a value only if it is sure, and says where it comes from (`FRONT-COMPONENTS.md` §3) |
+
+## 9. Sources
+- Angular style guide (folders by feature, presentation components, simple templates): https://angular.dev/style-guide
+- NN/g, vertical navigation (visible, with words; no magic number of entries): https://www.nngroup.com/articles/vertical-nav/
+- Angular support dates: https://ngdigest.co/en/tools/angular-version-support
+- PrimeNG licence: https://dev.to/playfulprogramming-angular/ng-news-2617-primengs-new-licensing-and-a2ui-for-angular-4eik
+- One-column forms, preset values: https://baymard.com/blog/avoid-multi-column-forms · https://baymard.com/blog/input-fields
+
+« Six entries » and `OnPush` everywhere are our choices, not rules taken from these pages.

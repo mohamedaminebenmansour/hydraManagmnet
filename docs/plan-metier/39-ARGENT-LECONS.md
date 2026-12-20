@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D151 (18/12/2026, proposed by Claude when the owner asked for a new design of all screens; waits for the owner's approval)**:
+(a) the menu is six places at most, built from permissions, pages become tabs; (b) rights per job are put in place before any new screen
+(`docs/core/ACCESS-MATRIX.md`); (c) purchase orders, invoices and bank accounts get their own rights, separate from stock and cash
+boxes; (d) one form for all money, where HYDRA writes only sure values and suggests the rest; (e) V1.10 closes the gaps of
+`docs/modules/cash/QUI-FAIT-FOI.md` §4 before the trial month; (f) Angular and PrimeNG go to 21, not 22: PrimeNG 22 changed its licence;
+(g) the trial month starts after the new form, so people learn one form only. Plan and order: `docs/core/FRONT-V2.md`.
+
 **D150 (18/12/2026, V1.9, branch `feature/v1-9-bon-paiement`; plan approved by the owner, point e asked by the owner)**: (a) HYDRA
 makes the « bon pour paiement »: one series per company and year (D136), the project is written on the bon; (b) the number is given
 when the request is sent, so it is on the paper before the signatures; a refused bon keeps it; (c) the bon is not a second payment:

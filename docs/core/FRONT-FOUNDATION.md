@@ -1,5 +1,8 @@
 # Front foundation: five page types, one shell, shared components
 
+> 18/12/2026: the new menu, look, components and order of work are in `FRONT-V2.md` (plan, D151). Once the owner approves it, it
+> replaces §1, §4, §5 and §7 of this page. §2, §3 and §6 stay.
+
 Design **before** code (plan `36`, D105). This page fixes the structure every screen uses, so
 new modules look and behave the same and can be added or removed (`MODULE-RULES.md` MOD-05).
 It builds on `UX-RULES.md` (icons + words, click budget), `DESIGN-RULES.md` (Bureau / Terrain,
