@@ -138,7 +138,7 @@
   }
 
   <!-- ONGLETS : Dossiers (cœur) / Équipe / Processus -->
-  <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event)">
+  <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event ?? activeTab())">
     <p-tablist>
       <p-tab value="0"><i class="pi pi-folder"></i> Dossiers</p-tab>
       <p-tab value="3"><i class="pi pi-database"></i> Ouvrages</p-tab>
