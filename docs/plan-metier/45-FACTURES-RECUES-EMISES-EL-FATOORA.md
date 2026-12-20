@@ -144,7 +144,7 @@ flowchart TB
 |---|---|---|---|
 | A1 | Une adresse e-mail par société (ex. `factures@…`) + dépôt par photo (téléphone) + glisser-déposer | Chaque pièce reçue entre dans le registre (`34`) avec son empreinte ; doublon de fichier refusé | — |
 | A2 | **XML TEIF** joint ou déposé | Lecture complète **sans saisie** : fournisseur (matricule fiscal), numéro, date, lignes, HT, TVA, TTC, référence TTN ; vérification de la signature et de la référence (QR) **(technique à vérifier, Q-FA3)** | — |
-| A3 | PDF ou photo sans XML | Lecture assistée (OCR) en V3 : propose fournisseur, numéro, date, montants ; **jamais validée seule** | La personne confirme en 1 écran, côte à côte avec l'image |
+| A3 | PDF ou photo sans XML | ~~Lecture assistée (OCR) en V3~~ **Mis de côté par D160 (20/12/2026) : pas d'OCR ni d'IA.** L'image est jointe ; HYDRA pré-remplit depuis la commande, le BL et les habitudes du fournisseur (D156 b), la personne tape numéro, date et total du papier | La personne confirme en 1 écran, côte à côte avec l'image |
 | A4 | Rattacher | Proposition : fournisseur → ses BC ouverts → BL reçus non facturés ; ou contrat récurrent ; ou décompte ST | Choix si plusieurs candidats |
 | A5 | Contrôles à l'entrée | `DUPLICATE_INVOICE` (BLOCK), tiers inconnu ou matricule absent (BLOCK au-delà d'un seuil, `15` §7.2), `EINVOICE_EXPECTED` (WARN : ce fournisseur aurait dû envoyer une e-facture), TVA incohérente (WARN) | Forçage avec motif |
 | A6 | Passage au rapprochement (la facture hérite la clé d'imputation du BC ou du contrat, sinon une règle la propose : doc `46` §2.3) | La facture devient un **objet d'achat** (F-05) : rapprochement à trois, couloir (doc `44` §5.3) | File d'exceptions |

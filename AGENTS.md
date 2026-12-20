@@ -49,6 +49,9 @@ Map of all files: `docs/MAP.md`. Index of business documents: `docs/plan-metier/
 - **Database**: never edit an applied Flyway migration; add a new one.
 - **Numbers**: money results must match the reference (`tools/controle/analyse.py` for Contrôle;
   the owner's analysis tool for money, as shares in `39`). Any difference must be explained.
+- **No AI inside HYDRA** (D160): no external AI service and no machine-learning model (LLM, OCR, speech recognition,
+  learned prediction) in the product. Money logic, controls, matching and suggestions are deterministic algorithms that
+  say which rule they used. A photo or PDF is attached as proof, never read by a machine. Only the owner lifts this.
 - **Decisions**: record them with an ID (D-number) in the relevant document. Never silently
   overwrite an earlier decision: write the new one and say which it replaces.
 - **Everything can change**, but only by a written decision, not by drift.

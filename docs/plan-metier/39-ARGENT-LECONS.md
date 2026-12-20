@@ -259,6 +259,16 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D160 (20/12/2026, asked by the owner: « don't use external AI or any model, these money things are maths, we can do them with algorithms »)**:
+(a) HYDRA uses **no external AI service and no machine-learning model** for now: no LLM, no OCR, no speech recognition, no learned
+prediction, in the backend, the frontend or a script; (b) every money result, control, match, alert and suggestion is a **deterministic
+algorithm**: exact arithmetic, written rules, counts of past choices; the same data always gives the same result, and HYDRA names the rule
+that produced it; (c) a paper or a photo is **attached** as proof, never read by a machine; HYDRA pre-fills from what it already knows
+(order, delivery, supplier habits, D156 (b)) and reads exactly only **structured files** (bank Excel/CSV/MT940, El Fatoora TEIF XML);
+(d) set aside until a new decision: OCR of invoices and scanned bons (`45` A3, `32` F12), « suggestion par lecture » (`46` §2.3),
+voice turned into data (`38` I-12, Q43); voice notes and photos stay as files; (e) lifting this needs a new written decision of the owner,
+with where the data goes. Rule AI-17 in `docs/AI-RULES.md`. All open questions to the owner: `52-QUESTIONS-GERANT-PAR-CATEGORIE.md`.
+
 **D159 (20/12/2026, recommended option taken, as the owner asked; « État des comptes », branch `feature/m2-accounts-alerts`)**: (a) an alert is calculated each time, never stored: repaired = gone;
 (b) one responsible person and one action per alert; the home page shows it to that person, and the red ones to the gérant too; (c) the difference with the bank is cut into « not seen », « to explain » and
 « without explanation », and only the last part is an alert; (d) an alert is postponed with a date (60 days at most) and a reason, never deleted, and comes back before the date when the amount gets worse;

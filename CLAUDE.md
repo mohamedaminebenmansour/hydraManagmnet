@@ -32,6 +32,8 @@ click budget per role, tests, PR template. Front simple, complexity in the backe
 Business rules: tools/controle/analyse.py is the reference. The app must give the
 same numbers as that script on the same file.
 The human merges. Claude never merges and never pushes to main.
+No AI inside HYDRA (D160): no LLM, OCR, speech recognition or learned model in the product; money logic is
+deterministic algorithms that name their rule (AI-RULES 17). Open questions to the owner: docs/plan-metier/52.
 
 ## Contrôle module rules
 - Package tn.hydra.controle, route /controle, API /api/controle, tables ctl_*.

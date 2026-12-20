@@ -125,7 +125,7 @@ le travail a vraiment été fait (ART-03, recalculable).
 | **Règle fixe** | Tiers = propriétaire du bureau → Siège, nature Loyer | S'applique seule (comme les modèles d'Odoo : toutes les conditions doivent être vraies, la première règle dans l'ordre gagne) |
 | **Règle de répartition** | Facture gasoil de la station X → 50 % P1, 30 % P2, 20 % Siège (ou selon les bons de gasoil par véhicule) | Ventilation automatique |
 | **Suggestion apprise** | Les 3 dernières factures de la carrière Y ont été imputées à P1, lot 2, gravier | Proposée, jamais appliquée seule ; après N confirmations sans correction (H : 3), proposée au gérant comme règle fixe |
-| **Suggestion par lecture** (V3) | Facture qui cite « Chantier P1 » ou un n° de BC | Proposée, comme les outils d'IA de comptabilité BTP (Adaptive) : s'il n'est pas sûr, il **demande** au lieu de deviner, et chaque correction améliore la suite |
+| **Suggestion par lecture** (V3, **mise de côté par D160** : pas de lecture par IA ; la « suggestion apprise » ci-dessus reste, c'est un comptage des choix passés) | Facture qui cite « Chantier P1 » ou un n° de BC | Proposée, comme les outils d'IA de comptabilité BTP (Adaptive) : s'il n'est pas sûr, il **demande** au lieu de deviner, et chaque correction améliore la suite |
 
 ## 3. Choisir une fois, au plus tôt, et hériter (ART-02 en pratique)
 
