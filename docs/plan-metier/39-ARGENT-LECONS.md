@@ -263,7 +263,7 @@ ways and two BCs confirmed at the same moment wait for each other.
 (a) HYDRA uses **no external AI service and no machine-learning model** for now: no LLM, no OCR, no speech recognition, no learned
 prediction, in the backend, the frontend or a script; (b) every money result, control, match, alert and suggestion is a **deterministic
 algorithm**: exact arithmetic, written rules, counts of past choices; the same data always gives the same result, and HYDRA names the rule
-that produced it; (c) a paper or a photo is **attached** as proof, never read by a machine; HYDRA pre-fills from what it already knows
+that produced it; (c) a paper or a photo is **attached** as proof, never read by a machine (a QR code or a barcode is exact data, not a model: HYDRA may decode it, as for the El Fatoora reference of `45` A2); HYDRA pre-fills from what it already knows
 (order, delivery, supplier habits, D156 (b)) and reads exactly only **structured files** (bank Excel/CSV/MT940, El Fatoora TEIF XML);
 (d) set aside until a new decision: OCR of invoices and scanned bons (`45` A3, `32` F12), « suggestion par lecture » (`46` §2.3),
 voice turned into data (`38` I-12, Q43); voice notes and photos stay as files; (e) lifting this needs a new written decision of the owner,
@@ -273,7 +273,7 @@ with where the data goes. Rule AI-17 in `docs/AI-RULES.md`. All open questions t
 (b) one responsible person and one action per alert; the home page shows it to that person, and the red ones to the gérant too; (c) the difference with the bank is cut into « not seen », « to explain » and
 « without explanation », and only the last part is an alert; (d) an alert is postponed with a date (60 days at most) and a reason, never deleted, and comes back before the date when the amount gets worse;
 (e) every limit has a default and changes per company; no minimum = no minimum alert; (f) the cash limit warns in the form before the payment and does not block. The defaults (15 days for a statement,
-5 working days, 7 days, 30 days, 5,000 TND) wait for the answers to `51`. Rules AL1–AL8: `docs/modules/cash/etat-comptes-alertes.md`.
+5 working days, 7 days, 30 days, 5,000 TND) wait for the answers to `52` (§0 Q6, E-01, E-02, F-03, N-01). Rules AL1–AL8: `docs/modules/cash/etat-comptes-alertes.md`.
 
 **D158 (20/12/2026, recommended option taken, as the owner asked; « Où va l'argent », branch `feature/m1-money-tree`)**: (a) the tree, the lines, the Excel file and the totals read **one view**, `money_flow`;
 (b) start + entries − exits is compared with the accounts and the money on the road, computed apart, and a difference is shown in red: a report that hides its own error is worse than no report;

@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) in review. Next: T30, then one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged. Next: T30, then one real project beside Excel for a month (needs O6 and O9).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -85,7 +85,7 @@ Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to
 
 - 20/12/2026 — account2 — **Accounts and alerts (T29)** on `feature/m2-accounts-alerts`, on top of T28: merge T28 first. V83, next V84. Spec `docs/modules/cash/etat-comptes-alertes.md`.
   Back `cash/alert/`, front `features/cash/state/`, home card « À surveiller », cash limit in the payment form (`OperationPreview`). D159. Seen by hand at 1280 and 375 px with invented data.
-  Left: public holidays, e-mail, alerts per chantier (T30), forecast (T31). The default limits wait for the answers to `51`. Next: T30.
+  Left: public holidays, e-mail, alerts per chantier (T30), forecast (T31). The default limits wait for the answers to `52`. Next: T30.
 - 20/12/2026 — account2 — **Money tree (T28)** on `feature/m1-money-tree`. V82, next V83. Spec `docs/modules/cash/ou-va-argent.md`.
   Done: package `tn.hydra.cash.insight`, screen `frontend/src/app/features/cash/flow/`, `shared/list/tree-grid.component.ts`, tests `MoneyTreeTest`, `FlowTreeTest`, `flow.spec.ts`.
   The page is under « Plus » of Argent, with a card on « Vue d'ensemble »: the old test `shell.spec.ts` fixes the direct tabs; a direct tab needs the owner's word.
