@@ -187,6 +187,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
 - `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
 - `core/FRONT-V2.md` — plan of the new front: menu in 6 places, look, Angular architecture, performance, order of the steps (D151)
+- `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role
 - `core/ACCESS-MATRIX.md` — who sees what (menu, pages, data, folders), session rules, the test that proves it
 - `core/maquette/v2.html` — clickable mock-up of the new front, per role (invented data)

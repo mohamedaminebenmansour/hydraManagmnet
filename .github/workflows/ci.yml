@@ -96,3 +96,84 @@ jobs:
             echo "::error::docs/core/IMPACT-MAP.md is stale. Run: python tools/impact/impact.py map > docs/core/IMPACT-MAP.md"
             exit 1
           fi
+
+  # Screen tests (docs/core/SCREEN-TESTS.md): the real server with the « HYDRA Démo » company, the built front,
+  # and a robot that opens every page of the menu for three people, on a computer and on a phone.
+  # The pictures are kept with the run (« Artifacts », 14 days).
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: hydra
+          POSTGRES_DB: hydra_screens
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # Invented people only: their password is made for this run and never printed.
+      - name: Passwords for this run
+        run: |
+          for v in OWNER_PASSWORD HYDRA_DEMO_PASSWORD; do
+            P="Ci-$(openssl rand -hex 16)"; echo "::add-mask::$P"; echo "$v=$P" >> "$GITHUB_ENV"
+          done
+      - name: Build the server
+        working-directory: backend
+        run: ./mvnw -B -q -DskipTests package
+      - name: Start the server with the demo company
+        working-directory: backend
+        env:
+          DB_URL: jdbc:postgresql://127.0.0.1:5432/hydra_screens
+          DB_USER: postgres
+          DB_PASSWORD: hydra
+          OWNER_EMAIL: owner@test.local
+          SPRING_PROFILES_ACTIVE: demo
+          HYDRA_COOKIE_SECURE: "false"
+          HYDRA_ALLOWED_ORIGINS: http://localhost:3000
+          HYDRA_STORAGE_ROOT: ${{ runner.temp }}/hydra-files
+        run: |
+          JAR=$(ls target/*.jar | grep -v plain | head -1)
+          nohup java -jar "$JAR" > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 90); do
+            grep -q "demo pack complete" "$RUNNER_TEMP/server.log" && exit 0
+            grep -q "APPLICATION FAILED TO START" "$RUNNER_TEMP/server.log" && break
+            sleep 2
+          done
+          tail -60 "$RUNNER_TEMP/server.log"; exit 1
+      - name: Build and serve the front
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          nohup node serve-dist.mjs > "$RUNNER_TEMP/front.log" 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/login > /dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/front.log"; exit 1
+      - name: Install the test browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Open every page
+        working-directory: frontend
+        run: npx playwright test
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ecrans
+          path: |
+            frontend/e2e-results/screens/
+            ${{ runner.temp }}/server.log
+          retention-days: 14
