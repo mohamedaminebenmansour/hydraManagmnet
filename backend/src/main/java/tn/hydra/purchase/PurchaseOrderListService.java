@@ -29,7 +29,7 @@ import java.util.UUID;
  * F6 (FB-01…07): the BC list behind the shared filter bar. One filter object → one WHERE clause, used for the page,
  * the count per status and the Excel export, so the export always gives exactly the filtered rows.
  * The client never sends SQL or column names: the sort is read from an allow-list (FB-07).
- * Visibility = F5 rule ({@code hydra_sees_project}, D133). Permission STOCK_VIEW is checked by the controller.
+ * Visibility = F5 rule ({@code hydra_sees_project}, D133). Permission PURCHASE_READ is checked by the controller.
  */
 @Service
 public class PurchaseOrderListService {
@@ -118,7 +118,7 @@ public class PurchaseOrderListService {
         List<Object> args = new ArrayList<>();
         args.add(me.getOrgId());
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and hydra_sees_project(po.project_id, ?, 'STOCK_VIEW')");
+            sql.append(" and hydra_sees_project(po.project_id, ?, 'PURCHASE_READ')");
             args.add(me.getId());
         }
         if (f.q() != null && !f.q().isBlank()) {

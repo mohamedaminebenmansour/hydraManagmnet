@@ -193,7 +193,7 @@ class RoleMatrixTest {
         // 403 = no permission for the tool; 404 = the tool is allowed but not on this chantier.
         // Columns: voir A, voir B, B listé, caisse B listée, doublons de tiers, circuits admin
         assertThat(row(gerant)).isEqualTo(expected("OK", "OK", "OK", "OK", "OK", "OK"));
-        assertThat(row(direction)).isEqualTo(expected("OK", "OK", "OK", "403", "403", "403"));
+        assertThat(row(direction)).isEqualTo(expected("OK", "OK", "OK", "OK", "403", "403")); // CASH_READ since V78 (D151)
         assertThat(row(finance)).isEqualTo(expected("OK", "OK", "OK", "OK", "403", "403"));
         assertThat(row(chefChantierA)).isEqualTo(expected("OK", "404", "404", "403", "403", "403"));
         assertThat(row(conducteurA)).isEqualTo(expected("OK", "404", "404", "404", "403", "403"));

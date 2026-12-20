@@ -13,9 +13,15 @@ describe('buildMenu (F6, SH-01: menu from the module manifests and the permissio
   });
 
   it('groups the purchase pages under « Achats », in order', () => {
-    const achats = buildMenu(MODULES, can(['STOCK_VIEW'])).find(l => l.kind === 'group');
-    expect(achats?.kind === 'group' ? achats.children.map(c => c.label) : [])
+    const achats = (perms: string[]) => {
+      const g = buildMenu(MODULES, can(perms)).find(l => l.kind === 'group');
+      return g?.kind === 'group' ? g.children.map(c => c.label) : [];
+    };
+    expect(achats(['STOCK_VIEW', 'PURCHASE_READ', 'INVOICE_READ']))
       .toEqual(['Commandes', 'Réceptions fournisseur', 'Factures', 'Rapprochement']);
+    // T16 (D151): one right per job
+    expect(achats(['STOCK_VIEW'])).toEqual(['Réceptions fournisseur']);
+    expect(achats(['INVOICE_READ'])).toEqual(['Factures']);
   });
 
   it('every entry path is unique', () => {

@@ -66,7 +66,7 @@ export class FactureListComponent {
   private msgs = inject(MessageService);
   private destroyRef = inject(DestroyRef);
 
-  canMove = this.auth.can(PERM.STOCK_MOVE);
+  canMove = this.auth.can(PERM.INVOICE_WRITE);
   canPay = this.auth.can(PERM.CASH_SUBMIT);
   readonly look = factureStatusVisual;
   readonly views: ListView[] = [

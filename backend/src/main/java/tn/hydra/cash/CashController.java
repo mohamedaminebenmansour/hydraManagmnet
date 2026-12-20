@@ -61,7 +61,7 @@ public class CashController {
 
     /** POST /api/cash/pots/ensure-company — idempotent ensure of "Caisse centrale". */
     @PostMapping("/pots/ensure-company")
-    @PreAuthorize("hasAuthority('PERM_CASH_DRAFT')")
+    @PreAuthorize("hasAuthority('PERM_CASH_DRAFT') and hasAuthority('PERM_BANK_READ')")
     public ResponseEntity<CashService.PotResponse> ensureCompanyPot(Authentication auth) {
         return ResponseEntity.ok(svc.ensureCompanyPot(auth));
     }

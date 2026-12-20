@@ -1,6 +1,6 @@
 # Access matrix — who sees what, and how it is proven
 
-> **Status 18/12/2026: proposal (D151), no code yet.**
+> **Status 18/12/2026: done by T16 (D151), migration V78.** Left for later: SE-03, SE-04, SE-06 and « Voir comme… ».
 > Model of roles, scopes and packs: `docs/product/ROLES-AND-ACCESS.md`. Isolation between companies: `DB-ROLES.md`.
 
 ## 1. The rule: five doors, one right
@@ -15,27 +15,44 @@ Hiding a menu entry protects nothing: the address can be typed. The same right m
 | 4. Rows | `hydra_sees_project`, then isolation per company |
 | 5. Columns and files | Prices, bank accounts; `folder_access` |
 
-- **AC-01** Doors 1 and 2 read **one** table (`core/navigation.ts`: path, permission, place). A route without a permission fails a test.
+- **AC-01** Doors 1 and 2 ask for the same permission; a test compares them, and a route without a permission fails it. One table for both
+  (`core/navigation.ts`) comes with the new menu (T18).
 - **AC-02** Refused by default: a new endpoint, route or folder gives nothing until a right is written.
 - **AC-03** The server never sends what the person may not see. It does not send it « hidden ».
 - **AC-04** A check is on a permission, never on a role name (BE-12).
 - **AC-05** A wrong address answers 404; an object of another company answers the same as an object that does not exist.
 
-## 2. Review of 18/12/2026
+## 2. Right tested → test name
 
-The real rights were tried with one invented account per default role, and the code was read. Gaps were found at the doors 2, 3 and 5
-and in the session. **This repository is public, so the exact list is not written here before it is fixed**: the owner has it, and both
-Claude accounts find it in the shared folder of the owner's PC (`.claude-shared/hydra-access-findings-2026-12-18.md`). After the fix (T16),
-the result goes here as a table « right tested → test name ».
+Migration V78 and step S0 (T16) apply §3 and the rules SE-01, SE-02, SE-05. The review of 18/12/2026 is closed by these tests.
+
+| Rule | Test |
+|---|---|
+| Each default role opens its modules and nothing else (§3) | `AccessMatrixTest.eachRole_opensItsPlaces_andNothingElse` |
+| Each default role receives only its folders | `AccessMatrixTest.eachRole_seesOnlyItsFolders` |
+| A member opens the team of the chantier; another chantier is unknown | `AccessMatrixTest.aMemberOpensTheTeamOfTheChantier_andAnotherChantierIsUnknown` |
+| Order to receive: no price, no draft, no history | `AccessMatrixTest.whoReceivesGoods_seesTheOrderToReceive_withoutPrice_andNoDraft` |
+| A payment form offers the accounts by name, without balance or bank details | `AccessMatrixTest.whoPreparesAPayment_choosesTheBankByName_withoutItsDetails` |
+| The holder of a box sees it | `AccessMatrixTest.theHolderOfABox_seesIt_evenWithoutTheBankRight` |
+| An approval is read by who takes part in it, or who may see its subject | `AccessMatrixTest.anApproval_isReadByWhoTakesPart_notByEveryMemberOfTheChantier` |
+| Session: new number at login, time limits | `AccessMatrixTest.theSessionNumberChangesAtLogin_andEndsSoonerForMoneyRights` |
+| A wrong address answers 404 | `AccessMatrixTest.aWrongAddress_isA404` |
+| Every page has a right, the same as its menu entry | `frontend/src/app/app.routes.spec.ts` |
+| Role × chantier | `RoleMatrixTest` |
+| Every endpoint has a permission | `EndpointPermissionTest` |
+
+Where the rules are: `hydra_sees_money` (a movement), `hydra_sees_pot` (a box or an account), `hydra_sees_process` (an approval),
+`hydra_sees_project_any` (a chantier, several rights), `PurchaseOrderAccess` (an order without its prices), `SessionRules`.
+A new list of money uses `hydra_sees_money`; it does not write the rule again.
 
 Rule for everyone: an open security gap is never described in a commit, a pull request or a document of this repository.
 
-## 3. Proposed rights
+## 3. Rights of the default roles
 
-New permissions (next migration): `PURCHASE_READ`, `PURCHASE_WRITE`, `INVOICE_READ`, `INVOICE_WRITE`, `BANK_READ` (bank accounts, their
+Permissions added by V78: `PURCHASE_READ`, `PURCHASE_WRITE`, `INVOICE_READ`, `INVOICE_WRITE`, `BANK_READ` (bank accounts, their
 balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 
-| Default role | Chantiers | Orders | Invoices | Stock | Cash boxes | Banks | Change from today |
+| Default role | Chantiers | Orders | Invoices | Stock | Cash boxes | Banks | Changed by V78 |
 |---|---|---|---|---|---|---|---|
 | Gérant | all | write | write | write | all | yes | — |
 | Direction | all | read | read | read | read | yes | + `CASH_READ`: they close the month but cannot open the cash boxes |
@@ -50,16 +67,17 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 | QA | theirs | no | no | no | no | no | same, − cash |
 | Sous-traitant | shared documents | no | no | no | no | no | — |
 
-- « Own box »: who holds a box sees that box, as its holder; no `CASH_READ` needed.
+- « Own box »: the rule exists (`hydra_sees_pot`), but the cash pages still ask for `CASH_READ`. The chef de chantier gets a page for the own
+  box with T21. A conducteur or chef de projet who holds the central box already sees it.
 - « No price »: the server leaves the price fields of the order out of its answer for a person without `PURCHASE_READ`.
   The stock tables hold quantities only.
 - In a company of two people, one person holds several roles and gets the sum. The small office is not blocked.
 - Roles created by a company: they receive the new purchase and invoice rights only if they already had `CASH_READ` or
-  `STOCK_MOVE`. The gérant is told once which roles changed.
+  `STOCK_MOVE`. « Journal » lists the roles that changed (`ROLE_RIGHTS_SPLIT`).
 - After the update, everyone signs in again.
 
 ### Folders (`folder_access`, existing defaults in `FolderAccessService.MATRIX`)
-| Folder | Read today | Proposed addition |
+| Folder | Read before V78 | Added by V78 |
 |---|---|---|
 | 01 Administratif | Gérant, direction, chef de projet, contrôle documentaire | Bureau |
 | 02 Technique | Gérant, chef de projet, ingénieur, conducteur, QA, contrôle documentaire | — |
@@ -90,9 +108,9 @@ office that types all day; SE-03 covers the sensitive acts.
 
 ## 5. The test that keeps it true
 
-`AccessMatrixTest` (S0): for each default role, call one list and one object per module, and compare with **a table in the test**
-equal to §3. It checks: 200 or 403, rows of another chantier absent, price fields absent, folders present or absent.
-A new module adds its line or the test fails. On the front: every route has a permission, and the menu is the one of `FRONT-V2.md` §3.
+`AccessMatrixTest`: each default role signs in on the real server, calls one list or object per module, and the answers are compared with
+**a table in the test** equal to §3: open or refused, rows of another chantier absent, prices absent, folders present or absent.
+A new module adds its column in the same branch. On the front: every route has a permission, and the menu is the one of `FRONT-V2.md` §3.
 Existing and kept: `EndpointPermissionTest` (an endpoint without a permission fails), isolation between companies.
 
 « **Voir comme…** » (gérant, read only) lets a person check the same thing without a second account.

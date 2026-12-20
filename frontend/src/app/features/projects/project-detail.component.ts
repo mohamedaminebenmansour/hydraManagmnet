@@ -148,6 +148,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
 
   // TASK 5 — money actions of the chantier strip (form re-checks CASH_SUBMIT
   // for « Envoyer pour validation », CASH_DRAFT for draft saving)
+  canSeeCash = this.auth.can(PERM.CASH_READ);
   canPay = computed(() => this.auth.can(PERM.CASH_DRAFT));
   canReceive = computed(() => this.auth.can(PERM.CASH_DRAFT));
 
@@ -519,7 +520,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
 
   /** Load (and auto-ensure) this project's cash pot, then its balance. */
   loadProjectCash(): void {
-    if (!this.projectId) return;
+    if (!this.projectId || !this.canSeeCash) return;
     this.cashLoading.set(true);
     this.cashService.ensureProjectPot(this.projectId).subscribe(pot => {
       if (pot) {

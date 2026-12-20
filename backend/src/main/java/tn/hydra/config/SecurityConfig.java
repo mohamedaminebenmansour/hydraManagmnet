@@ -73,6 +73,8 @@ public class SecurityConfig {
             .exceptionHandling(e -> e.authenticationEntryPoint(
                     (request, response, ex) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)));
         http.addFilterAfter(new CsrfCookieFilter(), BasicAuthenticationFilter.class);
+        // T16: 12 hours after the login the session ends, whatever the activity
+        http.addFilterBefore(new tn.hydra.security.SessionRules(), BasicAuthenticationFilter.class);
         // U1: force password change at first login (after authentication, before controllers)
         http.addFilterAfter(passwordChangeRequiredFilter, BasicAuthenticationFilter.class);
         // Core 1a: org + user of the authenticated user on every DB connection of the request

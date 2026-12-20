@@ -13,7 +13,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement` |
 | API | `/api/bons-livraison`, `/api/factures`, `/api/purchase-orders` |
 | Tables | `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line` |
-| Permissions | `STOCK_MOVE`, `STOCK_VIEW` |
+| Permissions | `INVOICE_READ`, `INVOICE_WRITE`, `PURCHASE_READ`, `PURCHASE_WRITE`; `STOCK_MOVE` (receives goods: orders to receive, without price) |
 | Tests | `backend/src/test/java/tn/hydra/purchase/` |
 
 ## 3. Rules not to break

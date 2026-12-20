@@ -142,7 +142,7 @@ public class CashCountQuery {
             // A surprise count that was not made yet is secret: only who asked and who must count see it.
             s.append("""
                      and (c.status = 'COUNTED' or c.requested_by = ? or c.assigned_to = ?)
-                     and (p.project_id is null or c.assigned_to = ? or hydra_sees_project(p.project_id, ?, 'CASH_READ'))
+                     and (c.assigned_to = ? or hydra_sees_pot(p.id, ?))
                     """);
             for (int i = 0; i < 4; i++) args.add(me.getId());
         }
@@ -184,7 +184,7 @@ public class CashCountQuery {
                 """);
         args.add(me.getOrgId());
         if (!owner(me)) {
-            s.append(" and (p.project_id is null or hydra_sees_project(p.project_id, ?, 'CASH_READ'))");
+            s.append(" and hydra_sees_pot(p.id, ?)");
             args.add(me.getId());
         }
         if (f.potId() != null) { s.append(" and g.pot_id = ?"); args.add(f.potId()); }

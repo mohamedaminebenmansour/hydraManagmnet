@@ -2,6 +2,8 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
 import { MessageService } from 'primeng/api';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 
 import {
   CashPot, CashMovement, MovementBody, BalanceResponse, PostResponse,
@@ -22,6 +24,7 @@ type AnyRaw = Record<string, any>;
 export class CashService {
   private http = inject(HttpClient);
   private msgs = inject(MessageService);
+  private auth = inject(AuthService);
 
   // ── Cache ──────────────────────────────────────────────────────
   private potsCache = signal<CashPot[]>([]);
@@ -34,6 +37,10 @@ export class CashService {
   pots = computed(() => this.potsCache());
   potsReady = computed(() => this.potsLoaded());
   balances = computed(() => this.balancesCache());
+
+  /** T16: the boxes whose money this person may see. `pots` also holds the names of accounts offered in a payment form. */
+  visiblePots = computed(() => this.potsCache().filter(p => p.type === 'PROJECT' || this.auth.can(PERM.BANK_READ)
+    || (!!p.holderId && p.holderId === this.auth.me()?.id)));
 
   // ── POTS ───────────────────────────────────────────────────────
 

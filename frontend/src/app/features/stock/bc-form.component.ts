@@ -105,7 +105,7 @@ export class BcFormComponent implements OnInit {
   private router = inject(Router);
   private msgs = inject(MessageService);
 
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
+  canMove = computed(() => this.auth.can(PERM.PURCHASE_WRITE) || !!this.auth.me()?.isOwner);
   saving = signal(false);
 
   projectId: string | null = null;

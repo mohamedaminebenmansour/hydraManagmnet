@@ -184,7 +184,7 @@ public class StockService {
 
     private boolean isProjectMember(UUID userId, UUID projectId) {
         Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, 'STOCK_VIEW') then 1 else 0 end",
+                "select case when hydra_sees_project_any(?, ?, 'STOCK_VIEW', 'PURCHASE_WRITE', 'INVOICE_WRITE') then 1 else 0 end",
                 Integer.class, projectId, userId);
         return cnt != null && cnt > 0;
     }
@@ -238,7 +238,7 @@ public class StockService {
 
     public List<ItemResponse> listItems(Authentication auth, boolean includeInactive, String q) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "list-items");
+        if (!writesPurchases(auth)) requirePermission(auth, "STOCK_VIEW", "list-items");
         List<StockItem> rows;
         if (q != null && !q.isBlank()) {
             rows = items.searchActiveByName(me.getOrgId(), q.trim());
@@ -261,9 +261,9 @@ public class StockService {
         return rows.stream().map(StockService::toItemResponse).toList();
     }
 
-    private static boolean containsId(List<StockItem> list, UUID id) {
-        return list.stream().anyMatch(i -> i.getId().equals(id));
-    }
+    private boolean writesPurchases(Authentication auth) { return hasPermission(auth, "PURCHASE_WRITE") || hasPermission(auth, "INVOICE_WRITE"); }
+
+    private static boolean containsId(List<StockItem> list, UUID id) { return list.stream().anyMatch(i -> i.getId().equals(id)); }
 
     @Transactional
     public ItemResponse createItem(Authentication auth, CreateItemRequest req) {
@@ -966,7 +966,7 @@ public class StockService {
     @Transactional
     public Map<String, Object> ensureStockFolder(Authentication auth, UUID projectId, String kind) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "doc-folder");
+        if (!writesPurchases(auth)) requirePermission(auth, "STOCK_VIEW", "doc-folder");
         requireProjectVisible(me, projectId);
 
         String code = STOCK_FOLDER_CODES.get(kind == null ? "" : kind.trim().toUpperCase());

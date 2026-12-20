@@ -16,17 +16,17 @@ import java.util.UUID;
  *
  * <p>Endpoints:
  * <pre>
- *   POST   /api/factures                     create DRAFT facture + initial lines (STOCK_MOVE)
- *   GET    /api/factures?projectId=&status=  list with lineCount (STOCK_VIEW)
- *   GET    /api/factures/export              Excel of the filtered rows (STOCK_VIEW)
- *   GET    /api/factures/{id}               detail with embedded lines (STOCK_VIEW)
- *   PATCH  /api/factures/{id}               update DRAFT only (STOCK_MOVE)
- *   POST   /api/factures/{id}/lines         add line to DRAFT (STOCK_MOVE)
- *   PATCH  /api/factures/{id}/lines/{lineId} update line in DRAFT (STOCK_MOVE)
- *   DELETE /api/factures/{id}/lines/{lineId} remove line in DRAFT (STOCK_MOVE)
- *   POST   /api/factures/{id}/validate      DRAFT→VALIDATED (STOCK_MOVE)
- *   POST   /api/factures/{id}/cancel        DRAFT/VALIDATED→CANCELLED (STOCK_MOVE)
- *   POST   /api/factures/{id}/documents     link facture PDF (STOCK_MOVE)
+ *   POST   /api/factures                     create DRAFT facture + initial lines (INVOICE_WRITE)
+ *   GET    /api/factures?projectId=&status=  list with lineCount (INVOICE_READ)
+ *   GET    /api/factures/export              Excel of the filtered rows (INVOICE_READ)
+ *   GET    /api/factures/{id}               detail with embedded lines (INVOICE_READ)
+ *   PATCH  /api/factures/{id}               update DRAFT only (INVOICE_WRITE)
+ *   POST   /api/factures/{id}/lines         add line to DRAFT (INVOICE_WRITE)
+ *   PATCH  /api/factures/{id}/lines/{lineId} update line in DRAFT (INVOICE_WRITE)
+ *   DELETE /api/factures/{id}/lines/{lineId} remove line in DRAFT (INVOICE_WRITE)
+ *   POST   /api/factures/{id}/validate      DRAFT→VALIDATED (INVOICE_WRITE)
+ *   POST   /api/factures/{id}/cancel        DRAFT/VALIDATED→CANCELLED (INVOICE_WRITE)
+ *   POST   /api/factures/{id}/documents     link facture PDF (INVOICE_WRITE)
  * </pre>
  */
 @RestController
@@ -40,14 +40,14 @@ public class FactureController {
     }
 
     @PostMapping
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureResponse create(@RequestBody FactureService.CreateFactureRequest body,
                                                   Authentication auth) {
         return service.create(auth, body);
     }
 
     @GetMapping
-    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_READ')")
     public FactureQuery.FacturePage list(
             @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID supplierId,
             @RequestParam(required = false) String status, @RequestParam(required = false) String due,
@@ -62,7 +62,7 @@ public class FactureController {
     }
 
     @GetMapping("/export")
-    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_READ')")
     public ResponseEntity<byte[]> export(
             @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID supplierId,
             @RequestParam(required = false) String status, @RequestParam(required = false) String due,
@@ -78,13 +78,13 @@ public class FactureController {
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_READ')")
     public FactureService.FactureResponse detail(@PathVariable UUID id, Authentication auth) {
         return service.detail(auth, id);
     }
 
     @PatchMapping("/{id}")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureResponse update(@PathVariable UUID id,
                                                   @RequestBody FactureService.UpdateFactureRequest body,
                                                   Authentication auth) {
@@ -92,7 +92,7 @@ public class FactureController {
     }
 
     @PostMapping("/{id}/lines")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureLineResponse addLine(@PathVariable UUID id,
                                                        @RequestBody FactureService.CreateFactureLineRequest body,
                                                        Authentication auth) {
@@ -100,7 +100,7 @@ public class FactureController {
     }
 
     @PatchMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureLineResponse updateLine(@PathVariable UUID id,
                                                           @PathVariable UUID lineId,
                                                           @RequestBody FactureService.UpdateFactureLineRequest body,
@@ -109,7 +109,7 @@ public class FactureController {
     }
 
     @DeleteMapping("/{id}/lines/{lineId}")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public Map<String, Object> removeLine(@PathVariable UUID id, @PathVariable UUID lineId,
                                             Authentication auth) {
         service.removeLine(auth, id, lineId);
@@ -117,13 +117,13 @@ public class FactureController {
     }
 
     @PostMapping("/{id}/validate")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureResponse validate(@PathVariable UUID id, Authentication auth) {
         return service.validate(auth, id);
     }
 
     @PostMapping("/{id}/cancel")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureResponse cancel(@PathVariable UUID id,
                                                   @RequestBody(required = false) FactureService.CancelRequest body,
                                                   Authentication auth) {
@@ -131,7 +131,7 @@ public class FactureController {
     }
 
     @PostMapping("/{id}/documents")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                               @RequestBody FactureService.LinkDocumentRequest body,
                                               Authentication auth) {

@@ -156,7 +156,7 @@ export class CashHubComponent implements OnInit {
   // Hide creation CTAs from read-only users (route guard only checks CASH_READ)
   canDraft = this.auth.can(PERM.CASH_DRAFT);
 
-  pots = this.cashService.pots;
+  pots = this.cashService.visiblePots;
   balances = this.cashService.balances;
   parties = this.partyService.parties;
 
@@ -176,7 +176,7 @@ export class CashHubComponent implements OnInit {
     // Load pots + parties into caches
     this.cashService.loadPots().subscribe(pots => {
       // Ensure the company pot exists (calm no-op if already there)
-      if (pots.filter(p => p.type === 'COMPANY').length === 0) {
+      if (this.auth.can(PERM.BANK_READ) && pots.filter(p => p.type === 'COMPANY').length === 0) {
         this.cashService.ensureCompanyPot().subscribe();
       }
       // Async-load balances for the first 3 pots (updates the balances signal → UI refreshes)

@@ -104,7 +104,7 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
         Optional<UUID> rule = rules.findRule(po.getOrgId(), SUBJECT,
                 new RuleMatcher.PaymentFacts(po.getProjectId(), cumulative, null, null));
         if (rule.isEmpty()) return false;
-        processes.getObject().startByTemplateId(auth, po.getProjectId(), rule.get(), SUBJECT, po.getId(), "STOCK_VIEW");
+        processes.getObject().startByTemplateId(auth, po.getProjectId(), rule.get(), SUBJECT, po.getId(), "PURCHASE_WRITE");
         audit.log("STOCK_BC_SUBMITTED", "purchase_order", po.getId(),
                 "{\"amount\":" + amount + ",\"cumulative\":" + cumulative
                         + ",\"templateId\":\"" + rule.get() + "\"}");

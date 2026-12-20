@@ -44,9 +44,13 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
         <div class="pl-empty">
           <i class="pi pi-building"></i>
           <h3>Aucune caisse</h3>
-          <p>Créez la caisse centrale de l'entreprise pour commencer.</p>
-          <button pButton label="Créer la caisse centrale" icon="pi pi-plus"
-                  severity="success" (click)="ensureCompany()"></button>
+          @if (canCreateCompany) {
+            <p>Créez la caisse centrale de l'entreprise pour commencer.</p>
+            <button pButton label="Créer la caisse centrale" icon="pi pi-plus"
+                    severity="success" (click)="ensureCompany()"></button>
+          } @else {
+            <p>Aucune caisse de vos chantiers pour le moment.</p>
+          }
         </div>
       } @else {
         <div class="pl-grid">
@@ -85,9 +89,10 @@ export class PotListComponent implements OnInit {
   // Route only requires CASH_READ — creating operations needs CASH_DRAFT
   canDraft = this.auth.can(PERM.CASH_DRAFT);
   canManage = this.auth.can(PERM.CASH_POT_MANAGE);
+  canCreateCompany = this.auth.can(PERM.BANK_READ) && this.auth.can(PERM.CASH_DRAFT);
   bankVisible = signal(false);
 
-  pots = this.cashService.pots;
+  pots = this.cashService.visiblePots;
   balances = this.cashService.balances;
   loading = signal(true);
 
@@ -95,26 +100,26 @@ export class PotListComponent implements OnInit {
   fmt = (b: number | undefined) => formatAmount(b ?? 0);
 
   ngOnInit(): void {
-    this.cashService.loadPots().subscribe(pots => {
+    this.cashService.loadPots().subscribe(() => {
       this.loading.set(false);
       // Async-load balances for each pot (updates shared signal → UI refreshes)
-      for (const p of pots) {
+      for (const p of this.pots()) {
         this.cashService.getBalance(p.id).subscribe();
       }
     });
   }
 
   reload(): void {
-    this.cashService.loadPots(true).subscribe(pots => {
-      for (const p of pots) this.cashService.getBalance(p.id).subscribe();
+    this.cashService.loadPots(true).subscribe(() => {
+      for (const p of this.pots()) this.cashService.getBalance(p.id).subscribe();
     });
   }
 
   ensureCompany(): void {
     this.cashService.ensureCompanyPot().subscribe(() => {
-      this.cashService.loadPots(true).subscribe(pots => {
+      this.cashService.loadPots(true).subscribe(() => {
         this.loading.set(false);
-        for (const p of pots) {
+        for (const p of this.pots()) {
           this.cashService.getBalance(p.id).subscribe();
         }
       });

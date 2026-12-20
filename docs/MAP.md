@@ -17,7 +17,7 @@ section (grep the method, then read around it).
 | `stock` | `StockService` (~1,130), `StockController` + domain/, repository/ | Items, locations, moves, balances, reversals |
 | `document` | service/`DocumentService`, `FolderFilingService`, `LocalFileStorage`, `S3FileStorage`, controller/, domain/, dto/ | Documents, revisions, folders, file storage. Folders = 2 levels by stable code (`02_TECH`, `02_TECH.BORDEREAUX`); `FolderFilingService.folderFor(projectId, code)` finds or creates a chantier folder from the template. `GET /api/system/storage` (owner, `StorageStatusService`) = storage type + persistent (shell shows a red banner when not) |
 | `mail` | `MailService` (interface), `MailServiceSmtp`, `MailServiceDisabled`, `MailConfig` | Optional email: SMTP when `HYDRA_MAIL_HOST` + `HYDRA_MAIL_FROM` set, disabled otherwise. `sendAfterCommit` defers to after-commit. 3 templates (reset/invite/changed). |
-| `security` | `PermissionService`, `FolderAccessService`, `ToxicPairService`, `HydraUserDetailsService`, `SessionRevoker`, `PasswordPolicy` (U1), `TemporaryPasswordGenerator` (U1), `PasswordChangeRequiredFilter` (U1) | Permissions, folder ACL, segregation of duties, password policy (min 12, blocklist, personal info), temp password generation, forced change at first login |
+| `security` | `PermissionService`, `FolderAccessService`, `ToxicPairService`, `HydraUserDetailsService`, `SessionRevoker`, `PasswordPolicy` (U1), `TemporaryPasswordGenerator` (U1), `PasswordChangeRequiredFilter` (U1), `SessionRules` (T16: new session number, 1 h / 12 h limits) | Permissions, folder ACL, segregation of duties, password policy (min 12, blocklist, personal info), temp password generation, forced change at first login |
 | `audit` | `EventLogService`, `AuditService`, `AuditController` | Append-only event log |
 | `event` | `DomainEventService`, `EventType`, `DomainEventController` | Domain events (table domain_event, V47): one row per business action, written in the action's transaction by `DomainEventService.publish` (payment submitted, cash posted, step completed, BC created, BL received, facture recorded, bordereau imported / activated, document uploaded). Nothing consumes them yet. `GET /api/events` (owner) feeds the "Journal des événements" page. Not the audit log |
 | `organization` | `TunisianIds` (pure Java MF/RIB validators), `CompanyProfileService`, `CompanyProfileController`, `GroupementService`, `GroupementController` | Company profile (legal identity, bank, logo) + groupements (joint ventures with members and shares). `GET/PUT /api/company`, `POST/GET/DELETE /api/company/logo`, `GET/POST/PUT /api/company/groupements`. Permission `ORG_SETTINGS` (OWNER only). Migration V54. |
@@ -30,7 +30,7 @@ section (grep the method, then read around it).
 | `common`, `exception` | `GlobalExceptionHandler` (F8: trigger « HYDRA:CODE:msg » → 409), `BusinessRuleException`, F8 `common/numbering/DocumentNumbering`, V1.1 `RibKey` (RIB key modulo 97, mask) | Errors → HTTP; legal numbers |
 | `period` | F8 `PeriodCloseService`, `PeriodController` (`/api/periods`, `/close`, `/reopen`), V1.6 `MonthChecks` (blocks and warnings, used by the close too), `MonthReviewService` (`/review`, `/review/export`: « Valider le mois », overrides, Excel pack) | Month closing per company or chantier |
 
-Migrations: `backend/src/main/resources/db/migration/`, last = **V77__payment_voucher.sql**.
+Migrations: `backend/src/main/resources/db/migration/`, last = **V78__rights_per_job.sql**.
 Never edit an existing migration; the next one is the last number + 1. A new table must call `select hydra_enable_history('t');`
 (or be added to `hydra_history_excluded()`), otherwise `HistoryCoverageTest` fails.
 Recent ones: V38 rule columns · V39 FINANCE_ONLY rule · V40 step approvals (ALL mode) ·
@@ -113,6 +113,9 @@ V77 payment_voucher (D150: `payment_mode_def` the payment modes of a company, `p
 `payment_voucher` one numbered bon per payment request, view `payment_voucher_state`, document type BON_PAIEMENT; back
 `cash/voucher/`, front `features/cash/voucher/`, pages `/tresorerie/bons` and `/tresorerie/reglages-paiement`; tests
 `cash/voucher/VoucherTest`, `VoucherPdfTest`).
+V78 rights_per_job (D151, `docs/core/ACCESS-MATRIX.md`: permissions PURCHASE_READ / PURCHASE_WRITE / INVOICE_READ / INVOICE_WRITE /
+BANK_READ, functions `hydra_has_permission`, `hydra_sees_project_any`, `hydra_sees_pot`, `hydra_sees_money`, `hydra_sees_process`,
+readers of the folders 01, 03, 05 to 08; tests `security/AccessMatrixTest`, front `app.routes.spec.ts`).
 V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
 (member of the chantier, or a role that covers the whole company).
 

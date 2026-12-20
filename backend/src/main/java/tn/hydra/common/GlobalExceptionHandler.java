@@ -168,6 +168,18 @@ public class GlobalExceptionHandler {
                 .body(new ApiError("VALIDATION_FAILED", "Violation de contrainte de validation"));
     }
 
+    /** T16 (AC-05): an address that does not exist is a 404, not a crash. */
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ApiError> noSuchAddress() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ApiError("NOT_FOUND", "Adresse introuvable"));
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> wrongMethod() {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(new ApiError("METHOD_NOT_ALLOWED", "Action impossible sur cette adresse"));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiError> generic(Exception e, HttpServletRequest request) {
         return internalError(e, request, "Unhandled exception");

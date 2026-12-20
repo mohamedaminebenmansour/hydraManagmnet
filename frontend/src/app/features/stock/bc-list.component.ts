@@ -118,7 +118,7 @@ export class BcListComponent {
   loading = signal(true);
   error = signal(false);
   exporting = signal(false);
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE));
+  canMove = computed(() => this.auth.can(PERM.PURCHASE_WRITE));
 
   private pending: Subscription | null = null;
 

@@ -567,7 +567,7 @@ public class ProjectService {
         if (companyWide(auth, me)) return;
         boolean isMember = !jdbc.queryForList(
                 "select 1 from project_member where project_id = ? and user_id = ?",
-                UUID.class, projectId, me.getId()).isEmpty();
+                Integer.class, projectId, me.getId()).isEmpty();
         if (!isMember)
             throw new BusinessRuleException("PROJECT_NOT_FOUND", "Projet introuvable");
     }
@@ -581,10 +581,10 @@ public class ProjectService {
                 .anyMatch(a -> "PERM_PROJECT_ASSIGN".equals(a.getAuthority())
                         || "PERM_PROJECT_WRITE".equals(a.getAuthority()));
         if (!authorized) {
-            List<UUID> mgr = jdbc.queryForList("""
+            List<Integer> mgr = jdbc.queryForList("""
                     select 1 from project_member
                     where project_id = ? and user_id = ? and project_role in ('ADMIN','MANAGER')
-                    """, UUID.class, projectId, me.getId());
+                    """, Integer.class, projectId, me.getId());
             authorized = !mgr.isEmpty();
         }
         if (!authorized)

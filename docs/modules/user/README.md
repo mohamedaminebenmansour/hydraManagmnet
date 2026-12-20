@@ -30,7 +30,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `backend/docs/users.md`
 
 ## 5. State and next step
-Owner to decide: a site manager with `CASH_READ` sees the bank balance.
+Decided (D151, V78): the bank balance needs `BANK_READ`; a site manager does not have it. Table: `docs/core/ACCESS-MATRIX.md` §3.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 

@@ -1347,7 +1347,7 @@ public class ProcessService {
     // ═══════════════════════════════════════════════════════════════
 
     public ProcessTimeline getTimeline(Authentication auth, UUID instanceId) {
-        currentUser(auth); // ensure authenticated
+        AppUser me = currentUser(auth);
 
         List<Map<String, Object>> instRows = jdbc.queryForList(
                 """
@@ -1360,9 +1360,9 @@ public class ProcessService {
                 join process_template pt on pt.id = pi.template_id
                 join project p on p.id = pi.project_id
                 left join app_user u on u.id = pi.created_by
-                where pi.id = ?
+                where pi.id = ? and hydra_sees_process(pi.id, ?)
                 """,
-                instanceId);
+                instanceId, me.getId());
         if (instRows.isEmpty()) {
             throw new ResourceNotFoundException("INSTANCE_NOT_FOUND",
                     "Instance de processus introuvable");
@@ -1487,9 +1487,9 @@ public class ProcessService {
                 left join party py on py.id = m.party_id
                 left join cash_pot fp on fp.id = m.from_pot_id
                 left join document d on d.id = m.document_id
-                where psi.id = ?
+                where psi.id = ? and hydra_sees_process(pi.id, ?)
                 """,
-                stepInstanceId);
+                stepInstanceId, me.getId());
 
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("STEP_NOT_FOUND", "Étape introuvable");
@@ -1796,14 +1796,14 @@ public class ProcessService {
                         where ts.template_id = pi.template_id) as total_steps
                 from process_instance pi
                 join process_template pt on pt.id = pi.template_id
-                where pi.project_id = ? and pi.org_id = ?
+                where pi.project_id = ? and pi.org_id = ? and hydra_sees_process(pi.id, ?)
                 """ + (statusFilter != null ? " and pi.status = ?" : "") + """
                 order by pi.created_at desc
                 """;
 
         Object[] args = statusFilter != null
-                ? new Object[]{projectId, orgId, statusFilter}
-                : new Object[]{projectId, orgId};
+                ? new Object[]{projectId, orgId, me.getId(), statusFilter}
+                : new Object[]{projectId, orgId, me.getId()};
 
         return jdbc.query(sql,
                 (rs, rowNum) -> new ProcessInstanceSummary(
@@ -2880,7 +2880,7 @@ public class ProcessService {
                 left join app_user u on u.id = psi.assignee_user_id
                 left join cash_movement cm
                        on pi.subject_type = 'CASH_MOVEMENT' and cm.id = pi.subject_id
-                where psi.status = 'PENDING' and pi.status = 'RUNNING' and pi.project_id = ?
+                where psi.status = 'PENDING' and pi.status = 'RUNNING' and pi.project_id = ? and hydra_sees_process(pi.id, ?)
                 order by psi.started_at asc nulls last
                 """,
                 (rs, rowNum) -> new PendingApproval(
@@ -2896,7 +2896,7 @@ public class ProcessService {
                         (Integer) rs.getObject("due_days"),
                         rs.getBoolean("late"),
                         (Integer) rs.getObject("days_waiting")),
-                projectId);
+                projectId, me.getId());
     }
 
     // ═══════════════════════════════════════════════════════════════

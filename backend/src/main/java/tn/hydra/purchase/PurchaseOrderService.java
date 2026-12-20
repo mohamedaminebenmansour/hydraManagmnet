@@ -150,7 +150,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcResponse create(Authentication auth, CreateBcRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "create-bc");
+        requirePermission(auth, "PURCHASE_WRITE", "create-bc");
         if (req.projectId() == null) {
             throw new BadRequestException("PROJECT_REQUIRED", "projectId est requis");
         }
@@ -215,7 +215,7 @@ public class PurchaseOrderService {
 
     public BcPage list(Authentication auth, UUID projectId, String statusStr, int page, int size) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "list-bc");
+        String receives = PurchaseOrderAccess.receiveOnly(hasPermission(auth, "PURCHASE_READ"), me, hasPermission(auth, "STOCK_MOVE"));
         if (page < 0) page = 0;
         if (size <= 0 || size > 200) size = 50;
 
@@ -251,7 +251,7 @@ public class PurchaseOrderService {
         }
         // Non-owner: only BCs on projects they can see
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and hydra_sees_project(po.project_id, ?, 'STOCK_VIEW') ");
+            sql.append(receives);
             args.add(me.getId());
         }
         sql.append(" order by po.ordered_at desc, po.created_at desc limit ? offset ?");
@@ -288,7 +288,7 @@ public class PurchaseOrderService {
             countArgs.add(statusFilter.name());
         }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            countSql.append(" and hydra_sees_project(po.project_id, ?, 'STOCK_VIEW') ");
+            countSql.append(receives);
             countArgs.add(me.getId());
         }
         Long total = jdbc.queryForObject(countSql.toString(), Long.class, countArgs.toArray());
@@ -303,16 +303,16 @@ public class PurchaseOrderService {
 
     public BcResponse detail(Authentication auth, UUID bcId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "bc-detail");
+        boolean prices = Boolean.TRUE.equals(me.getIsOwner()) || hasPermission(auth, "PURCHASE_READ");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
-        return toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), 0);
+        return PurchaseOrderAccess.forReader(toBcResponse(po, projectName(po.getProjectId()), supplierName(po), loadLines(po), 0), prices);
     }
 
     /** F3: same access rule as {@link #detail}; 404 for another company's BC. */
     public void requireReadable(Authentication auth, UUID bcId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "bc-history");
+        requirePermission(auth, "PURCHASE_READ", "bc-history");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
     }
@@ -324,7 +324,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcResponse update(Authentication auth, UUID bcId, UpdateBcRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "update-bc");
+        requirePermission(auth, "PURCHASE_WRITE", "update-bc");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         assertDraft(po);
@@ -363,7 +363,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcLineResponse addLine(Authentication auth, UUID bcId, AddLineRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "add-bc-line");
+        requirePermission(auth, "PURCHASE_WRITE", "add-bc-line");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         assertDraft(po);
@@ -388,7 +388,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcLineResponse updateLine(Authentication auth, UUID bcId, UUID lineId, UpdateLineRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "update-bc-line");
+        requirePermission(auth, "PURCHASE_WRITE", "update-bc-line");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         assertDraft(po);
@@ -417,7 +417,7 @@ public class PurchaseOrderService {
     @Transactional
     public void removeLine(Authentication auth, UUID bcId, UUID lineId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "remove-bc-line");
+        requirePermission(auth, "PURCHASE_WRITE", "remove-bc-line");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         assertDraft(po);
@@ -438,7 +438,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcResponse confirm(Authentication auth, UUID bcId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "confirm-bc");
+        requirePermission(auth, "PURCHASE_WRITE", "confirm-bc");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         assertDraft(po);
@@ -469,7 +469,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcResponse cancel(Authentication auth, UUID bcId, CancelRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "cancel-bc");
+        requirePermission(auth, "PURCHASE_WRITE", "cancel-bc");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         // Cancel allowed from DRAFT, PENDING_APPROVAL (F7: the visa stops) or CONFIRMED
@@ -506,7 +506,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcResponse correct(Authentication auth, UUID bcId, CorrectRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "correct-bc");
+        requirePermission(auth, "PURCHASE_WRITE", "correct-bc");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         if (po.getStatus() != PurchaseOrderStatus.CONFIRMED) {
@@ -575,7 +575,7 @@ public class PurchaseOrderService {
     @Transactional
     public BcResponse close(Authentication auth, UUID bcId, boolean force, CloseRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "close-bc");
+        requirePermission(auth, "PURCHASE_WRITE", "close-bc");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
 
@@ -633,7 +633,7 @@ public class PurchaseOrderService {
     @Transactional
     public Map<String, Object> linkDocument(Authentication auth, UUID bcId, LinkDocumentRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "link-bc-document");
+        requirePermission(auth, "PURCHASE_WRITE", "link-bc-document");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
         if (req.documentId() == null) {
@@ -659,7 +659,7 @@ public class PurchaseOrderService {
 
     public MatchPage matchOverview(Authentication auth, UUID projectId, String statusFilter, int page, int size) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "match-overview");
+        requirePermission(auth, "PURCHASE_READ", "match-overview");
         if (page < 0) page = 0;
         if (size <= 0 || size > 200) size = 50;
         if (projectId != null) requireProjectVisible(me, projectId);
@@ -680,7 +680,7 @@ public class PurchaseOrderService {
         args.add(me.getOrgId());
         if (projectId != null) { sql.append(" and pol.purchase_order_id in (select id from purchase_order where project_id = ?) "); args.add(projectId); }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            sql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'STOCK_VIEW')) ");
+            sql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'PURCHASE_READ')) ");
             args.add(me.getOrgId()); args.add(me.getId());
         }
         sql.append(" group by pol.id, pol.purchase_order_id, po.reference, pol.item_id, i.name, i.uom, pol.qty_ordered, pol.created_at");
@@ -708,7 +708,7 @@ public class PurchaseOrderService {
         List<Object> cargs = new ArrayList<>(); cargs.add(me.getOrgId());
         if (projectId != null) { csql.append(" and pol.purchase_order_id in (select id from purchase_order where project_id = ?) "); cargs.add(projectId); }
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            csql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'STOCK_VIEW')) ");
+            csql.append(" and pol.purchase_order_id in (select po2.id from purchase_order po2 where po2.org_id = ? and hydra_sees_project(po2.project_id, ?, 'PURCHASE_READ')) ");
             cargs.add(me.getOrgId()); cargs.add(me.getId());
         }
         Long total = jdbc.queryForObject(csql.toString(), Long.class, cargs.toArray());
@@ -718,7 +718,7 @@ public class PurchaseOrderService {
 
     public List<BcLineMatchRow> matchForBc(Authentication auth, UUID bcId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_VIEW", "match-for-bc");
+        requirePermission(auth, "PURCHASE_READ", "match-for-bc");
         PurchaseOrder po = poOrNotFound(me.getOrgId(), bcId);
         requireProjectVisible(me, po.getProjectId());
 
@@ -849,7 +849,8 @@ public class PurchaseOrderService {
     }
 
     private void requirePermission(Authentication auth, String perm, String action) {
-        if (!hasPermission(auth, perm)) {
+        boolean owner = !auth.getAuthorities().isEmpty() && Boolean.TRUE.equals(currentUser(auth).getIsOwner());
+        if (!owner && !hasPermission(auth, perm)) {
             throw new BusinessRuleException("FORBIDDEN",
                     "Permission manquante: PERM_" + perm + " — action: " + action);
         }
@@ -857,7 +858,7 @@ public class PurchaseOrderService {
 
     private boolean isProjectMember(UUID userId, UUID projectId) {
         Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, 'STOCK_VIEW') then 1 else 0 end",
+                "select case when hydra_sees_project_any(?, ?, 'PURCHASE_READ', 'STOCK_MOVE') then 1 else 0 end",
                 Integer.class, projectId, userId);
         return cnt != null && cnt > 0;
     }

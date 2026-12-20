@@ -194,8 +194,8 @@ export class FactureFormComponent implements OnInit {
   private documentService = inject(DocumentService);
   private partyService = inject(PartyService);
   private route = inject(ActivatedRoute);
-  /** Without CASH_READ the directory is closed: the supplier then comes from the order. */
-  canSeeParties = this.auth.can(PERM.CASH_READ);
+  /** Without CASH_READ or INVOICE_WRITE the directory is closed: the supplier then comes from the order. */
+  canSeeParties = this.auth.can(PERM.CASH_READ) || this.auth.can(PERM.INVOICE_WRITE);
   suppliers = computed(() => this.partyService.parties().filter(p => p.active !== false && p.type !== 'OTHER')
     .map(p => ({ id: p.id, name: p.name })));
   supplierId: string | null = null;
@@ -218,7 +218,7 @@ export class FactureFormComponent implements OnInit {
   lines = signal<{ description: string; qty: number | null; uom: string; unitPrice: number | null }[]>([{ description: '', qty: null, uom: 'sac', unitPrice: null }]);
   projects = signal<{ id: string; name: string }[]>([]);
   confirmedBcs = signal<{ id: string; label: string }[]>([]);
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
+  canMove = computed(() => this.auth.can(PERM.INVOICE_WRITE) || !!this.auth.me()?.isOwner);
   ngOnInit(): void {
     this.projectService.carriers().subscribe(opts => this.projects.set((opts ?? []).map(o => ({ id: o.id, name: o.name }))));
     if (this.canSeeParties) this.partyService.loadParties().subscribe();
