@@ -4,6 +4,7 @@ import { FieldComponent } from '@app/shared/forms/field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent } from '@app/shared/forms/pick.component';
+import { TreeGridComponent, TreeRow } from '@app/shared/list/tree-grid.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -23,7 +24,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 @Component({
   selector: 'app-modeles',
   imports: [ButtonComponent, ChoiceComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
-    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent],
+    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Modèles" sub="Les pièces de HYDRA, dans tous leurs états.">
@@ -53,6 +54,9 @@ import { StatusComponent } from '@app/shared/ui/status.component';
         <hydra-list-row icon="pay" title="Factures à payer cette semaine" detail="Dont 1 en retard" [count]="4" />
         <hydra-list-row icon="bank" title="Lignes de banque à expliquer" [count]="3" />
       </div>
+
+      <h2>Tableau en arbre</h2>
+      <hydra-tree-grid label="Exemple" nameLabel="Chantier, nature" [rows]="tree" />
 
       <h2>Champs</h2>
       <div class="form">
@@ -89,6 +93,13 @@ import { StatusComponent } from '@app/shared/ui/status.component';
   `,
 })
 export class ModelesComponent {
+  protected readonly tree: TreeRow[] = [
+    { key: 'a', level: 1, kind: 'node', label: 'Sorties', amount: 1000, proven: 80, count: 4, todo: 1, open: true },
+    { key: 'b', level: 2, kind: 'node', label: 'PRJ-A', amount: 996, share: 99.6, proven: 80, count: 3, todo: 1, open: true },
+    { key: 'c', level: 3, kind: 'line', label: 'Ciment', sub: '03/02/2026 · OP-1', amount: 200, todo: 1, look: { label: 'Sans preuve', tone: 'wait' } },
+    { key: 'd', level: 3, kind: 'more', label: 'Voir plus (2 restants)' }, { key: 'e', level: 3, kind: 'failed', label: 'Impossible de charger. Réessayer' },
+    { key: 'f', level: 2, kind: 'node', label: 'PRJ-B', amount: 4, share: .4, proven: 100, count: 1, todo: 0, open: true, busy: true },
+  ];
   protected readonly open = signal(false);
   protected readonly type = signal('OUT');
   protected readonly types = [{ value: 'OUT', label: 'Payer', icon: 'pay' as const }, { value: 'IN', label: 'Encaisser', icon: 'receive' as const }];

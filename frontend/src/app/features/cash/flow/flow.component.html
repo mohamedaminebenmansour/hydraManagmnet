@@ -1,0 +1,38 @@
+<hydra-page title="Où va l'argent" [sub]="periodText()">
+  <div class="stack">
+    @if (summary(); as s) {
+      <section class="law" aria-label="Résumé de la période">
+        @if (s.law.why === null) {
+          <div><span>{{ startText() }}</span><strong><hydra-money [value]="s.law.start" /></strong></div><i aria-hidden="true">+</i>
+        }
+        <div><span>Entrées</span><strong><hydra-money [value]="s.in" /></strong></div>@if (hasResult()) {<i aria-hidden="true">−</i>}
+        <div><span>Sorties</span><strong><hydra-money [value]="s.out" /></strong></div>
+        @if (s.law.why === null) {<i aria-hidden="true">=</i>
+          <div class="end"><span>{{ endText() }}</span><strong><hydra-money [value]="s.law.end" [unit]="true" /></strong>
+            <small>Dans les comptes <hydra-money [value]="s.law.accounts" />@if (s.law.road) {, en route <hydra-money [value]="s.law.road" /> }</small></div>
+        } @else if (hasResult()) {<i aria-hidden="true">=</i>
+          <div class="end"><span>Entrées moins sorties</span><strong><hydra-money [value]="s.in - s.out" [unit]="true" /></strong></div>
+        }
+        @if (note(); as n) { <p><hydra-icon name="info" />{{ n }}</p> }
+        @if (s.law.difference) {
+          <p class="bad" role="alert"><hydra-icon name="late" /><span>Les opérations et les comptes ne donnent pas le même total : <hydra-money [value]="s.law.difference" [unit]="true" /> d'écart. Signalez-le, HYDRA ne le corrige pas seul.</span></p>
+        }
+      </section>
+    }
+
+    <hydra-filter-bar listKey="money-flow" [query]="query()" [filters]="filters()" [total]="operations()" [defaultViews]="views" searchPlaceholder="Tiers, libellé ou numéro…"
+                      [exporting]="exporting()" (queryChange)="filter($event)" (exportClick)="exportExcel()" />
+
+    <div class="reading"><hydra-choice label="Lire l'argent par" [options]="readings" [value]="view()" (valueChange)="read($event)" /></div>
+
+    @if (failed()) { <hydra-error text="Impossible de charger l'argent." (retry)="reload()" /> }
+    @else if (view() === 'LINES') {
+      <hydra-grid [columns]="columns" [rows]="lineRows()" [total]="page()?.total ?? 0" [page]="query().page" [size]="query().size" [loading]="loading()" [error]="false" [statusVisual]="look"
+                  emptyText="Aucune opération pour ces filtres." (rowClick)="openLine($event)" (pageChange)="filter({ ...query(), page: $event })" (retry)="reload()" />
+    } @else if (rows().length) {
+      <hydra-tree-grid label="L'argent, du total à l'opération" [nameLabel]="firstColumn()" [rows]="rows()" [class.busy]="loading()" (toggle)="toggle($event)" (pick)="pick($event)" (todo)="onlyTodo()" />
+    } @else if (loading()) { <p class="soft">Chargement…</p> }
+    @else { <hydra-empty text="Aucune opération validée pour ces filtres." icon="transfer" /> }
+  </div>
+</hydra-page>
+<app-flow-path [line]="followed()" [(open)]="following" />

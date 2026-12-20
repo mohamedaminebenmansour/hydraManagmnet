@@ -248,6 +248,11 @@ public class CostKeyService {
         return found.get(0);
     }
 
+    /** The French name of a nature; null when this code is not a nature of cost. */
+    public static String natureName(String code) {
+        return NATURES.get(code);
+    }
+
     private static Map<String, String> natures() {
         Map<String, String> m = new LinkedHashMap<>();
         m.put("MATERIAUX", "Matériaux");

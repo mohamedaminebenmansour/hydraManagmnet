@@ -24,6 +24,8 @@ export const CASH_MANIFEST: ModuleManifest = {
       tab: { place: 'argent', label: 'Écarts de caisse', order: 12, more: true } },
     { label: 'Sous-traitants et fournisseurs', icon: 'pi-users', path: '/tresorerie/parties', perm: PERM.CASH_READ, color: '#0d9488', order: 57,
       tab: { place: 'argent', label: 'Tiers', order: 14, more: true } },
+    { label: 'Où va l\'argent', icon: 'pi-sitemap', path: '/tresorerie/ou-va-argent', perm: PERM.CASH_READ, color: '#0d9488', order: 32,
+      tab: { place: 'argent', label: 'Où va l\'argent', order: 9, more: true } },
     { label: 'Réglages de paiement', icon: 'pi-cog', path: '/tresorerie/reglages-paiement', perm: PERM.ORG_SETTINGS, color: '#0f766e', order: 131,
       tab: { place: 'reglages', label: 'Paiements', order: 4 } },
   ]

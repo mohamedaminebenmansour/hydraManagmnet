@@ -259,6 +259,12 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D158 (20/12/2026, recommended option taken, as the owner asked; « Où va l'argent », branch `feature/m1-money-tree`)**: (a) the tree, the lines, the Excel file and the totals read **one view**, `money_flow`;
+(b) start + entries − exits is compared with the accounts and the money on the road, computed apart, and a difference is shown in red: a report that hides its own error is worse than no report;
+(c) a transfer is never an exit, and money that must come back (advance, caution, loan) is apart from expenses; (d) « proven » for a bank account means **seen on the statement**, a paper is not
+enough; (e) a payment for two chantiers is cut by its invoices, then by its cost key; (f) a person who sees a part of the money sees no balance, and the page says so; (g) the path of a payment shows
+only links that exist: for a cash box the notes are mixed and HYDRA says it. Rules MT1–MT9: `docs/modules/cash/ou-va-argent.md`.
+
 **D157 (20/12/2026, recommended option taken, as the owner asked; invoice against delivery, branch `feature/c1-invoice-match`)**: (a) an invoice is compared with what was **received** and with the price
 of the order, per order line, all validated invoices together, before it is validated; (b) a quantity above the received one is always a gap; a price is a gap above 1 % **or** 50 TND per line,
 whichever comes first, because a percentage alone lets large lines pass and an amount alone stops small ones; a total HT that differs from its lines by more than 5 TND is a gap; (c) the company

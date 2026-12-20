@@ -41,7 +41,7 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
         </div>
         <div class="stat">
           <span class="s-n">{{ totalBalance() }}</span>
-          <span class="s-l"><i class="pi pi-euro" style="color: #0d9488"></i> Total TND</span>
+          <span class="s-l"><i class="pi pi-euro" style="color: var(--hy-brand)"></i> Total TND</span>
         </div>
         <div class="stat">
           <span class="s-n">{{ parties().length }}</span>
@@ -51,6 +51,18 @@ import { CashPot, balanceText, formatAmount, potTypeVisual } from '@app/core/mod
 
       <!-- 3 main cards -->
       <div class="hub-cards">
+        <a routerLink="/tresorerie/ou-va-argent" class="hcard caisses">
+          <div class="hc-band"></div>
+          <div class="hc-body">
+            <div class="hc-icon"><i class="pi pi-sitemap"></i></div>
+            <div class="hc-text">
+              <div class="hc-title">Où va l'argent</div>
+              <div class="hc-desc">Du total jusqu'au paiement, par chantier, tiers, compte ou mois</div>
+            </div>
+            <i class="pi pi-angle-right hc-arrow"></i>
+          </div>
+        </a>
+
         <a routerLink="/tresorerie/caisses" class="hcard caisses">
           <div class="hc-band"></div>
           <div class="hc-body">
