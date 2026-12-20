@@ -54,7 +54,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person | — | todo | `feature/c3-cash-batch` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client attachement and décompte, quantity checks | — | todo | `feature/c5-client-decompte` | T24 |
-| T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first | — | todo | `feature/m1-money-tree` | T17, T18 |
+| T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first | account2 | doing | `feature/m1-money-tree` | T17, T18 |
 | T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company | — | todo | `feature/m2-accounts-alerts` | T19, T28 |
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 | — | todo | `feature/m3-dashboards` | T29 |
 | T31 | **M4** Forecast over 13 weeks, tax dates as settings | — | todo | `feature/m4-forecast` | T30, due dates filled |
@@ -74,6 +74,11 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 Older notes: `docs/archive/handoff-notes-2026-12.md` (history, do not read it to know what to do).
 
+- 20/12/2026 — account2 — **Money tree (T28)** on `feature/m1-money-tree`, on top of T23: merge T21, then T23 first. V82, next V83. Spec `docs/modules/cash/ou-va-argent.md`.
+  Done: package `tn.hydra.cash.insight`, screen `frontend/src/app/features/cash/flow/`, `shared/list/tree-grid.component.ts`, tests `MoneyTreeTest`, `FlowTreeTest`, `flow.spec.ts`.
+  The page is under « Plus » of Argent, with a card on « Vue d'ensemble »: the old test `shell.spec.ts` fixes the direct tabs; a direct tab needs the owner's word.
+  Left: the rest of the check by hand (1280 and 375 px, panel « Suivre ce paiement », « Comme Excel », « vous voyez une partie »), tree grid on `/modeles`,
+  docs (D158 in `39`, cash README, MAP, FRONT-COMPONENTS), pull request. Then T29.
 - 20/12/2026 — account2 — **Invoice against delivery (T23)** on `feature/c1-invoice-match`, on top of the T21 branch: merge T21 first. V81, next V82. Package `tn.hydra.purchase.match`,
   `features/stock/invoice/`. « Rapprochement », the invoice form and the invoice page are rebuilt; `hydra-grid` has a second value per column and cards on a phone (all lists). D157.
   Left: credit notes, conversion of units, editing a draft. Next: T28.

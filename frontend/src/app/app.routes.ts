@@ -98,6 +98,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/count/counts.component').then(m => m.CashCountsComponent) },
       { path: 'tresorerie/ecarts', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/count/gaps.component').then(m => m.CashGapsComponent) },
+      { path: 'tresorerie/ou-va-argent', canActivate: [permGuard(PERM.CASH_READ)],
+        loadComponent: () => import('./features/cash/flow/flow.component').then(m => m.MoneyFlowComponent) },
       { path: 'tresorerie/a-expliquer', canActivate: [permGuard(PERM.BANK_RECONCILE)],
         loadComponent: () => import('./features/cash/bank/bank-lines.component').then(m => m.BankLinesComponent) },
       { path: 'tresorerie/non-vues', canActivate: [permGuard(PERM.BANK_RECONCILE)],
