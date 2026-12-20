@@ -33,6 +33,9 @@ import java.util.UUID;
 @RequestMapping("/api/factures")
 public class FactureController {
 
+    /** reason: why an invoice that does not agree with the delivery or the order is validated (T23). */
+    public record ValidateRequest(String reason) {}
+
     private final FactureService service;
 
     public FactureController(FactureService service) {
@@ -118,8 +121,8 @@ public class FactureController {
 
     @PostMapping("/{id}/validate")
     @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
-    public FactureService.FactureResponse validate(@PathVariable UUID id, Authentication auth) {
-        return service.validate(auth, id);
+    public FactureService.FactureResponse validate(@PathVariable UUID id, @RequestBody(required = false) ValidateRequest body, Authentication auth) {
+        return service.validate(auth, id, body == null ? null : body.reason());
     }
 
     @PostMapping("/{id}/cancel")

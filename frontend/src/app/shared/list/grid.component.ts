@@ -6,6 +6,8 @@ export interface GridColumn {
   key: string;
   label: string;
   kind?: 'text' | 'mono' | 'date' | 'num' | 'money' | 'status';
+  /** Text columns: a second value, small, under the first one. Two facts that belong together use one column. */
+  sub?: string;
   /** Sort key sent to the server (must be in the server allow-list, FB-07). No key = not sortable. */
   sortKey?: string;
 }
@@ -67,7 +69,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                 @for (c of columns(); track c.key) {
                   @switch (c.kind) {
                     @case ('status') {
-                      <td>
+                      <td class="state-cell">
                         @if (look(r[c.key]); as s) {
                           <span class="chip" [style.--c]="s.color" [style.--s]="s.soft">
                             <i class="pi" [class]="s.icon" aria-hidden="true"></i> {{ s.label }}
@@ -75,11 +77,11 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                         }
                       </td>
                     }
-                    @case ('date') { <td>{{ frDate(r[c.key]) }}</td> }
-                    @case ('money') { <td class="num">{{ money(r[c.key]) }}</td> }
-                    @case ('num') { <td class="num">{{ r[c.key] ?? 0 }}</td> }
-                    @case ('mono') { <td class="mono">{{ r[c.key] || '—' }}</td> }
-                    @default { <td>{{ r[c.key] || '—' }}</td> }
+                    @case ('date') { <td [attr.data-label]="c.label">{{ frDate(r[c.key]) }}</td> }
+                    @case ('money') { <td class="num" [attr.data-label]="c.label">{{ money(r[c.key]) }}</td> }
+                    @case ('num') { <td class="num" [attr.data-label]="c.label">{{ r[c.key] ?? 0 }}</td> }
+                    @case ('mono') { <td class="mono" [attr.data-label]="c.label">{{ r[c.key] || '—' }}</td> }
+                    @default { <td [class.two]="c.sub" [attr.data-label]="c.label"><span>{{ r[c.key] || '—' }}@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
                   }
                 }
               </tr>
@@ -98,27 +100,42 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     }
   `,
     styles: [`
-    .wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: auto; }
+    .wrap { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); overflow: auto; }
     .wrap.busy { opacity: .6; }
-    table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase;
-         letter-spacing: .04em; text-align: start; padding: 10px 16px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
-    td { padding: 11px 16px; border-bottom: 1px solid #f1f5f9; }
+    table { width: 100%; border-collapse: collapse; }
+    th { color: var(--hy-ink-2); font-weight: 600; font-size: var(--hy-text-s); text-align: start; padding: 10px var(--hy-4);
+         border-bottom: 1px solid var(--hy-line); white-space: nowrap; }
+    td { padding: 11px var(--hy-4); border-bottom: 1px solid var(--hy-line); }
     .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .mono { font-family: 'Courier New', monospace; font-weight: 600; white-space: nowrap; }
+    .mono { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .two { min-width: 170px; }
+    small { display: block; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     tbody tr { cursor: pointer; }
-    tbody tr:hover td, tbody tr:focus td { background: #f8fafc; }
+    tbody tr:hover td { background: var(--hy-ground); }
+    tbody tr:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: -3px; }
     tbody tr:last-child td { border-bottom: none; }
-    .sort { border: 0; background: transparent; font: inherit; color: inherit; text-transform: inherit;
-            letter-spacing: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
-    .chip { display: inline-flex; white-space: nowrap; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px;
-            font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
-    .state { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 40px 20px; text-align: center;
-             color: #64748b; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-    .state i { font-size: 2rem; color: #94a3b8; }
-    .state.error i { color: #dc2626; }
+    .sort { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
+    .chip { display: inline-flex; white-space: nowrap; align-items: center; gap: 6px; padding: 3px var(--hy-2); border-radius: var(--hy-r-s);
+            font-size: var(--hy-text-s); font-weight: 600; background: var(--s); color: var(--c); }
+    .state { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-6) var(--hy-4); text-align: center;
+             color: var(--hy-ink-2); display: flex; flex-direction: column; align-items: center; gap: var(--hy-3); }
+    .state i { font-size: var(--hy-title-l); }
+    .state.error i { color: var(--hy-bad); }
     .state p { margin: 0; }
-    .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 13px; color: #475569; }
+    .pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--hy-2); margin-top: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    /* On a phone each row is a card: its state first, then label and value. Nothing is hidden on the right. */
+    @media (max-width: 640px) {
+      thead { display: none; }
+      table, tbody { display: block; }
+      tbody tr { display: grid; gap: 2px; padding: var(--hy-3) var(--hy-4); border-bottom: 1px solid var(--hy-line); }
+      tbody tr:last-child { border-bottom: 0; }
+      tbody tr:hover td { background: none; }
+      td { display: flex; justify-content: space-between; gap: var(--hy-4); padding: 2px 0; border: 0; text-align: end; overflow-wrap: anywhere; }
+      td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--hy-ink-2); text-align: start; font-weight: 400; white-space: normal; }
+      td.state-cell { order: -1; padding-bottom: var(--hy-2); }
+      .two { min-width: 0; }
+      .pager { justify-content: center; }
+    }
   `]
 })
 export class GridComponent {

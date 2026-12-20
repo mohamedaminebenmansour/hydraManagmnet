@@ -1,0 +1,49 @@
+section { display: grid; gap: var(--hy-4); padding: var(--hy-4) var(--hy-5) var(--hy-5); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hy-3); }
+h2 { margin: 0; font-size: var(--hy-text-l); }
+.state { display: inline-flex; align-items: center; gap: var(--hy-2); font-weight: 600; }
+.ok { color: var(--hy-ok); }
+.wait { color: var(--hy-wait); }
+.hint { margin: 0; color: var(--hy-ink-2); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding-inline: var(--hy-3); border-bottom: 1px solid var(--hy-line); }
+th:first-child, td:first-child { padding-left: 0; }
+th:last-child, td:last-child { padding-right: 0; }
+th { padding-block: var(--hy-2); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; text-align: left; }
+td { padding-block: var(--hy-3); }
+.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+small { display: block; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+.what { font-weight: 600; overflow-wrap: anywhere; }
+.gap td { border-bottom: 0; }
+.why td { padding-top: 0; }
+.why p, li { display: flex; gap: var(--hy-2); margin: 0; padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r-s); background: var(--hy-wait-soft); }
+.why p + p { margin-top: var(--hy-1); }
+.why hydra-icon, li hydra-icon { margin-top: 3px; color: var(--hy-wait); }
+ul { display: grid; gap: var(--hy-2); margin: 0; padding: 0; list-style: none; }
+li.soft { background: var(--hy-ground); }
+li.soft hydra-icon { color: var(--hy-ink-2); }
+
+.accepted, .refused { display: flex; gap: var(--hy-2); margin: 0; padding: var(--hy-3); border-radius: var(--hy-r); overflow-wrap: anywhere; }
+.accepted { background: var(--hy-ground); }
+.accepted hydra-icon, .refused hydra-icon { margin-top: 3px; }
+.accepted em { display: block; font-size: var(--hy-text-s); font-style: normal; color: var(--hy-ink-2); }
+.refused { background: var(--hy-bad-soft); }
+.refused hydra-icon, .refused b { color: var(--hy-bad); }
+.decide { display: grid; gap: var(--hy-3); justify-items: start; }
+.decide hydra-field { width: 100%; max-width: 560px; }
+
+/* On a phone a line is a small card: the name, then label and number on one row. */
+@media (max-width: 640px) {
+  section { padding: var(--hy-4); }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; }
+  tr { padding: var(--hy-3) 0; border-bottom: 1px solid var(--hy-line); }
+  tr.gap { padding-bottom: var(--hy-2); border-bottom: 0; }
+  tr.why { padding-top: 0; }
+  td { padding: 0; border: 0; }
+  .what { margin-bottom: var(--hy-2); }
+  td[data-label] { display: flex; justify-content: space-between; gap: var(--hy-3); padding: 3px 0; }
+  td[data-label]::before { content: attr(data-label); color: var(--hy-ink-2); }
+  .decide { justify-items: stretch; }
+}

@@ -1,0 +1,76 @@
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { Facture } from '@app/core/models/stock.model';
+import { serverMessage } from '@app/core/services/bank.service';
+import { PurchaseService } from '@app/core/services/purchase.service';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { moneyText } from '@app/shared/ui/money.component';
+import { Match, MatchApi, qtyText } from './match.api';
+
+/**
+ * T23 (D157): the lines of the invoice beside what was received and ordered, and the decision under them.
+ * Nothing differs: one click. Something differs: the reason first, and the person who pays reads it.
+ */
+@Component({
+  selector: 'app-invoice-match',
+  imports: [DatePipe, ButtonComponent, ErrorComponent, FieldComponent, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './invoice-match.component.html',
+  styleUrl: './invoice-match.component.scss',
+})
+export class InvoiceMatchComponent {
+  readonly invoice = input.required<Facture>();
+  readonly mayValidate = input(false);
+  readonly validated = output<Facture>();
+
+  private readonly api = inject(MatchApi);
+  private readonly purchase = inject(PurchaseService);
+  protected readonly match = signal<Match | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly reason = signal('');
+  protected readonly tried = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly refused = signal('');
+  protected readonly money = moneyText;
+  protected readonly qty = qtyText;
+
+  private readonly id = computed(() => this.invoice().id);
+  protected readonly draft = computed(() => this.invoice().status === 'DRAFT');
+  /** Without any line of an order there is nothing to compare: two columns would only be empty. */
+  protected readonly compares = computed(() => this.match()?.lines.some(l => l.line.linked) ?? false);
+  protected readonly whole = computed(() => this.match()?.gaps ?? []);
+  protected readonly hard = computed(() => [...this.whole(), ...(this.match()?.lines.flatMap(l => l.gaps) ?? [])].filter(g => !g.soft).length);
+  protected readonly short = computed(() => this.match()?.needs === 'REASON' && this.reason().trim().length < 5);
+
+  constructor() {
+    effect(() => { this.id(); untracked(() => this.load()); });
+  }
+
+  protected load(): void {
+    const id = this.id();
+    this.failed.set(false);
+    this.api.of(id).subscribe({
+      next: m => { if (this.id() === id) this.match.set(m); },
+      error: () => { if (this.id() === id) { this.match.set(null); this.failed.set(true); } },
+    });
+  }
+
+  protected validate(): void {
+    if (this.busy()) return;
+    this.tried.set(true);
+    this.refused.set('');
+    if (this.short()) return document.getElementById('m-why')?.focus();
+    this.busy.set(true);
+    this.purchase.validateFacture(this.id(), this.reason().trim() || null).subscribe({
+      next: f => { this.busy.set(false); this.validated.emit(f); this.load(); },
+      error: err => {
+        this.busy.set(false);
+        this.refused.set(serverMessage(err, "La facture n'a pas pu être validée. Réessayez."));
+        this.load();   // a delivery or another invoice may have changed the comparison
+      },
+    });
+  }
+}

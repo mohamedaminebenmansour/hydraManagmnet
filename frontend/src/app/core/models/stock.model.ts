@@ -481,41 +481,6 @@ export interface BonLivraisonLine {
   createdAt?: string | null;
 }
 
-export interface BcLineMatchRow {
-  bcLineId: string;
-  bcId: string;
-  bcReference?: string | null;
-  itemId: string;
-  itemName: string;
-  uom: string;
-  qtyOrdered: number;
-  qtyReceived: number;
-  qtyInStockMoves: number;
-  qtyInvoiced?: number;
-  status: 'MATCHED' | 'PARTIAL_RECEIVE' | 'PARTIAL_INVOICE' | 'OVER_INVOICE' | 'MISSING_BL' | 'MISSING_FACTURE' | 'QTY_MISMATCH' | 'PARTIAL' | 'OVER';
-}
-
-export interface MatchPage {
-  items: BcLineMatchRow[];
-  total: number;
-  page: number;
-  size: number;
-}
-
-// Match status → French label + color
-export const MATCH_STATUS_VISUAL: Record<string, { label: string; color: string; soft: string; icon: string }> = {
-  MATCHED:     { label: 'Conforme',      color: '#16a34a', soft: '#f0fdf4', icon: 'pi-check-circle' },
-  PARTIAL:     { label: 'Partiel',       color: '#ea580c', soft: '#fff7ed', icon: 'pi-exclamation-triangle' },
-  OVER:        { label: 'Excédent',       color: '#dc2626', soft: '#fef2f2', icon: 'pi-arrow-circle-up' },
-  MISSING_BL:  { label: 'Sans réception', color: '#94a3b8', soft: '#f1f5f9', icon: 'pi-inbox' },
-  QTY_MISMATCH:{ label: 'Écart stock',    color: '#dc2626', soft: '#fef2f2', icon: 'pi-exclamation-circle' },
-};
-
-export function matchStatusVisual(status: string | null | undefined) {
-  const key = String(status ?? '').toUpperCase();
-  return MATCH_STATUS_VISUAL[key] ?? MATCH_STATUS_VISUAL['MISSING_BL'];
-}
-
 // BC status → French label + color
 export const BC_STATUS_VISUAL: Record<string, { label: string; color: string; soft: string; icon: string }> = {
   DRAFT:     { label: 'Brouillon',   color: '#64748b', soft: '#f1f5f9', icon: 'pi-pencil' },
@@ -626,22 +591,6 @@ export function mapBonLivraisonLine(raw: any): BonLivraisonLine {
   };
 }
 
-export function mapBcLineMatchRow(raw: any): BcLineMatchRow {
-  return {
-    bcLineId: String(raw?.bcLineId ?? raw?.bc_line_id ?? ''),
-    bcId: String(raw?.bcId ?? raw?.bc_id ?? ''),
-    bcReference: raw?.bcReference ?? raw?.bc_reference ?? null,
-    itemId: String(raw?.itemId ?? raw?.item_id ?? ''),
-    itemName: String(raw?.itemName ?? raw?.item_name ?? '—'),
-    uom: String(raw?.uom ?? ''),
-    qtyOrdered: Number(raw?.qtyOrdered ?? raw?.qty_ordered ?? 0),
-    qtyReceived: Number(raw?.qtyReceived ?? raw?.qty_received ?? 0),
-    qtyInStockMoves: Number(raw?.qtyInStockMoves ?? raw?.qty_in_stock_moves ?? 0),
-    qtyInvoiced: Number(raw?.qtyInvoiced ?? raw?.qty_invoiced ?? 0),
-    status: String(raw?.status ?? 'MISSING_BL').toUpperCase() as BcLineMatchRow['status'],
-  };
-}
-
 // ── Part 3: Factures (supplier invoices) ───────────────────────────────────
 
 export interface Facture {
@@ -705,12 +654,6 @@ export function factureStatusVisual(status: string | null | undefined) {
   const key = String(status ?? '').toUpperCase();
   return FACTURE_STATUS_VISUAL[key] ?? FACTURE_STATUS_VISUAL['DRAFT'];
 }
-
-// Extend MATCH_STATUS_VISUAL with the new Part 3.2 statuses
-MATCH_STATUS_VISUAL['MISSING_FACTURE']  = { label: 'Sans facture',     color: '#94a3b8', soft: '#f1f5f9', icon: 'pi-inbox' };
-MATCH_STATUS_VISUAL['OVER_INVOICE']     = { label: 'Excédent facture', color: '#dc2626', soft: '#fef2f2', icon: 'pi-arrow-circle-up' };
-MATCH_STATUS_VISUAL['PARTIAL_RECEIVE']  = { label: 'Réception partielle', color: '#ea580c', soft: '#fff7ed', icon: 'pi-exclamation-triangle' };
-MATCH_STATUS_VISUAL['PARTIAL_INVOICE']  = { label: 'Facturation partielle', color: '#ea580c', soft: '#fff7ed', icon: 'pi-exclamation-triangle' };
 
 export function mapFacture(raw: any): Facture {
   return {

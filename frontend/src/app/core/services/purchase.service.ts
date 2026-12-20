@@ -6,10 +6,9 @@ import { MessageService } from 'primeng/api';
 
 import {
   PurchaseOrder, PurchaseOrderLine, BonLivraison, BonLivraisonLine,
-  BcLineMatchRow, MatchPage,
   Facture, FactureLine,
   mapFacture, mapFactureLine,
-  mapPurchaseOrder, mapPurchaseOrderLine, mapBonLivraison, mapBonLivraisonLine, mapBcLineMatchRow,
+  mapPurchaseOrder, mapPurchaseOrderLine, mapBonLivraison, mapBonLivraisonLine,
 } from '@app/core/models/stock.model';
 
 type AnyRaw = any;
@@ -247,29 +246,6 @@ export class PurchaseService {
     );
   }
 
-  // ════════════════════════════════════════════════════════════════════
-  //  MATCH (Part 2.3 — read-only)
-  // ════════════════════════════════════════════════════════════════════
-
-  matchOverview(projectId?: string, page = 0, size = 50): Observable<MatchPage | null> {
-    let params = new HttpParams().set('page', page).set('size', size);
-    if (projectId) params = params.set('projectId', projectId);
-    return this.http.get<AnyRaw>('/api/purchase-orders/match', { params }).pipe(
-      map(raw => ({
-        items: (Array.isArray(raw?.items) ? raw.items : []).map(mapBcLineMatchRow),
-        total: Number(raw?.total ?? 0), page: Number(raw?.page ?? 0), size: Number(raw?.size ?? size),
-      })),
-      catchError(err => { this.toastError(err, 'Rapprochement indisponible'); return of(null); })
-    );
-  }
-
-  matchForBc(bcId: string): Observable<BcLineMatchRow[]> {
-    return this.http.get<AnyRaw[]>(`/api/purchase-orders/${bcId}/match`).pipe(
-      map(list => (Array.isArray(list) ? list : []).map(mapBcLineMatchRow)),
-      catchError(err => { this.toastError(err, 'Rapprochement indisponible'); return of([]); })
-    );
-  }
-
   // ── HELPERS ────────────────────────────────────────────────────────
   private toastError(err: any, fallback: string): void {
     this.msgs.add({
@@ -320,11 +296,9 @@ export class PurchaseService {
     );
   }
 
-  validateFacture(id: string): Observable<Facture | null> {
-    return this.http.post<AnyRaw>(`/api/factures/${id}/validate`, {}).pipe(
-      map(raw => mapFacture(raw)),
-      catchError(err => { this.toastError(err, 'Validation impossible'); return of(null); })
-    );
+  /** T23: reason = why a gap is accepted. The caller shows the refusal beside the comparison. */
+  validateFacture(id: string, reason: string | null): Observable<Facture> {
+    return this.http.post<AnyRaw>(`/api/factures/${id}/validate`, { reason }).pipe(map(raw => mapFacture(raw)));
   }
 
   cancelFacture(id: string, reason?: string): Observable<Facture | null> {

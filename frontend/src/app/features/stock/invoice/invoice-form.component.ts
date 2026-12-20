@@ -1,0 +1,222 @@
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal } from '@angular/core';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subject, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { localDay } from '@app/core/models/payable.model';
+import { serverMessage } from '@app/core/services/bank.service';
+import { PartyService } from '@app/core/services/party.service';
+import { ProjectService } from '@app/core/services/project.service';
+import { BcRow, PurchaseService } from '@app/core/services/purchase.service';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { FileInputComponent } from '@app/shared/forms/file-input.component';
+import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { moneyText } from '@app/shared/ui/money.component';
+import { LineDraft, ROUNDING, factureMissing, isFilled, linesOf, sumOf } from './invoice-line';
+import { InvoiceLinesComponent } from './invoice-lines.component';
+import { InvoicePaper } from './invoice-paper';
+import { MatchApi } from './match.api';
+
+interface Named { id: string; name: string }
+type Field = 'project' | 'supplier' | 'reference' | 'ht' | 'tva' | 'stamp' | 'withheld' | 'lines';
+/** Each thing that can be missing: its field, and what to do. */
+const MISSING: Record<string, [Field, string]> = {
+  'le projet': ['project', 'Choisissez le chantier.'], 'le fournisseur': ['supplier', 'Choisissez le fournisseur.'],
+  'le numéro de la facture': ['reference', 'Recopiez le numéro écrit sur la facture.'], 'le montant': ['ht', 'Recopiez le total HT de la facture.'],
+};
+const round = (n: number) => Math.round(n * 1000) / 1000;
+const UNREADABLE = 'Montant illisible. Exemple : 1 250,500.';
+
+/**
+ * T23 (D157): the invoice of a supplier, copied from the paper. Choosing the order fills the supplier, the chantier and what was
+ * received and is not invoiced yet. The total before tax is never filled by HYDRA: the paper says it, the lines are compared with it.
+ */
+@Component({
+  selector: 'app-invoice-form',
+  imports: [RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, MoneyInputComponent, PickComponent],
+  providers: [InvoicePaper],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(input)': 'dirty.set(true)' },
+  templateUrl: './invoice-form.component.html',
+  styleUrl: './invoice-form.component.scss',
+})
+export class InvoiceFormComponent {
+  /** Id of the new draft. */
+  readonly done = output<string>();
+  readonly dirty = signal(false);
+
+  private readonly purchase = inject(PurchaseService);
+  private readonly match = inject(MatchApi);
+  private readonly paper = inject(InvoicePaper);
+  private readonly parties = inject(PartyService);
+  private readonly auth = inject(AuthService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Without one of these rights the directory is closed: the supplier then comes from the order. */
+  protected readonly seesParties = this.auth.can(PERM.CASH_READ) || this.auth.can(PERM.INVOICE_WRITE);
+  protected readonly seesOrders = this.auth.can(PERM.PURCHASE_READ);
+
+  protected readonly order = signal<Named | null>(null);
+  protected readonly supplier = signal<Named | null>(null);
+  protected readonly projectId = signal<string | null>(null);
+  protected readonly reference = signal('');
+  protected readonly date = signal(localDay(new Date()));
+  protected readonly due = signal('');
+  protected readonly ht = signal<number | null>(null);
+  protected readonly tva = signal<number | null>(null);
+  protected readonly stamp = signal<number | null>(null);
+  protected readonly withheld = signal<number | null>(null);
+  protected readonly unreadable = signal<Partial<Record<Field, boolean>>>({});
+  protected readonly notes = signal('');
+  protected readonly file = signal<File | null>(null);
+  protected readonly lines = signal<LineDraft[]>([]);
+  protected readonly linesFailed = signal(false);
+
+  protected readonly tried = signal(false);
+  protected readonly busy = signal(false);
+  protected readonly refused = signal('');
+  /** The invoice already entered with this number (FACTURE_DUPLICATE). */
+  protected readonly existing = signal<string | null>(null);
+
+  private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
+  protected readonly siteOptions = computed<PickOption[]>(() => this.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
+  protected readonly siteName = computed(() => this.sites().find(p => p.id === this.projectId())?.name ?? '');
+  protected readonly supplierOptions = computed<PickOption[]>(() => this.parties.parties().filter(p => p.active !== false && p.type !== 'OTHER')
+    .map(p => ({ id: p.id, label: p.name, icon: 'person' })));
+  protected readonly supplierName = computed(() => this.supplier()?.name || this.supplierOptions().find(o => o.id === this.supplier()?.id)?.label || '');
+
+  private readonly orderText = new Subject<string>();
+  private orders: BcRow[] = [];
+  protected readonly orderBusy = signal(false);
+  protected readonly orderOptions = signal<PickOption[]>([]);
+
+  protected readonly money = moneyText;
+  protected readonly ttc = computed(() => round((this.ht() ?? 0) + (this.tva() ?? 0) + (this.stamp() ?? 0)));
+  protected readonly net = computed(() => round(this.ttc() - (this.withheld() ?? 0)));
+  protected readonly filled = computed(() => this.lines().filter(isFilled));
+  protected readonly sum = computed(() => sumOf(this.lines()));
+  /** Between the paper and its lines; null while one of them is not known. */
+  protected readonly gap = computed(() => this.sum() == null || this.ht() == null ? null : round(Math.abs(this.ht()! - this.sum()!)));
+  protected readonly gapCounts = computed(() => (this.gap() ?? 0) > ROUNDING);
+
+  /** What stops the saving. A draft cannot be changed later, so what the validation needs is asked here. */
+  private readonly problems = computed(() => {
+    const p: Partial<Record<Field, string>> = {};
+    const bad = this.unreadable();
+    const missing = factureMissing({ projectId: this.projectId(), supplierId: this.supplier()?.id ?? null, bcId: this.order()?.id ?? null, reference: this.reference(), ttc: this.ttc() });
+    for (const m of missing) p[MISSING[m][0]] = MISSING[m][1];
+    const half = this.lines().find(l => !l.from && !isFilled(l) && (l.description.trim() || l.qty || l.unitPrice));
+    if (half) p.lines = half.description.trim() ? `Indiquez la quantité de « ${half.description.trim()} », ou retirez la ligne.` : 'Une ligne n\'a pas de désignation : écrivez-la, ou retirez la ligne.';
+    if (this.ttc() > 0 && this.net() <= 0) p.withheld = 'La retenue doit être plus petite que le total TTC.';
+    for (const f of ['ht', 'tva', 'stamp', 'withheld'] as const) if (bad[f]) p[f] = UNREADABLE;
+    return p;
+  });
+  protected readonly errors = computed(() => this.tried() ? this.problems() : {} as Partial<Record<Field, string>>);
+
+  constructor() {
+    if (this.seesParties) this.parties.loadParties().pipe(takeUntilDestroyed()).subscribe();
+    const q = inject(ActivatedRoute).snapshot.queryParamMap;   // « Saisir la facture » from « Sans facture »
+    this.projectId.set(q.get('projectId'));
+    if (q.get('supplierId')) this.supplier.set({ id: q.get('supplierId')!, name: '' });
+    this.orderText.pipe(
+      tap(() => this.orderBusy.set(true)), debounceTime(200),
+      switchMap(text => this.purchase.searchBcs({
+        status: ['CONFIRMED', 'CLOSED'], size: '20', sort: '-date', ...(text.trim() ? { q: text.trim() } : {}), ...(this.projectId() ? { projectId: this.projectId()! } : {}),
+      }).pipe(map(p => p.items), catchError(() => of([])))),
+      takeUntilDestroyed(),
+    ).subscribe(list => {
+      this.orderBusy.set(false);
+      const supplier = this.supplier()?.id;
+      this.orders = list.filter(o => !supplier || o.supplierPartyId === supplier);
+      this.orderOptions.set(this.orders.map(o => ({
+        id: o.id, label: o.number ?? o.reference ?? 'Sans numéro', icon: 'buy', detail: [o.supplierName, o.projectName].filter(Boolean).join(' · '),
+      })));
+    });
+  }
+
+  protected searchOrder(text: string): void { this.orderText.next(text); }
+
+  /** One choice fills the supplier, the chantier and the lines. The lines of the order before leave. */
+  protected setOrder(o: PickOption | null): void {
+    this.dirty.set(true);
+    this.linesFailed.set(false);
+    this.lines.update(all => all.filter(l => !l.from));
+    this.order.set(o && { id: o.id, name: o.label });
+    const row = this.orders.find(x => x.id === o?.id);
+    if (!row) return;
+    this.projectId.set(row.projectId);
+    if (row.supplierPartyId) this.supplier.set({ id: row.supplierPartyId, name: row.supplierName ?? '' });
+    this.loadLines();
+  }
+
+  protected loadLines(): void {
+    const id = this.order()?.id;
+    if (!id) return;
+    this.linesFailed.set(false);
+    this.match.toInvoice(id).subscribe({
+      next: list => { if (this.order()?.id === id) this.lines.update(all => [...linesOf(list), ...all.filter(l => !l.from)]); },
+      error: () => { if (this.order()?.id === id) this.linesFailed.set(true); },
+    });
+  }
+
+  /** An order belongs to one chantier and one supplier: another one drops it. */
+  protected setSite(o: PickOption | null): void {
+    if (o?.id !== this.projectId() && this.order()) this.setOrder(null);
+    this.dirty.set(true);
+    this.projectId.set(o?.id ?? null);
+  }
+
+  protected setSupplier(o: PickOption | null): void {
+    if (o?.id !== this.supplier()?.id && this.order()) this.setOrder(null);
+    this.dirty.set(true);
+    this.supplier.set(o && { id: o.id, name: o.label });
+  }
+
+  protected readable(field: Field, bad: boolean): void { this.unreadable.update(u => ({ ...u, [field]: bad })); }
+
+  protected rate(percent: number): void {
+    this.tva.set(round(this.ht()! * percent / 100));
+    this.readable('tva', false);
+    this.dirty.set(true);
+  }
+
+  protected async submit(): Promise<void> {
+    if (this.busy()) return;
+    this.tried.set(true);
+    this.refused.set('');
+    this.existing.set(null);
+    if (Object.keys(this.problems()).length) return this.showFirst('[aria-invalid], .bad');
+    this.busy.set(true);
+    const documentId = await this.paper.send(this.file(), this.projectId()!, this.reference().trim());
+    if (documentId === undefined) return this.refuse("La pièce n'a pas pu être envoyée. Réessayez, ou retirez-la : elle peut être ajoutée après.");
+    const lines = this.filled();
+    this.purchase.createFactureOrFail({
+      projectId: this.projectId(), bcId: this.order()?.id ?? null, supplierPartyId: this.supplier()?.id ?? null, reference: this.reference().trim(),
+      invoiceDate: this.date() || null, dueDate: this.due() || null, amountHt: this.ht(), amountTva: this.tva(), amountTtc: this.ttc(),
+      withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId,
+      lines: lines.length
+        ? lines.map(l => ({ bcLineId: l.from?.bcLineId ?? null, description: l.description.trim(), qty: l.qty, uom: l.uom.trim() || 'unité', unitPrice: l.unitPrice }))
+        : [{ description: 'Selon facture', qty: 1, uom: 'forfait', unitPrice: this.ht() }],
+    }).subscribe({
+      next: f => { this.busy.set(false); this.dirty.set(false); this.done.emit(f.id); },
+      error: err => {
+        this.existing.set(err?.error?.existingId ?? null);
+        this.refuse(serverMessage(err, "La facture n'a pas pu être enregistrée. Réessayez."));
+      },
+    });
+  }
+
+  private refuse(text: string): void { this.busy.set(false); this.refused.set(text); this.showFirst('.refused'); }
+
+  private showFirst(css: string): void {
+    setTimeout(() => {
+      const el = this.host.nativeElement.querySelector<HTMLElement>(css);
+      el?.scrollIntoView({ block: 'center' });
+      el?.focus({ preventScroll: true });
+    });
+  }
+}

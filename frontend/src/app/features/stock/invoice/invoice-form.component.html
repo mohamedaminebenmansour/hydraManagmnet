@@ -1,0 +1,101 @@
+<form (submit)="$event.preventDefault()" novalidate>
+  <div class="fields">
+    <section>
+      <h2>De qui, pour quoi</h2>
+      @if (seesOrders) {
+        <hydra-field label="Commande" for="f-order" [optional]="true" help="Avec la commande, le fournisseur, le chantier et les lignes reçues se remplissent.">
+          <hydra-pick inputId="f-order" [remote]="true" [options]="orderOptions()" [busy]="orderBusy()" [chosen]="order()?.name ?? ''" placeholder="N°, fournisseur ou chantier"
+                      emptyText="Aucune commande confirmée." (search)="searchOrder($event)" (picked)="setOrder($event)" />
+        </hydra-field>
+      }
+      <div class="two">
+        @if (seesParties) {
+          <hydra-field label="Fournisseur" for="f-supplier" [error]="errors().supplier">
+            <hydra-pick inputId="f-supplier" [options]="supplierOptions()" [chosen]="supplierName()" [invalid]="!!errors().supplier" placeholder="Choisir le fournisseur"
+                        (picked)="setSupplier($event)" />
+          </hydra-field>
+        }
+        <hydra-field label="Chantier" for="f-site" [error]="errors().project">
+          <hydra-pick inputId="f-site" [options]="siteOptions()" [chosen]="siteName()" [invalid]="!!errors().project" placeholder="Choisir le chantier"
+                      (picked)="setSite($event)" />
+        </hydra-field>
+      </div>
+    </section>
+
+    <section>
+      <h2>La facture</h2>
+      <hydra-field label="Numéro" for="f-ref" [error]="errors().reference" help="Tel qu'il est écrit sur la facture.">
+        <input #ref id="f-ref" class="hy-input" maxlength="100" autocomplete="off" [value]="reference()" [attr.aria-invalid]="errors().reference ? true : null"
+               [attr.aria-describedby]="errors().reference ? 'f-ref-error' : null" (input)="reference.set(ref.value)" />
+      </hydra-field>
+      <div class="two">
+        <hydra-field label="Date" for="f-date"><input #day id="f-date" type="date" class="hy-input" [value]="date()" (input)="date.set(day.value)" /></hydra-field>
+        <hydra-field label="Échéance" for="f-due" [optional]="true">
+          <input #end id="f-due" type="date" class="hy-input" [min]="date()" [value]="due()" (input)="due.set(end.value)" />
+        </hydra-field>
+      </div>
+      <hydra-field label="Photo ou PDF de la facture" for="f-file" [optional]="true"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field>
+    </section>
+
+    <section>
+      <h2>Ce qui est facturé</h2>
+      @if (linesFailed()) {
+        <p class="refused"><hydra-icon name="late" /><span>Les lignes de la commande n'ont pas pu être chargées. <button type="button" (click)="loadLines()">Réessayer</button></span></p>
+      } @else if (!lines().length) {
+        <p class="hint">Sans détail, la facture garde une seule ligne « Selon facture ».</p>
+      }
+      <app-invoice-lines [(lines)]="lines" />
+      @if (errors().lines) { <p class="bad" tabindex="-1"><hydra-icon name="late" /> {{ errors().lines }}</p> }
+    </section>
+
+    <section>
+      <h2>Les montants de la facture</h2>
+      <div class="two">
+        <hydra-field label="Total HT" for="f-ht" [error]="errors().ht">
+          <hydra-money-input inputId="f-ht" [(value)]="ht" [invalid]="!!errors().ht" (unreadable)="readable('ht', $event)" />
+        </hydra-field>
+        <hydra-field label="TVA" for="f-tva" [optional]="true" [error]="errors().tva">
+          <hydra-money-input inputId="f-tva" [(value)]="tva" [invalid]="!!errors().tva" (unreadable)="readable('tva', $event)" />
+          @if (ht()) {
+            <div class="rates" role="group" aria-label="Calculer la TVA">
+              @for (r of [19, 13, 7]; track r) { <button type="button" (click)="rate(r)">{{ r }} %</button> }
+            </div>
+          }
+        </hydra-field>
+        <hydra-field label="Timbre, autres taxes" for="f-stamp" [optional]="true" [error]="errors().stamp">
+          <hydra-money-input inputId="f-stamp" [(value)]="stamp" [invalid]="!!errors().stamp" (unreadable)="readable('stamp', $event)" />
+        </hydra-field>
+        <hydra-field label="Retenue" for="f-kept" [optional]="true" help="À la source ou de garantie : elle n'est pas payée au fournisseur." [error]="errors().withheld">
+          <hydra-money-input inputId="f-kept" [(value)]="withheld" [invalid]="!!errors().withheld" (unreadable)="readable('withheld', $event)" />
+        </hydra-field>
+      </div>
+      <hydra-field label="Note" for="f-notes" [optional]="true">
+        <textarea #text id="f-notes" class="hy-input" rows="2" maxlength="1000" [value]="notes()" (input)="notes.set(text.value)"></textarea>
+      </hydra-field>
+    </section>
+  </div>
+
+  <aside>
+    <div class="total" aria-live="polite">
+      <h2>À comparer avec le papier</h2>
+      <dl>
+        <dt>Total TTC</dt><dd class="big">{{ ttc() ? money(ttc()) : '—' }}</dd>
+        @if (withheld()) { <dt>Net à payer</dt><dd>{{ money(net()) }}</dd> }
+        @if (filled().length) { <dt>Somme des lignes HT</dt><dd>{{ money(sum()) }}</dd> }
+      </dl>
+      @if (filled().length && sum() == null) {
+        <p class="wait"><hydra-icon name="late" /> Il manque un prix : la somme des lignes n'est pas connue.</p>
+      } @else if (gapCounts()) {
+        <p class="wait"><hydra-icon name="late" /> {{ money(gap()) }} TND d'écart entre le total HT et les lignes.</p>
+      } @else if (gap() != null) {
+        <p class="ok"><hydra-icon name="ok" /> Les lignes font le total HT.</p>
+      }
+    </div>
+    @if (refused()) {
+      <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" />
+        <span>{{ refused() }} @if (existing(); as id) { <a [routerLink]="['/stock/factures', id]">Ouvrir la facture existante</a> }</span></p>
+    }
+    <hydra-button kind="main" icon="ok" label="Enregistrer la facture" [busy]="busy()" (press)="submit()" />
+    <p class="hint">Elle reste en brouillon jusqu'à sa validation.</p>
+  </aside>
+</form>

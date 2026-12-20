@@ -11,6 +11,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.purchase.match.InvoiceMatch;
 import tn.hydra.purchase.domain.BonLivraison;
 import tn.hydra.purchase.domain.Facture;
 import tn.hydra.purchase.domain.FactureLine;
@@ -70,12 +71,14 @@ public class FactureService {
     private final DomainEventService domainEvents;
     private final FactureRules rules;
     private final FactureQuery query;
+    private final InvoiceMatch match;
 
     public FactureService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                           FactureRepository factures, FactureLineRepository facLines,
                           PurchaseOrderRepository pos, BonLivraisonRepository bls,
                           StockItemRepository items,
-            DomainEventService domainEvents, FactureRules rules, FactureQuery query) {
+            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match) {
+        this.match = match;
         this.rules = rules;
         this.query = query;
         this.domainEvents = domainEvents;
@@ -391,7 +394,11 @@ public class FactureService {
     // ══════════════════════════════════════════════════════════════
 
     @Transactional
-    public FactureResponse validate(Authentication auth, UUID factureId) {
+    public FactureResponse validate(Authentication auth, UUID factureId) { return validate(auth, factureId, null); }
+
+    /** reason: asked when the invoice does not agree with the delivery or the order (InvoiceMatch). */
+    @Transactional
+    public FactureResponse validate(Authentication auth, UUID factureId, String reason) {
         AppUser me = currentUser(auth);
         requirePermission(auth, "INVOICE_WRITE", "validate-facture");
         Facture f = factureOrNotFound(me.getOrgId(), factureId);
@@ -404,6 +411,7 @@ public class FactureService {
         }
         rules.checkComplete(f);
         rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
+        match.accept(auth, me, factureId, reason);   // T23: not more than received, not dearer than ordered
         f.setStatus(FactureStatus.VALIDATED);
         f.setUpdatedAt(Instant.now());
         factures.saveAndFlush(f);
@@ -602,6 +610,7 @@ public class FactureService {
         if (req.description() == null || req.description().isBlank()) {
             throw new BadRequestException("FACTURE_LINE_DESC_REQUIRED", "description est requise");
         }
+        rules.checkLineOrigin(f, req.bcLineId(), req.blLineId());
         String itemName = null;
         if (req.itemId() != null) {
             StockItem item = items.findByIdAndOrgId(req.itemId(), f.getOrgId())

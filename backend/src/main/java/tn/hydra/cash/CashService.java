@@ -925,7 +925,7 @@ public class CashService {
         java.util.List<String> materialWarnings = java.util.List.of();
         UUID bcId = (UUID) row.get("bc_id");
         if (bcId != null) {
-            materialWarnings = purchaseOrders.computeMaterialWarnings(auth, bcId);
+            materialWarnings = purchaseOrders.warningsToShow(auth, bcId);
         }
         return toMovementDetailResponse(row, materialWarnings, me);
     }
