@@ -316,10 +316,10 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
     }
     .mf-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
-    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .field.field-wide { grid-column: 1 / -1; }
     .field label { font-size: 13px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px; }
     .field .req { color: #dc2626; }
@@ -369,7 +369,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
     .mf-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
     @media (max-width: 640px) {
-      .mf-grid { grid-template-columns: 1fr; }
+      .mf-grid { grid-template-columns: minmax(0, 1fr); }
     }
   `]
 })
@@ -528,7 +528,8 @@ export class MoveFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.stock.loadItems().subscribe();
-    this.stock.loadLocations().subscribe();
+    // Once the stores are known, a store given in the address (?fromLocationId=…) can offer its subcontractors (ST14).
+    this.stock.loadLocations().subscribe(() => this.loadGiven());
     this.loadProjectOptions();
 
     // Read query params (?type=IN&itemId=…&fromLocationId=…&toLocationId=…)
@@ -617,7 +618,9 @@ export class MoveFormComponent implements OnInit {
   }
 
   // ── Validation ──────────────────────────────────────────────────────
-  validationError = computed<string | null>(() => {
+  // A method, not a computed: qty, the item and the stores are plain fields (ngModel), so a computed kept its first answer and
+  // « Sortir » stayed disabled when the quantity was typed last.
+  validationError(): string | null {
     if (!this.selectedItemId) return 'Veuillez sélectionner un article.';
     if (this.qty == null || this.qty === 0) return 'Veuillez saisir une quantité non nulle.';
     if (this.moveType() !== 'ADJUST' && this.qty <= 0) return 'La quantité doit être positive.';
@@ -631,10 +634,9 @@ export class MoveFormComponent implements OnInit {
       return 'Les emplacements source et destination doivent être différents.';
     }
     return null;
-  });
+  }
 
-  canSubmit = computed(() =>
-    !this.submitting() && this.validationError() === null);
+  canSubmit(): boolean { return !this.submitting() && this.validationError() === null; }
 
   // ── Submit ──────────────────────────────────────────────────────────
   async submit(): Promise<void> {
