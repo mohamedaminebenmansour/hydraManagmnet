@@ -12,9 +12,11 @@ import { OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResul
 export interface OperationStart {
   kind?: OperationKind; partyId?: string | null; factureId?: string | null; projectId?: string | null;
   fromPotId?: string | null; toPotId?: string | null; amount?: number | null; label?: string | null; editId?: string | null;
+  /** T25 (CB8): « ADVANCE » opens a payment as an advance to justify, or a receipt as money given back. */
+  moneyKind?: string | null;
 }
 
-export type Problems = Partial<Record<'amount' | 'from' | 'to' | 'project' | 'date' | 'variance' | 'noInvoice' | 'mode', string>>;
+export type Problems = Partial<Record<'amount' | 'from' | 'to' | 'project' | 'date' | 'variance' | 'noInvoice' | 'mode' | 'party', string>>;
 const NOTHING: Preview = { lines: [], canSend: true, canPost: true };
 const same = (a: number, b: number) => Math.round(a * 1000) === Math.round(b * 1000);
 
@@ -70,7 +72,9 @@ export class OperationState {
   private prepared: Prepared | null = null;
   private autoLabel = '';
 
-  readonly needsReason = computed(() => this.kind() === 'OUT' && !this.invoice() && this.party()?.type === 'SUPPLIER');
+  /** T25 (CB8): a payment given as an advance to justify: not a cost, followed per person in « Avances ouvertes ». */
+  readonly advance = computed(() => this.kind() === 'OUT' && this.moneyKind() === 'ADVANCE');
+  readonly needsReason = computed(() => this.kind() === 'OUT' && !this.advance() && !this.invoice() && this.party()?.type === 'SUPPLIER');
   readonly hasVariance = computed(() => this.claimed() != null && this.amount() != null && !same(this.claimed()!, this.amount()!));
 
   /** What is missing, field by field. Shown after the first try only: nobody is told off before typing. */
@@ -87,6 +91,7 @@ export class OperationState {
     if (!this.date()) p.date = 'Indiquez la date.';
     if (kind === 'OUT' && this.hasVariance() && !this.variance().trim()) p.variance = "Expliquez l'écart avec le montant demandé.";
     if (this.needsReason() && !this.noInvoice().trim()) p.noInvoice = 'Expliquez pourquoi il n\'y a pas de facture.';
+    if (this.advance() && !this.party()) p.party = 'Une avance a un bénéficiaire : choisissez la personne.';
     if (kind === 'OUT') {
       const problem = this.pay() ? this.pay()!.problem : 'Choisissez le mode de paiement.';
       if (problem) p.mode = problem;
@@ -140,7 +145,15 @@ export class OperationState {
     this.to.set(s.toPotId || null);
     this.project.set(s.projectId || null);
     this.label.set(s.label ?? '');
+    this.moneyKind.set(s.moneyKind === 'ADVANCE' ? 'ADVANCE' : 'REAL');
     this.prepare(s.partyId ?? null, s.factureId ?? null);
+  }
+
+  /** CB8: an advance has no invoice (« Une facture se paie, elle ne s'avance pas »). */
+  setMoneyKind(kind: string): void {
+    this.moneyKind.set(kind);
+    if (this.advance()) this.dropInvoice();
+    this.dirty.set(true);
   }
 
   setKind(kind: OperationKind): void {
@@ -202,11 +215,11 @@ export class OperationState {
     return {
       key: this.key, kind: this.kind(), send, replaces: this.replaces(), amount: this.amount()!, date: this.date(),
       fromPotId: this.kind() === 'IN' ? null : this.from(), toPotId: out ? null : this.to(), projectId: site,
-      partyId: this.kind() === 'TRANSFER' ? null : this.party()?.id ?? null, factureId: out ? this.invoice()?.id ?? null : null, bcId: out ? this.bc() : null,
+      partyId: this.kind() === 'TRANSFER' ? null : this.party()?.id ?? null, factureId: out && !this.advance() ? this.invoice()?.id ?? null : null, bcId: out ? this.bc() : null,
       label: text(this.label()) ?? this.transferLabel(), note: text(this.note()),
       claimedAmount: out ? this.claimed() : null, varianceReason: out && this.hasVariance() ? text(this.variance()) : null,
       noInvoiceReason: this.needsReason() ? text(this.noInvoice()) : null,
-      nature: this.nature() || null, moneyKind: this.kind() === 'IN' ? this.moneyKind() : null, invoiceRef: text(this.invoiceRef()),
+      nature: this.nature() || null, moneyKind: this.kind() === 'IN' || this.advance() ? this.moneyKind() : null, invoiceRef: text(this.invoiceRef()),
       voucherNo: text(this.voucherNo()), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null,
       mode: out ? this.pay()?.choice ?? null : null,
     };

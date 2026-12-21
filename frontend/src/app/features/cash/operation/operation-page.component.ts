@@ -35,6 +35,7 @@ export class OperationPageComponent implements Unsaved {
     this.start = {
       editId: paramMap.get('id'), kind: ['OUT', 'IN', 'TRANSFER'].includes(kind) ? kind : 'OUT', amount: amount > 0 ? amount : null, label: q.get('label'),
       fromPotId: q.get('fromPotId'), toPotId: q.get('toPotId'), projectId: q.get('projectId'), partyId: q.get('partyId'),
+      moneyKind: q.get('moneyKind'),
     };
     this.title = this.start.editId ? "Corriger l'opération" : 'Nouvelle opération';
   }

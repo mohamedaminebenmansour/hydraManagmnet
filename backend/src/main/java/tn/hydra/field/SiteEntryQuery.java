@@ -55,7 +55,10 @@ public class SiteEntryQuery {
 
     public record Media(UUID id, boolean imported, String mimeType, String url) {}
 
-    public record Detail(EntryRow entry, List<Media> media) {}
+    /** T25 (CB11): the relevé de caisse of a « bon de caisse » (id null: none yet, potId = the box whose relevé takes it). */
+    public record Batch(UUID id, String number, String status, UUID potId, String potName) {}
+
+    public record Detail(EntryRow entry, List<Media> media, Batch batch) {}
 
     public record Choice(UUID id, String label) {}
 
@@ -115,7 +118,22 @@ public class SiteEntryQuery {
                 select m.id, m.imported, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
                  where m.entry_id = ? and m.org_id = ? order by m.created_at, m.id
                 """, (rs, i) -> new Media(rs.getObject(1, UUID.class), rs.getBoolean(2), rs.getString(3),
-                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()));
+                "/api/field-entries/" + id + "/media/" + rs.getObject(1, UUID.class)), id, me.getOrgId()), "CASH".equals(entry.kind()) ? batch(me, id) : null);
+    }
+
+    private Batch batch(AppUser me, UUID id) {
+        return jdbc.query("""
+                select b.id, b.number, b.status, p.id, p.name from cash_batch_line l join cash_batch b on b.id = l.batch_id join cash_pot p on p.id = b.pot_id
+                 where l.entry_id = ? and b.org_id = ?
+                union all
+                select null, null, null, p.id, p.name from site_entry e
+                  join cash_pot p on p.org_id = e.org_id and p.type = 'PROJECT' and p.active and p.project_id = e.project_id
+                                 and (p.holder_id is null or p.holder_id = e.author_id)
+                 where e.id = ? and e.org_id = ? and e.status = 'PENDING' and not exists (select 1 from cash_batch_line l where l.entry_id = e.id)
+                   and (e.amount is null or e.amount <= coalesce((select c.cash_ticket_cap from company_profile c where c.org_id = e.org_id), 500))
+                 limit 1
+                """, (rs, i) -> new Batch(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5)),
+                id, me.getOrgId(), id, me.getOrgId()).stream().findFirst().orElse(null);
     }
 
     /** The right to see the photo comes from the entry, not from its folder in the register. */

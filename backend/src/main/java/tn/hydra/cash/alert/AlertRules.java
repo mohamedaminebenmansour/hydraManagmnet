@@ -59,6 +59,11 @@ public class AlertRules {
         return r.active() ? r.threshold() : null;
     }
 
+    /** T25 (CB9): days after which an open advance is late; the default 30 when switched off, so the list still says « depuis ». */
+    public int advanceDays(UUID orgId) {
+        return of(orgId).get(AlertKind.ADVANCE).threshold().intValue();
+    }
+
     /** The limit of cash on one invoice; null when the company switched this warning off. */
     public BigDecimal cashLimit(UUID orgId) {
         Rule r = of(orgId).get(AlertKind.CASH_LIMIT);

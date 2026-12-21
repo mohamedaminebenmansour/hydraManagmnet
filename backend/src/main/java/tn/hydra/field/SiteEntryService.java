@@ -238,7 +238,33 @@ public class SiteEntryService {
                 rs.getBigDecimal("amount"), rs.getObject("document_id", UUID.class)), id, me.getOrgId());
         query.requireChecker(me, e.projectId(), e.kind());
         if (!"PENDING".equals(e.status())) throw new BusinessRuleException("ENTRY_DECIDED", "Cette saisie a déjà été vérifiée.");
+        // T25 (CB11): a ticket in a relevé being prepared is decided with the other tickets of its box, never alone.
+        jdbc.queryForList("""
+                select p.name from cash_batch_line l join cash_batch b on b.id = l.batch_id join cash_pot p on p.id = b.pot_id
+                 where l.entry_id = ? and b.status = 'DRAFT'
+                """, String.class, id).stream().findFirst().ifPresent(box -> {
+            throw new BusinessRuleException("ENTRY_IN_BATCH", "Ce ticket est dans le relevé de la caisse « " + box
+                    + " » : il se vérifie avec les autres tickets de la caisse.");
+        });
         return e;
+    }
+
+    /**
+     * T25 (CB5): the relevé of the box decided this ticket. movementId: its payment, already posted by the relevé; else refused with the reason.
+     * Called inside the validation of the relevé, which checked the rights; the same single decision as {@link #accept} (R3).
+     */
+    public void decideInBatch(AppUser me, UUID entryId, UUID movementId, String refuseReason) {
+        int done = movementId != null
+                ? jdbc.update("""
+                        update site_entry set status = 'ACCEPTED', decided_by = ?, decided_at = now(), movement_id = ?
+                         where id = ? and org_id = ? and kind = 'CASH' and status = 'PENDING'
+                        """, me.getId(), movementId, entryId, me.getOrgId())
+                : jdbc.update("""
+                        update site_entry set status = 'REFUSED', decided_by = ?, decided_at = now(), refuse_reason = ?
+                         where id = ? and org_id = ? and kind = 'CASH' and status = 'PENDING'
+                        """, me.getId(), refuseReason, entryId, me.getOrgId());
+        if (done == 0) throw new BusinessRuleException("ENTRY_DECIDED", "Un ticket du relevé a déjà été vérifié ailleurs : rechargez le relevé.");
+        audit.log(movementId != null ? "SITE_ENTRY_ACCEPTED" : "SITE_ENTRY_REFUSED", "site_entry", entryId, "{\"kind\":\"CASH\",\"batch\":true}");
     }
 
     /** After a refusal, or to replace a quantity done. A receipt or a payment is corrected on its own page. */
