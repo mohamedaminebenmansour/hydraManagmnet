@@ -24,7 +24,7 @@ import java.util.UUID;
 /**
  * T24 (docs/modules/subcontract/spec.md): the account of a subcontractor. HTTP only; the rules are in the services.
  *   GET    /api/subcontracts                          the list, each with its account
- *   GET    /api/subcontracts/export                   Excel of the list
+ *   GET    /api/subcontracts/export?project=&party=&state=&q=  Excel of the list, same filters as the page
  *   GET    /api/subcontracts/options                  chantiers and subcontractors for the form
  *   POST   /api/subcontracts                          new contract
  *   GET    /api/subcontracts/{id}                     the contract page (account, lines, attachements, deductions, payments)
@@ -81,8 +81,9 @@ public class SubcontractController {
 
     @GetMapping("/export")
     @PreAuthorize(READ)
-    public ResponseEntity<byte[]> export(Authentication auth) {
-        return file(accounts.export(access.me(auth)), XLSX, "sous-traitants-" + LocalDate.now(SubcontractAccess.TUNIS) + ".xlsx");
+    public ResponseEntity<byte[]> export(@RequestParam(defaultValue = "") List<String> project, @RequestParam(defaultValue = "") List<String> party,
+                                         @RequestParam(defaultValue = "") List<String> state, @RequestParam(required = false) String q, Authentication auth) {
+        return file(accounts.export(access.me(auth), project, party, state, q), XLSX, "sous-traitants-" + LocalDate.now(SubcontractAccess.TUNIS) + ".xlsx");
     }
 
     @GetMapping("/options")

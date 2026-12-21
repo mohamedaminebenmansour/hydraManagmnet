@@ -72,10 +72,15 @@ public class AccountQuery {
         }).toList();
     }
 
-    /** « Exporter Excel » of the list: the rows this person sees, a total line. The page filters the same rows. */
+    /** « Exporter Excel » of the list: the rows of the page's filters (same rules as the screen), and a total line. */
     @Transactional(readOnly = true)
-    public byte[] export(AppUser me) {
-        List<Row> rows = list(me);
+    public byte[] export(AppUser me, List<String> projectsAsked, List<String> partiesAsked, List<String> statesAsked, String q) {
+        List<String> projects = given(projectsAsked), parties = given(partiesAsked), states = given(statesAsked);
+        List<String> words = q == null ? List.of() : List.of(plain(q).split("\\s+")).stream().filter(w -> !w.isEmpty()).toList();
+        List<Row> rows = list(me).stream().filter(r -> projects.isEmpty() || projects.contains(r.projectName()))
+                .filter(r -> parties.isEmpty() || parties.contains(r.partyName())).filter(r -> states.isEmpty() || states.contains(r.state()))
+                .filter(r -> words.stream().allMatch(w -> plain(r.reference() + " " + r.title() + " " + r.partyName() + " " + r.projectName()).contains(w)))
+                .toList();
         List<Object[]> out = new ArrayList<>(rows.stream().map(r -> new Object[] {r.reference(), r.title(), r.partyName(), r.projectName(),
                 r.contractAmount(), r.works(), r.due(), r.paid(), r.left(), SubcontractWords.state(r.state())}).toList());
         out.add(new Object[] {"Total", null, null, null, total(rows, Row::contractAmount), total(rows, Row::works), total(rows, Row::due),
@@ -155,6 +160,15 @@ public class AccountQuery {
                  order by m.movement_date, m.created_at
                 """, (rs, n) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4),
                 rs.getBigDecimal(5), rs.getString(6)), me.getOrgId(), h.partyId(), h.projectId());
+    }
+
+    private static List<String> given(List<String> values) {
+        return values == null ? List.of() : values.stream().filter(v -> v != null && !v.isBlank()).toList();
+    }
+
+    /** Same as `plain` of the screens: no accents, no capitals. */
+    static String plain(String s) {
+        return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").replaceAll("[’']", " ").toLowerCase(java.util.Locale.ROOT);
     }
 
     static Account.Terms terms(Header h) {
