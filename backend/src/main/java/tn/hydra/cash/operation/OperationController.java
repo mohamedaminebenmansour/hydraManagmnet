@@ -73,9 +73,10 @@ public class OperationController {
             @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID partyId,
             @RequestParam(required = false) UUID factureId, @RequestParam(required = false) String nature,
             @RequestParam(required = false) String paymentMode, @RequestParam(required = false) UUID replaces,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date, Authentication auth) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) UUID forPartyId, Authentication auth) {
         return preview.check(auth, new OperationPreview.Ask(kind, amount, fromPotId, toPotId, projectId, partyId, factureId,
-                nature, paymentMode, replaces, date == null ? LocalDate.now() : date));
+                nature, paymentMode, replaces, date == null ? LocalDate.now() : date, forPartyId));
     }
 
     @PostMapping

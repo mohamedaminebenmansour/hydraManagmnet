@@ -70,7 +70,7 @@ final class StatementPdf {
         doc.add(payments(d.payments()));
         Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + (companyName == null ? "l'entreprise" : companyName)
                 + " : attachement validé, sortie de stock, paiement. Une déduction se conteste avant le paiement, avec son motif. "
-                + "La retenue à la source est calculée au paiement.", font(REGULAR, 7.5f, GREY));
+                + "La retenue à la source n'est pas encore déduite ici : elle se fait sur le bon.", font(REGULAR, 7.5f, GREY));
         foot.setSpacingBefore(10);
         doc.add(foot);
         doc.close();
@@ -114,7 +114,7 @@ final class StatementPdf {
             row(t, "Travaux TTC", a.worksTtc(), true, false);
         }
         row(t, d.contract().receivedOn() == null ? "− Retenue de garantie " + rate(d.contract().retentionRate()) + " %"
-                : "− Retenue de garantie (" + SubcontractWords.released(d.contract().receivedOn(), d.contract().releaseBasis(), d.contract().releaseRef()) + ")", a.retention().negate(), false, false);
+                : "− Retenue de garantie " + SubcontractWords.released(d.contract().receivedOn(), d.contract().releaseBasis(), d.contract().releaseRef()), a.retention().negate(), false, false);
         row(t, "− Fourni par nous", a.supplied().negate(), false, false);
         row(t, "− Payé à sa place", a.paidForHim().negate(), false, false);
         row(t, "= Dû au sous-traitant", a.due(), true, false);

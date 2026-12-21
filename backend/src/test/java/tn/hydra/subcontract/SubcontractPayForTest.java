@@ -69,6 +69,9 @@ class SubcontractPayForTest {
         String finance = signIn(member(user("FINANCE", false)));
         assertThat(JsonPath.<List<String>>read(ok(get(finance, API + "/on-site?projectId=" + site)), "$[*].id")).containsExactly(st1.toString());
 
+        // « Ce qui va se passer » says it before sending.
+        assertThat(ok(get(owner, MONEY + "/check?kind=OUT&amount=1190&fromPotId=" + bank + "&projectId=" + site + "&partyId=" + loueur + "&forPartyId=" + st1)))
+                .contains("Pour ST-1 : une fois payé, il attendra sur son compte, à déduire ou offrir.");
         // Wrong « pour qui ? »: the one paid, a receipt, a third party of another company.
         assertThat(post(owner, MONEY, payment(true, loueur, loueur)).statusCode()).isEqualTo(400);
         assertThat(post(owner, MONEY, payment(true, st1, UUID.randomUUID())).statusCode()).isEqualTo(400);

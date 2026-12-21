@@ -93,7 +93,7 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 - **ST11 — Guarantee.** Kept at `retention_rate` (default 5 %, `49` §7) on the works TTC; « Réception : libérer la retenue » records the date, after which the
   retention line is 0 and the money becomes due. The arrêté of 23/09/2025 (20 % guarantee given by the ST) stays a question (`52` H-11).
 - **ST12 — VAT and basis fixed by contract** (CS-7): HT or TTC is chosen once, with the rate; it does not change once an attachement is validated (ST5).
-  The retention at source (RS) is calculated by the payment, not here (`49` §9).
+  The retention at source (RS) belongs to the payment, not here (`49` §9); until T24d the screen and the relevé say it is not deducted by HYDRA yet.
 
 **T24b (21/12/2026, D165, recommended options taken without waiting, as the owner asked):**
 - **ST13 — Avenant.** Once an attachement is validated, « Modifier le contrat » keeps the words (reference, objet, signature, supply rule, cap) and the

@@ -114,6 +114,7 @@ export class OperationState {
     const asked = computed(() => JSON.stringify({
       kind: this.kind(), amount: this.amount(), fromPotId: this.from(), toPotId: this.to(), projectId: this.project(), partyId: this.party()?.id ?? null,
       factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, replaces: this.replaces(), date: this.date(),
+      forPartyId: this.kind() === 'OUT' ? this.forParty() : null,
     }));
     toObservable(asked).pipe(
       distinctUntilChanged(), tap(() => this.checking.set(true)), debounceTime(300),

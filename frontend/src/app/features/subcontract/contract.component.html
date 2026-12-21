@@ -63,7 +63,7 @@
               <p class="notice" [class.bad]="d.account.aboveCap" [class.wait]="!d.account.aboveCap"><hydra-icon name="late" /> Payé d'avance, pas encore couvert par des travaux : {{ money(d.account.advancePaid) }}
                 (plafond {{ money(d.account.advanceCap) }}).</p>
             }
-            <p class="hint">Chaque ligne vient d'un document : attachement validé, sortie de stock, paiement. Rien n'est retapé. La retenue à la source est calculée au paiement.</p>
+            <p class="hint">Chaque ligne vient d'un document : attachement validé, sortie de stock, paiement. Rien n'est retapé. La retenue à la source n'est pas encore déduite par HYDRA : faites-la sur le bon comme aujourd'hui.</p>
           </section>
         }
         @case ('travaux') {
@@ -140,7 +140,7 @@
                     } @else {
                       <div class="what"><strong>{{ c.label }}</strong> <span>payé à {{ c.who ?? '—' }}</span></div>
                       <div class="foot">
-                        <strong class="amount">{{ money(c.amount ?? 0) }} TND</strong>
+                        <strong class="amount">{{ money(c.amount ?? 0) }}</strong>
                         <small>Paiement validé, « pour qui ? » : {{ d.contract.partyName }}</small>
                         @if (d.rights.write) { <hydra-button icon="add" label="Rattacher" [busy]="busy() === c.refId" (press)="attach(c)" /> }
                       </div>

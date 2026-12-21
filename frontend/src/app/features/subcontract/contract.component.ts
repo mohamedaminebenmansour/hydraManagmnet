@@ -96,7 +96,7 @@ export class ContractComponent {
     const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: d.validatedCount === 1 ? '1 attachement validé' : `${d.validatedCount} attachements validés` }];
     if (ht) out.push({ label: `TVA ${rateText(c.vatRate)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
     out.push(
-      { label: c.receivedOn ? `Retenue de garantie (${releasedText(c.receivedOn, c.releaseBasis, c.releaseRef, dateText)})` : `Retenue de garantie ${rateText(c.retentionRate)}`,
+      { label: c.receivedOn ? `Retenue de garantie ${releasedText(c.receivedOn, c.releaseBasis, c.releaseRef, dateText)}` : `Retenue de garantie ${rateText(c.retentionRate)}`,
         amount: a.retention, minus: true },
       { label: 'Fourni par nous', amount: a.supplied, minus: true, tab: 'deductions' },
       { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions' },

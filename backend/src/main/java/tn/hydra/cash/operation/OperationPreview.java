@@ -39,7 +39,7 @@ public class OperationPreview {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public record Ask(String kind, BigDecimal amount, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId,
-                      String nature, String paymentMode, UUID replaces, LocalDate date) {}
+                      String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId) {}
 
     /** level: INFO, WARN or BLOCK (it will be refused). icon: a meaning of the screen's icon list. */
     public record Line(String level, String icon, String text) {}
@@ -88,6 +88,11 @@ public class OperationPreview {
                 cash(me, a).ifPresent(out::add);
             }
             rib(me, a).ifPresent(out::addAll);
+            // ST16: said before sending, so nobody is surprised to find it on the subcontractor's account.
+            if (a.forPartyId() != null && !a.forPartyId().equals(a.partyId())) {
+                jdbc.queryForList("select name from party where id = ? and org_id = ?", String.class, a.forPartyId(), me.getOrgId()).stream().findFirst()
+                        .ifPresent(name -> out.add(new Line("INFO", "work", "Pour " + name + " : une fois payé, il attendra sur son compte, à déduire ou offrir.")));
+            }
         } else if (amount) {
             BigDecimal limit = ledger.selfPostLimit(me.getOrgId());
             if (a.amount().compareTo(limit) > 0 && !Boolean.TRUE.equals(me.getIsOwner())) {

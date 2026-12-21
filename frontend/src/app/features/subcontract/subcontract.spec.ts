@@ -257,6 +257,6 @@ describe('Sous-traitants: avenant and stock given to him (T24b)', () => {
     f.detectChanges();
     http.expectOne('/api/subcontracts/c1').flush(detail({ contract: { ...detail().contract, receivedOn: '2026-12-21', releaseBasis: 'CAUTION', releaseRef: 'CB-7' } }));
     f.detectChanges();
-    expect(flat(f.nativeElement.textContent)).toContain('Retenue de garantie (libérée le 21/12/2026 (caution bancaire n° CB-7))');
+    expect(flat(f.nativeElement.textContent)).toContain('Retenue de garantie libérée le 21/12/2026 (caution bancaire n° CB-7)');
   });
 });
