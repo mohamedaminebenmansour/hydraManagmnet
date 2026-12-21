@@ -46,18 +46,52 @@ public class ChargeService {
         this.audit = audit;
     }
 
-    /** ST6: the stock exits of the chantier (those given to this subcontractor first) and the posted payments of the chantier to others, not yet linked. */
+    /**
+     * ST6: the stock exits of the chantier (those given to this subcontractor first) and the posted payments of the chantier to others (those made
+     * for him first, ST16), not yet linked.
+     */
     @Transactional(readOnly = true)
     public List<Candidate> candidates(AppUser me, UUID contractId) {
         Header h = access.header(me, contractId, SubcontractAccess.WRITE);
-        List<Candidate> stock = jdbc.query("""
+        List<Candidate> stock = stock(me, h, false);
+        List<Candidate> pay = payments(me, h, false);
+        return java.util.stream.Stream.concat(stock.stream(), pay.stream()).toList();
+    }
+
+    /** ST14 + ST16: what was given to him or paid for him and is not on his account yet. The caller has checked the right. */
+    List<Candidate> handed(AppUser me, Header h) {
+        return java.util.stream.Stream.concat(stock(me, h, true).stream(), payments(me, h, true).stream()).toList();
+    }
+
+    /** ST16: the posted payments of the chantier to others than him, not cancelled, not linked; onlyMine: those made « pour » him. */
+    List<Candidate> payments(AppUser me, Header h, boolean onlyMine) {
+        return jdbc.query("""
+                select m.id, m.movement_date, coalesce(m.label, m.number, 'Paiement'), t.name, m.amount, m.number, m.for_party_id = ?
+                  from cash_movement m left join party t on t.id = m.party_id
+                 where m.org_id = ? and m.project_id = ? and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null
+                   and m.party_id is distinct from ? and coalesce(m.nature, '') not in ('ALIM_CAISSE', 'ECART_CAISSE')
+                   and (not ? or m.for_party_id = ?)
+                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
+                   and not exists (select 1 from sub_charge c where c.movement_id = m.id and c.archived_at is null)
+                 order by m.for_party_id = ? desc nulls last, m.movement_date desc, m.created_at desc limit 200
+                """, (rs, n) -> new Candidate("PAYMENT", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(),
+                rs.getString(3) + (rs.getString(6) == null ? "" : " (" + rs.getString(6) + ")"), rs.getString(4), null, null,
+                rs.getBigDecimal(5), null, null, rs.getBoolean(7)), h.partyId(), me.getOrgId(), h.projectId(), h.partyId(), onlyMine, h.partyId(), h.partyId());
+    }
+
+    /**
+     * ST14: the stock exits of the chantier not linked yet, those given to this subcontractor first, each with its proposed price.
+     * onlyMine: only those given to him (« Remis à ce sous-traitant, pas encore rattaché »); the caller has checked the right.
+     */
+    List<Candidate> stock(AppUser me, Header h, boolean onlyMine) {
+        return jdbc.query("""
                 select sm.id, sm.move_date, i.name, t.name, sm.qty, sm.uom, sm.party_id = ?, lp.unit_price, coalesce(lp.number, lp.reference)
                   from stock_move sm join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
                   left join lateral (select l.unit_price, po.number, po.reference from purchase_order_line l join purchase_order po on po.id = l.purchase_order_id
                                       where l.org_id = sm.org_id and l.item_id = sm.item_id and l.unit_price is not null and po.status <> 'DRAFT'
                                         and po.status <> 'CANCELLED'
                                       order by po.ordered_at desc, l.created_at desc limit 1) lp on true
-                 where sm.org_id = ? and sm.project_id = ? and sm.move_type in ('OUT', 'DIRECT_USE')
+                 where sm.org_id = ? and sm.project_id = ? and sm.move_type in ('OUT', 'DIRECT_USE') and (not ? or sm.party_id = ?)
                    and not exists (select 1 from sub_charge c where c.stock_move_id = sm.id and c.archived_at is null)
                  order by sm.party_id = ? desc nulls last, sm.move_date desc, sm.created_at desc limit 200
                 """, (rs, n) -> {
@@ -66,19 +100,7 @@ public class ChargeService {
             return new Candidate("STOCK", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3), rs.getString(4), rs.getBigDecimal(5),
                     rs.getString(6), price == null ? null : Account.money(rs.getBigDecimal(5).multiply(price)), price,
                     price == null ? null : "Dernier prix de commande" + (bc == null ? "" : " " + bc), rs.getBoolean(7));
-        }, h.partyId(), me.getOrgId(), h.projectId(), h.partyId());
-        List<Candidate> pay = jdbc.query("""
-                select m.id, m.movement_date, coalesce(m.label, m.number, 'Paiement'), t.name, m.amount, m.number
-                  from cash_movement m left join party t on t.id = m.party_id
-                 where m.org_id = ? and m.project_id = ? and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null
-                   and m.party_id is distinct from ? and coalesce(m.nature, '') not in ('ALIM_CAISSE', 'ECART_CAISSE')
-                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
-                   and not exists (select 1 from sub_charge c where c.movement_id = m.id and c.archived_at is null)
-                 order by m.movement_date desc, m.created_at desc limit 200
-                """, (rs, n) -> new Candidate("PAYMENT", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(),
-                rs.getString(3) + (rs.getString(6) == null ? "" : " (" + rs.getString(6) + ")"), rs.getString(4), null, null,
-                rs.getBigDecimal(5), null, null, false), me.getOrgId(), h.projectId(), h.partyId());
-        return java.util.stream.Stream.concat(stock.stream(), pay.stream()).toList();
+        }, h.partyId(), me.getOrgId(), h.projectId(), onlyMine, h.partyId(), h.partyId());
     }
 
     @Transactional

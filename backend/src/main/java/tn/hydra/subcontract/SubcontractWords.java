@@ -23,6 +23,16 @@ final class SubcontractWords {
         };
     }
 
+    static String day(java.time.LocalDate d) {
+        return d == null ? "" : d.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
+    /** ST17: « libérée le 21/12/2026 (réception définitive, PV n° 12) ». */
+    static String released(java.time.LocalDate on, String basis, String ref) {
+        return "libérée le " + day(on) + " (" + ("CAUTION".equals(basis) ? "caution bancaire" : "réception définitive")
+                + (ref == null ? "" : ("CAUTION".equals(basis) ? " n° " : ", PV ") + ref) + ")";
+    }
+
     static String source(String code) {
         return "STOCK".equals(code) ? "Fourni par nous" : "Payé à sa place";
     }

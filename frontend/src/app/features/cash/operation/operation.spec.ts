@@ -161,4 +161,20 @@ describe('T21: one form for all money', () => {
     expect(f.componentInstance.s.date()).not.toBe('2026-01-05');
     flush();
   }));
+  it('« Pour qui ? » lists the subcontractors of the chantier, never the one paid, and goes with the payment (ST16)', fakeAsync(() => {
+    open({ partyId: 's1' }, { ...PREPARED, partyId: 's1', partyName: 'Loueur', partyType: 'SUPPLIER' });
+    const s = f.componentInstance.s;
+    expect(f.nativeElement.querySelector('#op-for')).withContext('no chantier yet: no question').toBeNull();
+    s.setProject('p1'); f.detectChanges(); tick(10);
+    http.expectOne(r => r.url === '/api/subcontracts/on-site' && r.params.get('projectId') === 'p1')
+      .flush([{ id: 'st1', label: 'ST-1 — ST-C-1' }, { id: 's1', label: 'Loueur — ST-C-9' }]);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('#op-for')).not.toBeNull();
+    expect((f.componentInstance as unknown as { forWhom: () => { id: string }[] }).forWhom().map(o => o.id)).toEqual(['st1']);
+    s.forParty.set('st1');
+    expect(s.body(true).forPartyId).toBe('st1');
+    s.setKind('IN');
+    expect(s.body(true).forPartyId).withContext('only a payment says « pour qui ? »').toBeNull();
+    flush();
+  }));
 });

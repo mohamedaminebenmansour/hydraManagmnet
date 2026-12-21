@@ -15,18 +15,31 @@ export interface ContractRow {
 export interface Header {
   id: string; reference: string; title: string; projectId: string; projectName: string; partyId: string; partyName: string; signedOn: string | null;
   priceBasis: Basis; vatRate: number; retentionRate: number; advanceCapRate: number; supplyRule: Decision; receivedOn: string | null; note: string | null; version: number;
+  /** ST17: why the retention was released, and the n° of the PV or of the bank guarantee. */
+  releaseBasis: ReleaseBasis | null; releaseRef: string | null;
 }
+
+export type ReleaseBasis = 'RECEPTION_DEFINITIVE' | 'CAUTION';
 
 /** ST1: the lines of the account, calculated by the server. */
 export interface AccountLines {
   contractAmount: number; works: number; vat: number; worksTtc: number; retention: number; supplied: number; paidForHim: number; due: number;
   paid: number; inCircuit: number; left: number; advancePaid: number; advanceCap: number; aboveCap: boolean; toDecide: number; toDecideCount: number;
-  offered: number; state: AccountState;
+  offered: number; handed: number; state: AccountState;
 }
 
 export interface ContractLine {
   id: string; position: number; code: string | null; designation: string; unit: string; quantity: number; unitPrice: number; amount: number;
   done: number; doneAmount: number; draft: number; used: boolean;
+  /** ST13: quantity moved by avenants (already inside `quantity`); the avenant that added the line, null for the contract itself. */
+  amended: number; addedBy: number | null;
+}
+
+/** ST13: an avenant, final once saved. amount: change of the contract amount, in its basis (HT or TTC). */
+export interface Amendment { id: string; number: number; signedOn: string; object: string; amount: number; changes: string[]; createdBy: string | null; createdAt: string }
+
+export interface AmendmentRequest {
+  signedOn: string | null; object: string; deltas: Qty[]; lines: LineRequest[]; version: number;
 }
 
 export interface Qty { contractLineId: string; quantity: number }
@@ -48,6 +61,9 @@ export interface Bon { amount: number; label: string }
 export interface Detail {
   contract: Header; account: AccountLines; sentence: string[]; lines: ContractLine[]; attachments: Attachment[]; charges: Charge[]; payments: Payment[];
   rights: { write: boolean; validate: boolean; pay: boolean }; bon: Bon | null; advance: Bon | null; validatedCount: number; draftId: string | null;
+  amendments: Amendment[];
+  /** ST14: stock exits given to him and not linked yet, each with its proposed price. */
+  handed: Candidate[];
 }
 
 export interface Candidate {
@@ -59,7 +75,9 @@ export interface LineRequest { id: string | null; code: string | null; designati
 
 export interface ContractRequest {
   reference: string; title: string; projectId: string | null; partyId: string | null; signedOn: string | null; priceBasis: Basis; vatRate: number | null;
-  retentionRate: number | null; advanceCapRate: number | null; supplyRule: Decision; note: string | null; lines: LineRequest[]; version: number | null;
+  retentionRate: number | null; advanceCapRate: number | null; supplyRule: Decision; note: string | null;
+  /** null once an attachement is validated: the lines change by an avenant (ST13). */
+  lines: LineRequest[] | null; version: number | null;
 }
 
 export interface PreviewLine {
@@ -81,6 +99,8 @@ export class SubcontractApi {
   export(f: { project: readonly string[]; party: readonly string[]; state: readonly string[]; q: string }): Observable<Blob> {
     return this.http.get(`${this.base}/export`, { responseType: 'blob', params: f });
   }
+  /** ST14: « Remis à » on a stock exit: the subcontractors with a contract on this chantier (names only). */
+  onSite(projectId: string): Observable<Option[]> { return this.http.get<Option[]>(`${this.base}/on-site`, { params: { projectId } }); }
   options(): Observable<{ projects: Option[]; parties: Option[] }> { return this.http.get<{ projects: Option[]; parties: Option[] }>(`${this.base}/options`); }
   create(r: ContractRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(this.base, r); }
   read(id: string): Observable<Detail> { return this.http.get<Detail>(`${this.base}/${id}`); }
@@ -89,6 +109,11 @@ export class SubcontractApi {
   reception(id: string, receivedOn: string | null, version: number): Observable<void> {
     return this.http.put<void>(`${this.base}/${id}/reception`, { receivedOn, version });
   }
+  /** ST17: released at the réception définitive or against a bank guarantee. */
+  release(id: string, r: { receivedOn: string | null; basis: ReleaseBasis; reference: string | null; version: number }): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/reception`, r);
+  }
+  amend(id: string, r: AmendmentRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/${id}/amendments`, r); }
   statement(id: string): Observable<Blob> { return this.http.get(`${this.base}/${id}/statement.pdf`, { responseType: 'blob' }); }
   preview(id: string, lines: Qty[]): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/attachments/preview`, lines); }
   open(id: string, r: { periodEnd: string; note: string | null; lines: Qty[] }): Observable<{ id: string }> {

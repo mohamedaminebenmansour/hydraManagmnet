@@ -58,6 +58,10 @@ final class StatementPdf {
         doc.add(account(d));
         doc.add(title("Travaux (cumul des attachements validés)"));
         doc.add(works(d.lines()));
+        if (!d.amendments().isEmpty()) {
+            doc.add(title("Avenants"));
+            doc.add(amendments(d.amendments(), d.contract().priceBasis()));
+        }
         doc.add(title("Attachements"));
         doc.add(attachments(d.attachments()));
         doc.add(title("Fourni par nous et payé à sa place"));
@@ -66,7 +70,7 @@ final class StatementPdf {
         doc.add(payments(d.payments()));
         Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + (companyName == null ? "l'entreprise" : companyName)
                 + " : attachement validé, sortie de stock, paiement. Une déduction se conteste avant le paiement, avec son motif. "
-                + "La retenue à la source est calculée au paiement.", font(REGULAR, 7.5f, GREY));
+                + "La retenue à la source n'est pas encore déduite ici : elle se fait sur le bon.", font(REGULAR, 7.5f, GREY));
         foot.setSpacingBefore(10);
         doc.add(foot);
         doc.close();
@@ -110,7 +114,7 @@ final class StatementPdf {
             row(t, "Travaux TTC", a.worksTtc(), true, false);
         }
         row(t, d.contract().receivedOn() == null ? "− Retenue de garantie " + rate(d.contract().retentionRate()) + " %"
-                : "− Retenue de garantie (libérée le " + DAY.format(d.contract().receivedOn()) + ")", a.retention().negate(), false, false);
+                : "− Retenue de garantie " + SubcontractWords.released(d.contract().receivedOn(), d.contract().releaseBasis(), d.contract().releaseRef()), a.retention().negate(), false, false);
         row(t, "− Fourni par nous", a.supplied().negate(), false, false);
         row(t, "− Payé à sa place", a.paidForHim().negate(), false, false);
         row(t, "= Dû au sous-traitant", a.due(), true, false);
@@ -128,11 +132,24 @@ final class StatementPdf {
         for (String h : List.of("N°", "Désignation", "Unité", "Prix", "Cumul", "Montant")) t.addCell(header(h));
         for (Line l : lines) {
             t.addCell(text(l.code() == null ? String.valueOf(l.position()) : l.code()));
-            t.addCell(text(l.designation()));
+            t.addCell(text(l.designation() + (l.addedBy() == null ? "" : " (avenant n°" + l.addedBy() + ")")));
             t.addCell(text(l.unit()));
             t.addCell(number(Money.number(l.unitPrice())));
-            t.addCell(number(AttachmentService.qty(l.done()) + " / " + AttachmentService.qty(l.quantity())));
+            t.addCell(number(AttachmentService.qty(l.done()) + " / " + AttachmentService.qty(l.quantity())
+                    + (l.amended().signum() != 0 ? " (avenant " + (l.amended().signum() > 0 ? "+" : "−") + AttachmentService.qty(l.amended().abs()) + ")" : "")));
             t.addCell(number(Money.number(l.doneAmount())));
+        }
+        return t;
+    }
+
+    private static PdfPTable amendments(List<AmendmentService.AmendmentRow> rows, String basis) {
+        PdfPTable t = table(new float[] {8, 14, 58, 20});
+        for (String h : List.of("N°", "Signé le", "Objet et changements", "Montant " + basis)) t.addCell(header(h));
+        for (AmendmentService.AmendmentRow r : rows) {
+            t.addCell(text(String.valueOf(r.number())));
+            t.addCell(text(DAY.format(r.signedOn())));
+            t.addCell(text(r.object() + (r.changes().isEmpty() ? "" : "\n" + String.join("\n", r.changes()))));
+            t.addCell(number(Money.number(r.amount())));
         }
         return t;
     }

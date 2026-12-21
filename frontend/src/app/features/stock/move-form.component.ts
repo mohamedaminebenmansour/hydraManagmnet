@@ -11,6 +11,7 @@ import { FileUploadModule } from 'primeng/fileupload';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageService } from 'primeng/api';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
+import { Option, SubcontractApi } from '@app/features/subcontract/subcontract.api';
 
 import { StockService } from '@app/core/services/stock.service';
 import { ProjectService } from '@app/core/services/project.service';
@@ -128,6 +129,19 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                         placeholder="Sélectionner…"
                         optionLabel="label" optionValue="id"
                         (onChange)="onLocationChange()" styleClass="w-100" />
+            </div>
+          }
+
+          <!-- « Remis à » (T24b, ST14): an exit for a subcontractor of the chantier goes to his account, to link there. -->
+          @if (givenOptions().length && (moveType() === 'OUT' || moveType() === 'DIRECT_USE')) {
+            <div class="field">
+              <label for="mv-given">Remis à <small class="hint-inline">(optionnel)</small></label>
+              <p-select inputId="mv-given" [options]="givenOptions()" [(ngModel)]="givenTo" placeholder="Personne : usage du chantier"
+                        optionLabel="label" optionValue="id" [showClear]="true" styleClass="w-100" />
+              <small class="field-hint">
+                <i class="pi pi-info-circle"></i>
+                La sortie attendra sur le compte du sous-traitant : son chef de projet décide s'il la déduit.
+              </small>
             </div>
           }
 
@@ -302,10 +316,10 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
     }
     .mf-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 16px;
     }
-    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
     .field.field-wide { grid-column: 1 / -1; }
     .field label { font-size: 13px; font-weight: 600; color: #475569; display: flex; align-items: center; gap: 6px; }
     .field .req { color: #dc2626; }
@@ -355,12 +369,16 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
     .mf-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
     @media (max-width: 640px) {
-      .mf-grid { grid-template-columns: 1fr; }
+      .mf-grid { grid-template-columns: minmax(0, 1fr); }
     }
   `]
 })
 export class MoveFormComponent implements OnInit {
   private stock = inject(StockService);
+  private subcontracts = inject(SubcontractApi);
+  /** ST14: who the exit was given to, among the subcontractors of the chantier of the location. */
+  givenTo: string | null = null;
+  givenOptions = signal<Option[]>([]);
   private documentService = inject(DocumentService);
   private projectService = inject(ProjectService);
   private auth = inject(AuthService);
@@ -510,7 +528,8 @@ export class MoveFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.stock.loadItems().subscribe();
-    this.stock.loadLocations().subscribe();
+    // Once the stores are known, a store given in the address (?fromLocationId=…) can offer its subcontractors (ST14).
+    this.stock.loadLocations().subscribe(() => this.loadGiven());
     this.loadProjectOptions();
 
     // Read query params (?type=IN&itemId=…&fromLocationId=…&toLocationId=…)
@@ -534,6 +553,18 @@ export class MoveFormComponent implements OnInit {
     // Reset location fields that don't apply to the new type
     if (!this.needsFromLocation()) this.fromLocationId = null;
     if (!this.needsToLocation()) this.toLocationId = null;
+    this.loadGiven();
+  }
+
+  /** The subcontractors of the chantier of the exit location; none for an entry or a central store. */
+  private loadGiven(): void {
+    const from = this.stock.locationById(this.fromLocationId ?? '');
+    const project = ['OUT', 'DIRECT_USE'].includes(this.moveType()) && from?.type === 'SITE' ? from.projectId : null;
+    if (!project) { this.givenOptions.set([]); this.givenTo = null; return; }
+    this.subcontracts.onSite(project).subscribe({
+      next: o => { this.givenOptions.set(o); if (!o.some(x => x.id === this.givenTo)) this.givenTo = null; },
+      error: () => this.givenOptions.set([]),
+    });
   }
 
   onItemChange(): void {
@@ -541,7 +572,8 @@ export class MoveFormComponent implements OnInit {
   }
 
   onLocationChange(): void {
-    // Recompute canAttachDocument (computed signal — auto-updates)
+    // canAttachDocument recomputes by itself; the subcontractors depend on the chantier of the location.
+    this.loadGiven();
   }
 
   onPickFile(ev: any): void {
@@ -586,7 +618,9 @@ export class MoveFormComponent implements OnInit {
   }
 
   // ── Validation ──────────────────────────────────────────────────────
-  validationError = computed<string | null>(() => {
+  // A method, not a computed: qty, the item and the stores are plain fields (ngModel), so a computed kept its first answer and
+  // « Sortir » stayed disabled when the quantity was typed last.
+  validationError(): string | null {
     if (!this.selectedItemId) return 'Veuillez sélectionner un article.';
     if (this.qty == null || this.qty === 0) return 'Veuillez saisir une quantité non nulle.';
     if (this.moveType() !== 'ADJUST' && this.qty <= 0) return 'La quantité doit être positive.';
@@ -600,10 +634,9 @@ export class MoveFormComponent implements OnInit {
       return 'Les emplacements source et destination doivent être différents.';
     }
     return null;
-  });
+  }
 
-  canSubmit = computed(() =>
-    !this.submitting() && this.validationError() === null);
+  canSubmit(): boolean { return !this.submitting() && this.validationError() === null; }
 
   // ── Submit ──────────────────────────────────────────────────────────
   async submit(): Promise<void> {
@@ -643,6 +676,7 @@ export class MoveFormComponent implements OnInit {
       toLocationId: this.toLocationId ?? null,
       itemId: this.selectedItemId!,
       documentId,
+      partyId: this.givenOptions().length ? this.givenTo : null,
       note: this.note.trim() || null,
     };
 

@@ -28,14 +28,18 @@ public class SubcontractAccess {
     public static final String VALIDATE = "SUBCONTRACT_VALIDATE";
     public static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
-    /** The head of a contract, as stored. */
+    /**
+     * The head of a contract, as stored. receivedOn: the day the retention was released; releaseBasis RECEPTION_DEFINITIVE or CAUTION and
+     * releaseRef (n° of the PV or of the bank guarantee) say why (ST17).
+     */
     public record Header(UUID id, String reference, String title, UUID projectId, String projectName, UUID partyId, String partyName,
                          LocalDate signedOn, String priceBasis, BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate,
-                         String supplyRule, LocalDate receivedOn, String note, int version) {}
+                         String supplyRule, LocalDate receivedOn, String note, int version, String releaseBasis, String releaseRef) {}
 
     static final String HEADER_SQL = """
             select c.id, c.reference, c.title, c.project_id, p.name, c.party_id, t.name, c.signed_on, c.price_basis, c.vat_rate, c.retention_rate,
-                   c.advance_cap_rate, c.supply_rule, c.received_on, c.note, c.version
+                   c.advance_cap_rate, c.supply_rule, c.received_on, c.note, c.version,
+                   c.retention_release_basis, c.retention_release_ref
               from sub_contract c join project p on p.id = c.project_id join party t on t.id = c.party_id
              where c.org_id = ? and c.archived_at is null and (? or hydra_sees_project(c.project_id, ?, ?))
             """;
@@ -89,7 +93,8 @@ public class SubcontractAccess {
     private static Header header(ResultSet rs) throws SQLException {
         return new Header(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5),
                 rs.getObject(6, UUID.class), rs.getString(7), day(rs.getDate(8)), rs.getString(9), rs.getBigDecimal(10), rs.getBigDecimal(11),
-                rs.getBigDecimal(12), rs.getString(13), day(rs.getDate(14)), rs.getString(15), rs.getInt(16));
+                rs.getBigDecimal(12), rs.getString(13), day(rs.getDate(14)), rs.getString(15), rs.getInt(16),
+                rs.getString(17), rs.getString(18));
     }
 
     static LocalDate day(Date d) {

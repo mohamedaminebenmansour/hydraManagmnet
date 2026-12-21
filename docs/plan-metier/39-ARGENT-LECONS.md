@@ -259,6 +259,19 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D166 (21/12/2026, recommended option taken, as the owner asked; subcontract T24c)**: (a) a payment says « pour qui ? »: for us, or a subcontractor of
+the chantier, stored on the payment (`cash_movement.for_party_id`, V90, frozen once validated); once posted it waits on his account « à décider » until a person
+links it, never deducted alone; (b) the retention is released at the réception définitive (after validated work) or against a bank guarantee (its number
+required), with the day; (c) the RS on a subcontractor's bon waits for T24d, because it must create a debt to the State in the money core (else the chantier
+cost would be the net paid) and its rate is to confirm (`52` H-15). Rules ST16–ST17: `docs/modules/subcontract/spec.md`.
+
+**D165 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; subcontract T24b)**:
+(a) once an attachement is validated, the lines of a subcontract change only by an avenant: numbered, dated, final, moving quantities (never below the validated
+cumul) or adding lines, never a price; the contract quantity = the line + its avenants; (b) a stock exit « remis à » a subcontractor waits on his account,
+counted « à décider », until a person links it (one click at the proposed price), never deducted alone; (c) the home page of who validates says the
+attachements to validate and the deductions to decide. Rules ST13–ST15: `docs/modules/subcontract/spec.md`. « Pour qui ? » on the payment form and the alert
+« Avance ST au-dessus du plafond » wait for T24c (they touch files of T25).
+
 **D164 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; cash batch, T25)**:
 (a) the tickets of a cash box are checked together in a « relevé de caisse » (`/tresorerie/releves`): one relevé per box and per chantier, the pending « Bons de caisse »
 of the holder enter by themselves, paper tickets are typed with one photo of the stack; (b) each line is retained, reduced or refused with a reason; a ticket above the

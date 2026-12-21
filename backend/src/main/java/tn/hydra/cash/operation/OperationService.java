@@ -38,7 +38,17 @@ public class OperationService {
                           UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
                           String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason,
                           String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
-                          String paymentRef, PaymentModes.Choice mode) {}
+                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId) {
+
+        /** Without « Pour qui ? »: for us. */
+        public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId,
+                       UUID projectId, UUID partyId, UUID factureId, UUID bcId, String label, String note, BigDecimal claimedAmount,
+                       String varianceReason, String noInvoiceReason, String nature, String moneyKind, String invoiceRef, String voucherNo,
+                       String paymentMode, String paymentRef, PaymentModes.Choice mode) {
+            this(key, kind, send, replaces, amount, date, fromPotId, toPotId, projectId, partyId, factureId, bcId, label, note, claimedAmount,
+                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null);
+        }
+    }
 
     public record CancelRequest(String reason) {}
 
@@ -67,6 +77,7 @@ public class OperationService {
         AppUser me = me(auth);
         if (r == null || r.key() == null) throw new BadRequestException("KEY_REQUIRED", "Rechargez la page, puis réessayez.");
         String kind = OperationQuery.kind(r.kind());
+        if (r.forPartyId() != null) forWhom(me, kind, r);
         // A second click waits here for the first one, then gets its answer.
         if (jdbc.update("insert into cash_operation_key (org_id, client_key, created_by) values (?, ?, ?) on conflict do nothing",
                 me.getOrgId(), r.key(), me.getId()) == 0) {
@@ -100,6 +111,7 @@ public class OperationService {
                 r.claimedAmount() == null ? r.amount() : r.claimedAmount(), r.amount(), r.varianceReason(),
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()));
         if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
+        payFor(me, sent.movement().id(), r.forPartyId());
         return new Result(sent.movement().id(), "SENT", sent.warnings());
     }
 
@@ -119,10 +131,28 @@ public class OperationService {
                     r.projectId(), r.partyId(), r.label(), r.note(), null, claimed, assessed, r.varianceReason(), mode, r.paymentRef(),
                     r.voucherNo(), r.nature(), r.invoiceRef(), r.bcId(), r.factureId(), r.moneyKind()));
         }
+        if (out) payFor(me, m.id(), r.forPartyId());
         if (!r.send()) return new Result(m.id(), "DRAFT", List.of());
         if (!can(auth, "PERM_CASH_POST")) throw new AccessDeniedException("CASH_POST");
         String status = cash.postMovement(auth, m.id(), false).status();
         return new Result(m.id(), "IN_TRANSIT".equals(status) ? "IN_TRANSIT" : "DONE", List.of());
+    }
+
+    /** ST16 « Pour qui ? »: a payment only, to another third party than the one paid, of this company. */
+    private void forWhom(AppUser me, String kind, Request r) {
+        if (!"OUT".equals(kind)) throw new BadRequestException("PAY_FOR_NOT_PAYMENT", "« Pour qui ? » se dit seulement pour un paiement.");
+        if (r.forPartyId().equals(r.partyId())) {
+            throw new BadRequestException("PAY_FOR_SAME_PARTY", "« Pour qui ? » : choisissez un autre tiers que celui que vous payez, ou « Pour nous ».");
+        }
+        if (jdbc.queryForObject("select count(*) from party where id = ? and org_id = ? and active", Integer.class, r.forPartyId(), me.getOrgId()) == 0) {
+            throw new BadRequestException("PAY_FOR_INVALID", "« Pour qui ? » : ce tiers n'existe pas ou n'est plus actif. Rechargez la page.");
+        }
+    }
+
+    /** Written on the draft, before any visa or posting, so what the visa sees is what is kept. Null = for us (a corrected draft may drop it). */
+    private void payFor(AppUser me, UUID movementId, UUID forPartyId) {
+        jdbc.update("update cash_movement set for_party_id = ? where id = ? and org_id = ? and status = 'DRAFT' and for_party_id is distinct from ?",
+                forPartyId, movementId, me.getOrgId(), forPartyId);
     }
 
     @Transactional

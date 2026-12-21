@@ -9,6 +9,7 @@ import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.voucher.VoucherQuery;
 import tn.hydra.period.PeriodCloseService;
 import tn.hydra.process.MyActionsService;
+import tn.hydra.subcontract.SubcontractHome;
 import tn.hydra.purchase.FactureQuery;
 import tn.hydra.purchase.PurchaseOrderListService;
 import tn.hydra.ticket.TicketService;
@@ -49,7 +50,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -64,10 +65,12 @@ public class HomeQuery {
     private final PeriodCloseService periods;
     private final HomeMoneyQuery money;
     private final AlertQuery alerts;
+    private final SubcontractHome subcontracts;
 
     public HomeQuery(JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
-                     HomeMoneyQuery money, AlertQuery alerts) {
+                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts) {
+        this.subcontracts = subcontracts;
         this.jdbc = jdbc;
         this.users = users;
         this.actions = actions;
@@ -92,6 +95,9 @@ public class HomeQuery {
         if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
         if (can(auth, "TICKET_READ")) myTickets(auth, lines);
+        if (can(auth, "SUBCONTRACT_VALIDATE")) {
+            for (SubcontractHome.Todo t : subcontracts.todo(me)) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));
+        }
         if (can(auth, "PERIOD_CLOSE") && can(auth, "CASH_READ")) lastMonth(auth, me, lines);
         if (can(auth, "CASH_SUBMIT") && can(auth, "CASH_READ")) incompleteVouchers(me, lines);
         lines.sort(Comparator.comparing((Line l) -> l.late() == 0).thenComparing(l -> rank(l.code())));

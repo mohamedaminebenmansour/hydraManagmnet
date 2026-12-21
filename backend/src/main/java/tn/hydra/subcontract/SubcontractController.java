@@ -57,9 +57,11 @@ public class SubcontractController {
     private final ContractService contracts;
     private final AttachmentService attachments;
     private final ChargeService charges;
+    private final AmendmentService amendments;
 
     public SubcontractController(SubcontractAccess access, AccountQuery accounts, ContractDetail detail, ContractService contracts,
-                                 AttachmentService attachments, ChargeService charges) {
+                                 AttachmentService attachments, ChargeService charges, AmendmentService amendments) {
+        this.amendments = amendments;
         this.access = access;
         this.accounts = accounts;
         this.detail = detail;
@@ -123,6 +125,23 @@ public class SubcontractController {
     public ResponseEntity<Void> reception(@PathVariable UUID id, @RequestBody ContractService.ReceptionRequest body, Authentication auth) {
         contracts.reception(access.me(auth), id, body);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * ST14 / ST16: « Remis à » on a stock exit and « Pour qui ? » on a payment: the subcontractors with a contract on this chantier (names only,
+     * no amount), for who moves stock or writes a payment.
+     */
+    @GetMapping("/on-site")
+    @PreAuthorize("hasAnyAuthority('PERM_STOCK_MOVE', 'PERM_SUBCONTRACT_READ', 'PERM_CASH_DRAFT', 'PERM_CASH_SUBMIT')")
+    public List<ContractDetail.Option> onSite(@RequestParam UUID projectId, Authentication auth) {
+        return detail.onSite(access.me(auth), projectId);
+    }
+
+    /** ST13: an avenant moves quantities or adds lines once an attachement is validated. */
+    @PostMapping("/{id}/amendments")
+    @PreAuthorize(VALIDATE)
+    public Created amend(@PathVariable UUID id, @RequestBody AmendmentService.AmendmentRequest body, Authentication auth) {
+        return new Created(amendments.create(access.me(auth), id, body));
     }
 
     @GetMapping("/{id}/statement.pdf")

@@ -21,7 +21,8 @@ export interface Prepared {
   paymentMode: string | null; invoice: OpenInvoice | null; openInvoices: OpenInvoice[];
 }
 
-export interface DraftExtra { factureId: string | null; bcId: string | null; noInvoiceReason: string | null; refusal: string | null; canCancel: boolean }
+export interface DraftExtra { factureId: string | null; bcId: string | null; noInvoiceReason: string | null; refusal: string | null; canCancel: boolean;
+  forPartyId?: string | null }
 
 export interface Preview { lines: NextLine[]; canSend: boolean; canPost: boolean }
 
@@ -31,6 +32,8 @@ export interface OperationBody {
   bcId: string | null; label: string | null; note: string | null; claimedAmount: number | null; varianceReason: string | null;
   noInvoiceReason: string | null; nature: string | null; moneyKind: string | null; invoiceRef: string | null; voucherNo: string | null;
   paymentMode: string | null; paymentRef: string | null; mode: PayChoice | null;
+  /** ST16 « Pour qui ? »: the subcontractor this payment is made for; null = for us. */
+  forPartyId: string | null;
 }
 
 export interface OperationResult { id: string; state: 'DRAFT' | 'SENT' | 'DONE' | 'IN_TRANSIT' | 'CANCELLED'; warnings: string[] }
@@ -59,6 +62,11 @@ export class OperationApi {
   }
 
   check(o: Record<string, string | number | null>): Observable<Preview> { return this.http.get<Preview>(`${API}/check`, { params: params(o) }); }
+
+  /** ST16: the subcontractors with a contract on this chantier (« Pour qui ? »). */
+  forWhom(projectId: string): Observable<{ id: string; label: string }[]> {
+    return this.http.get<{ id: string; label: string }[]>('/api/subcontracts/on-site', { params: { projectId } });
+  }
 
   save(body: OperationBody): Observable<OperationResult> { return this.http.post<OperationResult>(API, body); }
 

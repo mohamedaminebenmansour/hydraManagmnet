@@ -14,6 +14,7 @@ export interface OperationStart {
   fromPotId?: string | null; toPotId?: string | null; amount?: number | null; label?: string | null; editId?: string | null;
   /** T25 (CB8): « ADVANCE » opens a payment as an advance to justify, or a receipt as money given back. */
   moneyKind?: string | null;
+  forPartyId?: string | null;
 }
 
 export type Problems = Partial<Record<'amount' | 'from' | 'to' | 'project' | 'date' | 'variance' | 'noInvoice' | 'mode' | 'party', string>>;
@@ -55,6 +56,9 @@ export class OperationState {
   readonly note = signal('');
   readonly bc = signal<string | null>(null);
   readonly file = signal<File | null>(null);
+  /** ST16 « Pour qui ? »: a subcontractor of the chantier, or null for us. Offered only when the chantier has subcontractors. */
+  readonly forParty = signal<string | null>(null);
+  readonly forOptions = signal<{ id: string; label: string }[]>([]);
 
   readonly replaces = signal<string | null>(null);
   readonly refusal = signal<string | null>(null);
@@ -115,6 +119,7 @@ export class OperationState {
     const asked = computed(() => JSON.stringify({
       kind: this.kind(), amount: this.amount(), fromPotId: this.from(), toPotId: this.to(), projectId: this.project(), partyId: this.party()?.id ?? null,
       factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, replaces: this.replaces(), date: this.date(),
+      forPartyId: this.kind() === 'OUT' ? this.forParty() : null,
     }));
     toObservable(asked).pipe(
       distinctUntilChanged(), tap(() => this.checking.set(true)), debounceTime(300),
@@ -124,6 +129,16 @@ export class OperationState {
       this.checking.set(false);
       // No answer: the form still works, and the server checks everything again when it receives it.
       this.preview.set(p ?? { ...NOTHING, lines: [{ level: 'WARN', icon: 'info', text: "Aperçu indisponible. Le contrôle se fera à l'envoi." }] });
+    });
+
+    // « Pour qui ? » follows the chantier: its subcontractors only, never the one being paid.
+    toObservable(computed(() => this.kind() === 'OUT' ? this.project() : null)).pipe(
+      distinctUntilChanged(),
+      switchMap(site => site ? this.api.forWhom(site).pipe(catchError(() => of([]))) : of([])),
+      takeUntilDestroyed(),
+    ).subscribe(list => {
+      this.forOptions.set(list);
+      if (this.forParty() && !list.some(o => o.id === this.forParty())) this.forParty.set(null);
     });
 
     const words = computed(() => JSON.stringify([this.kind(), this.invoice() || this.kind() === 'TRANSFER' ? null : this.label().trim(), this.party()?.id ?? null, this.project()]));
@@ -144,6 +159,7 @@ export class OperationState {
     this.from.set(s.fromPotId || null);
     this.to.set(s.toPotId || null);
     this.project.set(s.projectId || null);
+    this.forParty.set(s.forPartyId || null);
     this.label.set(s.label ?? '');
     this.moneyKind.set(s.moneyKind === 'ADVANCE' ? 'ADVANCE' : 'REAL');
     this.prepare(s.partyId ?? null, s.factureId ?? null);
@@ -222,6 +238,7 @@ export class OperationState {
       nature: this.nature() || null, moneyKind: this.kind() === 'IN' || this.advance() ? this.moneyKind() : null, invoiceRef: text(this.invoiceRef()),
       voucherNo: text(this.voucherNo()), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null,
       mode: out ? this.pay()?.choice ?? null : null,
+      forPartyId: out && this.forParty() !== this.party()?.id ? this.forParty() : null,
     };
   }
 
@@ -262,6 +279,7 @@ export class OperationState {
         this.refusal.set(x?.refusal ?? null);
         this.copy(m);
         this.noInvoice.set(x?.noInvoiceReason ?? '');
+        this.forParty.set(x?.forPartyId ?? null);
         this.prepare(m.partyId ?? null, x?.factureId ?? null);
         if (!x?.factureId) this.bc.set(x?.bcId ?? null);
       });

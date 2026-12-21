@@ -49,31 +49,13 @@
     </hydra-field>
 
     <h3>Prix par ligne</h3>
+    @if (locked()) {
+      <p class="note">Un attachement est validé : les lignes changent par un avenant (onglet Travaux, « Avenant »), qui garde la trace de chaque changement.</p>
+    } @else {
     @if (shown('lines'); as e) { <p class="error" role="alert">{{ e }}</p> }
-    <ol class="lines">
-      @for (l of rows(); track $index; let i = $index) {
-        <li [class.used]="l.used">
-          <div class="top">
-            <input class="hy-input code" [attr.aria-label]="'N° d\'article, ligne ' + (i + 1)" placeholder="N°" maxlength="20" [value]="l.code ?? ''"
-                   (input)="set(i, { code: $any($event.target).value })" />
-            <input class="hy-input" [attr.aria-label]="'Désignation, ligne ' + (i + 1)" placeholder="Désignation" maxlength="300" [value]="l.designation"
-                   [attr.aria-invalid]="!!shown('line-' + i + '-designation') || null" (input)="set(i, { designation: $any($event.target).value })" />
-          </div>
-          <div class="bottom">
-            <input class="hy-input unit" [attr.aria-label]="'Unité, ligne ' + (i + 1)" placeholder="Unité" maxlength="12" [value]="l.unit" [disabled]="l.used"
-                   [attr.aria-invalid]="!!shown('line-' + i + '-unit') || null" (input)="set(i, { unit: $any($event.target).value })" />
-            <input class="hy-input num" inputmode="decimal" [attr.aria-label]="'Quantité, ligne ' + (i + 1)" placeholder="Quantité" [value]="l.qtyText" [disabled]="l.used"
-                   [attr.aria-invalid]="!!shown('line-' + i + '-quantity') || null" (input)="set(i, { qtyText: $any($event.target).value })" />
-            <input class="hy-input num" inputmode="decimal" [attr.aria-label]="'Prix unitaire, ligne ' + (i + 1)" placeholder="Prix unitaire" [value]="l.priceText" [disabled]="l.used"
-                   [attr.aria-invalid]="!!shown('line-' + i + '-unitPrice') || null" (input)="set(i, { priceText: $any($event.target).value })" />
-            <span class="amount">{{ lineAmount(l) }}</span>
-            @if (l.used) { <span class="lock">Dans un attachement validé</span> }
-            @else if (rows().length > 1) { <hydra-button kind="quiet" icon="remove" label="Retirer" (press)="remove(i)" /> }
-          </div>
-        </li>
-      }
-    </ol>
-    <div class="sum"><hydra-button icon="add" label="Ajouter une ligne" (press)="add()" /><strong>Montant du contrat : {{ totalText() }}</strong></div>
+    <app-lines-editor [rows]="rows()" (rowsChange)="setRows($event)" [errors]="lineErrorsShown()" />
+    <p class="sum"><strong>Montant du contrat : {{ totalText() }}</strong></p>
+    }
 
     <hydra-field label="Note" for="sc-note" [optional]="true">
       <textarea #n id="sc-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value); dirty.set(true)"></textarea>

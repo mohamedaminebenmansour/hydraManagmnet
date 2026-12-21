@@ -134,6 +134,11 @@ back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `Dashboar
 (`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
 V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) and `tax_calendar_item` (the tax dates of a company); alert codes `FORECAST_LOW`, `TAX_DUE`;
 13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
+V90 subcontract_pay_for (D166: column `cash_movement.for_party_id` (« Pour qui ? », frozen once validated, moved by the party merge), columns
+`sub_contract.retention_release_basis`, `retention_release_ref`; T24c: back `cash/operation/OperationService` (writes it), `subcontract/ChargeService.payments`;
+test `subcontract/SubcontractPayForTest`).
+V89 subcontract_amendment (D165: tables `sub_amendment`, `sub_amendment_line`, column `sub_contract_line.amendment_id`, index `idx_stock_move_given`;
+avenant, « Remis à » on stock exits and home lines T24b: back `subcontract/AmendmentService`, `SubcontractHome`; test `subcontract/SubcontractAmendmentTest`).
 V87 subcontract_account (D163: tables `sub_contract`, `sub_contract_line`, `sub_attachment`, `sub_attachment_line`, `sub_charge`; rights `SUBCONTRACT_*`;
 subcontractor account T24: back `subcontract/`, front `features/subcontract/` (`/sous-traitants`); spec `docs/modules/subcontract/spec.md`; test `subcontract/SubcontractTest`).
 V88 cash_batch (D164: tables `cash_batch`, `cash_batch_line`, `cash_batch_document`, setting `company_profile.cash_ticket_cap`, view `money_flow` re-created: a ticket of a relevé

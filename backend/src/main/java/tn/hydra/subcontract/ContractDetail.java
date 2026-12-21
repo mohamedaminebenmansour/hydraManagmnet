@@ -36,16 +36,21 @@ public class ContractDetail {
     public record Bon(BigDecimal amount, String label) {}
 
     public record Detail(Header contract, Account.Lines account, List<String> sentence, List<Line> lines, List<AttachmentRow> attachments,
-                         List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId) {}
+                         List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId,
+                         List<AmendmentService.AmendmentRow> amendments, List<ChargeService.Candidate> handed) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final AccountQuery query;
+    private final AmendmentService amendments;
+    private final ChargeService charges;
 
-    public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query) {
+    public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges) {
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
+        this.amendments = amendments;
+        this.charges = charges;
     }
 
     @Transactional(readOnly = true)
@@ -68,6 +73,15 @@ public class ContractDetail {
     public record Option(UUID id, String label) {}
 
     public record Options(List<Option> projects, List<Option> parties) {}
+
+    /** ST14: the subcontractors with an active contract on this chantier, « Nom — contrat ». */
+    @Transactional(readOnly = true)
+    public List<Option> onSite(AppUser me, UUID projectId) {
+        return jdbc.query("""
+                select t.id, t.name || ' — ' || c.reference from sub_contract c join party t on t.id = c.party_id
+                 where c.org_id = ? and c.project_id = ? and c.archived_at is null order by t.name
+                """, (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), projectId);
+    }
 
     @Transactional(readOnly = true)
     public Options options(AppUser me) {
@@ -94,7 +108,9 @@ public class ContractDetail {
                 ? new Bon(a.left(), (validated == 0 ? "Avance" : "Situation n°" + validated) + " — " + h.reference() + " — " + h.partyName()) : null;
         BigDecimal room = a.advanceCap().subtract(a.advancePaid());
         Bon advance = rights.pay() && a.left().signum() <= 0 && room.signum() > 0 ? new Bon(room, "Avance — " + h.reference() + " — " + h.partyName()) : null;
-        return new Detail(h, a, sentence(h, a, validated), lines, atts, charges, pays, rights, bon, advance, validated, draft);
+        List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
+        return new Detail(h, a, sentence(h, a, validated, handed), lines, atts, charges, pays, rights, bon, advance, validated, draft,
+                amendments.list(h.id()), handed);
     }
 
     /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */
@@ -135,7 +151,7 @@ public class ContractDetail {
     }
 
     /** The account in two or three sentences, built by written rules (no model, D160). */
-    static List<String> sentence(Header h, Account.Lines a, int validated) {
+    static List<String> sentence(Header h, Account.Lines a, int validated, List<ChargeService.Candidate> handed) {
         List<String> s = new ArrayList<>();
         if (a.left().signum() > 0) s.add("Il reste " + Money.text(a.left()) + " à payer à " + h.partyName() + ".");
         else if (a.left().signum() < 0 && !a.aboveCap()) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate())
@@ -148,6 +164,15 @@ public class ContractDetail {
                   + " % du contrat)." : "."));
         if (a.toDecideCount() > 0) {
             s.add(a.toDecideCount() + (a.toDecideCount() == 1 ? " déduction à décider : " : " déductions à décider : ") + Money.text(a.toDecide()) + " non déduits.");
+        }
+        long given = handed.stream().filter(c -> "STOCK".equals(c.source())).count(), paidFor = handed.size() - given;
+        if (given > 0) {
+            s.add(given == 1 ? "1 sortie de stock remise à " + h.partyName() + " n'est pas encore rattachée à son compte."
+                    : given + " sorties de stock remises à " + h.partyName() + " ne sont pas encore rattachées à son compte.");
+        }
+        if (paidFor > 0) {
+            s.add(paidFor == 1 ? "1 paiement fait pour " + h.partyName() + " n'est pas encore rattaché à son compte."
+                    : paidFor + " paiements faits pour " + h.partyName() + " ne sont pas encore rattachés à son compte.");
         }
         if (a.aboveCap()) s.add("Avance de " + Money.text(a.advancePaid()) + " au-dessus du plafond de " + h.advanceCapRate().stripTrailingZeros().toPlainString()
                 + " % (" + Money.text(a.advanceCap()) + ").");

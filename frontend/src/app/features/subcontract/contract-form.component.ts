@@ -7,18 +7,17 @@ import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
-import { Basis, ContractRequest, Decision, Detail, LineRequest, Option, SubcontractApi } from './subcontract.api';
+import { LineRow, LinesEditorComponent, blankLine, lineRequests } from './lines-editor.component';
+import { Basis, ContractRequest, Decision, Detail, Option, SubcontractApi } from './subcontract.api';
 import { SUPPLY_RULES, contractErrors, qtyText, readNumber } from './subcontract-words';
-
-interface Row extends LineRequest { used: boolean; qtyText: string; priceText: string }
 
 /**
  * « Nouveau contrat » and « Modifier le contrat » (spec §5, ST3, ST12): a subcontractor, a chantier, prices per line. Once an attachement is
- * validated, the lines it uses keep their price and quantity, and HT/TTC, the TVA and the retention are locked (the server says so too).
+ * validated, HT/TTC, the TVA and the retention are locked, and the lines change only by an avenant (ST13; the server says so too).
  */
 @Component({
   selector: 'app-contract-form',
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, PanelComponent],
+  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, LinesEditorComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract-form.component.html',
   styleUrl: './contract-form.component.scss',
@@ -45,7 +44,7 @@ export class ContractFormComponent {
   protected readonly cap = signal('10');
   protected readonly rule = signal<Decision>('ASK');
   protected readonly note = signal('');
-  protected readonly rows = signal<Row[]>([]);
+  protected readonly rows = signal<LineRow[]>([]);
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
   private readonly tried = signal(false);
@@ -56,11 +55,12 @@ export class ContractFormComponent {
     reference: this.reference(), title: this.title(), projectId: this.projectId() || null, partyId: this.partyId() || null, signedOn: this.signedOn() || null,
     priceBasis: this.basis(), vatRate: readNumber(this.vat()), retentionRate: readNumber(this.retention()), advanceCapRate: readNumber(this.cap()),
     supplyRule: this.rule(), note: this.note().trim() || null, version: this.detail()?.contract.version ?? null,
-    lines: this.rows().map(r => ({ id: r.id, code: r.code?.trim() || null, designation: r.designation, unit: r.unit, quantity: readNumber(r.qtyText), unitPrice: readNumber(r.priceText) })),
+    lines: this.locked() ? null : lineRequests(this.rows()),
   }));
   private readonly errors = computed(() => contractErrors(this.request()));
   /** Amount of the contract as typed, in its basis (the server gives the true one once saved). */
-  protected readonly total = computed(() => this.request().lines.reduce((n, l) => n + Math.round((l.quantity ?? 0) * (l.unitPrice ?? 0) * 1000) / 1000, 0));
+  protected readonly total = computed(() => (this.request().lines ?? []).reduce((n, l) => n + Math.round((l.quantity ?? 0) * (l.unitPrice ?? 0) * 1000) / 1000, 0));
+  protected readonly lineErrorsShown = computed(() => (this.tried() ? this.errors() : {}));
   protected readonly totalText = computed(() => moneyText(this.total()) + (this.basis() === 'HT' ? ' TND HT' : ' TND TTC'));
 
   /** A new contract (null) or the change of one. */
@@ -79,7 +79,7 @@ export class ContractFormComponent {
     this.rule.set(c?.supplyRule ?? 'ASK');
     this.note.set(c?.note ?? '');
     this.rows.set(d ? d.lines.map(l => ({ id: l.id, code: l.code, designation: l.designation, unit: l.unit, quantity: l.quantity, unitPrice: l.unitPrice,
-      used: l.used, qtyText: qtyText(l.quantity), priceText: String(l.unitPrice).replace('.', ',') })) : [this.blank()]);
+      used: l.used, qtyText: qtyText(l.quantity), priceText: String(l.unitPrice).replace('.', ',') })) : [blankLine()]);
     this.tried.set(false);
     this.dirty.set(false);
     this.api.options().subscribe({
@@ -91,19 +91,7 @@ export class ContractFormComponent {
 
   protected shown(key: string): string | null { return this.tried() ? this.errors()[key] ?? null : null; }
 
-  protected set(i: number, change: Partial<Row>): void {
-    this.rows.update(rows => rows.map((r, n) => (n === i ? { ...r, ...change } : r)));
-    this.dirty.set(true);
-  }
-
-  protected add(): void { this.rows.update(r => [...r, this.blank()]); this.dirty.set(true); }
-
-  protected remove(i: number): void { this.rows.update(r => r.filter((_, n) => n !== i)); this.dirty.set(true); }
-
-  protected lineAmount(r: Row): string {
-    const q = readNumber(r.qtyText), p = readNumber(r.priceText);
-    return q == null || p == null ? '—' : moneyText(Math.round(q * p * 1000) / 1000);
-  }
+  protected setRows(rows: LineRow[]): void { this.rows.set(rows); this.dirty.set(true); }
 
   protected save(): void {
     this.tried.set(true);
@@ -117,9 +105,5 @@ export class ContractFormComponent {
     const fail = (e: unknown) => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Contrat non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); };
     if (d) this.api.change(d.contract.id, this.request()).subscribe({ next: () => done(d.contract.id), error: fail });
     else this.api.create(this.request()).subscribe({ next: r => done(r.id), error: fail });
-  }
-
-  private blank(): Row {
-    return { id: null, code: '', designation: '', unit: '', quantity: null, unitPrice: null, used: false, qtyText: '', priceText: '' };
   }
 }

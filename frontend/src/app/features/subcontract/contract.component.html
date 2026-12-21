@@ -54,27 +54,54 @@
               <p class="notice wait"><hydra-icon name="waiting" /> {{ d.account.toDecideCount }} {{ d.account.toDecideCount === 1 ? 'déduction à décider' : 'déductions à décider' }} :
                 {{ money(d.account.toDecide) }} ne sont pas déduits. <button type="button" class="link" (click)="show('deductions')">Décider</button></p>
             }
+            @if (d.account.handed) {
+              <p class="notice wait"><hydra-icon name="stock" /> {{ handedText() }}
+                <button type="button" class="link" (click)="show('deductions')">Rattacher</button></p>
+            }
             @if (d.account.offered) { <p class="notice"><hydra-icon name="info" /> Offert, non déduit : {{ money(d.account.offered) }}.</p> }
             @if (d.account.left < 0) {
               <p class="notice" [class.bad]="d.account.aboveCap" [class.wait]="!d.account.aboveCap"><hydra-icon name="late" /> Payé d'avance, pas encore couvert par des travaux : {{ money(d.account.advancePaid) }}
                 (plafond {{ money(d.account.advanceCap) }}).</p>
             }
-            <p class="hint">Chaque ligne vient d'un document : attachement validé, sortie de stock, paiement. Rien n'est retapé. La retenue à la source est calculée au paiement.</p>
+            <p class="hint">Chaque ligne vient d'un document : attachement validé, sortie de stock, paiement. Rien n'est retapé. La retenue à la source n'est pas encore déduite par HYDRA : faites-la sur le bon comme aujourd'hui.</p>
           </section>
         }
         @case ('travaux') {
           <section aria-label="Travaux">
             <div class="bar">
               @if (d.rights.write) { <hydra-button icon="sign" label="Modifier le contrat" (press)="form().show(d)" /> }
-              @if (d.rights.validate && d.validatedCount) {
-                <hydra-button [icon]="d.contract.receivedOn ? 'redo' : 'approve'" [busy]="busy() === 'reception'"
-                              [label]="d.contract.receivedOn ? 'Retirer la réception' : 'Réception : libérer la retenue'" (press)="reception()" />
+              @if (d.rights.validate && d.validatedCount) { <hydra-button icon="add" label="Avenant" (press)="openAmendment()" /> }
+              @if (d.rights.validate && d.contract.receivedOn) {
+                <hydra-button icon="redo" [busy]="busy() === 'reception'" label="Retirer la libération" (press)="reception()" />
+              } @else if (d.rights.validate) {
+                <hydra-button icon="approve" label="Libérer la retenue" (press)="openRelease()" />
               }
               @if (d.rights.write && !d.validatedCount && !d.charges.length) {
                 <hydra-button kind="quiet" icon="remove" label="Supprimer le contrat" [busy]="busy() === 'remove'" (press)="remove()" />
               }
             </div>
             <hydra-grid [columns]="lineColumns" [rows]="lineRows()" [total]="d.lines.length" [size]="500" [totals]="lineTotals()" emptyText="Aucune ligne." />
+            @if (d.amendments.length) {
+              <h2 class="sub">Avenants</h2>
+              <ul class="cards">
+                @for (a of d.amendments; track a.id) {
+                  <li>
+                    <div class="head">
+                      <strong>Avenant n°{{ a.number }}</strong>
+                      <span class="date">Signé le {{ day(a.signedOn) }}</span>
+                    </div>
+                    <p class="what">{{ a.object }}</p>
+                    <ul class="changes">@for (c of a.changes; track $index) { <li>{{ c }}</li> }</ul>
+                    <div class="foot">
+                      <strong class="amount">{{ a.amount >= 0 ? '+' : '−' }}{{ money(abs(a.amount)) }} {{ d.contract.priceBasis }}</strong>
+                      <small>Enregistré par {{ a.createdBy ?? '—' }}</small>
+                    </div>
+                  </li>
+                }
+              </ul>
+            } @else if (d.validatedCount) {
+              <p class="hint">Un attachement est validé : une quantité en plus ou une ligne nouvelle passe par un avenant, qui garde la trace du changement.</p>
+            }
           </section>
         }
         @case ('attachements') {
@@ -86,7 +113,44 @@
         @case ('deductions') {
           <section aria-label="Déductions">
             @if (d.rights.write) { <div class="bar"><hydra-button icon="add" label="Ajouter une déduction" (press)="charge().show(d.contract.id)" /></div> }
-            @if (!d.charges.length) { <p class="hint">Rien de relié. Le sable, le gasoil, les engins payés pour lui : « Ajouter une déduction ».</p> }
+            @if (d.handed.length) {
+              <h2 class="sub">Pour {{ d.contract.partyName }}, pas encore rattaché</h2>
+              <p class="hint">Sorties de stock remises à son nom et paiements faits pour lui sur ce chantier. Rattachés, ils suivent la règle du contrat :
+                HYDRA ne déduit jamais seul.</p>
+              <ul class="cards">
+                @for (c of d.handed; track c.refId) {
+                  <li class="handed">
+                    <div class="head">
+                      @if (c.source === 'STOCK') { <hydra-status tone="info" icon="stock" label="Sortie de stock" /> }
+                      @else { <hydra-status tone="info" icon="pay" label="Payé pour lui" /> }
+                      <span class="date">{{ day(c.date) }}</span>
+                    </div>
+                    @if (c.source === 'STOCK') {
+                      <div class="what"><strong>{{ c.label }}</strong> <span>{{ qty(c.quantity) }} {{ c.unit }}</span></div>
+                      <div class="foot">
+                        <label class="price">
+                          <span>Prix unitaire</span>
+                          <input class="hy-input num" inputmode="decimal" placeholder="Prix" [value]="handedPrice(c)" [disabled]="!d.rights.write"
+                                 (input)="typePrice(c, $any($event.target).value)" />
+                        </label>
+                        <strong class="amount">{{ handedAmount(c) }}</strong>
+                        <small>{{ c.priceRule ?? 'Pas de prix de commande : tapez-le.' }}</small>
+                        @if (d.rights.write) { <hydra-button icon="add" label="Rattacher" [busy]="busy() === c.refId" (press)="attach(c)" /> }
+                      </div>
+                    } @else {
+                      <div class="what"><strong>{{ c.label }}</strong> <span>payé à {{ c.who ?? '—' }}</span></div>
+                      <div class="foot">
+                        <strong class="amount">{{ money(c.amount ?? 0) }}</strong>
+                        <small>Paiement validé, « pour qui ? » : {{ d.contract.partyName }}</small>
+                        @if (d.rights.write) { <hydra-button icon="add" label="Rattacher" [busy]="busy() === c.refId" (press)="attach(c)" /> }
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+              @if (d.charges.length) { <h2 class="sub">Déjà reliés</h2> }
+            }
+            @if (!d.charges.length && !d.handed.length) { <p class="hint">Rien de relié. Le sable, le gasoil, les engins payés pour lui : « Ajouter une déduction ».</p> }
             <ul class="charges">
               @for (c of d.charges; track c.id) {
                 <li [class.off]="c.cancelled">
@@ -125,3 +189,5 @@
 <app-contract-form (saved)="load()" />
 <app-attachment-form (done)="attached($event)" />
 <app-charge-add (changed)="load()" />
+<app-amendment-form (saved)="amended()" />
+<app-release-form (saved)="load()" />

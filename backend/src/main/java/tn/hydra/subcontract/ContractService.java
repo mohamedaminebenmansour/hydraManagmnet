@@ -29,7 +29,12 @@ public class ContractService {
                                   BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, String supplyRule, String note,
                                   List<LineRequest> lines, Integer version) {}
 
-    public record ReceptionRequest(LocalDate receivedOn, Integer version) {}
+    /** ST17: basis RECEPTION_DEFINITIVE (default) or CAUTION; reference = n° of the PV or of the bank guarantee (needed for a guarantee). */
+    public record ReceptionRequest(LocalDate receivedOn, Integer version, String basis, String reference) {
+        public ReceptionRequest(LocalDate receivedOn, Integer version) {
+            this(receivedOn, version, null, null);
+        }
+    }
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -46,6 +51,7 @@ public class ContractService {
     @Transactional
     public UUID create(AppUser me, ContractRequest r) {
         check(me, r);
+        checkLines(r.lines());
         if (!access.sees(me, r.projectId(), SubcontractAccess.WRITE)) throw new BadRequestException("SUBCONTRACT_PROJECT_UNKNOWN", "Chantier inconnu.");
         pairFree(me, r.partyId(), r.projectId(), null);
         UUID id;
@@ -60,7 +66,7 @@ public class ContractService {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }
         int position = 1;
-        for (LineRequest l : r.lines()) insertLine(me, id, position++, l);
+        for (LineRequest l : r.lines()) insertLine(me, id, position++, l, null);
         audit.log("SUBCONTRACT_CREATED", "sub_contract", id, "{}");
         return id;
     }
@@ -70,8 +76,13 @@ public class ContractService {
         Header h = access.header(me, id, SubcontractAccess.WRITE);
         check(me, r);
         if (r.version() == null || r.version() != h.version()) changed();
-        boolean validated = Boolean.TRUE.equals(jdbc.queryForObject(
-                "select exists (select 1 from sub_attachment where contract_id = ? and org_id = ? and status = 'VALIDATED')", Boolean.class, id, me.getOrgId()));
+        boolean validated = validated(me, id);
+        // ST13: once an attachement is validated, the lines change only by an avenant (the quantity shown then includes the avenants).
+        if (validated && r.lines() != null) {
+            throw new BusinessRuleException("SUBCONTRACT_USE_AMENDMENT",
+                    "Un attachement est validé : les lignes du contrat changent par un avenant (onglet Travaux, « Avenant »).");
+        }
+        if (!validated) checkLines(r.lines());
         if (validated && (!h.projectId().equals(r.projectId()) || !h.partyId().equals(r.partyId()) || !h.priceBasis().equals(r.priceBasis())
                 || h.vatRate().compareTo(rate(r.vatRate(), 19)) != 0 || h.retentionRate().compareTo(rate(r.retentionRate(), 5)) != 0)) {
             throw new BusinessRuleException("SUBCONTRACT_TERMS_LOCKED",
@@ -91,21 +102,52 @@ public class ContractService {
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }
-        lines(me, id, r.lines());
+        if (!validated) lines(me, id, r.lines());
         audit.log("SUBCONTRACT_CHANGED", "sub_contract", id, "{}");
     }
 
-    /** ST11: the reception frees the guarantee. A date in the future is refused; null takes the reception back. */
+    /**
+     * ST11 + ST17: the retention is released at the réception définitive (after one validated attachement at least) or against a bank guarantee
+     * (even before any work: the guarantee replaces the retention). A date in the future or before the signature is refused. receivedOn null takes
+     * the release back.
+     */
     @Transactional
     public void reception(AppUser me, UUID id, ReceptionRequest r) {
         Header h = access.header(me, id, SubcontractAccess.VALIDATE);
         if (r == null || r.version() == null || r.version() != h.version()) changed();
-        if (r.receivedOn() != null && r.receivedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS))) {
-            throw new BadRequestException("SUBCONTRACT_RECEPTION_FUTURE", "La date de réception ne peut pas être dans le futur.");
+        String basis = null, ref = null;
+        if (r.receivedOn() != null) {
+            if (h.receivedOn() != null) {
+                throw new BusinessRuleException("SUBCONTRACT_RETENTION_RELEASED", "La retenue est déjà libérée le " + SubcontractWords.day(h.receivedOn())
+                        + ". Retirez d'abord cette libération.");
+            }
+            if (r.receivedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS))) {
+                throw new BadRequestException("SUBCONTRACT_RECEPTION_FUTURE", "La date de libération ne peut pas être dans le futur.");
+            }
+            if (h.signedOn() != null && r.receivedOn().isBefore(h.signedOn())) {
+                throw new BadRequestException("SUBCONTRACT_RECEPTION_BEFORE_SIGNATURE", "La date de libération est avant la signature du contrat ("
+                        + SubcontractWords.day(h.signedOn()) + ").");
+            }
+            basis = r.basis() == null || r.basis().isBlank() ? "RECEPTION_DEFINITIVE" : r.basis();
+            if (!List.of("RECEPTION_DEFINITIVE", "CAUTION").contains(basis)) {
+                throw new BadRequestException("SUBCONTRACT_RELEASE_BASIS", "Choisissez : réception définitive ou caution bancaire.");
+            }
+            ref = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
+            if (ref != null && ref.length() > 80) throw new BadRequestException("SUBCONTRACT_RELEASE_REF", "La référence fait 80 caractères au plus.");
+            if ("CAUTION".equals(basis) && ref == null) {
+                throw new BadRequestException("SUBCONTRACT_RELEASE_REF", "Écrivez le numéro de la caution bancaire qui remplace la retenue.");
+            }
+            if ("RECEPTION_DEFINITIVE".equals(basis) && !validated(me, id)) {
+                throw new BusinessRuleException("SUBCONTRACT_RELEASE_NO_WORK", "Aucun attachement validé : il n'y a pas de retenue à libérer.");
+            }
         }
-        jdbc.update("update sub_contract set received_on = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ?",
-                date(r.receivedOn()), me.getId(), id, me.getOrgId(), h.version());
-        audit.log(r.receivedOn() == null ? "SUBCONTRACT_RECEPTION_UNDONE" : "SUBCONTRACT_RECEIVED", "sub_contract", id, "{}");
+        jdbc.update("""
+                update sub_contract set received_on = ?, retention_release_basis = ?, retention_release_ref = ?, version = version + 1, updated_by = ?,
+                       updated_at = now()
+                 where id = ? and org_id = ? and version = ?
+                """, date(r.receivedOn()), basis, ref, me.getId(), id, me.getOrgId(), h.version());
+        audit.log(r.receivedOn() == null ? "SUBCONTRACT_RECEPTION_UNDONE" : "SUBCONTRACT_RECEIVED", "sub_contract", id,
+                basis == null ? "{}" : "{\"basis\":\"" + basis + "\"}");
     }
 
     /** A contract with nothing validated and nothing linked may be removed (archived). */
@@ -138,7 +180,7 @@ public class ContractService {
                 jdbc.update("update sub_contract_line set position = ?, code = ?, designation = ?, unit = ?, quantity = ?, unit_price = ? where id = ?",
                         position++, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(), l.id());
             } else {
-                insertLine(me, contractId, position++, l);
+                insertLine(me, contractId, position++, l, null);
             }
         }
         for (UUID gone : existing) {
@@ -152,11 +194,18 @@ public class ContractService {
         }
     }
 
-    private void insertLine(AppUser me, UUID contractId, int position, LineRequest l) {
+    /** amendmentId: the avenant that adds the line (ST13), null for the contract itself. */
+    void insertLine(AppUser me, UUID contractId, int position, LineRequest l, UUID amendmentId) {
         jdbc.update("""
-                insert into sub_contract_line (org_id, contract_id, position, code, designation, unit, quantity, unit_price, created_by)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, me.getOrgId(), contractId, position, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(), me.getId());
+                insert into sub_contract_line (org_id, contract_id, position, code, designation, unit, quantity, unit_price, amendment_id, created_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, me.getOrgId(), contractId, position, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(),
+                amendmentId, me.getId());
+    }
+
+    boolean validated(AppUser me, UUID contractId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from sub_attachment where contract_id = ? and org_id = ? and status = 'VALIDATED')", Boolean.class, contractId, me.getOrgId()));
     }
 
     private void pairFree(AppUser me, UUID party, UUID project, UUID self) {
@@ -191,10 +240,18 @@ public class ContractService {
             throw new BadRequestException("SUBCONTRACT_DATE_INVALID", "La date de signature ne peut pas être dans le futur.");
         }
         if (r.note() != null && r.note().length() > 1000) throw new BadRequestException("SUBCONTRACT_NOTE_TOO_LONG", "La note a 1 000 caractères au plus.");
-        if (r.lines() == null || r.lines().isEmpty()) throw new BadRequestException("SUBCONTRACT_LINES_MISSING", "Ajoutez au moins une ligne de prix.");
-        if (r.lines().size() > 500) throw new BadRequestException("SUBCONTRACT_LINES_TOO_MANY", "500 lignes au plus.");
-        int n = 1;
-        for (LineRequest l : r.lines()) {
+    }
+
+    /** The priced lines of a contract (or of an avenant, `first` = the number of its first new line). */
+    static void checkLines(List<LineRequest> lines) {
+        if (lines == null || lines.isEmpty()) throw new BadRequestException("SUBCONTRACT_LINES_MISSING", "Ajoutez au moins une ligne de prix.");
+        checkLines(lines, 1);
+    }
+
+    static void checkLines(List<LineRequest> lines, int first) {
+        if (lines.size() > 500) throw new BadRequestException("SUBCONTRACT_LINES_TOO_MANY", "500 lignes au plus.");
+        int n = first;
+        for (LineRequest l : lines) {
             String where = "Ligne " + n++ + " : ";
             if (clean(l.designation()).length() < 2 || clean(l.designation()).length() > 300) {
                 throw new BadRequestException("SUBCONTRACT_LINE_INVALID", where + "la désignation a de 2 à 300 caractères.");
