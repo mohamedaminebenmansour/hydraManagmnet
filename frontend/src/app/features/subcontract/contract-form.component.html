@@ -1,0 +1,83 @@
+<hydra-panel [title]="detail() ? 'Modifier le contrat' : 'Nouveau contrat'" [(open)]="open" [dirty]="dirty()">
+  <div class="form">
+    <div class="two">
+      <hydra-field label="Référence du contrat" for="sc-ref" [error]="shown('reference')" help="Par exemple : ST-2026-03.">
+        <input #r id="sc-ref" class="hy-input" maxlength="40" [value]="reference()" (input)="reference.set(r.value); dirty.set(true)" />
+      </hydra-field>
+      <hydra-field label="Signé le" for="sc-signed" [optional]="true">
+        <hydra-date-input inputId="sc-signed" [value]="signedOn()" (valueChange)="signedOn.set($event); dirty.set(true)" />
+      </hydra-field>
+    </div>
+    <hydra-field label="Objet" for="sc-title" [error]="shown('title')" help="Ce que fait le sous-traitant : « Pose du réseau lot 2 ».">
+      <input #t id="sc-title" class="hy-input" maxlength="160" [value]="title()" (input)="title.set(t.value); dirty.set(true)" />
+    </hydra-field>
+    <hydra-field label="Sous-traitant" for="sc-party" [error]="shown('partyId')"
+                 [help]="parties().length ? '' : 'Aucun tiers de type sous-traitant : créez-le d\'abord dans Argent, Tiers.'">
+      <select #p id="sc-party" class="hy-input" [disabled]="locked()" (change)="partyId.set(p.value); dirty.set(true)">
+        <option value="">Choisir</option>
+        @for (o of parties(); track o.id) { <option [value]="o.id" [selected]="o.id === partyId()">{{ o.label }}</option> }
+      </select>
+    </hydra-field>
+    <hydra-field label="Chantier" for="sc-site" [error]="shown('projectId')">
+      <select #s id="sc-site" class="hy-input" [disabled]="locked()" (change)="projectId.set(s.value); dirty.set(true)">
+        <option value="">Choisir</option>
+        @for (o of projects(); track o.id) { <option [value]="o.id" [selected]="o.id === projectId()">{{ o.label }}</option> }
+      </select>
+    </hydra-field>
+
+    <h3>Conditions</h3>
+    @if (locked()) { <p class="note">Un attachement est validé : HT ou TTC, la TVA et la retenue ne changent plus.</p> }
+    @if (!locked()) { <hydra-choice label="Prix" [options]="bases" [value]="basis()" (valueChange)="basis.set($any($event)); dirty.set(true)" /> }
+    <div class="three">
+      @if (basis() === 'HT') {
+        <hydra-field label="TVA (%)" for="sc-vat" [error]="shown('vatRate')">
+          <input #v id="sc-vat" class="hy-input num" inputmode="decimal" [disabled]="locked()" [value]="vat()" (input)="vat.set(v.value); dirty.set(true)" />
+        </hydra-field>
+      }
+      <hydra-field label="Retenue de garantie (%)" for="sc-rg" [error]="shown('retentionRate')">
+        <input #g id="sc-rg" class="hy-input num" inputmode="decimal" [disabled]="locked()" [value]="retention()" (input)="retention.set(g.value); dirty.set(true)" />
+      </hydra-field>
+      <hydra-field label="Avance au plus (% du contrat)" for="sc-cap" [error]="shown('advanceCapRate')">
+        <input #c id="sc-cap" class="hy-input num" inputmode="decimal" [value]="cap()" (input)="cap.set(c.value); dirty.set(true)" />
+      </hydra-field>
+    </div>
+    <hydra-field label="Ce que vous lui fournissez (sable, engins, gasoil…)" for="sc-rule"
+                 help="HYDRA ne déduit jamais seul : « Demander » vous laisse décider ligne par ligne.">
+      <select #u id="sc-rule" class="hy-input" (change)="rule.set($any(u.value)); dirty.set(true)">
+        @for (o of rules; track o.value) { <option [value]="o.value" [selected]="o.value === rule()">{{ o.label }}</option> }
+      </select>
+    </hydra-field>
+
+    <h3>Prix par ligne</h3>
+    @if (shown('lines'); as e) { <p class="error" role="alert">{{ e }}</p> }
+    <ol class="lines">
+      @for (l of rows(); track $index; let i = $index) {
+        <li [class.used]="l.used">
+          <div class="top">
+            <input class="hy-input code" [attr.aria-label]="'N° d\'article, ligne ' + (i + 1)" placeholder="N°" maxlength="20" [value]="l.code ?? ''"
+                   (input)="set(i, { code: $any($event.target).value })" />
+            <input class="hy-input" [attr.aria-label]="'Désignation, ligne ' + (i + 1)" placeholder="Désignation" maxlength="300" [value]="l.designation"
+                   [attr.aria-invalid]="!!shown('line-' + i + '-designation') || null" (input)="set(i, { designation: $any($event.target).value })" />
+          </div>
+          <div class="bottom">
+            <input class="hy-input unit" [attr.aria-label]="'Unité, ligne ' + (i + 1)" placeholder="Unité" maxlength="12" [value]="l.unit" [disabled]="l.used"
+                   [attr.aria-invalid]="!!shown('line-' + i + '-unit') || null" (input)="set(i, { unit: $any($event.target).value })" />
+            <input class="hy-input num" inputmode="decimal" [attr.aria-label]="'Quantité, ligne ' + (i + 1)" placeholder="Quantité" [value]="l.qtyText" [disabled]="l.used"
+                   [attr.aria-invalid]="!!shown('line-' + i + '-quantity') || null" (input)="set(i, { qtyText: $any($event.target).value })" />
+            <input class="hy-input num" inputmode="decimal" [attr.aria-label]="'Prix unitaire, ligne ' + (i + 1)" placeholder="Prix unitaire" [value]="l.priceText" [disabled]="l.used"
+                   [attr.aria-invalid]="!!shown('line-' + i + '-unitPrice') || null" (input)="set(i, { priceText: $any($event.target).value })" />
+            <span class="amount">{{ lineAmount(l) }}</span>
+            @if (l.used) { <span class="lock">Dans un attachement validé</span> }
+            @else if (rows().length > 1) { <hydra-button kind="quiet" icon="remove" label="Retirer" (press)="remove(i)" /> }
+          </div>
+        </li>
+      }
+    </ol>
+    <div class="sum"><hydra-button icon="add" label="Ajouter une ligne" (press)="add()" /><strong>Montant du contrat : {{ totalText() }}</strong></div>
+
+    <hydra-field label="Note" for="sc-note" [optional]="true">
+      <textarea #n id="sc-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value); dirty.set(true)"></textarea>
+    </hydra-field>
+  </div>
+  <hydra-button foot kind="main" icon="ok" [label]="detail() ? 'Enregistrer' : 'Créer le contrat'" [busy]="busy()" (press)="save()" />
+</hydra-panel>

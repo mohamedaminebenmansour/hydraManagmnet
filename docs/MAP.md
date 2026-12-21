@@ -134,9 +134,11 @@ back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `Dashboar
 (`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
 V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) and `tax_calendar_item` (the tax dates of a company); alert codes `FORECAST_LOW`, `TAX_DUE`;
 13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
+V87 subcontract_account (D163: tables `sub_contract`, `sub_contract_line`, `sub_attachment`, `sub_attachment_line`, `sub_charge`; rights `SUBCONTRACT_*`;
+subcontractor account T24: back `subcontract/`, front `features/subcontract/` (`/sous-traitants`); spec `docs/modules/subcontract/spec.md`; test `subcontract/SubcontractTest`).
 V88 cash_batch (D164: tables `cash_batch`, `cash_batch_line`, `cash_batch_document`, setting `company_profile.cash_ticket_cap`, view `money_flow` re-created: a ticket of a relevé
 is not a « to do »; relevés de caisse and open advances T25: back `cash/batch/`, front `features/cash/batch/` (`/tresorerie/releves`, `/tresorerie/avances`);
-spec `docs/modules/cash/caisse-chantier.md`; test `cash/batch/CashBatchTest`). V87 is kept for T24 (subcontract).
+spec `docs/modules/cash/caisse-chantier.md`; test `cash/batch/CashBatchTest`).
 V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
 (member of the chantier, or a role that covers the whole company).
 

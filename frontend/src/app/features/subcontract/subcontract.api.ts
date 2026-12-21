@@ -1,0 +1,112 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+/** T24 (docs/modules/subcontract/spec.md): mirrors tn.hydra.subcontract. Amounts in TND, 3 decimals; dates are ISO days. */
+export type AccountState = 'UP_TO_DATE' | 'TO_PAY' | 'TO_DECIDE' | 'ADVANCE' | 'TOO_MUCH_CAP';
+export type Decision = 'DEDUCT' | 'OFFERED' | 'ASK';
+export type Basis = 'HT' | 'TTC';
+
+export interface ContractRow {
+  id: string; reference: string; title: string; projectId: string; projectName: string; partyId: string; partyName: string;
+  contractAmount: number; works: number; due: number; paid: number; left: number; state: AccountState; aboveCap: boolean; toDecide: number; draft: boolean;
+}
+
+export interface Header {
+  id: string; reference: string; title: string; projectId: string; projectName: string; partyId: string; partyName: string; signedOn: string | null;
+  priceBasis: Basis; vatRate: number; retentionRate: number; advanceCapRate: number; supplyRule: Decision; receivedOn: string | null; note: string | null; version: number;
+}
+
+/** ST1: the lines of the account, calculated by the server. */
+export interface AccountLines {
+  contractAmount: number; works: number; vat: number; worksTtc: number; retention: number; supplied: number; paidForHim: number; due: number;
+  paid: number; inCircuit: number; left: number; advancePaid: number; advanceCap: number; aboveCap: boolean; toDecide: number; toDecideCount: number;
+  offered: number; state: AccountState;
+}
+
+export interface ContractLine {
+  id: string; position: number; code: string | null; designation: string; unit: string; quantity: number; unitPrice: number; amount: number;
+  done: number; doneAmount: number; draft: number; used: boolean;
+}
+
+export interface Qty { contractLineId: string; quantity: number }
+
+export interface Attachment {
+  id: string; number: number; periodEnd: string; status: 'DRAFT' | 'VALIDATED'; periodAmount: number; cumulAmount: number; note: string | null;
+  validatedBy: string | null; validatedAt: string | null; version: number; lines: Qty[];
+}
+
+export interface Charge {
+  id: string; source: 'STOCK' | 'PAYMENT'; refId: string; date: string | null; label: string; who: string | null; quantity: number | null; unit: string | null;
+  unitPrice: number | null; amount: number; decision: Decision; note: string | null; cancelled: boolean; decidedBy: string | null; version: number;
+}
+
+export interface Payment { id: string; number: string | null; date: string; label: string; amount: number; state: 'PAID' | 'IN_PROGRESS' }
+
+export interface Bon { amount: number; label: string }
+
+export interface Detail {
+  contract: Header; account: AccountLines; sentence: string[]; lines: ContractLine[]; attachments: Attachment[]; charges: Charge[]; payments: Payment[];
+  rights: { write: boolean; validate: boolean; pay: boolean }; bon: Bon | null; advance: Bon | null; validatedCount: number; draftId: string | null;
+}
+
+export interface Candidate {
+  source: 'STOCK' | 'PAYMENT'; refId: string; date: string; label: string; who: string | null; quantity: number | null; unit: string | null;
+  amount: number | null; price: number | null; priceRule: string | null; mine: boolean;
+}
+
+export interface LineRequest { id: string | null; code: string | null; designation: string; unit: string; quantity: number | null; unitPrice: number | null }
+
+export interface ContractRequest {
+  reference: string; title: string; projectId: string | null; partyId: string | null; signedOn: string | null; priceBasis: Basis; vatRate: number | null;
+  retentionRate: number | null; advanceCapRate: number | null; supplyRule: Decision; note: string | null; lines: LineRequest[]; version: number | null;
+}
+
+export interface PreviewLine {
+  contractLineId: string; designation: string; unit: string; unitPrice: number; contractQuantity: number; before: number; period: number; after: number;
+  periodAmount: number; afterAmount: number; over: boolean;
+}
+
+export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[] }
+
+export interface Option { id: string; label: string }
+
+@Injectable({ providedIn: 'root' })
+export class SubcontractApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/subcontracts';
+
+  list(): Observable<{ rows: ContractRow[]; canWrite: boolean }> { return this.http.get<{ rows: ContractRow[]; canWrite: boolean }>(this.base); }
+  /** Same filters as the page: chantiers, subcontractors, states (codes), search words. */
+  export(f: { project: readonly string[]; party: readonly string[]; state: readonly string[]; q: string }): Observable<Blob> {
+    return this.http.get(`${this.base}/export`, { responseType: 'blob', params: f });
+  }
+  options(): Observable<{ projects: Option[]; parties: Option[] }> { return this.http.get<{ projects: Option[]; parties: Option[] }>(`${this.base}/options`); }
+  create(r: ContractRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(this.base, r); }
+  read(id: string): Observable<Detail> { return this.http.get<Detail>(`${this.base}/${id}`); }
+  change(id: string, r: ContractRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}`, r); }
+  archive(id: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/${id}`, { params: { version } }); }
+  reception(id: string, receivedOn: string | null, version: number): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/reception`, { receivedOn, version });
+  }
+  statement(id: string): Observable<Blob> { return this.http.get(`${this.base}/${id}/statement.pdf`, { responseType: 'blob' }); }
+  preview(id: string, lines: Qty[]): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/attachments/preview`, lines); }
+  open(id: string, r: { periodEnd: string; note: string | null; lines: Qty[] }): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.base}/${id}/attachments`, { ...r, version: null });
+  }
+  changeAttachment(aid: string, r: { periodEnd: string; note: string | null; lines: Qty[]; version: number }): Observable<void> {
+    return this.http.put<void>(`${this.base}/attachments/${aid}`, r);
+  }
+  validate(aid: string, version: number): Observable<{ warnings: string[] }> {
+    return this.http.post<{ warnings: string[] }>(`${this.base}/attachments/${aid}/validate`, null, { params: { version } });
+  }
+  abandon(aid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/attachments/${aid}`, { params: { version } }); }
+  candidates(id: string): Observable<Candidate[]> { return this.http.get<Candidate[]>(`${this.base}/${id}/candidates`); }
+  link(id: string, r: { source: string; refId: string; unitPrice: number | null; note: string | null }): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.base}/${id}/charges`, r);
+  }
+  decide(cid: string, r: { decision: Decision; unitPrice: number | null; note: string | null; version: number }): Observable<void> {
+    return this.http.put<void>(`${this.base}/charges/${cid}`, r);
+  }
+  unlink(cid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/charges/${cid}`, { params: { version } }); }
+}

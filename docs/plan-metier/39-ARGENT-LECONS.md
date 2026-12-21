@@ -268,6 +268,13 @@ the reason; (d) the refill is one internal transfer of the retained total to the
 waits for a second person); the box must hold the money (no negative box); (e) an advance is a payment of type « Avance à justifier » to a person; « Avances ouvertes »
 shows given − returned − justified per person, late after the A12 days; a relevé of the person justifies it (IN `ADVANCE` + OUT `REAL` in the box); (f) a terrain ticket
 in a relevé being prepared cannot be accepted alone; a validated relevé is frozen (trigger). Spec `docs/modules/cash/caisse-chantier.md` CB1–CB12.
+**D163 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; subcontractor account, T24)**:
+(a) one contract per sous-traitant and chantier, with priced lines (HT + TVA or TTC); terms locked once an attachement is validated; (b) an attachement holds the
+quantities **of the period**, the cumul is calculated, over the contract is said (orange) and a negative cumul refused; (c) reste à payer = travaux (TTC) − retenue
+(5 % by default, 0 after réception) − fourni par nous − payé à sa place − déjà payé − bons en circuit; payments are read from the money ledger (party + chantier), never
+typed twice; (d) what we gave him (stock exit priced at the last order price, or a payment to someone else) is never deducted alone: « Déduire », « Offert » or
+« À décider »; (e) money paid ahead is an advance: orange within the cap (10 % of the contract by default), red « Trop payé » above, no new bon either way; (f) « Faire le
+bon » opens the money form filled with the reste and the label « Situation n°k »; a relevé PDF gives the same numbers. Rules ST1–ST12: `docs/modules/subcontract/spec.md`.
 
 **D162 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; forecast, T31)**:
 (a) « Prévision » is a tab of « Argent » (`/tresorerie/prevision`, `BANK_READ`): 13 weeks Monday to Sunday, week 1 = this week from today; the start is today's money

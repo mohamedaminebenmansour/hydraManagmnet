@@ -1,0 +1,171 @@
+package tn.hydra.subcontract;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.subcontract.AccountQuery.ChargeRow;
+import tn.hydra.subcontract.AccountQuery.Line;
+import tn.hydra.subcontract.AccountQuery.Payment;
+import tn.hydra.subcontract.AttachmentService.Qty;
+import tn.hydra.subcontract.SubcontractAccess.Header;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** T24 (spec §8): everything the contract page shows, in one answer. Every figure is calculated here; the screen only displays it. */
+@Service
+public class ContractDetail {
+
+    /** periodAmount: what this attachement adds; cumulAmount: the works after it (ST4). */
+    public record AttachmentRow(UUID id, int number, LocalDate periodEnd, String status, BigDecimal periodAmount, BigDecimal cumulAmount, String note,
+                                String validatedBy, OffsetDateTime validatedAt, int version, List<Qty> lines) {}
+
+    public record Rights(boolean write, boolean validate, boolean pay) {}
+
+    /**
+     * « Faire le bon » (ST8): what the money form is opened with; null when there is nothing to pay (ST9) or no right.
+     * « Faire une avance » (ST10): only when nothing is left to pay, for at most what the cap still allows.
+     */
+    public record Bon(BigDecimal amount, String label) {}
+
+    public record Detail(Header contract, Account.Lines account, List<String> sentence, List<Line> lines, List<AttachmentRow> attachments,
+                         List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId) {}
+
+    private final JdbcTemplate jdbc;
+    private final SubcontractAccess access;
+    private final AccountQuery query;
+
+    public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.query = query;
+    }
+
+    @Transactional(readOnly = true)
+    public Detail read(AppUser me, UUID id) {
+        Header h = access.header(me, id, SubcontractAccess.READ);
+        return read(me, h);
+    }
+
+    /** « Relevé PDF » (spec §9): the same answer as the page, drawn on paper. */
+    @Transactional(readOnly = true)
+    public byte[] statement(AppUser me, UUID id) {
+        Detail d = read(me, access.header(me, id, SubcontractAccess.READ));
+        String company = jdbc.queryForObject("""
+                select coalesce(nullif(trim(c.raison_sociale), ''), o.name) from organization o left join company_profile c on c.org_id = o.id where o.id = ?
+                """, String.class, me.getOrgId());
+        return StatementPdf.write(company, d, java.time.LocalDateTime.now(SubcontractAccess.TUNIS));
+    }
+
+    /** What the contract form offers: the chantiers where this person may write a contract, and the subcontractors of the company. */
+    public record Option(UUID id, String label) {}
+
+    public record Options(List<Option> projects, List<Option> parties) {}
+
+    @Transactional(readOnly = true)
+    public Options options(AppUser me) {
+        List<Option> projects = jdbc.query("""
+                select p.id, p.name from project p
+                 where p.org_id = ? and p.kind <> 'SIEGE' and (? or hydra_sees_project(p.id, ?, 'SUBCONTRACT_WRITE')) order by p.name
+                """, (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId());
+        List<Option> parties = jdbc.query("select id, name from party where org_id = ? and type = 'SUB' and active order by name",
+                (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId());
+        return new Options(projects, parties);
+    }
+
+    Detail read(AppUser me, Header h) {
+        List<Line> lines = query.lines(me, h.id());
+        List<ChargeRow> charges = query.charges(me, h.id());
+        List<Payment> pays = query.payments(me, h);
+        Account.Lines a = query.account(me, h);
+        List<AttachmentRow> atts = attachments(h.id(), lines);
+        int validated = (int) atts.stream().filter(x -> "VALIDATED".equals(x.status())).count();
+        UUID draft = atts.stream().filter(x -> "DRAFT".equals(x.status())).map(AttachmentRow::id).findFirst().orElse(null);
+        Rights rights = new Rights(access.sees(me, h.projectId(), SubcontractAccess.WRITE), access.sees(me, h.projectId(), SubcontractAccess.VALIDATE),
+                access.sees(me, h.projectId(), "CASH_DRAFT"));
+        Bon bon = rights.pay() && a.left().signum() > 0
+                ? new Bon(a.left(), (validated == 0 ? "Avance" : "Situation n°" + validated) + " — " + h.reference() + " — " + h.partyName()) : null;
+        BigDecimal room = a.advanceCap().subtract(a.advancePaid());
+        Bon advance = rights.pay() && a.left().signum() <= 0 && room.signum() > 0 ? new Bon(room, "Avance — " + h.reference() + " — " + h.partyName()) : null;
+        return new Detail(h, a, sentence(h, a, validated), lines, atts, charges, pays, rights, bon, advance, validated, draft);
+    }
+
+    /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */
+    private List<AttachmentRow> attachments(UUID contractId, List<Line> lines) {
+        Map<UUID, BigDecimal> price = new HashMap<>();
+        for (Line l : lines) price.put(l.id(), l.unitPrice());
+        Map<UUID, List<Qty>> qty = new HashMap<>();
+        jdbc.query("""
+                select l.attachment_id, l.contract_line_id, l.quantity from sub_attachment_line l join sub_attachment a on a.id = l.attachment_id
+                 where a.contract_id = ? and a.archived_at is null
+                """, rs -> { qty.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new Qty(rs.getObject(2, UUID.class), rs.getBigDecimal(3))); },
+                contractId);
+        Map<UUID, BigDecimal> cumul = new HashMap<>();
+        List<AttachmentRow> out = new ArrayList<>();
+        jdbc.query("""
+                select a.id, a.number, a.period_end, a.status, a.note, coalesce(u.full_name, u.email), a.validated_at, a.version
+                  from sub_attachment a left join app_user u on u.id = a.validated_by
+                 where a.contract_id = ? and a.archived_at is null order by a.number
+                """, rs -> {
+            UUID id = rs.getObject(1, UUID.class);
+            List<Qty> mine = qty.getOrDefault(id, List.of());
+            BigDecimal added = BigDecimal.ZERO.setScale(3);
+            Map<UUID, BigDecimal> after = new HashMap<>(cumul);
+            for (Qty q : mine) {
+                BigDecimal p = price.getOrDefault(q.contractLineId(), BigDecimal.ZERO), before = cumul.getOrDefault(q.contractLineId(), BigDecimal.ZERO);
+                BigDecimal now = before.add(q.quantity());
+                after.put(q.contractLineId(), now);
+                added = added.add(Account.money(now.multiply(p)).subtract(Account.money(before.multiply(p))));
+            }
+            BigDecimal total = after.entrySet().stream().map(e -> Account.money(e.getValue().multiply(price.getOrDefault(e.getKey(), BigDecimal.ZERO))))
+                    .reduce(BigDecimal.ZERO.setScale(3), BigDecimal::add);
+            String status = rs.getString(4);
+            if ("VALIDATED".equals(status)) cumul.putAll(after);
+            out.add(new AttachmentRow(id, rs.getInt(2), rs.getDate(3).toLocalDate(), status, added, total, rs.getString(5), rs.getString(6),
+                    rs.getObject(7, OffsetDateTime.class), rs.getInt(8), mine));
+        }, contractId);
+        return out;
+    }
+
+    /** The account in two or three sentences, built by written rules (no model, D160). */
+    static List<String> sentence(Header h, Account.Lines a, int validated) {
+        List<String> s = new ArrayList<>();
+        if (a.left().signum() > 0) s.add("Il reste " + Money.text(a.left()) + " à payer à " + h.partyName() + ".");
+        else if (a.left().signum() < 0 && !a.aboveCap()) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate())
+                + " d'avance, dans le plafond de " + Money.text(a.advanceCap()) + ". Les prochains attachements la couvriront. Pas de nouveau bon.");
+        else if (a.left().signum() < 0) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate()) + " de plus que son dû. Pas de nouveau bon.");
+        else s.add(h.partyName() + " est payé de tout son dû.");
+        s.add(validated == 0 ? "Aucun attachement validé : les travaux comptent 0."
+                : validated + (validated == 1 ? " attachement validé" : " attachements validés") + ", travaux " + Money.text(a.worksTtc())
+                  + (a.contractAmount().signum() > 0 ? " (" + a.worksTtc().multiply(BigDecimal.valueOf(100)).divide(a.contractAmount(), 0, java.math.RoundingMode.HALF_UP)
+                  + " % du contrat)." : "."));
+        if (a.toDecideCount() > 0) {
+            s.add(a.toDecideCount() + (a.toDecideCount() == 1 ? " déduction à décider : " : " déductions à décider : ") + Money.text(a.toDecide()) + " non déduits.");
+        }
+        if (a.aboveCap()) s.add("Avance de " + Money.text(a.advancePaid()) + " au-dessus du plafond de " + h.advanceCapRate().stripTrailingZeros().toPlainString()
+                + " % (" + Money.text(a.advanceCap()) + ").");
+        return s;
+    }
+
+    /** Amounts in words for the sentence and the PDF: « 21 000,000 TND ». */
+    static final class Money {
+        private Money() {}
+
+        static String text(BigDecimal v) {
+            return number(v) + "\u00a0TND";
+        }
+
+        /** « 21 000,000 » with no-break spaces: a phone never cuts an amount in two lines. */
+        static String number(BigDecimal v) {
+            java.text.DecimalFormat f = new java.text.DecimalFormat("#,##0.000", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.FRANCE));
+            return f.format(v).replace('\u202f', '\u00a0');
+        }
+    }
+}
