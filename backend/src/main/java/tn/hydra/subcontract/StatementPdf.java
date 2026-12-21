@@ -1,0 +1,268 @@
+package tn.hydra.subcontract;
+
+import org.openpdf.text.Document;
+import org.openpdf.text.Element;
+import org.openpdf.text.Font;
+import org.openpdf.text.PageSize;
+import org.openpdf.text.Paragraph;
+import org.openpdf.text.Phrase;
+import org.openpdf.text.Rectangle;
+import org.openpdf.text.pdf.BaseFont;
+import org.openpdf.text.pdf.PdfPCell;
+import org.openpdf.text.pdf.PdfPTable;
+import org.openpdf.text.pdf.PdfWriter;
+import tn.hydra.subcontract.AccountQuery.ChargeRow;
+import tn.hydra.subcontract.AccountQuery.Line;
+import tn.hydra.subcontract.AccountQuery.Payment;
+import tn.hydra.subcontract.ContractDetail.AttachmentRow;
+import tn.hydra.subcontract.ContractDetail.Detail;
+import tn.hydra.subcontract.ContractDetail.Money;
+
+import java.awt.Color;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/**
+ * T24 (spec §9, CS-4): « Relevé du sous-traitant », the account he receives before his payment, with every deduction and its source.
+ * It draws only what the page shows ({@link ContractDetail}), so the paper and the screen never disagree.
+ */
+final class StatementPdf {
+
+    private static final BaseFont REGULAR = font("DejaVuSans.ttf");
+    private static final BaseFont BOLD = font("DejaVuSans-Bold.ttf");
+    private static final Color INK = new Color(0x0F, 0x17, 0x2A);
+    private static final Color GREY = new Color(0x47, 0x55, 0x69);
+    private static final Color LINE = new Color(0xCB, 0xD5, 0xE1);
+    private static final Color SOFT = new Color(0xF1, 0xF5, 0xF9);
+    private static final Color BAD = new Color(0xB9, 0x1C, 0x1C);
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private StatementPdf() {}
+
+    static byte[] write(String companyName, Detail d, LocalDateTime madeAt) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        Document doc = new Document(PageSize.A4, 36, 36, 30, 28);
+        PdfWriter.getInstance(doc, out);
+        doc.addTitle("Relevé du sous-traitant " + d.contract().reference());
+        doc.open();
+        doc.add(head(companyName, d, madeAt));
+        doc.add(sentence(d.sentence()));
+        doc.add(title("Compte"));
+        doc.add(account(d));
+        doc.add(title("Travaux (cumul des attachements validés)"));
+        doc.add(works(d.lines()));
+        doc.add(title("Attachements"));
+        doc.add(attachments(d.attachments()));
+        doc.add(title("Fourni par nous et payé à sa place"));
+        doc.add(charges(d.charges()));
+        doc.add(title("Paiements"));
+        doc.add(payments(d.payments()));
+        Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + (companyName == null ? "l'entreprise" : companyName)
+                + " : attachement validé, sortie de stock, paiement. Une déduction se conteste avant le paiement, avec son motif. "
+                + "La retenue à la source est calculée au paiement.", font(REGULAR, 7.5f, GREY));
+        foot.setSpacingBefore(10);
+        doc.add(foot);
+        doc.close();
+        return out.toByteArray();
+    }
+
+    private static PdfPTable head(String companyName, Detail d, LocalDateTime madeAt) {
+        PdfPTable t = table(new float[] {60, 40});
+        PdfPCell left = bare();
+        left.addElement(new Paragraph("Relevé du sous-traitant", font(BOLD, 17, INK)));
+        left.addElement(new Paragraph(d.contract().partyName() + " · " + d.contract().projectName(), font(BOLD, 10, INK)));
+        left.addElement(new Paragraph("Contrat " + d.contract().reference() + " — " + d.contract().title(), font(REGULAR, 9, GREY)));
+        t.addCell(left);
+        PdfPCell right = bare();
+        right.addElement(right(companyName == null ? "" : companyName, font(BOLD, 10, INK)));
+        right.addElement(right("Prix " + d.contract().priceBasis() + ", retenue de garantie " + rate(d.contract().retentionRate()) + " %", font(REGULAR, 8, GREY)));
+        right.addElement(right("Calculé le " + madeAt.format(DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm")), font(REGULAR, 8, GREY)));
+        t.addCell(right);
+        t.setSpacingAfter(8);
+        return t;
+    }
+
+    private static PdfPTable sentence(List<String> words) {
+        PdfPTable t = table(new float[] {100});
+        PdfPCell box = new PdfPCell();
+        box.setBackgroundColor(SOFT);
+        box.setBorderColor(LINE);
+        box.setPadding(8);
+        for (String w : words) box.addElement(new Paragraph(w, font(REGULAR, 10, INK)));
+        t.addCell(box);
+        return t;
+    }
+
+    private static PdfPTable account(Detail d) {
+        Account.Lines a = d.account();
+        boolean ht = "HT".equals(d.contract().priceBasis());
+        PdfPTable t = table(new float[] {70, 30});
+        row(t, "Travaux validés" + (ht ? " HT" : ""), a.works(), false, false);
+        if (ht) {
+            row(t, "TVA " + rate(d.contract().vatRate()) + " %", a.vat(), false, false);
+            row(t, "Travaux TTC", a.worksTtc(), true, false);
+        }
+        row(t, d.contract().receivedOn() == null ? "− Retenue de garantie " + rate(d.contract().retentionRate()) + " %"
+                : "− Retenue de garantie (libérée le " + DAY.format(d.contract().receivedOn()) + ")", a.retention().negate(), false, false);
+        row(t, "− Fourni par nous", a.supplied().negate(), false, false);
+        row(t, "− Payé à sa place", a.paidForHim().negate(), false, false);
+        row(t, "= Dû au sous-traitant", a.due(), true, false);
+        row(t, "− Déjà payé", a.paid().negate(), false, false);
+        if (a.inCircuit().signum() != 0) row(t, "− Bons en circuit", a.inCircuit().negate(), false, false);
+        row(t, "= Reste à payer", a.left(), true, a.left().signum() < 0);
+        if (a.toDecideCount() > 0) {
+            t.addCell(span("Non déduit, à décider : " + Money.text(a.toDecide()) + " (" + a.toDecideCount() + " ligne(s)).", 2));
+        }
+        return t;
+    }
+
+    private static PdfPTable works(List<Line> lines) {
+        PdfPTable t = table(new float[] {8, 40, 8, 14, 14, 16});
+        for (String h : List.of("N°", "Désignation", "Unité", "Prix", "Cumul", "Montant")) t.addCell(header(h));
+        for (Line l : lines) {
+            t.addCell(text(l.code() == null ? String.valueOf(l.position()) : l.code()));
+            t.addCell(text(l.designation()));
+            t.addCell(text(l.unit()));
+            t.addCell(number(Money.text(l.unitPrice()).replace(" TND", "")));
+            t.addCell(number(AttachmentService.qty(l.done()) + " / " + AttachmentService.qty(l.quantity())));
+            t.addCell(number(Money.text(l.doneAmount()).replace(" TND", "")));
+        }
+        return t;
+    }
+
+    private static PdfPTable attachments(List<AttachmentRow> rows) {
+        PdfPTable t = table(new float[] {12, 22, 22, 22, 22});
+        for (String h : List.of("N°", "Fin de période", "État", "De la période", "Cumul")) t.addCell(header(h));
+        for (AttachmentRow r : rows) {
+            t.addCell(text(String.valueOf(r.number())));
+            t.addCell(text(DAY.format(r.periodEnd())));
+            t.addCell(text("VALIDATED".equals(r.status()) ? "Validé" : "Brouillon (ne compte pas)"));
+            t.addCell(number(Money.text(r.periodAmount()).replace(" TND", "")));
+            t.addCell(number(Money.text(r.cumulAmount()).replace(" TND", "")));
+        }
+        if (rows.isEmpty()) t.addCell(span("Aucun attachement.", 5));
+        return t;
+    }
+
+    private static PdfPTable charges(List<ChargeRow> rows) {
+        PdfPTable t = table(new float[] {14, 18, 36, 14, 18});
+        for (String h : List.of("Date", "Source", "Document", "Décision", "Montant")) t.addCell(header(h));
+        for (ChargeRow c : rows) {
+            t.addCell(text(c.date() == null ? "" : DAY.format(c.date())));
+            t.addCell(text(SubcontractWords.source(c.source())));
+            String what = "STOCK".equals(c.source())
+                    ? c.label() + " : " + AttachmentService.qty(c.quantity()) + " " + c.unit() + " × " + Money.text(c.unitPrice()).replace(" TND", "")
+                    : c.label() + (c.who() == null ? "" : " · " + c.who());
+            t.addCell(text(what + (c.cancelled() ? " (paiement annulé)" : "")));
+            t.addCell(text(c.cancelled() ? "Ne compte pas" : SubcontractWords.decision(c.decision())));
+            t.addCell(number(Money.text(c.amount()).replace(" TND", "")));
+        }
+        if (rows.isEmpty()) t.addCell(span("Rien.", 5));
+        return t;
+    }
+
+    private static PdfPTable payments(List<Payment> rows) {
+        PdfPTable t = table(new float[] {14, 18, 46, 22});
+        for (String h : List.of("Date", "N°", "Libellé", "Montant")) t.addCell(header(h));
+        for (Payment p : rows) {
+            t.addCell(text(DAY.format(p.date())));
+            t.addCell(text(p.number() == null ? "En circuit" : p.number()));
+            t.addCell(text(p.label() + ("IN_PROGRESS".equals(p.state()) ? " (en attente de visa)" : "")));
+            t.addCell(number(Money.text(p.amount()).replace(" TND", "")));
+        }
+        if (rows.isEmpty()) t.addCell(span("Aucun paiement.", 4));
+        return t;
+    }
+
+    private static void row(PdfPTable t, String label, BigDecimal amount, boolean strong, boolean bad) {
+        Font f = font(strong ? BOLD : REGULAR, 9.5f, bad ? BAD : INK);
+        t.addCell(cell(label, f, Element.ALIGN_LEFT));
+        t.addCell(cell(Money.text(amount).replace('-', '\u2212'), f, Element.ALIGN_RIGHT));
+    }
+
+    private static String rate(BigDecimal r) {
+        return r.stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+
+    private static Paragraph title(String s) {
+        Paragraph p = new Paragraph(s, font(BOLD, 11, INK));
+        p.setSpacingBefore(10);
+        p.setSpacingAfter(4);
+        return p;
+    }
+
+    private static PdfPCell header(String s) {
+        PdfPCell c = cell(s, font(BOLD, 8, GREY), Element.ALIGN_LEFT);
+        c.setBackgroundColor(SOFT);
+        return c;
+    }
+
+    private static PdfPCell text(String s) {
+        return cell(s, font(REGULAR, 8.5f, INK), Element.ALIGN_LEFT);
+    }
+
+    private static PdfPCell number(String s) {
+        return cell(s, font(REGULAR, 8.5f, INK), Element.ALIGN_RIGHT);
+    }
+
+    private static PdfPCell span(String s, int columns) {
+        PdfPCell c = cell(s, font(REGULAR, 8.5f, GREY), Element.ALIGN_LEFT);
+        c.setColspan(columns);
+        return c;
+    }
+
+    private static PdfPCell cell(String s, Font f, int align) {
+        PdfPCell c = new PdfPCell(new Phrase(s == null ? "" : s, f));
+        c.setBorder(Rectangle.BOTTOM);
+        c.setBorderColor(LINE);
+        c.setHorizontalAlignment(align);
+        c.setPaddingTop(3);
+        c.setPaddingBottom(4);
+        return c;
+    }
+
+    private static PdfPCell bare() {
+        PdfPCell c = new PdfPCell();
+        c.setBorder(Rectangle.NO_BORDER);
+        c.setPadding(0);
+        return c;
+    }
+
+    private static Paragraph right(String s, Font f) {
+        Paragraph p = new Paragraph(s, f);
+        p.setAlignment(Element.ALIGN_RIGHT);
+        return p;
+    }
+
+    private static PdfPTable table(float[] widths) {
+        PdfPTable t = new PdfPTable(widths);
+        t.setWidthPercentage(100);
+        return t;
+    }
+
+    private static Font font(BaseFont base, float size, Color color) {
+        Font f = new Font(base, size);
+        f.setColor(color);
+        return f;
+    }
+
+    /** DejaVu Sans (free), embedded, as for the bon de paiement. */
+    private static BaseFont font(String file) {
+        try (InputStream in = StatementPdf.class.getResourceAsStream("/fonts/" + file)) {
+            return BaseFont.createFont(file, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, in.readAllBytes(), null);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static String fileName(String reference, LocalDate day) {
+        return "releve-" + reference.replaceAll("[^A-Za-z0-9-]+", "-") + "-" + day + ".pdf";
+    }
+}

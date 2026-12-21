@@ -1,0 +1,175 @@
+package tn.hydra.subcontract;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.ExcelTable;
+import tn.hydra.subcontract.SubcontractAccess.Header;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * T24 (spec §6 ST1, §8): the account of each subcontract, read again each time from the contract, the validated attachements, the linked documents
+ * and the payments to the subcontractor. Nothing is stored (CS-1).
+ */
+@Service
+public class AccountQuery {
+
+    /** One contract line with its validated cumul (ST4). */
+    public record Line(UUID id, int position, String code, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice,
+                       BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, boolean used, UUID contractId) {}
+
+    /** A payment to the subcontractor: PAID (posted, not cancelled) or IN_PROGRESS (in its approval circuit). */
+    public record Payment(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
+
+    /** A row of the list « Sous-traitants ». */
+    public record Row(UUID id, String reference, String title, UUID projectId, String projectName, UUID partyId, String partyName,
+                      BigDecimal contractAmount, BigDecimal works, BigDecimal due, BigDecimal paid, BigDecimal left, String state,
+                      boolean aboveCap, int toDecide, boolean draft) {}
+
+    private final JdbcTemplate jdbc;
+    private final SubcontractAccess access;
+
+    public AccountQuery(JdbcTemplate jdbc, SubcontractAccess access) {
+        this.jdbc = jdbc;
+        this.access = access;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Row> list(AppUser me) {
+        List<Header> heads = access.headers(me, SubcontractAccess.READ);
+        if (heads.isEmpty()) return List.of();
+        Map<UUID, List<Line>> lines = new HashMap<>();
+        for (Line l : lines(me, null)) lines.computeIfAbsent(l.contractId(), k -> new ArrayList<>()).add(l);
+        Map<UUID, List<Account.Charge>> charges = new HashMap<>();
+        jdbc.query(CHARGE_SQL + " order by c.created_at", rs -> {
+            if (!rs.getBoolean(13)) charges.computeIfAbsent(rs.getObject(2, UUID.class), k -> new ArrayList<>())
+                    .add(new Account.Charge(rs.getString(3), rs.getString(10), rs.getBigDecimal(9)));
+        }, me.getOrgId());
+        Map<UUID, BigDecimal[]> paid = new HashMap<>();
+        jdbc.query("""
+                select c.id, coalesce(sum(m.amount) filter (where s.state = 'PAID'), 0), coalesce(sum(m.amount) filter (where s.state = 'IN_PROGRESS'), 0)
+                  from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
+                  cross join lateral (select """ + STATE_SQL + """
+                   as state) s
+                 where c.org_id = ? and c.archived_at is null group by c.id
+                """, rs -> { paid.put(rs.getObject(1, UUID.class), new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)}); }, me.getOrgId());
+        Map<UUID, Boolean> drafts = new HashMap<>();
+        jdbc.query("select contract_id from sub_attachment where org_id = ? and status = 'DRAFT' and archived_at is null",
+                rs -> { drafts.put(rs.getObject(1, UUID.class), true); }, me.getOrgId());
+        return heads.stream().map(h -> {
+            BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
+            Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), p[0], p[1]);
+            return new Row(h.id(), h.reference(), h.title(), h.projectId(), h.projectName(), h.partyId(), h.partyName(), a.contractAmount(),
+                    a.worksTtc(), a.due(), a.paid().add(a.inCircuit()), a.left(), a.state(), a.aboveCap(), a.toDecideCount(), drafts.containsKey(h.id()));
+        }).toList();
+    }
+
+    /** « Exporter Excel » of the list: the rows this person sees, a total line. The page filters the same rows. */
+    @Transactional(readOnly = true)
+    public byte[] export(AppUser me) {
+        List<Row> rows = list(me);
+        List<Object[]> out = new ArrayList<>(rows.stream().map(r -> new Object[] {r.reference(), r.title(), r.partyName(), r.projectName(),
+                r.contractAmount(), r.works(), r.due(), r.paid(), r.left(), SubcontractWords.state(r.state())}).toList());
+        out.add(new Object[] {"Total", null, null, null, total(rows, Row::contractAmount), total(rows, Row::works), total(rows, Row::due),
+                total(rows, Row::paid), total(rows, Row::left), null});
+        return ExcelTable.write("Sous-traitants", new String[] {"Contrat", "Objet", "Sous-traitant", "Chantier", "Montant du contrat", "Travaux validés",
+                "Dû", "Payé", "Reste à payer", "État"}, out);
+    }
+
+    /** The account of one contract (ST1) and its parts. */
+    Account.Lines account(AppUser me, Header h) {
+        List<Payment> pays = payments(me, h);
+        return Account.of(terms(h), works(lines(me, h.id())), charges(me, h.id()).stream().filter(c -> !c.cancelled())
+                        .map(c -> new Account.Charge(c.source(), c.decision(), c.amount())).toList(),
+                sum(pays, "PAID"), sum(pays, "IN_PROGRESS"));
+    }
+
+    /** The contract lines, with the validated cumul and the quantity of the open draft. contractId null: every contract of the company. */
+    List<Line> lines(AppUser me, UUID contractId) {
+        return jdbc.query("""
+                select l.id, l.position, l.code, l.designation, l.unit, l.quantity, l.unit_price,
+                       coalesce(sum(a.quantity) filter (where t.status = 'VALIDATED'), 0),
+                       coalesce(sum(a.quantity) filter (where t.status = 'DRAFT'), 0),
+                       bool_or(t.status = 'VALIDATED'), l.contract_id
+                  from sub_contract_line l
+                  left join sub_attachment_line a on a.contract_line_id = l.id
+                  left join sub_attachment t on t.id = a.attachment_id and t.archived_at is null
+                 where l.org_id = ? and (?::uuid is null or l.contract_id = ?)
+                 group by l.id order by l.contract_id, l.position
+                """, (rs, n) -> {
+            BigDecimal q = rs.getBigDecimal(6), price = rs.getBigDecimal(7), done = rs.getBigDecimal(8);
+            return new Line(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getString(5), q, price,
+                    Account.money(q.multiply(price)), done, Account.money(done.multiply(price)), rs.getBigDecimal(9), rs.getBoolean(10),
+                    rs.getObject(11, UUID.class));
+        }, me.getOrgId(), contractId, contractId);
+    }
+
+    /** A linked document (ST6). amount: stock = quantity × price of the link; payment = its amount. cancelled: the payment was cancelled since. */
+    public record ChargeRow(UUID id, String source, UUID refId, LocalDate date, String label, String who, BigDecimal quantity, String unit,
+                            BigDecimal unitPrice, BigDecimal amount, String decision, String note, boolean cancelled, String decidedBy, int version) {}
+
+    /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version. */
+    static final String CHARGE_SQL = """
+            select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id), coalesce(sm.move_date, m.movement_date),
+                   coalesce(i.name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name),
+                   sm.qty, case when c.source = 'STOCK' then round(sm.qty * c.unit_price, 3) else m.amount end, c.decision, c.note, c.unit_price,
+                   c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
+                                                 and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')),
+                   coalesce(sm.uom, i.uom), coalesce(u.full_name, u.email), c.version
+              from sub_charge c
+              left join stock_move sm on sm.id = c.stock_move_id left join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
+              left join cash_movement m on m.id = c.movement_id left join party mt on mt.id = m.party_id
+              left join app_user u on u.id = c.decided_by
+             where c.org_id = ? and c.archived_at is null
+            """;
+
+    List<ChargeRow> charges(AppUser me, UUID contractId) {
+        return jdbc.query(CHARGE_SQL + " and c.contract_id = ? order by 5, c.created_at", (rs, n) -> new ChargeRow(rs.getObject(1, UUID.class),
+                rs.getString(3), rs.getObject(4, UUID.class), SubcontractAccess.day(rs.getDate(5)), rs.getString(6), rs.getString(7), rs.getBigDecimal(8),
+                rs.getString(14), rs.getBigDecimal(12), rs.getBigDecimal(9), rs.getString(10), rs.getString(11), rs.getBoolean(13), rs.getString(15),
+                rs.getInt(16)), me.getOrgId(), contractId);
+    }
+
+    /** Same rule as payment_allocation_state (V70): PAID = posted and not cancelled; IN_PROGRESS = draft in a running circuit. */
+    static final String STATE_SQL = " " + """
+            case when m.status = 'POSTED' and m.reverses_id is null and m.movement_type = 'OUT'
+                       and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED') then 'PAID'
+                 when m.status = 'DRAFT' and m.movement_type = 'OUT'
+                       and exists (select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING') then 'IN_PROGRESS'
+                 else 'NONE' end """;
+
+    List<Payment> payments(AppUser me, Header h) {
+        return jdbc.query("""
+                select m.id, m.number, m.movement_date, coalesce(m.label, 'Paiement'), m.amount, s.state
+                  from cash_movement m cross join lateral (select """ + STATE_SQL + """
+                   as state) s
+                 where m.org_id = ? and m.party_id = ? and m.project_id = ? and s.state <> 'NONE'
+                 order by m.movement_date, m.created_at
+                """, (rs, n) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4),
+                rs.getBigDecimal(5), rs.getString(6)), me.getOrgId(), h.partyId(), h.projectId());
+    }
+
+    static Account.Terms terms(Header h) {
+        return new Account.Terms("HT".equals(h.priceBasis()), h.vatRate(), h.retentionRate(), h.advanceCapRate(), h.receivedOn() != null);
+    }
+
+    static List<Account.Work> works(List<Line> lines) {
+        return lines.stream().map(l -> new Account.Work(l.quantity(), l.unitPrice(), l.done())).toList();
+    }
+
+    private static BigDecimal sum(List<Payment> pays, String state) {
+        return pays.stream().filter(p -> state.equals(p.state())).map(Payment::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal total(List<Row> rows, java.util.function.Function<Row, BigDecimal> f) {
+        return rows.stream().map(f).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+}

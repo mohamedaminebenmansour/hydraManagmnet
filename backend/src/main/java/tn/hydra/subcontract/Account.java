@@ -1,0 +1,79 @@
+package tn.hydra.subcontract;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+
+/**
+ * T24, rule ST1 (docs/modules/subcontract/spec.md §6): the account of a subcontractor. Pure: the same inputs always give the same lines.
+ * Nothing here is stored (CS-1, DB-06); {@link AccountQuery} reads the inputs again each time.
+ */
+public final class Account {
+
+    /** A contract line with its validated cumul. */
+    public record Work(BigDecimal quantity, BigDecimal unitPrice, BigDecimal doneQuantity) {}
+
+    /** A linked document: its amount and the decision taken (DEDUCT, OFFERED, ASK). */
+    public record Charge(String source, String decision, BigDecimal amount) {}
+
+    public record Terms(boolean pricesHt, BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, boolean received) {}
+
+    /**
+     * The lines of the account, in the order of ST1. Amounts are positive; the sign is in the name (« moins »).
+     * advancePaid: money paid ahead of the work (ST10); aboveCap: advancePaid over the cap; toDecide: amount linked but not decided (ST7).
+     */
+    public record Lines(BigDecimal contractAmount, BigDecimal works, BigDecimal vat, BigDecimal worksTtc, BigDecimal retention,
+                        BigDecimal supplied, BigDecimal paidForHim, BigDecimal due, BigDecimal paid, BigDecimal inCircuit, BigDecimal left,
+                        BigDecimal advancePaid, BigDecimal advanceCap, boolean aboveCap, BigDecimal toDecide, int toDecideCount,
+                        BigDecimal offered, String state) {}
+
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    private Account() {}
+
+    public static Lines of(Terms t, List<Work> work, List<Charge> charges, BigDecimal paid, BigDecimal inCircuit) {
+        BigDecimal planned = sum(work.stream().map(w -> money(w.quantity().multiply(w.unitPrice()))).toList());
+        BigDecimal works = sum(work.stream().map(w -> money(w.doneQuantity().multiply(w.unitPrice()))).toList());
+        BigDecimal vat = t.pricesHt() ? percent(works, t.vatRate()) : BigDecimal.ZERO.setScale(3);
+        BigDecimal worksTtc = works.add(vat);
+        BigDecimal contractTtc = planned.add(t.pricesHt() ? percent(planned, t.vatRate()) : BigDecimal.ZERO);
+        BigDecimal retention = t.received() ? BigDecimal.ZERO.setScale(3) : percent(worksTtc, t.retentionRate());
+        BigDecimal supplied = total(charges, "STOCK", "DEDUCT");
+        BigDecimal paidForHim = total(charges, "PAYMENT", "DEDUCT");
+        BigDecimal due = worksTtc.subtract(retention).subtract(supplied).subtract(paidForHim);
+        BigDecimal out = money(paid).add(money(inCircuit));
+        BigDecimal left = due.subtract(out);
+        BigDecimal advance = left.signum() < 0 ? left.negate() : BigDecimal.ZERO.setScale(3);
+        BigDecimal cap = percent(contractTtc, t.advanceCapRate());
+        boolean aboveCap = advance.compareTo(cap) > 0;
+        List<Charge> open = charges.stream().filter(c -> "ASK".equals(c.decision())).toList();
+        BigDecimal toDecide = sum(open.stream().map(Charge::amount).map(Account::money).toList());
+        BigDecimal offered = sum(charges.stream().filter(c -> "OFFERED".equals(c.decision())).map(Charge::amount).map(Account::money).toList());
+        return new Lines(contractTtc, works, vat, worksTtc, retention, supplied, paidForHim, due, money(paid), money(inCircuit), left,
+                advance, cap, aboveCap, toDecide, open.size(), offered, state(left, aboveCap, open.size()));
+    }
+
+    /** One word for the list (spec §8): the worst first. */
+    static String state(BigDecimal left, boolean aboveCap, int toDecide) {
+        if (left.signum() < 0) return aboveCap ? "TOO_MUCH_CAP" : "TOO_MUCH";
+        if (toDecide > 0) return "TO_DECIDE";
+        if (left.signum() > 0) return "TO_PAY";
+        return "UP_TO_DATE";
+    }
+
+    static BigDecimal money(BigDecimal v) {
+        return (v == null ? BigDecimal.ZERO : v).setScale(3, RoundingMode.HALF_UP);
+    }
+
+    private static BigDecimal percent(BigDecimal base, BigDecimal rate) {
+        return money(base.multiply(rate).divide(HUNDRED, 6, RoundingMode.HALF_UP));
+    }
+
+    private static BigDecimal total(List<Charge> charges, String source, String decision) {
+        return sum(charges.stream().filter(c -> source.equals(c.source()) && decision.equals(c.decision())).map(Charge::amount).map(Account::money).toList());
+    }
+
+    private static BigDecimal sum(List<BigDecimal> values) {
+        return values.stream().reduce(BigDecimal.ZERO.setScale(3), BigDecimal::add);
+    }
+}
