@@ -188,6 +188,8 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | K-07 | Vos décomptes à l'État doivent-ils passer par El Fatoora ? Les travaux sont-ils des « services » au sens de la LF 2026 ? | C | Fichiers préparés, dépôt manuel | `45` Q-FA1 |
 | K-08 | Mentions obligatoires de vos factures et décomptes (droit de timbre, TVA suspendue) ? | C | — | `45` Q-FA4 |
 | K-09 | Dates réelles : déclaration mensuelle, CNSS, acomptes, déclaration employeur ? | C | — | `51` C-02 |
+| K-10 | Numérotation des factures émises : une seule série par société, recommencée chaque année ? Les avoirs ont-ils leur propre série ? | C | Une série par société et par année ; avoirs à part | `core/FIELD-LESSONS.md` B2, B3 |
+| K-11 | La facture doit-elle montrer la retenue à la source et un « Net à payer », ou seulement le TTC ? Droit de timbre 1 DT sur chaque facture ? | C | TTC seul ; timbre 1 DT | `core/FIELD-LESSONS.md` B5 |
 
 ## L. Comptable externe : export, clôture, conservation
 
@@ -214,6 +216,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | M-09 | Sous-détails de prix et rendements connus par article ? Bordereaux de vos offres passées (gagnées et perdues) avec vos prix ? | G | — | `07` Q20, `40` Q2/Q3, `42` Q1 |
 | M-10 | Études de prix dans HYDRA, ou elles restent dans Excel ? Le site des bordereaux est-il TUNEPS, en PDF texte ? | G | — | `07` Q13, `40` Q1 |
 | M-11 | Questions de l'offre lot 2 (ratio coffrage, poses à 0 DT, carrière, engins, ouvriers, eau d'essai, métallerie) | G, I | — | `40` Q4/Q5, `41` Q1–Q7 |
+| M-12 | Pour un appel d'offres : le bordereau arrive-t-il toujours en Word (TUNEPS) ? Qui prépare les prix, combien d'heures par offre ? Gardez-vous les prix des concurrents lus à l'ouverture des plis ? | G, I | Import Word ; prix des concurrents gardés | `core/FIELD-LESSONS.md` C1, C10 |
 
 ## N. Trésorerie et prévision
 

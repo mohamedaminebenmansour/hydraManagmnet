@@ -65,11 +65,17 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | done (PR #124) | `chore/screen-tests-v2` | — |
 | T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | account2 | done (PR #125) | `fix/screen-findings` | T32, after PR #122 |
 | T33 | Invented money data in the demo company (banks, cash boxes, payments, invoices), so the screen tests photograph full money pages | claude | done (PR #126) | `claude/project-thread-wttndr` | T32 |
+| T35 | **Invoices issued (25-B, short)**: issued from a décompte / situation, never from a payment; one series per company, number at issue; locked once issued, avoir to correct; mandatory mentions checked; amounts in words (one tested function); rounding per line and per rate (`core/FIELD-LESSONS.md` part B, `45` §4.4). **Spec first**; waits for `52` K-07, K-08, K-10, K-11 | — | todo | `feature/invoices-issued` | T27 |
+| T36 | **Tenders (new module « Offres »)**: Word bordereau import (two rows per article, merged cells), pricing grid, sous-détail, engagement amounts in words, checks, Excel export like the official table (`core/FIELD-LESSONS.md` part C). **Spec first** (`docs/product/MODULE-SPEC-TEMPLATE.md`); a private prototype exists on the owner's PC | — | todo | `feature/tenders-spec` | T35 (words function) |
+| T37 | **Money gaps found on real records** (`core/FIELD-LESSONS.md` A2, A4, A6, A8, A9, A11, A12): BL number required on bons for material and machine days; advances of machine owners and suppliers; bon versioned when the paid amount differs; « à valoriser » list; one price per supplier and article; final pay blocked while the person's box is not counted; payment from a partner's account books a debt. Each one: spec line, then one branch | — | todo | one branch per point | T24d, T25 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
 ## Shared findings
 
+- 21/12 — **Three private studies on real records** (cash and bons of one site, invoices issued, one public tender) ran on the owner's PC,
+  outside this repo. Their general lessons, with invented names, are in `docs/core/FIELD-LESSONS.md` (parts A, B, C), each linked to a task
+  (new: T35, T36, T37) and new owner questions `52` K-10, K-11, M-12. Real records never come into this repo.
 - 20/12 — **D160, owner**: no external AI and no machine-learning model in HYDRA (no LLM, OCR, speech recognition). Money
   logic is deterministic algorithms (AI-RULES 17). All open questions to the owner, by category, without duplicates:
   `docs/plan-metier/52-QUESTIONS-GERANT-PAR-CATEGORIE.md` (read it instead of the « Questions » sections of other docs).
@@ -81,6 +87,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **Field lessons (account2, 2026-12-21)** — branch `chore/field-lessons-studies`, docs only. `docs/core/FIELD-LESSONS.md` rewritten in three parts
+  (A cash and subcontractors, B invoices issued, C tenders), each lesson with its rule and the task that carries it; tasks T35, T36, T37 added;
+  `52` K-10, K-11, M-12 added; `docs/MAP.md` line updated. Left: nothing; T35–T37 need a spec before code.
 
 - **T24c (claude, 2026-12-21)** — same branch and PR as T24b, V90, next V91, D166. « Pour qui ? »: `OperationService.Request.forPartyId` → `cash_movement.for_party_id`
   (checked: a payment, another party than the one paid, of the company; written on the draft); the money guard lets the party merge move it. The form gets the

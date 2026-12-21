@@ -1,43 +1,210 @@
-# General lessons for HYDRA (no real names, no real amounts)
+# General lessons for HYDRA from real records (no real names, no real amounts)
 
-Lessons from a study of the real records of one hydraulic-works site (cash book, payment vouchers, the site's daily report).
-The records stay private; this file keeps only general rules. Every company, person and project here is **invented**
-(SOC-A = the company doing the work, SOC-B = the main contractor, ST-1/ST-2 = subcontractors, FRN-1 = a supplier, PRJ-1 = a site).
-Rule for editing this file: no real name, no real amount, no file name from the study.
+Three private studies were run on the owner's PC, outside this repository, on the real records of one company:
+**A** the cash book, payment vouchers and site daily report of one hydraulic-works site;
+**B** the invoices that company issued over two years;
+**C** one public tender (Word cahier des charges) priced in Excel.
+The records stay private. This file keeps only general rules. Every company, person and project here is **invented**
+(SOC-A = the company doing the work, SOC-B = the main contractor, ST-1/ST-2 = subcontractors, FRN-1 = a supplier, PRJ-1 = a site,
+MO-A = a public client). Amounts are invented. Rule for editing this file: no real name, no real amount, no file name from the studies.
 
-## Lesson 1 — The site record is the best evidence; build on it
+Each lesson ends with **→ HYDRA** (the rule) and **Plan** (the task or document that carries it; « new » = not planned before).
+
+---
+
+## Part A — Cash, payments, subcontractors (study A)
+
+### A1 — The site record is the best evidence; build on it
 On PRJ-1 the site team kept a daily workbook: machine hours per day, sand trucks per delivery, purchase orders.
-Matched line by line with the payments, machine pointage agreed exactly on most machines.
-The weak points were in the office: how payments were booked, not what was done on site.
-→ **HYDRA: the site's daily entries (pointage, deliveries) are the source documents; payments are generated from them.**
+Matched line by line with the payments, machine pointage agreed exactly on most machines. The weak points were in the office.
+→ **The site's daily entries (pointage, deliveries) are the source documents; payments are generated from them.**
+Plan: D148 (field entries are not money), T25.
 
-## Lesson 2 — Advances are where money leaks
-Two machine owners received an advance during the month. The site's monthly total did not include it, and the month-end payment was the full amount.
-→ **An advance is a document linked to a supplier and a period. Every later payment to that supplier shows « minus open advances ». An advance never closed is on a list.**
+### A2 — Advances are where money leaks
+Two machine owners received an advance during the month; the month-end payment was the full amount. One subcontractor advance
+was not deducted from the next attachement payment, while others were: deductions depended on someone's memory.
+→ **An advance is a document linked to a party and a period, open until consumed. The next payment proposes « gross − open advances »
+and cannot be approved while an advance stays open without a reason.**
+Plan: T24 (ST advances), T25 (open advance per person). Machine owners and suppliers: **new** (T37).
 
-## Lesson 3 — A payment must name what it pays
-One sand payment was booked to ST-2 while the trucks were logged to ST-1. Since sand is deducted from the subcontractor's account, one ST paid for the other's sand.
-→ **A payment line points to the delivery / pointage / invoice it settles. HYDRA refuses a payment to ST-2 for a delivery logged to ST-1.**
+### A3 — A payment must name what it pays
+One sand payment was booked to ST-2 while the trucks were logged to ST-1. Since sand is deducted from the subcontractor's account,
+one ST paid for the other's sand.
+→ **A payment line points to the delivery / pointage / invoice it settles. A payment to ST-2 for a delivery logged to ST-1 is refused.**
+Plan: T23 (invoice ↔ delivery), T24c (« Pour qui ? »).
 
-## Lesson 4 — « Possible double payment » needs the delivery side
+### A4 — « Possible double payment » needs the delivery side
 Pairs of bons with the same text and amount a few days apart looked like doubles. The site log showed enough deliveries for both.
-→ **Duplicate detection compares payments with deliveries, not payments with payments.**
+Amount + beneficiary alone gave many false alarms.
+→ **Duplicate detection compares delivery numbers, not amounts. A bon that pays material or machine days must carry the supplier's
+delivery number (BL).**
+Plan: **new** (T37).
 
-## Lesson 5 — Typed totals lie
-Summary boxes and SUBTOTAL headers were not updated or skipped hidden rows; the lines were right.
-→ **No typed total anywhere. Every total is computed from the lines.**
+### A5 — Typed totals lie
+Summary boxes and SUBTOTAL headers were not updated or skipped hidden rows; the lines were right. A broken formula hid one bank balance.
+→ **No typed total anywhere. Every total and every balance is computed from the lines. A filtered view says « filtered: this is not the balance ».**
+Plan: AI-RULES; T28 (money tree uses the same lines).
 
-## Lesson 6 — A bon written early must be versioned
+### A6 — A bon written early must be versioned
 A bon said « hours up to day 24 »; the month's full hours were paid. Paper and bank disagree, with no trace of why.
-→ **The bon is generated from the pointage; if the amount changes, a new version with the reason.**
+→ **The bon is generated from the pointage or invoice; if the amount paid differs, a new version with the reason.**
+Plan: T15 (automatic bon); versioning **new** (T37).
 
-## Lesson 7 — Link documents by id, not by file path
-The purchase-order register linked each BC to its invoice by a path in a shared drive. Half the chain was missing, one supplier never had an invoice linked, and two BC numbers were used twice.
-→ **BC → BL → invoice → payment linked by document ids; BC numbers unique per project; a screen shows each BC's stage (ordered, delivered, invoiced, paid).**
+### A7 — Link documents by id, not by file path
+The purchase-order register linked each BC to its invoice by a path in a shared drive. Half the chain was missing; two BC numbers were used twice.
+→ **BC → BL → invoice → payment linked by ids; BC numbers unique per project; each BC shows its stage (ordered, delivered, invoiced, paid).**
+Plan: F8 (numbering), T23.
 
-## Lesson 8 — Deliveries without a price
-Trucks delivered and logged without a price were not yet billed; they will come back later as a surprise.
-→ **A « to be priced » list for every delivery without a price.**
+### A8 — Deliveries without a price
+Trucks delivered and logged without a price were not yet billed; they come back later as a surprise.
+→ **A « à valoriser » list for every delivery without a price.**
+Plan: **new** (T37).
 
-## Lesson 9 — Read every record before designing screens
-Two workbooks (the cash book and the site report) answered questions that interviews had left open. Read the records first; build the model from what the records really contain.
+### A9 — Same article, two prices, same day
+The same sand from the same supplier was paid at two prices on the same days, depending on which subcontractor's site it went to.
+→ **One price per supplier and article, with a validity date. A line at another price for the same article and day shows the other price.**
+Plan: **new** (T37).
+
+### A10 — Paid on behalf of a subcontractor
+About a third of the money on PRJ-1 was material and machines from other suppliers, paid **through** the subcontractors.
+If the contract says the ST supplies them, this money must come off the ST's décompte, and the décomptes had no such line.
+→ **« Payé pour compte du ST »: the payment goes to the supplier and creates a deduction line in the ST's next décompte. The ST is never the
+beneficiary of a supplier's money.**
+Plan: T24c (« Pour qui ? »), T24 (material « for whom? »).
+
+### A11 — A cash box belongs to a person and closes when the person leaves
+A site manager's box was refilled, then the person left with final pay. Nothing shows the box was counted and closed.
+→ **The final pay (STC) of an employee who holds a box is blocked until the box is counted: balance + tickets = refills.**
+Plan: V1.4 count exists; the STC block is **new** (T37).
+
+### A12 — A partner's personal account is not a company account
+Several payments were made from a partner's personal bank account and from one company's account for another company's cost.
+→ **The paying account is chosen from the company's list. A personal account is allowed only as « payé par l'associé », which books a
+debt of the company to that partner (compte courant associé). Money of SOC-A paying SOC-C's cost creates an inter-company debt.**
+Plan: **new** (T37); profit distribution as its own movement type, never a project cost.
+
+### A13 — The account with the main contractor is a ledger, not a monthly sheet
+Two earlier reports gave opposite balances with the main contractor; each month's sheet started from a typed opening balance.
+→ **Opening balance = previous closing balance, computed. Each transfer from SOC-B is matched to a bank line; unmatched ones on both sides are listed.**
+Plan: T26 (C4).
+
+### A14 — Décomptes are frozen once issued
+Corrections were typed into formulas of past décomptes; cumulative columns did not always equal previous + month.
+→ **An issued décompte never changes; a correction is a line in the next one, with a reason. Cumulative = previous + month, always.**
+Plan: T27 (C5).
+
+### A15 — Material balance per diameter, every month
+Pipe delivered, laid (attachement) and counted were compared only at the end.
+→ **Delivered (BL) − laid (attachement) − stock counted = loss, per diameter, visible every month.**
+Plan: T27 (C5); stock counts exist.
+
+### A16 — Two dates on a bon
+Monthly totals mixed the date a bon was approved and the date it was paid.
+→ **Each bon has the date approved and the date paid (from the bank line). Cash reports use the paid date.**
+Plan: V1.2 bank matching gives the paid date; reports check it in T30.
+
+### A17 — Read every record before designing screens
+Two workbooks answered questions that interviews had left open.
+→ **Read the records first; build the model from what they really contain.**
+
+---
+
+## Part B — Invoices issued by the company (study B)
+
+### B1 — Invoices made backwards from payments
+Most HT amounts had 12 to 15 decimals: each TTC × 0.99 gave a round number. The invoices were made from the money received
+(after the 1 % withholding), not from the work done.
+→ **An invoice issued by HYDRA comes from a décompte / situation / attachement and names it. HYDRA never computes an invoice from a payment.**
+Plan: T27 (C5), `45` §4.4 (25-B).
+
+### B2 — One number, two invoices
+Paper invoices given to one client carried numbers that the company's own list gave to other invoices; later invoices re-used numbers
+already issued.
+→ **One continuous series per company (per year, to confirm, `52` K-10). A number is taken at issue, never typed, never re-used;
+a cancelled number stays as « annulée ».**
+Plan: F8 numbering applies to invoices issued: **new** (T35).
+
+### B3 — An issued invoice was edited
+One invoice file kept a note saying the paper copy given to the client had another amount than the file. Re-printing with new wording creates a second document with the same number.
+→ **An issued invoice is locked. A mistake is fixed by a credit note (avoir) that names the original, then a new invoice.**
+Plan: **new** (T35).
+
+### B4 — Typed totals, again: one millime off
+Several issued totals were one millime off because the spreadsheet added unrounded numbers and only rounded the display; TVA was
+« forced by difference » from a typed TTC.
+→ **Amount per line = round(qty × price, 3); TVA = round(base × rate, 3) per rate; TTC = HT + TVA + timbre. Never forced.**
+Plan: T35; same rounding as `52` K-04.
+
+### B5 — Missing mandatory mentions
+Seen missing on real invoices: unit price HT (only TTC shown), timbre fiscal, client address, a complete client tax id, issuer RC,
+RIB, payment terms; company name spelled differently from the register.
+→ **Before an invoice can be issued, HYDRA checks the mentions (list in `52` K-08, to confirm by the accountant). The issuer's name,
+tax id, RC and RIB come from the company record, never typed on the invoice.**
+Plan: **new** (T35).
+
+### B6 — Amount in words
+Every invoice carries « Arrêtée la présente facture à la somme de … ». Typed by hand, it can disagree with the figures.
+→ **One tested function writes amounts in French words (dinars, millimes), used by invoices, bordereaux and engagement forms.**
+Plan: **new** (T35, shared with T36).
+
+### B7 — Electronic invoicing may already be compulsory
+Since the 2026 finance law, e-invoicing through TTN (El Fatoora) is reported to extend to service providers. If it applies, a Word/PDF
+invoice is not the legal one.
+→ **The TEIF XML export (`45` §4.5) may move up in priority. Ask the accountant first (`52` K-07).**
+Plan: `45`, T35.
+
+---
+
+## Part C — Answering a public tender (study C)
+
+### C1 — The bordereau arrives as a Word table, not Excel
+The cahier des charges (Arabic and French) held the « Bordereau des prix et détail estimatif » as a Word table with merged cells.
+→ **HYDRA needs a .docx table import (the XML is enough: rows, cells, `gridSpan`, `vMerge`). PDF is the fallback.**
+Plan: **new** (T36). Today `BordereauImportService` reads Excel only.
+
+### C2 — One article = two rows
+Row 1: number + designation. Row 2: « Le mètre linéaire : …… » + unit + quantity. The number cell is merged down.
+→ **An import that reads one row = one article gets everything wrong. The line « Le mètre cube : …… » is data: the prefix of the price in words.**
+Plan: T36; adds to `BORDEREAU-ANALYSIS.md`.
+
+### C3 — Headers carry pricing rules; numbers are text
+Long série texts say what the price includes and who supplies what; a section header can itself be the priced line;
+article numbers mix styles in one file (`30.1`, `30.01.01`, `50.01.1`).
+→ **Store série text and show it while pricing; article number is text (`10.10` ≠ `10.1`); allow an article number equal to its section.**
+Plan: confirms `BORDEREAU-ANALYSIS.md` §2.3.
+
+### C4 — Subtotal rows are part of the official layout
+Some groups have a printed subtotal, others not.
+→ **Keep the printed subtotal rows as they are, compute and check them; do not invent a uniform « total per série » on the printout.**
+Plan: T36.
+
+### C5 — Price in words prevails over figures
+Required for each unit price, the TTC « arrêté » line and the five amounts of the engagement form (HT, rabais, HT after rabais, TVA, TTC).
+→ **Generated, never typed (B6). The rabais lives in the engagement, as a %, not in the unit prices.**
+Plan: T36.
+
+### C6 — One empty price rejects the whole offer
+→ **Export is blocked while any price is empty or zero, with a list linking to each line.**
+Plan: T36.
+
+### C7 — Tender parameters drive the contract later
+TVA rate, provisional and final guarantee, retention %, late penalty per day and cap, duration, offer validity, price nature
+(firm / updatable / revisable) and its formula.
+→ **Stored per tender; they become the contract's parameters when the tender is won (C5 décomptes, guarantees, penalties).**
+Plan: T36, T27.
+
+### C8 — The Excel the market expects, produced by the app
+What worked: one printable sheet identical to the official table, side sheets (parameters, sous-détail, engagement amounts, checks),
+one input colour, everything else formulas and protected, a checks sheet with one global status. Formulas must not depend on the Excel
+language (no `TEXT()` with date or decimal formats). Test by recalculating in the real spreadsheet program.
+→ **HYDRA keeps one source (the database) and generates the Excel; the same checks run in the app and in the Excel.**
+Plan: T36.
+
+### C9 — Sous-détail: one price, one place
+The tender asks for the sous-détail (labour, materials, machines, overheads, profit, coefficient K).
+→ **The selling price is entered once; the sous-détail shows the cost and the profit that remains (negative = alert).**
+Plan: T36; `52` M-09.
+
+### C10 — After the opening, keep the competitors' prices
+→ **The opening record (PV) feeds a price library per article for the next tender.**
+Plan: T36, later step.
