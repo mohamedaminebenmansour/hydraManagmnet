@@ -26,7 +26,8 @@ const request = (o: Partial<ContractRequest> = {}): ContractRequest => ({
 /** The example of doc 49 §2, as the server answers it (ST2). */
 const detail = (o: Partial<Detail> = {}): Detail => ({
   contract: { id: 'c1', reference: 'ST-C-1', title: 'Pose du réseau', projectId: 'p', projectName: 'PRJ-A', partyId: 's', partyName: 'ST-1', signedOn: null,
-    priceBasis: 'TTC', vatRate: 19, retentionRate: 5, advanceCapRate: 10, supplyRule: 'ASK', receivedOn: null, note: null, version: 3 },
+    priceBasis: 'TTC', vatRate: 19, retentionRate: 5, advanceCapRate: 10, supplyRule: 'ASK', receivedOn: null, note: null, version: 3,
+    releaseBasis: null, releaseRef: null },
   account: { contractAmount: 100000, works: 100000, vat: 0, worksTtc: 100000, retention: 5000, supplied: 9000, paidForHim: 10000, due: 76000, paid: 55000,
     inCircuit: 0, left: 21000, advancePaid: 0, advanceCap: 10000, aboveCap: false, toDecide: 0, toDecideCount: 0, offered: 0, handed: 0, state: 'TO_PAY' },
   sentence: ['Il reste 21 000,000 TND à payer à ST-1.', '2 attachements validés, travaux 100 000,000 TND (100 % du contrat).'],
@@ -194,10 +195,68 @@ describe('Sous-traitants: avenant and stock given to him (T24b)', () => {
         priceRule: 'Dernier prix de commande BC-7', mine: true }] }));
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
-    expect(flat(el.textContent!)).toContain('Remis à ST-1, pas encore rattaché');
+    expect(flat(el.textContent!)).toContain('Pour ST-1, pas encore rattaché');
     expect(flat(el.querySelector('.handed')!.textContent!)).toContain('1 080,000 TND');
     expect(el.textContent).toContain('Déductions (1)');
     (Array.from(el.querySelectorAll('.handed button')).find(b => b.textContent!.includes('Rattacher')) as HTMLButtonElement).click();
     expect(http.expectOne('/api/subcontracts/c1/charges').request.body).toEqual({ source: 'STOCK', refId: 'm1', unitPrice: 45, note: null });
+  });
+  it('a payment made for him waits beside the stock exits and is linked without a price (ST16)', () => {
+    setup(ContractComponent, { id: 'c1' }, { onglet: 'deductions' });
+    const f = TestBed.createComponent(ContractComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/subcontracts/c1').flush(detail({ account: { ...detail().account, handed: 2, state: 'TO_DECIDE' },
+      handed: [{ source: 'STOCK', refId: 'm1', date: '2026-12-10', label: 'Sable 0/4', who: 'ST-1', quantity: 24, unit: 'm3', amount: 1080, price: 45,
+        priceRule: 'Dernier prix de commande BC-7', mine: true },
+        { source: 'PAYMENT', refId: 'p9', date: '2026-12-11', label: 'Location pelle (BP-12)', who: 'Loueur', quantity: null, unit: null, amount: 1190, price: null,
+          priceRule: null, mine: true }] }));
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    const card = Array.from(el.querySelectorAll('.handed')).find(c => c.textContent!.includes('Payé pour lui')) as HTMLElement;
+    expect(flat(card.textContent!)).toContain('payé à Loueur');
+    expect(flat(card.textContent!)).toContain('1 190,000 TND');
+    expect(card.querySelector('input')).toBeNull();
+    (Array.from(card.querySelectorAll('button')).find(b => b.textContent!.includes('Rattacher')) as HTMLButtonElement).click();
+    expect(http.expectOne('/api/subcontracts/c1/charges').request.body).toEqual({ source: 'PAYMENT', refId: 'p9', unitPrice: null, note: null });
+    expect((f.componentInstance as unknown as { handedText: () => string }).handedText())
+      .toBe('1 sortie de stock remise à ST-1 et 1 paiement fait pour lui, pas encore rattachés à son compte.');
+  });
+
+  it('the retention is released with its reason; a bank guarantee needs its number (ST17)', () => {
+    setup(ContractComponent, { id: 'c1' }, { onglet: 'travaux' });
+    const f = TestBed.createComponent(ContractComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/subcontracts/c1').flush(detail());
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    (Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Libérer la retenue')) as HTMLButtonElement).click();
+    f.detectChanges();
+    const panel = document.querySelector('app-release-form') as HTMLElement;
+    expect(flat(panel.textContent!)).toContain('Retenue gardée : 5 000,000 TND');
+    (Array.from(panel.querySelectorAll('input[type=radio]')).find(r => (r as HTMLInputElement).value === 'CAUTION') as HTMLInputElement).click();
+    f.detectChanges();
+    const save = () => (Array.from(panel.querySelectorAll('button')).filter(b => b.textContent!.includes('Libérer la retenue')).pop() as HTMLButtonElement).click();
+    save(); f.detectChanges();
+    http.expectNone('/api/subcontracts/c1/reception');
+    expect(panel.textContent).toContain('Écrivez le numéro de la caution bancaire.');
+    const ref = panel.querySelector('#rl-ref') as HTMLInputElement;
+    ref.value = 'CB-7'; ref.dispatchEvent(new Event('input'));
+    save();
+    const body = http.expectOne('/api/subcontracts/c1/reception').request.body;
+    expect(body.basis).toBe('CAUTION');
+    expect(body.reference).toBe('CB-7');
+    expect(body.version).toBe(3);
+  });
+
+  it('a released retention says why on the account (ST17)', () => {
+    setup(ContractComponent, { id: 'c1' });
+    const f = TestBed.createComponent(ContractComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/subcontracts/c1').flush(detail({ contract: { ...detail().contract, receivedOn: '2026-12-21', releaseBasis: 'CAUTION', releaseRef: 'CB-7' } }));
+    f.detectChanges();
+    expect(flat(f.nativeElement.textContent)).toContain('Retenue de garantie (libérée le 21/12/2026 (caution bancaire n° CB-7))');
   });
 });

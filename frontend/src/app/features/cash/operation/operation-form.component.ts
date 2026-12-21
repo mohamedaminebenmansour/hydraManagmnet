@@ -63,6 +63,10 @@ export class OperationFormComponent implements OnInit {
   protected readonly mayDraft = this.auth.can(PERM.CASH_DRAFT);
 
   protected readonly errors = computed(() => this.s.tried() ? this.s.problems() : {});
+  /** ST16: the subcontractors of the chantier, not the one being paid. */
+  protected readonly forWhom = computed<PickOption[]>(() => this.s.forOptions().filter(o => o.id !== this.s.party()?.id)
+    .map(o => ({ id: o.id, label: o.label, icon: 'work' as const })));
+  protected readonly forName = computed(() => this.forWhom().find(o => o.id === this.s.forParty())?.label ?? '');
   protected readonly siteOptions = computed<PickOption[]>(() => this.s.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
   protected readonly siteName = computed(() => this.s.sites().find(p => p.id === this.s.project())?.name ?? '');
   protected readonly accounts = computed<PickOption[]>(() => this.s.pots().map(p => ({

@@ -16,8 +16,9 @@ import { AmendmentFormComponent } from './amendment-form.component';
 import { AttachmentFormComponent } from './attachment-form.component';
 import { ChargeAddComponent } from './charge-add.component';
 import { ContractFormComponent } from './contract-form.component';
+import { ReleaseFormComponent } from './release-form.component';
 import { Candidate, Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
-import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber } from './subcontract-words';
+import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText } from './subcontract-words';
 
 type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements';
 
@@ -38,6 +39,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
 @Component({
   selector: 'app-contract',
   imports: [AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
+    ReleaseFormComponent,
     MoneyComponent, PageComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
@@ -53,6 +55,7 @@ export class ContractComponent {
   protected readonly attachment = viewChild.required(AttachmentFormComponent);
   protected readonly charge = viewChild.required(ChargeAddComponent);
   protected readonly amendment = viewChild.required(AmendmentFormComponent);
+  protected readonly release = viewChild.required(ReleaseFormComponent);
   /** ST14: the price typed for a stock exit given to him, before « Rattacher » (the proposed price otherwise). */
   protected readonly prices = signal<Partial<Record<string, string>>>({});
 
@@ -93,7 +96,8 @@ export class ContractComponent {
     const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: d.validatedCount === 1 ? '1 attachement validé' : `${d.validatedCount} attachements validés` }];
     if (ht) out.push({ label: `TVA ${rateText(c.vatRate)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
     out.push(
-      { label: c.receivedOn ? `Retenue de garantie (libérée le ${dateText(c.receivedOn)})` : `Retenue de garantie ${rateText(c.retentionRate)}`, amount: a.retention, minus: true },
+      { label: c.receivedOn ? `Retenue de garantie (${releasedText(c.receivedOn, c.releaseBasis, c.releaseRef, dateText)})` : `Retenue de garantie ${rateText(c.retentionRate)}`,
+        amount: a.retention, minus: true },
       { label: 'Fourni par nous', amount: a.supplied, minus: true, tab: 'deductions' },
       { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions' },
       { label: 'Dû au sous-traitant', amount: a.due, strong: true },
@@ -178,13 +182,26 @@ export class ContractComponent {
     });
   }
 
-  /** ST11: the reception frees the guarantee; taken back the same way. */
+  /** ST14 + ST16: « 1 sortie de stock remise à X et 1 paiement fait pour lui, pas encore rattachés à son compte. » */
+  protected readonly handedText = computed(() => {
+    const d = this.data()!, given = d.handed.filter(c => c.source === 'STOCK').length, paid = d.handed.length - given;
+    const parts = [given ? (given === 1 ? '1 sortie de stock remise' : `${given} sorties de stock remises`) + ` à ${d.contract.partyName}` : '',
+      paid ? (paid === 1 ? '1 paiement fait' : `${paid} paiements faits`) + (given ? ' pour lui' : ` pour ${d.contract.partyName}`) : ''].filter(Boolean);
+    const one = d.handed.length === 1, female = one && given === 1;
+    return `${parts.join(' et ')}, pas encore ${one ? (female ? 'rattachée' : 'rattaché') : (paid ? 'rattachés' : 'rattachées')} à son compte.`;
+  });
+
+  protected openRelease(): void {
+    this.release().show(this.data()!, new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' }));
+  }
+
+  /** ST11/ST17: takes the release back (the retention is kept again). */
   protected reception(): void {
     const c = this.data()!.contract;
     const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
     this.busy.set('reception');
     this.api.reception(c.id, c.receivedOn ? null : today, c.version).subscribe({
-      next: () => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: c.receivedOn ? 'Réception retirée' : 'Retenue de garantie libérée' }); this.load(); },
+      next: () => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: c.receivedOn ? 'Libération retirée : la retenue est gardée' : 'Retenue de garantie libérée' }); this.load(); },
       error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Impossible', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
     });
   }
@@ -229,13 +246,13 @@ export class ContractComponent {
 
   /** ST14: one click links the exit at the price shown; the contract rule then says whether it is deducted (ST7). */
   protected attach(c: Candidate): void {
-    const price = readNumber(this.handedPrice(c));
-    if (price == null || price < 0) {
+    const price = c.source === 'PAYMENT' ? null : readNumber(this.handedPrice(c));
+    if (c.source === 'STOCK' && (price == null || price < 0)) {
       this.msgs.add({ severity: 'warn', summary: 'Prix manquant', detail: `Indiquez le prix unitaire de « ${c.label} ».` });
       return;
     }
     this.busy.set(c.refId);
-    this.api.link(this.data()!.contract.id, { source: 'STOCK', refId: c.refId, unitPrice: price, note: null }).subscribe({
+    this.api.link(this.data()!.contract.id, { source: c.source, refId: c.refId, unitPrice: price, note: null }).subscribe({
       next: () => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: 'Rattaché au compte' }); this.load(); },
       error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Non rattaché', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
     });

@@ -79,3 +79,9 @@ export function readNumber(text: string): number | null {
   const n = Number(t);
   return isFinite(n) ? n : null;
 }
+
+/** ST17: « libérée le 21/12/2026 (caution bancaire n° CB-7) », the same words as the relevé PDF. */
+export function releasedText(on: string, basis: string | null, ref: string | null, day: (d: string) => string): string {
+  const caution = basis === 'CAUTION';
+  return `libérée le ${day(on)} (${caution ? 'caution bancaire' : 'réception définitive'}${ref ? (caution ? ' n° ' : ', PV ') + ref : ''})`;
+}

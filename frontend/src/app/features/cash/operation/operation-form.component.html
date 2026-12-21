@@ -64,6 +64,13 @@
                         (picked)="s.setProject($event?.id ?? null)" />
           </hydra-field>
         }
+        @if (s.kind() === 'OUT' && forWhom().length) {
+          <hydra-field label="Pour qui ?" for="op-for" [optional]="true"
+                       help="Payé pour un sous-traitant : le paiement l'attendra sur son compte, à déduire ou offrir.">
+            <hydra-pick inputId="op-for" [options]="forWhom()" [chosen]="forName()" placeholder="Pour nous (le chantier)"
+                        (picked)="s.forParty.set($event?.id ?? null)" />
+          </hydra-field>
+        }
         <hydra-field label="Désignation" for="op-label" [optional]="true">
           <input #label id="op-label" class="hy-input" maxlength="120" autocomplete="off" [placeholder]="s.kind() === 'OUT' ? 'Location grue, semaine 2' : 'Acompte du client'"
                  [value]="s.label()" (input)="s.label.set(label.value)" />

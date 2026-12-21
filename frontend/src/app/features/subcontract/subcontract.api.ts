@@ -15,7 +15,11 @@ export interface ContractRow {
 export interface Header {
   id: string; reference: string; title: string; projectId: string; projectName: string; partyId: string; partyName: string; signedOn: string | null;
   priceBasis: Basis; vatRate: number; retentionRate: number; advanceCapRate: number; supplyRule: Decision; receivedOn: string | null; note: string | null; version: number;
+  /** ST17: why the retention was released, and the n° of the PV or of the bank guarantee. */
+  releaseBasis: ReleaseBasis | null; releaseRef: string | null;
 }
+
+export type ReleaseBasis = 'RECEPTION_DEFINITIVE' | 'CAUTION';
 
 /** ST1: the lines of the account, calculated by the server. */
 export interface AccountLines {
@@ -104,6 +108,10 @@ export class SubcontractApi {
   archive(id: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/${id}`, { params: { version } }); }
   reception(id: string, receivedOn: string | null, version: number): Observable<void> {
     return this.http.put<void>(`${this.base}/${id}/reception`, { receivedOn, version });
+  }
+  /** ST17: released at the réception définitive or against a bank guarantee. */
+  release(id: string, r: { receivedOn: string | null; basis: ReleaseBasis; reference: string | null; version: number }): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/reception`, r);
   }
   amend(id: string, r: AmendmentRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/${id}/amendments`, r); }
   statement(id: string): Observable<Blob> { return this.http.get(`${this.base}/${id}/statement.pdf`, { responseType: 'blob' }); }
