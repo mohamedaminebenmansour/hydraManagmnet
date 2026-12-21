@@ -132,6 +132,8 @@ V84 money_seen_by_project (index `cash_movement (org_id, project_id)`: « Où va
 V85 site_cash_alert (D161: the `code` check of `money_alert_setting` accepts `SITE_CASH`, « Chantier : payé plus qu'encaissé »; no table; dashboards T30:
 back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `DashboardWords`, `MondayPdf`), `cash/insight/SiteMoney`, front `features/cash/dashboard/`
 (`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
+V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) and `tax_calendar_item` (the tax dates of a company); alert codes `FORECAST_LOW`, `TAX_DUE`;
+13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
 V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
 (member of the chantier, or a role that covers the whole company).
 

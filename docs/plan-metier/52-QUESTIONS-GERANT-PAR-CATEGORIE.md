@@ -222,6 +222,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | N-03 | Cautions : presque toutes chez Banque 1 en garanties, ou souvent en argent bloqué ou chèque certifié ? Suivez-vous les commissions ? | G | — | `07` Q09/Q25, `15` Q25 |
 | N-04 | Quelles alertes voulez-vous recevoir vous-même (trois au plus) ? | G | Compte sous le minimum, écart de banque | `51` P-11 |
 | N-05 | Le récap du lundi : dans HYDRA, PDF, e-mail ? En français ou en arabe ? À quelle heure ? | G | Dans HYDRA, français | `51` P-12, `30` §8 |
+| N-06 | Une facture fournisseur sans date d'échéance : à combien de jours la payez-vous en général ? (la prévision la place aujourd'hui à 30 jours) | F | 30 jours, « échéance supposée » | `prevision-13-semaines.md` PV3 |
 
 ## O. Documents et courrier
 

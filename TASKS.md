@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T30 (dashboards) in review. Next: T31 (13-week forecast), then one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T30 (dashboards, PR #127) and T31 (13-week forecast, PR stacked on #127) in review. Next: one real project beside Excel for a month (needs O6 and O9).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -57,7 +57,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first. Fix 20/12: rights checked once per chantier (V84) | account2 | done | `feature/m1-money-tree` | T17, T18 |
 | T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company. Fix 20/12: the gérant home counts the alerts followed by the team | account2 | done | `feature/m2-accounts-alerts` | T19, T28 |
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 (`docs/modules/cash/tableaux-de-bord.md`, D161) | claude | review | `claude/project-thread-ipcqs4` | T29 |
-| T31 | **M4** Forecast over 13 weeks, tax dates as settings | — | todo | `feature/m4-forecast` | T30, due dates filled |
+| T31 | **M4** Forecast over 13 weeks, tax dates as settings, A1 on the forecast, A13 (`docs/modules/cash/prevision-13-semaines.md`, D162) | claude | review | `claude/project-thread-ipcqs4-forecast` (stacked on #127) | T30, due dates filled |
 | T31b | **UX1** Fixes of the UX review of 20/12 (problems 1–10), T23 and T28 points: tabs, blue buttons, dates jj/mm/aaaa, grid totals and selection, site face on a phone. Left: Arabic/RTL, labels of old forms (Entreprise, mouvements) | claude | done (PR #122) | `claude/project-thread-vk1ja2` | T28, T29 |
 | T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | done (PR #124) | `chore/screen-tests-v2` | — |
 | T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | account2 | done (PR #125) | `fix/screen-findings` | T32, after PR #122 |
@@ -78,6 +78,13 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **T31 (claude, 2026-12-21)** — 13-week forecast, branch `claude/project-thread-ipcqs4-forecast`, **stacked on PR #127 (T30): merge #127 first**.
+  V86, next V87. Spec `docs/modules/cash/prevision-13-semaines.md` (PV1–PV10), D162. Back `cash/forecast/` (`ForecastQuery`, `ForecastItems`, `TaxCalendar`,
+  `ForecastWords`, `ForecastController`); tables `cash_forecast_item`, `tax_calendar_item`; alerts `FORECAST_LOW` (A1) and `TAX_DUE` (A13) in `cash/alert/`;
+  dashboard figure « Point bas sur 13 semaines » and a 13-week band in the Monday PDF; demo lines in `DemoArgentScenario.forecast()`. Front `features/cash/forecast/`
+  (`/tresorerie/prevision`, tab « Prévision » of « Argent », `BANK_READ`). Tests `ForecastTest` (5), `forecast.spec.ts` (6). Screenshots in project files
+  `prevision-T31/`. Left: client décomptes and their real delays (T27), forecast per account or chantier, public holidays; questions `52` K-09, N-06.
 
 - **T30 (claude, 2026-12-20)** — dashboards, branch `claude/project-thread-ipcqs4`. V85, next V86. Spec `docs/modules/cash/tableaux-de-bord.md` (TB1–TB9), D161.
   Back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `DashboardWords`, `MondayPdf`, `DashboardController`), `cash/insight/SiteMoney` (encaissé, payé,

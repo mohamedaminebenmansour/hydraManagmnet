@@ -9,6 +9,8 @@ import tn.hydra.cash.alert.AlertQuery;
 import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.dashboard.DashboardWords.Period;
+import tn.hydra.cash.forecast.ForecastQuery;
+import tn.hydra.cash.forecast.ForecastWords;
 import tn.hydra.cash.insight.FlowQuery;
 import tn.hydra.cash.insight.SiteMoney;
 import tn.hydra.common.ExcelTable;
@@ -59,9 +61,13 @@ public class CompanyDashboardQuery {
     public record Site(UUID id, String name, String client, BigDecimal market, BigDecimal committed, BigDecimal cost, BigDecimal in,
                        BigDecimal out, BigDecimal balance, boolean alert, boolean snoozed) {}
 
-    /** part: this person sees only a part of the money (FlowQuery.seesAll); the figures are those of that part. */
+    /**
+     * part: this person sees only a part of the money (FlowQuery.seesAll); the figures are those of that part.
+     * low and weeks: T31, the point bas and the 13 ends of week of « Prévision »; low null without a start (a box to count first).
+     */
     public record Company(LocalDate today, List<String> sentence, boolean part, Money money, Month month, ToPay toPay, Watch watch,
-                          List<Decision> decisions, int decisionCount, List<Site> sites, BigDecimal siteLimit, boolean seesCost) {}
+                          List<Decision> decisions, int decisionCount, List<Site> sites, BigDecimal siteLimit, boolean seesCost,
+                          ForecastQuery.Low low, List<ForecastQuery.Week> weeks) {}
 
     static final List<String> DECISIONS = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP");
     static final int DECISIONS_SHOWN = 5;
@@ -77,9 +83,10 @@ public class CompanyDashboardQuery {
     private final MyActionsService actions;
     private final FactureQuery invoices;
     private final BalanceVisibility visibility;
+    private final ForecastQuery forecast;
 
     public CompanyDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules,
-                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility) {
+                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility, ForecastQuery forecast) {
         this.jdbc = jdbc;
         this.flows = flows;
         this.money = money;
@@ -88,6 +95,7 @@ public class CompanyDashboardQuery {
         this.actions = actions;
         this.invoices = invoices;
         this.visibility = visibility;
+        this.forecast = forecast;
     }
 
     @Transactional(readOnly = true)
@@ -113,7 +121,13 @@ public class CompanyDashboardQuery {
         List<String> sentence = DashboardWords.company(new DashboardWords.CompanyFacts(m.available(), m.countFirst(), m.oldestBank(), m.oldestStatement(),
                 m.oldestBank() != null, waiting.size(), decisions.isEmpty() ? null : decisions.getFirst().amount(),
                 toPay == null ? null : toPay.amount(), toPay == null ? 0 : toPay.late(), watch.red(), shortSites, today));
-        return new Company(today, sentence, !flows.seesAll(me), m, month, toPay, watch, decisions, waiting.size(), sites, rules.siteLimit(me.getOrgId()), seesCost);
+        ForecastQuery.Plan plan = forecast.plan(auth);
+        if (plan.low() != null && !"OK".equals(plan.low().state())) {             // T31: said when it needs a look, like the alerts
+            sentence = new ArrayList<>(sentence);
+            sentence.add(Math.min(1, sentence.size()), ForecastWords.low(plan.low()));
+        }
+        return new Company(today, sentence, !flows.seesAll(me), m, month, toPay, watch, decisions, waiting.size(), sites, rules.siteLimit(me.getOrgId()), seesCost,
+                plan.low(), plan.weeks());
     }
 
     /** The chantiers as Excel: the same lines and the same total as the page (TB1). */

@@ -259,6 +259,15 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D162 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; forecast, T31)**:
+(a) « Prévision » is a tab of « Argent » (`/tresorerie/prevision`, `BANK_READ`): 13 weeks Monday to Sunday, week 1 = this week from today; the start is today's money
+(banks + boxes + road, dated today or before); (b) the lines are read, never typed twice: invoices left to pay at their due date (none: invoice date + 30 days, « échéance
+supposée »), payments waiting for their visa, operations posted with a later date, the tax calendar, and lines typed by a person (client money at the date she expects,
+salaries monthly); the past goes to week 1, marked; (c) the tax calendar is a company setting with proposed dates to confirm (`52` K-09); an empty amount counts 0 and is said;
+(d) point bas = the lowest end of week, compared with the sum of the account minimums: red below, orange within one average week of exits; (e) alerts `FORECAST_LOW`
+(doc 50 A1, only with a minimum, not beside `LOW`) and `TAX_DUE` (A13, 7 days, only once the company saved its calendar); (f) the dashboard shows the point bas as its sixth
+figure and the Monday PDF the 13 ends of week. Rules PV1–PV10: `docs/modules/cash/prevision-13-semaines.md`.
+
 **D161 (20/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; dashboards, T30)**:
 (a) the company dashboard is the 2nd tab of « Accueil » (`/tableau-de-bord`, `BANK_READ`), the home page « À faire » stays first (D155); a chantier has its own
 dashboard (`/projects/:id/tableau`), each figure only with its right; (b) a sentence built by written rules comes before at most six figures, each with its date and

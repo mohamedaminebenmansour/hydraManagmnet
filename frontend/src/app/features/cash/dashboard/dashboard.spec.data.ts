@@ -11,7 +11,8 @@ export const CompanyComponentHarness = {
       { id: 'b', name: 'PRJ-B', client: null, market: null, committed: 0, cost: 0, in: 0, out: 30000, balance: -30000, alert: true, snoozed: false },
       { id: 'a', name: 'PRJ-A', client: 'MO-A', market: 400000, committed: 80000, cost: 80000, in: 160000, out: 80000, balance: 80000, alert: false, snoozed: false },
     ],
-    siteLimit: 20000, seesCost: true, ...o,
+    siteLimit: 20000, seesCost: true,
+    low: { amount: 41000, week: 4, from: '2027-01-11', state: 'NEAR', minimum: 30000, weekOut: 12500 }, weeks: [], ...o,
   }),
   site: (o: Partial<SiteBoard> = {}): SiteBoard => ({
     id: 'p1', name: 'PRJ-A', client: 'MO-A', status: 'ACTIF', today: '2026-12-20', sentence: ['Engagé : 20 % du marché.'], seesCost: true, seesMoney: true,

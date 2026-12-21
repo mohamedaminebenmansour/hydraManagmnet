@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 /** T29 (docs/modules/cash/etat-comptes-alertes.md): mirrors tn.hydra.cash.alert. */
-export type AlertCode = 'GAP' | 'NEGATIVE' | 'LOW' | 'STATEMENT' | 'UNSEEN' | 'NOT_COUNTED' | 'NO_PAPER' | 'ADVANCE' | 'SITE_CASH' | 'CASH_LIMIT';
+export type AlertCode = 'GAP' | 'NEGATIVE' | 'LOW' | 'FORECAST_LOW' | 'STATEMENT' | 'UNSEEN' | 'NOT_COUNTED' | 'NO_PAPER' | 'ADVANCE' | 'SITE_CASH' | 'TAX_DUE' | 'CASH_LIMIT';
 
 /** total = hydra − statement = unseen + lines + rest, on the day of the statement. */
 export interface Gap { hydra: number; total: number; unseen: number; lines: number; rest: number }

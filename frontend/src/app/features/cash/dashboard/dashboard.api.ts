@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ForecastLow, ForecastWeek } from '../forecast/forecast.api';
 
 /** T30 (docs/modules/cash/tableaux-de-bord.md): mirrors tn.hydra.cash.dashboard. A figure the person may not read is null, never 0. */
 export interface DashMoney {
@@ -26,6 +27,8 @@ export interface CompanyBoard {
   today: string; sentence: string[]; part: boolean; money: DashMoney; month: DashMonth;
   toPay: { amount: number; invoices: number; late: number } | null; watch: { red: number; orange: number };
   decisions: Decision[]; decisionCount: number; sites: DashSite[]; siteLimit: number | null; seesCost: boolean;
+  /** T31: the point bas of « Prévision » and its 13 weeks; low null without a start. */
+  low: ForecastLow | null; weeks: ForecastWeek[];
 }
 
 export interface MonthRow { month: string; in: number; out: number; net: number; running: number }

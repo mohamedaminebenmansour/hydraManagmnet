@@ -7,12 +7,15 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.cash.alert.AccountStateQuery.Account;
 import tn.hydra.cash.alert.AlertRules.Rule;
 import tn.hydra.cash.bank.BankUnseenQuery;
+import tn.hydra.cash.forecast.ForecastQuery;
+import tn.hydra.cash.forecast.TaxCalendar;
 import tn.hydra.cash.insight.FlowFilter;
 import tn.hydra.cash.insight.SiteMoney;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Date;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -61,13 +64,18 @@ public class AlertQuery {
     private final AccountStateQuery accounts;
     private final AlertRules rules;
     private final SiteMoney sites;
+    private final ForecastQuery forecast;
+    private final TaxCalendar taxes;
 
-    public AlertQuery(JdbcTemplate jdbc, AppUserRepository users, AccountStateQuery accounts, AlertRules rules, SiteMoney sites) {
+    public AlertQuery(JdbcTemplate jdbc, AppUserRepository users, AccountStateQuery accounts, AlertRules rules, SiteMoney sites,
+                      ForecastQuery forecast, TaxCalendar taxes) {
         this.jdbc = jdbc;
         this.users = users;
         this.accounts = accounts;
         this.rules = rules;
         this.sites = sites;
+        this.forecast = forecast;
+        this.taxes = taxes;
     }
 
     AppUser me(Authentication auth) {
@@ -106,6 +114,10 @@ public class AlertQuery {
         if (limits.get(AlertKind.NO_PAPER).active()) noPaper(me, byId, today.minusDays(limits.get(AlertKind.NO_PAPER).days() + 1L), found);
         if (limits.get(AlertKind.ADVANCE).active()) advances(me, today.minusDays(limits.get(AlertKind.ADVANCE).days()), found);
         if (limits.get(AlertKind.SITE_CASH).active()) siteCash(me, limits.get(AlertKind.SITE_CASH).threshold(), today, found);
+        boolean bank = Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, 'BANK_READ')", Boolean.class, me.getId()));
+        // A1 is one alert: an account already under its minimum today says it first.
+        if (bank && limits.get(AlertKind.FORECAST_LOW).active() && found.stream().noneMatch(f -> f.code() == AlertKind.LOW)) forecastLow(me, seen.stream().anyMatch(Account::countFirst), found);
+        if (bank && limits.get(AlertKind.TAX_DUE).active()) taxDue(me, today, limits.get(AlertKind.TAX_DUE).days(), found);
         if (found.isEmpty()) return List.of();
 
         List<Person> finance = finance(me);
@@ -183,6 +195,24 @@ public class AlertQuery {
                 found.add(new Found(AlertKind.SITE_CASH, rs.getObject(1, UUID.class), rs.getString(2), null, null, missing, 0, null, null));
             }
         }, me.getOrgId());
+    }
+
+    /** PV8 (doc 50 A1): the forecast of this person goes under the minimums of its accounts (none set: no alert). subject: the company, since: the Monday of that week. */
+    private void forecastLow(AppUser me, boolean countFirst, List<Found> found) {
+        ForecastQuery.Low low = forecast.low(me, countFirst);
+        if (low != null && low.minimum().signum() > 0 && "BELOW".equals(low.state())) {      // like LOW: without a minimum, no alert
+            found.add(new Found(AlertKind.FORECAST_LOW, me.getOrgId(), "Prévision à 13 semaines", null, null, low.amount().subtract(low.minimum()), 0, low.from(), null));
+        }
+    }
+
+    /** PV9 (doc 50 A13): one alert per date of the calendar the company saved, from today to today + days. Postponed per date: next month is another alert. */
+    private void taxDue(AppUser me, LocalDate today, int days, List<Found> found) {
+        TaxCalendar.Calendar calendar = taxes.read(me.getOrgId());
+        if (calendar.defaults()) return;                      // dates not confirmed by the company: no alert on a guess
+        for (TaxCalendar.Due d : TaxCalendar.dates(calendar.items(), today, today.plusDays(days))) {
+            UUID subject = UUID.nameUUIDFromBytes((me.getOrgId() + "|" + d.label() + "|" + d.date()).getBytes(StandardCharsets.UTF_8));
+            found.add(new Found(AlertKind.TAX_DUE, subject, d.label(), null, null, d.amount(), 0, d.date(), null));
+        }
     }
 
     /** AL3 and AL6: who repairs it, and whether someone postponed it. */

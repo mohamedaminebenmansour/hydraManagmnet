@@ -1,0 +1,267 @@
+package tn.hydra.cash.forecast;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.count.BalanceVisibility;
+import tn.hydra.cash.forecast.ForecastItems.Item;
+import tn.hydra.common.ExcelTable;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * T31 « Prévision » (docs/modules/cash/prevision-13-semaines.md, D162): the money of the next 13 weeks. It only reads: the accounts
+ * (cash_pot_leg, like the dashboard), « À payer » (facture_balance), the payments in their circuit, the tax calendar and the lines typed by a person.
+ */
+@Service
+public class ForecastQuery {
+
+    /** PV3. source: FACTURE, CIRCUIT, DATED, TAX or TYPED. refId: the invoice, the movement or the typed line it opens; null for a tax date. */
+    public record Line(LocalDate date, int week, String source, String label, String who, BigDecimal in, BigDecimal out,
+                       boolean late, boolean assumed, boolean noAmount, UUID refId) {}
+
+    /** end: the balance at the end of the week; null without a start (a box to count first). */
+    public record Week(int n, LocalDate from, LocalDate to, BigDecimal in, BigDecimal out, BigDecimal end) {}
+
+    /** PV7. state: BELOW, NEAR or OK. weekOut: one average week of exits. */
+    public record Low(BigDecimal amount, int week, LocalDate from, String state, BigDecimal minimum, BigDecimal weekOut) {}
+
+    /** What the page, the dashboard, the PDF and the alerts read. Counts are for the sentence. */
+    public record Plan(LocalDate today, BigDecimal start, boolean countFirst, String oldestBank, LocalDate oldestStatement, BigDecimal minimum,
+                       List<Week> weeks, List<Line> lines, Low low, int taxesWithoutAmount, int assumed, int late, int pastTyped, boolean anyIn) {}
+
+    public record Forecast(LocalDate today, List<String> sentence, boolean part, Plan plan, boolean canEdit, boolean canTaxes,
+                           boolean defaultTaxes, List<Item> items) {}
+
+    public static final int WEEKS = 13;
+    /** PV3: an invoice without due date is placed this many days after its date (`52` N-06). */
+    public static final int ASSUMED_DAYS = 30;
+    static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final BalanceVisibility visibility;
+    private final TaxCalendar taxes;
+    private final ForecastItems items;
+
+    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.visibility = visibility;
+        this.taxes = taxes;
+        this.items = items;
+    }
+
+    @Transactional(readOnly = true)
+    public Forecast read(Authentication auth) {
+        AppUser me = me(auth);
+        Plan p = plan(me, visibility.hidesOne(auth), LocalDate.now(TUNIS));
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        boolean part = !owner && !Boolean.TRUE.equals(jdbc.queryForObject(
+                "select not exists (select 1 from cash_pot p where p.org_id = ? and p.active and not hydra_sees_pot(p.id, ?))", Boolean.class, me.getOrgId(), me.getId()));
+        return new Forecast(p.today(), ForecastWords.sentence(p), part, p, can(auth, "CASH_SUBMIT"), can(auth, "ORG_SETTINGS"),
+                taxes.read(me.getOrgId()).defaults(), items.list(me));
+    }
+
+    /** PV7 for the alerts and the dashboard: null without a start. */
+    @Transactional(readOnly = true)
+    public Low low(AppUser me, boolean countFirst) {
+        return plan(me, countFirst, LocalDate.now(TUNIS)).low();
+    }
+
+    @Transactional(readOnly = true)
+    public Plan plan(Authentication auth) {
+        return plan(me(auth), visibility.hidesOne(auth), LocalDate.now(TUNIS));
+    }
+
+    /** « Exporter Excel »: the weeks and the lines, the same as the page. */
+    @Transactional(readOnly = true)
+    public byte[] export(Authentication auth) {
+        Plan p = plan(auth);
+        List<Object[]> weeks = new ArrayList<>(p.weeks().stream().map(w -> new Object[] {w.n(), w.from(), w.to(), w.in(), w.out(), w.end(),
+                p.low() != null && p.low().week() == w.n() ? "Point bas" : null}).toList());
+        weeks.add(new Object[] {"Total", null, null, sum(p.weeks(), true), sum(p.weeks(), false), null, null});
+        List<Object[]> lines = p.lines().stream().map(l -> new Object[] {l.date(), l.week(), ForecastWords.source(l.source()), l.label(), l.who(), l.in(), l.out(),
+                ForecastWords.note(l)}).toList();
+        Map<String, ExcelTable.Table> sheets = new LinkedHashMap<>();
+        sheets.put("Semaines", new ExcelTable.Table(new String[] {"Semaine", "Du", "Au", "Entrées", "Sorties", "Fin de semaine", "Note"}, weeks));
+        sheets.put("Lignes", new ExcelTable.Table(new String[] {"Date", "Semaine", "Source", "Libellé", "Tiers / chantier", "Entrée", "Sortie", "Note"}, lines));
+        return ExcelTable.write(sheets);
+    }
+
+    Plan plan(AppUser me, boolean countFirst, LocalDate today) {
+        LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        LocalDate end = monday.plusWeeks(WEEKS).minusDays(1);
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        Object[] head = start(me, owner, today);
+        BigDecimal start = countFirst ? null : (BigDecimal) head[0];
+
+        List<Line> lines = new ArrayList<>();
+        invoices(me, owner, today, monday, end, lines);
+        circuit(me, owner, today, monday, end, lines);
+        dated(me, owner, today, monday, end, lines);
+        for (TaxCalendar.Due d : taxes.dates(me.getOrgId(), today, end)) {
+            lines.add(new Line(d.date(), week(d.date(), today, monday), "TAX", d.label(), null, null, d.amount() == null ? BigDecimal.ZERO : d.amount(),
+                    false, false, d.amount() == null, null));
+        }
+        int pastTyped = typed(me, today, monday, end, lines);
+        lines.sort(Comparator.comparing(Line::week).thenComparing(Line::date).thenComparing(l -> order(l.source())).thenComparing(Line::label));
+
+        List<Week> weeks = new ArrayList<>();
+        BigDecimal running = start;
+        for (int n = 1; n <= WEEKS; n++) {
+            int w = n;
+            BigDecimal in = lines.stream().filter(l -> l.week() == w && l.in() != null).map(Line::in).reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal out = lines.stream().filter(l -> l.week() == w && l.out() != null).map(Line::out).reduce(BigDecimal.ZERO, BigDecimal::add);
+            running = running == null ? null : running.add(in).subtract(out);
+            weeks.add(new Week(n, n == 1 ? today : monday.plusWeeks(n - 1), monday.plusWeeks(n).minusDays(1), in, out, running));
+        }
+        BigDecimal minimum = (BigDecimal) head[3];
+        return new Plan(today, start, countFirst, (String) head[1], (LocalDate) head[2], minimum, weeks, lines, low(weeks, minimum),
+                (int) lines.stream().filter(Line::noAmount).count(), (int) lines.stream().filter(Line::assumed).count(),
+                (int) lines.stream().filter(l -> l.late() && !"TYPED".equals(l.source())).count(), pastTyped,
+                lines.stream().anyMatch(l -> l.in() != null && l.in().signum() > 0));
+    }
+
+    /** PV7: the lowest end of week, the first one when two are equal, against the minimums of the accounts. */
+    static Low low(List<Week> weeks, BigDecimal minimum) {
+        Week lowest = null;
+        for (Week w : weeks) if (w.end() != null && (lowest == null || w.end().compareTo(lowest.end()) < 0)) lowest = w;
+        if (lowest == null) return null;
+        BigDecimal weekOut = sum(weeks, false).divide(BigDecimal.valueOf(weeks.size()), 3, RoundingMode.HALF_UP);
+        BigDecimal above = lowest.end().subtract(minimum);
+        String state = above.signum() < 0 ? "BELOW" : above.compareTo(weekOut) < 0 ? "NEAR" : "OK";
+        return new Low(lowest.end(), lowest.n(), lowest.from(), state, minimum, weekOut);
+    }
+
+    /** PV2 and TB6: banks + boxes + road, dated today or before; the oldest statement; the minimums of these accounts (PV7). */
+    private Object[] start(AppUser me, boolean owner, LocalDate today) {
+        return jdbc.queryForObject("""
+                with mine as (select id, type, name, org_id from cash_pot where org_id = ? and active and (? or hydra_sees_pot(id, ?))),
+                     oldest as (select p.name, (select max(s.last_date) from bank_statement s where s.org_id = p.org_id and s.pot_id = p.id) as last_date
+                                  from mine p where p.type = 'BANK' order by 2 nulls first, 1 limit 1)
+                select (select coalesce(sum(l.signed_amount), 0) from cash_pot_leg l join mine p on p.id = l.pot_id
+                         where l.movement_date <= ? or l.status = 'IN_TRANSIT')
+                     + (select coalesce(sum(m.amount), 0) from cash_movement m where m.org_id = ? and m.status = 'IN_TRANSIT'
+                         and (m.from_pot_id in (select id from mine) or m.to_pot_id in (select id from mine))),
+                       (select name from oldest), (select last_date from oldest),
+                       (select coalesce(sum(s.threshold), 0) from money_alert_setting s join mine p on p.id = s.pot_id where s.org_id = ? and s.code = 'LOW')
+                """, (rs, i) -> new Object[] {rs.getBigDecimal(1), rs.getString(2), rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(), rs.getBigDecimal(4)},
+                me.getOrgId(), owner, me.getId(), Date.valueOf(today), me.getOrgId(), me.getOrgId());
+    }
+
+    /** « À payer »: validated invoices with something left, at their due date, else at their date + 30 days (PV3), the past in week 1 (PV4). */
+    private void invoices(AppUser me, boolean owner, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+        jdbc.query("""
+                select f.id, f.reference, f.invoice_date, f.due_date, b.left_to_pay, s.name, p.name
+                  from facture f join facture_balance b on b.facture_id = f.id join project p on p.id = f.project_id left join party s on s.id = f.supplier_party_id
+                 where f.org_id = ? and f.status = 'VALIDATED' and b.left_to_pay > 0 and (? or hydra_sees_project(f.project_id, ?, 'CASH_READ'))
+                """, rs -> {
+            Date due = rs.getDate(4);
+            LocalDate date = due != null ? due.toLocalDate() : rs.getDate(3).toLocalDate().plusDays(ASSUMED_DAYS);
+            if (date.isAfter(end)) return;
+            lines.add(new Line(date, week(date, today, monday), "FACTURE", "Facture " + rs.getString(2), who(rs.getString(6), rs.getString(7)), null,
+                    rs.getBigDecimal(5), date.isBefore(today), due == null, false, rs.getObject(1, UUID.class)));
+        }, me.getOrgId(), owner, me.getId());
+    }
+
+    /** Payments waiting for their visa (draft in a running circuit), the same as IN_PROGRESS of payment_allocation_state. Transfers count nothing. */
+    private void circuit(AppUser me, boolean owner, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+        jdbc.query("""
+                select m.id, coalesce(m.label, m.number, 'Paiement'), m.movement_date, m.amount, m.from_pot_id is not null, t.name, p.name
+                  from cash_movement m join process_instance i on i.id = m.process_instance_id and i.status = 'RUNNING'
+                  left join party t on t.id = m.party_id left join project p on p.id = m.project_id
+                 where m.org_id = ? and m.status = 'DRAFT' and (m.from_pot_id is null) <> (m.to_pot_id is null) and m.movement_date <= ?
+                   and (? or hydra_sees_pot(coalesce(m.from_pot_id, m.to_pot_id), ?))
+                """, rs -> {
+            LocalDate date = rs.getDate(3).toLocalDate();
+            boolean out = rs.getBoolean(5);
+            lines.add(new Line(date, week(date, today, monday), "CIRCUIT", rs.getString(2), who(rs.getString(6), rs.getString(7)),
+                    out ? null : rs.getBigDecimal(4), out ? rs.getBigDecimal(4) : null, date.isBefore(today), false, false, rs.getObject(1, UUID.class)));
+        }, me.getOrgId(), Date.valueOf(end), owner, me.getId());
+    }
+
+    /** PV2: operations posted with a date after today, by movement, so that a transfer between two accounts of the company counts nothing. */
+    private void dated(AppUser me, boolean owner, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+        jdbc.query("""
+                select l.movement_id, coalesce(m.label, m.number, 'Opération'), min(l.movement_date), sum(l.signed_amount), t.name, p.name
+                  from cash_pot_leg l join cash_movement m on m.id = l.movement_id
+                  left join party t on t.id = m.party_id left join project p on p.id = m.project_id
+                 where l.org_id = ? and l.status = 'POSTED' and l.movement_date > ? and l.movement_date <= ?
+                   and l.pot_id in (select id from cash_pot where org_id = ? and active and (? or hydra_sees_pot(id, ?)))
+                 group by l.movement_id, m.label, m.number, t.name, p.name having sum(l.signed_amount) <> 0
+                """, rs -> {
+            LocalDate date = rs.getDate(3).toLocalDate();
+            BigDecimal signed = rs.getBigDecimal(4);
+            lines.add(new Line(date, week(date, today, monday), "DATED", rs.getString(2), who(rs.getString(5), rs.getString(6)),
+                    signed.signum() > 0 ? signed : null, signed.signum() < 0 ? signed.negate() : null, false, false, false, rs.getObject(1, UUID.class)));
+        }, me.getOrgId(), Date.valueOf(today), Date.valueOf(end), me.getOrgId(), owner, me.getId());
+    }
+
+    /** PV3, PV4: the typed lines; a monthly one counts its coming dates only, a single one passed goes to week 1. Returns how many are passed. */
+    private int typed(AppUser me, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+        int past = 0;
+        for (Item it : items.list(me)) {
+            if (it.repeatUntil() == null) {
+                if (it.dueDate().isAfter(end)) continue;
+                boolean passed = it.dueDate().isBefore(today);
+                if (passed) past++;
+                lines.add(typedLine(it, it.dueDate(), week(it.dueDate(), today, monday), passed));
+                continue;
+            }
+            for (int k = 0; ; k++) {
+                LocalDate d = it.dueDate().plusMonths(k);
+                if (d.isAfter(end) || d.isAfter(it.repeatUntil())) break;
+                if (!d.isBefore(today)) lines.add(typedLine(it, d, week(d, today, monday), false));
+            }
+        }
+        return past;
+    }
+
+    private static Line typedLine(Item it, LocalDate d, int week, boolean passed) {
+        boolean in = "IN".equals(it.direction());
+        return new Line(d, week, "TYPED", it.label(), it.projectName(), in ? it.amount() : null, in ? null : it.amount(), passed, false, false, it.id());
+    }
+
+    /** PV1, PV4: week 1 is the current one and takes the past. */
+    static int week(LocalDate d, LocalDate today, LocalDate monday) {
+        return d.isBefore(today) ? 1 : (int) (ChronoUnit.DAYS.between(monday, d) / 7) + 1;
+    }
+
+    private static int order(String source) {
+        return List.of("DATED", "CIRCUIT", "FACTURE", "TAX", "TYPED").indexOf(source);
+    }
+
+    private static String who(String party, String project) {
+        if (party == null) return project;
+        return project == null ? party : party + " · " + project;
+    }
+
+    static BigDecimal sum(List<Week> weeks, boolean in) {
+        return weeks.stream().map(in ? Week::in : Week::out).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+    }
+
+    static boolean can(Authentication auth, String permission) {
+        return auth.getAuthorities().stream().anyMatch(a -> ("PERM_" + permission).equals(a.getAuthority()));
+    }
+}
