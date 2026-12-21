@@ -51,7 +51,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | — | todo | one branch per place | T21, trial month |
 | T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10). Fix 20/12: invoice without order follows the rule, access out of the controller, gap said once | account2 | done | `feature/c1-invoice-match` | T17 |
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | review | `claude/project-thread-9tuxvw` | T18, T23 |
-| T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person | — | todo | `feature/c3-cash-batch` | T17, T21 |
+| T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person (`docs/modules/cash/caisse-chantier.md`, D164) | claude | review | `claude/project-thread-0y9bl5` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client attachement and décompte, quantity checks | — | todo | `feature/c5-client-decompte` | T24 |
 | T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first. Fix 20/12: rights checked once per chantier (V84) | account2 | done | `feature/m1-money-tree` | T17, T18 |
@@ -79,6 +79,14 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T25 (claude, 2026-12-21)** — relevés de caisse and open advances, branch `claude/project-thread-0y9bl5`. V88 (T24 has V87, merged first),
+  next V89. Spec `docs/modules/cash/caisse-chantier.md` (CB1–CB12), D164, question `52` F-10 (ticket cap 500 TND). Back `cash/batch/` (`BatchQuery`,
+  `BatchService`, `BatchValidation`, `AdvanceQuery`, `BatchWords`, `BatchController`); tables `cash_batch`, `cash_batch_line`, `cash_batch_document`,
+  `company_profile.cash_ticket_cap`; `money_flow` re-created (a ticket of a relevé is not a « to do »). Payment form: type of money « Avance à justifier »
+  (`PaymentFacade` `moneyKind`). Field: a ticket in a relevé being prepared is decided by the relevé only (`SiteEntryService.decideInBatch`). Front
+  `features/cash/batch/` (`/tresorerie/releves`, `/tresorerie/releves/:id`, `/tresorerie/avances`, under « Plus » of « Argent »). Tests `CashBatchTest` (5),
+  `batch.spec.ts` (6). Screenshots in project files `caisse-T25/`. Left: setting screen for the cap (default used), « Mes actions » still lists each bon de caisse,
+  phone app view of refused tickets (M0).
 - **T24 (claude, 2026-12-21)** — subcontractor account, branch `claude/project-thread-9tuxvw`. V87, **next V89** (V88 is taken by T25, cash batch).
   Spec `docs/modules/subcontract/spec.md` (ST1–ST12), D163. Back `tn.hydra.subcontract` (`Account` pure calculation, `AccountQuery`, `ContractService`,
   `AttachmentService`, `ChargeService`, `ContractDetail`, `StatementPdf`, `SubcontractController`, `/api/subcontracts`); tables `sub_contract`, `sub_contract_line`,

@@ -19,6 +19,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 ## 3. Rules not to break
 - An entry changes nothing alone; only the office decision creates a stock move or a payment.
 - An entry is decided once and never deleted.
+- A « Bon de caisse » inside a relevé being prepared is decided by the relevé only (`cash/batch/`, CB11); the entry page links to it.
 
 ## 4. Read next, in this order
 1. `docs/modules/saisies-terrain.md` — the full spec, rules R1–R8, D148

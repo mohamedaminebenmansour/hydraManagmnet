@@ -46,7 +46,15 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
           </dl>
         </section>
         <section class="card">
-          @if (e.status === 'PENDING' && e.canCheck) {
+          @if (d.batch?.id && d.batch?.status === 'DRAFT') {
+            <h2>Dans un relevé</h2>
+            <p>Ce ticket se vérifie avec les autres tickets de la caisse « {{ d.batch?.potName }} ».</p>
+            <p><a [routerLink]="['/tresorerie/releves', d.batch?.id]">Ouvrir le relevé de caisse</a></p>
+          } @else if (e.status === 'PENDING' && e.canCheck) {
+            @if (d.batch && !d.batch.id) {
+              <p class="tip">Plusieurs tickets de la caisse « {{ d.batch.potName }} » ? Vérifiez-les ensemble dans un
+                <a routerLink="/tresorerie/releves">relevé de caisse</a> : un seul visa et une recharge du même montant.</p>
+            }
             <h2>Vérifier</h2>
             <app-field-decision [entry]="e" (decided)="data.set($event)" />
           } @else if (e.status === 'PENDING') {
@@ -57,6 +65,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
             <p>{{ e.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }} par {{ e.decidedByName }}, le {{ at(e.decidedAt) }}.
               @if (e.sameChecker) { <span class="muted">Saisie et vérifiée par la même personne.</span> }</p>
             @if (e.refuseReason) { <p class="warn">Motif : {{ e.refuseReason }}</p> }
+            @if (d.batch?.id && d.batch?.number) { <p>Vérifié dans le relevé <a [routerLink]="['/tresorerie/releves', d.batch?.id]">{{ d.batch?.number }}</a>.</p> }
             @if (result(); as r) {
               <p class="result"><i class="pi pi-arrow-right" aria-hidden="true"></i>
                 @if (r.link) { <a [routerLink]="r.link">{{ r.label }}</a> } @else { <strong>{{ r.label }}</strong> }</p>
@@ -88,6 +97,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
     figcaption { margin-top: 4px; color: #64748b; font-size: 13px; }
     .none { padding: 24px; text-align: center; background: #f8fafc; border-radius: 10px; color: #64748b; }
     dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } dt { color: #64748b; font-size: 12px; } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .tip { margin: 0 0 14px; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); color: var(--hy-ink); }
     .warn { padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #92400e; }
     .result { padding: 12px; border-radius: 8px; background: #f0fdf4; }
     @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }

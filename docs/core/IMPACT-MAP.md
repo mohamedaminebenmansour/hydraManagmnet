@@ -17,6 +17,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bon_livraison_line` | V33 | — | field, purchase |  |
 | `bordereau_line` | V37 | project | — |  |
 | `bordereau_version` | V37 | project | cost |  |
+| `cash_batch` | V88 | cash | field |  |
+| `cash_batch_document` | V88 | cash | — |  |
+| `cash_batch_line` | V88 | cash | field |  |
 | `cash_count` | V71 | cash | process |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | period, process |  |
@@ -25,7 +28,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
-| `company_profile` | V54 | cash, organization, purchase | config, subcontract | ⚠ |
+| `company_profile` | V54 | cash, organization, purchase | config, field, subcontract | ⚠ |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
@@ -78,8 +81,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
 | `role` | V1 | config, role | process, project, security, ticket, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
-| `site_entry` | V76 | field | period, process |  |
-| `site_media` | V76 | field | — |  |
+| `site_entry` | V76 | field | cash, period, process |  |
+| `site_media` | V76 | field | cash |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `stock_item` | V30 | — | field, purchase, stock, subcontract |  |

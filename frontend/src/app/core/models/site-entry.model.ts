@@ -46,7 +46,9 @@ export interface SiteEntry {
 
 export interface SiteEntryPage { items: SiteEntry[]; total: number; page: number; size: number; totalAmount: number; pending: number }
 export interface SiteMedia { id: string; imported: boolean; mimeType: string; url: string }
-export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[] }
+/** T25: the relevé that holds this bon de caisse (id set), or the box whose relevé would take it (id null). */
+export interface EntryBatch { id: string | null; number: string | null; status: 'DRAFT' | 'VALIDATED' | 'CANCELLED' | null; potId: string; potName: string }
+export interface SiteEntryDetail { entry: SiteEntry; media: SiteMedia[]; batch?: EntryBatch | null }
 export interface Choice { id: string; label: string }
 export interface OrderLine { id: string; itemId: string; item: string; uom: string; ordered: number; left: number }
 export interface EntryOrder { id: string; label: string; partyId: string | null; lines: OrderLine[] }
