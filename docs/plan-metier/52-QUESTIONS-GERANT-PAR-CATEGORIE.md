@@ -143,6 +143,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | H-11 | Les ST sont-ils autorisés par écrit par l'acheteur public ? Ont-ils donné la garantie de 20 % et leurs déclarations CNSS ? | G, A | — | `49` Q5, `51` P-15, PRJ-B |
 | H-12 | Après la loi 2025-9 : payez-vous encore les ouvriers du tâcheron ? Votre conseiller a-t-il changé vos contrats ? | G, A | — | `28` Q-ST-13, `SUBCONTRACT-MODEL` Q2 |
 | H-13 | Le ST accepterait-il d'être payé seulement sur les quantités saisies et vérifiées ? Voudrait-il voir sur son téléphone ce qu'on lui doit ? | G | — | `37` Q39, `38` Q42 |
+| H-15 | Retenue à la source sur les paiements aux ST : quel taux appliquez-vous (1,5 %, 1 %, 0,5 %) et à partir de quel montant ? Sur le TTC ? Qui fait le certificat ? | A | — | T24d, `tunisia-rules` |
 | H-14 | Un compte HYDRA gratuit pour le ST, ou le chef d'équipe déclare pour lui ? Voit-il les prix du client ? Portail ST plus tard ? | G | Pas de prix client | `terrain-mobile` Q4, `SUBCONTRACT-MODEL` Q3/Q5, `16` Q-ST4 |
 
 ## I. Stock, matériel, engins, carburant

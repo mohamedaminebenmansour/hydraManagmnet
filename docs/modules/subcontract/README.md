@@ -2,7 +2,8 @@
 
 **What it does.** One account per sous-traitant and chantier: the contract (priced lines), the attachements (quantities of each
 period, cumul calculated), what we gave him (stock, payments to others) and what he was paid. It says the reste à payer and opens
-the money form filled (« Faire le bon »). Relevé PDF with the same numbers. Decisions D163 (T24) and D165 (T24b: avenant, « Remis à », home lines).
+the money form filled (« Faire le bon »). Relevé PDF with the same numbers. Decisions D163 (T24), D165 (T24b: avenant, « Remis à », home lines) and D166 (T24c: « Pour qui ? » on a payment, retention released by réception
+définitive or bank guarantee).
 
 **Pages.** « Remis à » on the stock exit form (`features/stock/move-form.component.ts`, ST14). `/sous-traitants` (tab « Sous-traitants » of « Achats »; « Chantiers » for a person without Achats),
 `/sous-traitants/:id` (tabs Compte, Travaux, Attachements, Déductions, Paiements; `?onglet=`).
@@ -27,6 +28,5 @@ the money form filled (« Faire le bon »). Relevé PDF with the same numbers. D
 **Read.** `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 
-**Next.** T24c: « pour qui ? » on the money form itself, alert « Avance ST au-dessus du plafond », release of the retenue after réception
-définitive or against a bank guarantee, RS on the bon, ST portal.
+**Next.** T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal.
 T26 (account with the main contractor) and T27 (client décompte) reuse `Account`.

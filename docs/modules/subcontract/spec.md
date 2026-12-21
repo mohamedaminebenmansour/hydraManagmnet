@@ -110,9 +110,24 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
   contract rule applies (ST7).
 - **ST15 — Home lines** for who has `SUBCONTRACT_VALIDATE` on the chantier: « Attachement(s) de sous-traitant à valider » (drafts) and « Sous-traitant(s) :
   déduction(s) à décider » (decisions « À décider » + exits not linked). One contract: the line opens it on the right tab; several: the list.
-- Left for **T24c** (they touch the money form and the money alerts, being changed by T25): « pour qui ? » on the payment form, the money alert « Avance
-  ST au-dessus du plafond » (doc 50), release of the retention at the réception définitive or against a bank guarantee (`52` H-06), RS on the bon, the
-  ST portal (needs the owner: `52` H-11).
+
+**T24c (21/12/2026, D166, recommended options taken without waiting, as the owner asked):**
+- **ST16 — « Pour qui ? » on the payment** (CS-2). The money form asks « Pour qui ? » on a payment (Payer) once its chantier has subcontractors: « Pour nous
+  (le chantier) » by default, or one of the subcontractors with a contract there (never the one being paid). Stored on the payment itself
+  (`cash_movement.for_party_id`, V90), like « Remis à » on the stock exit: the money module never reads a contract, the subcontract module reads the payment.
+  Written on the draft, so the visa sees it; a corrected draft may change or drop it; a validated payment keeps it (money guard, except the party merge).
+  Once the payment is **posted** (not in circuit, not cancelled) it waits on his account like a stock exit given to him: « Payé pour lui », counted
+  « À décider », on the home line « Sous-traitant : déduction à décider », first in « Ajouter une déduction »; « Rattacher » links it in one click, then the
+  contract rule applies (ST7). HYDRA never deducts alone. (Choices: stored on the payment rather than in a subcontract table, so one save writes one row and
+  the modules stay one-way; in-circuit payments wait until posted, because a refused bon must not move an account.)
+- **ST17 — Release of the retention, with its reason.** « Libérer la retenue » (`SUBCONTRACT_VALIDATE`) asks why: **réception définitive** (needs one
+  validated attachement; n° of the PV optional) or **caution bancaire** (allowed before any work, since the guarantee replaces the retention; its n° is
+  required). The date may not be in the future nor before the signature. The account line and the relevé PDF say « libérée le … (caution bancaire n° …) ».
+  « Retirer la libération » takes it back (the retention is kept again). The screen reminds the public-works rule (release 4 months after the réception
+  définitive, or against a guarantee: décret 2014-1039 art. 111–112) without enforcing it: the contract with the subcontractor decides.
+- Left for **T24d**: **RS on the bon** — a retention at source must create a debt to the State in the money core (otherwise the cost of the chantier would
+  be the net paid, not the gross); its rate for subcontracted works is to confirm with the accountant (`52` H-15). The money alert « Avance ST au-dessus du
+  plafond » (doc 50; the list already shows it in red) after T25 is merged. The ST portal (needs the owner: `52` H-11, H-14).
 
 ## 7. Controls (soft)
 | Control | What it checks | Mode | Message FR |
@@ -154,7 +169,8 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 |---|---|---|---|---|
 | T24 | `claude/project-thread-9tuxvw` | This spec; contract, attachements, deductions, account, bon, relevé PDF, list and Excel | V87 | `SubcontractTest`, `subcontract.spec.ts` |
 | T24b | `claude/project-thread-9tuxvw` | Avenant (ST13), « Remis à » on the stock exit (ST14), home lines (ST15) | V89 | `SubcontractAmendmentTest`, `subcontract.spec.ts` |
-| T24c | later | « Pour qui ? » on the payment form, alert « Avance ST au-dessus du plafond », retention released at réception définitive or by a bank guarantee, RS on the bon, ST portal | — | — |
+| T24c | `claude/project-thread-9tuxvw` | « Pour qui ? » on the payment form (ST16), retention released at réception définitive or by a bank guarantee (ST17) | V90 | D166 |
+| T24d | later | RS on the bon (debt to the State in the money core), alert « Avance ST au-dessus du plafond », ST portal | — | — |
 | T26 | `feature/c4-lead-account` | The same account reversed: what the main contractor owes us | — | — |
 
 ## 12. Acceptance (by hand, in French)
@@ -170,6 +186,11 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
    baisse sous le cumul validé est refusée ; l'avenant n°1 apparaît sous les travaux et dans le relevé PDF.
 9. (T24b) Stock → Sortie depuis le magasin du chantier, « Remis à » ST-1. Le compte de ST-1 dit « 1 sortie de stock remise… pas encore rattachée »,
    l'accueil du chef de projet dit « Sous-traitant : déduction à décider » ; « Rattacher » au prix proposé, puis « Déduire ».
+
+10. (T24c) Argent → Nouvelle opération → Payer « Loueur engins » 1 190 sur PRJ-A, « Pour qui ? » ST-1. Une fois payé, le compte de ST-1 dit « 1 paiement
+    fait pour ST-1… pas encore rattaché » ; « Rattacher », puis « Déduire » : « Payé à sa place » = 1 190.
+11. (T24c) Travaux → « Libérer la retenue » → Caution bancaire sans numéro : refusé ; avec « CB-7 » : la ligne dit « libérée le … (caution bancaire n° CB-7) »
+    et la retenue devient due. « Retirer la libération » la garde de nouveau.
 
 ## 13. Open questions (`52`)
 H-02 (contract and price per line), H-04 (when the ST is paid), H-05 (who validates the attachement: chef de projet by default), H-06 (retention rate and

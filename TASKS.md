@@ -52,6 +52,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10). Fix 20/12: invoice without order follows the rule, access out of the controller, gap said once | account2 | done | `feature/c1-invoice-match` | T17 |
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | review | `claude/project-thread-9tuxvw` | T18, T23 |
 | T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | review | `claude/project-thread-9tuxvw` | T24, T25 |
+| T24c | **C2** Subcontract: « Pour qui ? » on the payment form, retention released by réception définitive or bank guarantee (spec ST16–ST17, D166, V90). Same PR as T24b | claude | review | `claude/project-thread-9tuxvw` | T24b, T25 |
+| T24d | **C2** Subcontract: RS on the bon (debt to the State in the money core; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal | — | todo | — | T24c |
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person | — | todo | `feature/c3-cash-batch` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client attachement and décompte, quantity checks | — | todo | `feature/c5-client-decompte` | T24 |
@@ -79,6 +81,13 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **T24c (claude, 2026-12-21)** — same branch and PR as T24b, V90, next V91, D166. « Pour qui ? »: `OperationService.Request.forPartyId` → `cash_movement.for_party_id`
+  (checked: a payment, another party than the one paid, of the company; written on the draft); the money guard lets the party merge move it. The form gets the
+  subcontractors from `GET /api/subcontracts/on-site` (now also `CASH_DRAFT`/`CASH_SUBMIT`). Subcontract side: `ChargeService.payments` / `handed`,
+  `AccountQuery.handed` and `SubcontractHome` count posted payments made for him and not linked. Release: `PUT /api/subcontracts/{id}/reception` takes
+  `basis` + `reference`; panel `features/subcontract/release-form.component.ts`. Tests `SubcontractPayForTest` (2), front +4 (177). Screenshots project files
+  `sous-traitant-T24c/`. Left (T24d): RS on the bon, alert « Avance ST au-dessus du plafond », ST portal.
 
 - **T24b (claude, 2026-12-21)** — branch `claude/project-thread-9tuxvw`, V89 (**V88 = T25, PR 130: merge it first**, else Flyway refuses V88 after V89), next V90, D165.
   Avenant: `AmendmentService` (`POST /api/subcontracts/{id}/amendments`, `SUBCONTRACT_VALIDATE`), tables `sub_amendment`, `sub_amendment_line`, column
