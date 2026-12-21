@@ -1,0 +1,40 @@
+<hydra-page [title]="board()?.name ?? 'Tableau du chantier'" [sub]="sub()">
+  <hydra-button action icon="site" label="Fiche du chantier" [link]="'/projects/' + id" />
+  @if (failed()) { <hydra-error [text]="failed()!" (retry)="load()" /> }
+  @else if (board(); as b) {
+    <div class="stack">
+      @if (b.sentence.length) {
+        <section class="sentence" [class.short]="b.alert" aria-label="En une phrase">
+          @for (w of b.sentence; track $index) { <p>{{ w }}</p> }
+        </section>
+      }
+
+      <section class="figures" aria-label="Les chiffres">
+        @if (b.seesCost) {
+          <app-dash-figure label="Marché" icon="document" [value]="b.market" absent="À remplir" [link]="'/projects/' + b.id"
+                           [note]="b.market == null ? 'Montant signé, sur la fiche du chantier' : 'Montant signé'" />
+          <app-dash-figure label="Engagé HT" icon="buy" [value]="b.committed" link="/couts" [params]="{ projectId: b.id }"
+                           [note]="b.committedPercent != null ? b.committedPercent + ' % du marché' : 'Commandes confirmées et dépenses sans commande'" />
+          <app-dash-figure label="Coût HT" icon="work" [value]="b.cost" link="/couts" [params]="{ projectId: b.id }" note="Factures validées et dépenses directes" />
+        }
+        @if (b.seesMoney) {
+          <app-dash-figure label="Encaissé TTC" icon="receive" [value]="b.in" [link]="inLink().link" [params]="inLink().params"
+                           [note]="'Ce mois : ' + money(b.inMonth) + ' · ' + compare(b.inMonth, b.inBefore)" />
+          <app-dash-figure label="Payé TTC" icon="pay" [value]="b.out" [link]="outLink().link" [params]="outLink().params"
+                           [note]="'Ce mois : ' + money(b.outMonth) + ' · ' + compare(b.outMonth, b.outBefore) + (b.advanced ? ' · avancé, doit revenir : ' + money(b.advanced) : '')" />
+          <app-dash-figure label="Encaissé − payé" icon="money" [value]="b.balance" [signed]="true" [link]="allLink().link" [params]="allLink().params"
+                           [note]="(b.balance ?? 0) < 0 ? 'Le chantier vit de l\'argent de la société' : 'Le chantier vit de son argent'" />
+        }
+      </section>
+      @if (!b.seesCost && !b.seesMoney) { <div class="card"><hydra-empty icon="info" text="Vous n'avez pas le droit de voir les coûts ni l'argent de ce chantier." /></div> }
+
+      @if (b.seesMoney) {
+        <section aria-labelledby="ts-m">
+          <h2 id="ts-m">Mois par mois</h2>
+          <hydra-grid [columns]="columns" [rows]="monthRows()" [total]="monthRows().length" [size]="12" emptyText="Aucun argent n'est encore passé par ce chantier." />
+        </section>
+      }
+      <p class="hint"><hydra-icon name="info" /> La marge viendra avec les décomptes client. Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
+    </div>
+  } @else { <p role="status">Chargement…</p> }
+</hydra-page>

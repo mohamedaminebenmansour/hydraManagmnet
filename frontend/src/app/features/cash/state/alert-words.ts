@@ -49,6 +49,9 @@ export const ALERTS: Record<AlertCode, Kind> = {
   ADVANCE: { icon: 'person', short: 'Avance non rendue', title: () => 'Avance non rendue',
     rule: "Une avance n'est ni rendue ni justifiée après ce nombre de jours.", unit: 'jours',
     action: a => ({ label: 'Ouvrir le tiers', link: '/tresorerie/parties/' + a.subject }) },
+  SITE_CASH: { icon: 'site', short: "Chantier : payé plus qu'encaissé", title: () => "Chantier : payé plus qu'encaissé",
+    rule: "Un chantier a payé plus qu'il n'a encaissé, au-delà de ce montant : il vit de l'argent de la société.", unit: 'TND',
+    action: a => ({ label: 'Voir le chantier', link: '/projects/' + a.subject + '/tableau' }) },
   CASH_LIMIT: { icon: 'pay', short: 'Limite en espèces', title: () => 'Limite en espèces',
     rule: 'Le formulaire avertit, avant de payer, quand les espèces sur une même facture atteignent ce montant.', unit: 'TND', action: () => ({ label: '' }) },
 };
@@ -76,7 +79,7 @@ export function detail(a: MoneyAlert): string {
 export function amountText(code: AlertCode, amount: number | null): string {
   if (amount == null) return '';
   const value = moneyText(code === 'NEGATIVE' ? amount : Math.abs(amount)) + ' TND';
-  return code === 'LOW' ? 'Il manque ' + value : value;
+  return code === 'LOW' ? 'Il manque ' + value : code === 'SITE_CASH' ? 'Payé en plus : ' + value : value;
 }
 
 /** The state of one account for the table: its most serious alert and how many others, or « En ordre ». */

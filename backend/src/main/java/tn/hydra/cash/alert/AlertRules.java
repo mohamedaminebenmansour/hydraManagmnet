@@ -53,6 +53,12 @@ public class AlertRules {
         return rules;
     }
 
+    /** T30 (TB8): payé − encaissé of a chantier above which it is an alert; null when the company switched it off. */
+    public BigDecimal siteLimit(UUID orgId) {
+        Rule r = of(orgId).get(AlertKind.SITE_CASH);
+        return r.active() ? r.threshold() : null;
+    }
+
     /** The limit of cash on one invoice; null when the company switched this warning off. */
     public BigDecimal cashLimit(UUID orgId) {
         Rule r = of(orgId).get(AlertKind.CASH_LIMIT);
@@ -98,8 +104,8 @@ public class AlertRules {
                 || r.threshold().stripTrailingZeros().scale() > 0)) {
             throw new BadRequestException("ALERT_DAYS_INVALID", "Le nombre de jours doit être entre 1 et 365.");
         }
-        if (r.code() == AlertKind.CASH_LIMIT && (r.threshold() == null || r.threshold().signum() <= 0 || r.threshold().compareTo(new BigDecimal("1000000")) > 0)) {
-            throw new BadRequestException("ALERT_LIMIT_INVALID", "La limite en espèces doit être entre 1 et 1 000 000 TND.");
+        if (r.code().inTnd() && (r.threshold() == null || r.threshold().signum() <= 0 || r.threshold().compareTo(new BigDecimal("1000000")) > 0)) {
+            throw new BadRequestException("ALERT_LIMIT_INVALID", "La limite doit être entre 1 et 1 000 000 TND.");
         }
         if (r.userId() != null && !Boolean.TRUE.equals(jdbc.queryForObject("""
                 select exists (select 1 from app_user u where u.id = ? and u.org_id = ? and coalesce(u.is_active, true)

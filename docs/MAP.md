@@ -129,6 +129,9 @@ back `cash/insight/` (`FlowFilter`, `FlowTree`, `FlowQuery`, `FlowLines`, `FlowP
 V83 money_alerts (D159: `money_alert_setting`, what a company changed; `money_alert_snooze`, alerts postponed; the alerts are calculated;
 back `cash/alert/` (`AlertKind`, `AlertRules`, `AccountStateQuery`, `AlertQuery`, `AlertSnooze`), front `features/cash/state/`, home card `features/home/watch-card.component.ts`; test `cash/alert/MoneyAlertTest`).
 V84 money_seen_by_project (index `cash_movement (org_id, project_id)`: « Où va l'argent » checks the rights once per chantier, not once per row (T28 fix); back `cash/insight/FlowQuery.seesAll`).
+V85 site_cash_alert (D161: the `code` check of `money_alert_setting` accepts `SITE_CASH`, « Chantier : payé plus qu'encaissé »; no table; dashboards T30:
+back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `DashboardWords`, `MondayPdf`), `cash/insight/SiteMoney`, front `features/cash/dashboard/`
+(`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
 V73 French names of the payment approval steps. V74 `hydra_holds_role(project, user, role)`: who may act on an approval step
 (member of the chantier, or a role that covers the whole company).
 

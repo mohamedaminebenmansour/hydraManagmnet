@@ -1,0 +1,77 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute } from '@angular/router';
+import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { EmptyComponent } from '@app/shared/ui/empty.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { moneyText } from '@app/shared/ui/money.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { DashboardApi, SiteBoard } from './dashboard.api';
+import { compareText, day, flowLink, monthName } from './dashboard-words';
+import { DashFigureComponent } from './figure.component';
+
+/**
+ * T30 dashboard of one chantier (docs/modules/cash/tableaux-de-bord.md §4.2). Each half of the figures needs its own right; the server
+ * sends null for what the person may not read, and the page does not show it. No margin before the client décomptes (T27).
+ */
+@Component({
+  selector: 'app-site-dashboard',
+  imports: [ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, GridComponent, IconComponent, PageComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './site.component.html',
+  styles: `
+    .stack, section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
+    .stack { gap: var(--hy-6); }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
+    .sentence { gap: var(--hy-1); padding: var(--hy-4); border-inline-start: 4px solid var(--hy-brand); border-radius: var(--hy-r-l); background: var(--hy-brand-soft); }
+    .sentence.short { border-color: var(--hy-wait); background: var(--hy-wait-soft); }
+    .sentence p { margin: 0; font-size: var(--hy-text-l); line-height: 1.45; }
+    .sentence p:first-child { font-weight: 700; }
+    .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    .hint { display: flex; gap: var(--hy-2); align-items: baseline; margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    @media (max-width: 860px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence p { font-size: var(--hy-text); } }
+  `,
+})
+export class SiteDashboardComponent {
+  private readonly api = inject(DashboardApi);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  protected readonly columns: GridColumn[] = [
+    { key: 'label', label: 'Mois' }, { key: 'in', label: 'Encaissé TTC', kind: 'money' }, { key: 'out', label: 'Payé TTC', kind: 'money' },
+    { key: 'net', label: 'Le mois', kind: 'money' }, { key: 'running', label: 'Depuis le début', kind: 'money' },
+  ];
+  protected readonly board = signal<SiteBoard | null>(null);
+  protected readonly failed = signal<string | null>(null);
+
+  protected readonly sub = computed(() => {
+    const b = this.board();
+    return b ? [b.client, `chiffres du ${day(b.today)}`].filter(Boolean).join(' · ') : '';
+  });
+  /** The newest month first: it is the one read every week. */
+  protected readonly monthRows = computed(() => [...(this.board()?.months ?? [])].reverse().map(m => ({ ...m, label: monthName(m.month) })));
+  protected readonly inLink = computed(() => flowLink(null, this.board()!.today, 'IN', this.id));
+  protected readonly outLink = computed(() => flowLink(null, this.board()!.today, 'OUT', this.id));
+  protected readonly allLink = computed(() => flowLink(null, this.board()!.today, undefined, this.id));
+
+  constructor() { this.load(); }
+
+  protected load(): void {
+    this.failed.set(null);
+    this.api.site(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: b => this.board.set(b),
+      error: (e: HttpErrorResponse) => { this.board.set(null); this.failed.set(e.status === 404 ? 'Chantier introuvable, ou vous ne le voyez pas.' : 'Impossible de lire le tableau du chantier.'); },
+    });
+  }
+
+  protected money(v: number | null): string { return moneyText(v) + ' TND'; }
+
+  protected compare(now: number | null, before: number | null): string {
+    const b = this.board()!;
+    return compareText(now, before, b.beforeFrom, b.beforeTo);
+  }
+}

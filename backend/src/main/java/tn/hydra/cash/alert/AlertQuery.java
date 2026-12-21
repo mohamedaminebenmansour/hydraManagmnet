@@ -8,6 +8,7 @@ import tn.hydra.cash.alert.AccountStateQuery.Account;
 import tn.hydra.cash.alert.AlertRules.Rule;
 import tn.hydra.cash.bank.BankUnseenQuery;
 import tn.hydra.cash.insight.FlowFilter;
+import tn.hydra.cash.insight.SiteMoney;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -59,12 +60,14 @@ public class AlertQuery {
     private final AppUserRepository users;
     private final AccountStateQuery accounts;
     private final AlertRules rules;
+    private final SiteMoney sites;
 
-    public AlertQuery(JdbcTemplate jdbc, AppUserRepository users, AccountStateQuery accounts, AlertRules rules) {
+    public AlertQuery(JdbcTemplate jdbc, AppUserRepository users, AccountStateQuery accounts, AlertRules rules, SiteMoney sites) {
         this.jdbc = jdbc;
         this.users = users;
         this.accounts = accounts;
         this.rules = rules;
+        this.sites = sites;
     }
 
     AppUser me(Authentication auth) {
@@ -102,6 +105,7 @@ public class AlertQuery {
         if (limits.get(AlertKind.UNSEEN).active()) unseen(me, byId, workingDaysBefore(today, limits.get(AlertKind.UNSEEN).days()).minusDays(1), found);
         if (limits.get(AlertKind.NO_PAPER).active()) noPaper(me, byId, today.minusDays(limits.get(AlertKind.NO_PAPER).days() + 1L), found);
         if (limits.get(AlertKind.ADVANCE).active()) advances(me, today.minusDays(limits.get(AlertKind.ADVANCE).days()), found);
+        if (limits.get(AlertKind.SITE_CASH).active()) siteCash(me, limits.get(AlertKind.SITE_CASH).threshold(), today, found);
         if (found.isEmpty()) return List.of();
 
         List<Person> finance = finance(me);
@@ -164,6 +168,23 @@ public class AlertQuery {
         }, me.getOrgId(), Date.valueOf(before));
     }
 
+    /**
+     * TB8 (doc 50 A12): the chantiers in progress that paid more than they received, beyond the limit. Read with the sums of the dashboard
+     * (SiteMoney), so the alert and the chantier line never disagree. amount: payé − encaissé. A person who does not see all the bank does not get it.
+     */
+    private void siteCash(AppUser me, BigDecimal limit, LocalDate today, List<Found> found) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, 'BANK_READ')", Boolean.class, me.getId()))) return;
+        Map<UUID, SiteMoney.Sums> money = sites.byProject(me, today);
+        if (money.isEmpty()) return;
+        jdbc.query("select p.id, p.name from project p where p.org_id = ? and p.kind = 'CHANTIER' and p.status = 'ACTIF'", rs -> {
+            SiteMoney.Sums s = money.get(rs.getObject(1, UUID.class));
+            BigDecimal missing = s == null ? null : s.balance().negate();
+            if (missing != null && missing.compareTo(limit) > 0) {
+                found.add(new Found(AlertKind.SITE_CASH, rs.getObject(1, UUID.class), rs.getString(2), null, null, missing, 0, null, null));
+            }
+        }, me.getOrgId());
+    }
+
     /** AL3 and AL6: who repairs it, and whether someone postponed it. */
     private static Alert alert(AppUser me, Found f, Rule rule, List<Person> finance, List<Asleep> asleep, LocalDate today) {
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
@@ -175,7 +196,7 @@ public class AlertQuery {
         } else if (f.code().holders() && f.holder() != null) {
             who = f.holderName();
             mine = f.holder().equals(me.getId());
-        } else if (finance.isEmpty()) {
+        } else if (finance.isEmpty() || f.code() == AlertKind.SITE_CASH) {      // TB8: a decision on a chantier is the gérant's
             who = "Le gérant";
             mine = owner;
         } else {

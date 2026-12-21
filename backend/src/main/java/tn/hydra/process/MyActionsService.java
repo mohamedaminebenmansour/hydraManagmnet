@@ -8,6 +8,8 @@ import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -92,14 +94,7 @@ public class MyActionsService {
         pageArgs.add((long) page * size);
         List<Action> items = jdbc.query(base + " select * from mine" + filter + tabCond + order + ", step_instance_id"
                         + " limit ? offset ?",
-                (rs, i) -> new Action(
-                        rs.getObject("step_instance_id", UUID.class), rs.getObject("instance_id", UUID.class),
-                        rs.getObject("project_id", UUID.class), rs.getString("project_name"),
-                        rs.getString("subject_type"), rs.getObject("subject_id", UUID.class),
-                        rs.getString("subject_label"), rs.getBigDecimal("subject_amount"),
-                        rs.getString("template_name"), rs.getString("step_name"), rs.getString("step_status"),
-                        rs.getString("assignee_role"), instant(rs.getTimestamp("started_at")),
-                        instant(rs.getTimestamp("completed_at")), rs.getBoolean("late")),
+                MyActionsService::action,
                 pageArgs.toArray());
 
         long total = switch (t) {
@@ -135,6 +130,26 @@ public class MyActionsService {
                             one ? rs.getObject(5, UUID.class) : null, one ? rs.getObject(6, UUID.class) : null,
                             one ? rs.getObject(7, UUID.class) : null);
                 }, args.toArray());
+    }
+
+    /** T30 (TB7): the decisions waiting for me among these kinds, the largest amount first, then the oldest. */
+    public List<Action> biggest(Authentication auth, List<String> types, int limit) {
+        List<Object> args = new ArrayList<>();
+        String base = MyActionsSql.mine(me(auth), args);
+        args.add(types.toArray(String[]::new));
+        args.add(limit);
+        return jdbc.query(base + " select * from mine where bucket = 'TODO' and subject_type = any (?)"
+                        + " order by subject_amount desc nulls last, started_at asc nulls last, step_instance_id limit ?",
+                MyActionsService::action,
+                args.toArray());
+    }
+
+    private static Action action(ResultSet rs, int i) throws SQLException {
+        return new Action(rs.getObject("step_instance_id", UUID.class), rs.getObject("instance_id", UUID.class),
+                rs.getObject("project_id", UUID.class), rs.getString("project_name"), rs.getString("subject_type"), rs.getObject("subject_id", UUID.class),
+                rs.getString("subject_label"), rs.getBigDecimal("subject_amount"), rs.getString("template_name"), rs.getString("step_name"),
+                rs.getString("step_status"), rs.getString("assignee_role"), instant(rs.getTimestamp("started_at")),
+                instant(rs.getTimestamp("completed_at")), rs.getBoolean("late"));
     }
 
     private static Tab tab(String tab) {
