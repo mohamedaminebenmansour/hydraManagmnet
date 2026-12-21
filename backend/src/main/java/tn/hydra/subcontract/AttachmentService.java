@@ -1,0 +1,204 @@
+package tn.hydra.subcontract;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.subcontract.AccountQuery.Line;
+import tn.hydra.subcontract.SubcontractAccess.Header;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * T24 (spec ST4, ST5): the attachement of a period. The quantity of the period is typed; the cumul and the amount are calculated here and shown
+ * before saving (DS-06). A validated attachement is frozen by the database (V87).
+ */
+@Service
+public class AttachmentService {
+
+    public record Qty(UUID contractLineId, BigDecimal quantity) {}
+
+    public record AttachmentRequest(LocalDate periodEnd, String note, List<Qty> lines, Integer version) {}
+
+    /** One line of the preview: before, period, after, its amount; over = cumul above the contract quantity. */
+    public record PreviewLine(UUID contractLineId, String designation, String unit, BigDecimal unitPrice, BigDecimal contractQuantity,
+                              BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over) {}
+
+    public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors) {}
+
+    private static final BigDecimal MAX = new BigDecimal("1000000000");
+
+    private final JdbcTemplate jdbc;
+    private final SubcontractAccess access;
+    private final AccountQuery query;
+    private final EventLogService audit;
+
+    public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.query = query;
+        this.audit = audit;
+    }
+
+    /** The figures of an attachement before it is saved. « Before » is the validated cumul: the quantities of a draft are replaced, never added. */
+    @Transactional(readOnly = true)
+    public Preview preview(AppUser me, UUID contractId, List<Qty> typed) {
+        Header h = access.header(me, contractId, SubcontractAccess.WRITE);
+        return preview(me, h, typed);
+    }
+
+    private Preview preview(AppUser me, Header h, List<Qty> typed) {
+        Map<UUID, BigDecimal> period = new HashMap<>();
+        for (Qty q : typed == null ? List.<Qty>of() : typed) {
+            if (q.contractLineId() == null) continue;
+            if (q.quantity() != null && (q.quantity().abs().compareTo(MAX) >= 0 || q.quantity().stripTrailingZeros().scale() > 4)) {
+                throw new BadRequestException("SUB_ATTACHMENT_QTY_INVALID", "Une quantité a plus de quatre décimales ou est trop grande.");
+            }
+            period.merge(q.contractLineId(), q.quantity() == null ? BigDecimal.ZERO : q.quantity(), BigDecimal::add);
+        }
+        List<Line> lines = query.lines(me, h.id());
+        for (UUID id : period.keySet()) {
+            if (lines.stream().noneMatch(l -> l.id().equals(id))) throw new BadRequestException("SUB_ATTACHMENT_LINE_UNKNOWN", "Ligne de contrat inconnue : rechargez la page.");
+        }
+        List<PreviewLine> out = new ArrayList<>();
+        List<String> warnings = new ArrayList<>(), errors = new ArrayList<>();
+        BigDecimal periodAmount = BigDecimal.ZERO.setScale(3), afterAmount = BigDecimal.ZERO.setScale(3);
+        for (Line l : lines) {
+            BigDecimal p = period.getOrDefault(l.id(), BigDecimal.ZERO), after = l.done().add(p);
+            BigDecimal pa = Account.money(after.multiply(l.unitPrice())).subtract(l.doneAmount());
+            boolean over = after.compareTo(l.quantity()) > 0;
+            if (after.signum() < 0) errors.add("Le cumul de « " + l.designation() + " » deviendrait négatif (" + qty(after) + "). Corrigez la quantité de la période.");
+            if (over && p.signum() > 0) {
+                warnings.add("« " + l.designation() + " » dépasse le contrat de " + qty(after.subtract(l.quantity())) + " " + l.unit() + " ("
+                        + qty(after) + " sur " + qty(l.quantity()) + "). Vérifiez le métré.");
+            }
+            out.add(new PreviewLine(l.id(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after, pa,
+                    Account.money(after.multiply(l.unitPrice())), over));
+            periodAmount = periodAmount.add(pa);
+            afterAmount = afterAmount.add(Account.money(after.multiply(l.unitPrice())));
+        }
+        if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
+        return new Preview(out, periodAmount, afterAmount, warnings, errors);
+    }
+
+    @Transactional
+    public UUID open(AppUser me, UUID contractId, AttachmentRequest r) {
+        Header h = access.header(me, contractId, SubcontractAccess.WRITE);
+        jdbc.queryForObject("select id from sub_contract where id = ? for update", UUID.class, contractId);
+        check(me, h, r, null);
+        Integer next = jdbc.queryForObject("select coalesce(max(number), 0) + 1 from sub_attachment where contract_id = ? and archived_at is null",
+                Integer.class, contractId);
+        UUID id;
+        try {
+            id = jdbc.queryForObject("""
+                    insert into sub_attachment (org_id, contract_id, number, period_end, note, created_by) values (?, ?, ?, ?, ?, ?) returning id
+                    """, UUID.class, me.getOrgId(), contractId, next, Date.valueOf(r.periodEnd()), ContractService.note(r.note()), me.getId());
+        } catch (DuplicateKeyException e) {
+            throw new BusinessRuleException("SUB_ATTACHMENT_DRAFT_EXISTS", "Un attachement est déjà en brouillon pour ce contrat : terminez-le ou abandonnez-le.");
+        }
+        writeLines(me, id, r.lines());
+        audit.log("SUB_ATTACHMENT_OPENED", "sub_attachment", id, "{\"number\":" + next + "}");
+        return id;
+    }
+
+    @Transactional
+    public void change(AppUser me, UUID id, AttachmentRequest r) {
+        Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.WRITE);
+        draft(me, id, r == null ? null : r.version());
+        check(me, h, r, id);
+        jdbc.update("update sub_attachment set period_end = ?, note = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ?",
+                Date.valueOf(r.periodEnd()), ContractService.note(r.note()), me.getId(), id);
+        jdbc.update("delete from sub_attachment_line where attachment_id = ?", id);
+        writeLines(me, id, r.lines());
+        audit.log("SUB_ATTACHMENT_CHANGED", "sub_attachment", id, "{}");
+    }
+
+    /** ST5: validated = frozen. Checked again here, on the stored quantities. Returns the warnings (over the contract), said once. */
+    @Transactional
+    public List<String> validate(AppUser me, UUID id, Integer version) {
+        Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.VALIDATE);
+        draft(me, id, version);
+        List<Qty> stored = jdbc.query("select contract_line_id, quantity from sub_attachment_line where attachment_id = ?",
+                (rs, n) -> new Qty(rs.getObject(1, UUID.class), rs.getBigDecimal(2)), id);
+        LocalDate end = jdbc.queryForObject("select period_end from sub_attachment where id = ?", LocalDate.class, id);
+        // « done » counts the validated attachements only: the preview of the stored quantities is the truth.
+        Preview p = preview(me, h, stored);
+        if (!p.errors().isEmpty()) throw new BusinessRuleException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
+        dateAfterLast(h.id(), end);
+        jdbc.update("""
+                update sub_attachment set status = 'VALIDATED', validated_by = ?, validated_at = now(), version = version + 1, updated_by = ?, updated_at = now()
+                 where id = ?
+                """, me.getId(), me.getId(), id);
+        audit.log("SUB_ATTACHMENT_VALIDATED", "sub_attachment", id, "{}");
+        return p.warnings();
+    }
+
+    @Transactional
+    public void abandon(AppUser me, UUID id, Integer version) {
+        access.headerOf(me, "sub_attachment", id, SubcontractAccess.WRITE);
+        draft(me, id, version);
+        jdbc.update("update sub_attachment set archived_at = now(), version = version + 1, updated_by = ?, updated_at = now() where id = ?", me.getId(), id);
+        audit.log("SUB_ATTACHMENT_ABANDONED", "sub_attachment", id, "{}");
+    }
+
+    private void draft(AppUser me, UUID id, Integer version) {
+        Map<String, Object> row = jdbc.queryForMap("select status, version from sub_attachment where id = ? and org_id = ?", id, me.getOrgId());
+        if (!"DRAFT".equals(row.get("status"))) {
+            throw new BusinessRuleException("SUB_ATTACHMENT_LOCKED", "Un attachement validé ne se modifie pas : corrigez avec l'attachement suivant.");
+        }
+        if (version == null || version != ((Number) row.get("version")).intValue()) {
+            throw new BusinessRuleException("SUB_ATTACHMENT_CHANGED", "Une autre personne vient de changer cet attachement. Rechargez la page, puis recommencez.");
+        }
+    }
+
+    private void check(AppUser me, Header h, AttachmentRequest r, UUID self) {
+        if (r == null || r.periodEnd() == null) throw new BadRequestException("SUB_ATTACHMENT_DATE_MISSING", "Indiquez la date de fin de la période.");
+        if (r.periodEnd().isAfter(LocalDate.now(SubcontractAccess.TUNIS)) || r.periodEnd().getYear() < 2000) {
+            throw new BadRequestException("SUB_ATTACHMENT_DATE_FUTURE", "La fin de la période ne peut pas être dans le futur.");
+        }
+        if (r.note() != null && r.note().length() > 1000) throw new BadRequestException("SUB_ATTACHMENT_NOTE_TOO_LONG", "La note a 1 000 caractères au plus.");
+        dateAfterLast(h.id(), r.periodEnd());
+        // The quantities of the draft being changed are replaced: they are not « before ».
+        List<Qty> typed = r.lines() == null ? List.of() : r.lines();
+        Preview p = preview(me, h, typed);
+        if (!p.errors().isEmpty()) throw new BadRequestException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
+    }
+
+    private void dateAfterLast(UUID contractId, LocalDate end) {
+        LocalDate last = jdbc.queryForObject("select max(period_end) from sub_attachment where contract_id = ? and status = 'VALIDATED'", LocalDate.class, contractId);
+        if (last != null && end.isBefore(last)) {
+            throw new BadRequestException("SUB_ATTACHMENT_DATE_BEFORE", "La période finit avant celle de l'attachement précédent ("
+                    + last.getDayOfMonth() + "/" + last.getMonthValue() + "/" + last.getYear() + ").");
+        }
+    }
+
+    private void writeLines(AppUser me, UUID id, List<Qty> lines) {
+        Map<UUID, BigDecimal> period = new HashMap<>();
+        for (Qty q : lines) if (q.contractLineId() != null && q.quantity() != null) period.merge(q.contractLineId(), q.quantity(), BigDecimal::add);
+        period.forEach((line, q) -> {
+            if (q.signum() != 0) {
+                jdbc.update("insert into sub_attachment_line (org_id, attachment_id, contract_line_id, quantity) values (?, ?, ?, ?)", me.getOrgId(), id, line, q);
+            }
+        });
+    }
+
+    static String qty(BigDecimal v) {
+        DecimalFormat f = new DecimalFormat("#,##0.####", DecimalFormatSymbols.getInstance(Locale.FRANCE));
+        return f.format(v.setScale(4, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');
+    }
+}

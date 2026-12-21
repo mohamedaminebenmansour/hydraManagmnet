@@ -259,6 +259,14 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D163 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; subcontractor account, T24)**:
+(a) one contract per sous-traitant and chantier, with priced lines (HT + TVA or TTC); terms locked once an attachement is validated; (b) an attachement holds the
+quantities **of the period**, the cumul is calculated, over the contract is said (orange) and a negative cumul refused; (c) reste à payer = travaux (TTC) − retenue
+(5 % by default, 0 after réception) − fourni par nous − payé à sa place − déjà payé − bons en circuit; payments are read from the money ledger (party + chantier), never
+typed twice; (d) what we gave him (stock exit priced at the last order price, or a payment to someone else) is never deducted alone: « Déduire », « Offert » or
+« À décider »; (e) money paid ahead is an advance: orange within the cap (10 % of the contract by default), red « Trop payé » above, no new bon either way; (f) « Faire le
+bon » opens the money form filled with the reste and the label « Situation n°k »; a relevé PDF gives the same numbers. Rules ST1–ST12: `docs/modules/subcontract/spec.md`.
+
 **D162 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; forecast, T31)**:
 (a) « Prévision » is a tab of « Argent » (`/tresorerie/prevision`, `BANK_READ`): 13 weeks Monday to Sunday, week 1 = this week from today; the start is today's money
 (banks + boxes + road, dated today or before); (b) the lines are read, never typed twice: invoices left to pay at their due date (none: invoice date + 30 days, « échéance
