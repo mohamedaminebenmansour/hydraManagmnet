@@ -86,6 +86,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
+| `sub_amendment` | V89 | subcontract | — |  |
+| `sub_amendment_line` | V89 | subcontract | — |  |
 | `sub_attachment` | V87 | subcontract | — |  |
 | `sub_attachment_line` | V87 | subcontract | — |  |
 | `sub_charge` | V87 | subcontract | — |  |

@@ -95,6 +95,25 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 - **ST12 — VAT and basis fixed by contract** (CS-7): HT or TTC is chosen once, with the rate; it does not change once an attachement is validated (ST5).
   The retention at source (RS) is calculated by the payment, not here (`49` §9).
 
+**T24b (21/12/2026, D165, recommended options taken without waiting, as the owner asked):**
+- **ST13 — Avenant.** Once an attachement is validated, « Modifier le contrat » keeps the words (reference, objet, signature, supply rule, cap) and the
+  lines change **only by an avenant** (`sub_amendment`, V89): numbered 1, 2, 3… per contract, a date (between the signature and today), an objet, quantities
+  moved on existing lines (plus or minus) and new lines. The price of a line never changes (a new price is a new line: the cumul of the old one stays true).
+  A quantity may not go below the cumul already validated (BLOCK). The line itself is never rewritten: contract quantity = line + its avenants, so the
+  trigger of ST5 stays as it is. An avenant is final once saved (trigger `SUB_AMENDMENT_LOCKED`): a mistake is corrected by the next one. It needs
+  `SUBCONTRACT_VALIDATE` (it changes the amount of the contract). Before any validated attachement there is no avenant: the contract is still edited.
+  The contract page shows the avenants (objet, changes in words, change of amount in the contract basis) and the relevé PDF lists them.
+  (Choices: deltas rather than new quantities, so two people never overwrite each other; no draft avenant, because the paper is signed first.)
+- **ST14 — « Remis à » on the stock exit.** The stock exit form (Sortie, Consommation from a chantier store) offers « Remis à » with the subcontractors that
+  have a contract on this chantier (names only, right `STOCK_MOVE`). Such an exit is **not** linked alone (CS-3): it waits on his account
+  (« Remis à …, pas encore rattaché », counted in the state « À décider ») with the proposed price; « Rattacher » links it in one click at that price, then the
+  contract rule applies (ST7).
+- **ST15 — Home lines** for who has `SUBCONTRACT_VALIDATE` on the chantier: « Attachement(s) de sous-traitant à valider » (drafts) and « Sous-traitant(s) :
+  déduction(s) à décider » (decisions « À décider » + exits not linked). One contract: the line opens it on the right tab; several: the list.
+- Left for **T24c** (they touch the money form and the money alerts, being changed by T25): « pour qui ? » on the payment form, the money alert « Avance
+  ST au-dessus du plafond » (doc 50), release of the retention at the réception définitive or against a bank guarantee (`52` H-06), RS on the bon, the
+  ST portal (needs the owner: `52` H-11).
+
 ## 7. Controls (soft)
 | Control | What it checks | Mode | Message FR |
 |---|---|---|---|
@@ -134,7 +153,8 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 | # | Branch | Content | Migration | Tests |
 |---|---|---|---|---|
 | T24 | `claude/project-thread-9tuxvw` | This spec; contract, attachements, deductions, account, bon, relevé PDF, list and Excel | V87 | `SubcontractTest`, `subcontract.spec.ts` |
-| T24b | later | Avenant (new lines after validation), « pour qui ? » on the payment form and on the stock exit, home card, money alert, ST portal | — | — |
+| T24b | `claude/project-thread-9tuxvw` | Avenant (ST13), « Remis à » on the stock exit (ST14), home lines (ST15) | V89 | `SubcontractAmendmentTest`, `subcontract.spec.ts` |
+| T24c | later | « Pour qui ? » on the payment form, alert « Avance ST au-dessus du plafond », retention released at réception définitive or by a bank guarantee, RS on the bon, ST portal | — | — |
 | T26 | `feature/c4-lead-account` | The same account reversed: what the main contractor owes us | — | — |
 
 ## 12. Acceptance (by hand, in French)
@@ -146,6 +166,10 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 5. Payer l'avance (30 000) et la situation n°1 (25 000) par « Faire le bon ». Le compte dit **21 000 reste à payer**.
 6. « Relevé PDF » : mêmes chiffres. Le Contrôle Excel donne le même total sur la liste.
 7. Un deuxième ST avec une avance de 30 000 sans travaux : ligne rouge « Trop payé » (avance au-dessus du plafond), pas de bouton « Faire le bon ».
+8. (T24b) Travaux → « Avenant » : +1 000 m³ sur le terrassement et une ligne « Regard de vanne » 4 × 500. Le contrat passe de 100 000 à 110 000 ; une
+   baisse sous le cumul validé est refusée ; l'avenant n°1 apparaît sous les travaux et dans le relevé PDF.
+9. (T24b) Stock → Sortie depuis le magasin du chantier, « Remis à » ST-1. Le compte de ST-1 dit « 1 sortie de stock remise… pas encore rattachée »,
+   l'accueil du chef de projet dit « Sous-traitant : déduction à décider » ; « Rattacher » au prix proposé, puis « Déduire ».
 
 ## 13. Open questions (`52`)
 H-02 (contract and price per line), H-04 (when the ST is paid), H-05 (who validates the attachement: chef de projet by default), H-06 (retention rate and

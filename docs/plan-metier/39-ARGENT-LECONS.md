@@ -259,6 +259,13 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D165 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; subcontract T24b)**:
+(a) once an attachement is validated, the lines of a subcontract change only by an avenant: numbered, dated, final, moving quantities (never below the validated
+cumul) or adding lines, never a price; the contract quantity = the line + its avenants; (b) a stock exit « remis à » a subcontractor waits on his account,
+counted « à décider », until a person links it (one click at the proposed price), never deducted alone; (c) the home page of who validates says the
+attachements to validate and the deductions to decide. Rules ST13–ST15: `docs/modules/subcontract/spec.md`. « Pour qui ? » on the payment form and the alert
+« Avance ST au-dessus du plafond » wait for T24c (they touch files of T25).
+
 **D163 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; subcontractor account, T24)**:
 (a) one contract per sous-traitant and chantier, with priced lines (HT + TVA or TTC); terms locked once an attachement is validated; (b) an attachement holds the
 quantities **of the period**, the cumul is calculated, over the contract is said (orange) and a negative cumul refused; (c) reste à payer = travaux (TTC) − retenue

@@ -51,6 +51,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | — | todo | one branch per place | T21, trial month |
 | T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10). Fix 20/12: invoice without order follows the rule, access out of the controller, gap said once | account2 | done | `feature/c1-invoice-match` | T17 |
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | review | `claude/project-thread-9tuxvw` | T18, T23 |
+| T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | review | `claude/project-thread-9tuxvw` | T24, T25 |
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person | — | todo | `feature/c3-cash-batch` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client attachement and décompte, quantity checks | — | todo | `feature/c5-client-decompte` | T24 |
@@ -78,6 +79,15 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **T24b (claude, 2026-12-21)** — branch `claude/project-thread-9tuxvw`, V89 (**V88 = T25, PR 130: merge it first**, else Flyway refuses V88 after V89), next V90, D165.
+  Avenant: `AmendmentService` (`POST /api/subcontracts/{id}/amendments`, `SUBCONTRACT_VALIDATE`), tables `sub_amendment`, `sub_amendment_line`, column
+  `sub_contract_line.amendment_id`; `AccountQuery.lines` adds the deltas; « Modifier le contrat » sends `lines: null` once validated. « Remis à »: field on
+  `features/stock/move-form.component.ts` (endpoint `GET /api/subcontracts/on-site`, `STOCK_MOVE` or `SUBCONTRACT_READ`), found: `StockService.postMove` does not check that `partyId` is a party
+  of the company (old, file at its size limit, to fix when it is split); exits not linked = `Account.handed`. Home: `SubcontractHome` → lines `SUB_ATTACHMENT`, `SUB_DECIDE` in `HomeQuery` and `home-lines.ts`.
+  Shared editor `features/subcontract/lines-editor.component.ts`. Tests `SubcontractAmendmentTest` (2), `subcontract.spec.ts` (+3). Screenshots project files
+  `sous-traitant-T24b/`. Left (T24c): « pour qui ? » on the payment form, alert « Avance ST au-dessus du plafond », retention release (réception définitive,
+  bank guarantee), RS on the bon, ST portal.
 
 - **T24 (claude, 2026-12-21)** — subcontractor account, branch `claude/project-thread-9tuxvw`. V87, **next V89** (V88 is taken by T25, cash batch).
   Spec `docs/modules/subcontract/spec.md` (ST1–ST12), D163. Back `tn.hydra.subcontract` (`Account` pure calculation, `AccountQuery`, `ContractService`,
