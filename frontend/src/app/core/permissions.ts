@@ -59,7 +59,11 @@ export const PERM = {
   COST_ASSIGN: 'COST_ASSIGN',
   // V1.8 (V76): field entries
   FIELD_CREATE: 'FIELD_CREATE',
-  FIELD_CHECK: 'FIELD_CHECK'
+  FIELD_CHECK: 'FIELD_CHECK',
+  // T24 (V87): subcontract account
+  SUBCONTRACT_READ: 'SUBCONTRACT_READ',
+  SUBCONTRACT_WRITE: 'SUBCONTRACT_WRITE',
+  SUBCONTRACT_VALIDATE: 'SUBCONTRACT_VALIDATE',
 } as const;
 
 export const PERM_LABELS: Record<string, string> = {
@@ -114,6 +118,9 @@ export const PERM_LABELS: Record<string, string> = {
   STOCK_MOVE: 'Saisir les mouvements de stock',
   STOCK_ADMIN: 'Administrer les articles et emplacements',
   ORG_SETTINGS: 'Profil de l\'entreprise',
+  SUBCONTRACT_READ: 'Voir les sous-traitants et leur compte',
+  SUBCONTRACT_WRITE: 'Créer un contrat de sous-traitance et saisir les attachements',
+  SUBCONTRACT_VALIDATE: 'Valider les attachements et décider des déductions',
 };
 
 /**
@@ -164,6 +171,9 @@ export const PERM_SENTENCES: Record<string, string> = {
   STOCK_MOVE: 'Peut saisir les mouvements de stock',
   STOCK_ADMIN: 'Peut administrer les articles et emplacements',
   ORG_SETTINGS: 'Peut modifier le profil de l\'entreprise et les groupements',
+  SUBCONTRACT_READ: 'Peut voir les contrats de sous-traitance et le compte de chaque sous-traitant',
+  SUBCONTRACT_WRITE: 'Peut créer un contrat de sous-traitance, saisir un attachement et relier une déduction',
+  SUBCONTRACT_VALIDATE: 'Peut valider un attachement, décider d\'une déduction et libérer la retenue de garantie',
 };
 
 export const PERM_GROUPS: { key: string; icon: string; title: string; ids: string[] }[] = [
@@ -177,7 +187,8 @@ export const PERM_GROUPS: { key: string; icon: string; title: string; ids: strin
     ids: ['CASH_READ','BANK_READ','CASH_DRAFT','CASH_SUBMIT','CASH_POST','CASH_VOID','CASH_POT_MANAGE','CASH_GAP_DECIDE','RIB_APPROVE','BANK_RECONCILE','COST_READ','COST_ASSIGN','FIELD_CREATE','FIELD_CHECK','PARTY_MANAGE',
            'CTL_READ','CTL_JUSTIFY','CTL_IMPORT'] },
   { key: 'stock',      icon: 'pi pi-box', title: 'Stock et achats',
-    ids: ['PURCHASE_READ','PURCHASE_WRITE','INVOICE_READ','INVOICE_WRITE','STOCK_VIEW','STOCK_MOVE','STOCK_ADMIN'] },
+    ids: ['PURCHASE_READ','PURCHASE_WRITE','INVOICE_READ','INVOICE_WRITE','STOCK_VIEW','STOCK_MOVE','STOCK_ADMIN',
+          'SUBCONTRACT_READ','SUBCONTRACT_WRITE','SUBCONTRACT_VALIDATE'] },
   { key: 'admin',      icon: 'pi pi-shield', title: 'Administration',
     ids: ['USER_CREATE','USER_UPDATE','USER_DEACTIVATE','ROLE_ASSIGN','ROLE_MANAGE','AUDIT_VIEW','ORG_SETTINGS',
           'PERIOD_CLOSE','PERIOD_REOPEN'] },

@@ -1,0 +1,217 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { serverMessage } from '@app/core/services/bank.service';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { dateText } from '@app/shared/forms/date-text';
+import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { StatusComponent } from '@app/shared/ui/status.component';
+import { AttachmentFormComponent } from './attachment-form.component';
+import { ChargeAddComponent } from './charge-add.component';
+import { ContractFormComponent } from './contract-form.component';
+import { Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
+import { DECISIONS, SOURCES, STATES, qtyText, rateText } from './subcontract-words';
+
+type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements';
+
+/** One line of « Compte » (ST1): the sign is in the words, the amount is positive. tab: where its documents are. */
+interface AccountRow { label: string; amount: number; strong?: boolean; bad?: boolean; minus?: boolean; tab?: TabKey; note?: string }
+
+const ATT_LOOK: Record<string, StatusLook> = {
+  VALIDATED: { label: 'Validé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  DRAFT: { label: 'Brouillon', icon: 'pi-pencil', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  PAID: { label: 'Payé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  IN_PROGRESS: { label: 'En attente de visa', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+};
+
+/**
+ * T24, the page of one subcontract (spec §8): « Reste à payer » first (DS-06), then the account line by line, each line with its documents.
+ * Every figure comes from the server (ContractDetail); « Faire le bon » opens the one money form, filled (ST8).
+ */
+@Component({
+  selector: 'app-contract',
+  imports: [AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
+    MoneyComponent, PageComponent, StatusComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './contract.component.html',
+  styleUrl: './contract.component.scss',
+})
+export class ContractComponent {
+  private readonly api = inject(SubcontractApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly msgs = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly form = viewChild.required(ContractFormComponent);
+  protected readonly attachment = viewChild.required(AttachmentFormComponent);
+  protected readonly charge = viewChild.required(ChargeAddComponent);
+
+  protected readonly data = signal<Detail | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly busy = signal('');
+  protected readonly tab = signal<TabKey>('compte');
+  private id = '';
+
+  protected readonly states = STATES;
+  protected readonly decisions = DECISIONS;
+  protected readonly sources = SOURCES;
+  protected readonly day = dateText;
+  protected readonly qty = qtyText;
+  protected readonly rate = rateText;
+  protected readonly money = (v: number | null | undefined) => moneyText(v) + ' TND';
+  protected readonly look = (s: string) => ATT_LOOK[s] ?? { label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
+
+  protected readonly tabs = computed<{ key: TabKey; label: string }[]>(() => {
+    const d = this.data();
+    const n = (k: number) => (k ? ` (${k})` : '');
+    return [
+      { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
+      { key: 'attachements', label: 'Attachements' + n(d?.attachments.length ?? 0) }, { key: 'deductions', label: 'Déductions' + n(d?.charges.length ?? 0) },
+      { key: 'paiements', label: 'Paiements' + n(d?.payments.length ?? 0) },
+    ];
+  });
+  protected readonly title = computed(() => { const c = this.data()?.contract; return c ? `${c.partyName} · ${c.reference}` : 'Sous-traitant'; });
+  protected readonly sub = computed(() => { const c = this.data()?.contract; return c ? `${c.projectName} — ${c.title}` : ''; });
+  protected readonly terms = computed(() => {
+    const c = this.data()!.contract;
+    return [c.priceBasis === 'HT' ? `Prix HT, TVA ${rateText(c.vatRate)}` : 'Prix TTC', `retenue de garantie ${rateText(c.retentionRate)}`,
+      `avance au plus ${rateText(c.advanceCapRate)} du contrat`, c.signedOn ? `signé le ${dateText(c.signedOn)}` : 'date de signature non saisie'].join(' · ');
+  });
+  protected readonly rows = computed<AccountRow[]>(() => {
+    const d = this.data()!, a = d.account, c = d.contract, ht = c.priceBasis === 'HT';
+    const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: `${d.validatedCount} attachement(s) validé(s)` }];
+    if (ht) out.push({ label: `TVA ${rateText(c.vatRate)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
+    out.push(
+      { label: c.receivedOn ? `Retenue de garantie (libérée le ${dateText(c.receivedOn)})` : `Retenue de garantie ${rateText(c.retentionRate)}`, amount: a.retention, minus: true },
+      { label: 'Fourni par nous', amount: a.supplied, minus: true, tab: 'deductions' },
+      { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions' },
+      { label: 'Dû au sous-traitant', amount: a.due, strong: true },
+      { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements' },
+    );
+    if (a.inCircuit) out.push({ label: 'Bons en circuit (en attente de visa)', amount: a.inCircuit, minus: true, tab: 'paiements' });
+    out.push({ label: 'Reste à payer', amount: a.left, strong: true, bad: a.left < 0 });
+    return out;
+  });
+  protected readonly lineColumns: GridColumn[] = [
+    { key: 'code', label: 'N°', kind: 'mono' }, { key: 'designation', label: 'Désignation', sub: 'unit' }, { key: 'quantityText', label: 'Quantité du contrat' },
+    { key: 'unitPrice', label: 'Prix unitaire', kind: 'money' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'doneText', label: 'Cumul validé', sub: 'percent' },
+    { key: 'doneAmount', label: 'Travaux validés', kind: 'money' },
+  ];
+  protected readonly lineRows = computed(() => this.data()!.lines.map(l => ({ ...l, code: l.code ?? String(l.position), unit: 'Unité : ' + l.unit,
+    quantityText: `${qtyText(l.quantity)} ${l.unit}`, doneText: `${qtyText(l.done)} ${l.unit}`, percent: `${Math.round((l.done / l.quantity) * 100)} %`
+      + (l.done > l.quantity ? ' · au-delà du contrat' : '') + (l.draft ? ` · brouillon ${qtyText(l.draft)}` : '') }) as Record<string, unknown>));
+  protected readonly lineTotals = computed(() => ({ amount: this.data()!.lines.reduce((n, l) => n + l.amount, 0), doneAmount: this.data()!.lines.reduce((n, l) => n + l.doneAmount, 0) }));
+  protected readonly attColumns: GridColumn[] = [
+    { key: 'status', label: 'État', kind: 'status' }, { key: 'name', label: 'Attachement', sub: 'by' }, { key: 'periodEnd', label: 'Fin de période', kind: 'date' },
+    { key: 'periodAmount', label: 'De la période', kind: 'money' }, { key: 'cumulAmount', label: 'Cumul', kind: 'money' },
+  ];
+  protected readonly attRows = computed(() => this.data()!.attachments.map(a => ({ ...a, name: `N°${a.number}`,
+    by: a.status === 'VALIDATED' ? `Validé par ${a.validatedBy ?? '—'}` : 'Ne compte pas tant qu\'il n\'est pas validé' }) as Record<string, unknown>));
+  protected readonly attTotals = computed(() => ({ periodAmount: this.data()!.attachments.filter(a => a.status === 'VALIDATED').reduce((n, a) => n + a.periodAmount, 0) }));
+  protected readonly payColumns: GridColumn[] = [
+    { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'numberText' },
+    { key: 'amount', label: 'Montant', kind: 'money' },
+  ];
+  protected readonly payRows = computed(() => this.data()!.payments.map(p => ({ ...p, numberText: p.number ?? 'Pas encore de numéro' }) as Record<string, unknown>));
+  protected readonly payTotals = computed(() => ({ amount: this.data()!.payments.reduce((n, p) => n + p.amount, 0) }));
+  /** The money form, filled (ST8). */
+  protected readonly bonParams = computed(() => this.params(this.data()?.bon ?? null));
+  protected readonly advanceParams = computed(() => this.params(this.data()?.advance ?? null));
+
+  constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      const t = p.get('onglet') as TabKey;
+      this.tab.set(['compte', 'travaux', 'attachements', 'deductions', 'paiements'].includes(t) ? t : 'compte');
+    });
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: d => this.data.set(d),
+      error: () => { this.data.set(null); this.failed.set(true); },
+    });
+  }
+
+  protected show(t: TabKey | undefined): void {
+    if (t) void this.router.navigate([], { relativeTo: this.route, queryParams: { onglet: t === 'compte' ? null : t }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  protected openAttachment(r?: Record<string, unknown>): void {
+    const d = this.data()!;
+    if (r && r['status'] !== 'DRAFT') return;
+    if (d.rights.write) this.attachment().show(d, new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' }));
+  }
+
+  protected attached(warnings: string[]): void {
+    this.msgs.add({ severity: 'success', summary: 'Attachement enregistré' });
+    for (const w of warnings) this.msgs.add({ severity: 'warn', summary: 'À vérifier', detail: w, life: 10000 });
+    this.load();
+  }
+
+  protected decide(c: Charge, decision: Decision): void {
+    this.busy.set(c.id + decision);
+    this.api.decide(c.id, { decision, unitPrice: null, note: c.note, version: c.version }).subscribe({
+      next: () => { this.busy.set(''); this.load(); },
+      error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+    });
+  }
+
+  protected unlink(c: Charge): void {
+    this.busy.set(c.id);
+    this.api.unlink(c.id, c.version).subscribe({
+      next: () => { this.busy.set(''); this.load(); },
+      error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Non retiré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+    });
+  }
+
+  /** ST11: the reception frees the guarantee; taken back the same way. */
+  protected reception(): void {
+    const c = this.data()!.contract;
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
+    this.busy.set('reception');
+    this.api.reception(c.id, c.receivedOn ? null : today, c.version).subscribe({
+      next: () => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: c.receivedOn ? 'Réception retirée' : 'Retenue de garantie libérée' }); this.load(); },
+      error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Impossible', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+    });
+  }
+
+  protected remove(): void {
+    const c = this.data()!.contract;
+    this.busy.set('remove');
+    this.api.archive(c.id, c.version).subscribe({
+      next: () => { this.msgs.add({ severity: 'success', summary: 'Contrat supprimé' }); void this.router.navigate(['/sous-traitants']); },
+      error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Impossible', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+    });
+  }
+
+  protected pdf(): void {
+    const c = this.data()!.contract;
+    this.busy.set('pdf');
+    this.api.statement(c.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        triggerBrowserDownload(url, `releve-${c.reference}.pdf`);
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.busy.set('');
+      },
+      error: () => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Téléchargement impossible', detail: 'Réessayez dans un instant.' }); },
+    });
+  }
+
+  protected chargeWhat(c: Charge): string {
+    return c.source === 'STOCK' ? `${qtyText(c.quantity)} ${c.unit ?? ''} × ${moneyText(c.unitPrice)}` : (c.who ?? 'Paiement');
+  }
+
+  private params(b: { amount: number; label: string } | null): Record<string, string> | undefined {
+    const c = this.data()?.contract;
+    return b && c ? { type: 'OUT', amount: String(b.amount), partyId: c.partyId, projectId: c.projectId, label: b.label } : undefined;
+  }
+}
