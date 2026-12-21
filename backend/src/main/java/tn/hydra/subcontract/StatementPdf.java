@@ -114,7 +114,7 @@ final class StatementPdf {
             row(t, "Travaux TTC", a.worksTtc(), true, false);
         }
         row(t, d.contract().receivedOn() == null ? "− Retenue de garantie " + rate(d.contract().retentionRate()) + " %"
-                : "− Retenue de garantie (libérée le " + DAY.format(d.contract().receivedOn()) + ")", a.retention().negate(), false, false);
+                : "− Retenue de garantie (" + SubcontractWords.released(d.contract().receivedOn(), d.contract().releaseBasis(), d.contract().releaseRef()) + ")", a.retention().negate(), false, false);
         row(t, "− Fourni par nous", a.supplied().negate(), false, false);
         row(t, "− Payé à sa place", a.paidForHim().negate(), false, false);
         row(t, "= Dû au sous-traitant", a.due(), true, false);

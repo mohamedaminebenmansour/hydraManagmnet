@@ -108,8 +108,9 @@ public class ContractDetail {
                 ? new Bon(a.left(), (validated == 0 ? "Avance" : "Situation n°" + validated) + " — " + h.reference() + " — " + h.partyName()) : null;
         BigDecimal room = a.advanceCap().subtract(a.advancePaid());
         Bon advance = rights.pay() && a.left().signum() <= 0 && room.signum() > 0 ? new Bon(room, "Avance — " + h.reference() + " — " + h.partyName()) : null;
-        return new Detail(h, a, sentence(h, a, validated), lines, atts, charges, pays, rights, bon, advance, validated, draft,
-                amendments.list(h.id()), a.handed() == 0 ? List.of() : this.charges.stock(me, h, true));
+        List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
+        return new Detail(h, a, sentence(h, a, validated, handed), lines, atts, charges, pays, rights, bon, advance, validated, draft,
+                amendments.list(h.id()), handed);
     }
 
     /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */
@@ -150,7 +151,7 @@ public class ContractDetail {
     }
 
     /** The account in two or three sentences, built by written rules (no model, D160). */
-    static List<String> sentence(Header h, Account.Lines a, int validated) {
+    static List<String> sentence(Header h, Account.Lines a, int validated, List<ChargeService.Candidate> handed) {
         List<String> s = new ArrayList<>();
         if (a.left().signum() > 0) s.add("Il reste " + Money.text(a.left()) + " à payer à " + h.partyName() + ".");
         else if (a.left().signum() < 0 && !a.aboveCap()) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate())
@@ -164,9 +165,14 @@ public class ContractDetail {
         if (a.toDecideCount() > 0) {
             s.add(a.toDecideCount() + (a.toDecideCount() == 1 ? " déduction à décider : " : " déductions à décider : ") + Money.text(a.toDecide()) + " non déduits.");
         }
-        if (a.handed() > 0) {
-            s.add(a.handed() == 1 ? "1 sortie de stock remise à " + h.partyName() + " n'est pas encore rattachée à son compte."
-                    : a.handed() + " sorties de stock remises à " + h.partyName() + " ne sont pas encore rattachées à son compte.");
+        long given = handed.stream().filter(c -> "STOCK".equals(c.source())).count(), paidFor = handed.size() - given;
+        if (given > 0) {
+            s.add(given == 1 ? "1 sortie de stock remise à " + h.partyName() + " n'est pas encore rattachée à son compte."
+                    : given + " sorties de stock remises à " + h.partyName() + " ne sont pas encore rattachées à son compte.");
+        }
+        if (paidFor > 0) {
+            s.add(paidFor == 1 ? "1 paiement fait pour " + h.partyName() + " n'est pas encore rattaché à son compte."
+                    : paidFor + " paiements faits pour " + h.partyName() + " ne sont pas encore rattachés à son compte.");
         }
         if (a.aboveCap()) s.add("Avance de " + Money.text(a.advancePaid()) + " au-dessus du plafond de " + h.advanceCapRate().stripTrailingZeros().toPlainString()
                 + " % (" + Money.text(a.advanceCap()) + ").");

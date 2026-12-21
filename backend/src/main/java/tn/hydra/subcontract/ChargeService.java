@@ -46,23 +46,37 @@ public class ChargeService {
         this.audit = audit;
     }
 
-    /** ST6: the stock exits of the chantier (those given to this subcontractor first) and the posted payments of the chantier to others, not yet linked. */
+    /**
+     * ST6: the stock exits of the chantier (those given to this subcontractor first) and the posted payments of the chantier to others (those made
+     * for him first, ST16), not yet linked.
+     */
     @Transactional(readOnly = true)
     public List<Candidate> candidates(AppUser me, UUID contractId) {
         Header h = access.header(me, contractId, SubcontractAccess.WRITE);
         List<Candidate> stock = stock(me, h, false);
-        List<Candidate> pay = jdbc.query("""
-                select m.id, m.movement_date, coalesce(m.label, m.number, 'Paiement'), t.name, m.amount, m.number
+        List<Candidate> pay = payments(me, h, false);
+        return java.util.stream.Stream.concat(stock.stream(), pay.stream()).toList();
+    }
+
+    /** ST14 + ST16: what was given to him or paid for him and is not on his account yet. The caller has checked the right. */
+    List<Candidate> handed(AppUser me, Header h) {
+        return java.util.stream.Stream.concat(stock(me, h, true).stream(), payments(me, h, true).stream()).toList();
+    }
+
+    /** ST16: the posted payments of the chantier to others than him, not cancelled, not linked; onlyMine: those made « pour » him. */
+    List<Candidate> payments(AppUser me, Header h, boolean onlyMine) {
+        return jdbc.query("""
+                select m.id, m.movement_date, coalesce(m.label, m.number, 'Paiement'), t.name, m.amount, m.number, m.for_party_id = ?
                   from cash_movement m left join party t on t.id = m.party_id
                  where m.org_id = ? and m.project_id = ? and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null
                    and m.party_id is distinct from ? and coalesce(m.nature, '') not in ('ALIM_CAISSE', 'ECART_CAISSE')
+                   and (not ? or m.for_party_id = ?)
                    and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                    and not exists (select 1 from sub_charge c where c.movement_id = m.id and c.archived_at is null)
-                 order by m.movement_date desc, m.created_at desc limit 200
+                 order by m.for_party_id = ? desc nulls last, m.movement_date desc, m.created_at desc limit 200
                 """, (rs, n) -> new Candidate("PAYMENT", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(),
                 rs.getString(3) + (rs.getString(6) == null ? "" : " (" + rs.getString(6) + ")"), rs.getString(4), null, null,
-                rs.getBigDecimal(5), null, null, false), me.getOrgId(), h.projectId(), h.partyId());
-        return java.util.stream.Stream.concat(stock.stream(), pay.stream()).toList();
+                rs.getBigDecimal(5), null, null, rs.getBoolean(7)), h.partyId(), me.getOrgId(), h.projectId(), h.partyId(), onlyMine, h.partyId(), h.partyId());
     }
 
     /**

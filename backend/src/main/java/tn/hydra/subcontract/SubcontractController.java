@@ -128,10 +128,11 @@ public class SubcontractController {
     }
 
     /**
-     * ST14: « Remis à » on a stock exit: the subcontractors with a contract on this chantier (names only, no amount), for who moves stock.
+     * ST14 / ST16: « Remis à » on a stock exit and « Pour qui ? » on a payment: the subcontractors with a contract on this chantier (names only,
+     * no amount), for who moves stock or writes a payment.
      */
     @GetMapping("/on-site")
-    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE') or hasAuthority('PERM_SUBCONTRACT_READ')")
+    @PreAuthorize("hasAnyAuthority('PERM_STOCK_MOVE', 'PERM_SUBCONTRACT_READ', 'PERM_CASH_DRAFT', 'PERM_CASH_SUBMIT')")
     public List<ContractDetail.Option> onSite(@RequestParam UUID projectId, Authentication auth) {
         return detail.onSite(access.me(auth), projectId);
     }

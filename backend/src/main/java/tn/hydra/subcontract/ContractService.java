@@ -29,7 +29,12 @@ public class ContractService {
                                   BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, String supplyRule, String note,
                                   List<LineRequest> lines, Integer version) {}
 
-    public record ReceptionRequest(LocalDate receivedOn, Integer version) {}
+    /** ST17: basis RECEPTION_DEFINITIVE (default) or CAUTION; reference = n° of the PV or of the bank guarantee (needed for a guarantee). */
+    public record ReceptionRequest(LocalDate receivedOn, Integer version, String basis, String reference) {
+        public ReceptionRequest(LocalDate receivedOn, Integer version) {
+            this(receivedOn, version, null, null);
+        }
+    }
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -101,17 +106,48 @@ public class ContractService {
         audit.log("SUBCONTRACT_CHANGED", "sub_contract", id, "{}");
     }
 
-    /** ST11: the reception frees the guarantee. A date in the future is refused; null takes the reception back. */
+    /**
+     * ST11 + ST17: the retention is released at the réception définitive (after one validated attachement at least) or against a bank guarantee
+     * (even before any work: the guarantee replaces the retention). A date in the future or before the signature is refused. receivedOn null takes
+     * the release back.
+     */
     @Transactional
     public void reception(AppUser me, UUID id, ReceptionRequest r) {
         Header h = access.header(me, id, SubcontractAccess.VALIDATE);
         if (r == null || r.version() == null || r.version() != h.version()) changed();
-        if (r.receivedOn() != null && r.receivedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS))) {
-            throw new BadRequestException("SUBCONTRACT_RECEPTION_FUTURE", "La date de réception ne peut pas être dans le futur.");
+        String basis = null, ref = null;
+        if (r.receivedOn() != null) {
+            if (h.receivedOn() != null) {
+                throw new BusinessRuleException("SUBCONTRACT_RETENTION_RELEASED", "La retenue est déjà libérée le " + SubcontractWords.day(h.receivedOn())
+                        + ". Retirez d'abord cette libération.");
+            }
+            if (r.receivedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS))) {
+                throw new BadRequestException("SUBCONTRACT_RECEPTION_FUTURE", "La date de libération ne peut pas être dans le futur.");
+            }
+            if (h.signedOn() != null && r.receivedOn().isBefore(h.signedOn())) {
+                throw new BadRequestException("SUBCONTRACT_RECEPTION_BEFORE_SIGNATURE", "La date de libération est avant la signature du contrat ("
+                        + SubcontractWords.day(h.signedOn()) + ").");
+            }
+            basis = r.basis() == null || r.basis().isBlank() ? "RECEPTION_DEFINITIVE" : r.basis();
+            if (!List.of("RECEPTION_DEFINITIVE", "CAUTION").contains(basis)) {
+                throw new BadRequestException("SUBCONTRACT_RELEASE_BASIS", "Choisissez : réception définitive ou caution bancaire.");
+            }
+            ref = r.reference() == null || r.reference().isBlank() ? null : r.reference().trim();
+            if (ref != null && ref.length() > 80) throw new BadRequestException("SUBCONTRACT_RELEASE_REF", "La référence fait 80 caractères au plus.");
+            if ("CAUTION".equals(basis) && ref == null) {
+                throw new BadRequestException("SUBCONTRACT_RELEASE_REF", "Écrivez le numéro de la caution bancaire qui remplace la retenue.");
+            }
+            if ("RECEPTION_DEFINITIVE".equals(basis) && !validated(me, id)) {
+                throw new BusinessRuleException("SUBCONTRACT_RELEASE_NO_WORK", "Aucun attachement validé : il n'y a pas de retenue à libérer.");
+            }
         }
-        jdbc.update("update sub_contract set received_on = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ?",
-                date(r.receivedOn()), me.getId(), id, me.getOrgId(), h.version());
-        audit.log(r.receivedOn() == null ? "SUBCONTRACT_RECEPTION_UNDONE" : "SUBCONTRACT_RECEIVED", "sub_contract", id, "{}");
+        jdbc.update("""
+                update sub_contract set received_on = ?, retention_release_basis = ?, retention_release_ref = ?, version = version + 1, updated_by = ?,
+                       updated_at = now()
+                 where id = ? and org_id = ? and version = ?
+                """, date(r.receivedOn()), basis, ref, me.getId(), id, me.getOrgId(), h.version());
+        audit.log(r.receivedOn() == null ? "SUBCONTRACT_RECEPTION_UNDONE" : "SUBCONTRACT_RECEIVED", "sub_contract", id,
+                basis == null ? "{}" : "{\"basis\":\"" + basis + "\"}");
     }
 
     /** A contract with nothing validated and nothing linked may be removed (archived). */

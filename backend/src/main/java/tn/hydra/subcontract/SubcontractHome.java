@@ -33,7 +33,7 @@ public class SubcontractHome {
                  where a.org_id = ? and a.status = 'DRAFT' and a.archived_at is null
                    and (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
                 """, (rs, n) -> todo("SUB_ATTACHMENT", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), owner, me.getId());
-        // ST7 and ST14: a deduction « à décider », or a stock exit given to the subcontractor and not linked yet.
+        // ST7, ST14 and ST16: a deduction « à décider », or a stock exit given to the subcontractor / a payment made for him, not linked yet.
         Todo decide = jdbc.queryForObject("""
                 select count(*), min(w.day), case when count(distinct w.contract_id) = 1 then min(w.contract_id::text) end
                   from (select x.contract_id, coalesce(sm.move_date, m.movement_date) as day
@@ -44,10 +44,18 @@ public class SubcontractHome {
                           from sub_contract c join stock_move sm on sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id
                                                                 and sm.move_type in ('OUT', 'DIRECT_USE')
                          where c.org_id = ? and c.archived_at is null
-                           and not exists (select 1 from sub_charge y where y.stock_move_id = sm.id and y.archived_at is null)) w
+                           and not exists (select 1 from sub_charge y where y.stock_move_id = sm.id and y.archived_at is null)
+                        union all
+                        select c.id, m.movement_date
+                          from sub_contract c join cash_movement m on m.org_id = c.org_id and m.for_party_id = c.party_id and m.project_id = c.project_id
+                                                                  and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null
+                         where c.org_id = ? and c.archived_at is null
+                           and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
+                           and not exists (select 1 from sub_charge y where y.movement_id = m.id and y.archived_at is null)) w
                   join sub_contract c on c.id = w.contract_id and c.archived_at is null
                  where (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
-                """, (rs, n) -> todo("SUB_DECIDE", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), me.getOrgId(), owner, me.getId());
+                """, (rs, n) -> todo("SUB_DECIDE", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), me.getOrgId(), me.getOrgId(), owner,
+                me.getId());
         return java.util.stream.Stream.of(drafts, decide).filter(t -> t.count() > 0).toList();
     }
 

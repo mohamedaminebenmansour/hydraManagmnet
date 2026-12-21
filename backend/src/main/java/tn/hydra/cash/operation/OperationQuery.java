@@ -38,7 +38,7 @@ public class OperationQuery {
                            String paymentMode, Invoice invoice, List<Invoice> openInvoices) {}
 
     /** refusal: the words of the person who refused it; null when nobody did. canCancel: its author or the gérant. */
-    public record Draft(UUID factureId, UUID bcId, String noInvoiceReason, String refusal, boolean canCancel) {}
+    public record Draft(UUID factureId, UUID bcId, String noInvoiceReason, String refusal, boolean canCancel, UUID forPartyId) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -129,10 +129,11 @@ public class OperationQuery {
                          where s.status = 'REJECTED' and s.instance_id = (   -- a refusal clears the link: look for its last visa
                                  select i.id from process_instance i where i.org_id = m.org_id and i.subject_type = 'CASH_MOVEMENT'
                                     and i.subject_id = m.id order by i.created_at desc limit 1) limit 1) as refusal,
-                       m.status = 'DRAFT' and m.process_instance_id is null and (m.created_by = ? or ?) as can_cancel
+                       m.status = 'DRAFT' and m.process_instance_id is null and (m.created_by = ? or ?) as can_cancel, m.for_party_id
                   from cash_movement m
                  where m.id = ? and m.org_id = ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
-                """, (rs, i) -> new Draft(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBoolean(5)),
+                """, (rs, i) -> new Draft(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBoolean(5),
+                        rs.getObject(6, UUID.class)),
                 me.getId(), Boolean.TRUE.equals(me.getIsOwner()), id, me.getOrgId(), me.getId()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Opération introuvable"));
     }

@@ -108,12 +108,17 @@ public class AccountQuery {
     Map<UUID, Integer> handed(AppUser me, UUID contractId) {
         Map<UUID, Integer> out = new HashMap<>();
         jdbc.query("""
-                select c.id, count(*) from sub_contract c
-                  join stock_move sm on sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id and sm.move_type in ('OUT', 'DIRECT_USE')
+                select c.id, (select count(*) from stock_move sm
+                               where sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id and sm.move_type in ('OUT', 'DIRECT_USE')
+                                 and not exists (select 1 from sub_charge x where x.stock_move_id = sm.id and x.archived_at is null))
+                           + (select count(*) from cash_movement m
+                               where m.org_id = c.org_id and m.for_party_id = c.party_id and m.project_id = c.project_id and m.movement_type = 'OUT'
+                                 and m.status = 'POSTED' and m.reverses_id is null
+                                 and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
+                                 and not exists (select 1 from sub_charge x where x.movement_id = m.id and x.archived_at is null))
+                  from sub_contract c
                  where c.org_id = ? and c.archived_at is null and (?::uuid is null or c.id = ?)
-                   and not exists (select 1 from sub_charge x where x.stock_move_id = sm.id and x.archived_at is null)
-                 group by c.id
-                """, rs -> { out.put(rs.getObject(1, UUID.class), rs.getInt(2)); }, me.getOrgId(), contractId, contractId);
+                """, rs -> { if (rs.getInt(2) > 0) out.put(rs.getObject(1, UUID.class), rs.getInt(2)); }, me.getOrgId(), contractId, contractId);
         return out;
     }
 
