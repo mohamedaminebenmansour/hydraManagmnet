@@ -12,11 +12,12 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { AmendmentFormComponent } from './amendment-form.component';
 import { AttachmentFormComponent } from './attachment-form.component';
 import { ChargeAddComponent } from './charge-add.component';
 import { ContractFormComponent } from './contract-form.component';
-import { Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
-import { DECISIONS, SOURCES, STATES, qtyText, rateText } from './subcontract-words';
+import { Candidate, Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
+import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber } from './subcontract-words';
 
 type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements';
 
@@ -36,7 +37,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
     MoneyComponent, PageComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
@@ -51,6 +52,9 @@ export class ContractComponent {
   protected readonly form = viewChild.required(ContractFormComponent);
   protected readonly attachment = viewChild.required(AttachmentFormComponent);
   protected readonly charge = viewChild.required(ChargeAddComponent);
+  protected readonly amendment = viewChild.required(AmendmentFormComponent);
+  /** ST14: the price typed for a stock exit given to him, before « Rattacher » (the proposed price otherwise). */
+  protected readonly prices = signal<Partial<Record<string, string>>>({});
 
   protected readonly data = signal<Detail | null>(null);
   protected readonly failed = signal(false);
@@ -63,6 +67,7 @@ export class ContractComponent {
   protected readonly sources = SOURCES;
   protected readonly day = dateText;
   protected readonly qty = qtyText;
+  protected readonly abs = Math.abs;
   protected readonly rate = rateText;
   protected readonly money = (v: number | null | undefined) => moneyText(v) + ' TND';
   protected readonly look = (s: string) => ATT_LOOK[s] ?? { label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
@@ -72,7 +77,7 @@ export class ContractComponent {
     const n = (k: number) => (k ? ` (${k})` : '');
     return [
       { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
-      { key: 'attachements', label: 'Attachements' + n(d?.attachments.length ?? 0) }, { key: 'deductions', label: 'Déductions' + n(d?.charges.length ?? 0) },
+      { key: 'attachements', label: 'Attachements' + n(d?.attachments.length ?? 0) }, { key: 'deductions', label: 'Déductions' + n((d?.charges.length ?? 0) + (d?.handed.length ?? 0)) },
       { key: 'paiements', label: 'Paiements' + n(d?.payments.length ?? 0) },
     ];
   });
@@ -103,8 +108,9 @@ export class ContractComponent {
     { key: 'unitPrice', label: 'Prix unitaire', kind: 'money' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'doneText', label: 'Cumul validé', sub: 'percent' },
     { key: 'doneAmount', label: 'Travaux validés', kind: 'money' },
   ];
-  protected readonly lineRows = computed(() => this.data()!.lines.map(l => ({ ...l, code: l.code ?? String(l.position), unit: 'Unité : ' + l.unit,
-    quantityText: `${qtyText(l.quantity)} ${l.unit}`, doneText: `${qtyText(l.done)} ${l.unit}`, percent: `${Math.round((l.done / l.quantity) * 100)} %`
+  protected readonly lineRows = computed(() => this.data()!.lines.map(l => ({ ...l, code: l.code ?? String(l.position),
+    unit: 'Unité : ' + l.unit + (l.addedBy ? ` · ajoutée par l'avenant n°${l.addedBy}` : ''),
+    quantityText: `${qtyText(l.quantity)} ${l.unit}` + (l.amended ? ` (avenant ${l.amended > 0 ? '+' : '−'}${qtyText(Math.abs(l.amended))})` : ''), doneText: `${qtyText(l.done)} ${l.unit}`, percent: `${Math.round((l.done / l.quantity) * 100)} %`
       + (l.done > l.quantity ? ' · au-delà du contrat' : '') + (l.draft ? ` · brouillon ${qtyText(l.draft)}` : '') }) as Record<string, unknown>));
   protected readonly lineTotals = computed(() => ({ amount: this.data()!.lines.reduce((n, l) => n + l.amount, 0), doneAmount: this.data()!.lines.reduce((n, l) => n + l.doneAmount, 0) }));
   protected readonly attColumns: GridColumn[] = [
@@ -203,6 +209,35 @@ export class ContractComponent {
         this.busy.set('');
       },
       error: () => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Téléchargement impossible', detail: 'Réessayez dans un instant.' }); },
+    });
+  }
+
+  protected openAmendment(): void {
+    this.amendment().show(this.data()!, new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' }));
+  }
+
+  protected amended(): void { this.load(); this.show('travaux'); }
+
+  protected typePrice(c: Candidate, text: string): void { this.prices.update(p => ({ ...p, [c.refId]: text })); }
+
+  protected handedPrice(c: Candidate): string { return this.prices()[c.refId] ?? (c.price == null ? '' : String(c.price).replace('.', ',')); }
+
+  protected handedAmount(c: Candidate): string {
+    const p = readNumber(this.handedPrice(c));
+    return p == null || c.quantity == null ? '—' : this.money(Math.round(c.quantity * p * 1000) / 1000);
+  }
+
+  /** ST14: one click links the exit at the price shown; the contract rule then says whether it is deducted (ST7). */
+  protected attach(c: Candidate): void {
+    const price = readNumber(this.handedPrice(c));
+    if (price == null || price < 0) {
+      this.msgs.add({ severity: 'warn', summary: 'Prix manquant', detail: `Indiquez le prix unitaire de « ${c.label} ».` });
+      return;
+    }
+    this.busy.set(c.refId);
+    this.api.link(this.data()!.contract.id, { source: 'STOCK', refId: c.refId, unitPrice: price, note: null }).subscribe({
+      next: () => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: 'Rattaché au compte' }); this.load(); },
+      error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Non rattaché', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
     });
   }
 

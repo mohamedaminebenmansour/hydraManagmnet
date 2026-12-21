@@ -7,7 +7,9 @@ import { MessageService } from 'primeng/api';
 import { BehaviorSubject } from 'rxjs';
 import { buildPlaces } from '@app/core/modules/places';
 import { PERM } from '@app/core/permissions';
+import { AmendmentFormComponent } from './amendment-form.component';
 import { ContractComponent } from './contract.component';
+import { ContractFormComponent } from './contract-form.component';
 import { ContractsComponent } from './contracts.component';
 import { ContractRequest, Detail } from './subcontract.api';
 import { SUBCONTRACT_MANIFEST } from './subcontract.manifest';
@@ -26,12 +28,12 @@ const detail = (o: Partial<Detail> = {}): Detail => ({
   contract: { id: 'c1', reference: 'ST-C-1', title: 'Pose du réseau', projectId: 'p', projectName: 'PRJ-A', partyId: 's', partyName: 'ST-1', signedOn: null,
     priceBasis: 'TTC', vatRate: 19, retentionRate: 5, advanceCapRate: 10, supplyRule: 'ASK', receivedOn: null, note: null, version: 3 },
   account: { contractAmount: 100000, works: 100000, vat: 0, worksTtc: 100000, retention: 5000, supplied: 9000, paidForHim: 10000, due: 76000, paid: 55000,
-    inCircuit: 0, left: 21000, advancePaid: 0, advanceCap: 10000, aboveCap: false, toDecide: 0, toDecideCount: 0, offered: 0, state: 'TO_PAY' },
+    inCircuit: 0, left: 21000, advancePaid: 0, advanceCap: 10000, aboveCap: false, toDecide: 0, toDecideCount: 0, offered: 0, handed: 0, state: 'TO_PAY' },
   sentence: ['Il reste 21 000,000 TND à payer à ST-1.', '2 attachements validés, travaux 100 000,000 TND (100 % du contrat).'],
   lines: [{ id: 'l1', position: 1, code: '1.1', designation: 'Terrassement', unit: 'm³', quantity: 5000, unitPrice: 8, amount: 40000, done: 5000,
-    doneAmount: 40000, draft: 0, used: true }],
+    doneAmount: 40000, draft: 0, used: true, amended: 0, addedBy: null }],
   attachments: [], charges: [], payments: [], rights: { write: true, validate: true, pay: true },
-  bon: { amount: 21000, label: 'Situation n°2 — ST-C-1 — ST-1' }, advance: null, validatedCount: 2, draftId: null, ...o,
+  bon: { amount: 21000, label: 'Situation n°2 — ST-C-1 — ST-1' }, advance: null, validatedCount: 2, draftId: null, amendments: [], handed: [], ...o,
 });
 
 describe('Sous-traitants: words and checks (T24)', () => {
@@ -125,5 +127,77 @@ describe('Sous-traitants pages (T24)', () => {
     expect(el.querySelector('.left.bad')).toBeTruthy();
     expect(el.querySelector('a[href*="/tresorerie/operations/new"]')).toBeNull();
     expect(flat(el.querySelector('.notice.bad')!.textContent!)).toContain("Payé d'avance, pas encore couvert par des travaux : 30 000,000 TND");
+  });
+});
+
+describe('Sous-traitants: avenant and stock given to him (T24b)', () => {
+  const setup = (component: unknown, params: Record<string, string> = {}, query: Record<string, string> = {}) => {
+    TestBed.configureTestingModule({
+      imports: [component as never],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
+        { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap(params)), queryParamMap: new BehaviorSubject(convertToParamMap(query)) } }],
+    });
+  };
+  const two = (): Detail => detail({ lines: [...detail().lines, { id: 'l2', position: 2, code: '2.1', designation: 'Pose PEHD', unit: 'ml', quantity: 5000, unitPrice: 12,
+    amount: 60000, done: 1500, doneAmount: 18000, draft: 0, used: true, amended: 0, addedBy: null }] });
+  const type = (el: HTMLElement, i: number, value: string) => {
+    const input = el.querySelectorAll<HTMLInputElement>('.moves input')[i];
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  };
+
+  it('the avenant moves a quantity, never below what is validated, adds lines, and says the new amount (ST13)', () => {
+    setup(AmendmentFormComponent);
+    const f = TestBed.createComponent(AmendmentFormComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(two(), '2026-12-21');
+    f.detectChanges();
+    const el: HTMLElement = document.body;
+    type(el, 0, '1 000');
+    type(el, 1, '-4000');                                                               // 1 000 ml < 1 500 validated
+    f.detectChanges();
+    expect(flat(el.querySelector('.moves li.bad')!.textContent!)).toContain('Moins que le cumul validé (1 500 ml)');
+    expect(flat(el.querySelector('.change strong')!.textContent!)).toBe('100 000,000 → 60 000,000');
+    type(el, 1, '');
+    const obj = el.querySelector<HTMLInputElement>('#am-object')!;
+    obj.value = 'Extension du réseau';
+    obj.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    expect(flat(el.querySelector('.change strong')!.textContent!)).toBe('100 000,000 → 108 000,000');
+    (Array.from(el.querySelectorAll('hydra-panel button')).find(b => b.textContent!.includes("Enregistrer l'avenant")) as HTMLButtonElement).click();
+    const req = http.expectOne('/api/subcontracts/c1/amendments');
+    expect(req.request.body).toEqual({ signedOn: '2026-12-21', object: 'Extension du réseau', version: 3, lines: [],
+      deltas: [{ contractLineId: 'l1', quantity: 1000 }] });
+  });
+
+  it('once an attachement is validated, « Modifier le contrat » sends no lines: they change by an avenant', () => {
+    setup(ContractFormComponent);
+    const f = TestBed.createComponent(ContractFormComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(detail());
+    f.detectChanges();
+    http.expectOne('/api/subcontracts/options').flush({ projects: [{ id: 'p', label: 'PRJ-A' }], parties: [{ id: 's', label: 'ST-1' }] });
+    f.detectChanges();
+    expect(flat(document.body.textContent!)).toContain('les lignes changent par un avenant');
+    expect(document.body.querySelector('app-lines-editor')).toBeNull();
+    (Array.from(document.body.querySelectorAll('hydra-panel button')).find(b => flat(b.textContent!) === 'Enregistrer') as HTMLButtonElement).click();
+    expect(http.expectOne('/api/subcontracts/c1').request.body.lines).toBeNull();
+  });
+
+  it('a stock exit given to him waits on the account and is linked in one click at the proposed price (ST14)', () => {
+    setup(ContractComponent, { id: 'c1' }, { onglet: 'deductions' });
+    const f = TestBed.createComponent(ContractComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/subcontracts/c1').flush(detail({ account: { ...detail().account, handed: 1, state: 'TO_DECIDE' },
+      handed: [{ source: 'STOCK', refId: 'm1', date: '2026-12-10', label: 'Sable 0/4', who: 'ST-1', quantity: 24, unit: 'm3', amount: 1080, price: 45,
+        priceRule: 'Dernier prix de commande BC-7', mine: true }] }));
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(flat(el.textContent!)).toContain('Remis à ST-1, pas encore rattaché');
+    expect(flat(el.querySelector('.handed')!.textContent!)).toContain('1 080,000 TND');
+    expect(el.textContent).toContain('Déductions (1)');
+    (Array.from(el.querySelectorAll('.handed button')).find(b => b.textContent!.includes('Rattacher')) as HTMLButtonElement).click();
+    expect(http.expectOne('/api/subcontracts/c1/charges').request.body).toEqual({ source: 'STOCK', refId: 'm1', unitPrice: 45, note: null });
   });
 });

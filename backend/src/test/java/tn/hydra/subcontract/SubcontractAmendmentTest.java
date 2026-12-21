@@ -108,6 +108,8 @@ class SubcontractAmendmentTest {
                 insert into stock_move (org_id, move_type, qty, uom, move_date, from_location_id, item_id, project_id, party_id, created_by)
                 values (?, 'OUT', 12, 'voyage', current_date, ?, ?, ?, ?, ?) returning id
                 """, org, depot, sand, site, st1, gerant);
+        // « Remis à » on the stock exit lists the subcontractors of the chantier.
+        assertThat(JsonPath.<List<String>>read(ok(get(owner, API + "/on-site?projectId=" + site)), "$[*].label")).containsExactly("ST-1 — ST-A-1");
         String d = ok(get(owner, API + "/" + id));
         assertThat(JsonPath.<Integer>read(d, "$.account.handed")).isEqualTo(1);
         assertThat(JsonPath.<String>read(d, "$.account.state")).isEqualTo("TO_DECIDE");

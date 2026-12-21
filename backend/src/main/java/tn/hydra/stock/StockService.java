@@ -647,6 +647,12 @@ public class StockService {
             requireNonNegative(from, item.getId(), qty);
         }
 
+        // « Remis à » (T24b, ST14): the party must be one of the company (the foreign key alone does not check it).
+        if (req.partyId() != null && !Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from party where id = ? and org_id = ?)", Boolean.class, req.partyId(), me.getOrgId()))) {
+            throw new BadRequestException("STOCK_PARTY_UNKNOWN", "Tiers inconnu : choisissez-le dans la liste.");
+        }
+
         // Denormalized project: prefer the SITE side (the chantier concerned).
         UUID projectId = null;
         if (to != null && to.getProjectId() != null) projectId = to.getProjectId();

@@ -127,6 +127,15 @@ public class SubcontractController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * ST14: « Remis à » on a stock exit: the subcontractors with a contract on this chantier (names only, no amount), for who moves stock.
+     */
+    @GetMapping("/on-site")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE') or hasAuthority('PERM_SUBCONTRACT_READ')")
+    public List<ContractDetail.Option> onSite(@RequestParam UUID projectId, Authentication auth) {
+        return detail.onSite(access.me(auth), projectId);
+    }
+
     /** ST13: an avenant moves quantities or adds lines once an attachement is validated. */
     @PostMapping("/{id}/amendments")
     @PreAuthorize(VALIDATE)

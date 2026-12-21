@@ -11,6 +11,7 @@ import { FileUploadModule } from 'primeng/fileupload';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageService } from 'primeng/api';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
+import { Option, SubcontractApi } from '@app/features/subcontract/subcontract.api';
 
 import { StockService } from '@app/core/services/stock.service';
 import { ProjectService } from '@app/core/services/project.service';
@@ -128,6 +129,19 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                         placeholder="Sélectionner…"
                         optionLabel="label" optionValue="id"
                         (onChange)="onLocationChange()" styleClass="w-100" />
+            </div>
+          }
+
+          <!-- « Remis à » (T24b, ST14): an exit for a subcontractor of the chantier goes to his account, to link there. -->
+          @if (givenOptions().length && (moveType() === 'OUT' || moveType() === 'DIRECT_USE')) {
+            <div class="field">
+              <label for="mv-given">Remis à <small class="hint-inline">(optionnel)</small></label>
+              <p-select inputId="mv-given" [options]="givenOptions()" [(ngModel)]="givenTo" placeholder="Personne : usage du chantier"
+                        optionLabel="label" optionValue="id" [showClear]="true" styleClass="w-100" />
+              <small class="field-hint">
+                <i class="pi pi-info-circle"></i>
+                La sortie attendra sur le compte du sous-traitant : son chef de projet décide s'il la déduit.
+              </small>
             </div>
           }
 
@@ -361,6 +375,10 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
 })
 export class MoveFormComponent implements OnInit {
   private stock = inject(StockService);
+  private subcontracts = inject(SubcontractApi);
+  /** ST14: who the exit was given to, among the subcontractors of the chantier of the location. */
+  givenTo: string | null = null;
+  givenOptions = signal<Option[]>([]);
   private documentService = inject(DocumentService);
   private projectService = inject(ProjectService);
   private auth = inject(AuthService);
@@ -534,6 +552,18 @@ export class MoveFormComponent implements OnInit {
     // Reset location fields that don't apply to the new type
     if (!this.needsFromLocation()) this.fromLocationId = null;
     if (!this.needsToLocation()) this.toLocationId = null;
+    this.loadGiven();
+  }
+
+  /** The subcontractors of the chantier of the exit location; none for an entry or a central store. */
+  private loadGiven(): void {
+    const from = this.stock.locationById(this.fromLocationId ?? '');
+    const project = ['OUT', 'DIRECT_USE'].includes(this.moveType()) && from?.type === 'SITE' ? from.projectId : null;
+    if (!project) { this.givenOptions.set([]); this.givenTo = null; return; }
+    this.subcontracts.onSite(project).subscribe({
+      next: o => { this.givenOptions.set(o); if (!o.some(x => x.id === this.givenTo)) this.givenTo = null; },
+      error: () => this.givenOptions.set([]),
+    });
   }
 
   onItemChange(): void {
@@ -541,7 +571,8 @@ export class MoveFormComponent implements OnInit {
   }
 
   onLocationChange(): void {
-    // Recompute canAttachDocument (computed signal — auto-updates)
+    // canAttachDocument recomputes by itself; the subcontractors depend on the chantier of the location.
+    this.loadGiven();
   }
 
   onPickFile(ev: any): void {
@@ -643,6 +674,7 @@ export class MoveFormComponent implements OnInit {
       toLocationId: this.toLocationId ?? null,
       itemId: this.selectedItemId!,
       documentId,
+      partyId: this.givenOptions().length ? this.givenTo : null,
       note: this.note.trim() || null,
     };
 

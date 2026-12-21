@@ -1,6 +1,6 @@
 import { StatusLook } from '@app/shared/list/grid.component';
 import { Tone } from '@app/shared/ui/status.component';
-import { AccountState, ContractRequest, Decision } from './subcontract.api';
+import { AccountState, ContractRequest, Decision, LineRequest } from './subcontract.api';
 
 /** T24: the words of the screens, the same as tn.hydra.subcontract.SubcontractWords (Excel, PDF). Colour + icon + word, always (DS-02). */
 export const STATES: Record<AccountState, { label: string; tone: Tone; look: StatusLook }> = {
@@ -52,8 +52,18 @@ export function contractErrors(r: ContractRequest): Record<string, string> {
   if (r.priceBasis === 'HT' && rate(r.vatRate, 30)) e['vatRate'] = 'La TVA est entre 0 et 30 %.';
   if (rate(r.retentionRate, 20)) e['retentionRate'] = 'La retenue de garantie est entre 0 et 20 %.';
   if (rate(r.advanceCapRate, 50)) e['advanceCapRate'] = 'Le plafond d\'avance est entre 0 et 50 %.';
-  if (!r.lines.length) e['lines'] = 'Ajoutez au moins une ligne de prix.';
-  r.lines.forEach((l, i) => {
+  // null: an attachement is validated, the lines change by an avenant (ST13).
+  if (r.lines) {
+    if (!r.lines.length) e['lines'] = 'Ajoutez au moins une ligne de prix.';
+    Object.assign(e, lineErrors(r.lines));
+  }
+  return e;
+}
+
+/** The errors of priced lines, keyed `line-<i>-<field>` (contract or new lines of an avenant). */
+export function lineErrors(lines: LineRequest[]): Record<string, string> {
+  const e: Record<string, string> = {};
+  lines.forEach((l, i) => {
     if (l.designation.trim().length < 2) e[`line-${i}-designation`] = 'Désignation ?';
     if (!l.unit.trim()) e[`line-${i}-unit`] = 'Unité ?';
     if (l.quantity == null || l.quantity <= 0) e[`line-${i}-quantity`] = 'Quantité > 0';

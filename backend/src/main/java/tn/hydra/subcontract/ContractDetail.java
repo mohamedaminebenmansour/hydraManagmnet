@@ -74,6 +74,15 @@ public class ContractDetail {
 
     public record Options(List<Option> projects, List<Option> parties) {}
 
+    /** ST14: the subcontractors with an active contract on this chantier, « Nom — contrat ». */
+    @Transactional(readOnly = true)
+    public List<Option> onSite(AppUser me, UUID projectId) {
+        return jdbc.query("""
+                select t.id, t.name || ' — ' || c.reference from sub_contract c join party t on t.id = c.party_id
+                 where c.org_id = ? and c.project_id = ? and c.archived_at is null order by t.name
+                """, (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), projectId);
+    }
+
     @Transactional(readOnly = true)
     public Options options(AppUser me) {
         List<Option> projects = jdbc.query("""
