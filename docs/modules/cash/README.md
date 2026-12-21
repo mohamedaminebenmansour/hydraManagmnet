@@ -10,9 +10,9 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/cash/` |
 | Screens | `frontend/src/app/features/cash/` |
-| Pages | `/tresorerie` (tab « À payer » first), `/tresorerie/ou-va-argent` (tree, T28, 2nd tab), `/tresorerie/etat-comptes` (accounts and alerts, T29, 3rd tab), `/tresorerie/prevision` (13-week forecast, T31, tab after it); the old « Vue d'ensemble » is under « Plus »; `/tableau-de-bord` (company dashboard, T30, 2nd tab of « Accueil »), `/projects/:id/tableau` (chantier dashboard) |
+| Pages | `/tresorerie` (tab « À payer » first), `/tresorerie/ou-va-argent` (tree, T28, 2nd tab), `/tresorerie/etat-comptes` (accounts and alerts, T29, 3rd tab), `/tresorerie/prevision` (13-week forecast, T31, tab after it); the old « Vue d'ensemble » is under « Plus »; `/tableau-de-bord` (company dashboard, T30, 2nd tab of « Accueil »), `/projects/:id/tableau` (chantier dashboard), `/tresorerie/releves` and `/tresorerie/avances` (cash tickets checked together, open advances, T25, under « Plus ») |
 | API | `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts, the alerts, the dashboards and the forecast: `/api/cash/insight`), `/api/parties`, `/api/party-ribs`, `/api/payables` |
-| Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key`, `cash_forecast_item`, `tax_calendar_item` |
+| Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key`, `cash_forecast_item`, `tax_calendar_item`, `cash_batch`, `cash_batch_line`, `cash_batch_document` |
 | Permissions | `BANK_READ`, `BANK_RECONCILE`, `CASH_DRAFT`, `CASH_GAP_DECIDE`, `CASH_POST`, `CASH_POT_MANAGE`, `CASH_READ`, `CASH_SUBMIT`, `CASH_VOID`, `ORG_SETTINGS`, `PARTY_ADMIN`, `PARTY_MANAGE`, `PERIOD_CLOSE`, `RIB_APPROVE` |
 | Tests | `backend/src/test/java/tn/hydra/cash/` |
 
@@ -26,6 +26,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A dashboard figure is read from the query of the page behind it (`SiteMoney` for « encaissé / payé », `cost_part` for « engagé / coût »). Never « bénéfice » before T27; HT and TTC are never subtracted (TB5).
 - A new money alert = one value of `AlertKind` (back), one entry of `ALERTS` in `alert-words.ts` (front) and a new migration that widens the `code` check of `money_alert_setting`. Never a table of alerts (D159).
 - The forecast stores only what a person types (`cash_forecast_item`) and the tax calendar; invoices, payments in their circuit and post-dated operations are read again each time (PV10).
+- Cash tickets are checked by relevé (`cash/batch/`): validated once by a second person, one payment per retained ticket, one refill of the same total; a validated relevé is frozen (CB1–CB12).
 - Copy the layout of `cash/bank/`. Do not add logic to `CashService`: one-line calls only.
 
 ## 4. Read next, in this order
@@ -34,8 +35,9 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0c. `docs/modules/cash/etat-comptes-alertes.md` — state of the accounts and alerts: rules AL1–AL8
 0d. `docs/modules/cash/tableaux-de-bord.md` — company and chantier dashboards, Monday PDF: rules TB1–TB9
 0e. `docs/modules/cash/prevision-13-semaines.md` — 13-week forecast, tax calendar, alerts A1 and A13: rules PV1–PV10
+0f. `docs/modules/cash/caisse-chantier.md` — relevés de caisse, refill, open advances: rules CB1–CB12
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
-2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D159 (wins over `15`, `16`, `31`)
+2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D164 (wins over `15`, `16`, `31`)
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/docs/cash-immutability.md`
@@ -43,7 +45,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `frontend/docs/payment-process-ux.md`
 
 ## 5. State and next step
-Gaps before the trial closed (V1.10, T17). The single money form (T21), the invoice check (T23), the money tree (T28), the accounts with alerts (T29) and the dashboards with the Monday PDF (T30) and the 13-week forecast (T31) are built. Next: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153, T28 to T31).
+Gaps before the trial closed (V1.10, T17). The single money form (T21), the invoice check (T23), the money tree (T28), the accounts with alerts (T29) and the dashboards with the Monday PDF (T30) and the 13-week forecast (T31) are built, then the relevés de caisse and open advances (T25). Next: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153, T28 to T31).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 

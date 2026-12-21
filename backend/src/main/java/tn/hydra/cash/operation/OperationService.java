@@ -109,7 +109,7 @@ public class OperationService {
         PaymentFacade.SubmitPaymentResponse sent = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(
                 r.fromPotId(), r.amount(), day(r), project, party, r.label(), r.note(),
                 r.claimedAmount() == null ? r.amount() : r.claimedAmount(), r.amount(), r.varianceReason(),
-                r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode()));
+                r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()));
         if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
         payFor(me, sent.movement().id(), r.forPartyId());
         return new Result(sent.movement().id(), "SENT", sent.warnings());

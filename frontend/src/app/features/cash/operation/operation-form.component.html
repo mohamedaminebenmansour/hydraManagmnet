@@ -12,7 +12,7 @@
 
       @if (s.kind() !== 'TRANSFER') {
         @if (!start().factureId) {
-          <hydra-field [label]="s.kind() === 'OUT' ? 'Payer à' : 'Reçu de'" for="op-who" [optional]="true">
+          <hydra-field [label]="s.kind() === 'OUT' ? 'Payer à' : 'Reçu de'" for="op-who" [optional]="!s.advance()" [error]="errors().party ?? ''">
             <hydra-pick inputId="op-who" [remote]="true" [options]="whoOptions()" [busy]="whoBusy()" [chosen]="s.party()?.name ?? ''"
                         [placeholder]="s.kind() === 'OUT' ? 'Nom ou n° de facture' : 'Nom du tiers'"
                         emptyText="Personne à ce nom. Ajoutez-le d'abord dans « Tiers »." (search)="searchWho($event)" (picked)="who($event)" />

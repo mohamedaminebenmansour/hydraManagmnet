@@ -33,9 +33,18 @@ import { OperationState } from './operation.state';
         @if (s.tried() && s.problems().mode; as p) { <p class="bad"><hydra-icon name="late" /> {{ p }}</p> }
       }
       @if (s.kind() === 'IN') {
-        <hydra-field label="Type d'argent" for="op-kind" help="Un prêt, une caution ou une avance seront à rendre : ils ne comptent pas comme de l'argent gagné.">
-          <select #mk id="op-kind" class="hy-input" (change)="s.moneyKind.set(mk.value)">
+        <hydra-field label="Type d'argent" for="op-kind" help="Un prêt, une caution ou une avance seront à rendre : ils ne comptent pas comme de l'argent gagné. L'argent rendu sur une avance : « Avance ».">
+          <select #mk id="op-kind" class="hy-input" (change)="s.setMoneyKind(mk.value)">
             @for (k of kinds; track k.value) { <option [value]="k.value" [selected]="k.value === s.moneyKind()">{{ k.label }}</option> }
+          </select>
+        </hydra-field>
+      }
+      @if (s.kind() === 'OUT') {
+        <hydra-field label="Type d'argent" for="op-out-kind" [error]="s.tried() ? s.problems().party : ''"
+                     help="Une avance à justifier n'est pas une dépense : la personne rapporte des tickets ou rend l'argent (« Avances ouvertes »).">
+          <select #ok id="op-out-kind" class="hy-input" (change)="s.setMoneyKind(ok.value)">
+            <option value="REAL" [selected]="!s.advance()">Paiement</option>
+            <option value="ADVANCE" [selected]="s.advance()">Avance à justifier</option>
           </select>
         </hydra-field>
       }
@@ -108,14 +117,15 @@ export class OperationOptionsComponent {
     const [y, m, d] = this.s.date().split('-');
     const day = this.s.date() === new Date().toLocaleDateString('sv-SE') ? "Aujourd'hui" : `${d}/${m}/${y}`;
     const how = this.s.kind() === 'OUT' ? OperationOptionsComponent.MODES[this.s.pay()?.kind ?? ''] : '';
-    return how ? `${day}, ${how.toLowerCase()}` : day;
+    const said = how ? `${day}, ${how.toLowerCase()}` : day;
+    return this.s.advance() ? `${said}, avance à justifier` : said;
   });
 
   constructor() {
     // Something missing in here must never be hidden.
     effect(() => {
       const p = this.s.problems();
-      if (this.s.tried() && (p.mode || p.date || p.variance) || this.s.pay()?.problem) this.open.set(true);
+      if (this.s.tried() && (p.mode || p.date || p.variance || p.party) || this.s.pay()?.problem || this.s.advance()) this.open.set(true);
     });
     effect(onCleanup => {
       const site = this.s.kind() === 'OUT' && this.seesOrders ? this.s.project() : null;

@@ -127,10 +127,23 @@ public class PaymentFacade {
             // V1.3 (D143): why a supplier is paid without an invoice
             String noInvoiceReason,
             // V1.9 (D150): the company's own payment mode and its fields; wins over paymentMode / paymentRef
-            PaymentModes.Choice mode
+            PaymentModes.Choice mode,
+            // T25 (CB8): REAL (default) or ADVANCE, « avance à justifier », followed per person and not a cost
+            String moneyKind
     ) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public SubmitPaymentRequest {}
+
+        /** Before T25 (always a real payment). */
+        public SubmitPaymentRequest(UUID fromPotId, java.math.BigDecimal amount, java.time.LocalDate movementDate,
+                                    UUID projectId, UUID partyId, String label, String note,
+                                    java.math.BigDecimal claimedAmount, java.math.BigDecimal assessedAmount,
+                                    String varianceReason, String paymentMode, String paymentRef, String voucherNo,
+                                    String nature, String invoiceRef, UUID bcId, UUID factureId, String noInvoiceReason,
+                                    PaymentModes.Choice mode) {
+            this(fromPotId, amount, movementDate, projectId, partyId, label, note, claimedAmount, assessedAmount,
+                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, noInvoiceReason, mode, null);
+        }
 
         /** Before V1.9 (the family of the mode only). */
         public SubmitPaymentRequest(UUID fromPotId, java.math.BigDecimal amount, java.time.LocalDate movementDate,
@@ -139,7 +152,7 @@ public class PaymentFacade {
                                     String varianceReason, String paymentMode, String paymentRef, String voucherNo,
                                     String nature, String invoiceRef, UUID bcId, UUID factureId, String noInvoiceReason) {
             this(fromPotId, amount, movementDate, projectId, partyId, label, note, claimedAmount, assessedAmount,
-                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, noInvoiceReason, null);
+                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, noInvoiceReason, null, null);
         }
 
         /** Before V1.3 (no reason). */
@@ -149,7 +162,7 @@ public class PaymentFacade {
                                     String varianceReason, String paymentMode, String paymentRef, String voucherNo,
                                     String nature, String invoiceRef, UUID bcId, UUID factureId) {
             this(fromPotId, amount, movementDate, projectId, partyId, label, note, claimedAmount, assessedAmount,
-                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, null, null);
+                    varianceReason, paymentMode, paymentRef, voucherNo, nature, invoiceRef, bcId, factureId, null, null, null);
         }
     }
 
@@ -187,6 +200,7 @@ public class PaymentFacade {
      */
     @Transactional
     public SubmitPaymentResponse submitPayment(Authentication auth, SubmitPaymentRequest req) {
+        boolean advance = advance(req);
         PaymentModes.Resolved mode = vouchers.resolve(auth, req.mode(), req.paymentMode(), req.paymentRef(), req.fromPotId());
         // (a) Create the DRAFT OUT movement — CashService does all validation
         //     (pot in org, project access, amount > 0, date set, type=OUT)
@@ -211,12 +225,13 @@ public class PaymentFacade {
                 req.nature(),
                 req.invoiceRef(),
                 req.bcId(),
-                req.factureId()
+                req.factureId(),
+                advance ? "ADVANCE" : "REAL"
         );
         CashService.MovementResponse movement = cashService.createMovement(auth, draftReq);
         // V1.5 (D145): the RIB of the payee, before the visa starts.
         List<String> ribWarnings = ribs.beforePayment(movement.orgId(), movement.partyId(), movement.paymentMode());
-        boolean withoutInvoice = req.factureId() == null
+        boolean withoutInvoice = req.factureId() == null && !advance
                 && cashService.noteSupplierWithoutInvoice(movement.id(), movement.orgId(), req.noInvoiceReason());
 
         // Early warning: refuse now if the caisse can't cover it. The locked check
@@ -292,6 +307,22 @@ public class PaymentFacade {
                         "amount", movement.amount(), "fromPotId", movement.fromPotId()));
 
         return new SubmitPaymentResponse(linked, started.id(), warnings);
+    }
+
+    /** T25 (CB8): a payment is real, or an advance to justify: it needs its beneficiary and has no invoice. */
+    private static boolean advance(SubmitPaymentRequest req) {
+        String kind = req.moneyKind() == null || req.moneyKind().isBlank() ? "REAL" : req.moneyKind().trim().toUpperCase();
+        if ("REAL".equals(kind)) return false;
+        if (!"ADVANCE".equals(kind)) {
+            throw new tn.hydra.exception.BadRequestException("MONEY_KIND_INVALID", "Un paiement est un paiement réel ou une avance à justifier.");
+        }
+        if (req.partyId() == null) {
+            throw new tn.hydra.exception.BadRequestException("ADVANCE_PARTY_REQUIRED", "Une avance a un bénéficiaire : choisissez la personne.");
+        }
+        if (req.factureId() != null) {
+            throw new tn.hydra.exception.BadRequestException("ADVANCE_WITH_INVOICE", "Une facture se paie, elle ne s'avance pas : choisissez « Paiement ».");
+        }
+        return true;
     }
 
     // ══════════════════════════════════════════════════════════════
