@@ -138,6 +138,8 @@ public class ContractDetail {
     static List<String> sentence(Header h, Account.Lines a, int validated) {
         List<String> s = new ArrayList<>();
         if (a.left().signum() > 0) s.add("Il reste " + Money.text(a.left()) + " à payer à " + h.partyName() + ".");
+        else if (a.left().signum() < 0 && !a.aboveCap()) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate())
+                + " d'avance, dans le plafond de " + Money.text(a.advanceCap()) + ". Les prochains attachements la couvriront. Pas de nouveau bon.");
         else if (a.left().signum() < 0) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate()) + " de plus que son dû. Pas de nouveau bon.");
         else s.add(h.partyName() + " est payé de tout son dû.");
         s.add(validated == 0 ? "Aucun attachement validé : les travaux comptent 0."
@@ -157,8 +159,13 @@ public class ContractDetail {
         private Money() {}
 
         static String text(BigDecimal v) {
+            return number(v) + "\u00a0TND";
+        }
+
+        /** « 21 000,000 » with no-break spaces: a phone never cuts an amount in two lines. */
+        static String number(BigDecimal v) {
             java.text.DecimalFormat f = new java.text.DecimalFormat("#,##0.000", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.FRANCE));
-            return f.format(v).replace('\u202f', ' ').replace('\u00a0', ' ') + " TND";
+            return f.format(v).replace('\u202f', '\u00a0');
         }
     }
 }

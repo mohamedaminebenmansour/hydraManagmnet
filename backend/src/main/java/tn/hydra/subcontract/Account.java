@@ -55,7 +55,7 @@ public final class Account {
 
     /** One word for the list (spec §8): the worst first. */
     static String state(BigDecimal left, boolean aboveCap, int toDecide) {
-        if (left.signum() < 0) return aboveCap ? "TOO_MUCH_CAP" : "TOO_MUCH";
+        if (left.signum() < 0) return aboveCap ? "TOO_MUCH_CAP" : "ADVANCE";
         if (toDecide > 0) return "TO_DECIDE";
         if (left.signum() > 0) return "TO_PAY";
         return "UP_TO_DATE";

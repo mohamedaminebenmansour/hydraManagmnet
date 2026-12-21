@@ -117,7 +117,7 @@ class SubcontractTest {
         // ST8: the bon is opened with the amount left and the number of the situation.
         assertThat(num(d, "$.bon.amount")).isEqualByComparingTo("21000");
         assertThat(JsonPath.<String>read(d, "$.bon.label")).isEqualTo("Situation n°2 — ST-C-1 — ST-1");
-        assertThat(JsonPath.<List<String>>read(d, "$.sentence").getFirst()).isEqualTo("Il reste 21 000,000 TND à payer à ST-1.");
+        assertThat(JsonPath.<List<String>>read(d, "$.sentence").getFirst().replace('\u00a0', ' ')).isEqualTo("Il reste 21 000,000 TND à payer à ST-1.");
 
         // A payment in its approval circuit is counted, so that nobody makes a second bon.
         circuit(st1, "1000");
@@ -191,7 +191,7 @@ class SubcontractTest {
         assertThat(JsonPath.<Object>read(db, "$.bon")).isNull();
         assertThat(JsonPath.<Object>read(db, "$.advance")).isNull();
         assertThat(num(da, "$.advance.amount")).isEqualByComparingTo("10000");
-        assertThat(JsonPath.<List<String>>read(db, "$.sentence")).contains("Avance de 30 000,000 TND au-dessus du plafond de 10 % (10 000,000 TND).");
+        assertThat(JsonPath.<List<String>>read(db, "$.sentence").stream().map(t -> t.replace('\u00a0', ' ')).toList()).contains("Avance de 30 000,000 TND au-dessus du plafond de 10 % (10 000,000 TND).");
         // A contract with nothing validated may be removed; then the pair is free again.
         ok204(delete(owner, API + "/" + a + "?version=0"));
         assertThat(get(owner, API + "/" + a).statusCode()).isEqualTo(404);

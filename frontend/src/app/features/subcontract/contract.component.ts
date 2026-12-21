@@ -85,7 +85,7 @@ export class ContractComponent {
   });
   protected readonly rows = computed<AccountRow[]>(() => {
     const d = this.data()!, a = d.account, c = d.contract, ht = c.priceBasis === 'HT';
-    const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: `${d.validatedCount} attachement(s) validé(s)` }];
+    const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: d.validatedCount === 1 ? '1 attachement validé' : `${d.validatedCount} attachements validés` }];
     if (ht) out.push({ label: `TVA ${rateText(c.vatRate)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
     out.push(
       { label: c.receivedOn ? `Retenue de garantie (libérée le ${dateText(c.receivedOn)})` : `Retenue de garantie ${rateText(c.retentionRate)}`, amount: a.retention, minus: true },
@@ -95,7 +95,7 @@ export class ContractComponent {
       { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements' },
     );
     if (a.inCircuit) out.push({ label: 'Bons en circuit (en attente de visa)', amount: a.inCircuit, minus: true, tab: 'paiements' });
-    out.push({ label: 'Reste à payer', amount: a.left, strong: true, bad: a.left < 0 });
+    out.push({ label: 'Reste à payer', amount: a.left, strong: true, bad: a.aboveCap });
     return out;
   });
   protected readonly lineColumns: GridColumn[] = [

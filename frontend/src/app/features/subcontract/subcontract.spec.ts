@@ -37,7 +37,8 @@ const detail = (o: Partial<Detail> = {}): Detail => ({
 describe('Sous-traitants: words and checks (T24)', () => {
   it('names each state with a word and an icon, never a colour alone (DS-02)', () => {
     for (const s of Object.values(STATES)) { expect(s.label).toBeTruthy(); expect(s.look.icon).toMatch(/^pi-/); }
-    expect(stateLook('TOO_MUCH').label).toBe('Trop payé');
+    expect(stateLook('ADVANCE').label).toBe('Avance en cours');
+    expect(stateLook('TOO_MUCH_CAP').label).toBe('Trop payé');
     expect(stateLook('X').label).toBe('X');
   });
 
@@ -88,7 +89,7 @@ describe('Sous-traitants pages (T24)', () => {
     const el: HTMLElement = f.nativeElement;
     expect(el.querySelectorAll('hydra-grid tbody tr').length).toBe(2);
     expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).toContain('-9 000,000');      // total of the filtered rows
-    expect(flat(el.textContent!)).toContain('Trop payé, avance haute');
+    expect(flat(el.textContent!)).toContain('Trop payé');
     expect(flat(el.textContent!)).toContain('attachement en brouillon');
     expect(el.textContent).toContain('Nouveau contrat');
   });

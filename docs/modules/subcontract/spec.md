@@ -86,7 +86,8 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 - **ST8 — The bon is made by the one money form** (cash README §3, T31–T33): « Faire le bon » opens « Nouvelle opération » filled with the subcontractor,
   the chantier, the amount left and the label « Situation n°k — contrat ». Its circuit, its number and its PDF are those of every payment. Nothing is written
   by this module in the money tables.
-- **ST9 — Reste négatif = he received too much** (CS-6): the account turns red, « Faire le bon » is closed, and the page says the amount paid in advance.
+- **ST9 — Reste négatif = paid ahead** (CS-6): « Faire le bon » is closed and the page says the amount paid in advance. Within the cap of ST10 it is an advance the
+  contract allows: orange « Avance en cours ». Above the cap: red « Trop payé ». (Choice: a red line for an allowed advance would cry wolf.)
 - **ST10 — Advance cap.** Money paid ahead of the work (`max(0, déjà payé + bons en circuit − dû)`) above `advance_cap_rate` × contract amount (TTC) is said in
   orange on the account and on the list (`49` §7: the advances are the real risk). Default 10 %. Not a block: the gérant decides.
 - **ST11 — Guarantee.** Kept at `retention_rate` (default 5 %, `49` §7) on the works TTC; « Réception : libérer la retenue » records the date, after which the
@@ -106,8 +107,8 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 
 ## 8. Screens and views
 - **« Sous-traitants »** (`/sous-traitants`, tab 5 of « Achats », else of « Chantiers »; `SUBCONTRACT_READ`). Table view (DS-10): Contrat, Sous-traitant,
-  Chantier, Montant du contrat, Travaux validés, Dû, Payé, Reste à payer, État (vert « À jour », bleu « À payer », orange « À décider » / « Avance haute »,
-  rouge « Trop payé »). Filters: chantier, sous-traitant, état; search; pagination; total of the filtered rows; « Exporter Excel ». Action « Nouveau contrat ».
+  Chantier, Montant du contrat, Travaux validés, Dû, Payé ou en circuit (bons en attente de visa compris, pour que Dû − Payé = Reste), Reste à payer, État (vert « À jour », bleu « À payer », orange « À décider » / « Avance en cours »,
+  rouge « Trop payé » = avance au-dessus du plafond). Filters: chantier, sous-traitant, état; search; pagination; total of the filtered rows; « Exporter Excel ». Action « Nouveau contrat ».
   Phone: the same table folds to rows (the grid does it).
 - **Contract page** (`/sous-traitants/:id`). Head: sous-traitant, chantier, contrat, « Reste à payer » first (DS-06), buttons « Faire le bon », « Relevé PDF »,
   « Nouvel attachement ». Tabs:
@@ -144,7 +145,7 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
    Le paiement au loueur d'engins (10 000) → « Déduire ».
 5. Payer l'avance (30 000) et la situation n°1 (25 000) par « Faire le bon ». Le compte dit **21 000 reste à payer**.
 6. « Relevé PDF » : mêmes chiffres. Le Contrôle Excel donne le même total sur la liste.
-7. Un deuxième ST avec une avance de 30 000 sans travaux : ligne rouge « Trop payé », orange « Avance haute », pas de bouton « Faire le bon ».
+7. Un deuxième ST avec une avance de 30 000 sans travaux : ligne rouge « Trop payé » (avance au-dessus du plafond), pas de bouton « Faire le bon ».
 
 ## 13. Open questions (`52`)
 H-02 (contract and price per line), H-04 (when the ST is paid), H-05 (who validates the attachement: chef de projet by default), H-06 (retention rate and

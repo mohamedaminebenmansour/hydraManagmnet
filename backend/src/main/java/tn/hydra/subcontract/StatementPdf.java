@@ -118,7 +118,7 @@ final class StatementPdf {
         if (a.inCircuit().signum() != 0) row(t, "− Bons en circuit", a.inCircuit().negate(), false, false);
         row(t, "= Reste à payer", a.left(), true, a.left().signum() < 0);
         if (a.toDecideCount() > 0) {
-            t.addCell(span("Non déduit, à décider : " + Money.text(a.toDecide()) + " (" + a.toDecideCount() + " ligne(s)).", 2));
+            t.addCell(span("Non déduit, à décider : " + Money.text(a.toDecide()) + " (" + a.toDecideCount() + (a.toDecideCount() == 1 ? " ligne)." : " lignes)."), 2));
         }
         return t;
     }
@@ -130,9 +130,9 @@ final class StatementPdf {
             t.addCell(text(l.code() == null ? String.valueOf(l.position()) : l.code()));
             t.addCell(text(l.designation()));
             t.addCell(text(l.unit()));
-            t.addCell(number(Money.text(l.unitPrice()).replace(" TND", "")));
+            t.addCell(number(Money.number(l.unitPrice())));
             t.addCell(number(AttachmentService.qty(l.done()) + " / " + AttachmentService.qty(l.quantity())));
-            t.addCell(number(Money.text(l.doneAmount()).replace(" TND", "")));
+            t.addCell(number(Money.number(l.doneAmount())));
         }
         return t;
     }
@@ -144,8 +144,8 @@ final class StatementPdf {
             t.addCell(text(String.valueOf(r.number())));
             t.addCell(text(DAY.format(r.periodEnd())));
             t.addCell(text("VALIDATED".equals(r.status()) ? "Validé" : "Brouillon (ne compte pas)"));
-            t.addCell(number(Money.text(r.periodAmount()).replace(" TND", "")));
-            t.addCell(number(Money.text(r.cumulAmount()).replace(" TND", "")));
+            t.addCell(number(Money.number(r.periodAmount())));
+            t.addCell(number(Money.number(r.cumulAmount())));
         }
         if (rows.isEmpty()) t.addCell(span("Aucun attachement.", 5));
         return t;
@@ -158,11 +158,11 @@ final class StatementPdf {
             t.addCell(text(c.date() == null ? "" : DAY.format(c.date())));
             t.addCell(text(SubcontractWords.source(c.source())));
             String what = "STOCK".equals(c.source())
-                    ? c.label() + " : " + AttachmentService.qty(c.quantity()) + " " + c.unit() + " × " + Money.text(c.unitPrice()).replace(" TND", "")
+                    ? c.label() + " : " + AttachmentService.qty(c.quantity()) + " " + c.unit() + " × " + Money.number(c.unitPrice())
                     : c.label() + (c.who() == null ? "" : " · " + c.who());
             t.addCell(text(what + (c.cancelled() ? " (paiement annulé)" : "")));
             t.addCell(text(c.cancelled() ? "Ne compte pas" : SubcontractWords.decision(c.decision())));
-            t.addCell(number(Money.text(c.amount()).replace(" TND", "")));
+            t.addCell(number(Money.number(c.amount())));
         }
         if (rows.isEmpty()) t.addCell(span("Rien.", 5));
         return t;
@@ -175,7 +175,7 @@ final class StatementPdf {
             t.addCell(text(DAY.format(p.date())));
             t.addCell(text(p.number() == null ? "En circuit" : p.number()));
             t.addCell(text(p.label() + ("IN_PROGRESS".equals(p.state()) ? " (en attente de visa)" : "")));
-            t.addCell(number(Money.text(p.amount()).replace(" TND", "")));
+            t.addCell(number(Money.number(p.amount())));
         }
         if (rows.isEmpty()) t.addCell(span("Aucun paiement.", 4));
         return t;

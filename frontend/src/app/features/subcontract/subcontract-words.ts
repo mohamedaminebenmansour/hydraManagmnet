@@ -4,8 +4,8 @@ import { AccountState, ContractRequest, Decision } from './subcontract.api';
 
 /** T24: the words of the screens, the same as tn.hydra.subcontract.SubcontractWords (Excel, PDF). Colour + icon + word, always (DS-02). */
 export const STATES: Record<AccountState, { label: string; tone: Tone; look: StatusLook }> = {
-  TOO_MUCH_CAP: { label: 'Trop payé, avance haute', tone: 'bad', look: { label: 'Trop payé, avance haute', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' } },
-  TOO_MUCH: { label: 'Trop payé', tone: 'bad', look: { label: 'Trop payé', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' } },
+  TOO_MUCH_CAP: { label: 'Trop payé', tone: 'bad', look: { label: 'Trop payé', icon: 'pi-exclamation-triangle', color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' } },
+  ADVANCE: { label: 'Avance en cours', tone: 'wait', look: { label: 'Avance en cours', icon: 'pi-history', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' } },
   TO_DECIDE: { label: 'À décider', tone: 'wait', look: { label: 'À décider', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' } },
   TO_PAY: { label: 'À payer', tone: 'info', look: { label: 'À payer', icon: 'pi-arrow-circle-up', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' } },
   UP_TO_DATE: { label: 'À jour', tone: 'ok', look: { label: 'À jour', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' } },

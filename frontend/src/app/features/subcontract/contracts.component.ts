@@ -66,7 +66,7 @@ export class ContractsComponent {
   protected readonly columns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'reference', label: 'Contrat', sub: 'title' },
     { key: 'partyName', label: 'Sous-traitant', sub: 'projectName' }, { key: 'contractAmount', label: 'Montant du contrat', kind: 'money' },
-    { key: 'works', label: 'Travaux validés', kind: 'money' }, { key: 'due', label: 'Dû', kind: 'money' }, { key: 'paid', label: 'Payé', kind: 'money' },
+    { key: 'works', label: 'Travaux validés', kind: 'money' }, { key: 'due', label: 'Dû', kind: 'money' }, { key: 'paid', label: 'Payé ou en circuit', kind: 'money' },
     { key: 'left', label: 'Reste à payer', kind: 'money' },
   ];
 

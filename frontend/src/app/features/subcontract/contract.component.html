@@ -12,7 +12,7 @@
   @else if (data(); as d) {
     <div class="stack">
       <section class="top" aria-label="En bref">
-        <div class="left" [class.bad]="d.account.left < 0">
+        <div class="left" [class.bad]="d.account.aboveCap">
           <span class="label">Reste à payer</span>
           <strong class="big"><hydra-money [value]="d.account.left" [signed]="d.account.left < 0" /></strong>
           <hydra-status [tone]="states[d.account.state].tone" [label]="states[d.account.state].label" />
@@ -51,12 +51,12 @@
               </tbody>
             </table>
             @if (d.account.toDecideCount) {
-              <p class="notice wait"><hydra-icon name="waiting" /> {{ d.account.toDecideCount }} déduction(s) à décider :
+              <p class="notice wait"><hydra-icon name="waiting" /> {{ d.account.toDecideCount }} {{ d.account.toDecideCount === 1 ? 'déduction à décider' : 'déductions à décider' }} :
                 {{ money(d.account.toDecide) }} ne sont pas déduits. <button type="button" class="link" (click)="show('deductions')">Décider</button></p>
             }
             @if (d.account.offered) { <p class="notice"><hydra-icon name="info" /> Offert, non déduit : {{ money(d.account.offered) }}.</p> }
             @if (d.account.left < 0) {
-              <p class="notice bad"><hydra-icon name="late" /> Payé d'avance, pas encore couvert par des travaux : {{ money(d.account.advancePaid) }}
+              <p class="notice" [class.bad]="d.account.aboveCap" [class.wait]="!d.account.aboveCap"><hydra-icon name="late" /> Payé d'avance, pas encore couvert par des travaux : {{ money(d.account.advancePaid) }}
                 (plafond {{ money(d.account.advanceCap) }}).</p>
             }
             <p class="hint">Chaque ligne vient d'un document : attachement validé, sortie de stock, paiement. Rien n'est retapé. La retenue à la source est calculée au paiement.</p>

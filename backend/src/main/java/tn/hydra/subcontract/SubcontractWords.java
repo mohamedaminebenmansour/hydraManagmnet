@@ -7,8 +7,8 @@ final class SubcontractWords {
 
     static String state(String code) {
         return switch (code) {
-            case "TOO_MUCH_CAP" -> "Trop payé, avance haute";
-            case "TOO_MUCH" -> "Trop payé";
+            case "TOO_MUCH_CAP" -> "Trop payé";
+            case "ADVANCE" -> "Avance en cours";
             case "TO_DECIDE" -> "À décider";
             case "TO_PAY" -> "À payer";
             default -> "À jour";

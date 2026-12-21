@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 /** T24 (docs/modules/subcontract/spec.md): mirrors tn.hydra.subcontract. Amounts in TND, 3 decimals; dates are ISO days. */
-export type AccountState = 'UP_TO_DATE' | 'TO_PAY' | 'TO_DECIDE' | 'TOO_MUCH' | 'TOO_MUCH_CAP';
+export type AccountState = 'UP_TO_DATE' | 'TO_PAY' | 'TO_DECIDE' | 'ADVANCE' | 'TOO_MUCH_CAP';
 export type Decision = 'DEDUCT' | 'OFFERED' | 'ASK';
 export type Basis = 'HT' | 'TTC';
 

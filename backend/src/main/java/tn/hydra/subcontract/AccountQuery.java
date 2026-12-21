@@ -86,7 +86,7 @@ public class AccountQuery {
         out.add(new Object[] {"Total", null, null, null, total(rows, Row::contractAmount), total(rows, Row::works), total(rows, Row::due),
                 total(rows, Row::paid), total(rows, Row::left), null});
         return ExcelTable.write("Sous-traitants", new String[] {"Contrat", "Objet", "Sous-traitant", "Chantier", "Montant du contrat", "Travaux validés",
-                "Dû", "Payé", "Reste à payer", "État"}, out);
+                "Dû", "Payé ou en circuit", "Reste à payer", "État"}, out);
     }
 
     /** The account of one contract (ST1) and its parts. */
