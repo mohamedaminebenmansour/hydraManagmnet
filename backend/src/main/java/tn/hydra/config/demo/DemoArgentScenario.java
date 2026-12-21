@@ -22,6 +22,7 @@ import tn.hydra.tenant.TenantContext;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.sql.Date;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -156,6 +157,7 @@ public class DemoArgentScenario implements DemoScenario {
                     "Le montant ne correspond pas au devis");
 
             secondSite(digger);
+            forecast();
             statement();
             as(chef, a -> counts.count(a, box, new CashCountService.CountRequest(null, new BigDecimal("2530.000"),
                     "Comptage de fin de semaine", null)));
@@ -177,6 +179,24 @@ public class DemoArgentScenario implements DemoScenario {
             approved(as(finance, a -> operations.save(a, new OperationService.Request(UUID.randomUUID(), "OUT", true, null,
                     new BigDecimal("26000.000"), today.plusDays(-6), bank, null, station, sub, null, null,
                     "Situation n°1 génie civil de la station", null, null, null, "Situation", "SOUS_TRAITANCE", null, null, null, "VIREMENT", null, null)).id()));
+        }
+
+        /** T31: what a person types in « Prévision »: the next client décompte at the expected date, the salaries, a leasing, a guarantee. */
+        private void forecast() {
+            LocalDate salaries = today.getDayOfMonth() <= 28 ? today.withDayOfMonth(28) : today.plusMonths(1).withDayOfMonth(28);
+            LocalDate leasing = today.getDayOfMonth() < 5 ? today.withDayOfMonth(5) : today.plusMonths(1).withDayOfMonth(5);
+            item("IN", "Décompte provisoire n°2 (date estimée)", "95000.000", today.plusDays(24), null, project, "Le client paie en 40 jours en moyenne");
+            item("OUT", "Salaires du personnel", "22000.000", salaries, salaries.plusYears(1), null, null);
+            item("OUT", "Leasing tractopelle", "3800.000", leasing, leasing.plusMonths(23), null, "Contrat de 24 mois");
+            item("IN", "Retenue de garantie libérée (ancien chantier)", "40000.000", today.plusDays(60), null, null, null);
+        }
+
+        private void item(String direction, String label, String amount, LocalDate due, LocalDate until, UUID site, String note) {
+            jdbc.update("""
+                    insert into cash_forecast_item (org_id, direction, label, amount, due_date, repeat_until, project_id, note, created_by)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, ctx.orgId(), direction, label, new BigDecimal(amount), Date.valueOf(due), until == null ? null : Date.valueOf(until),
+                    site, note, finance.id());
         }
 
         private void accounts() {

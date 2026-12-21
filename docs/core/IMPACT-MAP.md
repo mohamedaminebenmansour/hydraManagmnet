@@ -18,6 +18,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bordereau_line` | V37 | project | — |  |
 | `bordereau_version` | V37 | project | cost |  |
 | `cash_count` | V71 | cash | process |  |
+| `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | period, process |  |
 | `cash_movement` | V20 | cash, config | cost, field, home, period, process, purchase |  |
 | `cash_movement_document` | V20 | cash | — |  |
@@ -86,6 +87,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_move` | V30 | — | stock |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `tag` | V10 | — | document |  |
+| `tax_calendar_item` | V86 | cash | — |  |
 | `ticket` | V1 | config, process, ticket | user | ⚠ |
 | `ticket_attachment` | V49 | ticket | — |  |
 | `ticket_comment` | V50 | ticket | config |  |

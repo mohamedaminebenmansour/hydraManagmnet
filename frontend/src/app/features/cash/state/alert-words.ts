@@ -33,6 +33,9 @@ export const ALERTS: Record<AlertCode, Kind> = {
   LOW: { icon: 'money', short: 'Sous le minimum', title: () => 'Solde sous le minimum',
     rule: "Le solde descend sous le minimum du compte. Sans minimum, pas d'alerte.",
     action: a => ({ label: 'Ouvrir le compte', link: '/tresorerie/caisses/' + a.subject }) },
+  FORECAST_LOW: { icon: 'forecast', short: 'Prévision sous le minimum', title: () => 'Prévision sous le minimum',
+    rule: "Sur les 13 prochaines semaines, l'argent prévu descend sous la somme des minimums des comptes. Sans minimum, pas d'alerte.",
+    action: () => ({ label: 'Voir la prévision', link: '/tresorerie/prevision' }) },
   STATEMENT: { icon: 'document', short: 'Relevé à importer', title: a => a.since ? 'Relevé de banque trop ancien' : 'Aucun relevé de banque importé',
     rule: 'Le dernier relevé importé est plus ancien que ce nombre de jours.', unit: 'jours',
     action: a => ({ label: 'Importer un relevé', link: '/tresorerie/caisses/' + a.subject }) },
@@ -52,6 +55,9 @@ export const ALERTS: Record<AlertCode, Kind> = {
   SITE_CASH: { icon: 'site', short: "Chantier : payé plus qu'encaissé", title: () => "Chantier : payé plus qu'encaissé",
     rule: "Un chantier a payé plus qu'il n'a encaissé, au-delà de ce montant : il vit de l'argent de la société.", unit: 'TND',
     action: a => ({ label: 'Voir le chantier', link: '/projects/' + a.subject + '/tableau' }) },
+  TAX_DUE: { icon: 'taxes', short: 'Déclaration à préparer', title: () => 'Déclaration ou cotisation bientôt due',
+    rule: "Une date du calendrier fiscal de la société arrive dans ce nombre de jours. Seulement quand la société a enregistré son calendrier.", unit: 'jours',
+    action: () => ({ label: 'Voir les échéances', link: '/tresorerie/prevision', params: { source: 'TAX' } }) },
   CASH_LIMIT: { icon: 'pay', short: 'Limite en espèces', title: () => 'Limite en espèces',
     rule: 'Le formulaire avertit, avant de payer, quand les espèces sur une même facture atteignent ce montant.', unit: 'TND', action: () => ({ label: '' }) },
 };
@@ -71,6 +77,7 @@ export function detail(a: MoneyAlert): string {
   const on = day(a.since);
   const since: Partial<Record<AlertCode, string>> = {
     GAP: `au relevé du ${on}`, STATEMENT: `dernier relevé le ${on}`, NOT_COUNTED: `dernier comptage le ${on}`, ADVANCE: `donnée le ${on}`,
+    FORECAST_LOW: `semaine du ${on}`, TAX_DUE: `le ${on}`,
   };
   return `${a.name} · ${since[a.code] ?? `depuis le ${on}`}`;
 }
@@ -79,7 +86,7 @@ export function detail(a: MoneyAlert): string {
 export function amountText(code: AlertCode, amount: number | null): string {
   if (amount == null) return '';
   const value = moneyText(code === 'NEGATIVE' ? amount : Math.abs(amount)) + ' TND';
-  return code === 'LOW' ? 'Il manque ' + value : code === 'SITE_CASH' ? 'Payé en plus : ' + value : value;
+  return code === 'LOW' || code === 'FORECAST_LOW' ? 'Il manque ' + value : code === 'SITE_CASH' ? 'Payé en plus : ' + value : value;
 }
 
 /** The state of one account for the table: its most serious alert and how many others, or « En ordre ». */

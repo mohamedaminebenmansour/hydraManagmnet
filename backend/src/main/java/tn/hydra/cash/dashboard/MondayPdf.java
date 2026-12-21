@@ -14,6 +14,8 @@ import org.openpdf.text.pdf.PdfWriter;
 import tn.hydra.cash.dashboard.CompanyDashboardQuery.Company;
 import tn.hydra.cash.dashboard.CompanyDashboardQuery.Decision;
 import tn.hydra.cash.dashboard.CompanyDashboardQuery.Site;
+import tn.hydra.cash.forecast.ForecastQuery;
+import tn.hydra.cash.forecast.ForecastWords;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
@@ -21,11 +23,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -58,6 +65,8 @@ final class MondayPdf {
         doc.add(head(companyName, c, madeAt));
         doc.add(sentence(c.sentence()));
         doc.add(figures(c));
+        doc.add(title("Les 13 semaines (fin de semaine, TND)"));
+        doc.add(weeks(c));
         doc.add(title("Chantiers en cours"));
         doc.add(sites(c.sites()));
         doc.add(title("Ce qui demande votre décision"));
@@ -110,6 +119,27 @@ final class MondayPdf {
         t.addCell(figure("À payer sous 7 jours", c.toPay() == null ? "—" : tnd(c.toPay().amount()), c.toPay() == null ? "" : invoices(c.toPay())));
         t.addCell(figure("À surveiller", watch(c.watch()), "Détail : État des comptes"));
         t.setSpacingAfter(4);
+        return t;
+    }
+
+    /** T31: the 13 ends of week of « Prévision », without millimes to fit; the point bas in bold, red under the minimum. */
+    private static PdfPTable weeks(Company c) {
+        List<ForecastQuery.Week> weeks = c.weeks() == null ? List.of() : c.weeks();
+        float[] widths = new float[Math.max(1, weeks.size())];
+        Arrays.fill(widths, 1);
+        PdfPTable t = table(widths);
+        if (c.low() == null || weeks.isEmpty()) {
+            t.addCell(span("Comptez d'abord votre caisse : sans elle, la prévision n'a pas de point de départ.", widths.length));
+            return t;
+        }
+        for (ForecastQuery.Week w : weeks) t.addCell(header(DashboardWords.day(w.from()).substring(0, 5)));
+        for (ForecastQuery.Week w : weeks) {
+            boolean low = w.n() == c.low().week();
+            String text = new DecimalFormat("#,##0", DecimalFormatSymbols.getInstance(Locale.FRANCE))
+                    .format(w.end().setScale(0, RoundingMode.HALF_UP)).replace('\u202f', '\u00a0').replace('-', '\u2212');
+            t.addCell(cell(text, font(low ? BOLD : REGULAR, 7, low && "BELOW".equals(c.low().state()) ? BAD : INK), Element.ALIGN_RIGHT));
+        }
+        t.addCell(span(ForecastWords.low(c.low()), widths.length));
         return t;
     }
 

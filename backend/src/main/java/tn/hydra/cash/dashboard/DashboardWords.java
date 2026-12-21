@@ -17,7 +17,7 @@ import java.util.Locale;
  * T30, rules TB2 and TB3: the sentence before the figures and the months compared. Pure Java, written rules only (D160):
  * the same figures always give the same words, and every word speaks of a figure shown on the page.
  */
-final class DashboardWords {
+public final class DashboardWords {
 
     private static final Locale FR = Locale.FRANCE;
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -86,7 +86,7 @@ final class DashboardWords {
         return words;
     }
 
-    static String money(BigDecimal a) {
+    public static String money(BigDecimal a) {
         DecimalFormat f = new DecimalFormat("#,##0.000", DecimalFormatSymbols.getInstance(FR));
         // A real minus sign: a hyphen reads as a dash on paper.
         return f.format(a.setScale(3, RoundingMode.HALF_UP)).replace('\u202f', '\u00a0').replace('-', '\u2212');
@@ -96,7 +96,7 @@ final class DashboardWords {
         return (a.signum() > 0 ? "+" : a.signum() < 0 ? "−" : "") + money(a.abs());
     }
 
-    static String day(LocalDate d) {
+    public static String day(LocalDate d) {
         return d == null ? "" : d.format(DAY);
     }
 

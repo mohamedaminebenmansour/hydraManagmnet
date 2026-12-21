@@ -21,8 +21,10 @@
         }
         <app-dash-figure label="À surveiller" icon="late" [words]="watchWords()" [unit]="false" link="/tresorerie/etat-comptes"
                          [note]="b.watch.red + b.watch.orange ? 'Chaque alerte a une personne et une action' : 'Banques et caisses en ordre'" />
-        <app-dash-figure label="On nous doit" icon="document" [unit]="false" absent="Pas encore suivi" note="Arrive avec les décomptes client (T27)" />
+        <app-dash-figure label="Point bas sur 13 semaines" icon="forecast" [value]="b.low?.amount" [words]="b.money.countFirst ? 'Comptez d\'abord' : null"
+                         [note]="lowText()" link="/tresorerie/prevision" />
       </section>
+      <p class="hint owed"><hydra-icon name="document" /> On nous doit : pas encore suivi, arrive avec les décomptes client (T27).</p>
 
       <section aria-labelledby="tb-d">
         <h2 id="tb-d">Ce qui demande votre décision</h2>

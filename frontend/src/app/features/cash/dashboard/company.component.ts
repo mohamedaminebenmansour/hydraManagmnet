@@ -16,6 +16,7 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { CompanyBoard, DashboardApi, DashSite, Decision } from './dashboard.api';
 import { compareText, day, decisionDetail, decisionLink, decisionTitle, flowLink, siteLook, siteState, statementText } from './dashboard-words';
 import { DashFigureComponent } from './figure.component';
+import { lowLook, lowNote } from '../forecast/forecast-words';
 
 const KEYS = ['state'];
 
@@ -39,6 +40,7 @@ const KEYS = ['state'];
     .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     .hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .owed { display: flex; gap: var(--hy-2); align-items: center; margin-top: calc(-1 * var(--hy-4)); }
     hydra-button[kind="quiet"] { justify-self: start; }
     @media (max-width: 860px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence p { font-size: var(--hy-text); } }
   `,
@@ -89,6 +91,8 @@ export class CompanyDashboardComponent {
     if (!w.red && !w.orange) return 'Rien';
     return [w.red ? `${w.red} rouge${w.red > 1 ? 's' : ''}` : '', w.orange ? `${w.orange} orange${w.orange > 1 ? 's' : ''}` : ''].filter(Boolean).join(', ');
   });
+  /** T31: the state in words beside the colour, then the week and the minimum. */
+  protected readonly lowText = computed(() => { const l = this.board()!.low; return l ? `${lowLook(l.state, l.minimum).label} · ${lowNote(l)}` : 'Sans point de départ, pas de point bas'; });
   protected readonly inLink = computed(() => { const m = this.board()!.month; return flowLink(m.from, m.to, 'IN'); });
   protected readonly outLink = computed(() => { const m = this.board()!.month; return flowLink(m.from, m.to, 'OUT'); });
 

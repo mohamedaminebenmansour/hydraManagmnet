@@ -8,6 +8,8 @@ public enum AlertKind {
     GAP(true, null, true),
     NEGATIVE(true, null, false),
     LOW(true, null, false),
+    /** T31 (PV8, doc 50 A1): the 13-week forecast goes under the sum of the minimums of the accounts. */
+    FORECAST_LOW(true, null, true),
     STATEMENT(false, 15, true),
     UNSEEN(false, 5, true),
     NOT_COUNTED(false, 7, false),
@@ -15,6 +17,8 @@ public enum AlertKind {
     ADVANCE(false, 30, true),
     /** T30 (TB8, doc 50 A12): a chantier paid more than it received, beyond this amount in TND. The gérant follows it. */
     SITE_CASH(false, 20000, true),
+    /** T31 (PV9, doc 50 A13): a date of the tax calendar within this number of days. */
+    TAX_DUE(false, 7, true),
     /** Said in the payment form, before the payment: afterwards nobody can repair it. */
     CASH_LIMIT(false, 5000, false);
 

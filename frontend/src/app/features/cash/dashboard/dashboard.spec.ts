@@ -76,7 +76,11 @@ describe('Company dashboard (T30)', () => {
     const paid = el.querySelector('[data-figure="Payé ce mois"] a') as HTMLAnchorElement;
     expect(paid.getAttribute('href')).toContain('branch=OUT');
     expect(flat(paid.textContent!)).toContain('du 1er au 20 novembre : 70 000,000 (+10 000,000)');
-    expect(flat(el.querySelector('[data-figure="On nous doit"]')!.textContent!)).toContain('Pas encore suivi');
+    const low = el.querySelector('[data-figure="Point bas sur 13 semaines"] a') as HTMLAnchorElement;          // T31
+    expect(low.getAttribute('href')).toBe('/tresorerie/prevision');
+    expect(flat(low.textContent!)).toContain('41 000,000');
+    expect(flat(low.textContent!)).toContain('Proche du minimum · Semaine du 11/01 · minimum des comptes 30 000,000 TND');
+    expect(flat(el.querySelector('.owed')!.textContent!)).toContain('On nous doit : pas encore suivi');
   });
 
   it('lists the chantiers worst first, with the total of the filtered lines', () => {
