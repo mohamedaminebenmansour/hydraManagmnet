@@ -22,9 +22,13 @@ import java.util.UUID;
 @Service
 public class AccountQuery {
 
-    /** One contract line with its validated cumul (ST4). */
+    /**
+     * One contract line with its validated cumul (ST4). quantity = the line + its avenants (ST13); amended = the sum moved by avenants;
+     * addedBy = the number of the avenant that added the line (null: the contract itself).
+     */
     public record Line(UUID id, int position, String code, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice,
-                       BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, boolean used, UUID contractId) {}
+                       BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, boolean used, UUID contractId,
+                       BigDecimal amended, Integer addedBy) {}
 
     /** A payment to the subcontractor: PAID (posted, not cancelled) or IN_PROGRESS (in its approval circuit). */
     public record Payment(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
@@ -64,11 +68,14 @@ public class AccountQuery {
         Map<UUID, Boolean> drafts = new HashMap<>();
         jdbc.query("select contract_id from sub_attachment where org_id = ? and status = 'DRAFT' and archived_at is null",
                 rs -> { drafts.put(rs.getObject(1, UUID.class), true); }, me.getOrgId());
+        Map<UUID, Integer> handed = handed(me, null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
-            Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), p[0], p[1]);
+            Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), p[0], p[1],
+                    handed.getOrDefault(h.id(), 0));
             return new Row(h.id(), h.reference(), h.title(), h.projectId(), h.projectName(), h.partyId(), h.partyName(), a.contractAmount(),
-                    a.worksTtc(), a.due(), a.paid().add(a.inCircuit()), a.left(), a.state(), a.aboveCap(), a.toDecideCount(), drafts.containsKey(h.id()));
+                    a.worksTtc(), a.due(), a.paid().add(a.inCircuit()), a.left(), a.state(), a.aboveCap(), a.toDecideCount() + a.handed(),
+                    drafts.containsKey(h.id()));
         }).toList();
     }
 
@@ -94,26 +101,41 @@ public class AccountQuery {
         List<Payment> pays = payments(me, h);
         return Account.of(terms(h), works(lines(me, h.id())), charges(me, h.id()).stream().filter(c -> !c.cancelled())
                         .map(c -> new Account.Charge(c.source(), c.decision(), c.amount())).toList(),
-                sum(pays, "PAID"), sum(pays, "IN_PROGRESS"));
+                sum(pays, "PAID"), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0));
+    }
+
+    /** ST14: per contract, the stock exits of its chantier given to its subcontractor and not linked to any contract yet. contractId null: all. */
+    Map<UUID, Integer> handed(AppUser me, UUID contractId) {
+        Map<UUID, Integer> out = new HashMap<>();
+        jdbc.query("""
+                select c.id, count(*) from sub_contract c
+                  join stock_move sm on sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id and sm.move_type in ('OUT', 'DIRECT_USE')
+                 where c.org_id = ? and c.archived_at is null and (?::uuid is null or c.id = ?)
+                   and not exists (select 1 from sub_charge x where x.stock_move_id = sm.id and x.archived_at is null)
+                 group by c.id
+                """, rs -> { out.put(rs.getObject(1, UUID.class), rs.getInt(2)); }, me.getOrgId(), contractId, contractId);
+        return out;
     }
 
     /** The contract lines, with the validated cumul and the quantity of the open draft. contractId null: every contract of the company. */
     List<Line> lines(AppUser me, UUID contractId) {
         return jdbc.query("""
-                select l.id, l.position, l.code, l.designation, l.unit, l.quantity, l.unit_price,
+                select l.id, l.position, l.code, l.designation, l.unit, l.quantity + coalesce(am.delta, 0), l.unit_price,
                        coalesce(sum(a.quantity) filter (where t.status = 'VALIDATED'), 0),
                        coalesce(sum(a.quantity) filter (where t.status = 'DRAFT'), 0),
-                       bool_or(t.status = 'VALIDATED'), l.contract_id
+                       bool_or(t.status = 'VALIDATED'), l.contract_id, coalesce(am.delta, 0), sa.number
                   from sub_contract_line l
                   left join sub_attachment_line a on a.contract_line_id = l.id
                   left join sub_attachment t on t.id = a.attachment_id and t.archived_at is null
+                  left join lateral (select sum(d.quantity_delta) delta from sub_amendment_line d where d.contract_line_id = l.id) am on true
+                  left join sub_amendment sa on sa.id = l.amendment_id
                  where l.org_id = ? and (?::uuid is null or l.contract_id = ?)
-                 group by l.id order by l.contract_id, l.position
+                 group by l.id, am.delta, sa.number order by l.contract_id, l.position
                 """, (rs, n) -> {
             BigDecimal q = rs.getBigDecimal(6), price = rs.getBigDecimal(7), done = rs.getBigDecimal(8);
             return new Line(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getString(5), q, price,
                     Account.money(q.multiply(price)), done, Account.money(done.multiply(price)), rs.getBigDecimal(9), rs.getBoolean(10),
-                    rs.getObject(11, UUID.class));
+                    rs.getObject(11, UUID.class), rs.getBigDecimal(12), (Integer) rs.getObject(13));
         }, me.getOrgId(), contractId, contractId);
     }
 

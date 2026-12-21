@@ -25,13 +25,18 @@ public final class Account {
     public record Lines(BigDecimal contractAmount, BigDecimal works, BigDecimal vat, BigDecimal worksTtc, BigDecimal retention,
                         BigDecimal supplied, BigDecimal paidForHim, BigDecimal due, BigDecimal paid, BigDecimal inCircuit, BigDecimal left,
                         BigDecimal advancePaid, BigDecimal advanceCap, boolean aboveCap, BigDecimal toDecide, int toDecideCount,
-                        BigDecimal offered, String state) {}
+                        BigDecimal offered, int handed, String state) {}
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private Account() {}
 
     public static Lines of(Terms t, List<Work> work, List<Charge> charges, BigDecimal paid, BigDecimal inCircuit) {
+        return of(t, work, charges, paid, inCircuit, 0);
+    }
+
+    /** handed: stock exits given to him and not linked yet (ST14); they wait for a person like a deduction to decide. */
+    public static Lines of(Terms t, List<Work> work, List<Charge> charges, BigDecimal paid, BigDecimal inCircuit, int handed) {
         BigDecimal planned = sum(work.stream().map(w -> money(w.quantity().multiply(w.unitPrice()))).toList());
         BigDecimal works = sum(work.stream().map(w -> money(w.doneQuantity().multiply(w.unitPrice()))).toList());
         BigDecimal vat = t.pricesHt() ? percent(works, t.vatRate()) : BigDecimal.ZERO.setScale(3);
@@ -50,7 +55,7 @@ public final class Account {
         BigDecimal toDecide = sum(open.stream().map(Charge::amount).map(Account::money).toList());
         BigDecimal offered = sum(charges.stream().filter(c -> "OFFERED".equals(c.decision())).map(Charge::amount).map(Account::money).toList());
         return new Lines(contractTtc, works, vat, worksTtc, retention, supplied, paidForHim, due, money(paid), money(inCircuit), left,
-                advance, cap, aboveCap, toDecide, open.size(), offered, state(left, aboveCap, open.size()));
+                advance, cap, aboveCap, toDecide, open.size(), offered, handed, state(left, aboveCap, open.size() + handed));
     }
 
     /** One word for the list (spec §8): the worst first. */

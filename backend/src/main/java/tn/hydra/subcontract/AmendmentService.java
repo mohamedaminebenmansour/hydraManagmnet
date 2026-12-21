@@ -1,0 +1,142 @@
+package tn.hydra.subcontract;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.subcontract.ContractService.LineRequest;
+import tn.hydra.subcontract.SubcontractAccess.Header;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * T24b (spec ST13): the avenant. Once an attachement is validated, the contract changes only here: a quantity moved on a line
+ * (plus or minus, never below what is already validated) and new lines. The line itself is never rewritten; an avenant is final.
+ */
+@Service
+public class AmendmentService {
+
+    /** A quantity moved on an existing line. */
+    public record Delta(UUID contractLineId, BigDecimal quantity) {}
+
+    public record AmendmentRequest(LocalDate signedOn, String object, List<Delta> deltas, List<LineRequest> lines, Integer version) {}
+
+    /** One avenant as the page shows it: what it moved, what it added, and the change of the contract amount. */
+    public record AmendmentRow(UUID id, int number, LocalDate signedOn, String object, BigDecimal amount, List<String> changes,
+                               String createdBy, OffsetDateTime createdAt) {}
+
+    private static final BigDecimal MAX = new BigDecimal("1000000000");
+
+    private final JdbcTemplate jdbc;
+    private final SubcontractAccess access;
+    private final ContractService contracts;
+    private final AccountQuery query;
+    private final EventLogService audit;
+
+    public AmendmentService(JdbcTemplate jdbc, SubcontractAccess access, ContractService contracts, AccountQuery query, EventLogService audit) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.contracts = contracts;
+        this.query = query;
+        this.audit = audit;
+    }
+
+    @Transactional
+    public UUID create(AppUser me, UUID contractId, AmendmentRequest r) {
+        Header h = access.header(me, contractId, SubcontractAccess.VALIDATE);
+        if (r == null) throw new BadRequestException("SUBCONTRACT_EMPTY", "Formulaire vide.");
+        if (r.version() == null || r.version() != h.version()) ContractService.changed();
+        if (!contracts.validated(me, contractId)) {
+            throw new BusinessRuleException("SUBCONTRACT_NO_AMENDMENT_YET",
+                    "Aucun attachement n'est validé : modifiez directement le contrat (« Modifier le contrat »).");
+        }
+        String object = ContractService.clean(r.object());
+        if (object.length() < 2 || object.length() > 300) throw new BadRequestException("SUBCONTRACT_AMENDMENT_OBJECT", "Dites l'objet de l'avenant (2 à 300 caractères).");
+        if (r.signedOn() == null || r.signedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS)) || r.signedOn().getYear() < 2000
+                || (h.signedOn() != null && r.signedOn().isBefore(h.signedOn()))) {
+            throw new BadRequestException("SUBCONTRACT_AMENDMENT_DATE", "La date de l'avenant est entre la signature du contrat et aujourd'hui.");
+        }
+        List<Delta> deltas = r.deltas() == null ? List.of() : r.deltas().stream().filter(d -> d.quantity() != null && d.quantity().signum() != 0).toList();
+        List<LineRequest> added = r.lines() == null ? List.of() : r.lines();
+        if (deltas.isEmpty() && added.isEmpty()) {
+            throw new BadRequestException("SUBCONTRACT_AMENDMENT_EMPTY", "Un avenant change au moins une quantité ou ajoute une ligne.");
+        }
+        Map<UUID, AccountQuery.Line> lines = new HashMap<>();
+        for (AccountQuery.Line l : query.lines(me, contractId)) lines.put(l.id(), l);
+        for (Delta d : deltas) {
+            AccountQuery.Line l = lines.get(d.contractLineId());
+            if (l == null) throw new BadRequestException("SUBCONTRACT_LINE_UNKNOWN", "Ligne de contrat inconnue : rechargez la page.");
+            if (d.quantity().abs().compareTo(MAX) >= 0 || d.quantity().stripTrailingZeros().scale() > 4) {
+                throw new BadRequestException("SUBCONTRACT_LINE_INVALID", "« " + l.designation() + " » : quatre décimales au plus.");
+            }
+            BigDecimal after = l.quantity().add(d.quantity());
+            if (after.signum() <= 0 || after.compareTo(l.done()) < 0) {
+                throw new BusinessRuleException("SUBCONTRACT_AMENDMENT_BELOW_DONE", "« " + l.designation() + " » : la quantité du contrat deviendrait "
+                        + AttachmentService.qty(after) + " " + l.unit() + ", moins que le cumul validé (" + AttachmentService.qty(l.done()) + ").");
+            }
+        }
+        ContractService.checkLines(added, lines.size() + 1);
+        // One avenant at a time per contract: its number follows the last one.
+        jdbc.queryForObject("select id from sub_contract where id = ? and org_id = ? for update", UUID.class, contractId, me.getOrgId());
+        int number = jdbc.queryForObject("select coalesce(max(number), 0) + 1 from sub_amendment where contract_id = ? and org_id = ?",
+                Integer.class, contractId, me.getOrgId());
+        UUID id = jdbc.queryForObject("""
+                insert into sub_amendment (org_id, contract_id, number, signed_on, object, created_by) values (?, ?, ?, ?, ?, ?) returning id
+                """, UUID.class, me.getOrgId(), contractId, number, Date.valueOf(r.signedOn()), object, me.getId());
+        for (Delta d : deltas) {
+            jdbc.update("insert into sub_amendment_line (org_id, amendment_id, contract_line_id, quantity_delta) values (?, ?, ?, ?)",
+                    me.getOrgId(), id, d.contractLineId(), d.quantity());
+        }
+        int position = jdbc.queryForObject("select coalesce(max(position), 0) from sub_contract_line where contract_id = ?", Integer.class, contractId);
+        for (LineRequest l : added) contracts.insertLine(me, contractId, ++position, l, id);
+        jdbc.update("update sub_contract set version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?", me.getId(), contractId, me.getOrgId());
+        audit.log("SUBCONTRACT_AMENDED", "sub_contract", contractId, "{\"number\":" + number + "}");
+        return id;
+    }
+
+    /** The avenants of a contract, newest first, each with its lines in words. */
+    List<AmendmentRow> list(UUID contractId) {
+        Map<UUID, List<String>> changes = new HashMap<>();
+        Map<UUID, BigDecimal> amounts = new HashMap<>();
+        jdbc.query("""
+                select d.amendment_id, l.designation, l.unit, d.quantity_delta, round(d.quantity_delta * l.unit_price, 3)
+                  from sub_amendment_line d join sub_contract_line l on l.id = d.contract_line_id
+                 where l.contract_id = ? order by l.position
+                """, rs -> {
+            UUID a = rs.getObject(1, UUID.class);
+            BigDecimal q = rs.getBigDecimal(4);
+            changes.computeIfAbsent(a, k -> new ArrayList<>()).add(rs.getString(2) + " : " + (q.signum() > 0 ? "+" : "−")
+                    + AttachmentService.qty(q.abs()) + " " + rs.getString(3));
+            amounts.merge(a, rs.getBigDecimal(5), BigDecimal::add);
+        }, contractId);
+        jdbc.query("""
+                select l.amendment_id, l.designation, l.unit, l.quantity, round(l.quantity * l.unit_price, 3)
+                  from sub_contract_line l where l.contract_id = ? and l.amendment_id is not null order by l.position
+                """, rs -> {
+            UUID a = rs.getObject(1, UUID.class);
+            changes.computeIfAbsent(a, k -> new ArrayList<>()).add("Nouvelle ligne : " + rs.getString(2) + ", " + AttachmentService.qty(rs.getBigDecimal(4))
+                    + " " + rs.getString(3));
+            amounts.merge(a, rs.getBigDecimal(5), BigDecimal::add);
+        }, contractId);
+        return jdbc.query("""
+                select a.id, a.number, a.signed_on, a.object, coalesce(u.full_name, u.email), a.created_at
+                  from sub_amendment a left join app_user u on u.id = a.created_by
+                 where a.contract_id = ? order by a.number desc
+                """, (rs, n) -> {
+            UUID a = rs.getObject(1, UUID.class);
+            return new AmendmentRow(a, rs.getInt(2), rs.getDate(3).toLocalDate(), rs.getString(4), amounts.getOrDefault(a, BigDecimal.ZERO),
+                    changes.getOrDefault(a, List.of()), rs.getString(5), rs.getObject(6, OffsetDateTime.class));
+        }, contractId);
+    }
+}

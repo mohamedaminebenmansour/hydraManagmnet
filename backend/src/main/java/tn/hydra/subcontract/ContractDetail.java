@@ -36,16 +36,21 @@ public class ContractDetail {
     public record Bon(BigDecimal amount, String label) {}
 
     public record Detail(Header contract, Account.Lines account, List<String> sentence, List<Line> lines, List<AttachmentRow> attachments,
-                         List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId) {}
+                         List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId,
+                         List<AmendmentService.AmendmentRow> amendments, List<ChargeService.Candidate> handed) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final AccountQuery query;
+    private final AmendmentService amendments;
+    private final ChargeService charges;
 
-    public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query) {
+    public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges) {
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
+        this.amendments = amendments;
+        this.charges = charges;
     }
 
     @Transactional(readOnly = true)
@@ -94,7 +99,8 @@ public class ContractDetail {
                 ? new Bon(a.left(), (validated == 0 ? "Avance" : "Situation n°" + validated) + " — " + h.reference() + " — " + h.partyName()) : null;
         BigDecimal room = a.advanceCap().subtract(a.advancePaid());
         Bon advance = rights.pay() && a.left().signum() <= 0 && room.signum() > 0 ? new Bon(room, "Avance — " + h.reference() + " — " + h.partyName()) : null;
-        return new Detail(h, a, sentence(h, a, validated), lines, atts, charges, pays, rights, bon, advance, validated, draft);
+        return new Detail(h, a, sentence(h, a, validated), lines, atts, charges, pays, rights, bon, advance, validated, draft,
+                amendments.list(h.id()), a.handed() == 0 ? List.of() : this.charges.stock(me, h, true));
     }
 
     /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */
@@ -148,6 +154,10 @@ public class ContractDetail {
                   + " % du contrat)." : "."));
         if (a.toDecideCount() > 0) {
             s.add(a.toDecideCount() + (a.toDecideCount() == 1 ? " déduction à décider : " : " déductions à décider : ") + Money.text(a.toDecide()) + " non déduits.");
+        }
+        if (a.handed() > 0) {
+            s.add(a.handed() == 1 ? "1 sortie de stock remise à " + h.partyName() + " n'est pas encore rattachée à son compte."
+                    : a.handed() + " sorties de stock remises à " + h.partyName() + " ne sont pas encore rattachées à son compte.");
         }
         if (a.aboveCap()) s.add("Avance de " + Money.text(a.advancePaid()) + " au-dessus du plafond de " + h.advanceCapRate().stripTrailingZeros().toPlainString()
                 + " % (" + Money.text(a.advanceCap()) + ").");

@@ -46,6 +46,7 @@ public class ContractService {
     @Transactional
     public UUID create(AppUser me, ContractRequest r) {
         check(me, r);
+        checkLines(r.lines());
         if (!access.sees(me, r.projectId(), SubcontractAccess.WRITE)) throw new BadRequestException("SUBCONTRACT_PROJECT_UNKNOWN", "Chantier inconnu.");
         pairFree(me, r.partyId(), r.projectId(), null);
         UUID id;
@@ -60,7 +61,7 @@ public class ContractService {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }
         int position = 1;
-        for (LineRequest l : r.lines()) insertLine(me, id, position++, l);
+        for (LineRequest l : r.lines()) insertLine(me, id, position++, l, null);
         audit.log("SUBCONTRACT_CREATED", "sub_contract", id, "{}");
         return id;
     }
@@ -70,8 +71,13 @@ public class ContractService {
         Header h = access.header(me, id, SubcontractAccess.WRITE);
         check(me, r);
         if (r.version() == null || r.version() != h.version()) changed();
-        boolean validated = Boolean.TRUE.equals(jdbc.queryForObject(
-                "select exists (select 1 from sub_attachment where contract_id = ? and org_id = ? and status = 'VALIDATED')", Boolean.class, id, me.getOrgId()));
+        boolean validated = validated(me, id);
+        // ST13: once an attachement is validated, the lines change only by an avenant (the quantity shown then includes the avenants).
+        if (validated && r.lines() != null) {
+            throw new BusinessRuleException("SUBCONTRACT_USE_AMENDMENT",
+                    "Un attachement est validé : les lignes du contrat changent par un avenant (onglet Travaux, « Avenant »).");
+        }
+        if (!validated) checkLines(r.lines());
         if (validated && (!h.projectId().equals(r.projectId()) || !h.partyId().equals(r.partyId()) || !h.priceBasis().equals(r.priceBasis())
                 || h.vatRate().compareTo(rate(r.vatRate(), 19)) != 0 || h.retentionRate().compareTo(rate(r.retentionRate(), 5)) != 0)) {
             throw new BusinessRuleException("SUBCONTRACT_TERMS_LOCKED",
@@ -91,7 +97,7 @@ public class ContractService {
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }
-        lines(me, id, r.lines());
+        if (!validated) lines(me, id, r.lines());
         audit.log("SUBCONTRACT_CHANGED", "sub_contract", id, "{}");
     }
 
@@ -138,7 +144,7 @@ public class ContractService {
                 jdbc.update("update sub_contract_line set position = ?, code = ?, designation = ?, unit = ?, quantity = ?, unit_price = ? where id = ?",
                         position++, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(), l.id());
             } else {
-                insertLine(me, contractId, position++, l);
+                insertLine(me, contractId, position++, l, null);
             }
         }
         for (UUID gone : existing) {
@@ -152,11 +158,18 @@ public class ContractService {
         }
     }
 
-    private void insertLine(AppUser me, UUID contractId, int position, LineRequest l) {
+    /** amendmentId: the avenant that adds the line (ST13), null for the contract itself. */
+    void insertLine(AppUser me, UUID contractId, int position, LineRequest l, UUID amendmentId) {
         jdbc.update("""
-                insert into sub_contract_line (org_id, contract_id, position, code, designation, unit, quantity, unit_price, created_by)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, me.getOrgId(), contractId, position, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(), me.getId());
+                insert into sub_contract_line (org_id, contract_id, position, code, designation, unit, quantity, unit_price, amendment_id, created_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, me.getOrgId(), contractId, position, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(),
+                amendmentId, me.getId());
+    }
+
+    boolean validated(AppUser me, UUID contractId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from sub_attachment where contract_id = ? and org_id = ? and status = 'VALIDATED')", Boolean.class, contractId, me.getOrgId()));
     }
 
     private void pairFree(AppUser me, UUID party, UUID project, UUID self) {
@@ -191,10 +204,18 @@ public class ContractService {
             throw new BadRequestException("SUBCONTRACT_DATE_INVALID", "La date de signature ne peut pas être dans le futur.");
         }
         if (r.note() != null && r.note().length() > 1000) throw new BadRequestException("SUBCONTRACT_NOTE_TOO_LONG", "La note a 1 000 caractères au plus.");
-        if (r.lines() == null || r.lines().isEmpty()) throw new BadRequestException("SUBCONTRACT_LINES_MISSING", "Ajoutez au moins une ligne de prix.");
-        if (r.lines().size() > 500) throw new BadRequestException("SUBCONTRACT_LINES_TOO_MANY", "500 lignes au plus.");
-        int n = 1;
-        for (LineRequest l : r.lines()) {
+    }
+
+    /** The priced lines of a contract (or of an avenant, `first` = the number of its first new line). */
+    static void checkLines(List<LineRequest> lines) {
+        if (lines == null || lines.isEmpty()) throw new BadRequestException("SUBCONTRACT_LINES_MISSING", "Ajoutez au moins une ligne de prix.");
+        checkLines(lines, 1);
+    }
+
+    static void checkLines(List<LineRequest> lines, int first) {
+        if (lines.size() > 500) throw new BadRequestException("SUBCONTRACT_LINES_TOO_MANY", "500 lignes au plus.");
+        int n = first;
+        for (LineRequest l : lines) {
             String where = "Ligne " + n++ + " : ";
             if (clean(l.designation()).length() < 2 || clean(l.designation()).length() > 300) {
                 throw new BadRequestException("SUBCONTRACT_LINE_INVALID", where + "la désignation a de 2 à 300 caractères.");
