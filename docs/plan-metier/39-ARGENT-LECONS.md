@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D201 (22/12/2026, recommended option taken, T71)**: the money form opens above any page; after sending, HYDRA says where the money went, never a balance; an order, an invoice and an
+operation show the same chain up to the bank, and a step that the person may not open is absent. Rules CH1 to CH6: `docs/modules/cash/chaine.md`.
+
 **D200 (22/12/2026, recommended option taken, T70, screen only)**: every shared list has one line of filters: search, the states as buttons when there are six or fewer, « Filtres » for
 the rest. A state without a line is hidden when the list knows its counts. On a phone a row is a card of four lines at most; nothing is lost, « Tout voir » opens the rest.
 

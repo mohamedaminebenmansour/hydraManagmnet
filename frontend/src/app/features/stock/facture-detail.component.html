@@ -4,6 +4,7 @@
     @if (canPay()) { <hydra-button action kind="main" icon="pay" label="Payer" (press)="paying.set(true)" /> }
 
     <div class="stack">
+      <app-record-chain kind="invoices" [id]="f.id" [version]="f" />
       <section class="head">
         <hydra-status [tone]="state().tone" [label]="state().label" />
         <dl>

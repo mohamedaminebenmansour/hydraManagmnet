@@ -101,6 +101,8 @@ The menu is built from **permissions**, never from role names. A person with two
 - **« À décider » (T69)**: payments and orders are approved or refused in the line, here and in « Mes actions » (`shared/approval/`, `docs/modules/process/decider-dans-la-ligne.md`).
 - Amounts come from `cash_pot_leg`. An amount the person may not read is absent, never 0; if a box must be counted first, « Comptez d'abord ».
 
+**The money form is a panel above any page (T71)**, with « Où c'est allé » after sending, and the chain on an order, an invoice, an operation: `docs/modules/cash/chaine.md`.
+
 **One line of filters, cards of four lines (T70)**: in `shared/list/` only, so every shared list follows (`FRONT-COMPONENTS.md`).
 
 A screen shows **one** main button. Anything used less than weekly goes under « Plus d'options » or in the « ⋯ » menu, with a word.

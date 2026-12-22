@@ -8,7 +8,7 @@ export const ICONS = {
   // money
   pay: 'pi-arrow-circle-up', receive: 'pi-arrow-circle-down', transfer: 'pi-arrow-right-arrow-left', bank: 'pi-credit-card',
   // states
-  ok: 'pi-check-circle', waiting: 'pi-clock', late: 'pi-exclamation-triangle', refused: 'pi-times-circle', info: 'pi-info-circle',
+  ok: 'pi-check-circle', none: 'pi-circle', waiting: 'pi-clock', late: 'pi-exclamation-triangle', refused: 'pi-times-circle', info: 'pi-info-circle',
   // actions
   add: 'pi-plus', approve: 'pi-check', search: 'pi-search', retry: 'pi-refresh', send: 'pi-send', close: 'pi-times', open: 'pi-chevron-right',
   filter: 'pi-sliders-h', redo: 'pi-replay', count: 'pi-calculator', sign: 'pi-pencil',

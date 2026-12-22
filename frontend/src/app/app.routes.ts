@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from '@app/core/auth.guard';
 import { permGuard, ownerGuard } from '@app/core/perm.guard';
 import { PERM } from '@app/core/permissions';
+import { inPanel } from '@app/core/services/operation-panel.service';
 
 /** False in the version people use: the build then drops what depends on it. */
 declare const ngDevMode: unknown;
@@ -135,7 +136,7 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/batch/advances.component').then(m => m.CashAdvancesComponent) },
       { path: 'tresorerie/caisses/:potId', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/pot-detail.component').then(m => m.PotDetailComponent) },
-      { path: 'tresorerie/operations/new', canActivate: [permGuard(PERM.CASH_DRAFT)], canDeactivate: [leaveGuard],
+      { path: 'tresorerie/operations/new', canActivate: [permGuard(PERM.CASH_DRAFT), inPanel], canDeactivate: [leaveGuard],
         loadComponent: () => import('./features/cash/operation/operation-page.component').then(m => m.OperationPageComponent) },
       { path: 'tresorerie/operations/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/movement-detail.component').then(m => m.MovementDetailComponent) },

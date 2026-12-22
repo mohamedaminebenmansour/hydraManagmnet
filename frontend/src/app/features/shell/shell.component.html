@@ -18,6 +18,7 @@
           <hydra-icon name="bell" /><span>{{ taskCount() > 0 ? taskCount() + ' à faire' : 'Mes actions' }}</span>
         </a>
       }
+      @if (mayOperate()) { <hydra-button class="operate" icon="add" label="Opération" link="/tresorerie/operations/new" /> }
       <app-account-menu [name]="name()" [pages]="accountPages()" (signOut)="logout()" />
     </header>
     <main #content id="contenu" tabindex="-1">
@@ -32,9 +33,11 @@
         @if (t.groups.length) { <hydra-tab-groups class="groups" [label]="'Groupes de ' + t.place" [current]="t.group" [groups]="t.groups" /> }
         <hydra-tabs class="tabs" [label]="'Pages de ' + t.place" [current]="t.current" [tabs]="t.main" [more]="t.more" />
       }
-      <router-outlet />
+      @if (page()) { <router-outlet /> }
     </main>
   </div>
+
+  @defer (when operation.asked()) { <app-operation-panel /> }
 
   <app-bottom-bar class="bottom" [places]="places()" [current]="current()" [menuOpen]="navOpen()" (menu)="navOpen.set(!navOpen())" />
 </div>

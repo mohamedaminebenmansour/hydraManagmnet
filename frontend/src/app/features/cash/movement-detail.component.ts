@@ -23,9 +23,9 @@ import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { ProcessTimeline } from '@app/core/models/process.model';
+import { RecordChainComponent } from '@app/shared/chain/record-chain.component';
 import {
-  CashMovement, MovementTimeline, formatAmount, formatDate,
-  movementTypeVisual, movementStatusVisual, movementPending,
+  CashMovement, MovementTimeline, formatAmount, formatDate, movementTypeVisual, movementStatusVisual, movementPending,
   timelineActionVisual, parseTimelineDetails,
   REJECTED_VISUAL, movementRejected, moneyKindLabel,
 } from '@app/core/models/cash.model';
@@ -42,7 +42,7 @@ import {
  */
 @Component({
     selector: 'app-movement-detail',
-    imports: [BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
+    imports: [RecordChainComponent, BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
         DocumentFileActionsComponent, PaymentRibComponent, PaymentSourceComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     template: `
@@ -79,7 +79,7 @@ import {
           </div>
         </header>
 
-        <!-- Details grid -->
+        <app-record-chain style="margin-bottom: var(--hy-4)" kind="payments" [id]="m.id" [version]="m" />
         <app-bank-seen [movementId]="m.id" />
         @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" />
           @if (m.status === 'POSTED') { <app-payment-source [movementId]="m.id" /> } }

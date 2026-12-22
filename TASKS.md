@@ -94,6 +94,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T68 | **« Ma caisse »** for who holds a box, their own box only, read only; the main home button « Photo d'une livraison » opens the form (`docs/modules/field/ma-caisse.md`, D198). No migration, no new right | account2 | review | `feature/my-cash-box` | T67 |
 | T69 | **Design study, step 2**: approve or refuse in the line on Accueil and Mes actions, several at once with limits (`docs/modules/process/decider-dans-la-ligne.md`, D199). No migration, no new right | account2 | review | `feature/approve-in-line` | T68 |
 | T70 | **Design study, step 3**: one line of filters with « Filtres », cards of four lines on a phone, for every shared list (`docs/core/FRONT-COMPONENTS.md`, D200). Front only | account2 | review | `feature/one-filter-line` | T69 |
+| T71 | **Design study, step 4**: the money form in a panel everywhere, « Où c'est allé », the chain on an order, an invoice, an operation (`docs/modules/cash/chaine.md`, D201). One new read, no migration, no new right | account2 | review | `feature/operation-panel` | T70 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 | T45 | **Screens that mislead** (comparison of 22/12): total of « Vue d'ensemble » counted 3 accounts only; lists that open empty while records exist; « Sous-traitants » over a list of all third parties; codes and JSON in the Journal | claude | review | `claude/project-thread-b5p9kp` | — |
@@ -154,6 +155,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T71 one form, « Où c'est allé », the chain (account2, 2026-12-22)** — branch `feature/operation-panel`, contains T67 to T70: merge #191 to #194 first. Back `cash/chain/`; front `core/services/operation-panel.service.ts`
+  (`inPanel`, on the route), `cash/operation/operation-panel`, `operation-went`, `shared/chain/`, `shared/ui/chain`. No page had to change its links. Left: the chain on a reception, a ticket and a contract.
 - **T70 one line of filters (account2, 2026-12-22)** — branch `feature/one-filter-line`, contains T67 to T69: merge #191, #192, #193 first. Front only: `shared/list/filter-bar`, `grid` (`cardOf`),
   `hydra-panel kind="sheet"`; on « À payer » the invoice number is under the supplier, so « Reste » is visible at 1280 px. The filters use native fields, no PrimeNG piece any more. A new list needs nothing; `card` on a column corrects its place on a phone. Left: the action bar for several lines
   (« Envoyer » on « À payer »), and the lists that still draw their own table (T22).

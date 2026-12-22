@@ -36,6 +36,7 @@ Step 1 is built (T67, branch `feature/design-step-1`), except the five pages of 
 « Ma caisse » is built (T68, branch `feature/my-cash-box`), as a tab of « Accueil » for who holds a box.
 Step 2 is built (T69, branch `feature/approve-in-line`).
 Step 3 is built (T70, branch `feature/one-filter-line`).
+Step 4 is built (T71, branch `feature/operation-panel`).
 
 Steps 1 to 3 are worth doing before the trial. Steps 4 and 5 if there is time. Step 6 after.
 
