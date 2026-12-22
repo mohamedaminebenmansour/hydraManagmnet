@@ -42,6 +42,11 @@ jobs:
           echo "HYDRA_APP_TEST_PASSWORD=$APP_PW" >> "$GITHUB_ENV"
           psql -h 127.0.0.1 -U postgres -d hydra_test -v ON_ERROR_STOP=1 -c \
             "create role hydra_app login password '$APP_PW' nosuperuser nobypassrls nocreatedb nocreaterole noinherit"
+      # Maven itself is kept between runs (setup-java keeps only the libraries). A new version in the wrapper file makes a new copy.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-tool-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       # The Maven site sometimes refuses the download: try 5 times, then fail. Only the download is retried, never a test.
       - name: Download Maven
         working-directory: backend
@@ -140,6 +145,11 @@ jobs:
           for v in OWNER_PASSWORD HYDRA_DEMO_PASSWORD; do
             P="Ci-$(openssl rand -hex 16)"; echo "::add-mask::$P"; echo "$v=$P" >> "$GITHUB_ENV"
           done
+      # Maven itself is kept between runs (setup-java keeps only the libraries). A new version in the wrapper file makes a new copy.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper/dists
+          key: maven-tool-${{ runner.os }}-${{ hashFiles('backend/.mvn/wrapper/maven-wrapper.properties') }}
       # The Maven site sometimes refuses the download: try 5 times, then fail. Only the download is retried, never a test.
       - name: Download Maven
         working-directory: backend
