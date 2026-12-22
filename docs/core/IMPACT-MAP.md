@@ -69,6 +69,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | check, cost, period |  |
 | `payment_mode_def` | V77 | cash | — |  |
+| `payment_reason` | V101 | cash | — |  |
 | `payment_voucher` | V77 | cash | — |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
 | `period_close` | V65 | period | check |  |

@@ -93,6 +93,8 @@ export class OperationState {
   readonly asksDelivery = computed(() => this.needsDelivery() || this.bare() && this.party()?.type === 'SUPPLIER');
   readonly noDelivery = computed(() => this.needsDelivery() && !this.deliveries().trim());
   readonly needsReason = computed(() => this.noDelivery() || this.bare() && this.party()?.type === 'SUPPLIER');
+  /** T57 (PS5): nothing explains this payment yet and no other field asks why. One click on a reason, never required. */
+  readonly mayExplain = computed(() => this.bare() && !this.needsReason() && !!this.preview().noSource);
   readonly hasVariance = computed(() => this.claimed() != null && this.amount() != null && !same(this.claimed()!, this.amount()!));
 
   /** What is missing, field by field. Shown after the first try only: nobody is told off before typing. */
@@ -135,7 +137,8 @@ export class OperationState {
       kind: this.kind(), amount: this.amount(), fromPotId: this.from(), toPotId: this.to(), projectId: this.project(), partyId: this.party()?.id ?? null,
       factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, replaces: this.replaces(), date: this.date(),
       forPartyId: this.kind() === 'OUT' ? this.forParty() : null, deliveryRefs: this.asksDelivery() ? this.deliveries().trim() : null,
-      moneyKind: this.advance() ? 'ADVANCE' : null,
+      moneyKind: this.advance() ? 'ADVANCE' : null, bcId: this.kind() === 'OUT' ? this.bc() : null,
+      paper: this.file() ? 'true' : null, explained: this.noInvoice().trim() ? 'true' : null,
     }));
     toObservable(asked).pipe(
       distinctUntilChanged(), tap(() => this.checking.set(true)), debounceTime(300),
@@ -251,7 +254,7 @@ export class OperationState {
       partyId: this.kind() === 'TRANSFER' ? null : this.party()?.id ?? null, factureId: out && !this.advance() ? this.invoice()?.id ?? null : null, bcId: out ? this.bc() : null,
       label: text(this.label()) ?? this.transferLabel(), note: text(this.note()),
       claimedAmount: out ? this.claimed() : null, varianceReason: out && this.hasVariance() ? text(this.variance()) : null,
-      noInvoiceReason: this.needsReason() ? text(this.noInvoice()) : null,
+      noInvoiceReason: this.needsReason() || this.mayExplain() ? text(this.noInvoice()) : null,
       nature: this.nature() || null, moneyKind: this.kind() === 'IN' || this.advance() ? this.moneyKind() : null, invoiceRef: text(this.invoiceRef()),
       voucherNo: text(this.voucherNo()), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null,
       mode: out ? this.pay()?.choice ?? null : null,

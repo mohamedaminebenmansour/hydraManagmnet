@@ -114,7 +114,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T54 | **Real environment** (`docs/REAL-SERVER.md`, D187 to D189): one command `hydra` to install, update by hand, save database **and** files encrypted, restore, alert. Restore proved with invented data | claude | review; the server itself waits for O11 | `claude/project-thread-zz716a` | O11 |
 | T55 | **Starting position** of a subcontractor and of a client market already running (only banks and boxes have one today). Spec first | claude | review | `claude/project-thread-oyqge9` (V100, D190) | T14 |
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count | — | todo | — | T14 |
-| T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | — | todo | — | T14 |
+| T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | claude | review | `claude/project-thread-oyqge9` (V101, D191) | T14 |
 | T58 | **Prévision with a picture** (weeks as bars, the lowest in red) and **Argent menu in three groups** (Chaque jour, Contrôler, Décider). With T22 for Argent; dragging comes later | — | todo | — | T49 |
 | T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first; content proposed in `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md` | — | todo | — | the trial |
 
@@ -150,6 +150,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Payment source (claude, 2026-12-22)** — T57, D191, V101. HYDRA finds the document each payment pays; without one it proposes a reason in one click and never blocks. One share per month on the dashboard and in the Monday PDF.
+  Spec: `docs/modules/cash/source-du-paiement.md`. The owner can change `52` F-11 (does a reason count, which target). Next: one month of real payments.
 - **Starting position (claude, 2026-12-22)** — T55, D190, V100. A subcontract or a client market already running is entered once, from its last paper; the account, the relevé, « Deux preuves »,
   the site check and the margin all start from it. Spec: `docs/modules/subcontract/situation-de-depart.md`. The owner can change `52` H-16 (costs before HYDRA). Next: T57 (payment source).
 - **T54 real server (claude, 2026-12-22)** — branch `claude/project-thread-zz716a`, no migration. `deploy/real/` (command `hydra`, three containers, timers), guide and list of what waits for the server: `docs/REAL-SERVER.md`, D187 to D189. `deploy/real/test/prove-restore.sh` installs, saves, loses the server and gives everything back (also on GitHub, `real-server.yml`, only when `deploy/` or a migration changes). Small app change: `hydra.storage.persistent` removes the owner's red banner where the disk is saved. `JAVA_OPTS` removed from `render.yaml`: read by nobody, and its 512 MB would not fit the small test server. Left: everything that needs the server (§1 of the guide), after O11.

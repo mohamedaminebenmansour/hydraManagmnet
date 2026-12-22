@@ -15,7 +15,8 @@ import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { CompanyBoard, DashboardApi, DashSite, Decision } from './dashboard.api';
-import { compareText, day, decisionDetail, decisionLink, decisionTitle, flowLink, siteLook, siteState, statementText } from './dashboard-words';
+import { compareText, day, decisionDetail, decisionLink, decisionTitle, flowLink, siteLook, siteState, sourceLink, statementText } from './dashboard-words';
+import { leftText } from '../source/source-words';
 import { DashFigureComponent } from './figure.component';
 import { lowLook, lowNote } from '../forecast/forecast-words';
 
@@ -112,6 +113,8 @@ export class CompanyDashboardComponent {
     this.api.company().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: b => this.board.set(b), error: () => { this.board.set(null); this.failed.set(true); } });
   }
 
+  protected readonly sourceLink = computed(() => { const m = this.board()!.month; return sourceLink(m.from, m.to); });
+  protected readonly left = leftText;
   protected compare(now: number, before: number): string { const m = this.board()!.month; return compareText(now, before, m.beforeFrom, m.beforeTo); }
   protected tnd(v: number): string { return moneyText(v) + ' TND'; }
   protected title(d: Decision): string { return decisionTitle(d); }

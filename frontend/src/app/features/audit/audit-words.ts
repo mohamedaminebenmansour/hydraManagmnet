@@ -56,7 +56,7 @@ export const ACTIONS: Record<string, string> = {
   CASH_GAP_DECIDED: 'Écart de caisse décidé', CASH_SURPRISE_ASKED: 'Comptage surprise demandé', CASH_SURPRISE_CANCELLED: 'Comptage surprise annulé',
   CASH_BATCH_CREATED: 'Relevé de caisse créé', CASH_BATCH_FILES: 'Pièces du relevé de caisse changées', CASH_BATCH_VALIDATED: 'Relevé de caisse validé',
   CASH_BATCH_REFILL_SENT: 'Réapprovisionnement envoyé', CASH_BATCH_CANCELLED: 'Relevé de caisse annulé',
-  PAYMENT_VOUCHER_OPENED: 'Bon pour paiement ouvert', PAYMENT_VOUCHER_PROOF: 'Preuve du bon pour paiement jointe', PAYMENT_LINKED_TO_FACTURE: 'Paiement lié à une facture',
+  PAYMENT_VOUCHER_OPENED: 'Bon pour paiement ouvert', PAYMENT_VOUCHER_PROOF: 'Preuve du bon pour paiement jointe', PAYMENT_REASON_WRITTEN: 'Raison écrite pour un paiement sans document', PAYMENT_SOURCE_ATTACHED: 'Document ajouté à un paiement', PAYMENT_LINKED_TO_FACTURE: 'Paiement lié à une facture',
   MONEY_ALERT_RULES_CHANGED: "Règles d'alerte modifiées", TAX_CALENDAR_CHANGED: 'Échéances fiscales modifiées',
   FORECAST_ITEM_ADDED: 'Prévision ajoutée', FORECAST_ITEM_CHANGED: 'Prévision modifiée', FORECAST_ITEM_REMOVED: 'Prévision supprimée',
   // banque

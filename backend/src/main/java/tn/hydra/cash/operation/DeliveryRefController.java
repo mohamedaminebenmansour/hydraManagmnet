@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.cash.batch.OpenAdvance;
 import tn.hydra.cash.count.HeldMoney;
+import tn.hydra.cash.source.PaymentSources;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -25,8 +26,10 @@ public class DeliveryRefController {
     private final AppUserRepository users;
     private final OpenAdvance advances;
     private final HeldMoney held;
+    private final PaymentSources sources;
 
-    public DeliveryRefController(DeliveryRefs deliveries, AppUserRepository users, OpenAdvance advances, HeldMoney held) {
+    public DeliveryRefController(DeliveryRefs deliveries, AppUserRepository users, OpenAdvance advances, HeldMoney held, PaymentSources sources) {
+        this.sources = sources;
         this.held = held;
         this.advances = advances;
         this.deliveries = deliveries;
@@ -40,6 +43,7 @@ public class DeliveryRefController {
         List<String> warnings = new ArrayList<>(v.warnings());
         advances.onPayment(me, id).ifPresent(warnings::add);
         held.onPayment(me, id).ifPresent(warnings::add);
+        if (!v.noNumber()) sources.onPayment(me, id).ifPresent(warnings::add);      // T57: noNumber already gives the reason
         return new DeliveryRefs.View(v.refs(), v.noNumber(), v.reason(), warnings);
     }
 }

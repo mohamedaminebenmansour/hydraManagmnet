@@ -114,7 +114,8 @@ final class MondayPdf {
         CompanyDashboardQuery.Month month = c.month();
         String days = "du " + DashboardWords.day(month.beforeFrom()) + " au " + DashboardWords.day(month.beforeTo());
         t.addCell(figure("Encaissé ce mois", tnd(month.in()), "Mois d'avant, " + days + " : " + tnd(month.inBefore())));
-        t.addCell(figure("Payé ce mois", tnd(month.out()), "Mois d'avant, " + days + " : " + tnd(month.outBefore())));
+        t.addCell(figure("Payé ce mois", tnd(month.out()), "Mois d'avant, " + days + " : " + tnd(month.outBefore())
+                + (c.sources().percent() == null ? "" : "\nAvec un document : " + c.sources().percent() + " %")));
         t.addCell(figure("Banques", tnd(m.banks()), "Caisses : " + (m.countFirst() ? "comptez d'abord" : tnd(m.boxes())) + " · en route : " + tnd(m.road())));
         t.addCell(figure("À payer sous 7 jours", c.toPay() == null ? "—" : tnd(c.toPay().amount()), c.toPay() == null ? "" : invoices(c.toPay())));
         t.addCell(figure("À surveiller", watch(c.watch()), "Détail : État des comptes"));

@@ -285,6 +285,11 @@ paper: the attachement (décompte) n°k already validated, with the money alread
 dated up to that day and was already in HYDRA is inside, all the rest counts, and what comes later with an older date is said; (c) after the next document only the money amounts
 change, with a written reason; (d) the margin of the chantier starts after that day. Rules SD1–SD12: `docs/modules/subcontract/situation-de-depart.md`.
 
+**D191 (22/12/2026, recommended option taken, as the owner asked; payment source, T57)**: (a) HYDRA finds by itself the document each payment pays (invoice, cash ticket, account of
+the subcontractor, delivery note, order, added paper); (b) without one it asks for a reason, one click, before or after the payment, and never blocks; (c) one figure per month: the share of
+the money paid with a document, a reason not counting as one; (d) the signed bon and the bank line prove the payment, not the debt: they are not a source. Rules PS1–PS8:
+`docs/modules/cash/source-du-paiement.md`.
+
 **D178 (22/12/2026, recommended option taken, as the owner asked; T37 A6)**: a corrected « bon pour paiement » is a new bon that names the old one, its amount and why
 (`docs/modules/cash/bon-remplace.md`). Not a « version 2 » of the same number: two papers with one number would both look valid. The reason is never typed again: it is the one of
 the refusal or of the « contre-passation ».

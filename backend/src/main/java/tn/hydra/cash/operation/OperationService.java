@@ -141,7 +141,10 @@ public class OperationService {
                     r.projectId(), r.partyId(), r.label(), r.note(), null, claimed, assessed, r.varianceReason(), mode, r.paymentRef(),
                     r.voucherNo(), r.nature(), r.invoiceRef(), r.bcId(), r.factureId(), r.moneyKind()));
         }
-        if (out) payFor(me, m.id(), r.forPartyId());
+        if (out) {
+            payFor(me, m.id(), r.forPartyId());
+            reason(me, m.id(), r.noInvoiceReason());
+        }
         deliveries.write(me.getOrgId(), m.id(), out ? refs(r) : List.of());
         if (!r.send()) return new Result(m.id(), "DRAFT", List.of());
         if (!can(auth, "PERM_CASH_POST")) throw new AccessDeniedException("CASH_POST");
@@ -164,6 +167,13 @@ public class OperationService {
     private void payFor(AppUser me, UUID movementId, UUID forPartyId) {
         jdbc.update("update cash_movement set for_party_id = ? where id = ? and org_id = ? and status = 'DRAFT' and for_party_id is distinct from ?",
                 forPartyId, movementId, me.getOrgId(), forPartyId);
+    }
+
+    /** T57 (PS4): the reason typed on a draft is kept with it, as on a payment sent at once. */
+    private void reason(AppUser me, UUID movementId, String reason) {
+        String words = reason == null || reason.isBlank() ? null : reason.trim();
+        jdbc.update("update cash_movement set no_invoice_reason = ? where id = ? and org_id = ? and status = 'DRAFT' and no_invoice_reason is distinct from ?",
+                words, movementId, me.getOrgId(), words);
     }
 
     @Transactional

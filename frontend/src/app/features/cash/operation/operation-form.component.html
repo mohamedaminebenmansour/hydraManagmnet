@@ -100,6 +100,7 @@
           </hydra-field>
         }
         <hydra-field label="Justificatif" for="op-file" [optional]="true"><hydra-file-input inputId="op-file" [(file)]="s.file" /></hydra-field>
+        @if (s.mayExplain()) { <app-source-reason inputId="op-source" [optional]="true" [(reason)]="s.noInvoice" /> }
       }
 
       <app-operation-options />

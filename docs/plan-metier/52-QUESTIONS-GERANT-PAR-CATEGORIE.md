@@ -112,6 +112,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | F-08 | Le chef a-t-il l'argent du chantier mélangé avec le sien ? Internet sur le chantier ? Écrire, parler ou photo ? | CC | — | `51` S-02/03/05 |
 | F-09 | Votre argent personnel entre-t-il dans la caisse de la société, ou l'inverse ? Comment le voir ? | G, C | Compte de l'associé, à part | `51` P-09 |
 | F-10 | Plafond d'un ticket de caisse : 500 TND vous convient-il ? Au-dessus, bon pour paiement obligatoire. | G, F | 500 TND (réglage de la société) | `caisse-chantier.md` CB4, `49` §7 |
+| F-11 | Part de l'argent payé avec un document : quel objectif par mois, et à partir de quand une alerte ? | G, F | Pas d'objectif avant la fin du mois d'essai, puis 90 % | T57, D191, `source-du-paiement.md` §7 |
 
 ## G. Achats, fournisseurs, factures reçues
 

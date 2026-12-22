@@ -7,6 +7,7 @@ import { PERM } from '@app/core/permissions';
 import { CashService } from '@app/core/services/cash.service';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { SourceReasonComponent } from '../source/reason-field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
@@ -31,7 +32,7 @@ const TYPES: Record<string, string> = { SUPPLIER: 'Fournisseur', SUB: 'Sous-trai
 @Component({
   selector: 'app-operation-form',
   imports: [DatePipe, ButtonComponent, ChoiceComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
-    OperationOptionsComponent, PickComponent],
+    OperationOptionsComponent, PickComponent, SourceReasonComponent],
   providers: [OperationState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './operation-form.component.html',

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -29,6 +30,17 @@ public class SiteMoney {
         public BigDecimal balance() { return in.subtract(out); }
     }
 
+    /**
+     * T57 (PS7): the money paid between two days, by what justifies it. Cancelled payments are in none of the three. count: payments without a source nor a reason.
+     * percent: rounded down, so « 100 % » is really everything; null when nothing was paid.
+     */
+    public record Sources(BigDecimal sourced, BigDecimal explained, BigDecimal missing, long count) {
+        public Integer percent() {
+            BigDecimal all = sourced.add(explained).add(missing);
+            return all.signum() <= 0 ? null : sourced.multiply(BigDecimal.valueOf(100)).divide(all, 0, RoundingMode.DOWN).intValue();
+        }
+    }
+
     private static final String SUMS = """
             coalesce(sum(f.amount) filter (where f.branch = 'IN' and f.grp = 'REAL'), 0),
             coalesce(sum(f.amount) filter (where f.branch = 'OUT' and f.grp = 'REAL'), 0),
@@ -50,6 +62,15 @@ public class SiteMoney {
     public Sums total(AppUser me, UUID projectId, LocalDate from, LocalDate to) {
         FlowFilter.Lines l = new FlowFilter(from, to, null, projectId, null, null, null).lines(me);
         return jdbc.queryForObject("select " + SUMS + l.sql(), (rs, i) -> sums(rs, 1), l.args());
+    }
+
+    /** The same lines as « Payé ce mois »: sourced + explained + missing is that amount, without the payments cancelled since. */
+    public Sources sources(AppUser me, LocalDate from, LocalDate to) {
+        FlowFilter.Lines l = new FlowFilter(from, to, "OUT", null, null, null, null).lines(me);
+        return jdbc.queryForObject("""
+                select coalesce(sum(f.amount) filter (where f.source not in ('NONE', 'REASON')), 0), coalesce(sum(f.amount) filter (where f.source = 'REASON'), 0),
+                       coalesce(sum(f.amount) filter (where f.source = 'NONE'), 0), count(distinct f.movement_id) filter (where f.source = 'NONE')
+                """ + l.sql(), (rs, i) -> new Sources(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getLong(4)), l.args());
     }
 
     /** One line per chantier that has money, up to that day. */

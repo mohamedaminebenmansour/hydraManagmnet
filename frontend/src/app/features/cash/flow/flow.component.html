@@ -27,7 +27,7 @@
 
     @if (failed()) { <hydra-error text="Impossible de charger l'argent." (retry)="reload()" /> }
     @else if (view() === 'LINES') {
-      <hydra-grid [selectable]="true" [columns]="columns" [rows]="lineRows()" [total]="page()?.total ?? 0" [page]="query().page" [size]="query().size" [loading]="loading()" [error]="false" [statusVisual]="look"
+      <hydra-grid [selectable]="true" [columns]="columns()" [rows]="lineRows()" [total]="page()?.total ?? 0" [page]="query().page" [size]="query().size" [loading]="loading()" [error]="false" [statusVisual]="look"
                   emptyText="Aucune opération pour ces filtres." (rowClick)="openLine($event)" (pageChange)="filter({ ...query(), page: $event })" (retry)="reload()" />
     } @else if (rows().length) {
       <hydra-tree-grid label="L'argent, du total à l'opération" [nameLabel]="firstColumn()" [rows]="rows()" [class.busy]="loading()" (toggle)="toggle($event)" (pick)="pick($event)" (todo)="onlyTodo()" />
@@ -35,4 +35,4 @@
     @else { <hydra-empty text="Aucune opération validée pour ces filtres." icon="transfer" /> }
   </div>
 </hydra-page>
-<app-flow-path [line]="followed()" [(open)]="following" />
+<app-flow-path [line]="followed()" [(open)]="following" (saved)="reload()" />

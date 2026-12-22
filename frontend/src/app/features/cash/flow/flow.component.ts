@@ -17,11 +17,14 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { FlowApi, FlowLine, FlowParams, LinePage, Summary } from './flow.api';
+import { sourceLook } from '../source/source-words';
 import { FlowPathComponent } from './flow-path.component';
 import { Below, NOTHING, PERIODS, accountText, day, proofLook, range, rowsOf } from './flow-rows';
 
 const KEYS = ['period', 'from', 'to', 'branch', 'projectId', 'potId', 'todo'];
 const WAYS = { IN: 'Entrée', OUT: 'Sortie', TRANSFER: 'Transfert' };
+/** The filters of T57: they are about payments only. */
+const SOURCES = ['source', 'unsourced'];
 const FIRST_OPEN = ['OUT', 'OUT/REAL'];
 const NOTES = {
   FILTER: '', PART: "Vous voyez l'argent de vos chantiers : les soldes de la société ne sont pas affichés.",
@@ -48,11 +51,14 @@ export class MoneyFlowComponent {
     { value: 'PROJECT', label: 'Chantier', icon: 'site' }, { value: 'PARTY', label: 'Tiers', icon: 'person' }, { value: 'ACCOUNT', label: 'Compte', icon: 'bank' },
     { value: 'PERIOD', label: 'Mois', icon: 'month' }, { value: 'LINES', label: 'Comme Excel', icon: 'export' },
   ];
-  protected readonly columns: GridColumn[] = [
+  private readonly base: GridColumn[] = [
     { key: 'proof', label: 'Preuve', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' },
     { key: 'partyName', label: 'Tiers, chantier', sub: 'projectName' }, { key: 'nature', label: 'Nature, compte', sub: 'account' },
     { key: 'way', label: 'Sens' }, { key: 'amount', label: 'Montant (TND)', kind: 'money' },
   ];
+  /** T57: looking for payments without a document, the reason matters more than the way (always « Sortie »). */
+  protected readonly columns = computed(() => !SOURCES.includes(this.one('todo') ?? '') ? this.base
+    : this.base.map(c => c.key === 'way' ? { key: 'why', label: 'Document', sub: 'reason' } as GridColumn : c));
   protected readonly views: ListView[] = [{ name: 'À vérifier, ce mois', params: { period: 'MONTH', todo: 'true' } }];
   protected readonly look = proofLook;
 
@@ -64,7 +70,8 @@ export class MoneyFlowComponent {
       options: [{ value: 'IN', label: 'Entrées' }, { value: 'OUT', label: 'Sorties' }, { value: 'TRANSFER', label: 'Transferts' }] },
     { key: 'projectId', label: 'Chantier', icon: 'pi-building', kind: 'select', options: this.sites().map(p => ({ value: p.id, label: p.name })) },
     { key: 'potId', label: 'Compte', icon: 'pi-wallet', kind: 'select', options: this.cash.visiblePots().map(p => ({ value: p.id, label: p.name })) },
-    { key: 'todo', label: 'À vérifier', icon: 'pi-exclamation-triangle', kind: 'select', options: [{ value: 'true', label: 'Tout ce qui manque' }, { value: 'paper', label: 'Espèces sans pièce' }] },
+    { key: 'todo', label: 'À vérifier', icon: 'pi-exclamation-triangle', kind: 'select', options: [{ value: 'true', label: 'Tout ce qui manque' }, { value: 'paper', label: 'Espèces sans pièce' },
+      { value: 'source', label: 'Payé sans document ni raison' }, { value: 'unsourced', label: 'Payé sans document' }] },
   ]);
 
   protected readonly query = signal<ListQuery>(emptyQuery());
@@ -81,7 +88,7 @@ export class MoneyFlowComponent {
 
   protected readonly rows = computed(() => rowsOf(this.summary()?.roots ?? [], this.below(), this.open()));
   protected readonly operations = computed(() => this.view() === 'LINES' ? this.page()?.total ?? 0 : (this.summary()?.roots ?? []).reduce((n, r) => n + r.operations, 0));
-  protected readonly lineRows = computed(() => (this.page()?.items ?? []).map(l => ({ ...l, account: accountText(l), way: WAYS[l.branch] }) as Record<string, unknown>));
+  protected readonly lineRows = computed(() => (this.page()?.items ?? []).map(l => ({ ...l, account: accountText(l), way: WAYS[l.branch], why: l.source ? sourceLook(l.source).label : '' }) as Record<string, unknown>));
   protected readonly firstColumn = computed(() => ({ PROJECT: 'Chantier, nature, tiers', PARTY: 'Tiers, chantier, nature', ACCOUNT: 'Compte, chantier, nature' })[this.view()] ?? 'Mois, chantier, nature');
   /** Entries minus exits says something for a chantier or an account, not for a search or for what is left to check. */
   protected readonly hasResult = computed(() => !this.one('branch') && !this.one('todo') && !this.query().q.trim());

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
@@ -12,6 +12,7 @@ import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { FlowApi, FlowLine, FlowPath, Step } from './flow.api';
+import { PaymentSourceComponent } from '../source/payment-source.component';
 import { day, stepWords, todoText } from './flow-rows';
 
 const ICONS: Record<Step['kind'], IconName> = { ORDER: 'buy', INVOICE: 'document', VOUCHER: 'sign', PARTY: 'person', BANK: 'bank', BOX: 'money', REVERSAL: 'redo' };
@@ -19,7 +20,7 @@ const ICONS: Record<Step['kind'], IconName> = { ORDER: 'buy', INVOICE: 'document
 /** « Suivre ce paiement » (T28, MT9): the papers and the accounts it went through. Only links that exist; nothing is guessed. */
 @Component({
   selector: 'app-flow-path',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PanelComponent, RouterLink, StatusComponent],
+  imports: [ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PanelComponent, PaymentSourceComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Suivre ce paiement" [(open)]="open">
@@ -29,6 +30,7 @@ const ICONS: Record<Step['kind'], IconName> = { ORDER: 'buy', INVOICE: 'document
         <p class="soft">{{ facts() }}</p>
         @if (l.shared) { <p class="note"><hydra-icon name="info" /><span>Ce paiement est partagé. La ligne que vous avez ouverte compte pour <hydra-money [value]="l.amount" [unit]="true" />.</span></p> }
         @if (l.todo.length) { <p class="note wait"><hydra-icon name="late" /><span>{{ missing() }}</span></p> }
+        @if (l.branch === 'OUT' && open()) { <app-payment-source [movementId]="l.movementId" (saved)="saved.emit()" /> }
         @if (failed()) { <hydra-error text="Impossible de charger le chemin." (retry)="load()" /> }
         @if (path(); as p) {
           <ol>
@@ -70,6 +72,8 @@ const ICONS: Record<Step['kind'], IconName> = { ORDER: 'buy', INVOICE: 'document
 export class FlowPathComponent {
   readonly line = input<FlowLine | null>(null);
   readonly open = model(false);
+  /** T57: a document or a reason was added: the list behind may change. */
+  readonly saved = output<void>();
 
   private readonly api = inject(FlowApi);
   private readonly auth = inject(AuthService);

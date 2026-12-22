@@ -18,16 +18,16 @@ import java.util.stream.Collectors;
 @Service
 public class FlowLines {
 
-    /** shared: this line is a part of a bigger payment. todo: PROOF, NATURE, PARTY, PROJECT. */
+    /** shared: this line is a part of a bigger payment. todo: PROOF, NATURE, PARTY, PROJECT. source, reason: T57, see PaymentSources. */
     public record Line(UUID movementId, String number, LocalDate date, String branch, String label, String partyName, String projectName, String nature,
-                       String fromName, String toName, BigDecimal amount, boolean shared, String proof, List<String> todo) {}
+                       String fromName, String toName, BigDecimal amount, boolean shared, String proof, List<String> todo, String source, String reason) {}
 
     public record Page(List<Line> items, long total, BigDecimal in, BigDecimal out, BigDecimal transfers, int page, int size) {}
 
     private static final String SELECT = """
             select f.movement_id, f.number, f.movement_date, f.branch, f.label, t.name as party, p.name as project,
                    case when f.grp = 'BACK' then f.money_kind else f.nature end as nature, a.name as from_name, b.name as to_name, f.amount,
-                   abs(f.amount) <> (select m.amount from cash_movement m where m.id = f.movement_id) as shared, f.proof, f.todo
+                   abs(f.amount) <> (select m.amount from cash_movement m where m.id = f.movement_id) as shared, f.proof, f.todo, f.source, f.source_reason
             """;
     /** The last keys only make the order certain: a line never jumps from one page to the next. */
     private static final String ORDER = " order by f.movement_date desc, f.number desc nulls last, f.movement_id, f.amount desc, p.name nulls last, f.nature nulls last";
@@ -61,9 +61,9 @@ public class FlowLines {
                 .map(x -> new Object[] {x.date(), x.number(), branchName(x.branch()), x.label(), x.partyName(), x.projectName(), x.nature(), x.fromName(), x.toName(),
                         "IN".equals(x.branch()) ? x.amount() : null, "OUT".equals(x.branch()) ? x.amount() : null,
                         "TRANSFER".equals(x.branch()) ? x.amount() : null, proofName(x.proof()),
-                        x.todo().stream().map(FlowLines::todoName).collect(Collectors.joining(", "))}).toList();
+                        x.todo().stream().map(FlowLines::todoName).collect(Collectors.joining(", ")), sourceName(x.source()), x.reason()}).toList();
         return ExcelTable.write("Où va l'argent", new String[] {"Date", "N°", "Sens", "Libellé", "Tiers", "Chantier", "Nature", "Du compte", "Vers le compte",
-                "Entrée", "Sortie", "Transfert", "Preuve", "À vérifier"}, rows);
+                "Entrée", "Sortie", "Transfert", "Preuve", "À vérifier", "Source", "Raison sans document"}, rows);
     }
 
     private FlowFilter.Where where(Authentication auth, FlowFilter f, String view, String path) {
@@ -76,7 +76,7 @@ public class FlowLines {
         return new Line(rs.getObject("movement_id", UUID.class), rs.getString("number"), rs.getDate("movement_date").toLocalDate(), rs.getString("branch"),
                 rs.getString("label"), rs.getString("party"), rs.getString("project"), FlowTree.nature(rs.getString("nature")), rs.getString("from_name"),
                 rs.getString("to_name"), rs.getBigDecimal("amount"), rs.getBoolean("shared"), rs.getString("proof"),
-                List.of((String[]) rs.getArray("todo").getArray()));
+                List.of((String[]) rs.getArray("todo").getArray()), rs.getString("source"), rs.getString("source_reason"));
     }
 
     private static String branchName(String branch) {
@@ -90,6 +90,21 @@ public class FlowLines {
             case "ROAD" -> "En route";
             case "CANCELLED" -> "Contre-passé";
             default -> "Sans preuve";
+        };
+    }
+
+    private static String sourceName(String source) {
+        return switch (source) {
+            case null -> null;
+            case "INVOICE" -> "Facture";
+            case "TICKET" -> "Ticket de caisse";
+            case "GAP" -> "Comptage de caisse";
+            case "SUBCONTRACT" -> "Compte du sous-traitant";
+            case "DELIVERY" -> "Bon de livraison";
+            case "ORDER" -> "Commande";
+            case "PAPER" -> "Document joint";
+            case "REASON" -> "Sans document, raison écrite";
+            default -> "Sans document";
         };
     }
 
