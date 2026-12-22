@@ -1,10 +1,7 @@
 package tn.hydra.cash;
 
-import tn.hydra.event.DomainEventService;
-import tn.hydra.event.EventType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -12,101 +9,38 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.movement.CashAccess;
+import tn.hydra.cash.movement.CashAccounts;
 import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
 import tn.hydra.document.dto.DocumentResponse;
 import tn.hydra.document.service.DocumentService;
+import tn.hydra.event.DomainEventService;
+import tn.hydra.event.EventType;
 import tn.hydra.exception.BadRequestException;
-import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
 import java.sql.Date;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
+import static tn.hydra.cash.movement.CashText.blankToNull;
+import static tn.hydra.cash.movement.CashText.jsonEscape;
+import static tn.hydra.cash.movement.CashText.normalizeType;
+import static tn.hydra.cash.movement.CashText.toInstant;
+
 /**
- * ============================================================================
- *  CashService — single source of truth for money in Hydra.
- * ============================================================================
- *
- *  DESIGN (Tunisian BTP reality, IntegraSys ERP pattern):
- *
- *   - cash_pot (caisse) = either COMPANY-wide ("Caisse centrale") or PROJECT-scoped
- *     ("Caisse chantier"). Default currency: TND.
- *
- *   - cash_movement = every money event. Lifecycle: DRAFT → POSTED → VOID.
- *     - DRAFT can be edited (PUT) — used when a payment is being prepared but
- *       not yet executed.
- *     - POSTED is IMMUTABLE. To correct a mistake, VOID it and create a new
- *       movement. This is the SYSCOHADA / accrual accounting pattern: the
- *       audit trail is never rewritten.
- *     - VOID is excluded from balance computation but the row is preserved
- *       for traceability.
- *
- *   - balance(pot) is ALWAYS computed as SUM(POSTED movements affecting the pot):
- *       IN: +amount to to_pot
- *       OUT: -amount from from_pot
- *       TRANSFER: -amount from from_pot, +amount to to_pot
- *     Never stored as a mutable field.
- *
- *   - Negative balance guard: when posting an OUT or TRANSFER, if the resulting
- *     from_pot balance would go negative, the post is rejected. This is the
- *     "no overdraft" safety default (Phase 1: ON).
- *
- *  SECURITY:
- *   - Anyone in the org can list pots + movements (read-only visibility for owner).
- *   - Create/update/post/void require: is_owner OR FINANCE business role OR
- *     project membership (for project-scoped pots/movements).
- *   - All org-isolated: queries always filter by caller's org_id.
- *
- * ============================================================================
- *  PHASE 2 — wiring the Process engine to auto-post:
- * ============================================================================
- *
- *  When a PAYMENT_APPROVAL process completes (the gérant clicks "Valider" on
- *  the APPROVE step), ProcessService.completeStep() should call:
- *
- *      cashService.onProcessCompletedPostMovement(movementId);
- *
- *  The movement must already exist as DRAFT with process_instance_id set to
- *  the running instance. To wire this:
- *
- *  1. In ProcessService.start(): after creating the instance, look up the
- *     pending cash_movement by `subject_id` (= the movement id) and set its
- *     process_instance_id. OR have the frontend create the movement DRAFT
- *     first, then start the process with subjectId = movementId.
- *
- *  2. In ProcessService.completeStep(): when the LAST step is completed
- *     (process → COMPLETED), call:
- *
- *         cashService.onProcessCompletedPostMovement(movementId);
- *
- *     This flips the movement DRAFT → POSTED, sets posted_at/by, and the
- *     balance is now affected. If the negative-balance guard fails, the
- *     movement stays DRAFT and the caller gets a BusinessRuleException
- *     (process completion should be rolled back).
- *
- *  3. Phase 2 might also add a `cash_movement.process_status` field to show
- *     "En cours d'approbation" badge in the UI.
- *
- *  The stub method below is the entry point — currently a no-op, marked
- *  @Transactional so Phase 2 can call it from inside ProcessService without
- *  an extra DB roundtrip wrapper.
- *
- * ============================================================================
+ * The door to the money of HYDRA: other modules call this class, each method hands over to a small class of {@code cash/movement/} (T14).
+ * Add no rule here. A movement is a draft, then validated (never edited again), or cancelled; a balance is always computed, never stored.
  */
 @Service
 public class CashService {
@@ -116,6 +50,8 @@ public class CashService {
     private final EventLogService audit;
     private final DocumentService documentService;
     private final PurchaseOrderService purchaseOrders;
+    private final CashAccess cashAccess;
+    private final CashAccounts cashAccounts;
 
     private final DomainEventService domainEvents;
     private final LedgerRules ledger;
@@ -123,19 +59,22 @@ public class CashService {
     private final CashCountRules counts;
     private final BalanceVisibility visibility;
 
-    public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                       DocumentService documentService, PurchaseOrderService purchaseOrders, DomainEventService domainEvents,
-                       LedgerRules ledger, AllocationService allocations, CashCountRules counts, BalanceVisibility visibility) {
-        this.visibility = visibility;
-        this.counts = counts;
-        this.allocations = allocations;
-        this.domainEvents = domainEvents;
-        this.ledger = ledger;
+    public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, DocumentService documentService,
+                       PurchaseOrderService purchaseOrders, CashAccess cashAccess, CashAccounts cashAccounts,
+                       DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashCountRules counts,
+                       BalanceVisibility visibility) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
         this.documentService = documentService;
         this.purchaseOrders = purchaseOrders;
+        this.cashAccess = cashAccess;
+        this.cashAccounts = cashAccounts;
+        this.domainEvents = domainEvents;
+        this.ledger = ledger;
+        this.allocations = allocations;
+        this.counts = counts;
+        this.visibility = visibility;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -376,283 +315,14 @@ public class CashService {
             UUID toPotId
     ) {}
 
-    // ══════════════════════════════════════════════════════════════
-    //  AUTH HELPERS — proper permission checks via PERM_* authorities
-    //  (seeded in V22__cash_permissions.sql). Owner auto-gets all perms
-    //  via HydraUserDetailsService.allPermissions().
-    // ══════════════════════════════════════════════════════════════
-
-    private AppUser currentUser(Authentication auth) {
-        return users.findByEmail(auth.getName())
-                .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
-    }
-
-    /** True if the caller holds the given PERM_ authority (or is_owner). */
-    private boolean hasPermission(Authentication auth, String perm) {
-        String authority = "PERM_" + perm;
-        return auth.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch(authority::equals);
-    }
-
-    /** Throw 403 BusinessRuleException if caller lacks the perm. */
-    private void requirePermission(Authentication auth, String perm, String action) {
-        if (!hasPermission(auth, perm)) {
-            throw new BusinessRuleException("FORBIDDEN",
-                    "Permission manquante: PERM_" + perm + " — action: " + action);
-        }
-    }
-
-    /**
-     * Require: is_owner OR has PERM_CASH_DRAFT permission.
-     * (Project membership is enforced separately via requireProjectAccess.)
-     */
-    private void requireCanWrite(Authentication auth, AppUser me, UUID projectId, String action) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        requirePermission(auth, "CASH_DRAFT", action);
-    }
-
-    /**
-     * Require: is_owner OR has PERM_CASH_POST for POST, PERM_CASH_VOID for VOID.
-     * The caller disambiguates which perm to check (POST vs VOID are different actions).
-     */
-    private void requireCanPostOrVoid(Authentication auth, AppUser me, String perm) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        requirePermission(auth, perm, "post-or-void");
-    }
-
-    /** T16: one rule for every money line (V78); unknown to who may not see it. */
-    private void requireMoneyVisible(AppUser me, Map<String, Object> m) {
-        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_money(?, ?, ?, ?, ?)", Boolean.class, m.get("project_id"),
-                m.get("from_pot_id"), m.get("to_pot_id"), m.get("created_by"), me.getId()))) {
-            throw new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Mouvement introuvable");
-        }
-    }
-
-    /** Project member check — for project-scoped reads + writes on PROJECT pots. */
-    private void requireProjectAccess(AppUser me, UUID projectId) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (projectId == null) return;
-        Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, 'CASH_READ') then 1 else 0 end",
-                Integer.class, projectId, me.getId());
-        if (cnt == null || cnt == 0) {
-            throw new ResourceNotFoundException("PROJECT_NOT_FOUND",
-                    "Projet introuvable ou accès refusé");
-        }
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  POTS — list / ensure-company / ensure-project / balance
-    // ══════════════════════════════════════════════════════════════
-
-    /** List pots visible to caller: COMPANY pots + PROJECT pots for projects they can access. */
-    public List<PotResponse> listPots(Authentication auth) {
-        AppUser me = currentUser(auth);
-
-        // Company accounts: BANK_READ or the holder. Who prepares a payment only gets the name, to choose it (T16).
-        List<PotResponse> result = new ArrayList<>(jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at, holder_id,
-                       case when sees then bank_name end as bank_name, rib
-                from (select c.*, hydra_sees_pot(c.id, ?) as sees from cash_pot c where c.org_id = ? and c.type in ('COMPANY', 'BANK', 'CURRENT')) c
-                where sees or hydra_has_permission(?, 'CASH_DRAFT') order by active desc, type desc, name asc
-                """, me.getId(), me.getOrgId(), me.getId())
-                .stream().map(CashService::toPotResponse).toList());
-
-        // PROJECT pots — only for projects the caller is a member of (or owner)
-        if (Boolean.TRUE.equals(me.getIsOwner())) {
-            result.addAll(jdbc.queryForList("""
-                    select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
-                    from cash_pot
-                    where org_id = ? and type = 'PROJECT'
-                    order by active desc, name asc
-                    """, me.getOrgId())
-                    .stream().map(CashService::toPotResponse).toList());
-        } else {
-            result.addAll(jdbc.queryForList("""
-                    select cp.id, cp.org_id, cp.type, cp.project_id, cp.name, cp.currency, cp.active, cp.created_at,
-                           cp.bank_name, cp.rib, cp.holder_id
-                    from cash_pot cp
-                    where cp.org_id = ? and cp.type = 'PROJECT'
-                      and exists (
-                        select 1 where hydra_sees_project(cp.project_id, ?, 'CASH_READ')
-                      )
-                    order by cp.active desc, cp.name asc
-                    """, me.getOrgId(), me.getId())
-                    .stream().map(CashService::toPotResponse).toList());
-        }
-
-        return result;
-    }
-
-    /**
-     * Ensure the org has its "Caisse centrale" (COMPANY pot). Idempotent —
-     * if it already exists (and is active), returns it.
-     */
-    @Transactional
-    public PotResponse ensureCompanyPot(Authentication auth) {
-        AppUser me = currentUser(auth);
-        requireCanWrite(auth, me, null, "ensure-company-pot");
-
-        // Try to fetch existing active company pot
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
-                from cash_pot
-                where org_id = ? and type = 'COMPANY' and active = true
-                limit 1
-                """, me.getOrgId());
-        if (!rows.isEmpty()) {
-            return toPotResponse(rows.get(0));
-        }
-
-        // Also check for an INACTIVE one to reactivate
-        List<Map<String, Object>> inactive = jdbc.queryForList(
-                "select id from cash_pot where org_id = ? and type = 'COMPANY' and active = false limit 1",
-                me.getOrgId());
-        if (!inactive.isEmpty()) {
-            UUID id = (UUID) inactive.get(0).get("id");
-            jdbc.update("update cash_pot set active = true where id = ?", id);
-            return getPot(auth, id);
-        }
-
-        // Create a fresh one
-        UUID id = UUID.randomUUID();
-        jdbc.update("""
-                insert into cash_pot (id, org_id, type, project_id, name, currency, active, created_at)
-                values (?, ?, 'COMPANY', null, 'Caisse centrale', 'TND', true, now())
-                """, id, me.getOrgId());
-
-        audit.log("CASH_POT_CREATED", "cash_pot", id,
-                "{\"type\":\"COMPANY\",\"name\":\"Caisse centrale\"}");
-
-        return getPot(auth, id);
-    }
-
-    /**
-     * Ensure a PROJECT pot exists for the given project. Idempotent.
-     * Name defaults to "Caisse <project name>".
-     */
-    @Transactional
-    public PotResponse ensureProjectPot(Authentication auth, UUID projectId) {
-        AppUser me = currentUser(auth);
-        requireProjectAccess(me, projectId);
-
-        // Check existing
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
-                from cash_pot
-                where org_id = ? and project_id = ? and type = 'PROJECT'
-                limit 1
-                """, me.getOrgId(), projectId);
-        if (!rows.isEmpty()) {
-            // Reactivate if needed
-            Map<String, Object> row = rows.get(0);
-            if (!Boolean.TRUE.equals(row.get("active"))) {
-                jdbc.update("update cash_pot set active = true where id = ?", row.get("id"));
-            }
-            return toPotResponse(row);
-        }
-
-        // Get project name for the pot name
-        String projectName = jdbc.queryForObject(
-                "select name from project where id = ? and org_id = ?",
-                String.class, projectId, me.getOrgId());
-        if (projectName == null) {
-            throw new ResourceNotFoundException("PROJECT_NOT_FOUND", "Projet introuvable");
-        }
-        String potName = "Caisse " + projectName;
-
-        UUID id = UUID.randomUUID();
-        jdbc.update("""
-                insert into cash_pot (id, org_id, type, project_id, name, currency, active, created_at)
-                values (?, ?, 'PROJECT', ?, ?, 'TND', true, now())
-                """, id, me.getOrgId(), projectId, potName);
-
-        audit.log("CASH_POT_CREATED", "cash_pot", id,
-                "{\"type\":\"PROJECT\",\"projectId\":\"" + projectId + "\",\"name\":\"" + jsonEscape(potName) + "\"}");
-
-        return getPot(auth, id);
-    }
-
-    /** Get one pot — must belong to caller's org. PROJECT pots also require project access. */
-    public PotResponse getPot(Authentication auth, UUID id) {
-        AppUser me = currentUser(auth);
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, type, project_id, name, currency, active, created_at, bank_name, rib, holder_id
-                from cash_pot
-                where id = ? and org_id = ?
-                """, id, me.getOrgId());
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
-        }
-        PotResponse pot = toPotResponse(rows.get(0));
-        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_pot(?, ?)", Boolean.class, id, me.getId()))) {
-            throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
-        }
-        return pot;
-    }
-
-    /** Balance for a pot — SUM of POSTED movements. */
-    public BalanceResponse balance(Authentication auth, UUID potId) {
-        AppUser me = currentUser(auth);
-        PotResponse pot = getPot(auth, potId); // validates access
-
-        Map<String, Object> b = jdbc.queryForMap("""
-                select coalesce(sum(signed_amount), 0) as balance,
-                       coalesce(sum(signed_amount) filter (where money_kind <> 'REAL'), 0) as non_real,
-                       coalesce(sum(signed_amount) filter (where money_kind = 'REAL'), 0) as real_amount
-                  from cash_pot_leg where pot_id = ?
-                """, pot.id());
-        Map<String, Object> t = jdbc.queryForMap("""
-                select coalesce(sum(amount) filter (where from_pot_id = ?), 0) as transit_out,
-                       coalesce(sum(amount) filter (where to_pot_id = ?), 0) as transit_in
-                  from cash_movement where status = 'IN_TRANSIT' and (from_pot_id = ? or to_pot_id = ?)
-                """, pot.id(), pot.id(), pot.id(), pot.id());
-        // `47` B: sent but not received (« Reçu en partie »): in no box, shown on both until the gérant decides (D144).
-        BigDecimal gap = jdbc.queryForObject("""
-                select coalesce(sum(-g.amount), 0) from cash_gap g join cash_movement m on m.id = g.movement_id
-                 where g.status = 'OPEN' and (m.from_pot_id = ? or m.to_pot_id = ?)
-                """, BigDecimal.class, pot.id(), pot.id());
-        return new BalanceResponse(pot.id(), (BigDecimal) b.get("balance"), pot.currency(),
-                (BigDecimal) b.get("non_real"), (BigDecimal) b.get("real_amount"),
-                (BigDecimal) t.get("transit_out"), (BigDecimal) t.get("transit_in"), gap, false);
-    }
-
-    /**
-     * Pure balance computation: SUM(POSTED IN to pot) - SUM(POSTED OUT from pot)
-     * + SUM(POSTED TRANSFER to pot) - SUM(POSTED TRANSFER from pot).
-     * Visible to the service only — used by post() to enforce the no-overdraft rule.
-     */
-    private BigDecimal computeBalance(UUID potId) {
-        // V1.1: legs of view cash_pot_leg (V66) — money in transit has left the sender, not reached the box yet.
-        BigDecimal bal = jdbc.queryForObject(
-                "select coalesce(sum(signed_amount), 0) from cash_pot_leg where pot_id = ?", BigDecimal.class, potId);
-        return bal == null ? BigDecimal.ZERO : bal;
-    }
-
-    /**
-     * No-overdraft guard: refuses (CAISSE_INSUFFISANTE) when balance - amount < 0; a current account (D180) is a debt, never short.
-     * lock=true takes the pot row lock (FOR UPDATE) first, so two concurrent posts
-     * on the same pot are serialized and the second one sees the first one's OUT.
-     * lock=false is the early warning at submit time; the locked check at posting
-     * time is the one that counts. Returns the balance after the movement.
-     */
+    // CashAccounts: cash boxes and bank accounts
+    public List<PotResponse> listPots(Authentication auth) { return cashAccounts.listPots(auth); }
+    public PotResponse ensureCompanyPot(Authentication auth) { return cashAccounts.ensureCompanyPot(auth); }
+    public PotResponse ensureProjectPot(Authentication auth, UUID projectId) { return cashAccounts.ensureProjectPot(auth, projectId); }
+    public PotResponse getPot(Authentication auth, UUID id) { return cashAccounts.getPot(auth, id); }
+    public BalanceResponse balance(Authentication auth, UUID potId) { return cashAccounts.balance(auth, potId); }
     public BigDecimal requireSufficientBalance(UUID potId, UUID orgId, BigDecimal amount, boolean lock) {
-        List<String> names = jdbc.queryForList(
-                "select case when type <> 'CURRENT' then name end from cash_pot where id = ? and org_id = ?" + (lock ? " for update" : ""),
-                String.class, potId, orgId);
-        if (names.isEmpty()) {
-            throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
-        }
-        BigDecimal before = computeBalance(potId);
-        BigDecimal after = before.subtract(amount);
-        if (after.signum() < 0 && names.get(0) != null) {
-            throw new BusinessRuleException("CAISSE_INSUFFISANTE",
-                    "Solde insuffisant dans la caisse « " + names.get(0) + " » : "
-                            + (visibility.hiddenFromCaller(potId) ? "comptez d'abord la caisse, " : formatTnd(before) + " TND disponibles, ")
-                            + formatTnd(amount) + " TND demandés.");
-        }
-        return after;
+        return cashAccounts.requireSufficientBalance(potId, orgId, amount, lock);
     }
 
     /** V1.1 (R2): the stored type of money; 400 MONEY_KIND_INVALID for an unknown code. */
@@ -666,14 +336,6 @@ public class CashService {
         return MoneyKind.forMovement(normalizeType(movementType), requested).name();
     }
 
-    /** French amount: "63 000,000". New DecimalFormat per call (not thread-safe). */
-    private static String formatTnd(BigDecimal amount) {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.FRANCE);
-        symbols.setGroupingSeparator(' ');
-        symbols.setDecimalSeparator(',');
-        return new DecimalFormat("#,##0.000", symbols).format(amount);
-    }
-
     // ══════════════════════════════════════════════════════════════
     //  MOVEMENTS — create DRAFT / update DRAFT only / get / list
     // ══════════════════════════════════════════════════════════════
@@ -684,7 +346,7 @@ public class CashService {
      */
     @Transactional
     public MovementResponse createMovement(Authentication auth, CreateMovementRequest req) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
 
         // ── Claimed vs assessed normalization (TASK 1) ─────────────────
         // amount is the posting source of truth and stays in sync with
@@ -717,13 +379,13 @@ public class CashService {
             }
         }
 
-        requireCanWrite(auth, me, resolvedProjectId, "create-movement");
+        cashAccess.requireCanWrite(auth, me, resolvedProjectId, "create-movement");
 
         // Validate pot ownership (must be in caller's org)
         validatePotInOrg(req.fromPotId(), me.getOrgId());
         validatePotInOrg(req.toPotId(), me.getOrgId());
         if (resolvedProjectId != null) {
-            requireProjectAccess(me, resolvedProjectId);
+            cashAccess.requireProjectAccess(me, resolvedProjectId);
         }
 
         // Part 4.1 — IDOR validation for commercial links
@@ -781,7 +443,7 @@ public class CashService {
     /** Update a DRAFT movement only. POSTED/VOID → BusinessRuleException. */
     @Transactional
     public MovementResponse updateMovement(Authentication auth, UUID id, UpdateMovementRequest req) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
         Map<String, Object> row = fetchMovementForUpdate(id, me.getOrgId());
         String currentStatus = (String) row.get("status");
         // TASK 1 hardening: POSTED is immutable; VOID is dead. Both reject with
@@ -803,7 +465,7 @@ public class CashService {
         allocations.refuseIfInVisa(me.getOrgId(), id);
 
         UUID projectId = (UUID) row.get("project_id");
-        requireCanWrite(auth, me, projectId, "update-movement");
+        cashAccess.requireCanWrite(auth, me, projectId, "update-movement");
 
         validateMovementInput(req.movementType(), req.amount(), req.movementDate(),
                 req.fromPotId(), req.toPotId());
@@ -811,7 +473,7 @@ public class CashService {
         validatePotInOrg(req.toPotId(), me.getOrgId());
 
         UUID resolvedProjectId = req.projectId() != null ? req.projectId() : projectId;
-        if (resolvedProjectId != null) requireProjectAccess(me, resolvedProjectId);
+        if (resolvedProjectId != null) cashAccess.requireProjectAccess(me, resolvedProjectId);
 
         // V26 enriched fields — only DRAFT accepts updates (already checked above).
         // paymentMode / nature: validate via enum (reject unknown codes with French 400).
@@ -865,9 +527,9 @@ public class CashService {
 
     /** Single movement by id — must be in caller's org + caller must have project access. */
     public MovementResponse getMovement(Authentication auth, UUID id) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
         Map<String, Object> row = fetchMovementForRead(id, me.getOrgId());
-        requireMoneyVisible(me, row);
+        cashAccess.requireMoneyVisible(me, row);
         return toMovementResponse(row);
     }
 
@@ -876,7 +538,7 @@ public class CashService {
      * postedBy name, voidedBy name. One JOINed query, no client-side N+1.
      */
     public MovementDetailResponse getMovementDetail(Authentication auth, UUID id) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select m.id, m.org_id, m.movement_type, m.amount, m.currency, m.movement_date,
                        m.from_pot_id, fp.name as from_pot_name,
@@ -920,7 +582,7 @@ public class CashService {
             throw new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Mouvement introuvable");
         }
         Map<String, Object> row = rows.get(0);
-        requireMoneyVisible(me, row);
+        cashAccess.requireMoneyVisible(me, row);
         // Part 4.2 — compute material warnings if bc_id is set
         java.util.List<String> materialWarnings = java.util.List.of();
         UUID bcId = (UUID) row.get("bc_id");
@@ -957,10 +619,10 @@ public class CashService {
      * a single SQL round-trip with zero client-side N+1.
      */
     public MovementTimeline getMovementTimeline(Authentication auth, UUID movementId) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
         // Validate movement exists + caller has access (reuses fetchMovementForRead)
         Map<String, Object> movement = fetchMovementForRead(movementId, me.getOrgId());
-        requireMoneyVisible(me, movement);
+        cashAccess.requireMoneyVisible(me, movement);
 
         // Fetch the snapshot fields (pot names, party name, project name)
         MovementDetailResponse snapshot = getMovementDetail(auth, movementId);
@@ -1072,7 +734,7 @@ public class CashService {
     @Transactional
     public MovementDetailResponse attachDocument(Authentication auth, UUID movementId,
                                                  MultipartFile file, String title, String docType) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
 
         // Lock the row: prevents a concurrent post/void between the guard and the link.
         Map<String, Object> row = fetchMovementForUpdate(movementId, me.getOrgId());
@@ -1087,8 +749,8 @@ public class CashService {
             throw new BadRequestException("PROJECT_REQUIRED",
                     "Le mouvement doit être rattaché à un projet pour y joindre une pièce");
         }
-        requireProjectAccess(me, projectId);
-        requireCanWrite(auth, me, projectId, "attach-movement-document");
+        cashAccess.requireProjectAccess(me, projectId);
+        cashAccess.requireCanWrite(auth, me, projectId, "attach-movement-document");
 
         if (title == null || title.isBlank()) {
             throw new BadRequestException("REQUIRED_FIELDS", "Le titre de la pièce est obligatoire");
@@ -1182,9 +844,9 @@ public class CashService {
             Authentication auth, UUID potId, UUID partyId, UUID projectId,
             String status, LocalDate from, LocalDate to) {
 
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
         // If projectId filter, enforce project access
-        if (projectId != null) requireProjectAccess(me, projectId);
+        if (projectId != null) cashAccess.requireProjectAccess(me, projectId);
 
         StringBuilder sql = new StringBuilder("""
                 select id, org_id, movement_type, amount, currency, movement_date,
@@ -1242,8 +904,8 @@ public class CashService {
             Authentication auth, UUID potId, UUID partyId, UUID projectId,
             String status, LocalDate from, LocalDate to) {
 
-        AppUser me = currentUser(auth);
-        if (projectId != null) requireProjectAccess(me, projectId);
+        AppUser me = cashAccess.currentUser(auth);
+        if (projectId != null) cashAccess.requireProjectAccess(me, projectId);
 
         StringBuilder sql = new StringBuilder("""
                 select m.id, m.org_id, m.movement_type, m.amount, m.currency, m.movement_date,
@@ -1337,7 +999,7 @@ public class CashService {
      */
     public List<StatementLine> getPotStatement(Authentication auth, UUID potId,
                                                 LocalDate from, LocalDate to, UUID projectId) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
         // getPot validates: pot in caller's org + project access if PROJECT pot
         getPot(auth, potId);
 
@@ -1400,8 +1062,8 @@ public class CashService {
     public List<StatementLine> exportMovements(Authentication auth,
                                                 LocalDate from, LocalDate to,
                                                 UUID potId, UUID projectId, String status) {
-        AppUser me = currentUser(auth);
-        if (projectId != null) requireProjectAccess(me, projectId);
+        AppUser me = cashAccess.currentUser(auth);
+        if (projectId != null) cashAccess.requireProjectAccess(me, projectId);
 
         List<Object> args = new ArrayList<>();
         args.add(me.getOrgId());
@@ -1493,8 +1155,8 @@ public class CashService {
      */
     @Transactional
     public PostResponse postMovement(Authentication auth, UUID id, boolean force) {
-        AppUser me = currentUser(auth);
-        requireCanPostOrVoid(auth, me, "CASH_POST");
+        AppUser me = cashAccess.currentUser(auth);
+        cashAccess.requireCanPostOrVoid(auth, me, "CASH_POST");
 
         Map<String, Object> row = fetchMovementForUpdate(id, me.getOrgId());
         String status = (String) row.get("status");
@@ -1594,8 +1256,8 @@ public class CashService {
      */
     @Transactional
     public MovementResponse voidMovement(Authentication auth, UUID id, VoidRequest req) {
-        AppUser me = currentUser(auth);
-        requireCanPostOrVoid(auth, me, "CASH_VOID");
+        AppUser me = cashAccess.currentUser(auth);
+        cashAccess.requireCanPostOrVoid(auth, me, "CASH_VOID");
 
         if (req == null || req.reason() == null || req.reason().isBlank()) {
             throw new BadRequestException("REASON_REQUIRED",
@@ -1678,7 +1340,7 @@ public class CashService {
      */
     @Transactional
     public MovementResponse requestVoid(Authentication auth, UUID id, VoidRequestRequest req) {
-        AppUser me = currentUser(auth);
+        AppUser me = cashAccess.currentUser(auth);
         if (req == null || req.reason() == null || req.reason().isBlank()) {
             throw new BadRequestException("REASON_REQUIRED",
                     "Un motif de demande d'annulation est obligatoire");
@@ -2016,7 +1678,6 @@ public class CashService {
         return rows.get(0);
     }
 
-    /** Fetch one movement row without lock (for reads). */
     /** Part 4.1 — Validate commercial link belongs to org + project matches. */
     private void validateCommercialLink(UUID linkId, UUID orgId, UUID movementProjectId,
                                           String tableName, String errorCode) {
@@ -2048,22 +1709,6 @@ public class CashService {
                     "Mouvement introuvable");
         }
         return rows.get(0);
-    }
-
-    private static PotResponse toPotResponse(Map<String, Object> row) {
-        return new PotResponse(
-                (UUID) row.get("id"),
-                (UUID) row.get("org_id"),
-                (String) row.get("type"),
-                (UUID) row.get("project_id"),
-                (String) row.get("name"),
-                (String) row.get("currency"),
-                Boolean.TRUE.equals(row.get("active")),
-                toInstant(row.get("created_at")),
-                (String) row.get("bank_name"),
-                tn.hydra.common.RibKey.masked((String) row.get("rib")),
-                (UUID) row.get("holder_id")
-        );
     }
 
     private static MovementResponse toMovementResponse(Map<String, Object> row) {
@@ -2177,30 +1822,5 @@ public class CashService {
                 (String) row.get("reversed_by_number"),
                 canConfirm
         );
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  UTIL
-    // ══════════════════════════════════════════════════════════════
-
-    private static String normalizeType(String type) {
-        if (type == null) return "";
-        return type.trim().toUpperCase();
-    }
-
-    private static String blankToNull(String s) {
-        return (s == null || s.isBlank()) ? null : s.trim();
-    }
-
-    private static String jsonEscape(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
-
-    private static Instant toInstant(Object value) {
-        if (value == null) return null;
-        if (value instanceof Instant i) return i;
-        if (value instanceof java.sql.Timestamp ts) return ts.toInstant();
-        return java.time.Instant.parse(value.toString());
     }
 }

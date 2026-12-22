@@ -29,7 +29,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - The forecast stores only what a person types (`cash_forecast_item`) and the tax calendar; invoices, payments in their circuit and post-dated operations are read again each time (PV10).
 - Cash tickets are checked by relevé (`cash/batch/`): validated once by a second person, one payment per retained ticket, one refill of the same total; a validated relevé is frozen (CB1–CB12).
 - Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4); also on cash tickets and bank lines (BL7–BL9).
-- Copy the layout of `cash/bank/`. Do not add logic to `CashService`: one-line calls only.
+- Copy the layout of `cash/bank/`. `CashService` is a door: no rule in it, one-line calls to `cash/movement/` only.
 
 ## 4. Read next, in this order
 0. `docs/modules/cash/QUI-FAIT-FOI.md` — one page: which figure is true, what is always true and its test, what is missing
@@ -52,7 +52,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `frontend/docs/payment-process-ux.md`
 
 ## 5. State and next step
-Next: split `CashService` in small steps (T14). `PaymentLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
+`CashService` is split in small classes in `cash/movement/` (T14): the old class only hands over, no caller changes. `PaymentLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
 
 Gaps before the trial closed (V1.10, T17). The single money form (T21), the invoice check (T23), the money tree (T28), the accounts with alerts (T29) and the dashboards with the Monday PDF (T30) and the 13-week forecast (T31) are built, then the relevés de caisse and open advances (T25). Next: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153, T28 to T31).
 
@@ -60,7 +60,7 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `CashService.java` | 2206 |
+| `CashService.java` | 1826 |
 | `movement-detail.component.ts` | 705 |
 | `PartyService.java` | 476 |
 | `pot-detail.component.ts` | 426 |
