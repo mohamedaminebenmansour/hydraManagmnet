@@ -57,15 +57,17 @@ class PaidAboveWorkCheck implements Check {
         String page = "/sous-traitants/" + d.contract().id();
         List<Proof> left = new ArrayList<>();
         d.attachments().stream().filter(x -> "VALIDATED".equals(x.status()))
-                .forEach(x -> left.add(new Proof("Attachement n°" + x.number(), "Validé par " + (x.validatedBy() == null ? "—" : x.validatedBy()), x.periodEnd(),
+                .forEach(x -> left.add(new Proof(d.opening() != null && x.id().equals(d.opening().id()) ? "Situation de départ (n°" + x.number() + ")" : "Attachement n°" + x.number(), "Validé par " + (x.validatedBy() == null ? "—" : x.validatedBy()), x.periodEnd(),
                         x.periodAmount(), page)));
         add(left, "TVA", a.vat());
         add(left, "Retenue de garantie", a.retention().negate());
         add(left, "Fournitures données", a.supplied().negate());
         add(left, "Payé pour son compte", a.paidForHim().negate());
         add(left, "Plafond d'avance du contrat", a.advanceCap());
-        List<Proof> right = d.payments().stream().map(p -> new Proof(p.number() == null ? "Paiement sans numéro" : p.number(),
-                p.label() + ("PAID".equals(p.state()) ? "" : " (en circuit)"), p.date(), p.amount(), "/tresorerie/operations/" + p.id())).toList();
+        List<Proof> right = d.payments().stream().filter(p -> !"COVERED".equals(p.state()))
+                .map(p -> p.id() == null ? new Proof("Situation de départ", p.label(), p.date(), p.amount(), page)
+                        : new Proof(p.number() == null ? "Paiement sans numéro" : p.number(), p.label() + ("PAID".equals(p.state()) ? "" : " (en circuit)"), p.date(),
+                                p.amount(), "/tresorerie/operations/" + p.id())).toList();
         return new Proofs(left, right);
     }
 

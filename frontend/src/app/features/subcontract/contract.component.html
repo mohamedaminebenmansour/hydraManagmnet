@@ -50,6 +50,16 @@
                 }
               </tbody>
             </table>
+            @if (d.canOpen) {
+              <p class="notice"><hydra-icon name="info" /> Ce contrat a commencé avant HYDRA ? Recopiez où il en est : le compte sera juste tout de suite.
+                <button type="button" class="link" (click)="openOpening()">Saisir la situation de départ</button></p>
+            }
+            @if (d.opening; as o) {
+              <p class="notice"><hydra-icon name="info" /> Situation de départ au {{ day(o.asOf) }}, attachement n°{{ o.number }}, saisie par {{ o.recordedBy ?? '—' }}.
+                @if (o.reason) { Corrigée : {{ o.reason }}. }
+                @if (d.rights.validate) { <button type="button" class="link" (click)="openOpening()">Corriger</button> }</p>
+            }
+            @for (n of d.openingNotices ?? []; track $index) { <p class="notice wait"><hydra-icon name="late" /> {{ n }}</p> }
             @if (d.account.toDecideCount) {
               <p class="notice wait"><hydra-icon name="waiting" /> {{ d.account.toDecideCount }} {{ d.account.toDecideCount === 1 ? 'déduction à décider' : 'déductions à décider' }} :
                 {{ money(d.account.toDecide) }} ne sont pas déduits. <button type="button" class="link" (click)="show('deductions')">Décider</button></p>
@@ -150,6 +160,9 @@
               </ul>
               @if (d.charges.length) { <h2 class="sub">Déjà reliés</h2> }
             }
+            @if (d.opening && (d.opening.supplied || d.opening.paidFor)) {
+              <p class="hint">Avant HYDRA (situation du {{ day(d.opening.asOf) }}) : fourni par nous {{ money(d.opening.supplied) }}, payé à sa place {{ money(d.opening.paidFor) }}. Déjà déduits.</p>
+            }
             @if (!d.charges.length && !d.handed.length) { <p class="hint">Rien de relié. Le sable, le gasoil, les engins payés pour lui : « Ajouter une déduction ».</p> }
             <ul class="charges">
               @for (c of d.charges; track c.id) {
@@ -177,7 +190,8 @@
         }
         @case ('paiements') {
           <section aria-label="Paiements">
-            <p class="hint">Les paiements à {{ d.contract.partyName }} sur {{ d.contract.projectName }}, payés ou en attente de visa. Un paiement contre-passé ne compte pas.</p>
+            <p class="hint">Les paiements à {{ d.contract.partyName }} sur {{ d.contract.projectName }}, payés ou en attente de visa. Un paiement contre-passé ne compte pas.
+              @if (d.opening) { « Déjà compris » : dans la situation de départ, pas compté deux fois. }</p>
             <hydra-grid [columns]="payColumns" [rows]="payRows()" [total]="d.payments.length" [size]="100" [totals]="payTotals()" [statusVisual]="look"
                         emptyText="Aucun paiement." />
           </section>
@@ -190,4 +204,5 @@
 <app-attachment-form (done)="attached($event)" />
 <app-charge-add (changed)="load()" />
 <app-amendment-form (saved)="amended()" />
+<app-opening-form (saved)="load()" />
 <app-release-form (saved)="load()" />

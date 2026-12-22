@@ -29,8 +29,8 @@ export interface DashSite {
 
 /** T43 (TB10, TB11): the client market of a chantier, and its margin on the same days as the works. */
 export interface ClientAccount {
-  position: { marketId: string; projectId: string; marketHt: number; worksHt: number; due: number; received: number; left: number; asOf: string | null; decomptes: number };
-  margin: { amount: number; percent: number | null; cost: number; costAfter: number; asOf: string } | null;
+  position: { marketId: string; projectId: string; marketHt: number; worksHt: number; due: number; received: number; left: number; asOf: string | null; decomptes: number; openedOn?: string | null };
+  margin: { amount: number; percent: number | null; cost: number; costAfter: number; asOf: string; since?: string | null } | null;
 }
 
 export interface CompanyBoard {

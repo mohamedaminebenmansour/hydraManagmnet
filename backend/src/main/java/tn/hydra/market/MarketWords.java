@@ -17,6 +17,14 @@ final class MarketWords {
         return f.format(v.setScale(3, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');
     }
 
+    static String tnd(BigDecimal v) {
+        return money(v) + " TND";
+    }
+
+    static String day(java.time.LocalDate d) {
+        return d == null ? "" : d.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+    }
+
     static String qty(BigDecimal v) {
         DecimalFormat f = new DecimalFormat("#,##0.####", DecimalFormatSymbols.getInstance(Locale.FRANCE));
         return f.format(v.setScale(4, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');

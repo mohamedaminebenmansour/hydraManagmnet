@@ -280,6 +280,11 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D190 (22/12/2026, recommended option taken, as the owner asked; starting position, T55)**: (a) a contract or a market already running is entered once, as its last
+paper: the attachement (décompte) n°k already validated, with the money already paid or received; the past is not typed bon by bon; (b) one day cuts the money in two: what is
+dated up to that day and was already in HYDRA is inside, all the rest counts, and what comes later with an older date is said; (c) after the next document only the money amounts
+change, with a written reason; (d) the margin of the chantier starts after that day. Rules SD1–SD12: `docs/modules/subcontract/situation-de-depart.md`.
+
 **D178 (22/12/2026, recommended option taken, as the owner asked; T37 A6)**: a corrected « bon pour paiement » is a new bon that names the old one, its amount and why
 (`docs/modules/cash/bon-remplace.md`). Not a « version 2 » of the same number: two papers with one number would both look valid. The reason is never typed again: it is the one of
 the refusal or of the « contre-passation ».

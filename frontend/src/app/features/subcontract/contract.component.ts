@@ -16,6 +16,7 @@ import { AmendmentFormComponent } from './amendment-form.component';
 import { AttachmentFormComponent } from './attachment-form.component';
 import { ChargeAddComponent } from './charge-add.component';
 import { ContractFormComponent } from './contract-form.component';
+import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
 import { Candidate, Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText } from './subcontract-words';
@@ -30,6 +31,8 @@ const ATT_LOOK: Record<string, StatusLook> = {
   DRAFT: { label: 'Brouillon', icon: 'pi-pencil', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
   PAID: { label: 'Payé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   IN_PROGRESS: { label: 'En attente de visa', icon: 'pi-clock', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  OPENING: { label: 'Avant HYDRA', icon: 'pi-history', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  COVERED: { label: 'Déjà compris', icon: 'pi-check', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
 /**
@@ -39,7 +42,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
 @Component({
   selector: 'app-contract',
   imports: [AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
-    ReleaseFormComponent,
+    OpeningFormComponent, ReleaseFormComponent,
     MoneyComponent, PageComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
@@ -55,6 +58,7 @@ export class ContractComponent {
   protected readonly attachment = viewChild.required(AttachmentFormComponent);
   protected readonly charge = viewChild.required(ChargeAddComponent);
   protected readonly amendment = viewChild.required(AmendmentFormComponent);
+  protected readonly opening = viewChild.required(OpeningFormComponent);
   protected readonly release = viewChild.required(ReleaseFormComponent);
   /** ST14: the price typed for a stock exit given to him, before « Rattacher » (the proposed price otherwise). */
   protected readonly prices = signal<Partial<Record<string, string>>>({});
@@ -93,15 +97,16 @@ export class ContractComponent {
   });
   protected readonly rows = computed<AccountRow[]>(() => {
     const d = this.data()!, a = d.account, c = d.contract, ht = c.priceBasis === 'HT';
-    const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: d.validatedCount === 1 ? '1 attachement validé' : `${d.validatedCount} attachements validés` }];
+    const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: this.worksNote(d) }];
+    const before = (v: number | undefined) => (v ? `dont ${this.money(v)} avant HYDRA` : undefined);
     if (ht) out.push({ label: `TVA ${rateText(c.vatRate)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
     out.push(
       { label: c.receivedOn ? `Retenue de garantie ${releasedText(c.receivedOn, c.releaseBasis, c.releaseRef, dateText)}` : `Retenue de garantie ${rateText(c.retentionRate)}`,
         amount: a.retention, minus: true },
-      { label: 'Fourni par nous', amount: a.supplied, minus: true, tab: 'deductions' },
-      { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions' },
+      { label: 'Fourni par nous', amount: a.supplied, minus: true, tab: 'deductions', note: before(d.opening?.supplied) },
+      { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions', note: before(d.opening?.paidFor) },
       { label: 'Dû au sous-traitant', amount: a.due, strong: true },
-      { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements' },
+      { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements', note: before(d.opening?.paid) },
     );
     if (a.inCircuit) out.push({ label: 'Bons en circuit (en attente de visa)', amount: a.inCircuit, minus: true, tab: 'paiements' });
     out.push({ label: 'Reste à payer', amount: a.left, strong: true, bad: a.aboveCap });
@@ -121,15 +126,15 @@ export class ContractComponent {
     { key: 'status', label: 'État', kind: 'status' }, { key: 'name', label: 'Attachement', sub: 'by' }, { key: 'periodEnd', label: 'Fin de période', kind: 'date' },
     { key: 'periodAmount', label: 'De la période', kind: 'money' }, { key: 'cumulAmount', label: 'Cumul', kind: 'money' },
   ];
-  protected readonly attRows = computed(() => this.data()!.attachments.map(a => ({ ...a, name: `N°${a.number}`,
+  protected readonly attRows = computed(() => this.data()!.attachments.map(a => ({ ...a, name: `N°${a.number}` + (a.number === this.data()!.opening?.number ? ' · situation de départ' : ''),
     by: a.status === 'VALIDATED' ? `Validé par ${a.validatedBy ?? '—'}` : 'Ne compte pas tant qu\'il n\'est pas validé' }) as Record<string, unknown>));
   protected readonly attTotals = computed(() => ({ periodAmount: this.data()!.attachments.filter(a => a.status === 'VALIDATED').reduce((n, a) => n + a.periodAmount, 0) }));
   protected readonly payColumns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'numberText' },
     { key: 'amount', label: 'Montant', kind: 'money' },
   ];
-  protected readonly payRows = computed(() => this.data()!.payments.map(p => ({ ...p, numberText: p.number ?? 'Pas encore de numéro' }) as Record<string, unknown>));
-  protected readonly payTotals = computed(() => ({ amount: this.data()!.payments.reduce((n, p) => n + p.amount, 0) }));
+  protected readonly payRows = computed(() => this.data()!.payments.map(p => ({ ...p, numberText: p.state === 'OPENING' ? 'Total payé avant HYDRA' : p.number ?? 'Pas encore de numéro' }) as Record<string, unknown>));
+  protected readonly payTotals = computed(() => ({ amount: this.data()!.payments.filter(p => p.state !== 'COVERED').reduce((n, p) => n + p.amount, 0) }));
   /** The money form, filled (ST8). */
   protected readonly bonParams = computed(() => this.params(this.data()?.bon ?? null));
   protected readonly advanceParams = computed(() => this.params(this.data()?.advance ?? null));
@@ -158,6 +163,15 @@ export class ContractComponent {
     const d = this.data()!;
     if (r && r['status'] !== 'DRAFT') return;
     if (d.rights.write) this.attachment().show(d, new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' }));
+  }
+
+  protected openOpening(): void {
+    this.opening().show(this.data()!, new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' }));
+  }
+
+  private worksNote(d: Detail): string {
+    const n = d.validatedCount - (d.opening ? 1 : 0), count = n === 1 ? '1 attachement validé' : `${n} attachements validés`;
+    return d.opening ? `Situation de départ n°${d.opening.number}` + (n ? ` + ${count}` : '') : count;
   }
 
   protected attached(warnings: string[]): void {

@@ -43,13 +43,13 @@ public class SubcontractHome {
                         select c.id, sm.move_date
                           from sub_contract c join stock_move sm on sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id
                                                                 and sm.move_type in ('OUT', 'DIRECT_USE')
-                         where c.org_id = ? and c.archived_at is null
+                         where c.org_id = ? and c.archived_at is null and not hydra_sub_covered(c.id, sm.move_date, sm.created_at)
                            and not exists (select 1 from sub_charge y where y.stock_move_id = sm.id and y.archived_at is null)
                         union all
                         select c.id, m.movement_date
                           from sub_contract c join cash_movement m on m.org_id = c.org_id and m.for_party_id = c.party_id and m.project_id = c.project_id
                                                                   and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null
-                         where c.org_id = ? and c.archived_at is null
+                         where c.org_id = ? and c.archived_at is null and not hydra_sub_covered(c.id, m.movement_date, coalesce(m.posted_at, m.created_at))
                            and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                            and not exists (select 1 from sub_charge y where y.movement_id = m.id and y.archived_at is null)) w
                   join sub_contract c on c.id = w.contract_id and c.archived_at is null

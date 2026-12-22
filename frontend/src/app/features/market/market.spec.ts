@@ -157,3 +157,57 @@ describe('Marchés clients pages (T27)', () => {
     expect(f.nativeElement.textContent).not.toContain('Nouveau décompte');
   });
 });
+
+describe('Marchés clients: starting position (T55)', () => {
+  const wait = () => new Promise(r => setTimeout(r, 350));
+  const start: Figures = { worksHt: 9000, previousHt: 0, periodHt: 9000, vat: 1710, periodTtc: 10710, retention: 1000, advanceRepaid: 900, rs: 160.65,
+    vatWithheld: 427.5, net: 8221.85 };
+  const row = { id: 'd1', number: 3, clientRef: null, periodEnd: '2026-10-31', status: 'ISSUED' as const, note: null, figures: start, issuedBy: 'Gérant', version: 1, opening: true };
+  const opening = { id: 'd1', asOf: '2026-10-31', number: 3, worksHt: 9000, received: 9000, note: null, reason: null, recordedBy: 'Gérant', recordedAt: '2026-11-01T08:00:00Z',
+    version: 1, editable: true };
+  const page = (d: Detail) => {
+    TestBed.configureTestingModule({
+      imports: [MarketComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
+        { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({ id: 'm1' })), queryParamMap: new BehaviorSubject(convertToParamMap({})) } }],
+    });
+    const f = TestBed.createComponent(MarketComponent), http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/markets/m1').flush(d);
+    f.detectChanges();
+    return { f, http, el: f.nativeElement as HTMLElement };
+  };
+  const press = (label: string) => Array.from(document.querySelectorAll<HTMLElement>('button')).find(b => b.textContent!.includes(label))!.click();
+
+  it('is said on the account; the next décompte follows the number of the paper; no Excel of it (SD2, SD11)', () => {
+    const { f, el } = page(detail({ decomptes: [row], opening, openingLines: [{ key: '1|pose', quantity: 400 }], receipts: [
+      { id: '1', number: null, date: '2026-10-31', label: 'Avant', amount: 9000, state: 'OPENING' }, { id: '2', number: 'OP-1', date: '2026-10-20', label: 'Virement', amount: 9000, state: 'COVERED' }] }));
+    expect(flat(el.textContent!)).toContain('Situation de départ au 31/10/2026 : ');
+    expect(flat(el.textContent!)).toContain('dont 9 000,000 TND avant HYDRA');
+    expect(el.textContent).not.toContain('Exporter le décompte');
+    press('Encaissements');
+    f.detectChanges();
+    expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).toContain('9 000,000');
+    expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).not.toContain('18 000,000');
+    press('Nouveau décompte');
+    f.detectChanges();
+    expect(document.body.textContent).toContain('Décompte n°4');
+  });
+
+  it('« Corriger »: an amount of the rates goes back to « proposed », the one of the paper stays (SD8)', async () => {
+    const { f, http } = page(detail({ decomptes: [row], opening, openingLines: [{ key: '1|pose', quantity: 400 }] }));
+    press('Corriger');
+    f.detectChanges();
+    await wait();
+    const answer = { proposed: { ...start, retention: 1071, net: 8150.85 }, figures: start, account: { ...detail().account, left: 1721.85 }, knownCount: 0, known: 0, warnings: [], errors: [] };
+    http.expectOne('/api/markets/m1/opening/preview').flush(answer);
+    f.detectChanges();
+    const value = (id: string) => (document.getElementById(id) as HTMLInputElement).value;
+    expect(value('mo-retention')).toBe('1000');
+    expect(value('mo-rs')).toBe('');
+    press('Enregistrer la situation');
+    const put = http.expectOne('/api/markets/m1/opening');
+    expect(put.request.body).toEqual(jasmine.objectContaining({ number: 3, retention: 1000, rs: null, advanceRepaid: null, received: 9000, version: 1,
+      lines: [{ key: '1|pose', quantity: 400 }] }));
+  });
+});

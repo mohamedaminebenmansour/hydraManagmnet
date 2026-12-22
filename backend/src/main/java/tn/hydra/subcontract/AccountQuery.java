@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.subcontract.OpeningQuery.Opening;
 import tn.hydra.subcontract.SubcontractAccess.Header;
 import tn.hydra.user.AppUser;
 
@@ -33,7 +34,10 @@ public class AccountQuery {
                        BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, boolean used, UUID contractId,
                        BigDecimal amended, Integer addedBy) {}
 
-    /** A payment to the subcontractor: PAID (posted, not cancelled) or IN_PROGRESS (in its approval circuit). */
+    /**
+     * A payment to the subcontractor: PAID (posted, not cancelled), IN_PROGRESS (in its approval circuit), COVERED (inside the starting position, not
+     * counted again, SD3) or OPENING (the total already paid before HYDRA; no id).
+     */
     public record Payment(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
 
     /** A row of the list « Sous-traitants ». */
@@ -43,10 +47,12 @@ public class AccountQuery {
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
+    private final OpeningQuery openings;
 
-    public AccountQuery(JdbcTemplate jdbc, SubcontractAccess access) {
+    public AccountQuery(JdbcTemplate jdbc, SubcontractAccess access, OpeningQuery openings) {
         this.jdbc = jdbc;
         this.access = access;
+        this.openings = openings;
     }
 
     /** One contract with its calculated account. lastPaid: day of the last payment counted in it, null when nothing was paid; payers: who made these payments. */
@@ -64,6 +70,8 @@ public class AccountQuery {
             if (!rs.getBoolean(13)) charges.computeIfAbsent(rs.getObject(2, UUID.class), k -> new ArrayList<>())
                     .add(new Account.Charge(rs.getString(3), rs.getString(10), rs.getBigDecimal(9)));
         }, me.getOrgId());
+        Map<UUID, Opening> starts = openings.all(me, null);
+        starts.forEach((contract, o) -> charges.computeIfAbsent(contract, k -> new ArrayList<>()).addAll(o.charges()));
         Map<UUID, BigDecimal[]> paid = new HashMap<>();
         Map<UUID, LocalDate> last = new HashMap<>();
         Map<UUID, Set<UUID>> payers = new HashMap<>();
@@ -74,7 +82,9 @@ public class AccountQuery {
                   from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
                   cross join lateral (select """ + STATE_SQL + """
                    as state) s
-                 where c.org_id = ? and c.archived_at is null group by c.id
+                 where c.org_id = ? and c.archived_at is null
+                   and not (s.state = 'PAID' and """ + COVERED_SQL + """
+                   ) group by c.id
                 """, rs -> {
             paid.put(rs.getObject(1, UUID.class), new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)});
             if (rs.getDate(4) != null) last.put(rs.getObject(1, UUID.class), rs.getDate(4).toLocalDate());
@@ -83,7 +93,8 @@ public class AccountQuery {
         Map<UUID, Integer> handed = handed(me, null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
-            Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), p[0], p[1],
+            BigDecimal before = starts.containsKey(h.id()) ? starts.get(h.id()).paid() : BigDecimal.ZERO;
+            Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), before.add(p[0]), p[1],
                     handed.getOrDefault(h.id(), 0));
             return new Standing(h, a, last.get(h.id()), payers.getOrDefault(h.id(), Set.of()));
         }).toList();
@@ -125,9 +136,10 @@ public class AccountQuery {
     /** The account of one contract (ST1) and its parts. */
     Account.Lines account(AppUser me, Header h) {
         List<Payment> pays = payments(me, h);
-        return Account.of(terms(h), works(lines(me, h.id())), charges(me, h.id()).stream().filter(c -> !c.cancelled())
-                        .map(c -> new Account.Charge(c.source(), c.decision(), c.amount())).toList(),
-                sum(pays, "PAID"), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0));
+        Opening start = openings.of(me, h.id());
+        List<Account.Charge> charges = new ArrayList<>(start == null ? List.of() : start.charges());
+        charges(me, h.id()).stream().filter(c -> !c.cancelled()).forEach(c -> charges.add(new Account.Charge(c.source(), c.decision(), c.amount())));
+        return Account.of(terms(h), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0));
     }
 
     /** ST14: per contract, the stock exits of its chantier given to its subcontractor and not linked to any contract yet. contractId null: all. */
@@ -136,10 +148,12 @@ public class AccountQuery {
         jdbc.query("""
                 select c.id, (select count(*) from stock_move sm
                                where sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id and sm.move_type in ('OUT', 'DIRECT_USE')
+                                 and not hydra_sub_covered(c.id, sm.move_date, sm.created_at)
                                  and not exists (select 1 from sub_charge x where x.stock_move_id = sm.id and x.archived_at is null))
                            + (select count(*) from cash_movement m
                                where m.org_id = c.org_id and m.for_party_id = c.party_id and m.project_id = c.project_id and m.movement_type = 'OUT'
                                  and m.status = 'POSTED' and m.reverses_id is null
+                                 and not hydra_sub_covered(c.id, m.movement_date, coalesce(m.posted_at, m.created_at))
                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                                  and not exists (select 1 from sub_charge x where x.movement_id = m.id and x.archived_at is null))
                   from sub_contract c
@@ -204,15 +218,34 @@ public class AccountQuery {
                        and exists (select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING') then 'IN_PROGRESS'
                  else 'NONE' end """;
 
+    /** SD3: already in HYDRA when the starting position was saved, and dated up to its day: inside it. For a paid movement m of a contract c. */
+    static final String COVERED_SQL = " hydra_sub_covered(c.id, m.movement_date, coalesce(m.posted_at, m.created_at))";
+
+    /** The payments of the account, the total paid before HYDRA first. */
     List<Payment> payments(AppUser me, Header h) {
+        List<Payment> out = new ArrayList<>();
+        Opening start = openings.of(me, h.id());
+        if (start != null && start.paid().signum() > 0) {
+            out.add(new Payment(null, null, start.asOf(), "Déjà payé avant HYDRA (situation de départ)", start.paid(), "OPENING"));
+        }
+        out.addAll(read(me, h, "case when s.state = 'PAID' and " + COVERED_SQL + " then 'COVERED' else s.state end"));
+        return out;
+    }
+
+    /** Every payment HYDRA has, whatever the starting position says: PAID or IN_PROGRESS (SD4). */
+    List<Payment> known(AppUser me, Header h) {
+        return read(me, h, "s.state");
+    }
+
+    private List<Payment> read(AppUser me, Header h, String state) {
         return jdbc.query("""
-                select m.id, m.number, m.movement_date, coalesce(m.label, 'Paiement'), m.amount, s.state
-                  from cash_movement m cross join lateral (select """ + STATE_SQL + """
+                select m.id, m.number, m.movement_date, coalesce(m.label, 'Paiement'), m.amount, """ + state + "\n" + """
+                  from cash_movement m join sub_contract c on c.id = ? cross join lateral (select """ + STATE_SQL + """
                    as state) s
                  where m.org_id = ? and m.party_id = ? and m.project_id = ? and s.state <> 'NONE'
                  order by m.movement_date, m.created_at
                 """, (rs, n) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4),
-                rs.getBigDecimal(5), rs.getString(6)), me.getOrgId(), h.partyId(), h.projectId());
+                rs.getBigDecimal(5), rs.getString(6)), h.id(), me.getOrgId(), h.partyId(), h.projectId());
     }
 
     private static List<String> given(List<String> values) {
