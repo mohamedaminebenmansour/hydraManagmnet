@@ -1,7 +1,7 @@
 # Module « Deux preuves » (`check`) — the controls engine (T38)
 
 > Study: `docs/plan-metier/53-ROLES-PROBLEMES-ALERTES-VALIDATION.md` §5 and §7. Decision **D174** (`39` §9.3). Written on the owner's words of 22/12/2026 (« make the
-> 6 steps automatically and always take best action as expert »): each choice is the recommended option, written here so the owner can change it. **S1 and S2 built** (`feature/checks-base`, `feature/checks-decisions`), S3 not yet.
+> 6 steps automatically and always take best action as expert »): each choice is the recommended option, written here so the owner can change it. **S1, S2 and S3 built** (S3: `feature/checks-month`, V98, D181); one part of S3 left, see §11.
 
 ## 1. Purpose
 Say, for one fact, what two different records of HYDRA say, side by side, and who must settle the difference. The owner already works this way in Excel (« Preuve 1 / Preuve 2 »).
@@ -45,7 +45,9 @@ Every table: `org_id`, row security, change history. Money `numeric(18,3)`.
 - **DC5 Decision.** « Accepté » with a reason hides the line from the home page and keeps it on the page. It comes back when the gap grows **or when a proof changes** (fingerprint).
   Before it is written the server reads the line again: if the gap is not the one the person read, the decision is refused.
 - **DC6 Not a second alarm.** A fact is said in one place: what T29 already says stays an alert and is not a control.
-- **DC7 Month.** « Valider le mois » (`MonthChecks`) lists the open red lines of the month as a **warning**; a company may make a control blocking. The picture is stored at the close.
+- **DC7 Month.** « Valider le mois » (`MonthChecks`) lists the open red lines of the month as a **warning**; a company may make a control blocking (« Régler »; the gérant still
+  goes on with a reason). The picture is stored at the close of the **company** month, not of a chantier. It counts all the money of the company, whoever closes; a person who does not see all of it reads a
+  number of gaps without amount nor name. A month opened again and closed again has a second picture; the first one stays (`check_month`, never edited, never deleted).
 - **DC8 Quiet at the start.** A new control starts from the first day of the current month, except in « Tout l'historique ». Hundreds of old lines on the first day would teach people to ignore the page.
   The number of older gaps is always written on the control, so nobody believes there is none. A line belongs to the month of its last payment.
 - **DC9 Fast.** 200 lines at most per control on the page, worst first, with the real count and total. The home page asks for counts only.
@@ -98,7 +100,7 @@ touched: its own rules and line ids stay as they are; running these controls on 
 |---|---|---|---|---|
 | S1 | `feature/checks-base` | Engine, page, `ST_PAID` and `DOUBLE_PAY`, Excel | none | Both examples to the millime; « Pas de preuve »; another company and a hidden chantier see nothing; page and contract give the same figure |
 | S2 | `feature/checks-decisions` | Decisions, settings, home card, `TWO_PERSONS`, `ADVANCE_CAP` | next free number | A decision comes back when the gap grows and when a proof changes; the author cannot decide on his own operation; 1 person seen twice is 1 person |
-| S3 | `feature/checks-month` | Month close, picture; amount of the subcontractor's own paper against our account (W-10, first half) | next free number | The picture does not move after the close |
+| S3 | `feature/checks-month` | Month close, picture: **built**. Left: amount of the subcontractor's own paper against our account (W-10, first half): it needs a new field on the attachment, so its own branch | next free number | The picture does not move after the close |
 
 Later, one class each: W-04 to W-08 (T41), W-11, W-12, W-15, W-17 to W-20. A control enters only with its two independent proofs named (§1).
 

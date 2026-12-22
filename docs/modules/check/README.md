@@ -1,6 +1,6 @@
 # Module « Deux preuves » (`check`)
 
-> Start page of the module. S1 and S2 are built: page, four controls, decisions, settings, home line.
+> Start page of the module. S1 to S3 are built: page, four controls, decisions, settings, home line, picture of a closed month.
 
 ## 1. What it does
 Puts two independent records of the same fact side by side (paid against due, delivery against payments), says the gap, and keeps the decision of the person who settles it.
@@ -8,10 +8,10 @@ Puts two independent records of the same fact side by side (paid against due, de
 | | |
 |---|---|
 | Page | `/deux-preuves` (« Argent », « Plus ») |
-| Back | `backend/src/main/java/tn/hydra/check/`: `Check` (a control = one class), `CheckQuery` (filters, pages, Excel), `PaidAboveWorkCheck`, `DoublePaymentCheck`, `DeliveryGroups` (pure), `TwoPersonsCheck`, `AdvanceCapCheck`, `CheckRules` (settings), `CheckDecisions` (« Accepté ») |
-| Tables | V95: `check_setting`, `check_decision` (trigger `hydra_check_decision_guard`: never edited, never deleted) |
+| Back | `backend/src/main/java/tn/hydra/check/`: `Check` (a control = one class), `CheckQuery` (filters, pages, Excel), `PaidAboveWorkCheck`, `DoublePaymentCheck`, `DeliveryGroups` (pure), `TwoPersonsCheck`, `AdvanceCapCheck`, `CheckRules` (settings), `CheckDecisions` (« Accepté »), `CheckMonth` (month close, V98) |
+| Tables | V95: `check_setting`, `check_decision` (trigger `hydra_check_decision_guard`: never edited, never deleted); V98: `check_month` (same rule), `check_setting.blocks_month` |
 | Front | `frontend/src/app/features/check/` |
-| Tests | `DeliveryGroupsTest` (no database), `CheckTest`, `checks.spec.ts` |
+| Tests | `DeliveryGroupsTest` (no database), `CheckTest`, `CheckMonthTest`, `checks.spec.ts` |
 
 Add a control: one class that implements `Check`, with `@Order`; the page, the counts and Excel follow without any change.
 
@@ -25,4 +25,4 @@ Add a control: one class that implements `Check`, with `@Order`; the page, the c
 - Not the module `controle` (Excel archive): different code, tables and address.
 
 ## 4. Next step
-S3, branch `feature/checks-month`: warning in « Valider le mois » and the picture of the month.
+The subcontractor's own paper against our account (W-10, first half): one more field on the attachment. Then the controls of T41.

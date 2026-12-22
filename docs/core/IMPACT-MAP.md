@@ -29,6 +29,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
 | `check_decision` | V95 | check | — |  |
+| `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | — |  |
 | `company_profile` | V54 | cash, organization, purchase | config, field, market, subcontract | ⚠ |
 | `cost_key` | V75 | cost | cash |  |
@@ -70,7 +71,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `payment_mode_def` | V77 | cash | — |  |
 | `payment_voucher` | V77 | cash | — |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
-| `period_close` | V65 | period | — |  |
+| `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, period, subcontract | ⚠ |
 | `process_step_approval` | V40 | process | check |  |

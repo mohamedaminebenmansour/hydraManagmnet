@@ -19,8 +19,8 @@ import java.util.UUID;
 @Component
 class CheckRules {
 
-    /** limit: null when the control has none. userId: the responsible person when still active; null = who validates payments (CASH_POST). */
-    record Rule(String code, String question, Boolean active, BigDecimal limit, String limitWords, UUID userId, String userName) {}
+    /** limit: null when the control has none. userId: the responsible person when still active; null = who validates payments (CASH_POST). blocksMonth: an open gap stops the close (DC7); absent = unchanged. */
+    record Rule(String code, String question, Boolean active, BigDecimal limit, String limitWords, UUID userId, String userName, Boolean blocksMonth) {}
 
     private static final BigDecimal MOST = new BigDecimal("1000000");
 
@@ -37,15 +37,15 @@ class CheckRules {
     /** Code → rule, for every control. */
     Map<String, Rule> of(UUID org) {
         Map<String, Rule> rules = new HashMap<>();
-        for (Check c : checks) rules.put(c.code(), new Rule(c.code(), c.question(), true, c.defaultLimit(), c.limitWords(), null, null));
+        for (Check c : checks) rules.put(c.code(), new Rule(c.code(), c.question(), true, c.defaultLimit(), c.limitWords(), null, null, false));
         jdbc.query("""
-                select s.code, s.active, s.limit_tnd, u.id, coalesce(u.full_name, u.email) from check_setting s
+                select s.code, s.active, s.limit_tnd, u.id, coalesce(u.full_name, u.email), s.blocks_month from check_setting s
                   left join app_user u on u.id = s.user_id and coalesce(u.is_active, true) where s.org_id = ?
                 """, rs -> {
             Rule d = rules.get(rs.getString(1));
             if (d == null) return;                                       // a control that no longer exists
             BigDecimal limit = d.limit() == null || rs.getBigDecimal(3) == null ? d.limit() : rs.getBigDecimal(3);
-            rules.put(d.code(), new Rule(d.code(), d.question(), rs.getBoolean(2), limit, d.limitWords(), rs.getObject(4, UUID.class), rs.getString(5)));
+            rules.put(d.code(), new Rule(d.code(), d.question(), rs.getBoolean(2), limit, d.limitWords(), rs.getObject(4, UUID.class), rs.getString(5), rs.getBoolean(6)));
         }, org);
         return rules;
     }
@@ -81,9 +81,10 @@ class CheckRules {
         }
         for (Rule r : asked) {
             jdbc.update("""
-                    insert into check_setting (org_id, code, active, limit_tnd, user_id, created_by) values (?, ?, ?, ?, ?, ?)
-                    on conflict (org_id, code) do update set active = excluded.active, limit_tnd = excluded.limit_tnd, user_id = excluded.user_id
-                    """, org, r.code(), !Boolean.FALSE.equals(r.active()), known.get(r.code()).limit() == null ? null : r.limit(), r.userId(), me.getId());
+                    insert into check_setting (org_id, code, active, limit_tnd, user_id, created_by, blocks_month) values (?, ?, ?, ?, ?, ?, ?)
+                    on conflict (org_id, code) do update set active = excluded.active, limit_tnd = excluded.limit_tnd, user_id = excluded.user_id, blocks_month = excluded.blocks_month
+                    """, org, r.code(), !Boolean.FALSE.equals(r.active()), known.get(r.code()).limit() == null ? null : r.limit(), r.userId(), me.getId(),
+                    r.blocksMonth() == null ? known.get(r.code()).blocksMonth() : r.blocksMonth());
         }
         audit.log("CHECK_RULES_CHANGED", "organization", org, "{\"rules\":" + asked.size() + "}");
         return read(org);

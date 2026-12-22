@@ -5,6 +5,8 @@ import org.springframework.stereotype.Component;
 import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.bank.BankUnseenQuery;
 import tn.hydra.cash.count.CashCountRules;
+import tn.hydra.check.CheckMonth;
+import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -26,13 +28,16 @@ public class MonthChecks {
 
     private final JdbcTemplate jdbc;
     private final CashCountRules counts;
+    private final CheckMonth proofs;
 
-    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts) {
+    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts, CheckMonth proofs) {
+        this.proofs = proofs;
         this.jdbc = jdbc;
         this.counts = counts;
     }
 
-    public List<Check> blocking(UUID orgId, LocalDate month, UUID projectId) {
+    public List<Check> blocking(AppUser me, LocalDate month, UUID projectId) {
+        UUID orgId = me.getOrgId();
         List<Check> out = new ArrayList<>();
         LocalDate next = month.plusMonths(1);
         // D142 (`47` M5): money still in transit would change the closed month when it is received.
@@ -62,6 +67,7 @@ public class MonthChecks {
                         + " restent à expliquer (total " + tnd((BigDecimal) bank[1]) + " TND). Rapprochez-les avant de clôturer.", n));
             }
         }
+        if (projectId == null) proofs(out, me, month, true);
         // D154: last, so the checks a person can solve come first.
         if (!next.isBefore(LocalDate.now().plusDays(1))) {
             out.add(block("MONTH_NOT_OVER", "Le mois de " + PeriodCloseService.monthLabel(month) + " n'est pas terminé. "
@@ -71,7 +77,8 @@ public class MonthChecks {
     }
 
     /** Never blocks: a small company closes its month with these, knowing it. */
-    public List<Check> warnings(UUID orgId, LocalDate month, UUID projectId) {
+    public List<Check> warnings(AppUser me, LocalDate month, UUID projectId) {
+        UUID orgId = me.getOrgId();
         List<Check> out = new ArrayList<>();
         LocalDate next = month.plusMonths(1);
         money(out, "DRAFT_LEFT", " opération(s) en brouillon dans ce mois : elles ne pourront plus être validées à cette date", """
@@ -132,6 +139,7 @@ public class MonthChecks {
                 out.add(new Check("NO_STATEMENT", "WARN", "Aucun relevé bancaire importé pour ce mois : "
                         + String.join(", ", banks) + ".", banks.size()));
             }
+            proofs(out, me, month, false);
         }
         LocalDate before = month.minusMonths(1);
         if (!Boolean.TRUE.equals(jdbc.queryForObject("""
@@ -145,6 +153,16 @@ public class MonthChecks {
                     + " n'est pas clôturé.", 1));
         }
         return out;
+    }
+
+    /** T38 S3 (DC7): gaps of « Deux preuves » still open. One message; a control this person may not see is counted, never named. */
+    private void proofs(List<Check> out, AppUser me, LocalDate month, boolean blocking) {
+        List<CheckMonth.Row> open = proofs.of(me, month).stream().filter(r -> r.open() > 0 && r.blocks() == blocking).toList();
+        if (open.isEmpty()) return;
+        long n = open.stream().mapToLong(CheckMonth.Row::open).sum();
+        List<String> named = open.stream().filter(CheckMonth.Row::mine).map(r -> r.question() + " " + r.open() + " écart(s), " + tnd(r.gap()) + " TND").toList();
+        out.add(new Check(blocking ? "PROOFS_BLOCK" : "PROOFS_OPEN", blocking ? "BLOCK" : "WARN", "Deux preuves : " + n + " écart(s) ouvert(s) ce mois. "
+                + (named.isEmpty() ? "Demandez au gérant, vous ne voyez pas ce contrôle." : String.join(" · ", named) + ". Réglez-les, ou acceptez-les avec un motif."), n));
     }
 
     private void money(List<Check> out, String code, String text, String sql, UUID orgId, LocalDate from, LocalDate to,

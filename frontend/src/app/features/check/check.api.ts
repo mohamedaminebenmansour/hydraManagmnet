@@ -25,7 +25,9 @@ export interface CheckDetail { line: CheckLine; sideA: string; sideB: string; ru
 export interface CheckDecision { id: string; gap: number; reason: string; by: string; on: string }
 
 /** limit and limitWords: null when the control has no limit. */
-export interface CheckRule { code: string; question: string; active: boolean; limit: number | null; limitWords: string | null; userId: string | null; userName: string | null }
+export interface CheckRule { code: string; question: string; active: boolean; limit: number | null; limitWords: string | null; userId: string | null; userName: string | null;
+  /** DC7: an open gap stops the close of the month. */
+  blocksMonth?: boolean }
 
 /** The same words as in the Excel file. */
 const LOOKS: Record<CheckState, StatusLook> = {

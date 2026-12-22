@@ -18,6 +18,9 @@ export interface MonthState {
 /** V1.6: one control of the month. */
 export interface MonthCheck { code: string; level: 'BLOCK' | 'WARN'; message: string; count: number }
 
+/** T38 S3: one control of « Deux preuves » the day the month was closed. */
+export interface MonthProof { code: string; question: string; lines: number; open: number; accepted: number; gap: number }
+
 export interface MonthReview {
   state: MonthState;
   canForce: boolean;
@@ -26,6 +29,7 @@ export interface MonthReview {
   pots: { id: string; name: string; type: string; opening: number; in: number; out: number; closing: number }[];
   overrides: { at: string; person: string | null; kind: string; subject: string | null; amount: number | null; reason: string | null }[];
   overrideCount: number;
+  proofs?: MonthProof[];
 }
 
 @Injectable({ providedIn: 'root' })

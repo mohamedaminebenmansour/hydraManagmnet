@@ -9,6 +9,7 @@ import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { MonthCheck, MonthReview, PeriodService } from '@app/core/services/period.service';
+import { MonthProofsComponent } from './month-proofs.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 
 /** Where to fix a check, or null. Pure: tested in month-review.spec.ts. */
@@ -24,6 +25,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
     case 'NO_RIB': return { path: '/tresorerie/parties', query: {}, label: 'Voir les tiers' };
     case 'FIELD_TODO': return { path: '/terrain', query: { status: 'PENDING' }, label: 'Vérifier les saisies' };
     case 'COST_TODO': return { path: '/couts/depenses', query: { place: 'TODO' }, label: 'Imputer les dépenses' };
+    case 'PROOFS_OPEN': case 'PROOFS_BLOCK': return { path: '/deux-preuves', query: { status: 'GAP', period: 'ALL' }, label: 'Voir les écarts' };
     case 'PREVIOUS_OPEN': return { path: '/clotures', query: {}, label: 'Voir les mois' };
     default: return null;
   }
@@ -36,7 +38,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
 @Component({
     selector: 'app-month-review',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent],
+    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent, MonthProofsComponent],
     template: `
     <section class="page">
       <a class="back" [routerLink]="'/clotures'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Clôtures</a>
@@ -63,6 +65,8 @@ export function checkLink(code: string): { path: string; query: Record<string, s
           <div class="box warn"><span><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> <strong>À regarder</strong> : {{ c.message }}</span>
             @if (link(c); as l) { <a [routerLink]="l.path" [queryParams]="l.query">{{ l.label }}</a> }</div>
         }
+
+        @if (r.proofs?.length) { <app-month-proofs [rows]="r.proofs!" /> }
 
         @if (r.pots.length) {
           <h2>Caisses et comptes</h2>

@@ -341,6 +341,9 @@ on demand from the same figures; sending it waits for `52` N-05. Rules TB1–TB9
 a payment to a person or a supplier who holds an open advance says it, with what stays to pay, to who asks and to who approves; never blocked, never deducted by HYDRA (only the relevé turns
 an advance into a cost); not for a subcontractor (ST1). Rules AP1–AP6: `docs/modules/cash/avance-avant-paiement.md`.
 
+**D181 (22/12/2026, recommended option taken, as the owner asked: « do the 6 next step automatically and always as expert take best recommendation »; month close, T38 S3)**:
+(a) open gaps of « Deux preuves » warn before the close and do not block, unless the company chose it control by control; (b) the counts and the total are written once at the close and never move,
+even when a gap is settled later; (c) they count all the money of the company, whoever closes; who does not see all of it reads the number only. Rule DC7: `docs/modules/check/spec.md`.
 **D174 (22/12/2026, recommended option taken, as the owner asked: « make the 6 steps automatically and always take best action as expert »; controls engine, T38)**:
 (a) a control compares two **independent** records and shows both; (b) it is calculated at each reading (D159), only decisions and the picture of a closed month are stored; (c) a control is a class of
 the code, its settings are data; (d) first controls: subcontractor paid beyond his work, delivery paid twice, large payment seen by one person, advances above a ceiling; (e) module `check`,
