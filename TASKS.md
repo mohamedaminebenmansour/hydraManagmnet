@@ -124,6 +124,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
 | T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
+| T68 | **Decide a payment in its line**, several together, « Reprendre ma demande », one decision even with two clicks at once (`docs/modules/cash/valider-dans-la-ligne.md`). No migration | account2 | review | `feature/approve-in-line` | T60 |
 | T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
 | T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
@@ -158,6 +159,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   and two tests of `places.spec.ts` fix this menu (« Accueil, Chantiers, Stock », « loses no page »). The owner decides: a page « Ma caisse » for who holds a box, and which pages leave the menu.
   Also to decide: the header counts « Mes actions » only; to count every line of the home page the server must give that total. Seen, not changed: on a computer the button
   « Photo d'une livraison » opens the list without the form (`home.component.ts` does not pass `params`).
+- **T68 Decide in the line (account2, 2026-12-22)** — branch `feature/approve-in-line`, steps 1 and 2 of the design study. Played with 23 scenarios on the demo company. Found and fixed: a step accepted twice in the same second, « Paiement approuvé » shown after a refusal by the server, a stopped request that left its payment blocked, broken accents, a page without right that closed without a word. Left: the other steps of `docs/product/design-study-2026-12/`.
 - **Payment source (claude, 2026-12-22)** — T57, D191, V101. HYDRA finds the document each payment pays; without one it proposes a reason in one click and never blocks. One share per month on the dashboard and in the Monday PDF.
   Spec: `docs/modules/cash/source-du-paiement.md`. The owner can change `52` F-11 (does a reason count, which target). Next: one month of real payments.
 - **T58 Argent menu in three groups (claude, 2026-12-22)** — branch `feature/argent-menu`, front only. `TabInfo.group` in the manifests, `groupsOf` in `places.ts`, `shared/ui/tab-groups.component.ts`. No address, right or page changed. Left: merging the pages that show balances (« Vue d'ensemble », Espace Finance, État des comptes, Caisses), with T22.

@@ -31,6 +31,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - Cash tickets are checked by relevé (`cash/batch/`): validated once by a second person, one payment per retained ticket, one refill of the same total; a validated relevé is frozen (CB1–CB12).
 - Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4); also on cash tickets and bank lines (BL7–BL9).
 - What a payment pays is decided in one place, the view `payment_source` (V101, D191); a missing document warns and never blocks; a reason is not a document (PS2, PS5, PS7).
+- The approver sees the warnings of the sender (`OperationPreview`), in every list; a step is decided once (VL2, VL7).
 - Copy the layout of `cash/bank/`. `CashService` is a door: no rule in it, one-line calls to `cash/movement/` only.
 
 ## 4. Read next, in this order
@@ -45,6 +46,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0j. `docs/modules/cash/depart-detenteur.md` — a person who leaves with a box, gap, ticket or advance: rules LV1–LV6
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
+0m. `docs/modules/cash/valider-dans-la-ligne.md` — approve or refuse in the line, together, take back: rules VL1–VL9
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
 2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D164 (wins over `15`, `16`, `31`)

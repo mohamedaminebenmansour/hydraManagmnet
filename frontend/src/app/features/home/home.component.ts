@@ -13,6 +13,7 @@ import { HomeMoneyComponent } from './money-card.component';
 import { HomeShortcutsComponent } from './shortcuts.component';
 import { HomeTicketsComponent } from './tickets-card.component';
 import { HomeWatchComponent } from './watch-card.component';
+import { DecisionsComponent } from '@app/features/cash/decision/decisions.component';
 
 /** Lines shown before « Voir les n autres ». */
 const FIRST = 6;
@@ -23,7 +24,7 @@ const FIRST = 6;
  */
 @Component({
   selector: 'app-home',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
+  imports: [ButtonComponent, DecisionsComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
     HomeWatchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -31,6 +32,7 @@ const FIRST = 6;
       @if (acts.main; as m) { <hydra-button action class="main" kind="main" [icon]="m.icon" [label]="m.label" [link]="m.link" /> }
       <div class="cols">
         <section class="todo" aria-label="À faire" [attr.aria-busy]="loading()">
+          @if (decides()) { <app-decisions [size]="3" (shown)="inLine.set(true)" (changed)="load(true)" /> }
           @if (error()) {
             <hydra-error text="Impossible de charger ce qui vous attend." (retry)="load()" />
           } @else if (loading()) {
@@ -44,7 +46,7 @@ const FIRST = 6;
             @if (hidden() > 0) {
               <hydra-button kind="quiet" icon="more" [label]="hidden() === 1 ? 'Voir la suivante' : 'Voir les ' + hidden() + ' autres'" (press)="all.set(true)" />
             }
-          } @else {
+          } @else if (!home()?.lines?.length) {
             <div class="card" [class.calm]="acts.all.length > 0"><hydra-empty icon="ok" [text]="calmText()" /></div>
           }
         </section>
@@ -99,7 +101,7 @@ export class HomeComponent {
   protected readonly error = signal(false);
   protected readonly all = signal(false);
 
-  protected readonly lines = computed(() => (this.home()?.lines ?? []).map(l => lineView(l, this.can)));
+  protected readonly lines = computed(() => (this.home()?.lines ?? []).filter(l => !this.inLine() || l.code !== 'CASH_MOVEMENT').map(l => lineView(l, this.can)));
   protected readonly shown = computed(() => (this.all() ? this.lines() : this.lines().slice(0, FIRST)));
   protected readonly hidden = computed(() => this.lines().length - this.shown().length);
   protected readonly watching = computed(() => (this.home()?.alerts?.length ?? 0) + (this.home()?.othersWatch ?? 0) > 0);
@@ -109,11 +111,17 @@ export class HomeComponent {
 
   constructor() { this.load(); }
 
-  protected load(): void {
-    this.loading.set(true);
+  /** Payments to approve are decided here (`app-decisions`), not one page further. It stays once shown: it says what was just done. */
+  protected readonly decides = signal(false);
+  /** They are on the screen: their line would say it twice. If they cannot be read, the line stays. */
+  protected readonly inLine = signal(false);
+
+  protected load(quiet = false): void {
+    this.loading.set(!quiet);
     this.error.set(false);
     this.api.read().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: h => { this.home.set(h); this.loading.set(false); },
+      next: h => { this.home.set(h); this.loading.set(false);
+        if (h.lines.some(l => l.code === 'CASH_MOVEMENT')) this.decides.set(true); },
       error: () => { this.home.set(null); this.error.set(true); this.loading.set(false); },
     });
   }

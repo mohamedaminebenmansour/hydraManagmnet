@@ -167,7 +167,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
                 // don't track the count here.
   }));
 
-  // Configurer l'accÃ¨s aux dossiers : visible pour ADMIN / OWNER (PROJECT_ASSIGN/PROJECT_MANAGE)
+  // Configurer l'accès aux dossiers : visible pour ADMIN / OWNER (PROJECT_ASSIGN/PROJECT_MANAGE)
   canConfigureProject = computed(() => this.auth.can(PERM.PROJECT_ASSIGN) || this.auth.can(PERM.PROJECT_MANAGE));
 
   // Users not yet on this project, shaped for the picker list.
@@ -255,14 +255,14 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
   }
 
   roleLabel(r: string | null | undefined): string {
-    return r ? (PROJECT_ROLE_LABELS[r] ?? r) : 'â€”';
+    return r ? (PROJECT_ROLE_LABELS[r] ?? r) : '—';
   }
 
   taskStatusFrench(status: string): string {
     const m: Record<string, string> = {
       PENDING: 'En attente',
-      DONE: 'TerminÃ©',
-      REJECTED: 'RefusÃ©',
+      DONE: 'Terminé',
+      REJECTED: 'Refusé',
     };
     return m[status] ?? status;
   }
@@ -274,7 +274,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
   }
 
   fmtDate(iso: string | null | undefined): string {
-    if (!iso) { return 'â€”'; }
+    if (!iso) { return '—'; }
     const d = new Date(iso);
     if (isNaN(d.getTime())) { return iso; }
     return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -337,7 +337,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
       canUpload: this.addCanUpload
     }).subscribe({
       next: () => {
-        this.msgs.add({ severity: 'success', summary: 'Membre ajoutÃ©' });
+        this.msgs.add({ severity: 'success', summary: 'Membre ajouté' });
         this.showAddDialog = false;
         this.reloadMembers();
       },
@@ -361,7 +361,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
       canUpload: this.editCanUpload
     }).subscribe({
       next: () => {
-        this.msgs.add({ severity: 'success', summary: 'Membre modifiÃ©' });
+        this.msgs.add({ severity: 'success', summary: 'Membre modifié' });
         this.showEditDialog = false;
         this.reloadMembers();
       },
@@ -380,7 +380,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
     if (!id || !this.removeTarget) { return; }
     this.projectService.removeMember(id, this.removeTarget.userId).subscribe({
       next: () => {
-        this.msgs.add({ severity: 'success', summary: 'Membre retirÃ©' });
+        this.msgs.add({ severity: 'success', summary: 'Membre retiré' });
         this.showRemoveDialog = false;
         this.reloadMembers();
       },

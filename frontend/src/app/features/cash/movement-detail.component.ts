@@ -17,7 +17,7 @@ import { DocumentService, OpenOutcome } from '@app/core/services/document.servic
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { AskService } from '@app/shared/ui/ask.service';
 import { serverMessage } from '@app/core/services/bank.service';
-import { OperationApi } from './operation/operation.api';
+import { DraftExtra, OperationApi } from './operation/operation.api';
 import { PartyService } from '@app/core/services/party.service';
 import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
@@ -264,6 +264,9 @@ import {
               Un processus d'approbation est en cours — l'opération sera comptabilisée automatiquement à la validation.
               <a [routerLink]="['/mes-actions']">Mes actions</a>
             </div>
+            @if (extra()?.canTakeBack) {
+              <button pButton label="Reprendre ma demande" icon="pi pi-undo" [outlined]="true" [loading]="acting()" (click)="takeBack(m.processInstanceId!)"></button>
+            }
           } @else if (m.status === 'DRAFT') {
             @if (canDraft && m.movementType !== 'OUT') {
               <button pButton label="Modifier" icon="pi pi-pencil" severity="info" [outlined]="true"
@@ -275,7 +278,7 @@ import {
                 <!-- TASK 4: the approval was refused → clear French feedback -->
                 <div class="md-note danger">
                   <i class="pi pi-times-circle"></i>
-                  Paiement refusé lors de la validation — voir l'historique ci-dessous pour le motif.
+                  <span>Paiement refusé. @if (extra()?.refusal; as why) { Motif : « {{ why }} » } @else { Le motif est dans l'historique, plus bas. }</span>
                 </div>
               } @else {
                 <div class="md-note muted">
@@ -297,7 +300,7 @@ import {
                 Seul un utilisateur autorisé peut comptabiliser cette opération — soumettez-la via un processus d'approbation.
               </div>
             }
-            @if (canCancel()) {
+            @if (extra()?.canCancel) {
               <button pButton label="Abandonner" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="acting()" (click)="giveUp()"></button>
             }
           } @else if (m.status === 'IN_TRANSIT') {
@@ -470,7 +473,8 @@ export class MovementDetailComponent implements OnInit {
   canPost = this.auth.can(PERM.CASH_POST);
   canVoid = this.auth.can(PERM.CASH_VOID);
   canSubmit = this.auth.can(PERM.CASH_SUBMIT);
-  canCancel = signal(false);
+  /** What this person may do with a draft or a waiting request, and why it was refused. */
+  extra = signal<DraftExtra | null>(null);
   private operations = inject(OperationApi);
   canReadDocs = this.auth.can(PERM.DOCUMENT_READ);
 
@@ -565,9 +569,9 @@ export class MovementDetailComponent implements OnInit {
       this.materialWarnings.set(m?.materialWarnings ?? []);
       this.voidReason = '';
       this.loading.set(false);
-      this.canCancel.set(false);
-      if (m?.status === 'DRAFT' && !m.processInstanceId && this.canDraft) {
-        this.operations.draft(m.id).subscribe({ next: d => this.canCancel.set(d.canCancel), error: () => {} });
+      this.extra.set(null);
+      if (m?.status === 'DRAFT' && this.canDraft) {
+        this.operations.draft(m.id).subscribe({ next: d => this.extra.set(d), error: () => {} });
       }
       // If the movement has a linked process, fetch the process timeline
       // to show the step strip (visual progress: done / current / waiting).
@@ -581,6 +585,16 @@ export class MovementDetailComponent implements OnInit {
     this.cashService.getTimeline(this.id).subscribe(t => this.timeline.set(t));
     this.partyService.loadParties().subscribe();
     this.cashService.loadPots().subscribe();
+  }
+
+  /** The request leaves the lists of the approvers and is a draft again: correct it, send it again, or give it up. */
+  async takeBack(instance: string): Promise<void> {
+    if (!await this.asker.ask({ title: 'Reprendre cette demande ?', text: "Elle n'attend plus de validation. Vous pourrez la corriger et la renvoyer, ou l'abandonner.", yes: 'Reprendre' })) return;
+    this.acting.set(true);
+    this.processService.cancel(instance, "Reprise par son auteur").subscribe({
+      next: () => { this.acting.set(false); this.msgs.add({ severity: 'success', summary: 'Demande reprise', detail: 'Corrigez-la puis renvoyez-la, ou abandonnez-la.' }); this.load(); },
+      error: () => { this.acting.set(false); this.load(); }, // the service already said why
+    });
   }
 
   /** T21: a draft nobody needs, or a refused request, leaves the lists and stays in the history. */

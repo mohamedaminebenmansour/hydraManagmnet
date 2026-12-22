@@ -1,6 +1,6 @@
 ﻿import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, catchError, of } from 'rxjs';
+import { Observable, map, catchError, of, throwError } from 'rxjs';
 
 import {
   ProcessTimeline,
@@ -376,7 +376,7 @@ export class ProcessService {
             summary: 'Erreur',
             detail: err?.error?.message ?? 'Impossible de valider l\u2019\u00e9tape',
           });
-          return of({ stepInstanceId, newStatus: 'ERROR' });
+          return throwError(() => err); // the page must never say « validé » after a refusal
         })
       );
   }
@@ -396,7 +396,7 @@ export class ProcessService {
             summary: 'Erreur',
             detail: err?.error?.message ?? 'Impossible de rejeter l\u2019\u00e9tape',
           });
-          return of({ stepInstanceId, newStatus: 'ERROR' });
+          return throwError(() => err); // the page must never say « validé » after a refusal
         })
       );
   }
@@ -413,7 +413,7 @@ export class ProcessService {
             summary: 'Erreur',
             detail: err?.error?.message ?? 'Impossible d\u2019annuler le processus',
           });
-          return of({ instanceId });
+          return throwError(() => err);
         })
       );
   }

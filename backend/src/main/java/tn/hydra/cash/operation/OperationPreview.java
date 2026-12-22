@@ -200,8 +200,8 @@ public class OperationPreview {
                     .forEach(why -> out.add(new Line("WARN", "document", "Facture validée avec un écart : « " + why + " »")));
             BigDecimal waiting = jdbc.queryForObject("""
                     select coalesce(sum(s.amount), 0) from payment_allocation_state s
-                     where s.org_id = ? and s.facture_id = ? and s.state = 'IN_PROGRESS'
-                    """, BigDecimal.class, me.getOrgId(), a.factureId());
+                     where s.org_id = ? and s.facture_id = ? and s.state = 'IN_PROGRESS' and s.movement_id is distinct from ?::uuid
+                    """, BigDecimal.class, me.getOrgId(), a.factureId(), a.replaces());
             if (waiting.signum() > 0) {
                 out.add(new Line("WARN", "waiting", "Un paiement de " + tnd(waiting) + " TND attend déjà une validation sur cette facture."));
             }

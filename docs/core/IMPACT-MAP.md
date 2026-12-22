@@ -76,7 +76,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `permission` | V1 | — | role, security |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, period, subcontract | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
-| `process_step_document` | V17 | process | — |  |
+| `process_step_document` | V17 | process | cash |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |

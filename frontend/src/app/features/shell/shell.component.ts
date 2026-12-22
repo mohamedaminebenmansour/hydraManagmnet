@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -101,6 +101,7 @@ export class ShellComponent implements OnInit {
         error: () => this.storageNotPersistent.set(false), // unknown: no banner
       });
     });
+    effect(() => { if (this.myActions.decided() > 0) untracked(() => this.loadTaskCount()); });
   }
 
   ngOnInit(): void { this.loadTaskCount(); }

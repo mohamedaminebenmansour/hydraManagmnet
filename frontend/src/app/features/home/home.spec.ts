@@ -228,3 +228,21 @@ describe('HomeComponent (T19)', () => {
     expect(text('app-home-tickets')).toEqual([]);
   });
 });
+
+describe('HomeComponent: payments decided on the page', () => {
+  it('the line « Paiements à valider » leaves only when the payments are shown', () => {
+    TestBed.configureTestingModule({
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { can: has('CASH_READ') } }],
+    });
+    const f = TestBed.createComponent(HomeComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/home').flush({ lines: [line('CASH_MOVEMENT', { count: 2 }), line('BANK')], money: null, sites: null });
+    f.detectChanges();
+    const rows = () => f.nativeElement.querySelectorAll('hydra-list-row').length;
+    expect(rows()).toBe(2);
+    http.expectOne(r => r.url === '/api/cash/decisions').flush({ items: [], total: 0 });
+    f.detectChanges();
+    expect(rows()).toBe(1);
+  });
+});

@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { DecisionsComponent } from '@app/features/cash/decision/decisions.component';
 import {
   ACTION_TYPE_LABELS, MyAction, MyActionTab, MyActionsService, actionLink, actionQuery,
 } from '@app/core/services/my-actions.service';
@@ -43,7 +44,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
 @Component({
     selector: 'app-my-actions',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FilterBarComponent, GridComponent],
+    imports: [DecisionsComponent, FilterBarComponent, GridComponent],
     template: `
     <section class="my-actions">
       <header class="head">
@@ -64,10 +65,13 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
       <hydra-filter-bar listKey="my-actions" [query]="query()" [filters]="filters" [total]="total()"
                         searchPlaceholder="Document, chantier ou étape…" (queryChange)="go($event)" />
 
+      @if (deciding()) { <app-decisions (changed)="load(query(), tab())" /> }
+      @if (!deciding() || total() === 0 || total() > 20) {
       <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
                   [size]="query().size" [loading]="loading()" [error]="error()" [statusVisual]="look"
                   [emptyText]="emptyText()" (rowClick)="open($event)" (pageChange)="toPage($event)"
                   (retry)="load(query(), tab())" />
+      }
     </section>
   `,
     styles: [`
@@ -114,6 +118,9 @@ export class MyActionsComponent {
   counts = signal<Record<MyActionTab, number>>({ TODO: 0, LATE: 0, DONE: 0 });
   loading = signal(true);
   error = signal(false);
+
+  /** Only the payments to approve are asked: they are decided in the list (20 at once; more: the table stays under). */
+  readonly deciding = computed(() => this.tab() === 'TODO' && !this.query().q && this.query().f['type']?.join() === 'CASH_MOVEMENT');
 
   private pending: Subscription | null = null;
 
