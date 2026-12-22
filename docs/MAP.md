@@ -137,7 +137,7 @@ V85 site_cash_alert (D161: the `code` check of `money_alert_setting` accepts `SI
 back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `DashboardWords`, `MondayPdf`, `ClientMargin` T43 with `market/MarketPosition`), `cash/insight/SiteMoney`, front `features/cash/dashboard/`
 (`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
 V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) and `tax_calendar_item` (the tax dates of a company); alert codes `FORECAST_LOW`, `TAX_DUE`;
-13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
+13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); trial of another date T66: `ForecastTrial` (pure), `forecast-chart.component`; spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

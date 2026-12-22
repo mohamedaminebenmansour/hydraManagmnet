@@ -92,6 +92,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 | T45 | **Screens that mislead** (comparison of 22/12): total of « Vue d'ensemble » counted 3 accounts only; lists that open empty while records exist; « Sous-traitants » over a list of all third parties; codes and JSON in the Journal | claude | review | `claude/project-thread-b5p9kp` | — |
+| T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | review (draft PR) | `claude/project-thread-b5p9kp` | T31, T45 |
 
 **Easy to change** (plan `docs/core/EASY-TO-CHANGE.md`, D184)
 
@@ -138,6 +139,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **New Prévision (T66, claude, 2026-12-22)** — draft PR from `claude/project-thread-b5p9kp`, on main after PR #174. **Do not merge before the other account has reviewed it.** New: `ForecastTrial` (pure), `POST /api/cash/insight/forecast/try` (reads only), `forecast-chart.component`. No migration. To look at first: `ForecastQuery.assemble`, now used by the real forecast and by the trial.
 - **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
 - **T14 split of `CashService`, part 4 of 4 (account2, 2026-12-22)** — branch `chore/split-cash-posting`, contains the parts before it: merge in order. 348 lines left (2,206 before). Code moved word for word into `cash/movement/`, same behaviour, no migration, no test modified; 247 money and approval tests pass on the final state. `CashService` is finished. Next: `ProcessService`.
 - **T53 lighter checks (account2, 2026-12-22)** — branch `chore/lighter-checks`, no app code. `.github/workflows/ci.yml`, `tools/checks/` (choice + test), `docs/core/CHECKS.md`. A push **without** a pull request runs nothing now: open the pull request first. Next: T14, `CashService` first.

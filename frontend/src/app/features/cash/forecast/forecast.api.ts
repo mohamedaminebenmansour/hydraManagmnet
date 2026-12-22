@@ -9,6 +9,8 @@ export type LowState = 'OK' | 'NEAR' | 'BELOW';
 export interface ForecastLine {
   date: string; week: number; source: Source; label: string; who: string | null; in: number | null; out: number | null;
   late: boolean; assumed: boolean; noAmount: boolean; refId: string | null;
+  /** PV11: names the line in a trial; movable: another date may be tried; movedFrom: its real date, in a trial only. */
+  key: string; movable: boolean; movedFrom: string | null;
 }
 
 /** end: null without a start (a box to count first). */
@@ -34,6 +36,10 @@ export interface Forecast {
   today: string; sentence: string[]; part: boolean; plan: ForecastPlan; canEdit: boolean; canTaxes: boolean; defaultTaxes: boolean; items: ForecastItem[];
 }
 
+/** PV11: a line tried in another week, and the forecast it gives. Nothing is stored. */
+export interface Move { key: string; week: number }
+export interface Trial { sentence: string[]; plan: ForecastPlan }
+
 /** One échéance of the tax calendar. amount null: « montant à saisir ». */
 export interface Tax { label: string; months: number[]; day: number; amount: number | null; active: boolean }
 export interface TaxCalendar { items: Tax[]; defaults: boolean }
@@ -47,6 +53,8 @@ export class ForecastApi {
   read(): Observable<Forecast> { return this.http.get<Forecast>(API); }
 
   export(): Observable<Blob> { return this.http.get(`${API}/export`, { responseType: 'blob' }); }
+
+  try(moves: Move[]): Observable<Trial> { return this.http.post<Trial>(`${API}/try`, moves); }
 
   add(body: ItemRequest): Observable<ForecastItem> { return this.http.post<ForecastItem>(`${API}/items`, body); }
 

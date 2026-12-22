@@ -65,6 +65,12 @@ A person who sees only some accounts or chantiers reads the forecast **of that p
 - **PV10 — Only what a person types is stored**: the lines « prévue à la main » and the calendar. Everything else is read again each time, so a paid invoice leaves
   the forecast by itself and the real replaces the planned (doc 50 §3.4). No model, no guess from the past (D160): each figure says its rule.
 
+- **PV11 — « Essayer une autre date » (T66, D186).** A line may be tried in another of the 13 weeks, to see what the point bas becomes: drag its card, or choose it in the
+  list and use « Une semaine plus tôt / plus tard ». The server calculates the same rules (PV1, PV2, PV7) with the line on the Monday of the new week (today in week 1) and
+  **stores nothing**: no invoice, no payment and no typed line changes, and the Excel, the dashboard, the PDF and the alerts keep the real forecast. A trial moves dates, never
+  amounts, so the last balance does not change. Movable: invoices, payments waiting for their visa, single typed lines. Fixed: taxes, operations already entered with a later
+  date, monthly lines (salaries, rent: change them in their form). A blue band says it is a trial, with « Annuler le dernier » and « Revenir à la prévision ».
+
 Example (PV2–PV7). Monday 05/01, 100,000 in the banks and boxes. Invoice of 30,000 due 08/01 (week 1), a payment of 10,000 waiting for its visa dated 02/01
 (week 1, « en retard »), salaries 25,000 every month on the 30th (week 4), client money 60,000 expected on 20/01 (week 3), déclaration mensuelle 28/01 without
 amount (week 4, « montant à saisir », counts 0). Ends of week: 60,000; 60,000; 120,000; 95,000 (weeks 4 to 7); 70,000 from week 8 (salaries on 28/02, the
@@ -78,7 +84,10 @@ orange. Minimum 50,000: red, alert `FORECAST_LOW` of −5,000.
 1. The sentence (built by rules, like TB2): « Point bas prévu : 45 000 TND la semaine du 30/03, au-dessus du minimum. », then what is missing:
    « 2 échéances fiscales sans montant. », « 1 facture sans échéance : date supposée. », « 1 ligne à la main dont la date est passée. ».
 2. Three figures: **Aujourd'hui** (start, with the oldest statement), **Point bas** (amount, week, state), **Dans 13 semaines** (the last balance).
-3. **Les 13 semaines**: a table (week, dates, Entrées, Sorties, Fin de semaine), the point bas line marked, totals of the entries and exits. A week opens its lines.
+3. **Le solde, semaine par semaine** (T66): one column per week, red under the minimum, a dashed line for the minimum, the lowest week named; the exact figures of the week
+   pointed at are written above. Under each week, its three biggest lines as cards; « +N » opens the others. In a trial a mark shows the balance before it. On a phone: the
+   columns and the list with its two buttons, no cards.
+   Then **Les 13 semaines**: a table (week, dates, Entrées, Sorties, Fin de semaine), the point bas line marked, totals of the entries and exits. A week opens its lines.
 4. **Les lignes**: every line of every week (Date, Semaine, Source, Libellé, Tiers / chantier, Entrée, Sortie, Note). Filters: week, source, direction; search;
    total of the filtered lines; « Exporter Excel » (weeks and lines). A line opens its invoice, its payment or its operation; a typed line opens its form.
 5. Buttons: « Ajouter une prévision » (`CASH_SUBMIT`): direction, label, amount, date, « chaque mois jusqu'au » (optional), chantier, note.
@@ -99,6 +108,7 @@ Click budget (DS-03): gérant, home → Prévision: 2 clicks (Argent, Prévision
 |---|---|---|
 | `GET /api/cash/insight/forecast` | `BANK_READ` and `CASH_READ` | start, weeks, lines, point bas, sentence, minimum |
 | `GET /api/cash/insight/forecast/export` | same | Excel, two sheets: « Semaines », « Lignes » |
+| `POST /api/cash/insight/forecast/try` | same | PV11: `[{key, week}]` → sentence, weeks, lines, point bas; nothing stored; a fixed or unknown line: 409 |
 | `POST /api/cash/insight/forecast/items` | + `CASH_SUBMIT` | add a typed line |
 | `PUT /api/cash/insight/forecast/items/{id}` | same | change it (version checked) |
 | `DELETE /api/cash/insight/forecast/items/{id}` | same | remove it (archived, kept in the history) |
@@ -113,10 +123,11 @@ Migration V86: tables `cash_forecast_item` and `tax_calendar_item` (row security
 « en retard »; an invoice without due date at +30 days; transfers count nothing; a post-dated operation is a line, not the start; monthly lines; tax dates with and without
 amount, last day of a short month, saved calendar replaces the defaults; `FORECAST_LOW` appears under the minimum and goes when a client line is added; `TAX_DUE`
 within 7 days only; rights (finance without `BANK_READ`: 403; without `CASH_SUBMIT`: no line; without `ORG_SETTINGS`: no calendar change); another company sees nothing.
+PV11: the example with the invoice in week 3, weeks and point bas to the millime, the forecast read again is the same, fixed lines refused, another company refused.
 Front: `forecast.spec.ts` (words, week table, form checks, links exist in the routes).
 
 ## 7. Not in this step
-Client décomptes and their real delays (T27), forecast per account or per chantier, scenarios (« what if the client pays one month late »), public holidays, e-mail.
+Client décomptes and their real delays (T27), forecast per account or per chantier, saved scenarios (a trial lives on the page only, PV11), other amounts in a trial, public holidays, e-mail.
 
 ## 8. Acceptance (owner, by hand, with the demo money `HYDRA_DEMO_MONEY=true`)
 1. Argent → « Prévision »: « Aujourd'hui » equals « Argent disponible » of the dashboard (no post-dated operation in the demo).
@@ -124,3 +135,4 @@ Client décomptes and their real delays (T27), forecast per account or per chant
 3. Add « Salaires » 25,000 every month: each month's week goes down by 25,000; remove it: back.
 4. In « Régler les alertes », give the main bank a minimum above the point bas: the red alert « Prévision sous le minimum » appears on the home page.
 5. « Échéances fiscales »: give the déclaration mensuelle an amount: the week of the 28th goes down; the sentence no longer counts it as missing.
+6. Drag a client line four weeks later: the band shows the new point bas; « Revenir à la prévision »: everything is as before.

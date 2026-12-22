@@ -10,7 +10,7 @@ import { CASH_MANIFEST } from '../cash.manifest';
 import { ALERTS, amountText } from '../state/alert-words';
 import { Forecast, ForecastLine } from './forecast.api';
 import { ForecastComponent } from './forecast.component';
-import { day, lineLink, lowLook, lineNote, lowNote, matches, monthsText, weekState, weekText } from './forecast-words';
+import { axis, day, lineLink, lowLook, lineNote, lowNote, matches, monthsText, shortMoney, trialText, weekState, weekText, withMove } from './forecast-words';
 import { itemErrors } from './item-dialog.component';
 import { taxError } from './tax-dialog.component';
 
@@ -19,7 +19,7 @@ const paths = routes.flatMap(r => r.children ?? []).map(r => r.path ?? '');
 const exists = (to: string) => paths.some(p => new RegExp('^/' + p.replace(/:\w+/g, '[^/]+') + '$').test(to));
 const line = (o: Partial<ForecastLine> = {}): ForecastLine => ({
   date: '2027-01-08', week: 1, source: 'FACTURE', label: 'Facture FA-1', who: 'ST-1 · PRJ-A', in: null, out: 30000, late: false, assumed: false,
-  noAmount: false, refId: 'f1', ...o,
+  noAmount: false, refId: 'f1', key: `${o.source ?? 'FACTURE'}:${o.refId ?? 'f1'}`, movable: true, movedFrom: null, ...o,
 });
 const low = { amount: 45000, week: 13, from: '2027-03-29', state: 'OK' as const, minimum: 30000, weekOut: 8846.154 };
 
@@ -87,6 +87,28 @@ describe('Prévision: words, checks and links (T31)', () => {
     expect(taxError([{ ...t, months: [] }])).toContain('au moins un mois');
   });
 
+  it('a trial keeps one week per line, and none for a line back in its own week (PV11)', () => {
+    const p = forecast().plan;
+    const one = withMove([], p, 'FACTURE:f1', 3);
+    expect(one).toEqual([{ key: 'FACTURE:f1', week: 3 }]);
+    expect(withMove(one, p, 'FACTURE:f1', 4)).toEqual([{ key: 'FACTURE:f1', week: 4 }]);
+    expect(withMove(one, p, 'FACTURE:f1', 1)).toEqual([]);                                      // its real week
+    expect(withMove(one, p, 'FACTURE:f1', 14)).toEqual(one);
+    expect(withMove(one, { ...p, lines: [line({ movable: false })] }, 'FACTURE:f1', 5)).toEqual(one);
+    expect(lineNote(line({ movedFrom: '2027-01-08' }))).toBe('essai : date réelle 08/01/2027');
+    expect(flat(trialText(p, { ...p, low: { ...low, amount: 52000, from: '2027-01-18' } }))).toBe('Point bas : 45 000,000 → 52 000,000 TND, semaine du 18/01');
+    expect(flat(trialText(p, p))).toContain('Point bas inchangé');
+    expect(trialText({ ...p, low: null }, p)).toContain('comptage');
+  });
+
+  it('the scale has clean steps and holds zero and every value', () => {
+    expect(axis([60000, 120000, 45000, 30000])).toEqual([0, 50000, 100000, 150000]);
+    const t = axis([-12000, 30000]);
+    expect(t[0]).toBeLessThanOrEqual(-12000); expect(t.at(-1)!).toBeGreaterThanOrEqual(30000); expect(t).toContain(0);
+    expect(axis([0, 0]).length).toBeGreaterThan(1);
+    expect(flat(shortMoney(130950))).toBe('131 k');
+  });
+
   it('every link opens a page that exists', () => {
     expect(exists('/tresorerie/prevision')).toBeTrue();
     expect(exists(lineLink(line())!.link)).withContext(lineLink(line())!.link).toBeTrue();
@@ -124,5 +146,36 @@ describe('Prévision page (T31)', () => {
     expect(flat(tables[1].querySelector('tfoot')!.textContent!)).toContain('40 000,000');      // exits of the filtered lines
     expect(el.textContent).toContain('Ajouter une prévision');
     expect(el.textContent).toContain('Échéances fiscales');
+  });
+
+  it('a line moved with the buttons asks the server for a trial; the page shows it, and goes back (PV11)', () => {
+    TestBed.configureTestingModule({
+      imports: [ForecastComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService],
+    });
+    const f = TestBed.createComponent(ForecastComponent), http = TestBed.inject(HttpTestingController), el: HTMLElement = f.nativeElement;
+    f.detectChanges();
+    http.match(r => r.url.startsWith('/api/projects')).forEach(r => r.flush([]));
+    const real = forecast();
+    http.expectOne('/api/cash/insight/forecast').flush(real);
+    f.detectChanges();
+    expect(el.querySelectorAll('.week').length).toBe(13);
+    expect(el.querySelector('.week.low .column')!.getAttribute('aria-label')).toContain('point bas');
+    const press = (label: string) => { Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes(label))!.click(); f.detectChanges(); };
+    const choice = el.querySelector<HTMLSelectElement>('#pv-try')!;
+    choice.value = 'FACTURE:f1'; choice.dispatchEvent(new Event('change')); f.detectChanges();
+    press('Une semaine plus tard');
+    const ask = http.expectOne('/api/cash/insight/forecast/try');
+    expect(ask.request.body).toEqual([{ key: 'FACTURE:f1', week: 2 }]);
+    const moved = line({ week: 2, date: '2027-01-11', movedFrom: '2027-01-08' });
+    ask.flush({ sentence: ['Essai calculé.'], plan: { ...real.plan, lines: [moved, ...real.plan.lines.slice(1)], low: { ...low, amount: 52000 } } });
+    f.detectChanges();
+    expect(flat(el.querySelector('.trial')!.textContent!)).toContain("rien n'est enregistré");
+    expect(flat(el.querySelector('.trial')!.textContent!)).toContain('1 date changée. Point bas : 45 000,000 → 52 000,000 TND');
+    expect(flat(el.querySelector('.sentence')!.textContent!)).toContain('Essai calculé.');
+    press('Annuler le dernier');
+    expect(el.querySelector('.trial')).toBeNull();
+    expect(flat(el.querySelector('.sentence')!.textContent!)).toContain('Point bas prévu : 45 000,000 TND');
+    http.expectNone(r => r.method !== 'GET');
   });
 });

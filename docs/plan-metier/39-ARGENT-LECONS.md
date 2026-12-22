@@ -275,6 +275,11 @@ counted « à décider », until a person links it (one click at the proposed pr
 attachements to validate and the deductions to decide. Rules ST13–ST15: `docs/modules/subcontract/spec.md`. « Pour qui ? » on the payment form and the alert
 « Avance ST au-dessus du plafond » wait for T24c (they touch files of T25).
 
+**D186 (22/12/2026, recommended option taken, as the owner asked for modern screens with drag and drop; forecast, T66)**: (a) dragging prepares or tries, it never
+posts money; every drag has buttons that do the same; (b) on « Prévision » a line tried in another week is calculated by the server and stored nowhere: no saved
+scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
+Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
+
 **D178 (22/12/2026, recommended option taken, as the owner asked; T37 A6)**: a corrected « bon pour paiement » is a new bon that names the old one, its amount and why
 (`docs/modules/cash/bon-remplace.md`). Not a « version 2 » of the same number: two papers with one number would both look valid. The reason is never typed again: it is the one of
 the refusal or of the « contre-passation ».

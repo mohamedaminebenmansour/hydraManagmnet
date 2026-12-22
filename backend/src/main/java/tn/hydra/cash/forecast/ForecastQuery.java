@@ -32,9 +32,16 @@ import java.util.UUID;
 @Service
 public class ForecastQuery {
 
-    /** PV3. source: FACTURE, CIRCUIT, DATED, TAX or TYPED. refId: the invoice, the movement or the typed line it opens; null for a tax date. */
+    /** PV3. source: FACTURE, CIRCUIT, DATED, TAX or TYPED. refId: the invoice, the movement or the typed line it opens; null for a tax date.
+     *  key names the line in a trial (PV11); movable: its date may be tried elsewhere; movedFrom: its real date, in a trial only. */
     public record Line(LocalDate date, int week, String source, String label, String who, BigDecimal in, BigDecimal out,
-                       boolean late, boolean assumed, boolean noAmount, UUID refId) {}
+                       boolean late, boolean assumed, boolean noAmount, UUID refId, String key, boolean movable, LocalDate movedFrom) {
+
+        Line(LocalDate date, int week, String source, String label, String who, BigDecimal in, BigDecimal out,
+             boolean late, boolean assumed, boolean noAmount, UUID refId, boolean movable) {
+            this(date, week, source, label, who, in, out, late, assumed, noAmount, refId, source + ":" + (refId == null ? label : refId) + ":" + date, movable, null);
+        }
+    }
 
     /** end: the balance at the end of the week; null without a start (a box to count first). */
     public record Week(int n, LocalDate from, LocalDate to, BigDecimal in, BigDecimal out, BigDecimal end) {}
@@ -85,6 +92,13 @@ public class ForecastQuery {
         return plan(me, countFirst, LocalDate.now(TUNIS)).low();
     }
 
+    /** PV11 « essayer une autre date »: the same forecast with some lines in another week. It reads, calculates and keeps nothing. */
+    @Transactional(readOnly = true)
+    public ForecastTrial.Trial attempt(Authentication auth, List<ForecastTrial.Move> moves) {
+        Plan tried = ForecastTrial.apply(plan(auth), moves);
+        return new ForecastTrial.Trial(ForecastWords.sentence(tried), tried);
+    }
+
     @Transactional(readOnly = true)
     public Plan plan(Authentication auth) {
         return plan(me(auth), visibility.hidesOne(auth), LocalDate.now(TUNIS));
@@ -118,13 +132,22 @@ public class ForecastQuery {
         dated(me, owner, today, monday, end, lines);
         for (TaxCalendar.Due d : taxes.dates(me.getOrgId(), today, end)) {
             lines.add(new Line(d.date(), week(d.date(), today, monday), "TAX", d.label(), null, null, d.amount() == null ? BigDecimal.ZERO : d.amount(),
-                    false, false, d.amount() == null, null));
+                    false, false, d.amount() == null, null, false));
         }
-        int pastTyped = typed(me, today, monday, end, lines);
+        typed(me, today, monday, end, lines);
+        return assemble(new Plan(today, start, countFirst, (String) head[1], (LocalDate) head[2], (BigDecimal) head[3],
+                List.of(), List.of(), null, 0, 0, 0, 0, false), lines);
+    }
+
+    /** Lines → weeks, point bas and counts; the start and the accounts come from `base`. The real forecast and a trial (PV11) use the same sum. */
+    static Plan assemble(Plan base, List<Line> found) {
+        LocalDate today = base.today();
+        LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        List<Line> lines = new ArrayList<>(found);
         lines.sort(Comparator.comparing(Line::week).thenComparing(Line::date).thenComparing(l -> order(l.source())).thenComparing(Line::label));
 
         List<Week> weeks = new ArrayList<>();
-        BigDecimal running = start;
+        BigDecimal running = base.start();
         for (int n = 1; n <= WEEKS; n++) {
             int w = n;
             BigDecimal in = lines.stream().filter(l -> l.week() == w && l.in() != null).map(Line::in).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -132,10 +155,10 @@ public class ForecastQuery {
             running = running == null ? null : running.add(in).subtract(out);
             weeks.add(new Week(n, n == 1 ? today : monday.plusWeeks(n - 1), monday.plusWeeks(n).minusDays(1), in, out, running));
         }
-        BigDecimal minimum = (BigDecimal) head[3];
-        return new Plan(today, start, countFirst, (String) head[1], (LocalDate) head[2], minimum, weeks, lines, low(weeks, minimum),
+        return new Plan(today, base.start(), base.countFirst(), base.oldestBank(), base.oldestStatement(), base.minimum(), weeks, lines, low(weeks, base.minimum()),
                 (int) lines.stream().filter(Line::noAmount).count(), (int) lines.stream().filter(Line::assumed).count(),
-                (int) lines.stream().filter(l -> l.late() && !"TYPED".equals(l.source())).count(), pastTyped,
+                (int) lines.stream().filter(l -> l.late() && !"TYPED".equals(l.source())).count(),
+                (int) lines.stream().filter(l -> l.late() && "TYPED".equals(l.source())).count(),
                 lines.stream().anyMatch(l -> l.in() != null && l.in().signum() > 0));
     }
 
@@ -177,7 +200,7 @@ public class ForecastQuery {
             LocalDate date = due != null ? due.toLocalDate() : rs.getDate(3).toLocalDate().plusDays(ASSUMED_DAYS);
             if (date.isAfter(end)) return;
             lines.add(new Line(date, week(date, today, monday), "FACTURE", "Facture " + rs.getString(2), who(rs.getString(6), rs.getString(7)), null,
-                    rs.getBigDecimal(5), date.isBefore(today), due == null, false, rs.getObject(1, UUID.class)));
+                    rs.getBigDecimal(5), date.isBefore(today), due == null, false, rs.getObject(1, UUID.class), true));
         }, me.getOrgId(), owner, me.getId());
     }
 
@@ -193,7 +216,7 @@ public class ForecastQuery {
             LocalDate date = rs.getDate(3).toLocalDate();
             boolean out = rs.getBoolean(5);
             lines.add(new Line(date, week(date, today, monday), "CIRCUIT", rs.getString(2), who(rs.getString(6), rs.getString(7)),
-                    out ? null : rs.getBigDecimal(4), out ? rs.getBigDecimal(4) : null, date.isBefore(today), false, false, rs.getObject(1, UUID.class)));
+                    out ? null : rs.getBigDecimal(4), out ? rs.getBigDecimal(4) : null, date.isBefore(today), false, false, rs.getObject(1, UUID.class), true));
         }, me.getOrgId(), Date.valueOf(end), owner, me.getId());
     }
 
@@ -210,18 +233,16 @@ public class ForecastQuery {
             LocalDate date = rs.getDate(3).toLocalDate();
             BigDecimal signed = rs.getBigDecimal(4);
             lines.add(new Line(date, week(date, today, monday), "DATED", rs.getString(2), who(rs.getString(5), rs.getString(6)),
-                    signed.signum() > 0 ? signed : null, signed.signum() < 0 ? signed.negate() : null, false, false, false, rs.getObject(1, UUID.class)));
+                    signed.signum() > 0 ? signed : null, signed.signum() < 0 ? signed.negate() : null, false, false, false, rs.getObject(1, UUID.class), false));
         }, me.getOrgId(), Date.valueOf(today), Date.valueOf(end), me.getOrgId(), owner, me.getId());
     }
 
-    /** PV3, PV4: the typed lines; a monthly one counts its coming dates only, a single one passed goes to week 1. Returns how many are passed. */
-    private int typed(AppUser me, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
-        int past = 0;
+    /** PV3, PV4: the typed lines; a monthly one counts its coming dates only, a single one passed goes to week 1. */
+    private void typed(AppUser me, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
         for (Item it : items.list(me)) {
             if (it.repeatUntil() == null) {
                 if (it.dueDate().isAfter(end)) continue;
                 boolean passed = it.dueDate().isBefore(today);
-                if (passed) past++;
                 lines.add(typedLine(it, it.dueDate(), week(it.dueDate(), today, monday), passed));
                 continue;
             }
@@ -231,12 +252,11 @@ public class ForecastQuery {
                 if (!d.isBefore(today)) lines.add(typedLine(it, d, week(d, today, monday), false));
             }
         }
-        return past;
     }
 
     private static Line typedLine(Item it, LocalDate d, int week, boolean passed) {
         boolean in = "IN".equals(it.direction());
-        return new Line(d, week, "TYPED", it.label(), it.projectName(), in ? it.amount() : null, in ? null : it.amount(), passed, false, false, it.id());
+        return new Line(d, week, "TYPED", it.label(), it.projectName(), in ? it.amount() : null, in ? null : it.amount(), passed, false, false, it.id(), it.repeatUntil() == null);
     }
 
     /** PV1, PV4: week 1 is the current one and takes the past. */
