@@ -22,6 +22,8 @@ export interface Prepared {
 }
 
 export interface DraftExtra { factureId: string | null; bcId: string | null; noInvoiceReason: string | null; refusal: string | null; canCancel: boolean;
+  /** The request waits for a visa and nobody approved it yet: its author may take it back. */
+  canTakeBack?: boolean;
   forPartyId?: string | null; deliveryRefs?: string | null }
 
 export interface Preview { lines: NextLine[]; canSend: boolean; canPost: boolean;

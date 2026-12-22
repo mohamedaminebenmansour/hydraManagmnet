@@ -40,8 +40,8 @@ public class ProjectService {
     private static final List<String[]> DEFAULT_TEMPLATES = List.of(
             new String[]{"01_ADMIN", "Administratif",       "1"},
             new String[]{"02_TECH",  "Technique",           "2"},
-            new String[]{"03_EXEC",  "ExÃ©cution",           "3"},
-            new String[]{"04_QUAL",  "QualitÃ© / RÃ©ception", "4"},
+            new String[]{"03_EXEC",  "Exécution",           "3"},
+            new String[]{"04_QUAL",  "Qualité / Réception", "4"},
             new String[]{"05_ACHAT", "Achats",              "5"},
             new String[]{"06_FIN",   "Finance",             "6"},
             new String[]{"07_HSE",   "HSE & Environnement", "7"});
@@ -352,7 +352,7 @@ public class ProjectService {
         requireManageable(auth, me, projectId);
         String role = projectRole == null ? "ENGINEER" : projectRole;
         if (!PROJECT_ROLES.contains(role))
-            throw new BusinessRuleException("INVALID_ROLE", "RÃ´le de projet invalide");
+            throw new BusinessRuleException("INVALID_ROLE", "Rôle de projet invalide");
         boolean upload = canUpload == null || canUpload;
         AppUser target = activeUserInOrg(userId, me.getOrgId());
 
@@ -588,7 +588,7 @@ public class ProjectService {
             authorized = !mgr.isEmpty();
         }
         if (!authorized)
-            throw new BusinessRuleException("FORBIDDEN", "Action non autorisÃ©e sur ce projet");
+            throw new BusinessRuleException("FORBIDDEN", "Action non autorisée sur ce projet");
     }
 
     private boolean projectExists(UUID projectId, UUID orgId) {

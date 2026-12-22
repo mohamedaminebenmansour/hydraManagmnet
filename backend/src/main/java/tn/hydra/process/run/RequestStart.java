@@ -4,6 +4,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.CashService;
+import tn.hydra.process.ProcessSubjectHandler;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
@@ -35,9 +37,13 @@ public class RequestStart {
     private final ProcessAccess processAccess;
     private final StepAssignee stepAssignee;
     private final StepRights stepRights;
+    private final CashService cash;
+    private final DocumentOwner documentOwner;
 
     public RequestStart(JdbcTemplate jdbc, EventLogService audit, ApprovalRuleService approvalRuleService, ProcessAccess processAccess,
-                        StepAssignee stepAssignee, StepRights stepRights) {
+                        StepAssignee stepAssignee, StepRights stepRights, CashService cash, DocumentOwner documentOwner) {
+        this.cash = cash;
+        this.documentOwner = documentOwner;
         this.jdbc = jdbc;
         this.audit = audit;
         this.approvalRuleService = approvalRuleService;
@@ -219,9 +225,11 @@ public class RequestStart {
 
         List<Map<String, Object>> rows = jdbc.queryForList(
                 """
-                select pi.status, pi.project_id, pi.created_by
+                select pi.status, pi.project_id, pi.created_by, pi.subject_type, pi.subject_id,
+                       exists (select 1 from process_step_instance s where s.instance_id = pi.id and s.step_key = 'APPROVE' and s.status = 'DONE') as approved
                 from process_instance pi
                 where pi.id = ? and pi.org_id = ?
+                for update of pi
                 """,
                 instanceId, me.getOrgId());
         if (rows.isEmpty()) {
@@ -237,7 +245,14 @@ public class RequestStart {
         // Only RUNNING can be cancelled
         if (!"RUNNING".equals(inst.get("status"))) {
             throw new BusinessRuleException("INSTANCE_NOT_RUNNING",
-                    "Seule une instance RUNNING peut être annulée");
+                    "Cette demande est déjà terminée ou retirée : rechargez la page.");
+        }
+
+        // The money may already be on its way: once approved, only the person who pays (or the gérant) may stop it.
+        boolean money = "CASH_MOVEMENT".equals(inst.get("subject_type"));
+        if (money && Boolean.TRUE.equals(inst.get("approved")) && !Boolean.TRUE.equals(me.getIsOwner())) {
+            throw new BusinessRuleException("ALREADY_APPROVED",
+                    "Le gérant a déjà validé ce paiement : demandez à la personne qui paie de le refuser.");
         }
 
         // Set open PENDING steps → SKIPPED
@@ -258,5 +273,11 @@ public class RequestStart {
         audit.log("PROCESS_CANCELLED", "process_instance", instanceId,
                 "{\"cancelledBy\":\"" + me.getId() +
                 "\",\"reason\":\"" + jsonEscape(req != null ? req.reason() : null) + "\"}");
+
+        // The document is free again: its author corrects it, sends it again or gives it up.
+        UUID subject = (UUID) inst.get("subject_id");
+        if (money) cash.handleProcessWithdrawn(subject, me.getOrgId(), me.getId());
+        ProcessSubjectHandler handler = documentOwner.subjectHandler((String) inst.get("subject_type"));
+        if (handler != null) handler.onRejected(subject, me.getOrgId(), me.getId(), "Demande retirée");
     }
 }

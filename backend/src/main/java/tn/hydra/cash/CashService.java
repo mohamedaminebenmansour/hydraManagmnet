@@ -342,6 +342,9 @@ public class CashService {
     public void handleProcessRejected(UUID movementId, UUID orgId, UUID rejectedBy) {
         movementApproval.handleProcessRejected(movementId, orgId, rejectedBy);
     }
+    public void handleProcessWithdrawn(UUID movementId, UUID orgId, UUID by) {
+        movementApproval.handleProcessWithdrawn(movementId, orgId, by);
+    }
     public UUID findMovementIdForProcess(UUID processInstanceId, UUID orgId) {
         return movementApproval.findMovementIdForProcess(processInstanceId, orgId);
     }

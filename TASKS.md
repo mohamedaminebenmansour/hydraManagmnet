@@ -100,6 +100,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T74 | **Design study, step 6, Achats**: « Réceptions » begins with what should have arrived, then the shared list with Excel. Repairs a page that was always empty (`docs/modules/purchase/receptions.md`, D204). No migration, no new right | account2 | review | `feature/receptions-list` | T73 |
 | T75 | **Design study, step 6, Argent**: « Tiers » shows what we owe each one, the most first, with the total of « À payer »; « Nouveau tiers » in a panel (`docs/modules/cash/tiers.md`, D205). One new read, no migration, no new right | account2 | review | `feature/parties-list` | T74 |
 | T76 | **Design study: the five pages of the site manager** (Accueil, Mes saisies, Ma caisse, Problèmes, Chantier), chosen by rights; Stock stays under « Ctrl K » (`docs/core/FRONT-V2.md` §3, D206). Front only, no right changed | account2 | review | `feature/site-menu` | T75 |
+| T77 | **Taking back a request**: its author takes it back before the visa of the gérant, the document is free again; one lock for approve, refuse and take back; a refusal is never shown as done (`docs/modules/process/reprendre-une-demande.md`). No migration, no new right | account2 | review | `fix/take-back-request` | T76 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 | T45 | **Screens that mislead** (comparison of 22/12): total of « Vue d'ensemble » counted 3 accounts only; lists that open empty while records exist; « Sous-traitants » over a list of all third parties; codes and JSON in the Journal | claude | review | `claude/project-thread-b5p9kp` | — |
@@ -160,6 +161,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T77 Taking back a request (account2, 2026-12-22)** — branch `fix/take-back-request`, contains T68 to T76: merge #192 to #200 first. Rules RD1–RD8 in `docs/modules/process/reprendre-une-demande.md`.
+  Two sessions built the design steps 2 to 5 the same evening. The version of #192 to #200 is kept; `feature/money-panel` and `feature/site-first-tab` are the second copy: **do not merge them**.
 - **T76 the five pages of the site manager (account2, 2026-12-22)** — branch `feature/site-menu`, contains T68 to T75: merge #192 to #199 first. `core/modules/site-menu.ts` (`worksOnSite`, `navOf`), used by `shell` only.
   The owner had approved changing two tests of `places.spec.ts`; it was not needed: the places are unchanged, only the drawn menu is shorter. Limit: a company role with exactly the rights of a site manager is
   a site manager for HYDRA; give « STOCK_ADMIN » to a storekeeper who also writes field entries, or he finds Stock with « Ctrl K ».
