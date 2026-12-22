@@ -97,8 +97,8 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                     @case ('date') { <td [attr.data-label]="c.label">{{ frDate(r[c.key]) }}</td> }
                     @case ('money') { <td class="num" [attr.data-label]="c.label">{{ money(r[c.key]) }}</td> }
                     @case ('num') { <td class="num" [attr.data-label]="c.label">{{ r[c.key] ?? 0 }}</td> }
-                    @case ('mono') { <td class="mono" [attr.data-label]="c.label">{{ r[c.key] || '—' }}</td> }
-                    @default { <td [class.two]="c.sub" [attr.data-label]="c.label"><span>{{ r[c.key] || '—' }}@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
+                    @case ('mono') { <td class="mono" [class.none]="!r[c.key]" [attr.data-label]="c.label">{{ r[c.key] || '—' }}</td> }
+                    @default { <td [class.two]="c.sub" [class.none]="!r[c.key] && !(c.sub && r[c.sub])" [attr.data-label]="c.label"><span>{{ r[c.key] || '—' }}@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
                   }
                 }
               </tr>
@@ -191,6 +191,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
       tbody tr:hover td { background: none; }
       td { display: flex; justify-content: space-between; gap: var(--hy-4); padding: 2px 0; border: 0; text-align: end; overflow-wrap: anywhere; }
       td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--hy-ink-2); text-align: start; font-weight: 400; white-space: normal; }
+      td.none { display: none; } /* « — » says nothing on a card: a shorter card shows more lines */
       td.state-cell { order: -1; padding-bottom: var(--hy-2); }
       .two { min-width: 0; }
       .pager { justify-content: center; }

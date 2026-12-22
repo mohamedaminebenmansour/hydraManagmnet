@@ -43,6 +43,7 @@ import {
   avatarGradient, initials,
 } from '@app/shared/hydra-design';
 import { FolderAccessDialogComponent } from './folder-access-dialog.component';
+import { SiteDashboardComponent } from '@app/features/cash/dashboard/site.component';
 import { ProjectRoleAssigneesComponent } from './project-role-assignees.component';
 
 @Component({
@@ -68,7 +69,8 @@ import { ProjectRoleAssigneesComponent } from './project-role-assignees.componen
         ProjectRulesTabComponent,
         BordereauTabComponent,
         FolderAccessDialogComponent,
-        ProjectRoleAssigneesComponent
+        ProjectRoleAssigneesComponent,
+        SiteDashboardComponent
     ],
     templateUrl: './project-detail.component.html',
     styleUrl: './project-detail.component.scss'
@@ -108,7 +110,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
   notFound = signal(false);
   processesLoading = signal(false);
   projectId: string | null = null;
-  activeTab = signal<string | number>(this.route.snapshot.queryParamMap?.get('onglet') === 'equipe' ? '1' : '0'); // 0 = Dossiers, 1 = Équipe
+  activeTab = signal<string | number>(this.route.snapshot.queryParamMap?.get('onglet') === 'equipe' ? '1' : 'b'); // b = L'essentiel, 0 = Dossiers, 1 = Équipe
   processes = signal<MyTask[]>([]);
 
   readonly roleOpts = PROJECT_ROLE_OPTS;

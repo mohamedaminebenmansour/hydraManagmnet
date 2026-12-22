@@ -34,6 +34,8 @@ One step = one task = one pull request. Nothing starts before PR #185, #183, #18
 
 Step 1 is built (T67, branch `feature/design-step-1`), except the five pages of the site manager: see the handoff note in `TASKS.md`.
 
+Built on 22/12/2026: step 2 (T68), step 4 (T69), step 5 (T70, without splitting the file). Step 3: the « Filtres » button already existed on a phone; cards are shorter (T70).
+
 Steps 1 to 3 are worth doing before the trial. Steps 4 and 5 if there is time. Step 6 after.
 
 ## How to know it is good

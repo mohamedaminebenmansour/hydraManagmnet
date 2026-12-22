@@ -1,5 +1,10 @@
+@if (inside()) { <ng-container [ngTemplateOutlet]="content" /> } @else {
 <hydra-page [title]="board()?.name ?? 'Tableau du chantier'" [sub]="sub()">
-  <hydra-button action icon="site" label="Fiche du chantier" [link]="'/projects/' + id" />
+    <hydra-button action icon="site" label="Fiche du chantier" [link]="'/projects/' + id" />
+    <ng-container [ngTemplateOutlet]="content" />
+  </hydra-page>
+}
+<ng-template #content>
   @if (failed()) { <hydra-error [text]="failed()!" (retry)="load()" /> }
   @else if (board(); as b) {
     <div class="stack">
@@ -50,4 +55,4 @@
       <p class="hint"><hydra-icon name="info" /> {{ b.account ? 'La marge compte les coûts enregistrés : factures validées et dépenses. Une livraison sans facture ou des salaires non saisis la rendent trop belle.' : 'La marge demande un marché client avec un décompte émis.' }} Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
     </div>
   } @else { <p role="status">Chargement…</p> }
-</hydra-page>
+</ng-template>

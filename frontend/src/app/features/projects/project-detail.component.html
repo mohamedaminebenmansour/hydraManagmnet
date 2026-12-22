@@ -60,10 +60,10 @@
           <span class="hs-l">Ouvrages</span>
         </button>
         <!-- T30: coûts et argent du chantier, chaque chiffre selon les droits -->
-        <a class="hstat" [routerLink]="['/projects', projectId, 'tableau']">
+        <button type="button" class="hstat" (click)="activeTab.set('b')">
           <i class="pi pi-chart-bar"></i>
-          <span class="hs-l">Tableau de bord</span>
-        </a>
+          <span class="hs-l">L'essentiel</span>
+        </button>
       </div>
 
       <div class="hero-meta">
@@ -145,6 +145,7 @@
   <!-- ONGLETS : Dossiers (cœur) / Équipe / Processus -->
   <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event ?? activeTab())">
     <p-tablist>
+      <p-tab value="b"><i class="pi pi-chart-bar"></i> L'essentiel</p-tab>
       <p-tab value="0"><i class="pi pi-folder"></i> Dossiers</p-tab>
       <p-tab value="3"><i class="pi pi-database"></i> Ouvrages</p-tab>
       <p-tab value="1"><i class="pi pi-users"></i> Équipe</p-tab>
@@ -153,6 +154,11 @@
       <p-tab value="5"><i class="pi pi-file-excel"></i> Bordereau</p-tab>
     </p-tablist>
     <p-tabpanels>
+      <!-- L'ESSENTIEL : avancement, argent, alertes (T70) -->
+      <p-tabpanel value="b">
+        @if (activeTab() === 'b') { <app-site-dashboard [inside]="true" /> }
+      </p-tabpanel>
+
       <!-- ==================== DOSSIERS ==================== -->
       <p-tabpanel value="0">
         <div class="panel">

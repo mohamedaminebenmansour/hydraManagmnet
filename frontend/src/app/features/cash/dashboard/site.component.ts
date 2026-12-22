@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
@@ -19,7 +20,7 @@ import { DashFigureComponent } from './figure.component';
  */
 @Component({
   selector: 'app-site-dashboard',
-  imports: [ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, GridComponent, IconComponent, PageComponent],
+  imports: [NgTemplateOutlet, ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, GridComponent, IconComponent, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site.component.html',
   styles: `
@@ -37,6 +38,8 @@ import { DashFigureComponent } from './figure.component';
   `,
 })
 export class SiteDashboardComponent {
+  /** Shown as the first tab of the page of the chantier, which already has the title. */
+  readonly inside = input(false);
   private readonly api = inject(DashboardApi);
   private readonly destroyRef = inject(DestroyRef);
 

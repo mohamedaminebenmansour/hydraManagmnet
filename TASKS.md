@@ -126,6 +126,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
 | T68 | **Decide a payment in its line**, several together, « Reprendre ma demande », one decision even with two clicks at once (`docs/modules/cash/valider-dans-la-ligne.md`). No migration | account2 | review | `feature/approve-in-line` | T60 |
 | T69 | **Money form beside the page, then « Où c'est allé »**: the path from the order to the bank (`docs/modules/cash/operation-a-cote.md`). No migration | account2 | review | `feature/money-panel` | T68 |
+| T70 | **Page of a chantier opens on « L'essentiel »** (its dashboard), folders second; shorter cards on a phone. Front only | account2 | review | `feature/site-first-tab` | T69 |
 | T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
 | T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
@@ -153,6 +154,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T70 Chantier opens on « L'essentiel » (account2, 2026-12-22)** — branch `feature/site-first-tab`, on top of T69. `/projects/:id/tableau` still works and is the same component. A list card on a phone no longer shows its empty lines. Left: split `project-detail.component` (over the limit before this change), one line of filters on a computer was already there.
 - **T69 Money form beside the page (account2, 2026-12-22)** — branch `feature/money-panel`, on top of T68. Links are unchanged: a guard opens the panel. New shared strip `hydra-chain`. Left: the same strip on an order and an invoice.
 - **T67 design study, step 1 (account2, 2026-12-22)** — branch `feature/design-step-1`, front only: no migration, no right changed. Menu narrowed by « Réduire » / « Ouvrir » (`side-nav`, `shell`);
   « Bon de caisse » above the four tiles (`cashTicketFor` in `home-acts.ts`, `shortcuts`); header number asked again on each page. Finance: the rule was already right for the role
