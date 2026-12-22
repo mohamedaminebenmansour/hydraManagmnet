@@ -84,6 +84,11 @@ jobs:
         run: |
           python3 tools/colors/test_colors.py
           python3 tools/colors/colors.py origin/main
+      # T47: links between modules, SQL in controllers, PrimeNG pieces and fixed sizes: what exists is accepted, nothing new.
+      - name: Easy to change (nothing new that makes a change harder)
+        run: |
+          python3 tools/guards/test_guards.py
+          python3 tools/guards/guards.py origin/main
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

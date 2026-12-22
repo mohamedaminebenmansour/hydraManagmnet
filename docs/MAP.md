@@ -250,6 +250,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules. Proposals, not a work order
 
 ## Tools — `tools/size/`, `tools/colors/`, `tools/impact/`
+- `guards/guards.py` — guards of « easy to change » run by GitHub (T47): no new link between two modules in both directions, no new controller with SQL, fewer PrimeNG pieces and fixed sizes in `features/`
 - `size/size.py` — file-size guard run by GitHub (T13): no file passes 800 lines, a bigger one never grows; `size/test_size.py` its tests
 - `colors/colors.py` — colour guard run by GitHub (T18, FV-06): the number of colours written in `features/` may only go down; `colors/test_colors.py` its tests
 - `impact/impact.py` — who reads and writes each table (`IMPACT-MAP.md`)

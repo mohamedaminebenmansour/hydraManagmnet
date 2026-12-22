@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Tests of guards.py: python tools/guards/test_guards.py"""
+import unittest
+
+from guards import BACK, PIECE, both_ways, judge, module_links, sizes
+
+NOTHING = {"pairs": set(), "sql": set(), "pieces": {}, "sizes": {}}
+
+
+class GuardsTest(unittest.TestCase):
+    def test_finds_two_modules_that_use_each_other(self):
+        links = module_links([(BACK + "cash/A.java", "import tn.hydra.process.B;"), (BACK + "process/B.java", "    tn.hydra.cash.A a;"),
+                              (BACK + "cash/A.java", "import tn.hydra.audit.C;")])
+        self.assertEqual(both_ways(links), {("cash", "process")})
+
+    def test_a_comment_the_package_line_and_its_own_module_are_not_links(self):
+        self.assertEqual(module_links([(BACK + "cash/A.java", " * see tn.hydra.process.B"), (BACK + "cash/x/A.java", "package tn.hydra.cash.x;"),
+                                       (BACK + "cash/A.java", "import tn.hydra.cash.x.B;"), (BACK + "HydraApplication.java", "import tn.hydra.cash.A;")]), set())
+
+    def test_counts_fixed_sizes_only_when_a_token_exists(self):
+        self.assertEqual(sizes("padding: 8px 12px; font-size: 13px; margin-top: 6px"), 4)
+        self.assertEqual(sizes('<div style="gap:10px">'), 1)
+        self.assertEqual(sizes("padding: var(--hy-2); border-radius: 999px; margin: 0 1px; width: 320px; border: 4px solid; scroll-margin: 8px"), 0)
+
+    def test_counts_only_the_pieces_hydra_has(self):
+        self.assertTrue(PIECE.search("import { ButtonModule } from 'primeng/button';"))
+        self.assertFalse(PIECE.search("import { DialogModule } from 'primeng/dialog';"))
+
+    def test_what_exists_is_accepted_what_is_new_is_refused(self):
+        old = {"pairs": {("cash", "process")}, "sql": {"X"}, "pieces": {"a": 2}, "sizes": {"a": 5}}
+        self.assertEqual(judge(old, old), [])
+        self.assertEqual(judge(old, NOTHING), [])
+        self.assertEqual(judge(old, {**old, "sizes": {"a": 3, "b": 2}}), [])
+        self.assertEqual(len(judge(old, {"pairs": {("cash", "process"), ("a", "b")}, "sql": {"X", "Y"}, "pieces": {"a": 3}, "sizes": {"a": 6}})), 4)
+        self.assertIn("b (+1)", judge(old, {**old, "pieces": {"a": 2, "b": 1}})[0])
+
+
+if __name__ == "__main__":
+    unittest.main()
