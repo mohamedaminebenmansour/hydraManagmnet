@@ -10,9 +10,10 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/purchase/` |
 | Screens | `frontend/src/app/features/stock/` |
-| Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement` |
+| Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement`, `/stock/a-valoriser` |
 | API | `/api/bons-livraison`, `/api/factures`, `/api/purchase-orders`; comparison: `GET /api/factures/{id}/match`, `/to-invoice?bcId=`, `GET|PUT /match-rule`, `GET /api/purchase-orders/match` and `/match/export` |
 | Comparison (T23) | back `purchase/match/`: `Gaps` (pure rules), `InvoiceMatch` (asks and accepts), `LineStateQuery` (list, Excel), `MatchRule` (rule of the company), `MatchAccess` (who may see an invoice or an order, out of the controller, BE-03). Front `features/stock/invoice/`. An invoice without order gets the gap `NO_ORDER` and follows the company rule (warn, reason, block); an excess is said once, on its line |
+| À valoriser (T37 A8) | `GET /api/purchase-orders/to-price`, `/export`, `PUT /{lineId}`; back `purchase/price/`, front `features/stock/price/`; spec `a-valoriser.md` |
 | Tables | `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line`; view `purchase_line_state` (V81): ordered, received, invoiced, to invoice and state of each order line |
 | Permissions | `INVOICE_READ`, `INVOICE_WRITE`, `PURCHASE_READ`, `PURCHASE_WRITE`; `STOCK_MOVE` (receives goods: orders to receive, without price) |
 | Tests | `backend/src/test/java/tn/hydra/purchase/` |
@@ -22,6 +23,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 - A BC needs a visa from 5 000 TND, counted per supplier and chantier over 30 days (D135, D138).
 - An invoice is compared with the delivery before validation (D157). One definition of the state of a line: the view `purchase_line_state`. Never compute it again in a query or a screen.
 - A line of an invoice points to a line of its own order (`bc_line_id`); without this link there is nothing to compare.
+- The price written on a delivery moves no stock, debt or cost (AV4). Never copy it from an order or an invoice.
 - The total HT is typed from the paper, never filled by HYDRA.
 - Same supplier + same invoice number + same year is refused (D143).
 

@@ -136,6 +136,8 @@ V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) a
 13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:
 back `market/`, front `features/market/` (`/marches`); spec `docs/modules/market/spec.md`; tests `market/DecompteTest`, `market/MarketTest`; quantity checks T40 `MarketChecks`, `MarketChecksTest`, demo `config/demo/DemoMarcheScenario`, D168).
+V93 delivery_price (T37 A8, D171: columns `bon_livraison_line.unit_price`, `priced_by`, `priced_at`; « À valoriser »: back `purchase/price/`,
+front `features/stock/price/` (`/stock/a-valoriser`); spec `docs/modules/purchase/a-valoriser.md`; test `purchase/price/ToPriceTest`).
 V90 subcontract_pay_for (D166: column `cash_movement.for_party_id` (« Pour qui ? », frozen once validated, moved by the party merge), columns
 `sub_contract.retention_release_basis`, `retention_release_ref`; T24c: back `cash/operation/OperationService` (writes it), `subcontract/ChargeService.payments`;
 test `subcontract/SubcontractPayForTest`).

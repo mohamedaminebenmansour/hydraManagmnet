@@ -206,6 +206,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/stock/bl-detail.component').then(m => m.BlDetailComponent) },
       { path: 'stock/rapprochement', canActivate: [permGuard(PERM.PURCHASE_READ)],
         loadComponent: () => import('./features/stock/match-overview.component').then(m => m.MatchOverviewComponent) },
+      { path: 'stock/a-valoriser', canActivate: [permGuard(PERM.PURCHASE_READ)],
+        loadComponent: () => import('./features/stock/price/to-price.component').then(m => m.ToPriceComponent) },
       // Part 3.4 — Factures UI
       { path: 'stock/factures', canActivate: [permGuard(PERM.INVOICE_READ)],
         loadComponent: () => import('./features/stock/facture-list.component').then(m => m.FactureListComponent) },

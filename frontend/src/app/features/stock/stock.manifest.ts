@@ -16,6 +16,8 @@ export const STOCK_MANIFEST: ModuleManifest = {
       tab: { place: 'achats', label: 'Factures', order: 3, opensOn: { perm: PERM.INVOICE_WRITE, params: { status: 'DRAFT' } } } },
     { label: 'Rapprochement', icon: 'pi-verified', path: '/stock/rapprochement', perm: PERM.PURCHASE_READ, color: '#7c3aed', order: 93, group: { label: 'Achats', icon: 'pi-shopping-cart', color: '#2563eb' },
       tab: { place: 'achats', label: 'Rapprochement', order: 4 } },
+    { label: 'Livraisons à valoriser', icon: 'pi-exclamation-triangle', path: '/stock/a-valoriser', perm: PERM.PURCHASE_READ, color: 'var(--hy-brand)', order: 94,
+      tab: { place: 'achats', label: 'À valoriser', order: 5 } },
     { label: 'Stock par emplacement', icon: 'pi-box', path: '/stock/stocks', perm: PERM.STOCK_VIEW, color: '#0d9488', order: 81,
       tab: { place: 'stock', label: 'En stock', order: 2 } },
     { label: 'Mouvements de stock', icon: 'pi-history', path: '/stock/mouvements', perm: PERM.STOCK_VIEW, color: '#0d9488', order: 82,

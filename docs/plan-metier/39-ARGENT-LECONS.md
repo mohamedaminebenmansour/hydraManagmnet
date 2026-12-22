@@ -284,6 +284,9 @@ the reason; (d) the refill is one internal transfer of the retained total to the
 waits for a second person); the box must hold the money (no negative box); (e) an advance is a payment of type « Avance à justifier » to a person; « Avances ouvertes »
 shows given − returned − justified per person, late after the A12 days; a relevé of the person justifies it (IN `ADVANCE` + OUT `REAL` in the box); (f) a terrain ticket
 in a relevé being prepared cannot be accepted alone; a validated relevé is frozen (trigger). Spec `docs/modules/cash/caisse-chantier.md` CB1–CB12.
+**D171 (22/12/2026, recommended option taken, as the owner asked: « make the 6 steps automatically and always take best action as expert »; deliveries without a
+price, T37 A8)**: (a) « À valoriser » lists what is delivered, without an ordered price and not invoiced; (b) a person may write the price told by the supplier, 0 =
+free; (c) this price moves no stock, debt or cost, the invoice decides; (d) the last known price is shown and copied only by a tap. Rules AV1–AV5: `docs/modules/purchase/a-valoriser.md`.
 **D168 (22/12/2026, recommended option taken, as the owner asked: « make the 3 next steps automatically and take best recommendation as expert »; client quantity
 checks, T40)**: (a) client cumul above the market quantity = « À vérifier », above 110 % = « Urgent », total above the market HT = « À vérifier » (avenant); (b) client
 cumul above the quantity **accepted** on site by more than 5 % = « À vérifier » (5 % until `52` J-05 is answered); (c) nothing entered on site is said, never read as
