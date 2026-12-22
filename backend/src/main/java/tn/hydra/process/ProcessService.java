@@ -10,6 +10,11 @@ import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.process.run.RoleAssignees;
+import tn.hydra.process.run.RolesNeeded;
+import tn.hydra.process.run.StepAssignee;
+import tn.hydra.process.run.StepReassign;
+import tn.hydra.process.run.StepRights;
 import tn.hydra.process.template.ProcessAccess;
 import tn.hydra.process.template.ProjectTemplates;
 import tn.hydra.process.template.TemplateReads;
@@ -23,8 +28,6 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -415,6 +418,11 @@ public class ProcessService {
     private final TemplateSentence templateSentence;
     private final TemplateSteps templateSteps;
     private final TemplateWriter templateWriter;
+    private final RoleAssignees roleAssignees;
+    private final RolesNeeded rolesNeeded;
+    private final StepAssignee stepAssignee;
+    private final StepReassign stepReassign;
+    private final StepRights stepRights;
     /** F7 (D135): what happens to the document when its visa ends (BC, later BL / facture). Looked up lazily:
      *  a handler (e.g. the BC module) itself starts processes through this service. */
     private final org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers;
@@ -425,7 +433,8 @@ public class ProcessService {
     public ProcessService(JdbcTemplate jdbc, EventLogService audit, tn.hydra.cash.CashService cashService,
                           ApprovalRuleService approvalRuleService, DomainEventService domainEvents, ProcessAccess processAccess,
                           ProjectTemplates projectTemplates, TemplateReads templateReads, TemplateSentence templateSentence,
-                          TemplateSteps templateSteps, TemplateWriter templateWriter,
+                          TemplateSteps templateSteps, TemplateWriter templateWriter, RoleAssignees roleAssignees, RolesNeeded rolesNeeded,
+                          StepAssignee stepAssignee, StepReassign stepReassign, StepRights stepRights,
                           org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers) {
         this.jdbc = jdbc;
         this.audit = audit;
@@ -438,6 +447,11 @@ public class ProcessService {
         this.templateSentence = templateSentence;
         this.templateSteps = templateSteps;
         this.templateWriter = templateWriter;
+        this.roleAssignees = roleAssignees;
+        this.rolesNeeded = rolesNeeded;
+        this.stepAssignee = stepAssignee;
+        this.stepReassign = stepReassign;
+        this.stepRights = stepRights;
         this.subjectHandlers = subjectHandlers;
     }
 
@@ -449,167 +463,6 @@ public class ProcessService {
     private ProcessSubjectHandler subjectHandler(String subjectType) {
         if (subjectType == null) return null;
         return subjectHandlers.orderedStream().filter(h -> subjectType.equals(h.subjectType())).findFirst().orElse(null);
-    }
-
-    private UUID currentUserId(Authentication auth) {
-        return processAccess.currentUser(auth).getId();
-    }
-
-    /**
-     * Can the caller complete or reject the given step?
-     *  1. Org owner → always yes.
-     *  2. assignee_user_id = me → yes.
-     *  3. role-based fallback: I hold the business role, as a project member or with a company-wide role (V74)
-     *    (via user_role join — project_role is ADMIN/MANAGER/ENGINEER/VIEWER which
-     *    is the project-level permission, not the business role).
-     */
-    private void requireStepAccess(AppUser me, UUID stepInstanceId,
-                                   UUID assigneeUserId, String assigneeRole, UUID projectId) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (Objects.equals(me.getId(), assigneeUserId)) return;
-        // role-based fallback: I hold the business role on this chantier (member, or company-wide role)
-        if (holdsRole(projectId, me.getId(), assigneeRole)) return;
-        // Substitute path: if the step's assignee is absent or inactive, the
-        // substitute for that role on the chantier may act.
-        if (assigneeUserId != null) {
-            Integer absentOrInactive = jdbc.queryForObject(
-                    "select count(*) from app_user where id = ? and (is_active = false or (absent_until is not null and absent_until >= current_date))",
-                    Integer.class, assigneeUserId);
-            if (absentOrInactive != null && absentOrInactive > 0) {
-                Integer subMatch = jdbc.queryForObject(
-                        "select count(*) from project_role_assignee where project_id = ? and upper(role_code) = upper(?) and substitute_user_id = ?",
-                        Integer.class, projectId, assigneeRole, me.getId());
-                if (subMatch != null && subMatch > 0) return;
-            }
-        }
-        throw new BusinessRuleException("NOT_ALLOWED",
-                "Vous n'êtes pas autorisé à agir sur cette étape");
-    }
-
-    /**
-     * Tries to resolve a specific user for the given business role on the project.
-     * Returns null if nobody found (any user with that role may still act via role-check).
-     * Picks the first alphabetically by email for determinism.
-     *
-     * NOTE: assignee_role is a BUSINESS role (FINANCE, ACHAT, CHEF_CHANTIER, etc.),
-     * NOT a project_role (ADMIN/MANAGER/ENGINEER/VIEWER). The join must go through
-     * user_role + role, not project_member.project_role.
-     *
-     * SPECIAL CASE: if the role is OWNER, return the org's owner directly (the owner
-     * doesn't need to be a project_member to act on the project).
-     *
-     * V27 (TASK 1) — resolution order:
-     *   1) project_role_assignee table (per-project explicit mapping);
-     *      the mapping user is re-checked: still active; for non-OWNER roles
-     *      still project_member (or, for OWNER role, may be org owner).
-     *      If the mapping is stale, we fall through to the legacy path so the
-     *      process still starts (don't hard-fail a payment because the finance
-     *      user was removed from the project last week).
-     *   2) OWNER → org owner directly (legacy).
-     *   3) First project_member holding that business role via user_role+role.code.
-     */
-    private UUID resolveAssigneeByRole(UUID projectId, String assigneeRole) {
-        if (assigneeRole == null || assigneeRole.isBlank()) return null;
-
-        // ── (1) V27 — explicit per-project mapping ────────────────────
-        List<Map<String, Object>> mappingRows = jdbc.queryForList(
-                """
-                select pra.user_id, u.is_owner as user_is_owner, u.is_active as user_active,
-                       u.absent_until as user_absent_until,
-                       pm.user_id as pm_user_id,
-                       pra.substitute_user_id, su.is_active as substitute_active,
-                       su.absent_until as substitute_absent_until
-                from project_role_assignee pra
-                join app_user u on u.id = pra.user_id
-                left join app_user su on su.id = pra.substitute_user_id
-                left join project_member pm on pm.project_id = pra.project_id
-                                          and pm.user_id = pra.user_id
-                where pra.project_id = ? and upper(pra.role_code) = upper(?)
-                limit 1
-                """,
-                projectId, assigneeRole);
-        if (!mappingRows.isEmpty()) {
-            Map<String, Object> row = mappingRows.get(0);
-            UUID mappedUser = (UUID) row.get("user_id");
-            boolean userActive = row.get("user_active") == null
-                    || Boolean.TRUE.equals(row.get("user_active"));
-            boolean userAbsent = isAbsent(row.get("user_absent_until"));
-            boolean isOwnerRole = "OWNER".equalsIgnoreCase(assigneeRole);
-            // For OWNER role: mapped user may be org owner OR a project_member.
-            // For other roles: mapped user must be a project_member.
-            boolean pmFound = row.get("pm_user_id") != null;
-            if (userActive && !userAbsent && (isOwnerRole || pmFound)) {
-                return mappedUser;
-            }
-            // Main person absent (inactive OR absent_until >= today) — fall back
-            // to the substitute if set + active + not absent.
-            UUID substitute = (UUID) row.get("substitute_user_id");
-            if (substitute != null) {
-                boolean subActive = row.get("substitute_active") == null
-                        || Boolean.TRUE.equals(row.get("substitute_active"));
-                boolean subAbsent = isAbsent(row.get("substitute_absent_until"));
-                if (subActive && !subAbsent) {
-                    return substitute;
-                }
-            }
-            // Mapping is stale (user inactive, no usable substitute) → fall through
-            // to the legacy path so the process still starts. The owner will be
-            // able to reassign via the UI; for now the role-based fallback keeps
-            // the workflow alive.
-        }
-
-        // ── (2) OWNER → look up the org's owner directly ──────────────
-        if ("OWNER".equalsIgnoreCase(assigneeRole)) {
-            List<UUID> ownerRows = jdbc.queryForList(
-                    """
-                    select u.id from app_user u
-                    where u.org_id = (select org_id from project where id = ?)
-                      and u.is_owner = true
-                    order by u.email asc
-                    limit 1
-                    """,
-                    UUID.class, projectId);
-            return ownerRows.isEmpty() ? null : ownerRows.get(0);
-        }
-
-        // ── (3) Other roles → must be a project_member AND hold the business role
-        List<UUID> rows = jdbc.queryForList(
-                """
-                select pm.user_id from project_member pm
-                join app_user u on u.id = pm.user_id
-                join user_role ur on ur.user_id = u.id
-                join role r on r.id = ur.role_id
-                where pm.project_id = ? and r.code = ?
-                order by u.email asc
-                limit 1
-                """,
-                UUID.class, projectId, assigneeRole);
-        return rows.isEmpty() ? null : rows.get(0);
-    }
-
-    /** V74: the role on this chantier, as a member or with a role that covers the whole company (F5). */
-    private boolean holdsRole(UUID projectId, UUID userId, String role) {
-        return Boolean.TRUE.equals(jdbc.queryForObject(
-                "select hydra_holds_role(?, ?, ?)", Boolean.class, projectId, userId, role));
-    }
-
-    /** Somebody of the company can act on a step of this role, even when no member of the chantier holds it. */
-    private boolean anyoneHoldsRole(UUID projectId, String role) {
-        return Boolean.TRUE.equals(jdbc.queryForObject(
-                "select exists (select 1 from app_user u join project p on p.org_id = u.org_id "
-                        + "where p.id = ? and hydra_holds_role(p.id, u.id, ?))", Boolean.class, projectId, role));
-    }
-
-    /** A user is absent when absent_until >= today (null = not absent). */
-    private static boolean isAbsent(Object absentUntil) {
-        if (absentUntil == null) return false;
-        if (absentUntil instanceof java.sql.Date d) {
-            return !d.toLocalDate().isBefore(java.time.LocalDate.now());
-        }
-        if (absentUntil instanceof java.time.LocalDate ld) {
-            return !ld.isBefore(java.time.LocalDate.now());
-        }
-        return false;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -735,8 +588,8 @@ public class ProcessService {
         for (Map<String, Object> s : allSteps) {
             String role = (String) s.get("assignee_role");
             if (role == null || role.isBlank()) continue;
-            UUID resolved = resolveAssigneeByRole(projectId, role);
-            if (resolved == null && !anyoneHoldsRole(projectId, role)) {
+            UUID resolved = stepAssignee.resolveAssigneeByRole(projectId, role);
+            if (resolved == null && !stepRights.anyoneHoldsRole(projectId, role)) {
                 warnings.add("Aucun utilisateur pour le rôle " + role.toUpperCase()
                         + " sur ce projet — étape '" + s.get("name") + "' (rôle seul).");
             }
@@ -753,7 +606,7 @@ public class ProcessService {
             boolean requiresAttachment = Boolean.TRUE.equals(first.get("requires_attachment"));
 
             // Resolve assignee — null is OK; any user with role may still act
-            UUID assigneeUserId = resolveAssigneeByRole(projectId, assigneeRole);
+            UUID assigneeUserId = stepAssignee.resolveAssigneeByRole(projectId, assigneeRole);
 
             jdbc.update(
                     """
@@ -835,7 +688,7 @@ public class ProcessService {
         String approvalMode = (String) step.get("approval_mode");
 
         // Permission
-        requireStepAccess(me, stepInstanceId, assigneeUserId, assigneeRole, projectId);
+        stepRights.requireStepAccess(me, stepInstanceId, assigneeUserId, assigneeRole, projectId);
 
         // ── F7 (D135, segregation of duties): nobody approves their own request. The owner may, and it is
         //    recorded (STEP_OWNER_OVERRIDE, ownRequest = true). Preparation / execution steps are not visas.
@@ -1060,7 +913,7 @@ public class ProcessService {
             String nextRole = (String) next.get("assignee_role");
             boolean nextRequiresAttachment = Boolean.TRUE.equals(next.get("requires_attachment"));
 
-            UUID nextAssignee = resolveAssigneeByRole(projectId, nextRole);
+            UUID nextAssignee = stepAssignee.resolveAssigneeByRole(projectId, nextRole);
 
             UUID newStepId = UUID.randomUUID();
             jdbc.update(
@@ -1182,7 +1035,7 @@ public class ProcessService {
         UUID subjectId = (UUID) step.get("subject_id");
         UUID orgId = (UUID) step.get("org_id");
 
-        requireStepAccess(me, stepInstanceId, assigneeUserId, assigneeRole, projectId);
+        stepRights.requireStepAccess(me, stepInstanceId, assigneeUserId, assigneeRole, projectId);
 
         // ── TASK 3: hasAttachment + assessedAmount for the audit (cash subjects) ──
         // queryForList (not queryForMap) so a missing movement doesn't throw
@@ -1196,7 +1049,7 @@ public class ProcessService {
             if (!mvRows.isEmpty()) {
                 Map<String, Object> mv = mvRows.get(0);
                 hasAttachment = mv.get("document_id") != null
-                        || countStepDocuments(stepInstanceId) > 0;
+                        || stepRights.countStepDocuments(stepInstanceId) > 0;
                 assessedAmount = (BigDecimal) mv.get("amount");
             }
         }
@@ -1464,7 +1317,7 @@ public class ProcessService {
         // ── (2) Access check — read for project members, write for assignees ──
         // requireProjectAccess for the read (404 if not a member and not owner).
         if (projectId != null) processAccess.requireProjectAccess(me, projectId);
-        boolean canAct = canActOnStep(me, assigneeUserId, assigneeRole, projectId);
+        boolean canAct = stepRights.canActOnStep(me, assigneeUserId, assigneeRole, projectId);
         boolean stepPending = "PENDING".equalsIgnoreCase((String) row.get("step_status"));
         boolean instanceRunning = "RUNNING".equalsIgnoreCase((String) row.get("instance_status"));
         boolean canComplete = canAct && stepPending && instanceRunning;
@@ -1472,7 +1325,7 @@ public class ProcessService {
 
         // ── (3) hasAttachment: movement.document_id OR process_step_document row ──
         boolean hasAttachment = row.get("document_id") != null
-                || countStepDocuments(stepInstanceId) > 0;
+                || stepRights.countStepDocuments(stepInstanceId) > 0;
 
         // ── (4) varianceAmount = claimed - assessed (null-safe) ──
         BigDecimal assessed = (BigDecimal) row.get("assessed_amount");
@@ -1560,28 +1413,6 @@ public class ProcessService {
                 canReject,
                 hasAttachment,
                 steps);
-    }
-
-    /** Count documents linked directly to a step instance (process_step_document). */
-    private int countStepDocuments(UUID stepInstanceId) {
-        Integer cnt = jdbc.queryForObject(
-                "select count(*) from process_step_document where step_instance_id = ?",
-                Integer.class, stepInstanceId);
-        return cnt == null ? 0 : cnt;
-    }
-
-    /**
-     * Non-throwing variant of {@link #requireStepAccess} — returns true if the
-     * caller can act on the step (assignee / owner / holds business role on
-     * the project), false otherwise. Used by the desk to compute canComplete /
-     * canReject WITHOUT throwing for read-only viewers.
-     */
-    private boolean canActOnStep(AppUser me, UUID assigneeUserId, String assigneeRole, UUID projectId) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return true;
-        if (Objects.equals(me.getId(), assigneeUserId)) return true;
-        if (projectId == null || assigneeRole == null) return false;
-        // role-based fallback: I hold the business role on this chantier (member, or company-wide role)
-        return holdsRole(projectId, me.getId(), assigneeRole);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1886,418 +1717,22 @@ public class ProcessService {
                 projectId, me.getId());
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // V27 (TASK 1) — Project role assignee API
-    //   GET    /api/projects/{projectId}/process-role-assignees
-    //   PUT    /api/projects/{projectId}/process-role-assignees  (batch upsert)
-    //   DELETE /api/projects/{projectId}/process-role-assignees/{roleCode}
-    //   GET    /api/projects/{projectId}/process-roles-needed
-    // ═══════════════════════════════════════════════════════════════
-
-    /**
-     * V44 helper — normalises a raw app_user.absent_until value (read via
-     * JdbcTemplate, so typically a java.sql.Date) into a LocalDate, and
-     * returns null when the person is not absent (null column) or when the
-     * stored date is before today (the absence has already ended). A date
-     * equal to today is still considered absent (absent_until &gt;= today).
-     */
-    private LocalDate effectiveAbsence(Object raw) {
-        if (raw == null) return null;
-        LocalDate d;
-        if (raw instanceof LocalDate ld) {
-            d = ld;
-        } else if (raw instanceof java.sql.Date sd) {
-            d = sd.toLocalDate();
-        } else if (raw instanceof java.util.Date ud) {
-            d = ud.toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate();
-        } else {
-            d = LocalDate.parse(raw.toString());
-        }
-        return d.isBefore(LocalDate.now()) ? null : d;
-    }
-
-    /** GET — list all role→user mappings for this project. */
+    // RoleAssignees: who approves on a chantier
     public List<RoleAssigneeResponse> listRoleAssignees(Authentication auth, UUID projectId) {
-        AppUser me = processAccess.currentUser(auth);
-        processAccess.requireProjectAccess(me, projectId);
-        return jdbc.queryForList(
-                """
-                select pra.role_code, pra.user_id, u.full_name as user_name, u.email as user_email,
-                       pra.substitute_user_id, su.full_name as substitute_name,
-                       u.absent_until as user_absent_until,
-                       su.absent_until as substitute_absent_until
-                from project_role_assignee pra
-                join app_user u on u.id = pra.user_id
-                left join app_user su on su.id = pra.substitute_user_id
-                where pra.project_id = ?
-                order by pra.role_code asc
-                """,
-                projectId)
-                .stream()
-                .map(r -> new RoleAssigneeResponse(
-                        (String) r.get("role_code"),
-                        (UUID) r.get("user_id"),
-                        (String) r.get("user_name"),
-                        (String) r.get("user_email"),
-                        (UUID) r.get("substitute_user_id"),
-                        (String) r.get("substitute_name"),
-                        effectiveAbsence(r.get("user_absent_until")),
-                        effectiveAbsence(r.get("substitute_absent_until"))))
-                .toList();
+        return roleAssignees.listRoleAssignees(auth, projectId);
     }
-
-    /**
-     * PUT — upsert batch. Body: { items: [ { roleCode, userId } ] }.
-     *
-     * Validation:
-     *   - userId must exist + belong to caller's org
-     *   - For non-OWNER roles, userId must be a project_member of the project
-     *   - For OWNER role, userId may be the org owner OR a project_member
-     *
-     * Auth: org owner OR project ADMIN. We delegate to {@link #requireProjectAccess}
-     * for read access, then check project ADMIN/owner for the write itself.
-     */
-    @Transactional
-    public List<RoleAssigneeResponse> upsertRoleAssignees(Authentication auth, UUID projectId,
-                                                            UpsertRoleAssigneesRequest req) {
-        AppUser me = processAccess.currentUser(auth);
-        UUID orgId = me.getOrgId();
-        processAccess.requireProjectAccess(me, projectId);
-        processAccess.requireProjectAdminOrOwner(me, projectId);
-
-        if (req == null || req.items() == null) {
-            throw new BadRequestException("EMPTY_BODY", "Aucun mappage fourni (items manquant)");
-        }
-
-        // Cache: all project members for this project (single query, not per item)
-        Set<UUID> projectMembers = new HashSet<>(jdbc.queryForList(
-                "select user_id from project_member where project_id = ?",
-                UUID.class, projectId));
-
-        // Cache: org owner id (for OWNER-role validation)
-        UUID orgOwnerId = jdbc.queryForObject(
-                "select id from app_user where org_id = ? and is_owner = true limit 1",
-                UUID.class, orgId);
-
-        for (RoleAssigneeItem item : req.items()) {
-            if (item.roleCode() == null || item.roleCode().isBlank()) {
-                throw new BadRequestException("ROLE_CODE_REQUIRED",
-                        "Le code rôle est obligatoire pour chaque mappage");
-            }
-            if (item.userId() == null) {
-                throw new BadRequestException("USER_ID_REQUIRED",
-                        "L'utilisateur est obligatoire pour le rôle " + item.roleCode());
-            }
-            // (a) user exists + in org
-            Integer userCnt = jdbc.queryForObject(
-                    "select count(*) from app_user where id = ? and org_id = ?",
-                    Integer.class, item.userId(), orgId);
-            if (userCnt == null || userCnt == 0) {
-                throw new BadRequestException("UNKNOWN_USER",
-                        "Utilisateur introuvable ou hors de votre organisation");
-            }
-            // (b) For non-OWNER roles, user must be a project_member
-            boolean isOwnerRole = "OWNER".equalsIgnoreCase(item.roleCode());
-            if (!isOwnerRole && !projectMembers.contains(item.userId())) {
-                throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
-                        "L'utilisateur n'est pas membre de ce projet (rôle " + item.roleCode() + ")");
-            }
-            // (c) For OWNER role, user may be org owner OR project_member
-            if (isOwnerRole
-                    && !Boolean.TRUE.equals(item.userId().equals(orgOwnerId))
-                    && !projectMembers.contains(item.userId())) {
-                throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
-                        "Pour le rôle OWNER : l'utilisateur doit être gérant de l'organisation ou membre du projet");
-            }
-
-            // Validate the substitute (if any): must be in the org; for non-OWNER
-            // roles, must be a project member (same rules as the main user).
-            UUID substituteId = item.substituteUserId();
-            if (substituteId != null) {
-                Integer subCnt = jdbc.queryForObject(
-                        "select count(*) from app_user where id = ? and org_id = ?",
-                        Integer.class, substituteId, orgId);
-                if (subCnt == null || subCnt == 0) {
-                    throw new BadRequestException("UNKNOWN_USER",
-                            "Remplaçant introuvable ou hors de votre organisation");
-                }
-                if (!isOwnerRole && !projectMembers.contains(substituteId)) {
-                    throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
-                            "Le remplaçant n'est pas membre de ce projet (rôle " + item.roleCode() + ")");
-                }
-            }
-
-            // Upsert: ON CONFLICT (project_id, role_code) DO UPDATE
-            jdbc.update(
-                    """
-                    insert into project_role_assignee (project_id, role_code, user_id, substitute_user_id, updated_at)
-                    values (?, upper(?), ?, ?, now())
-                    on conflict (project_id, role_code)
-                    do update set user_id = excluded.user_id,
-                                  substitute_user_id = excluded.substitute_user_id,
-                                  updated_at = now()
-                    """,
-                    projectId, item.roleCode().trim(), item.userId(), substituteId);
-
-            audit.log("PROJECT_ROLE_ASSIGNED", "project_role_assignee", projectId,
-                    "{\"roleCode\":\"" + item.roleCode().trim().toUpperCase() +
-                    "\",\"userId\":\"" + item.userId() + "\"}");
-        }
-
-        return listRoleAssignees(auth, projectId);
+    public List<RoleAssigneeResponse> upsertRoleAssignees(Authentication auth, UUID projectId, UpsertRoleAssigneesRequest req) {
+        return roleAssignees.upsertRoleAssignees(auth, projectId, req);
     }
-
-    /** DELETE — drop a single mapping (e.g. "remove the FINANCE → userA override"). */
-    @Transactional
     public void deleteRoleAssignee(Authentication auth, UUID projectId, String roleCode) {
-        AppUser me = processAccess.currentUser(auth);
-        processAccess.requireProjectAccess(me, projectId);
-        processAccess.requireProjectAdminOrOwner(me, projectId);
-
-        if (roleCode == null || roleCode.isBlank()) {
-            throw new BadRequestException("ROLE_CODE_REQUIRED", "Le code rôle est obligatoire");
-        }
-        int rows = jdbc.update(
-                "delete from project_role_assignee where project_id = ? and upper(role_code) = upper(?)",
-                projectId, roleCode.trim());
-        if (rows > 0) {
-            audit.log("PROJECT_ROLE_UNASSIGNED", "project_role_assignee", projectId,
-                    "{\"roleCode\":\"" + roleCode.trim().toUpperCase() + "\"}");
-        }
+        roleAssignees.deleteRoleAssignee(auth, projectId, roleCode);
     }
 
-    /**
-     * GET — composite view: distinct assignee_role from steps of templates
-     * enabled on this project (or all active org/system templates when no
-     * project_process_template rows exist), each carrying the current assignee
-     * (if any) + the candidate users the owner can pick from.
-     *
-     * Designed for the UI: a single round-trip returns the whole "Qui valide
-     * quoi" table. No N+1 — candidates are resolved once per call (not per role).
-     */
-    public List<RoleNeeded> listRolesNeeded(Authentication auth, UUID projectId) {
-        AppUser me = processAccess.currentUser(auth);
-        UUID orgId = me.getOrgId();
-        processAccess.requireProjectAccess(me, projectId);
+    // RolesNeeded: roles without a person
+    public List<RoleNeeded> listRolesNeeded(Authentication auth, UUID projectId) { return rolesNeeded.listRolesNeeded(auth, projectId); }
 
-        // ── (1) distinct assignee_role from steps of enabled templates ──
-        // If project_process_template has rows for this project, restrict to
-        // those that are enabled=true; otherwise all active org/system templates.
-        Integer pptCount = jdbc.queryForObject(
-                "select count(*) from project_process_template where project_id = ?",
-                Integer.class, projectId);
-        boolean hasProjectConfig = pptCount != null && pptCount > 0;
-
-        String roleSql = hasProjectConfig
-                ? """
-                  select distinct pts.assignee_role
-                  from process_template_step pts
-                  join process_template pt on pt.id = pts.template_id
-                  join project_process_template ppt
-                       on ppt.template_id = pt.id and ppt.project_id = ?
-                  where pt.active = true and ppt.enabled = true
-                     and (pt.org_id = ? or pt.org_id is null)
-                  order by pts.assignee_role asc
-                  """
-                : """
-                  select distinct pts.assignee_role
-                  from process_template_step pts
-                  join process_template pt on pt.id = pts.template_id
-                  where pt.active = true
-                     and (pt.org_id = ? or pt.org_id is null)
-                  order by pts.assignee_role asc
-                  """;
-        List<String> roleCodes = hasProjectConfig
-                ? jdbc.queryForList(roleSql, String.class, projectId, orgId)
-                : jdbc.queryForList(roleSql, String.class, orgId);
-
-        if (roleCodes.isEmpty()) {
-            return List.of();
-        }
-
-        // ── (2) current mappings for this project (single query) ──
-        Map<String, RoleAssigneeResponse> current = new HashMap<>();
-        for (Map<String, Object> r : jdbc.queryForList(
-                """
-                select pra.role_code, pra.user_id, u.full_name as user_name, u.email as user_email,
-                       pra.substitute_user_id, su.full_name as substitute_name,
-                       u.absent_until as user_absent_until,
-                       su.absent_until as substitute_absent_until
-                from project_role_assignee pra
-                join app_user u on u.id = pra.user_id
-                left join app_user su on su.id = pra.substitute_user_id
-                where pra.project_id = ?
-                """, projectId)) {
-            current.put(
-                    String.valueOf(r.get("role_code")).toUpperCase(),
-                    new RoleAssigneeResponse(
-                            (String) r.get("role_code"),
-                            (UUID) r.get("user_id"),
-                            (String) r.get("user_name"),
-                            (String) r.get("user_email"),
-                            (UUID) r.get("substitute_user_id"),
-                            (String) r.get("substitute_name"),
-                            effectiveAbsence(r.get("user_absent_until")),
-                            effectiveAbsence(r.get("substitute_absent_until"))));
-        }
-
-        // ── (3) candidate users — project members + org owner (single query) ──
-        // The owner picks any project_member for any role; for OWNER role the
-        // org owner is also a candidate. We deduplicate on user_id.
-        List<RoleCandidate> allCandidates = jdbc.queryForList(
-                """
-                select u.id, u.full_name, u.email, u.is_owner,
-                       (pm.user_id is not null) as is_project_member,
-                       u.absent_until
-                from app_user u
-                left join project_member pm on pm.project_id = ? and pm.user_id = u.id
-                where u.org_id = ?
-                  and (u.is_owner = true or pm.user_id is not null)
-                  and coalesce(u.is_active, true) = true
-                order by u.full_name asc
-                """,
-                projectId, orgId)
-                .stream()
-                .map(r -> new RoleCandidate(
-                        (UUID) r.get("id"),
-                        (String) r.get("full_name"),
-                        (String) r.get("email"),
-                        Boolean.TRUE.equals(r.get("is_owner")),
-                        Boolean.TRUE.equals(r.get("is_project_member")),
-                        effectiveAbsence(r.get("absent_until"))))
-                .toList();
-
-        // ── (4) assemble per role ──
-        // For OWNER role, candidates include the org owner + project_members.
-        // For other roles, candidates = project_members only (the OWNER role
-        // explicitly allows non-member org owners; other roles require project
-        // membership — enforced at upsert time).
-        List<RoleNeeded> out = new ArrayList<>();
-        for (String roleCode : roleCodes) {
-            RoleAssigneeResponse currentAssignee = current.get(roleCode.toUpperCase());
-            List<RoleCandidate> candidates = "OWNER".equalsIgnoreCase(roleCode)
-                    ? allCandidates
-                    : allCandidates.stream().filter(RoleCandidate::isProjectMember).toList();
-            out.add(new RoleNeeded(roleCode, currentAssignee, candidates));
-        }
-        return out;
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // TASK 3 — REASSIGN a RUNNING instance's current PENDING step
-    //   POST /api/processes/{instanceId}/steps/{stepInstanceId}/reassign
-    //   Body: { userId, comment? }
-    //
-    // Rules:
-    //   - Caller is org owner OR project ADMIN (mirrors the role-assignee PUT).
-    //   - Instance must be RUNNING (can't reassign a COMPLETED/REJECTED/
-    //     CANCELLED process — those have no live step).
-    //   - The target step must be PENDING (reassigning a DONE step is a no-op
-    //     and confusing — reject with French 409 instead).
-    //   - Target user must be a project_member (or, for OWNER role, may be
-    //     the org owner) — same rule as upsertRoleAssignees.
-    //   - Audit PROCESS_STEP_REASSIGNED.
-    // ═══════════════════════════════════════════════════════════════
-
-    @Transactional
-    public StepResult reassignStep(Authentication auth, UUID instanceId,
-                                    UUID stepInstanceId, ReassignStepRequest req) {
-        AppUser me = processAccess.currentUser(auth);
-        if (req == null || req.userId() == null) {
-            throw new BadRequestException("USER_ID_REQUIRED",
-                    "L'utilisateur cible est obligatoire (userId)");
-        }
-        UUID targetUserId = req.userId();
-
-        // Load the instance + step in one JOIN (we need project_id for the
-        // project_member check + the assignee_role for the OWNER special case).
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                """
-                select pi.id as instance_id, pi.org_id, pi.project_id, pi.status as instance_status,
-                       psi.id as step_id, psi.status as step_status, psi.assignee_role
-                from process_instance pi
-                join process_step_instance psi on psi.instance_id = pi.id
-                where pi.id = ? and psi.id = ? and pi.org_id = ?
-                """,
-                instanceId, stepInstanceId, me.getOrgId());
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("STEP_NOT_FOUND",
-                    "Étape ou instance introuvable");
-        }
-        Map<String, Object> row = rows.get(0);
-        UUID orgId = (UUID) row.get("org_id");
-        UUID projectId = (UUID) row.get("project_id");
-        String instanceStatus = (String) row.get("instance_status");
-        String stepStatus = (String) row.get("step_status");
-        String assigneeRole = (String) row.get("assignee_role");
-
-        // (a) caller has org/project write access
-        processAccess.requireProjectAccess(me, projectId);
-        processAccess.requireProjectAdminOrOwner(me, projectId);
-
-        // (b) instance RUNNING — otherwise there's no live step to reassign
-        if (!"RUNNING".equalsIgnoreCase(instanceStatus)) {
-            throw new BusinessRuleException("INSTANCE_NOT_RUNNING",
-                    "Impossible de réaffecter une étape d'un processus " + instanceStatus);
-        }
-
-        // (c) step PENDING — DONE/REJECTED/SKIPPED steps are immutable
-        if (!"PENDING".equalsIgnoreCase(stepStatus)) {
-            throw new BusinessRuleException("STEP_NOT_PENDING",
-                    "Seule une étape en attente peut être réaffectée (statut actuel: " + stepStatus + ")");
-        }
-
-        // (d) target user: in org + active
-        Integer userCnt = jdbc.queryForObject(
-                "select count(*) from app_user where id = ? and org_id = ? and coalesce(is_active, true) = true",
-                Integer.class, targetUserId, orgId);
-        if (userCnt == null || userCnt == 0) {
-            throw new BadRequestException("UNKNOWN_USER",
-                    "Utilisateur introuvable ou inactif");
-        }
-
-        // (e) For non-OWNER roles, target must be a project_member.
-        // For OWNER role, target may be org owner OR project_member.
-        boolean isOwnerRole = "OWNER".equalsIgnoreCase(assigneeRole);
-        if (!isOwnerRole) {
-            Integer pmCnt = jdbc.queryForObject(
-                    "select count(*) from project_member where project_id = ? and user_id = ?",
-                    Integer.class, projectId, targetUserId);
-            if ((pmCnt == null || pmCnt == 0) && !holdsRole(projectId, targetUserId, assigneeRole)) {
-                throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
-                        "L'utilisateur n'est pas membre de ce projet (rôle " + assigneeRole + ")");
-            }
-        } else {
-            // OWNER role: target may be the org owner OR a project_member
-            Integer ownerOrPmCnt = jdbc.queryForObject(
-                    """
-                    select count(*) from (
-                      select 1 from app_user u where u.id = ? and u.org_id = ? and u.is_owner = true
-                      union all
-                      select 1 from project_member pm where pm.project_id = ? and pm.user_id = ?
-                    ) x
-                    """,
-                    Integer.class, targetUserId, orgId, projectId, targetUserId);
-            if (ownerOrPmCnt == null || ownerOrPmCnt == 0) {
-                throw new BadRequestException("USER_NOT_PROJECT_MEMBER",
-                        "Pour le rôle OWNER : l'utilisateur doit être gérant de l'organisation ou membre du projet");
-            }
-        }
-
-        // (f) Update the step's assignee_user_id
-        jdbc.update(
-                "update process_step_instance set assignee_user_id = ? where id = ?",
-                targetUserId, stepInstanceId);
-
-        // (g) Audit — PROCESS_STEP_REASSIGNED
-        String comment = req.comment() == null ? "" :
-                req.comment().replace("\\", "\\\\").replace("\"", "\\\"");
-        audit.log("PROCESS_STEP_REASSIGNED", "process_step_instance", stepInstanceId,
-                "{\"instanceId\":\"" + instanceId +
-                "\",\"stepInstanceId\":\"" + stepInstanceId +
-                "\",\"toUserId\":\"" + targetUserId + "\"" +
-                (!comment.isBlank() ? ",\"comment\":\"" + comment + "\"" : "") + "}");
-
-        return new StepResult(stepInstanceId, "PENDING");
+    // StepReassign: give a step to someone else
+    public StepResult reassignStep(Authentication auth, UUID instanceId, UUID stepInstanceId, ReassignStepRequest req) {
+        return stepReassign.reassignStep(auth, instanceId, stepInstanceId, req);
     }
 }
