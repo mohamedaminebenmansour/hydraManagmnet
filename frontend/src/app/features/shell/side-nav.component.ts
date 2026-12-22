@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Place, PlaceCode } from '@app/core/modules/places';
+import { NavItem } from '@app/core/modules/site-menu';
 import { IconComponent } from '@app/shared/ui/icon.component';
 
 /** The places, « Réglages » at the bottom. On a phone the same list is the drawer opened by « Menu ».
@@ -55,8 +55,8 @@ import { IconComponent } from '@app/shared/ui/icon.component';
   `,
 })
 export class SideNavComponent {
-  readonly places = input.required<Place[]>();
-  readonly current = input<PlaceCode | null>(null);
+  readonly places = input.required<NavItem[]>();
+  readonly current = input<string | null>(null);
   readonly todo = input(0);
   readonly narrow = input(false);
   readonly fold = output<void>();

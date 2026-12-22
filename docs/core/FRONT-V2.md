@@ -103,6 +103,10 @@ The menu is built from **permissions**, never from role names. A person with two
 
 **The money form is a panel above any page (T71)**, with « Où c'est allé » after sending, and the chain on an order, an invoice, an operation: `docs/modules/cash/chaine.md`.
 
+**The short menu of the site (T76)**: who writes field entries, receives and reports problems, and sees no purchase, money or cost, checks nobody and does not manage the stock (`worksOnSite`)
+has five words instead of the places: Accueil, Mes saisies, Ma caisse (holder only), Problèmes, Chantier. On a phone with five, « Problèmes » is under « Menu »: the home page has its big button.
+The places, their tabs and « Ctrl K » do not change (`core/modules/site-menu.ts`).
+
 **The page of a chantier (T72)** opens on progress, problems and money; the folders are a tab: `docs/modules/project/page-du-chantier.md`.
 
 **One line of filters, cards of four lines (T70)**: in `shared/list/` only, so every shared list follows (`FRONT-COMPONENTS.md`).

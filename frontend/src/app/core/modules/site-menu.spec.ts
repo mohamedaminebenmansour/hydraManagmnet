@@ -1,0 +1,42 @@
+import { MODULES } from '../../app.modules';
+import { MenuEntry } from './menu';
+import { buildPlaces, searchPages } from './places';
+import { navAt, navOf, phoneBar, worksOnSite } from './site-menu';
+
+/** T76 (D206): the short menu of who works on site. The two tests of places.spec.ts on the six places are unchanged. */
+describe('The five pages of the site manager (T76)', () => {
+  const SITE = 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE';
+  const can = (perms: string) => (p: string) => perms.split(' ').includes(p);
+  const places = (perms: string, box = true) => buildPlaces(MODULES, (e: MenuEntry) => !e.ownerOnly && (!e.boxHolderOnly || box) && (!e.perm || can(perms)(e.perm))).filter(p => p.code !== 'compte');
+  const words = (perms: string, box = true) => navOf(places(perms, box), can(perms)).map(i => i.label);
+
+  it('five pages, in the order of the study; four without a cash box', () => {
+    expect(words(SITE)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Problèmes', 'Chantier']);
+    expect(words(SITE, false)).toEqual(['Accueil', 'Mes saisies', 'Problèmes', 'Chantier']);
+  });
+
+  it('a storekeeper keeps « Stock », and one right of the office gives the whole menu back', () => {
+    expect(words('STOCK_VIEW STOCK_MOVE')).toEqual(['Accueil', 'Stock']);
+    for (const more of ['STOCK_ADMIN', 'PURCHASE_READ', 'CASH_READ', 'COST_READ', 'FIELD_CHECK', 'INVOICE_READ', 'CASH_DRAFT', 'BANK_READ', 'PURCHASE_WRITE']) {
+      expect(worksOnSite(can(`${SITE} ${more}`))).withContext(more).toBeFalse();
+      expect(words(`${SITE} ${more}`)).withContext(more).toContain('Stock');
+    }
+    for (const less of SITE.split(' ').filter(p => p !== 'STOCK_VIEW')) expect(worksOnSite(can(SITE.replace(less, '')))).withContext(less).toBeFalse();
+  });
+
+  it('hides, never removes: « Ctrl K » still finds the pages of Stock', () => {
+    expect(searchPages(places(SITE), 'mouvements').map(f => f.path)).toContain('/stock/mouvements');
+    expect(searchPages(places(SITE), 'receptions').map(f => f.path)).toContain('/stock/receptions');
+  });
+
+  it('lights the open page, also inside it, and none on a page of Stock', () => {
+    const items = navOf(places(SITE), can(SITE));
+    expect(['/', '/mes-actions', '/terrain?status=PENDING', '/tickets/4', '/projects/p1?onglet=equipe', '/ma-caisse', '/stock/receptions'].map(u => navAt(items, u)))
+      .toEqual(['accueil', 'accueil', 'saisies', 'problemes', 'chantier', 'caisse', null]);
+  });
+
+  it('four words beside « Menu » on a phone; a problem has its big button on the home page', () => {
+    expect(phoneBar(navOf(places(SITE), can(SITE))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Chantier']);
+    expect(phoneBar(navOf(places(SITE, false), can(SITE))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Problèmes', 'Chantier']);
+  });
+});

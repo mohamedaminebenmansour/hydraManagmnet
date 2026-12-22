@@ -99,6 +99,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T73 | **Design study, step 6, Chantiers**: the list with the chantiers that have a problem first, on the shared list with Excel; « Modifier » opens on the page of the chantier (`docs/modules/project/page-du-chantier.md` PC7, D203). One new read, no migration, no new right | account2 | review | `feature/sites-list` | T72 |
 | T74 | **Design study, step 6, Achats**: « Réceptions » begins with what should have arrived, then the shared list with Excel. Repairs a page that was always empty (`docs/modules/purchase/receptions.md`, D204). No migration, no new right | account2 | review | `feature/receptions-list` | T73 |
 | T75 | **Design study, step 6, Argent**: « Tiers » shows what we owe each one, the most first, with the total of « À payer »; « Nouveau tiers » in a panel (`docs/modules/cash/tiers.md`, D205). One new read, no migration, no new right | account2 | review | `feature/parties-list` | T74 |
+| T76 | **Design study: the five pages of the site manager** (Accueil, Mes saisies, Ma caisse, Problèmes, Chantier), chosen by rights; Stock stays under « Ctrl K » (`docs/core/FRONT-V2.md` §3, D206). Front only, no right changed | account2 | review | `feature/site-menu` | T75 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 | T45 | **Screens that mislead** (comparison of 22/12): total of « Vue d'ensemble » counted 3 accounts only; lists that open empty while records exist; « Sous-traitants » over a list of all third parties; codes and JSON in the Journal | claude | review | `claude/project-thread-b5p9kp` | — |
@@ -159,6 +160,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T76 the five pages of the site manager (account2, 2026-12-22)** — branch `feature/site-menu`, contains T68 to T75: merge #192 to #199 first. `core/modules/site-menu.ts` (`worksOnSite`, `navOf`), used by `shell` only.
+  The owner had approved changing two tests of `places.spec.ts`; it was not needed: the places are unchanged, only the drawn menu is shorter. Limit: a company role with exactly the rights of a site manager is
+  a site manager for HYDRA; give « STOCK_ADMIN » to a storekeeper who also writes field entries, or he finds Stock with « Ctrl K ».
 - **T75 the list of the parties (account2, 2026-12-22)** — branch `feature/parties-list`, contains T67 to T74: merge #191 to #198 first. Back `cash/payable/PartyListQuery` (reads `facture_balance`, like « À payer »);
   front `cash/party/`. Left in Argent (T22): « Comptes » as the only page of balances (merge « Vue d'ensemble », Espace Finance, État des comptes; keep the addresses), one account, one operation (704 lines),
   « Comptages » and « Écarts » in panels, « C'est bien ça » in the line of the bank. Réglages is not started.

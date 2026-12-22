@@ -32,7 +32,7 @@ One step = one task = one pull request. Nothing starts before PR #185, #183, #18
 | 5 | Page of a site opens on progress, money, problems | Medium: file to split first |
 | 6 | The other pages, one place at a time (T22) | Low, long |
 
-Step 1 is built (T67, branch `feature/design-step-1`), except the five pages of the site manager: see the handoff note in `TASKS.md`.
+Step 1 is built (T67, branch `feature/design-step-1`); the five pages of the site manager came later (T76, branch `feature/site-menu`).
 « Ma caisse » is built (T68, branch `feature/my-cash-box`), as a tab of « Accueil » for who holds a box.
 Step 2 is built (T69, branch `feature/approve-in-line`).
 Step 3 is built (T70, branch `feature/one-filter-line`).

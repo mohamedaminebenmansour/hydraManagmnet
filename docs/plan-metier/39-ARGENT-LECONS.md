@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D206 (22/12/2026, owner's yes for this menu, T76)**: who works on site has a menu of five pages: Accueil, Mes saisies, Ma caisse, Problèmes, Chantier. Chosen by rights, never by a role name; a storekeeper
+keeps Stock. No right changes, and « Ctrl K » finds every page as before. Rules: `docs/core/FRONT-V2.md` §3.
+
 **D205 (22/12/2026, recommended option taken, T75)**: « Tiers » shows « Factures à payer » for each party, the largest first, the same amount as « À payer »; without the right of « À payer »
 the column is absent. Rules TI1 to TI4: `docs/modules/cash/tiers.md`.
 

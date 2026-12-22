@@ -7,6 +7,7 @@ import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@app/core/auth.service';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
 import { buildPlaces, groupsOf, locate } from '@app/core/modules/places';
+import { navAt, navOf, worksOnSite } from '@app/core/modules/site-menu';
 import { PERM } from '@app/core/permissions';
 import { MyActionsService } from '@app/core/services/my-actions.service';
 import { OperationPanelService } from '@app/core/services/operation-panel.service';
@@ -63,7 +64,9 @@ export class ShellComponent implements OnInit {
   private readonly all = computed(() => buildPlaces(this.manifests,
     e => this.auth.can(e.perm) && (!e.ownerOnly || !!this.auth.me()?.isOwner)
       && (!e.boxHolderOnly || !!this.auth.me()?.holdsCashBox), p => this.auth.can(p)));
-  protected readonly places = computed(() => this.all().filter(p => p.code !== 'compte'));
+  private readonly onSite = computed(() => worksOnSite(p => this.auth.can(p)));
+  /** T76: the places, or the five pages of who works on site. */
+  protected readonly places = computed(() => navOf(this.all().filter(p => p.code !== 'compte'), p => this.auth.can(p)));
   protected readonly accountPages = computed(() => this.all().find(p => p.code === 'compte')?.pages ?? []);
   /** Pages for « Ctrl K »: the menu and what is under the person's name. */
   protected readonly findable = this.all;
@@ -73,12 +76,14 @@ export class ShellComponent implements OnInit {
     filter(e => e instanceof NavigationEnd), tap(e => { this.navOpen.set(false); this.operation.asked.set(null); this.toTop(e.urlAfterRedirects); }), map(e => e.urlAfterRedirects)),
     { initialValue: this.router.url });
   private readonly here = computed(() => locate(this.all(), this.url()));
-  protected readonly current = computed(() => this.here()?.place.code ?? null);
+  protected readonly current = computed(() => (this.onSite() ? navAt(this.places(), this.url()) : this.here()?.place.code ?? null));
 
   /** Tabs only on the pages of the menu: a fiche has its own title and its own way back. */
   protected readonly tabs = computed(() => {
     const here = this.here();
     if (!here?.exact || here.page.tab.ownTabs || here.place.code === 'compte' || here.place.pages.length < 2) return null;
+    // These pages are words of the menu itself: the same words again above them would only take room.
+    if (this.onSite() && here.place.code === 'chantiers') return null;
     const link = (p: MenuEntry): Tab => ({ label: p.tab.label, link: p.path, params: p.tab.opensOn?.params });
     const groups = groupsOf(here.place);
     const group = groups.find(g => g.label === here.page.tab.group);
