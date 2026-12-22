@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T24–T24c (subcontractors), T25 (cash tickets), T30 (dashboards) and T31 (forecast) merged; T27 (client market and décompte) merged; T40 (quantity checks) in review. Next: one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T24–T24c (subcontractors), T25 (cash tickets), T30 (dashboards) and T31 (forecast) merged; T27 (client market and décompte) merged; T40 (quantity checks) and T43 (client debt, margin) merged; T35 has its spec. Next: one real project beside Excel for a month (needs O6 and O9).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -70,10 +70,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T37 | **Money gaps found on real records** (`core/FIELD-LESSONS.md` A2, A4, A6, A8, A9, A11, A12): BL number required on bons for material and machine days; advances of machine owners and suppliers; bon versioned when the paid amount differs; « à valoriser » list; one price per supplier and article; final pay blocked while the person's box is not counted; payment from a partner's account books a debt. Each one: spec line, then one branch | — | todo | one branch per point | T24d, T25 |
 | T38 | **Controls engine, base**: control = A vs B by key with tolerance and owner role; runs on events and at month close; « deux preuves » screen; first controls W-10, W-13, W-14, W-16 (`plan-metier/53` §5, §7). **Spec first** | — | todo | `feature/controls-engine` | T29 |
 | T39 | **Subcontract vente and margin per price**: lead contract settings (share, RG, RS), Vente / Achat / Gain in HT, warning W-03 on ST prices, guarantee share receivable (`53` §1) | — | todo | — | T24, T26 |
-| T40 | **Client décompte quantity controls** W-04 (client ≤ site laid), W-05 (market overrun → avenant task) (`53` §5), MK8–MK10, D168, demo market | account2 | review | `feature/t40-client-quantity-controls` | T27 |
+| T40 | **Client décompte quantity controls** W-04 (client ≤ site laid), W-05 (market overrun → avenant task) (`53` §5), MK8–MK10, D168, demo market | account2 | done (PR #136) | `feature/t40-client-quantity-controls` | T27 |
 | T41 | **Material and fuel reconciliation** W-06, W-07, W-17: issue notes per ST / ouvrage, theoretical consumption, tolerances per family (`53` §4) | — | todo | — | T38 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
-| T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | review | `feature/dashboard-client-margin` | T27, T30 |
+| T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
+| T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -101,6 +102,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   front `features/market` (`/marches`, `/marches/:id`), spec and README in `docs/modules/market/`, D167 in `39`. Checked here: front build, 8 front tests,
   4 calculation tests (spec example to the millime); `MarketTest` (database) runs on GitHub Actions because Docker hung on this PC. Left: T40 quantity checks,
   rates of the tax withholdings to confirm (`52` K-02). Also fixed: T24, T24b, T24c, T25, T30, T31 marked done (merged 21/12).
+- **T44 build tools (account2, 2026-12-22)** — nine `overrides`. Remove each one when Angular asks for a fixed version itself (`npm ls <name>`), not before.
 - **T43 client debt and margin (account2, 2026-12-22)** — no migration. `market/MarketPosition`, `cash/dashboard/ClientMargin`; both dashboards, Excel, Monday PDF.
   Checked here: front build, 10 front tests, screenshots; `DashboardTest` runs on GitHub. Left: salaries and own machines are not costs yet, so the margin is too good.
 - **Field lessons (account2, 2026-12-21)** — branch `chore/field-lessons-studies`, docs only. `docs/core/FIELD-LESSONS.md` rewritten in three parts
