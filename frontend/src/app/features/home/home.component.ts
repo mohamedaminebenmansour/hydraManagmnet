@@ -11,6 +11,7 @@ import { Home, HomeApi, HomeMoney } from './home.api';
 import { lineView } from './home-lines';
 import { HomeMoneyComponent } from './money-card.component';
 import { HomeShortcutsComponent } from './shortcuts.component';
+import { HomeTicketsComponent } from './tickets-card.component';
 import { HomeWatchComponent } from './watch-card.component';
 
 /** Lines shown before « Voir les n autres ». */
@@ -22,7 +23,8 @@ const FIRST = 6;
  */
 @Component({
   selector: 'app-home',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeWatchComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
+    HomeWatchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
@@ -48,6 +50,7 @@ const FIRST = 6;
         </section>
         <div class="side">
           @if (acts.all.length) { <app-home-shortcuts [acts]="acts.all" [main]="acts.main" /> }
+          @if (home()?.tickets; as t) { <app-home-tickets [tickets]="t" /> }
           @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
           @if (home()?.money; as m) { @if (showsMoney(m)) { <app-home-money [money]="m" /> } }
           @if (home()?.sites; as sites) {
@@ -99,8 +102,9 @@ export class HomeComponent {
   protected readonly shown = computed(() => (this.all() ? this.lines() : this.lines().slice(0, FIRST)));
   protected readonly hidden = computed(() => this.lines().length - this.shown().length);
   protected readonly watching = computed(() => (this.home()?.alerts?.length ?? 0) + (this.home()?.othersWatch ?? 0) > 0);
-  /** Alerts are waiting: « tout est à jour » would contradict the card beside. */
-  protected readonly calmText = computed(() => (this.watching() ? 'Rien à valider. Voyez « À surveiller ».' : 'Rien à faire. Tout est à jour.'));
+  /** Alerts or a refused ticket are waiting: « tout est à jour » would contradict the card beside. */
+  protected readonly calmText = computed(() => (this.watching() ? 'Rien à valider. Voyez « À surveiller ».'
+    : this.home()?.tickets?.toFix.count ? 'Rien à valider. Un ticket refusé est à corriger.' : 'Rien à faire. Tout est à jour.'));
 
   constructor() { this.load(); }
 

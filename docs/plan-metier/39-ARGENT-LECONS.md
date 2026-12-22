@@ -280,6 +280,10 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D195 (22/12/2026, recommended option taken, T56)**: (a) the holder of a box reads on the home page what is still to justify, which is the balance of the box, without
+the right `CASH_READ` and for that box only; (b) it stays hidden while the holder must count it (D154); (c) an advance given to a person without a box is not shown there: a
+name is not a sure link between a third party and an account. Rules MA1 to MA6: `docs/modules/field/mes-tickets.md`.
+
 **D190 (22/12/2026, recommended option taken, as the owner asked; starting position, T55)**: (a) a contract or a market already running is entered once, as its last
 paper: the attachement (décompte) n°k already validated, with the money already paid or received; the past is not typed bon by bon; (b) one day cuts the money in two: what is
 dated up to that day and was already in HYDRA is inside, all the rest counts, and what comes later with an older date is said; (c) after the next document only the money amounts

@@ -158,4 +158,32 @@ describe('HomeComponent (T19)', () => {
     answer({ money: { banks: null, boxes: null, countFirst: true, inTransit: 0, toPay: null } });
     expect(text('app-home-money a')).toEqual(['CaissesComptez d\'abord']);
   });
+
+  it('« Mes tickets, mon avance »: each number opens its own list, and a hidden balance is never zero (T56)', () => {
+    open('FIELD_CREATE');
+    answer({ tickets: { toFix: { count: 1, amount: 150 }, waiting: { count: 2, amount: 80 }, accepted: { count: 0, amount: 0 }, boxes: [
+      { id: 'b1', name: 'Caisse PRJ-B', left: 770, waiting: 80, countFirst: false },
+      { id: 'b2', name: 'Caisse PRJ-C', left: null, waiting: null, countFirst: true }] } });
+    expect(text('app-home-tickets h2')).toEqual(['Mes tickets, mon avance']);
+    const boxes = text('app-home-tickets .box');
+    expect(boxes[0]).toContain('770,000');
+    expect(boxes[0]).toContain('80,000 TND de tickets envoyés');
+    expect(boxes[1]).toContain('Comptez d\'abord');
+    expect(boxes[1]).not.toMatch(/\d,\d{3}/);
+    const links = Array.from(f.nativeElement.querySelectorAll('app-home-tickets a') as NodeListOf<HTMLAnchorElement>).map(a => a.getAttribute('href'));
+    expect(links).toEqual([...['TO_FIX', 'PENDING', 'ACCEPTED_MONTH'].map(s => `/terrain?kind=CASH&source=mine&status=${s}`), '/terrain?nouveau=CASH']);
+    expect(rights(pageOf('/terrain'))).toEqual(['FIELD_CREATE']);
+    expect(text('hydra-empty')[0]).toContain('Un ticket refusé est à corriger');
+  });
+
+  it('who holds no box reads « Mes tickets »; who has no ticket sees no card', () => {
+    open('FIELD_CREATE');
+    const none = { count: 0, amount: 0 };
+    answer({ tickets: { toFix: none, waiting: { count: 1, amount: 0 }, accepted: none, boxes: [] } });
+    expect(text('app-home-tickets h2')).toEqual(['Mes tickets']);
+    expect(text('app-home-tickets hydra-list-row').length).toBe(2);
+    f.componentInstance['home'].set({ lines: [], money: null, sites: null, tickets: null });
+    f.detectChanges();
+    expect(text('app-home-tickets')).toEqual([]);
+  });
 });
