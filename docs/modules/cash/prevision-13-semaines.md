@@ -69,7 +69,7 @@ A person who sees only some accounts or chantiers reads the forecast **of that p
   list and use « Une semaine plus tôt / plus tard ». The server calculates the same rules (PV1, PV2, PV7) with the line on the Monday of the new week (today in week 1) and
   **stores nothing**: no invoice, no payment and no typed line changes, and the Excel, the dashboard, the PDF and the alerts keep the real forecast. A trial moves dates, never
   amounts, so the last balance does not change. Movable: invoices, payments waiting for their visa, single typed lines. Fixed: taxes, operations already entered with a later
-  date, monthly lines (salaries, rent: change them in their form). A blue band says it is a trial, with « Annuler le dernier » and « Revenir à la prévision ».
+  date, monthly lines (salaries, rent: change them in their form). A blue band says it is a trial, with « Annuler le dernier » and « Revenir à la prévision »; a line above the export says that the Excel is the real forecast.
 
 Example (PV2–PV7). Monday 05/01, 100,000 in the banks and boxes. Invoice of 30,000 due 08/01 (week 1), a payment of 10,000 waiting for its visa dated 02/01
 (week 1, « en retard »), salaries 25,000 every month on the 30th (week 4), client money 60,000 expected on 20/01 (week 3), déclaration mensuelle 28/01 without

@@ -178,4 +178,34 @@ describe('Prévision page (T31)', () => {
     expect(flat(el.querySelector('.sentence')!.textContent!)).toContain('Point bas prévu : 45 000,000 TND');
     http.expectNone(r => r.method !== 'GET');
   });
+
+  it('a trial says that the Excel is the real forecast; a reload drops the trial still on its way (PV11)', () => {
+    TestBed.configureTestingModule({
+      imports: [ForecastComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService],
+    });
+    const f = TestBed.createComponent(ForecastComponent), http = TestBed.inject(HttpTestingController), el: HTMLElement = f.nativeElement;
+    f.detectChanges();
+    http.match(r => r.url.startsWith('/api/projects')).forEach(r => r.flush([]));
+    const real = forecast();
+    http.expectOne('/api/cash/insight/forecast').flush(real);
+    f.detectChanges();
+    const later = () => { Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Une semaine plus tard'))!.click(); f.detectChanges(); };
+    const choice = el.querySelector<HTMLSelectElement>('#pv-try')!;
+    choice.value = 'FACTURE:f1'; choice.dispatchEvent(new Event('change')); f.detectChanges();
+    expect(el.querySelector('#pv-real')).toBeNull();
+    later();
+    http.expectOne('/api/cash/insight/forecast/try').flush({ sentence: ['Essai calculé.'], plan: { ...real.plan, lines: [line({ week: 2, movedFrom: '2027-01-08' }), ...real.plan.lines.slice(1)] } });
+    f.detectChanges();
+    expect(el.querySelector('#pv-real')!.textContent).toContain('la vraie prévision');
+    later();
+    const late = http.expectOne('/api/cash/insight/forecast/try');
+    f.componentInstance.load();                                                                 // a line was added or changed meanwhile
+    expect(late.cancelled).toBeTrue();
+    http.expectOne('/api/cash/insight/forecast').flush(real);
+    f.detectChanges();
+    expect(el.querySelector('.trial')).toBeNull();
+    later();                                                                                     // the buttons work again
+    http.expectOne('/api/cash/insight/forecast/try');
+  });
 });
