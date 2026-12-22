@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** T31 (docs/modules/cash/prevision-13-semaines.md, rules PV1 to PV10): the 13-week forecast. Through the real server, fake data only. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -96,6 +97,48 @@ class ForecastTest {
         assertThat(ForecastWords.low(forecast.plan(users.findById(gerant).orElseThrow(), false, monday).low()))
                 .isEqualTo("Point bas prévu : 45\u00a0000,000 TND la semaine du 30/03/2026, sous le minimum des comptes (50\u00a0000,000 TND).");
         assertThat(forecast.plan(users.findById(gerant).orElseThrow(), true, monday).low()).isNull();   // a box to count first: no start (PV2)
+    }
+
+    /** PV11: the example of §3, with the invoice of 30 000 tried in week 3. The real forecast stays as it was. */
+    @Test
+    void anotherDate_isTried_andNothingIsKept() {
+        LocalDate monday = LocalDate.of(2026, 1, 5);
+        move("IN", "100000", null, bank, LocalDate.of(2026, 1, 1));
+        invoice("FA-1", "30000", LocalDate.of(2025, 12, 20), LocalDate.of(2026, 1, 8));
+        circuit("10000", LocalDate.of(2026, 1, 2));
+        typed("OUT", "Salaires", "25000", LocalDate.of(2026, 1, 30), LocalDate.of(2026, 12, 31));
+        typed("IN", "Décompte n°2", "60000", LocalDate.of(2026, 1, 20), null);
+        ForecastQuery.Plan real = forecast.plan(users.findById(gerant).orElseThrow(), false, monday);
+
+        ForecastQuery.Plan p = ForecastTrial.apply(real, List.of(new ForecastTrial.Move(key(real, "Facture FA-1"), 3), new ForecastTrial.Move(key(real, "Paiement"), 2)));
+        assertThat(p.weeks().stream().map(w -> w.end().intValue()).toList())
+                .containsExactly(100000, 90000, 120000, 95000, 95000, 95000, 95000, 70000, 70000, 70000, 70000, 70000, 45000);   // the end does not change
+        ForecastQuery.Line invoice = p.lines().stream().filter(l -> "Facture FA-1".equals(l.label())).findFirst().orElseThrow();
+        assertThat(invoice.date()).isEqualTo(LocalDate.of(2026, 1, 19));
+        assertThat(invoice.movedFrom()).isEqualTo(LocalDate.of(2026, 1, 8));
+        assertThat(real.late()).isEqualTo(1);
+        assertThat(p.late()).isZero();                                                            // the late payment is tried in week 2
+        assertThat(ForecastTrial.apply(real, List.of(new ForecastTrial.Move(key(real, "Paiement"), 1)))).isEqualTo(real);      // its own week: nothing moves
+        assertThat(ForecastTrial.apply(real, List.of(new ForecastTrial.Move(key(real, "Décompte n°2"), 13))).low().amount()).isEqualByComparingTo("10000");
+        assertThat(real.lines().stream().filter(l -> "Salaires".equals(l.label()) || "TAX".equals(l.source()))).noneMatch(ForecastQuery.Line::movable);
+        assertThatThrownBy(() -> ForecastTrial.apply(real, List.of(new ForecastTrial.Move(key(real, "Salaires"), 9)))).hasMessageContaining("fixe");
+
+        // Through the server: a read right is enough, nothing is written, the real forecast does not move.
+        invoice("FA-2", "8000", today.minusDays(3), today);
+        String before = ok(get(owner, API));
+        String mine = JsonPath.<List<String>>read(before, "$.plan.lines[?(@.label == 'Facture FA-2')].key").getFirst();
+        String tried = ok(post(owner, API + "/try", "[{\"key\":\"" + mine + "\",\"week\":5}]"));
+        assertThat(JsonPath.<List<Integer>>read(tried, "$.plan.lines[?(@.label == 'Facture FA-2')].week")).containsExactly(5);
+        assertThat(ok(get(owner, API))).isEqualTo(before);
+        assertThat(post(owner, API + "/try", "[{\"key\":\"" + mine + "\",\"week\":14}]").statusCode()).isEqualTo(409);
+        assertThat(post(owner, API + "/try", "[{\"key\":\"FACTURE:x\",\"week\":2}]").statusCode()).isEqualTo(409);
+        assertThat(post(signIn(user("CHEF_PROJET", false)), API + "/try", "[]").statusCode()).isEqualTo(403);
+        org = id("insert into organization (name) values (?) returning id", "SOC-B " + UUID.randomUUID());
+        assertThat(post(signIn(user(null, true)), API + "/try", "[{\"key\":\"" + mine + "\",\"week\":5}]").statusCode()).isEqualTo(409);   // another company
+    }
+
+    private static String key(ForecastQuery.Plan p, String label) {
+        return p.lines().stream().filter(l -> label.equals(l.label())).findFirst().orElseThrow().key();
     }
 
     @Test

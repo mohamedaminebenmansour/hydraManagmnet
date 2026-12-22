@@ -1,0 +1,68 @@
+<figure class="chart" cdkDropListGroup>
+  <figcaption>
+    <span class="told" aria-live="off">
+      <strong>Semaine {{ told().n }}</strong> {{ dates(told().from, told().to) }}
+      <span>Entrées <b>{{ money(told().in) }}</b></span>
+      <span>Sorties <b>{{ money(told().out) }}</b></span>
+      <span>Fin de semaine <b>{{ money(told().end) }}</b></span>
+    </span>
+    @if (known() && plan().minimum) { <span class="key"><i class="dash" aria-hidden="true"></i> Minimum des comptes {{ money(plan().minimum) }} TND</span> }
+    @if (trial()) { <span class="key"><i class="mark" aria-hidden="true"></i> Avant l'essai</span> }
+  </figcaption>
+
+  <div class="plot">
+    @if (known()) {
+      <div class="lines" aria-hidden="true">
+        @for (t of ticks(); track t) { <span class="tick" [class.zero]="t === 0" [style.bottom.%]="at(t)"><em>{{ short(t) }}</em></span> }
+        @if (plan().minimum) { <span class="minimum" [style.bottom.%]="at(plan().minimum)"></span> }
+      </div>
+    }
+    @for (c of columns(); track c.n) {
+      <div class="week" [class.low]="c.low" cdkDropList cdkDropListSortingDisabled [cdkDropListData]="c.n" (cdkDropListDropped)="drop($event)"
+           (mouseenter)="point(c.n)" (mouseleave)="point(null)">
+        <button type="button" class="column" [attr.aria-label]="c.say + (c.low ? ', point bas' : '') + '. Voir ses lignes'"
+                (focus)="point(c.n)" (blur)="point(null)" (click)="week.emit(c.n)">
+          @if (c.before !== null) { <span class="mark" [style.bottom.%]="c.before"></span> }
+          @if (c.end !== null) {
+            <span class="bar" [class.under]="c.under" [class.bad]="c.state === 'BELOW'" [style.bottom.%]="c.bottom" [style.height.%]="c.height"></span>
+            @if (c.low) {
+              <span class="tag" [style.bottom.%]="c.bottom + c.height"><i class="pi pi-arrow-down" aria-hidden="true"></i> {{ short(c.end) }}</span>
+            }
+          }
+        </button>
+        <span class="name" [class.even]="c.n % 2 === 0">{{ day(c.from, true) }}</span>
+        <div class="cards">
+          @for (l of c.cards; track l.key) {
+            <button type="button" class="card" [class.in]="l.in !== null" [class.fixed]="!l.movable" [class.tried]="l.movedFrom" [class.on]="l.key === picked()"
+                    cdkDrag [cdkDragData]="l" [cdkDragDisabled]="!l.movable || busy()" [cdkDragStartDelay]="{ touch: 180, mouse: 0 }"
+                    [attr.aria-label]="sayLine(l)" [attr.aria-pressed]="l.movable ? l.key === picked() : null" [title]="sayLine(l)"
+                    [disabled]="!l.movable" (click)="pick(l.key)">
+              <b>{{ l.in !== null ? '+' : '−' }}{{ short(l.in ?? l.out ?? 0) }}</b>
+              <span>{{ name(l) }}</span>
+            </button>
+          }
+          @if (c.more > 0) { <button type="button" class="more" (click)="week.emit(c.n)" [attr.aria-label]="'Voir les ' + c.more + ' autres lignes'">+{{ c.more }}</button> }
+        </div>
+      </div>
+    }
+  </div>
+</figure>
+
+@if (movable().length) {
+  <div class="try">
+    <label for="pv-try">Essayer une autre date</label>
+    <select id="pv-try" [value]="picked() ?? ''" (change)="pick($any($event.target).value)">
+      <option value="">Choisir une ligne…</option>
+      @for (l of movable(); track l.key) {
+        <option [value]="l.key" [selected]="l.key === picked()">{{ l.label }} · {{ l.in !== null ? '+' : '−' }}{{ money(l.in ?? l.out) }}</option>
+      }
+    </select>
+    @if (line(); as l) {
+      <span class="where">Semaine {{ l.week }} · {{ day(plan().weeks[l.week - 1].from) }}</span>
+      <hydra-button label="Une semaine plus tôt" [disabled]="busy() || l.week === 1" (press)="to(l, l.week - 1)" />
+      <hydra-button label="Une semaine plus tard" [disabled]="busy() || l.week === plan().weeks.length" (press)="to(l, l.week + 1)" />
+    } @else {
+      <span class="where wide"><hydra-icon name="info" /> Ou glissez une ligne vers une autre semaine. Rien n'est enregistré.</span>
+    }
+  </div>
+}

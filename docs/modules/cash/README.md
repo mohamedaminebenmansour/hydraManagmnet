@@ -27,6 +27,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A dashboard figure is read from the query of the page behind it (`SiteMoney` for « encaissé / payé », `cost_part` for « engagé / coût »). Never « bénéfice » before T27; HT and TTC are never subtracted (TB5).
 - A new money alert = one value of `AlertKind` (back), one entry of `ALERTS` in `alert-words.ts` (front) and a new migration that widens the `code` check of `money_alert_setting`. Never a table of alerts (D159).
 - The forecast stores only what a person types (`cash_forecast_item`) and the tax calendar; invoices, payments in their circuit and post-dated operations are read again each time (PV10).
+- A trial of the forecast (`ForecastTrial`, PV11) calculates and stores nothing. Dragging never writes money; each drag has buttons that do the same.
 - Cash tickets are checked by relevé (`cash/batch/`): validated once by a second person, one payment per retained ticket, one refill of the same total; a validated relevé is frozen (CB1–CB12).
 - Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4); also on cash tickets and bank lines (BL7–BL9).
 - Copy the layout of `cash/bank/`. `CashService` is a door: no rule in it, one-line calls to `cash/movement/` only.
@@ -36,7 +37,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0b. `docs/modules/cash/ou-va-argent.md` — the money tree: rules MT1–MT9
 0c. `docs/modules/cash/etat-comptes-alertes.md` — state of the accounts and alerts: rules AL1–AL8
 0d. `docs/modules/cash/tableaux-de-bord.md` — company and chantier dashboards, Monday PDF: rules TB1–TB11 (TB10 « On nous doit », TB11 marge HT)
-0e. `docs/modules/cash/prevision-13-semaines.md` — 13-week forecast, tax calendar, alerts A1 and A13: rules PV1–PV10
+0e. `docs/modules/cash/prevision-13-semaines.md` — 13-week forecast, tax calendar, trial of another date, alerts A1 and A13: rules PV1–PV11
 0f. `docs/modules/cash/caisse-chantier.md` — relevés de caisse, refill, open advances: rules CB1–CB12
 0k. `docs/modules/cash/compte-courant.md` — paid by a partner or a sister company, a debt and never our cash: rules CC1–CC6
 0g. `docs/modules/cash/bon-de-livraison.md` — delivery notes on a payment: rules BL1–BL6

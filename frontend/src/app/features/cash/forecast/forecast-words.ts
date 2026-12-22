@@ -1,7 +1,7 @@
 import { StatusLook } from '@app/shared/list/grid.component';
 import { ICONS } from '@app/shared/ui/icons';
 import { moneyText } from '@app/shared/ui/money.component';
-import { ForecastLine, ForecastLow, LowState, Source } from './forecast.api';
+import { ForecastLine, ForecastLow, ForecastPlan, LowState, Move, Source } from './forecast.api';
 
 /** T31: the words of « Prévision ». Pure; tested in forecast.spec.ts. */
 export const SOURCES: Record<Source, string> = {
@@ -43,6 +43,7 @@ export function lineNote(l: ForecastLine): string {
   if (l.late) n.push(l.source === 'TYPED' ? 'date passée : à mettre à jour' : l.source === 'CIRCUIT' ? 'en attente du visa' : 'en retard');
   if (l.assumed) n.push('échéance supposée');
   if (l.noAmount) n.push('montant à saisir');
+  if (l.movedFrom) n.push(`essai : date réelle ${day(l.movedFrom)}`);
   return n.join(', ');
 }
 
@@ -71,4 +72,31 @@ export function matches(l: ForecastLine, week: string | undefined, sources: read
   return (!week || l.week === +week) && (!sources.length || sources.includes(l.source))
     && (!direction || (direction === 'IN' ? l.in != null : l.out != null))
     && (!q || plain(`${l.label} ${l.who ?? ''} ${SOURCES[l.source]}`).includes(q));
+}
+
+/** 130 950 → « 131 k »: for the chart only; every exact amount is in the tables. */
+const SHORT = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 });
+export const shortMoney = (n: number) => SHORT.format(n);
+
+/** Clean steps of the axis that hold every value, zero included: 0, 50 000, 100 000… */
+export function axis(values: readonly number[], steps = 4): number[] {
+  const lo = Math.min(0, ...values), hi = Math.max(0, ...values), raw = (hi - lo) / steps || 1;
+  const p = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw)!;
+  const first = Math.floor(lo / step), last = Math.max(first + 1, Math.ceil(hi / step));
+  return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step);
+}
+
+/** PV11: the moves of the trial after one more; back in its real week = no move. */
+export function withMove(moves: readonly Move[], real: ForecastPlan, key: string, week: number): Move[] {
+  const others = moves.filter(m => m.key !== key), line = real.lines.find(l => l.key === key);
+  if (!line?.movable || week < 1 || week > real.weeks.length) return [...moves];
+  return line.week === week ? others : [...others, { key, week }];
+}
+
+/** « Point bas : 45 000,000 → 60 000,000 TND, semaine du 05/01 ». */
+export function trialText(real: ForecastPlan, tried: ForecastPlan): string {
+  if (!real.low || !tried.low) return "Le point bas s'affichera après le comptage de la caisse.";
+  const week = `semaine du ${day(tried.low.from, true)}`;
+  return real.low.amount === tried.low.amount ? `Point bas inchangé : ${moneyText(tried.low.amount)} TND, ${week}`
+    : `Point bas : ${moneyText(real.low.amount)} → ${moneyText(tried.low.amount)} TND, ${week}`;
 }

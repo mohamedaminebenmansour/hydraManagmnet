@@ -23,6 +23,7 @@ import java.util.UUID;
  * T31 (docs/modules/cash/prevision-13-semaines.md §5): the 13-week forecast.
  *   GET    /api/cash/insight/forecast               weeks, lines, point bas, sentence
  *   GET    /api/cash/insight/forecast/export        Excel: weeks and lines
+ *   POST   /api/cash/insight/forecast/try           the same forecast with other dates; nothing is stored (PV11)
  *   POST   /api/cash/insight/forecast/items         add a typed line
  *   PUT    /api/cash/insight/forecast/items/{id}    change it
  *   DELETE /api/cash/insight/forecast/items/{id}    remove it (archived)
@@ -59,6 +60,12 @@ public class ForecastController {
         return ResponseEntity.ok().contentType(XLSX)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("prevision-13-semaines.xlsx").build().toString())
                 .body(forecast.export(auth));
+    }
+
+    @PostMapping("/try")
+    @PreAuthorize(READ)
+    public ForecastTrial.Trial attempt(@RequestBody List<ForecastTrial.Move> moves, Authentication auth) {
+        return forecast.attempt(auth, moves);
     }
 
     @PostMapping("/items")

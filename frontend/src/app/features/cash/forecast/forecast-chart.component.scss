@@ -1,0 +1,70 @@
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); min-width: 0; }
+
+.chart { margin: 0; padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+
+figcaption { display: flex; flex-wrap: wrap; gap: var(--hy-2) var(--hy-4); margin-block-end: var(--hy-5); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+.told { flex: 1 1 auto; display: flex; flex-wrap: wrap; gap: var(--hy-1) var(--hy-3); }
+.told strong, .told b { color: var(--hy-ink); font-variant-numeric: tabular-nums; }
+.key { display: inline-flex; align-items: center; gap: var(--hy-2); }
+
+.plot { --h: 200px; position: relative; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); padding-inline-start: 52px; }
+
+/* The scale is behind the columns; the minimum is in front of them. */
+.lines { position: absolute; inset: 0 0 auto 0; height: var(--h); pointer-events: none; }
+.tick { position: absolute; inset-inline: 52px 0; border-block-end: 1px solid var(--hy-line); }
+.tick.zero { border-color: var(--hy-field-line); }
+.tick em { position: absolute; inset-inline-end: 100%; bottom: -9px; padding-inline-end: var(--hy-2); font-style: normal; font-size: var(--hy-text-s); color: var(--hy-ink-2); white-space: nowrap; }
+.minimum { position: absolute; z-index: 1; inset-inline: 52px 0; border-block-end: 1.5px dashed var(--hy-ink-2); }
+
+.week { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--hy-r-s); }
+.week:hover { background: color-mix(in srgb, var(--hy-ground) 60%, transparent); }
+.column { position: relative; height: var(--h); padding: 0; border: 0; background: none; cursor: pointer; }
+.column:focus-visible, .card:focus-visible, .more:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+.bar { position: absolute; inset-inline: 0; margin-inline: auto; width: min(24px, 62%); min-height: 2px; border-radius: var(--hy-1) var(--hy-1) 0 0; background: var(--hy-brand); transition: height 200ms ease-out, bottom 200ms ease-out; }
+.bar.under { border-radius: 0 0 var(--hy-1) var(--hy-1); }
+.bar.bad { background: var(--hy-bad); }
+.mark { position: absolute; z-index: 1; inset-inline: 0; margin-inline: auto; width: min(36px, 90%); height: 3px; border-radius: 2px; background: var(--hy-ink); }
+.key .dash { width: 20px; border-block-end: 1.5px dashed var(--hy-ink-2); }
+.key .mark { position: static; width: 20px; margin: 0; }
+.tag { position: absolute; z-index: 2; inset-inline-start: 50%; transform: translate(-50%, -4px); padding: 1px var(--hy-2); border-radius: var(--hy-r-s); background: var(--hy-ink); color: var(--hy-surface);
+  font-size: var(--hy-text-s); font-weight: 700; white-space: nowrap; transition: bottom 200ms ease-out; }
+.tag i { font-size: .8em; }
+.name { padding-block: var(--hy-2); text-align: center; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+.low .name { font-weight: 700; color: var(--hy-ink); }
+
+.cards { display: grid; align-content: start; gap: var(--hy-1); min-height: 160px; padding: 0 2px var(--hy-1); }
+.card { display: grid; min-width: 0; padding: var(--hy-1); border: 1px solid var(--hy-line); border-inline-start: 3px solid var(--hy-field-line); border-radius: var(--hy-r-s); background: var(--hy-surface);
+  color: var(--hy-ink); font: var(--hy-text-s)/1.35 var(--hy-font); text-align: start; cursor: grab; }
+.card.in { border-inline-start-color: var(--hy-ok); }
+.card b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.card span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hy-ink-2); }
+.card:hover { border-color: var(--hy-brand); }
+.card.fixed { cursor: default; border-style: dashed; background: var(--hy-ground); }
+.card.fixed:hover { border-color: var(--hy-line); }
+.card.tried { background: var(--hy-info-soft); }
+.card.on { border-color: var(--hy-brand); box-shadow: 0 0 0 1px var(--hy-brand); }
+.more { min-height: 28px; border: 0; border-radius: var(--hy-r-s); background: none; color: var(--hy-brand); font: 600 var(--hy-text-s) var(--hy-font); cursor: pointer; }
+.more:hover { background: var(--hy-brand-soft); }
+
+/* While a card is dragged: every week can take it, the one under it is filled. */
+.cdk-drop-list-receiving { box-shadow: inset 0 0 0 1px var(--hy-line); }
+.week.cdk-drop-list-dragging { background: var(--hy-brand-soft); box-shadow: inset 0 0 0 2px var(--hy-brand); }
+.cdk-drag-preview { box-shadow: var(--hy-shadow); cursor: grabbing; }
+.cdk-drag-placeholder { opacity: .4; }
+.cdk-drag-animating { transition: transform 180ms ease-out; }
+
+.try { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-3); }
+.try label { font-weight: 600; }
+.try select { min-height: var(--hy-touch); max-width: 100%; padding-inline: var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: var(--hy-text) var(--hy-font); }
+.where { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+
+/* Phone: the picture stays whole, the cards give way to the list and its two buttons. */
+@media (max-width: 860px) {
+  .chart { padding: var(--hy-3); }
+  .plot { --h: 170px; }
+  .cards, .where.wide { display: none; }
+  .name { overflow: visible; white-space: nowrap; align-self: center; width: 0; display: flex; justify-content: center; }
+  .name.even { visibility: hidden; }   /* one date out of two: 13 of them do not fit */
+  .try { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .bar, .tag, .cdk-drag-animating { transition: none; } }
