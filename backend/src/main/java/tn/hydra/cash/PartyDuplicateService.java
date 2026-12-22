@@ -239,6 +239,14 @@ public class PartyDuplicateService {
         }
         jdbc.update("update party set tax_id = ?, phone = ?, updated_at = now() where id = ? and org_id = ?",
                 taxId, phone, keepId, me.getOrgId());
+        // T35 S1: a kept record without any address takes the one of a merged record, whole: never a street of one and a city of the other.
+        for (UUID id : merged) {
+            jdbc.update("""
+                    update party k set address = m.address, city = m.city from party m
+                     where k.id = ? and m.id = ? and m.org_id = k.org_id and k.address is null and k.city is null
+                    """, keepId, id);
+            jdbc.update("update party k set rne = m.rne from party m where k.id = ? and m.id = ? and m.org_id = k.org_id and k.rne is null", keepId, id);
+        }
 
         audit.log("PARTY_MERGED", "party", keepId, "{\"merged\":" + merged.stream()
                 .map(u -> "\"" + u + "\"").toList() + ",\"count\":" + names.size() + "}");

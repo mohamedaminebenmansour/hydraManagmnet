@@ -28,7 +28,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
-| `company_profile` | V54 | cash, organization, purchase | config, field, subcontract | ⚠ |
+| `company_profile` | V54 | cash, organization, purchase | config, field, market, subcontract | ⚠ |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |

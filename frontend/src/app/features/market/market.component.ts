@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { dateText } from '@app/shared/forms/date-text';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
@@ -14,7 +16,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { DecompteFormComponent } from './decompte-form.component';
 import { MarketFormComponent } from './market-form.component';
 import { DecompteRow, Detail, MarketApi } from './market.api';
-import { CHECK_LOOK, STATES, figureLines, qtyText, rateText } from './market-words';
+import { CHECK_LOOK, STATES, figureLines, missingLines, qtyText, rateText } from './market-words';
 
 type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements';
 
@@ -35,7 +37,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
 @Component({
   selector: 'app-market',
   imports: [ButtonComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MoneyComponent, PageComponent,
-    StatusComponent],
+    RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
   styleUrl: './market.component.scss',
@@ -44,6 +46,7 @@ export class MarketComponent {
   private readonly api = inject(MarketApi);
   private readonly route = inject(ActivatedRoute);
   private readonly msgs = inject(MessageService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly form = viewChild.required(MarketFormComponent);
   protected readonly decompte = viewChild.required(DecompteFormComponent);
@@ -84,6 +87,8 @@ export class MarketComponent {
     return `${n === 1 ? '1 décompte émis' : `${n} décomptes émis`} : ${this.money(a.worksHt)} HT de travaux, ${String(pct).replace('.', ',')} % du marché.`;
   });
   protected readonly checkLook = CHECK_LOOK;
+  protected readonly missing = computed(() => missingLines(this.data()?.missing ?? [], this.data()?.market.partyId ?? '',
+    this.auth.can(PERM.CASH_READ) && this.auth.can(PERM.PARTY_MANAGE), this.auth.can(PERM.ORG_SETTINGS)));
   protected readonly rows = computed<AccountRow[]>(() => {
     const a = this.data()!.account;
     const out: AccountRow[] = [];

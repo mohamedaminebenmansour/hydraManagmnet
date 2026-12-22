@@ -11,7 +11,7 @@ import { Detail, Figures, MarketRequest } from './market.api';
 import { MarketComponent } from './market.component';
 import { MARKET_MANIFEST } from './market.manifest';
 import { MarketsComponent } from './markets.component';
-import { STATES, figureLines, marketErrors, readNumber, stateLook } from './market-words';
+import { STATES, figureLines, marketErrors, missingLines, readNumber, stateLook } from './market-words';
 
 const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 
@@ -62,6 +62,15 @@ describe('Marchés clients: words and checks (T27)', () => {
     expect(marketErrors(request())).toEqual({});
     const e = marketErrors(request({ projectId: null, partyId: null, reference: ' ', vatRate: 40, rsRate: NaN, advanceAmount: -1 }));
     expect(Object.keys(e).sort()).toEqual(['advanceAmount', 'partyId', 'projectId', 'reference', 'rsRate', 'vatRate']);
+  });
+
+  it('says what an invoice would still need, with a link only for who may complete it (T35 S1)', () => {
+    const missing = [{ where: 'CLIENT' as const, label: 'adresse' }, { where: 'COMPANY' as const, label: 'RIB' }, { where: 'CLIENT' as const, label: 'ville' }];
+    const l = missingLines(missing, 'c', true, false);
+    expect(l.map(x => x.text)).toEqual(['Pour facturer, il manque sur la fiche du client : adresse, ville.',
+      'Pour facturer, il manque sur la fiche de votre société : RIB.']);
+    expect(l.map(x => x.link)).toEqual(['/tresorerie/parties/c', null]);
+    expect(missingLines([], 'c', true, true)).toEqual([]);
   });
 
   it('is a tab of « Chantiers »', () => {

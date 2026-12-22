@@ -26,6 +26,8 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - The checks are said, never blocking, and never in the Excel sent to the client (MK10). « Nothing entered on site » is never « in order ».
 - The site keys an article by section + n° (`bordereau_article`), the market by n° + designation: `MarketQuery.site` joins them by the bordereau line.
 
+- « Pour facturer, il manque… » (T35 S1): `InvoiceMentions` says what an invoice would still need, on the client or on the company. It blocks nothing here.
+
 **Read.** `spec.md` (MK1–MK10, example, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D167, D168.
 Open questions: `docs/plan-metier/52` J-01, J-02, J-05, K-02, K-03 (rates of the tax withholdings to confirm by the accountant).
 

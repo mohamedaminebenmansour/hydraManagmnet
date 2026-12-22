@@ -25,18 +25,22 @@ public class MarketDetail {
 
     public record Rights(boolean write, boolean issue) {}
 
-    /** draft: the quantities of the open draft (to edit it), null when there is none. site: the quantities accepted on site, by article (T40). */
+    /** draft: the quantities of the open draft (to edit it), null when there is none. site: the quantities accepted on site, by article (T40).
+     * missing: what an invoice to this client would still need (T35 S1). */
     public record Detail(Header market, Decompte.Account account, List<Line> lines, List<DecompteRow> decomptes, List<Receipt> receipts, Rights rights,
-                         UUID draftId, List<DecompteService.Qty> draft, List<MarketChecks.Check> checks, Map<String, BigDecimal> site) {}
+                         UUID draftId, List<DecompteService.Qty> draft, List<MarketChecks.Check> checks, Map<String, BigDecimal> site,
+                         List<InvoiceMentions.Missing> missing) {}
 
     private final JdbcTemplate jdbc;
     private final MarketAccess access;
     private final MarketQuery query;
+    private final InvoiceMentions mentions;
 
-    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query) {
+    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, InvoiceMentions mentions) {
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
+        this.mentions = mentions;
     }
 
     @Transactional(readOnly = true)
@@ -51,7 +55,8 @@ public class MarketDetail {
         Decompte.Account account = query.account(me, h, lines);
         return new Detail(h, account, lines, decomptes, query.receipts(me, h),
                 new Rights(sees && access.has(me, MarketAccess.WRITE), access.sees(me, h.projectId(), MarketAccess.ISSUE) && access.has(me, MarketAccess.ISSUE)),
-                draft == null ? null : draft.id(), draftLines, query.checks(me, h, lines, account), query.site(me, h));
+                draft == null ? null : draft.id(), draftLines, query.checks(me, h, lines, account), query.site(me, h),
+                mentions.read(me.getOrgId(), h.partyId()));
     }
 
     /** « Exporter le décompte »: the articles (previous, period, cumul) and the lines A–J, the same figures as the page. A draft is not exported. */

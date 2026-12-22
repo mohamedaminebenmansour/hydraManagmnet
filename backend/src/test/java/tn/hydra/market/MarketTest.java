@@ -187,6 +187,30 @@ class MarketTest {
         assertThat(post(owner, API, create(third, sub)).body()).contains("MARKET_CLIENT_IS_SUB");
     }
 
+    /** T35 S1 (IF7): the page says what an invoice would still need; the client's page completes it; another company sees and changes nothing. */
+    @Test
+    void whatAnInvoiceNeeds_isSaidEarly() {
+        String id = market();
+        String page = ok(get(owner, API + "/" + id));
+        assertThat(JsonPath.<List<String>>read(page, "$.missing[?(@.where == 'CLIENT')].label")).containsExactly("adresse", "ville", "matricule fiscal");
+        assertThat(JsonPath.<List<String>>read(page, "$.missing[?(@.where == 'COMPANY')].label")).contains("RIB", "adresse");
+
+        String address = "/api/parties/" + client + "/address";
+        String saved = ok(put(owner, address, "{\"address\":\"  2 rue   B \",\"city\":\"Ville B\",\"rne\":\"\",\"taxId\":null}"));
+        assertThat(JsonPath.<String>read(saved, "$.address")).isEqualTo("2 rue B");
+        assertThat(JsonPath.<String>read(saved, "$.rne")).isNull();
+        page = ok(get(owner, API + "/" + id));
+        assertThat(JsonPath.<List<String>>read(page, "$.missing[?(@.where == 'CLIENT')].label")).containsExactly("matricule fiscal");
+
+        assertThat(put(owner, address, "{\"city\":\"" + "x".repeat(81) + "\"}").body()).contains("PARTY_ADDRESS_TOO_LONG");
+        assertThat(put(signIn(user("CONDUCTEUR", false)), address, "{\"address\":\"x\"}").statusCode()).isEqualTo(403);
+        UUID other = id("insert into organization (name) values (?) returning id", "SOC-B " + UUID.randomUUID());
+        UUID theirs = id("insert into party (org_id, type, name) values (?, 'OTHER', 'MO-B') returning id", other);
+        assertThat(get(owner, "/api/parties/" + theirs + "/address").statusCode()).isEqualTo(404);
+        assertThat(put(owner, "/api/parties/" + theirs + "/address", "{\"address\":\"x\"}").statusCode()).isEqualTo(404);
+        assertThat(jdbc.queryForObject("select address from party where id = ?", String.class, theirs)).isNull();
+    }
+
     // ── data ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
     private void bordereau(UUID project) {

@@ -1,8 +1,8 @@
 # Module « Factures émises » (`sales`)
 
-> **Status: spec only, no code (T35).** Decision **D170** (`39` §9.3). Written on the owner's words of 22/12/2026 (« make the 3 next steps
+> **Status: step S1 built (22/12/2026, V92): client address, missing mentions, shared words. The invoice itself (S2) is not coded.** Decision **D170** (`39` §9.3). Written on the owner's words of 22/12/2026 (« make the 3 next steps
 > automatically and take best recommendation as expert »): the recommended option is written everywhere, and the points only the accountant can
-> settle are in §13. **Coding starts when K-07, K-08, K-10, K-11, K-12 and K-14 (`52`) are answered.** All names and amounts here are invented.
+> settle are in §13. **S2 starts when K-07, K-08, K-10, K-11, K-12 and K-14 (`52`) are answered.** All names and amounts here are invented.
 
 ## 1. Purpose
 The company sends its client an invoice that says exactly what the issued décompte says, with a number that is never used twice, all the
@@ -39,7 +39,7 @@ invoices of its chantiers only (`hydra_sees_project`). The same person may prepa
 | `sal_invoice_line` | position, article n°, designation, unit, quantity, unit price HT, amount HT | Copied at issue, then frozen |
 | `sal_settings` | first number of the year already used outside HYDRA, stamp amount, payment terms, extra mentions | One row per company |
 
-Changes to existing data: `party` has **no address** today, so it gets `address`, `city` and `rc`. The company record already has name, tax id,
+Changes to existing data: `party` got `address`, `city` and `rne` (V92; same name as `company_profile.rne`). The company record already has name, tax id,
 RNE, address, bank and RIB. Money `numeric(18,3)`, `org_id` and row security on each table, history on each table.
 The migration number is the next free one on the day of coding.
 
@@ -63,7 +63,7 @@ an invoice is « Annulée par avoir » when issued avoirs cover all of it. This 
   Issuer: name, tax id, address, RC/RNE, bank and RIB. Client: name, address, tax id. Invoice: date, unit prices HT, TVA rate, timbre, payment
   terms, market reference, décompte number and period. Exact list: K-08.
 - **IF8 — Words.** « Arrêtée la présente facture à la somme de … » is written by the function that already prints the bons de paiement
-  (`cash/voucher/AmountInWords`). It moves to `common/` with its tests; nobody writes a second one (T36 uses it too).
+  (`common/AmountInWords`, moved in S1). Nobody writes a second one (T36 uses it too).
 - **IF9 — Frozen.** Names, address, tax id, RIB, lines, words are **copied** at issue. A client who moves later does not change an old invoice.
   The PDF made at issue is stored with its sha-256 and the same file is served every time (B3).
 - **IF10 — Correction = avoir.** An avoir names the invoice, gives a reason and has its own number. Step 1 allows only a **full** avoir; the
@@ -119,7 +119,7 @@ Events `SALES_INVOICE_ISSUED`, `SALES_CREDIT_ISSUED`. No automatic e-mail to the
 ## 11. Steps (one branch each)
 | # | Content | Migration | Tests | Waits for |
 |---|---|---|---|---|
-| S1 | `AmountInWords` to `common/`; client address, city, RC; list of missing mentions | yes | words (0, 1, 71, 80, 200, 1 000 000, millimes), mentions | nothing |
+| S1 **done** | `common/AmountInWords`; client address, city, RNE (`cash/PartyAddressService`); « il manque » on the market page (`market/InvoiceMentions`) | V92 | `VoucherPdfTest` (words), `InvoiceMentionsTest`, `MarketTest`, `PartyDuplicateTest` | nothing |
 | S2 | Invoice from a décompte, number, freeze, PDF, list, Excel, first number of the year | yes | the example, price change, two issues at the same time, rollback gives the number back, other company sees nothing, frozen row | K-08, K-10, K-11, K-12 |
 | S3 | Avoir (full, then partial for a negative décompte) | — | cover, re-invoice, never above the rest | S2 |
 | S4 | Electronic invoice: TEIF file, manual deposit, reference and QR on the PDF | yes | file against the official schema | K-07 |

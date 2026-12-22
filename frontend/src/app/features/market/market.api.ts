@@ -49,7 +49,11 @@ export interface Detail {
   draftId: string | null; draft: Qty[] | null;
   /** T40 (MK8, MK9). site: the quantities accepted on site, by article key; no key = nothing entered. */
   checks: Check[]; site: Partial<Record<string, number>>;
+  /** T35 S1 (IF7): what an invoice to this client would still need. */
+  missing?: Missing[];
 }
+
+export interface Missing { where: 'COMPANY' | 'CLIENT'; label: string }
 
 export interface Check { code: 'MARKET_ARTICLE' | 'MARKET_TOTAL' | 'SITE' | 'SITE_NONE'; level: 'URGENT' | 'TODO' | 'INFO'; key: string | null; text: string }
 
