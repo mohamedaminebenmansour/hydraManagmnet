@@ -32,5 +32,5 @@ A contract already running starts with its « situation de départ » (T55, D190
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 
-**Next.** T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal.
+**Next.** T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), ST portal. The alert « Avance au-dessus du plafond » is built (`SUB_ADVANCE`).
 T26 (account with the main contractor) and T27 (client décompte) reuse `Account`.

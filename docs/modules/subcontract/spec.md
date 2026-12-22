@@ -127,7 +127,7 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
   définitive, or against a guarantee: décret 2014-1039 art. 111–112) without enforcing it: the contract with the subcontractor decides.
 - Left for **T24d**: **RS on the bon** — a retention at source must create a debt to the State in the money core (otherwise the cost of the chantier would
   be the net paid, not the gross); its rate for subcontracted works is to confirm with the accountant (`52` H-15). The money alert « Avance ST au-dessus du
-  plafond » (doc 50; the list already shows it in red) after T25 is merged. The ST portal (needs the owner: `52` H-11, H-14).
+  plafond » is built (`SUB_ADVANCE`, V102): same figures as the list (`AccountQuery`), for who sees the bank and the contracts; it closes when the work covers the advance. The ST portal (needs the owner: `52` H-11, H-14).
 
 ## 7. Controls (soft)
 | Control | What it checks | Mode | Message FR |
