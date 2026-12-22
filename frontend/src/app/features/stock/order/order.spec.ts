@@ -1,0 +1,90 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { NoopAnimationsModule } from '@angular/platform-browser/animations';
+import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { BcFormComponent } from '../bc-form.component';
+import { KnownPrice, priceNote, totalOf } from './order-line';
+
+const known: KnownPrice = { itemId: 'i1', uom: 'm3', price: 40, document: 'BC-2026-0031', day: '2026-11-02', sameDay: false };
+const plain = (s: string | null | undefined) => (s ?? '').replace(/\s/g, ' ');
+
+describe('T37 A9: the other price of a supplier', () => {
+  it('is said when it differs, with its document and the gap', () => {
+    const n = priceNote('i1', 'M3 ', 44, [known])!;
+    expect(plain(n.text)).toBe('Dernier prix de ce fournisseur : 40,000 TND par m3 (BC-2026-0031, 02/11/2026). Soit +10 %.');
+    expect(n.different).toBeTrue();
+    expect(plain(priceNote('i1', 'm3', 30, [{ ...known, sameDay: true }])!.text)).toContain('Le même jour');
+    expect(priceNote('i1', 'm3', 30, [known])!.text).toMatch(/−25\s%/);
+  });
+
+  it('is silent for the same price, another unit, another article', () => {
+    expect(priceNote('i1', 'm3', 40, [known])).toBeNull();
+    expect(priceNote('i1', 'sac', 44, [known])).toBeNull();
+    expect(priceNote('i2', 'm3', 44, [known])).toBeNull();
+  });
+
+  it('is proposed, not a warning, while no price is typed', () => {
+    expect(priceNote('i1', 'm3', null, [known])!.different).toBeFalse();
+  });
+
+  it('no total while a price is missing', () => {
+    expect(totalOf([{ qty: 2, price: 10.5 }, { qty: 1, price: 1 }])).toBe(22);
+    expect(totalOf([{ qty: 2, price: 10.5 }, { qty: 1, price: null }])).toBeNull();
+    expect(totalOf([])).toBeNull();
+  });
+});
+
+describe('T37 A9: « Nouveau bon de commande »', () => {
+  let http: HttpTestingController;
+  let f: ComponentFixture<BcFormComponent>;
+  const el = <T extends HTMLElement>(css: string) => f.nativeElement.querySelector(css) as T;
+  const pick = (id: string) => { el('#' + id).click(); f.detectChanges(); el(`#${id}-0`).click(); f.detectChanges(); };
+  const write = (id: string, v: string) => { const i = el<HTMLInputElement>('#' + id); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); f.detectChanges(); };
+  const press = (text: string) => { (Array.from(f.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(b => b.textContent!.includes(text))!.click(); f.detectChanges(); };
+
+  /** Called inside fakeAsync: the wait before asking the prices then uses the simulated clock. */
+  const open = () => {
+    TestBed.configureTestingModule({ imports: [BcFormComponent, NoopAnimationsModule],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([{ path: '**', children: [] }]), MessageService] });
+    http = TestBed.inject(HttpTestingController);
+    f = TestBed.createComponent(BcFormComponent);
+    f.detectChanges();
+    http.expectOne('/api/projects/options').flush([{ id: 'p1', name: 'PRJ-A' }]);
+    http.expectOne(r => r.url === '/api/parties').flush([{ id: 's1', name: 'Fournisseur A', type: 'SUPPLIER', active: true }]);
+    http.expectOne(r => r.url === '/api/stock/items').flush([{ id: 'i1', name: 'Sable', uom: 'm3', active: true }]);
+    f.detectChanges();
+  };
+
+  it('sends the supplier, the unit of the article and the price; the last price is one tap away', fakeAsync(() => {
+    open();
+    pick('o-site'); pick('o-supplier'); pick('o-item-0');
+    tick(200);
+    const ask = http.expectOne(r => r.url === '/api/purchase-orders/known-prices');
+    expect(ask.request.params.get('supplierId')).toBe('s1');
+    ask.flush([known]);
+    f.detectChanges();
+    write('o-qty-0', '3');
+    press('Reprendre ce prix');
+    expect(plain(el('.total').textContent)).toContain('120,000');
+    write('o-price-0', '44');
+    expect(plain(f.nativeElement.textContent)).toContain('+10 %');
+    press('Enregistrer le brouillon');
+    const post = http.expectOne('/api/purchase-orders');
+    expect(post.request.body.supplierPartyId).toBe('s1');
+    expect(post.request.body.lines).toEqual([{ itemId: 'i1', qtyOrdered: 3, uom: 'm3', unitPrice: 44 }]);
+    post.flush({ id: 'o1', status: 'DRAFT', lines: [] });
+    expect(f.componentInstance.dirty()).toBeFalse();
+    flush();
+  }));
+
+  it('says what is missing and sends nothing', fakeAsync(() => {
+    open();
+    press('Enregistrer le brouillon');
+    expect(f.nativeElement.textContent).toContain('Choisissez le chantier.');
+    expect(f.nativeElement.textContent).toContain('Ajoutez au moins un article.');
+    http.expectNone('/api/purchase-orders');
+    flush();
+  }));
+});

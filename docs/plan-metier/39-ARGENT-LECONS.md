@@ -291,6 +291,10 @@ free; (c) this price moves no stock, debt or cost, the invoice decides; (d) the 
 checks, T40)**: (a) client cumul above the market quantity = « À vérifier », above 110 % = « Urgent », total above the market HT = « À vérifier » (avenant); (b) client
 cumul above the quantity **accepted** on site by more than 5 % = « À vérifier » (5 % until `52` J-05 is answered); (c) nothing entered on site is said, never read as
 in order; (d) said, never blocking, one line on the home page of who may write the market; (e) never in the Excel of the décompte. Spec `docs/modules/market/spec.md` MK8–MK10.
+**D172 (22/12/2026, recommended option taken, as the owner asked: « make the 6 steps automatically and always take best action as expert »; one price per supplier
+and article, T37 A9)**: (a) the order form asks the supplier and the prices, a missing one is said, not blocking; (b) the price in force comes from confirmed orders and
+validated invoices, no price list to maintain; (c) another price is said with its document, date and gap, to who writes and to who confirms. Rules PF1–PF5:
+`docs/modules/purchase/prix-fournisseur.md`.
 **D167 (22/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; client market, T27)**:
 (a) one market per chantier and client, its prices read from the active bordereau (an article is keyed by n° + designation, so an avenant keeps its cumul); (b) a
 décompte holds the quantities **of the period**, the cumul is calculated, over the market is said (« avenant à prévoir ») and a negative cumul refused; (c) lines A–J:

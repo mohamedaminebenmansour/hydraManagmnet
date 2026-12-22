@@ -15,11 +15,12 @@ import { DocumentService, OpenOutcome } from '@app/core/services/document.servic
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
+import { OrderTableComponent } from './order/order-table.component';
 
 @Component({
     selector: 'app-bc-detail',
     imports: [RouterLink, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
-        DocumentFileActionsComponent, CostKeyCardComponent], // PHASE-B-DOC-ACTIONS
+        DocumentFileActionsComponent, CostKeyCardComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
       @if (bc()) {
@@ -64,14 +65,7 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
             </div>
           }
           @if (bc()!.status !== 'CANCELLED') { <app-cost-key-card kind="BC" [docId]="bc()!.id" /> }
-          <table class="lines-table">
-            <thead><tr><th>Article</th><th class="num">Qté</th><th>Unité</th></tr></thead>
-            <tbody>
-              @for (line of bc()?.lines ?? []; track line.id) {
-                <tr><td>{{ line.itemName || '—' }}</td><td class="num">{{ line.qtyOrdered }}</td><td>{{ line.uom }}</td></tr>
-              }
-            </tbody>
-          </table>
+          <app-order-table [order]="bc()!" />
           <div class="actions">
             @if (bc()?.status === 'DRAFT' && canMove()) {
               <button pButton label="Confirmer" icon="pi pi-check" (click)="confirm()"></button>
@@ -158,11 +152,6 @@ import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
     .info span { font-size: 14px; font-weight: 600; }
     .notes { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 13px; color: #475569; }
     .notes i { color: #94a3b8; margin-right: 6px; }
-    .lines-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px; }
-    .lines-table th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
-    .lines-table th.num { text-align: right; }
-    .lines-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
-    .lines-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
     .actions { display: flex; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
     .doc-link { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; }
     .doc-link i { color: #dc2626; }

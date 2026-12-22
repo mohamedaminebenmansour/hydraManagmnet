@@ -12,6 +12,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | Screens | `frontend/src/app/features/stock/` |
 | Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement`, `/stock/a-valoriser` |
 | API | `/api/bons-livraison`, `/api/factures`, `/api/purchase-orders`; comparison: `GET /api/factures/{id}/match`, `/to-invoice?bcId=`, `GET|PUT /match-rule`, `GET /api/purchase-orders/match` and `/match/export` |
+| Known prices (T37 A9) | `GET /api/purchase-orders/known-prices`; back `purchase/price/KnownPriceQuery`; front `features/stock/order/`; spec `prix-fournisseur.md` |
 | Comparison (T23) | back `purchase/match/`: `Gaps` (pure rules), `InvoiceMatch` (asks and accepts), `LineStateQuery` (list, Excel), `MatchRule` (rule of the company), `MatchAccess` (who may see an invoice or an order, out of the controller, BE-03). Front `features/stock/invoice/`. An invoice without order gets the gap `NO_ORDER` and follows the company rule (warn, reason, block); an excess is said once, on its line |
 | À valoriser (T37 A8) | `GET /api/purchase-orders/to-price`, `/export`, `PUT /{lineId}`; back `purchase/price/`, front `features/stock/price/`; spec `a-valoriser.md` |
 | Tables | `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line`; view `purchase_line_state` (V81): ordered, received, invoiced, to invoice and state of each order line |
@@ -19,6 +20,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | Tests | `backend/src/test/java/tn/hydra/purchase/` |
 
 ## 3. Rules not to break
+- Another price of the same supplier is said, never applied alone and never blocking (PF3).
 - A BC gets its number when it is confirmed, then it is frozen; correct with « Corriger » (D136).
 - A BC needs a visa from 5 000 TND, counted per supplier and chantier over 30 days (D135, D138).
 - An invoice is compared with the delivery before validation (D157). One definition of the state of a line: the view `purchase_line_state`. Never compute it again in a query or a screen.
