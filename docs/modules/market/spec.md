@@ -68,11 +68,22 @@ No balance is stored except the figures of an issued décompte, which is a docum
   Its date may not be before the previous one. Issuing needs at least one quantity and no error.
 - **MK6 — One active market per chantier**, and the chantier needs an active bordereau with priced lines. The rates do not change once a décompte is issued
   (they would change past figures).
+- **MK8 — Against the market (T40, `53` W-05).** Per article: client cumul > market quantity → « À vérifier » (avenant à prévoir); > 110 % → « Urgent »
+  (avenant à signer avant de continuer). Travaux cumulés HT > market HT → « À vérifier » (avenant à demander), even when each article is within 110 %.
+- **MK9 — Against the site (T40, `53` W-04).** Per article: client cumul > quantity accepted on site × 1,05 → « À vérifier ». Accepted = the « Travaux »
+  entries accepted in « Saisies de chantier » (view `site_work_done`), nothing pending. 5 % is the default until the owner answers J-05. A chantier with no
+  accepted entry is **not compared** and nothing is said article by article; once it has one, an article billed without any entry is **said** (« À savoir »),
+  never shown as in order. A site article (section + n°) that stands for several market articles is not compared.
+- **MK10 — Said, not blocked.** The checks appear in the preview (articles of the period), on the market page (issued cumuls), as « n points à vérifier » in the
+  list, and as one line « Marché client : quantités à vérifier » on the home page of who may write the market (gérant, chef de projet, conducteur). « À savoir »
+  is not counted. They disappear when the figures agree (an avenant activated, an entry accepted, a décompte corrected). The Excel of a décompte goes to
+  the client: it never shows a check or a site quantity.
 - **MK7 — No invoice from a payment** (B1): a décompte comes only from quantities. The invoice issued from a décompte is T35.
 
 ## 6. Controls (soft)
 | Control | Mode | Message FR |
 |---|---|---|
+| Client au-delà du chantier (+5 %) | WARN | « « Pose PEHD » : 1 900 ML décomptés au client, 1 700 acceptés sur le chantier. Vérifiez l'attachement ou les saisies de chantier. » |
 | Quantité au-delà du marché | WARN | « « Pose PEHD » dépasse le marché de 50 ml (1 050 sur 1 000) : avenant à prévoir. » |
 | Cumul négatif | BLOCK | « Le cumul de « Pose PEHD » deviendrait négatif. Corrigez la quantité de la période. » |
 | Pas de bordereau actif | BLOCK | « Ce chantier n'a pas de bordereau actif avec des prix. Importez-le dans Chantiers → Bordereau. » |
@@ -102,7 +113,7 @@ No balance is stored except the figures of an issued décompte, which is a docum
 | # | Branch | Content | Migration |
 |---|---|---|---|
 | T27 | `feature/c5-client-decompte` | This spec: market, décomptes, account, list, Excel | V91 |
-| T40 | later | W-04 client cumul ≤ quantity laid on site; avenant task from W-05 | — |
+| T40 | `feature/t40-client-quantity-controls` | MK8–MK10: client cumul against the market and the site, home line, demo market (D168) | — |
 | T35 | later | The invoice issued from an issued décompte, El Fatoora | — |
 | later | — | Release of the retention at réception; PDF of the décompte in the client's layout; advance repayment threshold of the decree | — |
 
@@ -113,6 +124,9 @@ No balance is stored except the figures of an issued décompte, which is a docum
 4. Deuxième décompte : 600 et 8 → net **14 490,400**. Une quantité qui dépasse le marché est signalée, pas refusée.
 5. Argent → Nouvelle opération → Encaisser 10 000 du client sur ce chantier. Le compte dit Dû 25 141,250, Encaissé 10 000, **Reste 15 141,250**.
 6. Un décompte émis ne se modifie plus ; « Exporter le décompte » donne les mêmes chiffres.
+
+7. (T40) Un article au-delà de 110 % du marché : « Urgent » sur la page du marché et une ligne sur l'accueil. Acceptez une saisie de travaux plus petite que le
+   décompte : « À vérifier » apparaît ; acceptez le reste : il disparaît.
 
 ## 12. Open questions (`52`)
 J-01 (attachement signed by whom), J-02 (client's décompte number), J-05 (overrun: avenant, tolerance), K-02 (RS and TVA withheld: rates and base),

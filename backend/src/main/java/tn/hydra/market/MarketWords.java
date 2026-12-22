@@ -1,9 +1,26 @@
 package tn.hydra.market;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
+
 /** T27: the words of the market states, the same as the screens (`market-words.ts`) so the Excel says what the page says. */
 final class MarketWords {
 
     private MarketWords() {}
+
+    /** « 1 500,000 »: always three decimals, plain spaces like the quantities. */
+    static String money(BigDecimal v) {
+        DecimalFormat f = new DecimalFormat("#,##0.000", DecimalFormatSymbols.getInstance(Locale.FRANCE));
+        return f.format(v.setScale(3, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');
+    }
+
+    static String qty(BigDecimal v) {
+        DecimalFormat f = new DecimalFormat("#,##0.####", DecimalFormatSymbols.getInstance(Locale.FRANCE));
+        return f.format(v.setScale(4, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');
+    }
 
     static String state(String code) {
         return switch (code == null ? "" : code) {

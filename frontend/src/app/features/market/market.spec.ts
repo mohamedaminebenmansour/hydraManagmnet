@@ -33,7 +33,7 @@ const detail = (o: Partial<Detail> = {}): Detail => ({
     done: 1000, doneAmount: 20000, draft: 0 }],
   decomptes: [{ id: 'd2', number: 2, clientRef: null, periodEnd: '2026-11-30', status: 'ISSUED', note: null, figures: n2, issuedBy: 'Gérant', version: 1 }],
   receipts: [{ id: 'r1', number: 'OP-1', date: '2026-12-01', label: 'Virement client', amount: 10000 }],
-  rights: { write: true, issue: true }, draftId: null, draft: null, ...o,
+  rights: { write: true, issue: true }, draftId: null, draft: null, checks: [], site: {}, ...o,
 });
 
 describe('Marchés clients: words and checks (T27)', () => {
@@ -87,9 +87,9 @@ describe('Marchés clients pages (T27)', () => {
     f.detectChanges();
     http.expectOne('/api/markets').flush({ canWrite: true, rows: [
       { id: 'm1', reference: 'M-1', projectId: 'p', projectName: 'PRJ-A', partyId: 'c', partyName: 'MO-A', marketHt: 25000, worksHt: 22000, due: 25141.25,
-        received: 10000, left: 15141.25, state: 'TO_COLLECT', draft: false },
+        received: 10000, left: 15141.25, state: 'TO_COLLECT', draft: false, toCheck: 2 },
       { id: 'm2', reference: 'M-2', projectId: 'q', projectName: 'PRJ-B', partyId: 'c', partyName: 'MO-A', marketHt: 10000, worksHt: 0, due: 0,
-        received: 1000, left: -1000, state: 'RECEIVED_MORE', draft: true },
+        received: 1000, left: -1000, state: 'RECEIVED_MORE', draft: true, toCheck: 0 },
     ] });
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
@@ -97,6 +97,7 @@ describe('Marchés clients pages (T27)', () => {
     expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).toContain('14 141,250');
     expect(flat(el.textContent!)).toContain('Reçu en plus');
     expect(flat(el.textContent!)).toContain('décompte en brouillon');
+    expect(flat(el.textContent!)).toContain('2 points à vérifier');
     expect(el.textContent).toContain('Nouveau marché');
   });
 
@@ -117,6 +118,24 @@ describe('Marchés clients pages (T27)', () => {
     expect(rows[3]).toContain('−10 000,000');
     expect(el.textContent).toContain('Exporter le décompte n°2');
     expect(el.textContent).toContain('Nouveau décompte');
+  });
+
+  it('says each check with a word, and « — » where nothing was entered on site (T40)', () => {
+    setup(MarketComponent, { id: 'm1' });
+    const f = TestBed.createComponent(MarketComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    const line = detail().lines[0];
+    http.expectOne('/api/markets/m1').flush(detail({ lines: [line, { ...line, key: '2|regard', designation: 'Regard' }], site: { '1|pose': 900 }, checks: [
+      { code: 'MARKET_ARTICLE', level: 'URGENT', key: '2|regard', text: 'Regard dépasse le marché' }, { code: 'SITE', level: 'TODO', key: '1|pose', text: 'Pose à vérifier' }] }));
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(Array.from(el.querySelectorAll('.checks .word')).map(w => flat(w.textContent!))).toEqual(['Urgent', 'À vérifier']);
+    Array.from(el.querySelectorAll<HTMLElement>('[role=tab]')).find(t => t.textContent!.includes('Travaux'))!.click();
+    f.detectChanges();
+    const cells = Array.from(el.querySelectorAll('hydra-grid tbody tr')).map(r => flat(r.textContent!));
+    expect(cells[0]).toContain('900');
+    expect(cells[1]).toContain('—');
   });
 
   it('who may only read sees no button to write', () => {

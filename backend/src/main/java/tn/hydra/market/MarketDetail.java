@@ -25,9 +25,9 @@ public class MarketDetail {
 
     public record Rights(boolean write, boolean issue) {}
 
-    /** draft: the quantities of the open draft (to edit it), null when there is none. */
+    /** draft: the quantities of the open draft (to edit it), null when there is none. site: the quantities accepted on site, by article (T40). */
     public record Detail(Header market, Decompte.Account account, List<Line> lines, List<DecompteRow> decomptes, List<Receipt> receipts, Rights rights,
-                         UUID draftId, List<DecompteService.Qty> draft) {}
+                         UUID draftId, List<DecompteService.Qty> draft, List<MarketChecks.Check> checks, Map<String, BigDecimal> site) {}
 
     private final JdbcTemplate jdbc;
     private final MarketAccess access;
@@ -47,9 +47,11 @@ public class MarketDetail {
         List<DecompteService.Qty> draftLines = draft == null ? null
                 : query.quantities(draft.id()).entrySet().stream().map(e -> new DecompteService.Qty(e.getKey(), e.getValue())).toList();
         boolean sees = access.sees(me, h.projectId(), MarketAccess.WRITE);
-        return new Detail(h, query.account(me, h), query.lines(me, h), decomptes, query.receipts(me, h),
+        List<Line> lines = query.lines(me, h);
+        Decompte.Account account = query.account(me, h, lines);
+        return new Detail(h, account, lines, decomptes, query.receipts(me, h),
                 new Rights(sees && access.has(me, MarketAccess.WRITE), access.sees(me, h.projectId(), MarketAccess.ISSUE) && access.has(me, MarketAccess.ISSUE)),
-                draft == null ? null : draft.id(), draftLines);
+                draft == null ? null : draft.id(), draftLines, query.checks(me, h, lines, account), query.site(me, h));
     }
 
     /** « Exporter le décompte »: the articles (previous, period, cumul) and the lines A–J, the same figures as the page. A draft is not exported. */

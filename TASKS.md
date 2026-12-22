@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T24–T24c (subcontractors), T25 (cash tickets), T30 (dashboards) and T31 (forecast) merged; T27 (client market and décompte) in review. Next: one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T24–T24c (subcontractors), T25 (cash tickets), T30 (dashboards) and T31 (forecast) merged; T27 (client market and décompte) merged; T40 (quantity checks) in review. Next: one real project beside Excel for a month (needs O6 and O9).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -56,7 +56,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T24d | **C2** Subcontract: RS on the bon (debt to the State in the money core; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal | — | todo | — | T24c |
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person (`docs/modules/cash/caisse-chantier.md`, D164) | claude | done | `claude/project-thread-0y9bl5` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
-| T27 | **C5** Client market and décompte: lines A–J, account « Reste à encaisser », Excel of the décompte (`docs/modules/market/spec.md`, D167, V91). Quantity checks W-04/W-05 are T40 | account2 | review | `feature/c5-client-decompte` | T24 |
+| T27 | **C5** Client market and décompte: lines A–J, account « Reste à encaisser », Excel of the décompte (`docs/modules/market/spec.md`, D167, V91). Quantity checks W-04/W-05 are T40 (PR #135) | account2 | done | `feature/c5-client-decompte` | T24 |
 | T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first. Fix 20/12: rights checked once per chantier (V84) | account2 | done | `feature/m1-money-tree` | T17, T18 |
 | T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company. Fix 20/12: the gérant home counts the alerts followed by the team | account2 | done | `feature/m2-accounts-alerts` | T19, T28 |
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 (`docs/modules/cash/tableaux-de-bord.md`, D161) | claude | done | `claude/project-thread-ipcqs4` | T29 |
@@ -70,7 +70,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T37 | **Money gaps found on real records** (`core/FIELD-LESSONS.md` A2, A4, A6, A8, A9, A11, A12): BL number required on bons for material and machine days; advances of machine owners and suppliers; bon versioned when the paid amount differs; « à valoriser » list; one price per supplier and article; final pay blocked while the person's box is not counted; payment from a partner's account books a debt. Each one: spec line, then one branch | — | todo | one branch per point | T24d, T25 |
 | T38 | **Controls engine, base**: control = A vs B by key with tolerance and owner role; runs on events and at month close; « deux preuves » screen; first controls W-10, W-13, W-14, W-16 (`plan-metier/53` §5, §7). **Spec first** | — | todo | `feature/controls-engine` | T29 |
 | T39 | **Subcontract vente and margin per price**: lead contract settings (share, RG, RS), Vente / Achat / Gain in HT, warning W-03 on ST prices, guarantee share receivable (`53` §1) | — | todo | — | T24, T26 |
-| T40 | **Client décompte quantity controls** W-04 (client ≤ site laid), W-05 (market overrun → avenant task) (`53` §5) | — | todo | — | T27 |
+| T40 | **Client décompte quantity controls** W-04 (client ≤ site laid), W-05 (market overrun → avenant task) (`53` §5), MK8–MK10, D168, demo market | account2 | review | `feature/t40-client-quantity-controls` | T27 |
 | T41 | **Material and fuel reconciliation** W-06, W-07, W-17: issue notes per ST / ouvrage, theoretical consumption, tolerances per family (`53` §4) | — | todo | — | T38 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 
@@ -93,6 +93,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T40 client quantity checks (account2, 2026-12-22)** — no migration. `MarketChecks` (pure), `MarketQuery.site` (joins site and market keys), home line `MARKET_CHECK`,
+  demo market `DemoMarcheScenario` (with `HYDRA_DEMO_MONEY`). Checked here: front build, 21 front tests, 10 calculation tests, 14 screenshots; the database tests
+  run on GitHub (Docker does not start here). Left: tolerance 5 % to confirm (`52` J-05); subcontractor attachements are not compared yet.
 - **T27 client market (account2, 2026-12-22)** — branch `feature/c5-client-decompte`, V91. Back `tn.hydra.market` (calculation `Decompte`, pure),
   front `features/market` (`/marches`, `/marches/:id`), spec and README in `docs/modules/market/`, D167 in `39`. Checked here: front build, 8 front tests,
   4 calculation tests (spec example to the millime); `MarketTest` (database) runs on GitHub Actions because Docker hung on this PC. Left: T40 quantity checks,

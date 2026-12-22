@@ -123,6 +123,32 @@ class MarketTest {
         assertThat(post(owner, API + "/" + id + "/decomptes", dec(keys, today, "2", "0")).body()).contains("MKT_DRAFT_EXISTS");
     }
 
+    /** T40 (MK8, MK9): more billed than laid, and beyond the market: said on the page, in the list and on the home page of who may write. */
+    @Test
+    void theSiteAndTheMarket_areCompared() {
+        String id = market();
+        List<String> keys = JsonPath.read(ok(get(owner, API + "/" + id)), "$.lines[*].key");
+        decompte(id, keys, today.minusDays(5), "400", "12");
+        String page = ok(get(owner, API + "/" + id));
+        assertThat(JsonPath.<List<String>>read(page, "$.checks[*].code")).containsExactly("MARKET_ARTICLE");       // 12 of 10: more than 10 %
+        assertThat(JsonPath.<List<String>>read(page, "$.checks[*].level")).containsExactly("URGENT");
+
+        laid("Pose PEHD DN110", "300", "ACCEPTED");
+        laid("Pose PEHD DN110", "100", "PENDING");                                                                // not checked yet: does not count
+        page = ok(get(owner, API + "/" + id));
+        assertThat(JsonPath.<List<String>>read(page, "$.checks[*].code")).containsExactly("MARKET_ARTICLE", "SITE", "SITE_NONE");
+        assertThat(num(page, "$.site['" + keys.get(0) + "']")).isEqualByComparingTo("300");
+        String preview = ok(post(owner, API + "/" + id + "/decomptes/preview", qty(keys, "50", "0")));
+        assertThat(JsonPath.<List<String>>read(preview, "$.warnings")).hasSize(1).first().asString().contains("450 ML décomptés au client, 300 acceptés");
+        assertThat(JsonPath.<Integer>read(ok(get(owner, API)), "$.rows[0].toCheck")).isEqualTo(2);
+        assertThat(JsonPath.<List<String>>read(ok(get(owner, "/api/home")), "$.lines[?(@.code == 'MARKET_CHECK')].target")).containsExactly(id);
+        String finance = signIn(user("FINANCE", false));
+        assertThat(JsonPath.<List<String>>read(ok(get(finance, "/api/home")), "$.lines[?(@.code == 'MARKET_CHECK')].target")).isEmpty();
+
+        laid("Pose PEHD DN110", "90", "ACCEPTED");                                                                // 390: inside the 5 %
+        assertThat(JsonPath.<List<String>>read(ok(get(owner, API + "/" + id)), "$.checks[*].code")).containsExactly("MARKET_ARTICLE", "SITE_NONE");
+    }
+
     /** §3: the conducteur prepares but does not issue; another company and a role without the right see nothing. */
     @Test
     void rights() {
@@ -169,6 +195,19 @@ class MarketTest {
                 insert into bordereau_line (org_id, version_id, article_no, sort_order, designation, unit, quantity, unit_price)
                 values (?, ?, '1', 1, 'Pose PEHD DN110', 'ML', 1000, 20), (?, ?, '2', 2, 'Regard', 'U', 10, 500), (?, ?, null, 3, 'Titre sans prix', null, null, null)
                 """, org, v, org, v, org, v);
+    }
+
+    /** A quantity from the site, by the article key of the site module. */
+    private void laid(String designation, String quantity, String status) {
+        boolean accepted = "ACCEPTED".equals(status);
+        jdbc.update("""
+                insert into site_entry (id, org_id, project_id, kind, source, author_id, captured_at, quantity, uom, status, decided_by, decided_at,
+                                        done_quantity, done_uom, article_key, article_label)
+                select gen_random_uuid(), ?, ?, 'WORK', 'web', ?, now(), ?::numeric, 'ML', ?, ?::uuid, case when ? then now() end, case when ? then ?::numeric end,
+                       case when ? then 'ML' end, case when ? then a.article_key end, case when ? then a.article_label end
+                  from bordereau_article a where a.org_id = ? and a.project_id = ? and a.article_label like '%' || ?
+                """, org, site, gerant, quantity, status, accepted ? gerant : null, accepted, accepted, quantity, accepted, accepted, accepted,
+                org, site, designation);
     }
 
     private String market() {

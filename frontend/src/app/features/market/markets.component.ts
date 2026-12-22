@@ -88,7 +88,8 @@ export class MarketsComponent {
   protected readonly page = computed(() => {
     const { page, size } = this.query();
     return this.found().slice(page * size, (page + 1) * size)
-      .map(r => ({ ...r, reference: r.reference + (r.draft ? ' · décompte en brouillon' : '') }) as Record<string, unknown>);
+      .map(r => ({ ...r, reference: r.reference + (r.draft ? ' · décompte en brouillon' : '')
+        + (r.toCheck ? ` · ${r.toCheck} ${r.toCheck === 1 ? 'point' : 'points'} à vérifier` : '') }) as Record<string, unknown>);
   });
   /** Total of the filtered rows (FE-04), never of the page only. */
   protected readonly totals = computed(() => {

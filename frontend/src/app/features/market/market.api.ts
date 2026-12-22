@@ -8,6 +8,8 @@ export type MarketState = 'TO_COLLECT' | 'RECEIVED_MORE' | 'UP_TO_DATE';
 export interface MarketRow {
   id: string; reference: string; projectId: string; projectName: string; partyId: string; partyName: string; marketHt: number; worksHt: number;
   due: number; received: number; left: number; state: MarketState; draft: boolean;
+  /** T40: how many checks ask for something. */
+  toCheck: number;
 }
 
 export interface Market {
@@ -45,7 +47,11 @@ export interface Qty { key: string; quantity: number }
 export interface Detail {
   market: Market; account: Account; lines: Line[]; decomptes: DecompteRow[]; receipts: Receipt[]; rights: { write: boolean; issue: boolean };
   draftId: string | null; draft: Qty[] | null;
+  /** T40 (MK8, MK9). site: the quantities accepted on site, by article key; no key = nothing entered. */
+  checks: Check[]; site: Partial<Record<string, number>>;
 }
+
+export interface Check { code: 'MARKET_ARTICLE' | 'MARKET_TOTAL' | 'SITE' | 'SITE_NONE'; level: 'URGENT' | 'TODO' | 'INFO'; key: string | null; text: string }
 
 export interface PreviewLine {
   key: string; articleNo: string | null; designation: string; unit: string; unitPrice: number; marketQuantity: number; before: number; period: number;

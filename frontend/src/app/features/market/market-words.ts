@@ -1,12 +1,18 @@
 import { StatusLook } from '@app/shared/list/grid.component';
 import { Tone } from '@app/shared/ui/status.component';
-import { Figures, MarketRequest, MarketState } from './market.api';
+import { IconName } from '@app/shared/ui/icons';
+import { Check, Figures, MarketRequest, MarketState } from './market.api';
 
 /** T27: the words of the screens, the same as tn.hydra.market.MarketWords (Excel). Colour + icon + word, always (DS-02). */
 export const STATES: Record<MarketState, { label: string; tone: Tone; look: StatusLook }> = {
   RECEIVED_MORE: { label: 'Reçu en plus', tone: 'wait', look: { label: 'Reçu en plus', icon: 'pi-exclamation-circle', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' } },
   TO_COLLECT: { label: 'À encaisser', tone: 'info', look: { label: 'À encaisser', icon: 'pi-arrow-circle-down', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' } },
   UP_TO_DATE: { label: 'À jour', tone: 'ok', look: { label: 'À jour', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' } },
+};
+
+/** T40: the level of a check, by a word, an icon and a colour (DS-02). */
+export const CHECK_LOOK: Record<Check['level'], { word: string; icon: IconName }> = {
+  URGENT: { word: 'Urgent', icon: 'refused' }, TODO: { word: 'À vérifier', icon: 'late' }, INFO: { word: 'À savoir', icon: 'info' },
 };
 
 export function stateLook(s: string): StatusLook {
