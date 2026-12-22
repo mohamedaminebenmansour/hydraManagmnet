@@ -74,7 +74,7 @@ export class ToPriceComponent {
   protected readonly columns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'itemName', label: 'Article, réception', sub: 'delivery' },
     { key: 'supplierName', label: 'Fournisseur, chantier', sub: 'projectName' }, { key: 'receivedOn', label: 'Reçu le', kind: 'date' },
-    { key: 'quantityText', label: 'Reste à facturer', kind: 'num' }, { key: 'knownPrice', label: 'Dernier prix connu', kind: 'money' },
+    { key: 'quantityText', label: 'Reste à facturer', kind: 'num' }, { key: 'knownPrice', label: 'Prix connu', kind: 'money' },
     { key: 'unitPrice', label: 'Prix noté', kind: 'money' }, { key: 'value', label: 'Valeur HT', kind: 'money' },
   ];
 

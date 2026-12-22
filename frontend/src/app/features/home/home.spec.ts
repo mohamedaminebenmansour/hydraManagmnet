@@ -53,6 +53,12 @@ describe('Home page: lines (T19)', () => {
     expect(lineView(line('DELIVERY', { count: 2 }), has('STOCK_MOVE')).link).toBe('/stock/receptions/new');
   });
 
+  it('the deliveries without a price open the list already filtered, with the day of the oldest', () => {
+    const l = lineView(line('TO_PRICE', { count: 3, oldest: '2026-12-02' }), all, today);
+    expect([l.link, l.params, l.title]).toEqual(['/stock/a-valoriser', { status: 'NO_PRICE' }, 'Livraisons sans prix, à valoriser']);
+    expect(l.detail).toBe('La plus ancienne : 02/12/2026');
+  });
+
   it('a kind added later by the server is shown, not lost', () => {
     const l = lineView(line('NEW_KIND', { instanceId: 'i-9' }), all);
     expect([l.title, l.link]).toEqual(['Demande à traiter', '/processes/i-9']);

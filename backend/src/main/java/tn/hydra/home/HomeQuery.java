@@ -14,6 +14,7 @@ import tn.hydra.market.MarketQuery;
 import tn.hydra.subcontract.SubcontractHome;
 import tn.hydra.purchase.FactureQuery;
 import tn.hydra.purchase.PurchaseOrderListService;
+import tn.hydra.purchase.price.ToPriceQuery;
 import tn.hydra.ticket.TicketService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
@@ -56,6 +57,7 @@ public class HomeQuery {
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
+    private final ToPriceQuery toPrice;
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final MyActionsService actions;
@@ -71,7 +73,7 @@ public class HomeQuery {
     private final MarketQuery markets;
     private final CheckQuery checks;
 
-    public HomeQuery(JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
+    public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, CheckQuery checks) {
         this.checks = checks;
@@ -88,6 +90,7 @@ public class HomeQuery {
         this.periods = periods;
         this.money = money;
         this.alerts = alerts;
+        this.toPrice = toPrice;
     }
 
     @Transactional(readOnly = true)
@@ -100,6 +103,7 @@ public class HomeQuery {
         if (can(auth, "BANK_RECONCILE")) bankLines(auth, lines);
         if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
+        if (can(auth, "PURCHASE_READ") && can(auth, "PURCHASE_WRITE")) withoutPrice(me, lines);
         if (can(auth, "TICKET_READ")) myTickets(auth, lines);
         if (can(auth, "SUBCONTRACT_VALIDATE")) {
             for (SubcontractHome.Todo t : subcontracts.todo(me)) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));
@@ -159,6 +163,12 @@ public class HomeQuery {
         add(lines, "INVOICE_DRAFT", p.total(), 0, null, p.total() == 1 ? text(p.items().getFirst().id()) : null);
     }
 
+    /** T37 A8: delivered, no price, not invoiced. Never late: nothing says by when. */
+    private void withoutPrice(AppUser me, List<Line> lines) {
+        ToPriceQuery.Waiting w = toPrice.waiting(me);
+        add(lines, "TO_PRICE", w.count(), 0, w.oldest(), null);
+    }
+
     private void myTickets(Authentication auth, List<Line> lines) {
         long mine = tickets.search(auth, null, null, "ACTIVE", true, false, null, 0, 1).total();
         long late = mine == 0 ? 0 : tickets.search(auth, null, null, "ACTIVE", true, true, null, 0, 1).total();
@@ -192,6 +202,7 @@ public class HomeQuery {
         if (count > 0) lines.add(new Line(code, count, late, oldest, target, null, null));
     }
 
+    /** A kind that is not in ORDER comes after the others: « À valoriser » (TO_PRICE) can wait. */
     static int rank(String code) {
         int i = ORDER.indexOf(code);
         return i < 0 ? ORDER.size() : i;

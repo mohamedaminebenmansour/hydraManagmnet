@@ -302,6 +302,9 @@ in order; (d) said, never blocking, one line on the home page of who may write t
 and article, T37 A9)**: (a) the order form asks the supplier and the prices, a missing one is said, not blocking; (b) the price in force comes from confirmed orders and
 validated invoices, no price list to maintain; (c) another price is said with its document, date and gap, to who writes and to who confirms. Rules PF1–PF5:
 `docs/modules/purchase/prix-fournisseur.md`.
+**D183 (22/12/2026, recommended option taken, as the owner asked: « do the 6 next steps automatically and always as expert take best recommendation »; deliveries without a
+price on the home page, T37 A8)**: (a) one line on the home page of who may write a price, same number as the list, never late; (b) « À valoriser » and the order form read the
+known price from one query, with one rule: the price in force on the day. Rules AV5, AV6: `docs/modules/purchase/a-valoriser.md`.
 **D167 (22/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; client market, T27)**:
 (a) one market per chantier and client, its prices read from the active bordereau (an article is keyed by n° + designation, so an avenant keeps its cumul); (b) a
 décompte holds the quantities **of the period**, the cumul is calculated, over the market is said (« avenant à prévoir ») and a negative cumul refused; (c) lines A–J:

@@ -25,13 +25,15 @@ import java.util.UUID;
 @Component
 public class ToPriceQuery {
 
-    /** quantity: delivered and not invoiced. knownPrice: the last price ordered from or invoiced by the same supplier, only shown. */
+    /** quantity: delivered and not invoiced. knownPrice: the price of the same supplier in force on the day of the delivery, only shown. */
     public record Line(UUID lineId, UUID deliveryId, String delivery, LocalDate receivedOn, String order, String supplierName, String projectName,
                        String itemName, String uom, BigDecimal quantity, BigDecimal unitPrice, BigDecimal value, BigDecimal knownPrice,
                        String knownFrom, LocalDate knownOn, String state) {}
 
     /** pricedValue: sum of the filtered lines that have a price. noPrice and priced: the same filters, whatever the state. */
     public record Page(List<Line> items, long total, BigDecimal pricedValue, long noPrice, long priced, int page, int size) {}
+
+    public record Waiting(long count, LocalDate oldest) {}
 
     public record Filter(UUID projectId, UUID supplierId, String state, String q) {}
 
@@ -41,7 +43,7 @@ public class ToPriceQuery {
     /** left_qty: an order without price is invoiced as a whole, so its invoiced quantity covers the first deliveries. */
     private static final String LINES = """
             with delivered as (
-              select d.id, b.id as bl_id, coalesce(b.reference, 'Sans numéro') as bl_ref, b.received_at, b.project_id, d.item_id, d.uom, d.unit_price,
+              select d.id, b.id as bl_id, coalesce(b.reference, 'Sans numéro') as bl_ref, b.received_at, (b.received_at at time zone 'Africa/Tunis')::date as day, b.project_id, d.item_id, d.uom, d.unit_price,
                      coalesce(b.supplier_party_id, po.supplier_party_id) as supplier_id, coalesce(po.number, po.reference) as doc,
                      case when d.bc_line_id is null then d.qty_received - (select coalesce(sum(x.qty), 0) from facture_line x
                                  join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bl_line_id = d.id)
@@ -60,22 +62,10 @@ public class ToPriceQuery {
              from line l join project p on p.id = l.project_id join stock_item i on i.id = l.item_id left join party t on t.id = l.supplier_id
             """;
 
-    /** Same supplier, same article, same unit, in a chantier this person sees. */
-    private static final String KNOWN = """
-             left join lateral (
-               select k.price, k.doc, k.day from (
-                 select o.unit_price as price, coalesce(h.number, h.reference) as doc, h.ordered_at as day, h.project_id
-                   from purchase_order_line o join purchase_order h on h.id = o.purchase_order_id
-                  where h.org_id = p.org_id and h.supplier_party_id = l.supplier_id and h.status::text in ('CONFIRMED', 'CLOSED')
-                    and o.item_id = l.item_id and lower(trim(o.uom)) = lower(trim(l.uom)) and o.unit_price > 0
-                 union all
-                 select o.unit_price, h.reference, h.invoice_date, h.project_id
-                   from facture_line o join facture h on h.id = o.facture_id
-                  where h.org_id = p.org_id and h.supplier_party_id = l.supplier_id and h.status = 'VALIDATED'
-                    and o.item_id = l.item_id and lower(trim(o.uom)) = lower(trim(l.uom)) and o.unit_price > 0
-               ) k where ? or hydra_sees_project(k.project_id, ?, 'PURCHASE_READ')
-               order by k.day desc limit 1) k on true
-            """;
+    /** The rule of {@link KnownPriceQuery}, on the day of the delivery: same supplier, article and unit, in a chantier this person sees. */
+    private static final String KNOWN = " left join lateral (select k.price, k.doc, k.day from " + KnownPriceQuery.PRICES
+            + " where k.org_id = p.org_id and k.supplier_id = l.supplier_id and k.item_id = l.item_id and lower(trim(k.uom)) = lower(trim(l.uom))" + KnownPriceQuery.SEEN
+            + " order by " + KnownPriceQuery.IN_FORCE.formatted("l.day") + " limit 1) k on true";
 
     private final JdbcTemplate jdbc;
 
@@ -99,6 +89,13 @@ public class ToPriceQuery {
         return new Page(lines(me, f, size, (long) page * size), total, value, noPrice, priced, page, size);
     }
 
+    /** For the home page: how many lines have no price, and since when. Same lines and same rights as the page behind it. */
+    public Waiting waiting(AppUser me) {
+        List<Object> args = new ArrayList<>(List.of(me.getOrgId()));
+        return jdbc.queryForObject(LINES + "select count(*), min(l.day) from line l where l.state = 'NO_PRICE'" + seen(me, "PURCHASE_READ", args),
+                (rs, i) -> new Waiting(rs.getLong(1), rs.getObject(2, LocalDate.class)), args.toArray());
+    }
+
     public byte[] export(AppUser me, Filter f) {
         return workbook(lines(me, f, EXPORT_LIMIT, 0));
     }
@@ -120,7 +117,7 @@ public class ToPriceQuery {
         args.add(limit);
         args.add(offset);
         return jdbc.query(LINES + """
-                select l.id, l.bl_id, l.bl_ref, (l.received_at at time zone 'Africa/Tunis')::date as day, l.doc, t.name as supplier, p.name as project,
+                select l.id, l.bl_id, l.bl_ref, l.day, l.doc, t.name as supplier, p.name as project,
                        i.name as item, l.uom, l.left_qty, l.unit_price, round(l.left_qty * l.unit_price, 3) as value, k.price, k.doc as k_doc, k.day as k_day, l.state
                 """ + FROM + KNOWN + where + " order by l.state, l.received_at, l.id limit ? offset ?",
                 (rs, i) -> new Line(rs.getObject("id", UUID.class), rs.getObject("bl_id", UUID.class), rs.getString("bl_ref"), rs.getObject("day", LocalDate.class),
@@ -158,7 +155,7 @@ public class ToPriceQuery {
     static byte[] workbook(List<Line> rows) {
         try (XSSFWorkbook wb = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Sheet sheet = wb.createSheet("À valoriser");
-            String[] head = {"Réception", "Reçu le", "Commande", "Fournisseur", "Chantier", "Article", "Unité", "État", "Quantité", "Prix noté HT", "Valeur HT", "Dernier prix connu"};
+            String[] head = {"Réception", "Reçu le", "Commande", "Fournisseur", "Chantier", "Article", "Unité", "État", "Quantité", "Prix noté HT", "Valeur HT", "Prix connu HT"};
             Row h = sheet.createRow(0);
             for (int i = 0; i < head.length; i++) h.createCell(i).setCellValue(head[i]);
             int r = 1;

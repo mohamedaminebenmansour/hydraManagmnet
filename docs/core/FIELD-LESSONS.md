@@ -58,7 +58,7 @@ Plan: F8 (numbering), T23.
 ### A8 — Deliveries without a price
 Trucks delivered and logged without a price were not yet billed; they come back later as a surprise.
 → **A « à valoriser » list for every delivery without a price.**
-Plan: **new** (T37).
+Plan: T37 A8, done (D171), with its line on the home page (D183).
 
 ### A9 — Same article, two prices, same day
 The same sand from the same supplier was paid at two prices on the same days, depending on which subcontractor's site it went to.
