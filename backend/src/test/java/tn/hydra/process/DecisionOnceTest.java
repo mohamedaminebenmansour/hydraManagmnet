@@ -96,6 +96,35 @@ class DecisionOnceTest {
         ok(c.post(owner, "/api/processes/" + instance + "/cancel", "{}"));
     }
 
+    /** A salary or a day of work has no beneficiary: one such payment stopped « À décider » for everybody. */
+    @Test
+    void aPaymentWithoutBeneficiary_isInTheList() {
+        UUID payment = c.sendPayment(finance, "350");
+        jdbc.update("update cash_movement set party_id = null where id = ?", payment);
+        String list = ok(c.get(owner, "/api/my-actions/decisions"));
+        assertThat(JsonPath.<List<String>>read(list, "$.items[*].subjectId")).containsExactly(payment.toString());
+    }
+
+    /** Whoever asks has the ticket in hand: they add it to their own request. The Finance folder stays closed, and a paper is never replaced. */
+    @Test
+    void theAuthorAddsTheFirstPaper_nobodyElse_andNotAfterTheVisa() {
+        String colleague = c.signIn(c.member("FINANCE"));
+        UUID payment = c.sendPayment(finance, "360");
+        assertThat(attach(colleague, payment)).isEqualTo(403);
+        assertThat(attach(finance, payment)).isEqualTo(201);
+        assertThat(attach(finance, payment)).isEqualTo(403);
+
+        UUID judged = c.sendPayment(finance, "370");
+        UUID instance = c.instanceOf(judged);
+        ok(c.post(finance, step(instance, c.openStep(instance), "complete"), "{}"));
+        ok(c.post(owner, step(instance, c.openStep(instance), "complete"), "{}"));
+        assertThat(attach(finance, judged)).isEqualTo(403);
+    }
+
+    private int attach(String session, UUID payment) {
+        return c.postFile(session, "/api/cash/movements/" + payment + "/attachment", "Ticket", "AUTRE").statusCode();
+    }
+
     private boolean takeBack(String session, UUID payment) {
         return JsonPath.<Boolean>read(ok(c.get(session, "/api/cash/operations/" + payment)), "$.canTakeBack");
     }

@@ -161,7 +161,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
-- **T77 Taking back a request (account2, 2026-12-22)** — branch `fix/take-back-request`, contains T68 to T76: merge #192 to #200 first. Rules RD1–RD6 in `docs/modules/process/reprendre-une-demande.md`.
+- **T77 Taking back a request (account2, 2026-12-22)** — branch `fix/take-back-request`, contains T68 to T76: merge #192 to #200 first. Rules RD1–RD8 in `docs/modules/process/reprendre-une-demande.md`.
   Two sessions built the design steps 2 to 5 the same evening. The version of #192 to #200 is kept; `feature/money-panel` and `feature/site-first-tab` are the second copy: **do not merge them**.
 - **T76 the five pages of the site manager (account2, 2026-12-22)** — branch `feature/site-menu`, contains T68 to T75: merge #192 to #199 first. `core/modules/site-menu.ts` (`worksOnSite`, `navOf`), used by `shell` only.
   The owner had approved changing two tests of `places.spec.ts`; it was not needed: the places are unchanged, only the drawn menu is shorter. Limit: a company role with exactly the rights of a site manager is
