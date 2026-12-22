@@ -7,9 +7,9 @@ import org.springframework.stereotype.Service;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.batch.OpenAdvance;
+import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
-import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.rib.PartyRibRules;
 import tn.hydra.common.BusinessRuleException;
@@ -49,6 +49,7 @@ public class OperationPreview {
     /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. */
     public record Preview(List<Line> lines, boolean canSend, boolean canPost) {}
 
+    private final HeldMoney held;
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final CashService cash;
@@ -60,12 +61,10 @@ public class OperationPreview {
     private final AlertRules alerts;
     private final DeliveryRefs deliveries;
     private final OpenAdvance advances;
-    private final HeldMoney held;
 
-    public OperationPreview(JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
+    public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
-                            DeliveryRefs deliveries, OpenAdvance advances, HeldMoney held) {
-        this.held = held;
+                            DeliveryRefs deliveries, OpenAdvance advances) {
         this.advances = advances;
         this.jdbc = jdbc;
         this.users = users;
@@ -77,6 +76,7 @@ public class OperationPreview {
         this.rules = rules;
         this.alerts = alerts;
         this.deliveries = deliveries;
+        this.held = held;
     }
 
     public Preview check(Authentication auth, Ask a) {
