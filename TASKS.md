@@ -7,6 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (22/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
 **Next** (order said by the owner on 22/12/2026: base, then money, then map): what the base needs before real money → client money in the forecast → V0 with one real site → map.
 Steps, gates and who does what: `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`.
+Correction proposed, **not approved**: T87 before everything (T86 is merged), T88 before T65, T26 before the closed month if the trial site works under a main contractor (`docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.md` §6).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -153,6 +154,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; waits for the owner's reading and six questions | account1 | review | `claude/project-thread-y2qf50` | — |
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | account2 | blocked | — | owner's yes, T79 |
+| T86 | **The client bill keeps work already billed** when the bordereau changes: a renamed or deleted article stays counted, a new price counts only for what follows, both are said (MK11, `docs/modules/market/spec.md`). No migration | account2 | review | `fix/client-bill-articles` | T27 |
+| T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first | account2 | blocked | — | owner's yes |
+| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | account2 | blocked | — | owner's yes, T87 |
+| T89 | **Correct the specification of the line** with the ten points of planning document 11 §4 (supply apart, points inside a section, nodes, versions, partial use, negative shown). Documents only, before any code of `line` | — | blocked | — | owner's yes, #205 merged |
+| T90 | **Network without map or phone**, steps N1 to N5 of document 11 §6: register of sections, measure by segment, pipe balance, tests, coloured plan of the attachement. One branch each | — | blocked | — | T12, T87, T89 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -175,6 +181,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Real site file and plan (account2, 2026-12-23)** — branch `docs/site-dossier-plan`, contains PR #205 and document 10, documents only: planning document 11, tasks T89 and T90. It replaces the branch `docs/system-order`. Left: the owner's yes for T87, then T89.
+- **How it works together (account2, 2026-12-22)** — branch `docs/system-order`, contains PR #205, documents only: planning document 10, tasks T86 to T88. Left: the owner's yes for T86, then T87.
 - **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. T84 is written in `docs/modules/line/spec.md` (how phone, line, article and money work together, tables, rules LN1 to LN12). Left: the owner's yes for T79, T85 and T65 before the trial, and for the specification.
 - **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
   like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.
