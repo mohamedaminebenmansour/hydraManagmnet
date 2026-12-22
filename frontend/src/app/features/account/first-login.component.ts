@@ -42,7 +42,7 @@ import { PasswordFieldComponent } from '@app/shared/password-field.component';
       background: linear-gradient(160deg, #0f172a, #1e293b); padding: 20px; }
     .auth-card { background: #fff; border-radius: 16px; padding: 36px; width: 420px; max-width: 100%;
       display: flex; flex-direction: column; gap: 16px; }
-    .logo { width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: #0ea5e9;
+    .logo { width: 56px; height: 56px; margin: 0 auto; border-radius: 14px; background: var(--hy-brand);
       color: #fff; display: flex; align-items: center; justify-content: center; }
     .logo i { font-size: 1.8rem; }
     h2 { margin: 4px 0 0; text-align: center; letter-spacing: 3px; color: #0f172a; }

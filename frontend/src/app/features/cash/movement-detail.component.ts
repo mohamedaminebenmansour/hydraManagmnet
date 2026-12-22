@@ -14,6 +14,7 @@ import { BankSeenComponent } from './bank/bank-seen.component';
 import { CashService } from '@app/core/services/cash.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
+import { AskService } from '@app/shared/ui/ask.service';
 import { serverMessage } from '@app/core/services/bank.service';
 import { OperationApi } from './operation/operation.api';
 import { PartyService } from '@app/core/services/party.service';
@@ -29,9 +30,7 @@ import {
 } from '@app/core/models/cash.model';
 
 /**
- * MovementDetailComponent — /tresorerie/operations/:id
- *
- * Shows all fields + status chip + audit timeline (B6, GET /timeline).
+ * /tresorerie/operations/:id : all fields + status chip + audit timeline (B6, GET /timeline).
  * DRAFT (no process) IN/TRANSFER → Valider (poster, CASH_POST) + Modifier
  * DRAFT (no process) OUT → NO direct post (B5): payments must go through the
  *   approval workflow — « Compléter et envoyer » opens the form on this draft (T21)
@@ -447,6 +446,7 @@ export class MovementDetailComponent implements OnInit {
   private partyService = inject(PartyService);
   private processService = inject(ProcessService);
   private msgs = inject(MessageService);
+  private asker = inject(AskService);
   private auth = inject(AuthService);
 
   movement = signal<CashMovement | null>(null);
@@ -582,8 +582,8 @@ export class MovementDetailComponent implements OnInit {
   }
 
   /** T21: a draft nobody needs, or a refused request, leaves the lists and stays in the history. */
-  giveUp(): void {
-    if (!confirm("Abandonner cette opération ? Elle reste dans l'historique, comme annulée. Aucun argent ne bouge.")) return;
+  async giveUp(): Promise<void> {
+    if (!await this.asker.ask({ title: 'Abandonner cette opération ?', text: "Elle reste dans l'historique, comme annulée. Aucun argent ne bouge.", yes: 'Abandonner', danger: true })) return;
     this.acting.set(true);
     this.operations.cancel(this.id, null).subscribe({
       next: () => { this.acting.set(false); this.msgs.add({ severity: 'success', summary: 'Opération abandonnée' }); this.load(); },

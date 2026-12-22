@@ -15,7 +15,7 @@
   h1 {
     margin: 0 0 4px; font-size: 22px; font-weight: 800;
     display: flex; align-items: center; gap: 10px;
-    i { color: #0ea5e9; }
+    i { color: var(--hy-brand); }
   }
   .a-sub { margin: 0; color: #64748b; font-size: 13px; }
   .a-total {
@@ -107,8 +107,8 @@
   background: #f1f5f9;
   color: #475569;
   border: 1px solid #e2e8f0;
-  border-left: 3px solid var(--chip-color, #0ea5e9);
-  i { color: var(--chip-color, #0ea5e9); font-size: 11px; }
+  border-left: 3px solid var(--chip-color, var(--hy-brand));
+  i { color: var(--chip-color, var(--hy-brand)); font-size: 11px; }
   button {
     width: 18px; height: 18px;
     border: none; background: transparent;
@@ -125,7 +125,7 @@
 .a-loading {
   display: grid; place-items: center; gap: 10px;
   padding: 60px; text-align: center;
-  i { font-size: 30px; color: #0ea5e9; }
+  i { font-size: 30px; color: var(--hy-brand); }
 }
 .a-empty {
   text-align: center; padding: 40px 24px;

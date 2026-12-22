@@ -22,8 +22,6 @@
      "why": "A right exists in four places: the database, the screen, the table of rights and its test."},
     {"level": "LOOK", "when": ["docs/core/ACCESS-MATRIX.md"], "also": ["backend/src/test/java/tn/hydra/security/AccessMatrixTest.java"],
      "why": "The test carries the same table."},
-    {"level": "LOOK", "when": ["frontend/src/styles/_tokens.scss"], "also": ["frontend/src/app/core/theme.ts"],
-     "why": "The main colour is written twice until T49."},
     {"level": "LOOK", "when": ["frontend/src/app/shared/ui/**", "frontend/src/app/shared/forms/**", "frontend/src/app/shared/list/**"], "also": ["frontend/src/app/features/modeles/modeles.component.ts", "docs/core/FRONT-COMPONENTS.md"],
      "why": "A shared piece is shown on the page of the pieces and described in the list."},
     {"level": "LOOK", "when": ["tools/controle/*.py"], "also": ["backend/src/main/java/tn/hydra/controle/ControleExcelReader.java", "backend/src/main/java/tn/hydra/controle/ControleQueryService.java"],

@@ -12,7 +12,7 @@ A change is easy when it touches few files and a test says if something broke. T
 | Add a control « Deux preuves » | One class | Same |
 | Change a rule of a payment | `cash/movement/`, 10 classes of at most 370 lines (T14; `CashService` had 2 206) | One class of at most 400 lines |
 | Change how an approval moves | `process/run/`, 12 classes of at most 390 lines (T14; `ProcessService` had 3 334) | One class of at most 400 lines |
-| Change the main colour everywhere | 2 files, and old screens keep 2 991 fixed colours | 1 file, 0 fixed colour |
+| Change the main colour everywhere | 1 line, `$brand` in `_tokens.scss` (T49); old screens still keep fixed colours of other kinds | 1 file, 0 fixed colour |
 | Change the shape of every button or field | About 86 screens follow, about 107 do not | `shared/ui` and `shared/forms` only |
 
 ## 2. What is already good (do not rebuild it)
@@ -29,7 +29,7 @@ A change is easy when it touches few files and a test says if something broke. T
 2. **`cash` and `process` know each other** in both directions, and no tool refuses a new link of this kind (rule BE-01 is checked by hand).
 3. **Two generations of screens.** 71 % of the fixed colours are in five places: Argent 500, Chantiers 487, Contrôle Excel 406, Processus 401, Stock 334. Also 3 457 fixed sizes, and PrimeNG used directly in 134 files.
 4. **32 components are over 300 lines**: the look and the logic are in the same file, so a design change can break an action.
-5. **The blue is written twice**: `_tokens.scss` and `core/theme.ts`.
+5. ~~The blue is written twice~~: once since T49. The lighter and darker ones are calculated, PrimeNG reads them, and the build refuses a colour on which white words cannot be read.
 
 ## 4. Steps
 One step = one or more small pull requests. In A, **nothing changes for the user**: a pull request that moves code never changes a rule.
@@ -54,7 +54,7 @@ It is now in `StepRights` for the page and the approval. **One copy stays** in `
 ### B. The look, place by place (can run during the trial)
 | Task | What | Done when |
 |---|---|---|
-| **T49** One theme | The blue in one place only; wrap the last PrimeNG pieces the screens need (dialog, menu, message) in `shared/ui`; `/modeles` shows every piece in every state | Changing the blue = 1 line |
+| **T49** One theme | The blue in one place only; the small window and the question are in `shared/ui` (menu and message of PrimeNG are used nowhere, so nothing was built for them); `/modeles` shows every piece in every state | Changing the blue = 1 line |
 | **T22** Old screens | In this order: Argent, Stock, Chantiers, Processus, Contrôle Excel. Same actions, new pieces. Pictures before and after, on a computer and a phone | The colours of the place are at 0 |
 | **T50** Look apart from logic | Only for a screen over 300 lines, when T22 touches it: `x.store.ts` keeps the data and the actions, `x.component.ts` keeps what we see | A design change of this screen does not open the store |
 | **T51** Trial of the design | Change colour, corners and button shape in a test branch, look at every page with the screen tests, throw the branch away | Only `S/_tokens.scss` and `F/shared` changed |

@@ -19,7 +19,7 @@
   display: flex; align-items: center; gap: 8px;
   padding: 8px 12px; background: #f8fafc; border: 1px solid #e2e8f0;
   border-radius: 8px 8px 0 0; border-bottom: none;
-  i { color: #0ea5e9; }
+  i { color: var(--hy-brand); }
 }
 .bt-group-count { font-size: 12px; color: #94a3b8; margin-left: auto; }
 
@@ -71,12 +71,12 @@
 .bt-cell {
   display: inline-block; cursor: text; padding: 2px 4px; border-radius: 3px;
   min-height: 18px; min-width: 20px;
-  &:hover { background: #f0f9ff; outline: 1px solid #bae6fd; }
+  &:hover { background: var(--hy-brand-soft); outline: 1px solid var(--hy-brand-200); }
 }
 .bt-cell-num { text-align: right; min-width: 40px; }
 .bt-edit-input {
   width: 100%; font-size: 13px; padding: 2px 4px;
-  border: 2px solid #0ea5e9; border-radius: 3px; outline: none;
+  border: 2px solid var(--hy-brand); border-radius: 3px; outline: none;
   box-sizing: border-box;
 }
 .bt-edit-num { text-align: right; }
@@ -102,7 +102,7 @@
   label { font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; }
 }
 .inp { font-size: 15px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
-.note { font-size: 13px; color: #64748b; i { color: #0ea5e9; margin-right: 6px; } }
+.note { font-size: 13px; color: #64748b; i { color: var(--hy-brand); margin-right: 6px; } }
 
 .bt-compare { display: flex; flex-direction: column; gap: 12px; }
 .bt-compare-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

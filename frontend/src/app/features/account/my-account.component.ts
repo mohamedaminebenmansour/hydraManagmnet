@@ -172,7 +172,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
     .card { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0;
       display: flex; flex-direction: column; gap: 14px; }
     .card h2 { font-size: 16px; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px; }
-    .card h2 i { color: #0ea5e9; }
+    .card h2 i { color: var(--hy-brand); }
     .avatar-row { display: flex; align-items: center; gap: 14px; }
     .big-avatar { width: 56px; height: 56px; border-radius: 14px; display: flex; align-items: center;
       justify-content: center; color: #fff; font-weight: 800; font-size: 18px; }
