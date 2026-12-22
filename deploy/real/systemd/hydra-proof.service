@@ -1,0 +1,8 @@
+[Unit]
+Description=HYDRA: proof that the last backup can be restored, every 3 months
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hydra proof

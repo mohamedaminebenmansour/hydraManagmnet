@@ -100,7 +100,8 @@ to run as a single copy. Raise the pool and test 200 simulated users before that
 > 6. Quels sont la disponibilité garantie, le délai de rétablissement et les pénalités prévues au contrat ?
 > 7. Votre label N-Cloud est-il en cours de renouvellement ? Pouvez-vous fournir l'attestation ?
 > 8. Quels sont le prix mensuel, les frais d'installation et la durée d'engagement ? Un essai de 30 jours est-il possible ?
-> 9. En fin de contrat, comment récupérons-nous toutes nos données ?
+> 9. Sur le second site, pouvons-nous avoir un petit serveur (ou un espace SFTP) avec des copies non supprimables pendant 30 jours ?
+> 10. En fin de contrat, comment récupérons-nous toutes nos données ?
 >
 > Cordialement
 

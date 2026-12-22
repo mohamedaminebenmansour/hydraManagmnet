@@ -1,0 +1,10 @@
+# TEST ONLY: the invented company « HYDRA Démo », to have something to save and to give back.
+# It is written as the owner of the tables: the application's own role may not create a company.
+services:
+  api:
+    environment:
+      DB_USER: postgres
+      DB_PASSWORD: ${HYDRA_DB_OWNER_PASSWORD:?}
+      SPRING_PROFILES_ACTIVE: demo
+      HYDRA_DEMO_PASSWORD: ${HYDRA_DEMO_PASSWORD:?}
+      HYDRA_DEMO_MONEY: "true"
