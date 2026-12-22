@@ -22,7 +22,8 @@ migrations, documents. Check before pushing, after the commit: `python tools/siz
 
 ## Colours in the screens (FV-06)
 A screen uses `var(--hy-…)` and the `hydra-…` components, never a colour number. GitHub counts them: the total in `frontend/src/app/features/` may only go
-down. Check before pushing, after the commit: `python tools/colors/colors.py`.
+down. Check before pushing, after the commit: `python tools/colors/colors.py` and `python tools/guards/guards.py`
+(links between modules, SQL in controllers, PrimeNG pieces and fixed sizes: nothing new).
 
 ## Model to copy
 - Backend: `backend/src/main/java/tn/hydra/cash/bank/`
