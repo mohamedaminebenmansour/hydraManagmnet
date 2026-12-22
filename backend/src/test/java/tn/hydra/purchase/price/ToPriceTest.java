@@ -87,6 +87,26 @@ class ToPriceTest {
         assertThat(put(gerantSession, covered, "10").statusCode()).isEqualTo(404);
     }
 
+    /** D183: the same rule as the order form. A delivery of last month is not worth the price of today. */
+    @Test
+    void theKnownPrice_isTheOneInForceOnTheDayOfTheDelivery_asOnTheOrderForm() {
+        order("40", 40);
+        order("55", 0);
+        UUID old = deliver(null, 3);
+        jdbc.update("update bon_livraison set received_at = now() - interval '20 days' where id = (select bon_livraison_id from bon_livraison_line where id = ?)", old);
+        UUID recent = deliver(null, 2);
+        String list = ok(get(gerantSession, LIST));
+        assertThat(price(list, old)).isEqualTo(40.0);
+        assertThat(price(list, recent)).isEqualTo(55.0);
+        String form = "/api/purchase-orders/known-prices?supplierId=" + supplier + "&itemIds=" + item + "&on=";
+        assertThat(number(ok(get(gerantSession, form + java.time.LocalDate.now().minusDays(20))), "$[0].price")).isEqualTo(40.0);
+        assertThat(number(ok(get(gerantSession, form + java.time.LocalDate.now())), "$[0].price")).isEqualTo(55.0);
+    }
+
+    private static double price(String list, UUID line) {
+        return JsonPath.<List<Number>>read(list, "$.items[?(@.lineId == '" + line + "')].knownPrice").getFirst().doubleValue();
+    }
+
     @Test
     void anInvoice_coversTheOldestDeliveriesFirst() {
         UUID orderLine = order(null);
@@ -126,9 +146,11 @@ class ToPriceTest {
     // ── data ──
 
     /** An order of 20 m3, confirmed; null = without price. Returns its line. */
-    private UUID order(String price) {
-        UUID order = id("insert into purchase_order (org_id, project_id, supplier_party_id, reference, status, created_by) values (?, ?, ?, 'DEV-1', 'DRAFT', ?) returning id",
-                org, site, supplier, gerant);
+    private UUID order(String price) { return order(price, 0); }
+
+    private UUID order(String price, int daysAgo) {
+        UUID order = id("insert into purchase_order (org_id, project_id, supplier_party_id, reference, ordered_at, status, created_by) values (?, ?, ?, 'DEV-1', current_date - ?, 'DRAFT', ?) returning id",
+                org, site, supplier, daysAgo, gerant);
         UUID line = id("""
                 insert into purchase_order_line (org_id, purchase_order_id, item_id, qty_ordered, uom, unit_price, created_by)
                 values (?, ?, ?, 20, 'm3', ?::numeric, ?) returning id

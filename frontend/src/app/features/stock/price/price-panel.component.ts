@@ -31,7 +31,7 @@ export const frDay = (d: string | null): string => d ? d.split('-').reverse().jo
           </dl>
           @if (l.knownPrice != null) {
             <p class="known">
-              <span>Dernier prix de ce fournisseur : <strong><hydra-money [value]="l.knownPrice" [unit]="true" /></strong> par {{ l.uom }}, {{ l.knownFrom || 'sans numéro' }}, {{ day(l.knownOn) }}.</span>
+              <span>{{ after(l) ? 'Premier prix de ce fournisseur après la livraison' : 'Dernier prix de ce fournisseur au jour de la livraison' }} : <strong><hydra-money [value]="l.knownPrice" [unit]="true" /></strong> par {{ l.uom }}, {{ l.knownFrom || 'sans numéro' }}, {{ day(l.knownOn) }}.</span>
               @if (mayPrice()) { <hydra-button label="Reprendre ce prix" (press)="set(l.knownPrice)" /> }
             </p>
           }
@@ -72,6 +72,8 @@ export class PricePanelComponent {
   private readonly api = inject(ToPriceApi);
   private readonly msgs = inject(MessageService);
   protected readonly qty = qtyText;
+  /** D183: the price in force on the day of the delivery; with none before it, the first one after. */
+  protected after(l: ToPriceLine): boolean { return !!l.knownOn && !!l.receivedOn && l.knownOn > l.receivedOn; }
   protected readonly day = frDay;
   protected readonly line = signal<ToPriceLine | null>(null);
   protected readonly price = signal<number | null>(null);

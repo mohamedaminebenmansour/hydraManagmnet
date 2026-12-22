@@ -132,6 +132,21 @@ class HomeTest {
         assertThat(total(buyer, "/api/purchase-orders/search?toReceive=true")).isEqualTo(1);
     }
 
+    /** T37 A8: the number of the line is the number of rows of « À valoriser », for who may write a price. */
+    @Test
+    void aDeliveryWithoutPrice_isSaidToTheBuyer_untilItHasOne() {
+        UUID order = order(site, today);
+        receive(order, 2);
+        String buyer = signIn("ACHAT");
+        assertThat(lines(buyer)).doesNotContainKey("TO_PRICE");        // the order has a price
+        jdbc.update("update bon_livraison_line set bc_line_id = null where org_id = ?", org);
+        assertThat(lines(buyer).get("TO_PRICE")).containsExactly(1, 0);
+        assertThat(total(buyer, "/api/purchase-orders/to-price?status=NO_PRICE")).isEqualTo(1);
+        assertThat(lines(signIn("FINANCE"))).doesNotContainKey("TO_PRICE");   // reads the list, may not write a price
+        jdbc.update("update bon_livraison_line set unit_price = 12 where org_id = ?", org);
+        assertThat(lines(buyer)).doesNotContainKey("TO_PRICE");
+    }
+
     @Test
     void aRefusedRequest_comesBackToItsAuthorOnly_andLeavesWhenItIsRedone() {
         UUID finance = user("FINANCE", false);

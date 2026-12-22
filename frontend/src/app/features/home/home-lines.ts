@@ -60,6 +60,8 @@ export const KINDS: Record<string, Kind> = {
     opens: () => ['/tickets', { tab: 'mine' }] },
   INVOICE_DRAFT: { icon: 'document', one: 'Facture saisie, à valider', many: 'Factures saisies, à valider',
     opens: l => l.target ? ['/stock/factures/' + l.target] : ['/stock/factures', { status: 'DRAFT' }] },
+  TO_PRICE: { icon: 'delivery', one: 'Livraison sans prix, à valoriser', many: 'Livraisons sans prix, à valoriser',
+    date: 'La plus ancienne :', opens: () => ['/stock/a-valoriser', { status: 'NO_PRICE' }] },
   SUB_ATTACHMENT: { icon: 'work', one: 'Attachement de sous-traitant à valider', many: 'Attachements de sous-traitants à valider',
     date: 'Période jusqu\'au', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'attachements' }] : ['/sous-traitants'] },
   SUB_DECIDE: { icon: 'stock', one: 'Sous-traitant : déduction à décider', many: 'Sous-traitants : déductions à décider',

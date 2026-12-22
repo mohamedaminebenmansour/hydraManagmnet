@@ -136,6 +136,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 - **T44 build tools (account2, 2026-12-22)** — nine `overrides`. Remove each one when Angular asks for a fixed version itself (`npm ls <name>`), not before.
 - **T43 client debt and margin (account2, 2026-12-22)** — no migration. `market/MarketPosition`, `cash/dashboard/ClientMargin`; both dashboards, Excel, Monday PDF.
   Checked here: front build, 10 front tests, screenshots; `DashboardTest` runs on GitHub. Left: salaries and own machines are not costs yet, so the margin is too good.
+- **T37 A8 second part: line on the home page, one price query (account2, 2026-12-22)** — branch `feature/to-price-home`, no migration, D183. `HomeQuery` (`TO_PRICE`), `ToPriceQuery.waiting`, `KnownPriceQuery.PRICES` read by both screens. Database tests run on GitHub only.
 - **T37 A8 « À valoriser » (account2, 2026-12-22)** — V93 (merge V92, T35 S1, first), D171. Back `purchase/price/`, front `features/stock/price/`, tab of « Achats ».
   Checked here: build, front tests, screenshots; `ToPriceTest` (database) runs on GitHub. Left: A2, A6, A11, A12 of T37; a line on the home page.
 - **Field lessons (account2, 2026-12-21)** — branch `chore/field-lessons-studies`, docs only. `docs/core/FIELD-LESSONS.md` rewritten in three parts

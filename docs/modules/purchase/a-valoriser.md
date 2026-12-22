@@ -19,8 +19,11 @@ A truck is received, nobody writes its price, and the invoice arrives two months
 - **AV2 — Quantity.** Delivered − invoiced (validated invoices). An invoice of an order line covers the oldest deliveries first.
 - **AV3 — Written price.** HT, per unit of the delivery, three decimals. 0 = free of charge: the line leaves the list. Each change is logged (`PURCHASE_DELIVERY_PRICED`).
 - **AV4 — It moves nothing.** No stock, debt or cost changes: the invoice decides. The page says how much is to come, it is not a cost of the chantier.
-- **AV5 — Last known price.** The last price ordered from, or invoiced by, the same supplier for the same article and unit, in a chantier the person sees.
+- **AV5 — Known price.** The price of the same supplier for the same article and unit, **in force on the day of the delivery** (rule PF2 of `prix-fournisseur.md`, D183), in a chantier
+  the person sees. A delivery of October is not worth the price of December. None before the delivery: the first one after, and the screen says so.
   Shown with its document and date. Copied only when the person taps « Reprendre ce prix »; never written alone.
+- **AV6 — On the home page (D183).** « Livraisons sans prix, à valoriser », for who may write a price (`PURCHASE_READ` and `PURCHASE_WRITE`): the number of rows of the list « Sans prix »
+  and the day of the oldest. Never « en retard »: nothing says by when. It comes last.
 
 ## 4. Screen
 `/stock/a-valoriser`, tab « À valoriser » of « Achats ». Two numbers that are also filters, the value of the written prices, the list, « Exporter Excel », and a panel
@@ -32,4 +35,4 @@ delivery takes the line away.
 
 ## 6. Not covered
 - An invoice typed **without a link** to the delivery or the order leaves the line on the list. That is wanted: there is nothing to compare.
-- The written price is not yet compared with the price of the invoice (A9 compares orders and invoices). No line on the home page yet.
+- The written price is not yet compared with the price of the invoice (A9 compares orders and invoices).

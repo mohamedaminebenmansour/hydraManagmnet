@@ -12,7 +12,7 @@ Found while building it: the form « Nouveau bon de commande » asked neither th
 ## 2. Rules
 - **PF1 — The form asks them.** Supplier and unit price HT per line. A missing one is **said, never blocking**: a small company may order by phone first.
 - **PF2 — Known price.** The price given by the same supplier, for the same article **and unit**, in a confirmed order or a validated invoice. In force on a day = the last
-  one before or on this day; when there is none, the first one after. No price list to maintain: the documents are the list, their date is the validity date.
+  one before or on this day; when there is none, the first one after. One query says it for every screen (`KnownPriceQuery.PRICES`, D183). No price list to maintain: the documents are the list, their date is the validity date.
 - **PF3 — Said, never applied alone.** Another price is shown with its document, its date and the gap in %; « Le même jour » when it is the same day. With no price typed,
   « Reprendre ce prix » copies it in one tap. A price that goes down is also said: it may be another quality.
 - **PF4 — Who confirms sees it too.** The page of the order shows price, amount, total HT and the same warning. The total is « — » while one price is missing.

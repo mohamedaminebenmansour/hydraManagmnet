@@ -26,6 +26,24 @@ public class KnownPriceQuery {
 
     static final int MAX_ITEMS = 100;
 
+    /** Every price a supplier gave, one row per line (D183: the only place that says it). order_id: an invoice of an order repeats its prices. */
+    static final String PRICES = """
+            (select h.org_id, h.supplier_party_id as supplier_id, h.id as order_id, h.project_id, o.item_id, o.uom, o.unit_price as price,
+                    coalesce(h.number, h.reference) as doc, h.ordered_at as day, h.created_at
+               from purchase_order_line o join purchase_order h on h.id = o.purchase_order_id
+              where h.status::text in ('CONFIRMED', 'CLOSED') and o.unit_price > 0
+             union all
+             select h.org_id, h.supplier_party_id, h.bc_id, h.project_id, o.item_id, o.uom, o.unit_price, h.reference, h.invoice_date, h.created_at
+               from facture_line o join facture h on h.id = o.facture_id
+              where h.status = 'VALIDATED' and o.unit_price > 0 and o.uom is not null) k
+            """;
+
+    /** Two values: the person is the gérant, and who they are. */
+    static final String SEEN = " and (? or hydra_sees_project(k.project_id, ?, 'PURCHASE_READ'))";
+
+    /** The order that puts the price in force on a day first; the day is written twice. */
+    static final String IN_FORCE = "(k.day <= %1$s) desc, abs(k.day - %1$s), k.created_at desc";
+
     private final JdbcTemplate jdbc;
 
     public KnownPriceQuery(JdbcTemplate jdbc) {
@@ -37,39 +55,17 @@ public class KnownPriceQuery {
         if (items.isEmpty()) return List.of();
         LocalDate on = ask.on() == null ? LocalDate.now() : ask.on();
         String marks = items.stream().map(i -> "?").collect(Collectors.joining(","));
-        List<Object> args = new ArrayList<>();
-        args.add(on);
-        args.add(me.getOrgId());
-        args.add(ask.supplierId());
+        List<Object> args = new ArrayList<>(List.of(on, me.getOrgId(), ask.supplierId()));
         args.addAll(items);
         String except = "";
-        if (ask.except() != null) { except = " and h.id <> ?"; args.add(ask.except()); }
-        args.add(me.getOrgId());
-        args.add(ask.supplierId());
-        args.addAll(items);
-        // An invoice of the order asked repeats its prices: it says nothing new.
-        String exceptInvoice = "";
-        if (ask.except() != null) { exceptInvoice = " and h.bc_id is distinct from ?"; args.add(ask.except()); }
+        if (ask.except() != null) { except = " and k.order_id is distinct from ?"; args.add(ask.except()); }
         args.add(Boolean.TRUE.equals(me.getIsOwner()));
         args.add(me.getId());
         args.add(on);
         args.add(on);
-        return jdbc.query("""
-                select distinct on (k.item_id, lower(trim(k.uom))) k.item_id, k.uom, k.price, k.doc, k.day, k.day = ?::date as same_day
-                  from (
-                    select o.item_id, o.uom, o.unit_price as price, coalesce(h.number, h.reference) as doc, h.ordered_at as day, h.project_id, h.created_at
-                      from purchase_order_line o join purchase_order h on h.id = o.purchase_order_id
-                     where h.org_id = ? and h.supplier_party_id = ? and h.status::text in ('CONFIRMED', 'CLOSED') and o.unit_price > 0
-                       and o.item_id in (%1$s)%2$s
-                    union all
-                    select o.item_id, o.uom, o.unit_price, h.reference, h.invoice_date, h.project_id, h.created_at
-                      from facture_line o join facture h on h.id = o.facture_id
-                     where h.org_id = ? and h.supplier_party_id = ? and h.status = 'VALIDATED' and o.unit_price > 0 and o.uom is not null
-                       and o.item_id in (%1$s)%3$s
-                  ) k
-                 where ? or hydra_sees_project(k.project_id, ?, 'PURCHASE_READ')
-                 order by k.item_id, lower(trim(k.uom)), (k.day <= ?::date) desc, abs(k.day - ?::date), k.created_at desc
-                """.formatted(marks, except, exceptInvoice),
+        return jdbc.query("select distinct on (k.item_id, lower(trim(k.uom))) k.item_id, k.uom, k.price, k.doc, k.day, k.day = ?::date as same_day from " + PRICES
+                + " where k.org_id = ? and k.supplier_id = ? and k.item_id in (" + marks + ")" + except + SEEN
+                + " order by k.item_id, lower(trim(k.uom)), " + IN_FORCE.formatted("?::date"),
                 (rs, i) -> new KnownPrice(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3), rs.getString(4),
                         rs.getObject(5, LocalDate.class), rs.getBoolean(6)), args.toArray());
     }
