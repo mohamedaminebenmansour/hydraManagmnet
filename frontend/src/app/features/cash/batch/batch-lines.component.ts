@@ -5,7 +5,7 @@ import { readMoney } from '@app/shared/forms/money-text';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { BatchLine, Change, Mark } from './batch.api';
-import { MARK_BAD, MARK_TEXT, day, lineProblem, lineWho, natureText } from './batch-words';
+import { MARK_BAD, MARK_TEXT, day, hasDelivery, lineProblem, lineWho, natureText } from './batch-words';
 
 /**
  * T25 (CB3): the tickets of a relevé, checked line by line. A change is sent at once (the page saves it); the server answers the whole relevé,
@@ -59,7 +59,11 @@ import { MARK_BAD, MARK_TEXT, day, lineProblem, lineWho, natureText } from './ba
                 <option value="" [selected]="!l.nature">Nature à choisir</option>
                 @for (n of natures(); track n) { <option [value]="n" [selected]="n === l.nature">{{ label(n) }}</option> }
               </select>
-            } @else { {{ l.retained ? natureText(l.nature) : '—' }} }
+              @if (hasDelivery(l.nature) || l.deliveryRefs) {
+                <input class="hy-input bl" autocomplete="off" placeholder="N° de BL" [attr.aria-label]="'N° du bon de livraison de ' + l.label" [value]="l.deliveryRefs ?? ''"
+                       (change)="send(l, { deliveryRefs: $any($event.target).value.trim() })" />
+              }
+            } @else { {{ l.retained ? natureText(l.nature) : '—' }}@if (l.deliveryRefs) { <small class="bln">Bon de livraison {{ l.deliveryRefs }}</small> } }
           </span>
           <span role="cell" class="num"><span class="cap">Montant du ticket</span><hydra-money [value]="l.amount" /></span>
           <span role="cell" class="num kept">
@@ -77,6 +81,7 @@ import { MARK_BAD, MARK_TEXT, day, lineProblem, lineWho, natureText } from './ba
               <input [id]="'rr-' + l.id" class="hy-input" maxlength="300" [value]="l.reason ?? ''" [placeholder]="l.retained ? 'Pourquoi réduit ?' : 'Pourquoi refusé ?'"
                      [attr.aria-invalid]="!l.reason || null" (change)="send(l, { reason: $any($event.target).value })" />
             } @else { {{ l.reason ?? '' }} }
+            @for (w of deliveries()[l.id] ?? []; track w) { <small class="problem"><hydra-icon name="late" /> <span>{{ w }}</span></small> }
             @if (edit() && problem(l); as p) { <small class="problem"><hydra-icon name="late" /> {{ p }}</small> }
           </span>
           <span role="cell" class="act">
@@ -115,6 +120,8 @@ import { MARK_BAD, MARK_TEXT, day, lineProblem, lineWho, natureText } from './ba
     .num { text-align: end; font-variant-numeric: tabular-nums; }
     .cap { display: none; }
     .reason { display: grid; gap: 4px; }
+    .nature { display: grid; gap: 4px; min-width: 0; }
+    .bln { color: var(--hy-ink-2); overflow-wrap: anywhere; }
     .amount { text-align: end; font-variant-numeric: tabular-nums; }
     .problem { display: flex; gap: 4px; align-items: center; color: var(--hy-wait); font-size: var(--hy-text-s); }
     select.missing { border-color: var(--hy-wait); }
@@ -139,6 +146,8 @@ export class BatchLinesComponent {
   readonly natures = input<string[]>([]);
   /** False once the relevé is validated: everything is read only. */
   readonly edit = input(false);
+  /** Ticket → what its delivery number says (BL7, BL8). */
+  readonly deliveries = input<Record<string, string[]>>({});
   readonly changed = output<{ line: BatchLine; change: Change }>();
   readonly removed = output<BatchLine>();
 
@@ -147,6 +156,7 @@ export class BatchLinesComponent {
   protected readonly natureText = natureText;
   protected readonly who = lineWho;
   protected readonly problem = lineProblem;
+  protected readonly hasDelivery = hasDelivery;
   protected readonly markText = (m: Mark) => MARK_TEXT[m];
   protected readonly bad = (m: Mark) => MARK_BAD.has(m);
   protected readonly label = (n: string) => NATURE_LABEL[n as MovementNature] ?? n;

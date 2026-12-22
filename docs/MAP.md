@@ -152,6 +152,8 @@ spec `docs/modules/purchase/prix-fournisseur.md`; test `purchase/price/KnownPric
 « Modifier » a draft order (no migration): back `purchase/DraftOrderService`, front `features/stock/bc-form.component.ts`; spec `docs/modules/purchase/modifier-brouillon.md`; test `purchase/DraftOrderTest`.
 V89 subcontract_amendment (D165: tables `sub_amendment`, `sub_amendment_line`, column `sub_contract_line.amendment_id`, index `idx_stock_move_given`;
 avenant, « Remis à » on stock exits and home lines T24b: back `subcontract/AmendmentService`, `SubcontractHome`; test `subcontract/SubcontractAmendmentTest`).
+V99 delivery_refs_everywhere (D182: columns `cash_batch_line.delivery_refs`, `bank_line.proposed_delivery_refs`, functions `hydra_party_by_name`, `hydra_delivery_party`; T37 A4 second part:
+back `cash/batch/TicketDeliveries`, front `features/cash/bank/bank-create.component.ts`; tests `cash/batch/CashBatchTest`, `cash/bank/BankControlModesTest`).
 V94 payment_delivery_refs (D173: column `cash_movement.delivery_refs`, function `hydra_bl_key`, view `facture_delivery_ref`; delivery notes on a payment T37 A4: back `cash/operation/DeliveryRefs`,
 front `features/cash/voucher/deliveries.component.ts` and the money form; spec `docs/modules/cash/bon-de-livraison.md`; test `cash/operation/DeliveryRefsTest`).
 V98 check_month (T38 S3, D181: table `check_month`, column `check_setting.blocks_month`; back `check/CheckMonth`, front `features/periods/month-proofs.component.ts`; test `check/CheckMonthTest`).

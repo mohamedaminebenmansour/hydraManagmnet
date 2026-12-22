@@ -6,6 +6,8 @@ import {
   BankUnseenPage, CashSettings,
 } from '@app/core/models/bank.model';
 
+export interface BankCreateBody { nature?: string | null; label?: string | null; partyId?: string | null; deliveryRefs?: string | null; notEntered?: boolean }
+
 /** V1.2 — /api/bank (BANK_RECONCILE). Errors are left to the caller, which shows the server's French message. */
 @Injectable({ providedIn: 'root' })
 export class BankService {
@@ -97,7 +99,12 @@ export class BankService {
     return this.http.put<CashSettings>('/api/cash/settings', s);
   }
 
-  createMovement(lineId: string, body: { nature?: string | null; label?: string | null; notEntered?: boolean }):
+  /** BL9: another payment or invoice of the same delivery note. */
+  deliveries(partyId: string, refs: string): Observable<string[]> {
+    return this.http.get<string[]>('/api/bank/deliveries', { params: { partyId, refs } });
+  }
+
+  createMovement(lineId: string, body: BankCreateBody):
       Observable<{ status: string; movementId: string | null }> {
     return this.http.post<{ status: string; movementId: string | null }>(`/api/bank/lines/${lineId}/create-movement`, body);
   }

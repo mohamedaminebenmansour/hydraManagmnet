@@ -19,7 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The delivery notes a payment pays (T37 A4, spec bon-de-livraison.md BL1–BL6). Two payments are the same one when they carry the
+ * The delivery notes a payment pays (T37 A4, spec bon-de-livraison.md BL1–BL9). Two payments are the same one when they carry the
  * same delivery number of the same supplier, not when they have the same amount. Everything is said, nothing is blocked: a delivery
  * may be paid in two parts.
  */
@@ -71,15 +71,15 @@ public class DeliveryRefs {
     }
 
     /** Written on the draft, before any visa: what the visa sees is what is kept. */
-    void write(UUID org, UUID movementId, List<String> refs) {
+    public void write(UUID org, UUID movementId, List<String> refs) {
         jdbc.update("""
                 update cash_movement set delivery_refs = string_to_array(nullif(?, ''), chr(10))
                  where id = ? and org_id = ? and status = 'DRAFT' and delivery_refs is distinct from string_to_array(nullif(?, ''), chr(10))
                 """, lines(refs), movementId, org, lines(refs));
     }
 
-    /** For the form: an invoice brings the number of its own delivery. */
-    List<String> check(AppUser me, UUID party, UUID facture, List<String> typed, UUID except) {
+    /** For the forms: an invoice brings the number of its own delivery. */
+    public List<String> check(AppUser me, UUID party, UUID facture, List<String> typed, UUID except) {
         List<String> refs = facture == null ? typed : jdbc.queryForList("""
                 select delivery_ref from facture_delivery_ref where facture_id = ? and org_id = ?
                 """, String.class, facture, me.getOrgId());
@@ -88,7 +88,8 @@ public class DeliveryRefs {
 
     public View of(AppUser me, UUID movementId) {
         return jdbc.query("""
-                select array_to_string(m.delivery_refs, chr(10)) as refs, m.party_id, m.facture_id, m.no_invoice_reason,
+                select array_to_string(m.delivery_refs, chr(10)) as refs,
+                       case when m.delivery_refs is null then m.party_id else hydra_delivery_party(m.id, m.party_id) end as party_id, m.facture_id, m.no_invoice_reason,
                        m.status = 'DRAFT' and m.movement_type = 'OUT' and m.facture_id is null and m.delivery_refs is null
                          and coalesce(m.money_kind, 'REAL') <> 'ADVANCE' and coalesce(m.nature, '') in ('MATERIEL', 'LOCATION') as no_number
                   from cash_movement m
@@ -109,7 +110,7 @@ public class DeliveryRefs {
         out.addAll(jdbc.query("""
                 select x.ref, m.amount, m.movement_date, m.status, coalesce(m.number, '') as number
                   from cash_movement m cross join lateral unnest(m.delivery_refs) as x(ref)
-                 where m.org_id = ? and m.party_id = ? and m.movement_type = 'OUT' and m.id is distinct from ?::uuid and m.reverses_id is null
+                 where m.org_id = ? and m.delivery_refs is not null and hydra_delivery_party(m.id, m.party_id) = ? and m.movement_type = 'OUT' and m.id is distinct from ?::uuid and m.reverses_id is null
                    and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
                    and (m.status = 'POSTED' or m.status = 'DRAFT' and exists (
                          select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'))
@@ -136,7 +137,8 @@ public class DeliveryRefs {
         return out;
     }
 
-    private static String lines(List<String> refs) {
+    /** As the database reads them: one number a line. */
+    public static String lines(List<String> refs) {
         return String.join("\n", refs);
     }
 

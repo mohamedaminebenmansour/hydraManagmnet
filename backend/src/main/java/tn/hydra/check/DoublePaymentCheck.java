@@ -24,13 +24,16 @@ class DoublePaymentCheck implements Check {
     /** Same meaning of « living » as payment_allocation_state (V70): validated and not reversed, or in a running circuit. */
     private static final String LIVING = """
             with living as (
-              select m.id, m.number, m.movement_date, m.status, m.amount, m.party_id, m.project_id, m.facture_id, m.delivery_refs, m.nature, m.money_kind, m.created_by
+              select * from (
+              select m.id, m.number, m.movement_date, m.status, m.amount,
+                     case when m.delivery_refs is null then m.party_id else hydra_delivery_party(m.id, m.party_id) end as party_id, m.project_id, m.facture_id, m.delivery_refs, m.nature, m.money_kind, m.created_by
                 from cash_movement m
-               where m.org_id = ? and m.movement_type = 'OUT' and m.party_id is not null and m.reverses_id is null
+               where m.org_id = ? and m.movement_type = 'OUT' and (m.party_id is not null or m.delivery_refs is not null) and m.reverses_id is null
                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                  and (m.status = 'POSTED' or m.status = 'DRAFT' and exists (
                        select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'))
                  and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+              ) named where party_id is not null      -- BL8: a ticket whose name is not one known supplier cannot be compared
             )
             """;
 

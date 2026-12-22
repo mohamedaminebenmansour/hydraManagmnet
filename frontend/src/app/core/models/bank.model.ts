@@ -69,6 +69,10 @@ export interface BankLine {
   proposedLabel: string | null;
   /** D154: number of operations this line pays, 0 when it is linked to one only. */
   parts: number;
+  /** BL9: who and which delivery note a waiting proposal says. */
+  proposedPartyId?: string | null;
+  proposedParty?: string | null;
+  proposedRefs?: string | null;
 }
 
 export interface BankLinePage {

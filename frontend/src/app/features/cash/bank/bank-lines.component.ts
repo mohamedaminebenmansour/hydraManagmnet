@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
 import { Subscription } from 'rxjs';
-import { BankService, serverCode, serverMessage } from '@app/core/services/bank.service';
+import { BankCreateBody, BankService, serverCode, serverMessage } from '@app/core/services/bank.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
@@ -15,6 +13,7 @@ import { BankLine, BankProposal, bankLineLook, bankLineState } from '@app/core/m
 import { formatAmount, formatDate } from '@app/core/models/cash.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
+import { BankCreateComponent } from './bank-create.component';
 import { BankTabsComponent } from './bank-tabs.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 
@@ -39,7 +38,7 @@ const AGE_OPTIONS = [
 @Component({
     selector: 'app-bank-lines',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, FormsModule, ButtonModule, DialogModule, InputTextModule, FilterBarComponent, GridComponent, BankTabsComponent],
+    imports: [RouterLink, ButtonModule, DialogModule, BankCreateComponent, FilterBarComponent, GridComponent, BankTabsComponent],
     template: `
     <section class="bl">
       <header class="head">
@@ -69,7 +68,8 @@ const AGE_OPTIONS = [
           @if (l.status === 'UNMATCHED' && l.proposedBy) {
             <div class="prop-wait">
               <p><i class="pi pi-user-plus" aria-hidden="true"></i> Opération proposée par <strong>{{ l.proposedBy }}</strong>
-                @if (l.proposedLabel) { : « {{ l.proposedLabel }} » }. Une autre personne la valide.</p>
+                @if (l.proposedLabel) { : « {{ l.proposedLabel }} »}@if (l.proposedParty) {, payée à <strong>{{ l.proposedParty }}</strong>}@if (l.proposedRefs) {, bon de livraison <strong>{{ l.proposedRefs }}</strong>}. Une autre personne la valide.</p>
+              @for (w of deliveries(); track w) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ w }}</p> }
               @if (entered().length) {
                 <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> Attention : HYDRA a déjà
                   {{ entered().length === 1 ? 'une opération' : entered().length + ' opérations' }} de ce montant. La valider
@@ -111,18 +111,7 @@ const AGE_OPTIONS = [
             <h3>Ou créer l'opération</h3>
             <p class="muted">Pour ce que la banque montre et que personne n'a saisi (frais, virement). Elle sera
               validée à la date de la banque et liée à cette ligne.</p>
-            <div class="field">
-              <label for="bl-label">Libellé</label>
-              <input id="bl-label" pInputText [(ngModel)]="newLabel" maxlength="200" />
-            </div>
-            @if (entered().length) {
-              <p class="warn">HYDRA a déjà cet argent. Créez seulement si c'est un autre mouvement.</p>
-              <p-button label="Ce n'est pas la même chose, créer" icon="pi pi-plus" severity="secondary" [outlined]="true"
-                        [loading]="busy()" (onClick)="create(l)" />
-            } @else {
-              <p-button label="Créer l'opération" icon="pi pi-plus" [loading]="busy()"
-                        (onClick)="create(l)" />
-            }
+            <app-bank-create [line]="l" [doubled]="entered().length > 0" [busy]="busy()" (create)="create(l, $event)" />
           } @else {
             <p><i class="pi pi-check-circle ok" aria-hidden="true"></i> Rapprochée
               @if (l.matchedAuto) { automatiquement } avec
@@ -159,7 +148,6 @@ const AGE_OPTIONS = [
     .muted { color: #64748b; }
     .ok { color: #15803d; }
     .prop-wait { border: 1px solid #ddd6fe; background: #f5f3ff; border-radius: 8px; padding: 8px 12px; }
-    .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     h3 { font-size: 14px; margin: 14px 0 6px; }
   `]
 })
@@ -210,7 +198,8 @@ export class BankLinesComponent {
   /** D154: operations already entered that make this amount, alone or together. */
   entered = signal<BankProposal[]>([]);
   lineVisible = signal(false);
-  newLabel = '';
+  /** BL9: what the delivery note of a waiting proposal says, for who validates it. */
+  deliveries = signal<string[]>([]);
   fmt = (a: number) => formatAmount(a);
   date = formatDate;
 
@@ -261,7 +250,10 @@ export class BankLinesComponent {
   openLine(row: Record<string, unknown>): void {
     const l = row as unknown as BankLine;
     this.line.set(l);
-    this.newLabel = l.label;
+    this.deliveries.set([]);
+    if (l.status === 'UNMATCHED' && l.proposedPartyId && l.proposedRefs) {
+      this.bank.deliveries(l.proposedPartyId, l.proposedRefs).subscribe({ next: w => this.deliveries.set(w), error: () => this.deliveries.set([]) });
+    }
     this.proposals.set([]);
     this.entered.set([]);
     this.lineVisible.set(true);
@@ -286,9 +278,9 @@ export class BankLinesComponent {
     this.act(this.bank.match(l.id, p.movementId), 'Ligne rapprochée');
   }
 
-  create(l: BankLine): void {
+  create(l: BankLine, body: BankCreateBody = {}): void {
     this.busy.set(true);
-    this.bank.createMovement(l.id, { label: this.newLabel.trim() || null, notEntered: this.entered().length > 0 }).subscribe({
+    this.bank.createMovement(l.id, { ...body, notEntered: this.entered().length > 0 }).subscribe({
       next: r => {
         this.busy.set(false);
         this.lineVisible.set(false);

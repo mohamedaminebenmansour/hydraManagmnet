@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.CashService.CreateMovementRequest;
+import tn.hydra.cash.operation.DeliveryRefs;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.numbering.DocumentNumbering;
 import tn.hydra.exception.BadRequestException;
@@ -40,9 +41,11 @@ public class BatchValidation {
     private final SiteEntryService entries;
     private final DocumentNumbering numbering;
     private final EventLogService audit;
+    private final DeliveryRefs deliveries;
 
     public BatchValidation(JdbcTemplate jdbc, BatchQuery query, CashService cash, SiteEntryService entries, DocumentNumbering numbering,
-                           EventLogService audit) {
+                           EventLogService audit, DeliveryRefs deliveries) {
+        this.deliveries = deliveries;
         this.jdbc = jdbc;
         this.query = query;
         this.cash = cash;
@@ -95,6 +98,7 @@ public class BatchValidation {
             UUID out = cash.createMovement(auth, new CreateMovementRequest("OUT", amount, l.date(), b.potId(), null, b.projectId(),
                     advance ? b.partyId() : null, label, "Relevé de caisse " + number, null, reduced ? l.amount() : null, reduced ? amount : null,
                     reduced ? l.reason() : null, "ESPECE", null, number, l.nature(), null, null, null, "REAL")).id();
+            if (l.deliveryRefs() != null) deliveries.write(me.getOrgId(), out, DeliveryRefs.read(l.deliveryRefs()));       // BL7, before it is frozen
             for (UUID doc : proofs(l, proofs)) cash.linkProof(out, me.getOrgId(), doc);
             cash.onProcessCompletedPostMovement(out, me.getId());
             jdbc.update("update cash_batch_line set movement_id = ?, back_movement_id = ? where id = ?", out, back, l.id());

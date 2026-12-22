@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.cash.operation.DeliveryRefs;
 import tn.hydra.exception.BadRequestException;
 
 import java.io.IOException;
@@ -34,6 +35,7 @@ import java.util.UUID;
  *   GET  /api/bank/seen/{movementId}             « Vu en banque le … » (CASH_READ)
  *   POST /api/bank/lines/{id}/match-group        one line for several operations (D154)
  *   POST /api/bank/lines/{id}/match | unmatch | create-movement | drop-proposal
+ *   GET  /api/bank/deliveries                    another payment or invoice of the same delivery note (BL9)
  *   POST /api/bank/lines/{id}/reviewed           « Vu » on a movement created from the bank (PERIOD_CLOSE, D141)
  */
 @RestController
@@ -48,9 +50,11 @@ public class BankController {
     private final BankMatcher matcher;
     private final BankGroupFinder groups;
     private final BankUnseenQuery unseen;
+    private final DeliveryRefs deliveries;
 
     public BankController(BankImportService imports, BankReconcileService reconcile, BankLineQuery query,
-                          BankMatcher matcher, BankGroupFinder groups, BankUnseenQuery unseen) {
+                          BankMatcher matcher, BankGroupFinder groups, BankUnseenQuery unseen, DeliveryRefs deliveries) {
+        this.deliveries = deliveries;
         this.groups = groups;
         this.unseen = unseen;
         this.imports = imports;
@@ -179,6 +183,12 @@ public class BankController {
     @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
     public BankReconcileService.LineResult unmatch(@PathVariable UUID id, Authentication auth) {
         return reconcile.unmatch(auth, id);
+    }
+
+    @GetMapping("/deliveries")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
+    public List<String> deliveries(@RequestParam UUID partyId, @RequestParam String refs, Authentication auth) {
+        return deliveries.check(imports.me(auth), partyId, null, DeliveryRefs.read(refs), null);
     }
 
     @PostMapping("/lines/{id}/create-movement")

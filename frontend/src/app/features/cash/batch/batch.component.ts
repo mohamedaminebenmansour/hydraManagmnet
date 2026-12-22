@@ -79,7 +79,7 @@ import { BatchLineDialogComponent } from './line-dialog.component';
                 <hydra-button icon="add" label="Ajouter un ticket" (press)="dialog()?.show()" />
               }
             </div>
-            <app-batch-lines [lines]="d.lines" [natures]="d.natures" [edit]="d.canEdit" (changed)="change($event.line, $event.change)" (removed)="remove($event)" />
+            <app-batch-lines [lines]="d.lines" [deliveries]="d.deliveries ?? {}" [natures]="d.natures" [edit]="d.canEdit" (changed)="change($event.line, $event.change)" (removed)="remove($event)" />
           </section>
 
           <div class="two">

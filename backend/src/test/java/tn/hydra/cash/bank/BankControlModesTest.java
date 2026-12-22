@@ -26,6 +26,7 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -166,6 +167,32 @@ class BankControlModesTest {
         UUID other = oneLineAfter("3 000,000", "-5 500,000", 8);
         assertThat(as(finance, auth -> reconcile.createMovement(auth, other, null)).status()).isEqualTo("MATCHED");
         assertThat(owner.queryForObject("select review_needed from bank_line where id = ?", Boolean.class, other)).isFalse();
+    }
+
+    /** T37 A4 (BL9): the supplier and the delivery note follow the proposal, then the payment; the next one sees them. */
+    @Test
+    void aPaymentFromTheBank_namesItsDelivery() {
+        setControl("APPROVAL");
+        UUID supplier = owner.queryForObject("insert into party (org_id, type, name) values (?, 'SUPPLIER', 'FRN-1') returning id", UUID.class, org);
+        UUID line = oneLine("2 000,000");
+        assertThatThrownBy(() -> as(finance, auth -> reconcile.createMovement(auth, line, request(null, "BL 45")))).hasMessageContaining("Choisissez le fournisseur");
+        assertThatThrownBy(() -> as(finance, auth -> reconcile.createMovement(auth, line, request(UUID.randomUUID(), "BL 45")))).hasMessageContaining("introuvable");
+        assertThat(as(finance, auth -> reconcile.createMovement(auth, line, request(supplier, "BL-0045, BL 46"))).status()).isEqualTo("PROPOSED");
+        var waiting = as(finance2, auth -> query.list(auth, new BankLineQuery.Filter(bank, "TO_APPROVE", null, null, null, null), 0, 50)).items().get(0);
+        assertThat(waiting.proposedRefs()).isEqualTo("BL-0045, BL 46");
+        assertThat(waiting.proposedParty()).isEqualTo("FRN-1");
+
+        UUID paid = as(finance2, auth -> reconcile.createMovement(auth, line, null)).movementId();
+        assertThat(owner.queryForObject("select array_to_string(delivery_refs, '|') from cash_movement where id = ? and party_id = ?", String.class, paid, supplier))
+                .isEqualTo("BL-0045|BL 46");
+        List<String> same = as(finance, auth -> controller.deliveries(supplier, "45", auth));
+        List<String> other = as(finance, auth -> controller.deliveries(supplier, "47", auth));
+        assertThat(same).singleElement().asString().contains("déjà payé 2 000,000 TND");
+        assertThat(other).isEmpty();
+    }
+
+    private static BankReconcileService.CreateRequest request(UUID party, String refs) {
+        return new BankReconcileService.CreateRequest("MATERIEL", party, null, "Sable", null, null, refs);
     }
 
     private void setControl(String c) {

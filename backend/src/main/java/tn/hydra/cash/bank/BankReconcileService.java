@@ -8,6 +8,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.MoneyKind;
 import tn.hydra.cash.MovementNature;
 import tn.hydra.cash.ledger.LedgerRules;
+import tn.hydra.cash.operation.DeliveryRefs;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -38,13 +39,17 @@ public class BankReconcileService {
     /** The movements a grouped bank line pays (D154). */
     public record MatchGroupRequest(List<UUID> movementIds) {}
 
-    /** notEntered (D154): the person saw what HYDRA already has and says it is other money. */
-    public record CreateRequest(String nature, UUID partyId, UUID projectId, String label, String moneyKind, Boolean notEntered) {
+    /** notEntered (D154): the person saw what HYDRA already has and says it is other money. deliveryRefs (BL9): the delivery notes it pays. */
+    public record CreateRequest(String nature, UUID partyId, UUID projectId, String label, String moneyKind, Boolean notEntered, String deliveryRefs) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public CreateRequest {}
 
         public CreateRequest(String nature, UUID partyId, UUID projectId, String label, String moneyKind) {
-            this(nature, partyId, projectId, label, moneyKind, null);
+            this(nature, partyId, projectId, label, moneyKind, null, null);
+        }
+
+        public CreateRequest(String nature, UUID partyId, UUID projectId, String label, String moneyKind, Boolean notEntered) {
+            this(nature, partyId, projectId, label, moneyKind, notEntered, null);
         }
     }
 
@@ -164,6 +169,7 @@ public class BankReconcileService {
         AppUser me = imports.me(auth);
         Map<String, Object> l = openLine(me, lineId);
         BigDecimal signed = (BigDecimal) l.get("amount");
+        String refs = refs(me, req, signed.signum() < 0);
         boolean notEntered = req != null && Boolean.TRUE.equals(req.notEntered());
         List<BankMatcher.Proposal> entered = groups.find(me.getOrgId(), lineId);
         if (!entered.isEmpty() && !notEntered) {
@@ -186,7 +192,8 @@ public class BankReconcileService {
                         "Vous avez proposé cette opération : une autre personne doit la valider.");
             }
             CreateRequest proposed = new CreateRequest((String) l.get("proposed_nature"), (UUID) l.get("proposed_party_id"),
-                    (UUID) l.get("proposed_project_id"), (String) l.get("proposed_label"), (String) l.get("proposed_money_kind"));
+                    (UUID) l.get("proposed_project_id"), (String) l.get("proposed_label"), (String) l.get("proposed_money_kind"), null,
+                    (String) l.get("proposed_refs"));
             LineResult r = doCreate(me, lineId, l, proposed, false);
             audit.log("BANK_LINE_PROPOSAL_APPROVED", "bank_line", lineId,
                     "{\"movement\":\"" + r.movementId() + "\",\"proposedBy\":\"" + proposer + "\"}");
@@ -195,11 +202,12 @@ public class BankReconcileService {
         if ("APPROVAL".equals(mode) && above && !owner) {
             jdbc.update("""
                     update bank_line set proposed_by = ?, proposed_at = now(), proposed_label = ?, proposed_nature = ?,
-                           proposed_party_id = ?, proposed_project_id = ?, proposed_money_kind = ?
+                           proposed_party_id = ?, proposed_project_id = ?, proposed_money_kind = ?,
+                           proposed_delivery_refs = string_to_array(nullif(?, ''), chr(10))
                      where id = ?
                     """, me.getId(), req == null ? null : req.label(), req == null ? null : req.nature(),
                     req == null ? null : req.partyId(), req == null ? null : req.projectId(),
-                    req == null ? null : req.moneyKind(), lineId);
+                    req == null ? null : req.moneyKind(), refs, lineId);
             audit.log("BANK_LINE_MOVEMENT_PROPOSED", "bank_line", lineId, "{\"amount\":" + signed + "}");
             return new LineResult(lineId, "PROPOSED", null);
         }
@@ -238,7 +246,8 @@ public class BankReconcileService {
     private void clearProposal(UUID lineId) {
         jdbc.update("""
                 update bank_line set proposed_by = null, proposed_at = null, proposed_label = null, proposed_nature = null,
-                       proposed_party_id = null, proposed_project_id = null, proposed_money_kind = null where id = ?
+                       proposed_party_id = null, proposed_project_id = null, proposed_money_kind = null,
+                       proposed_delivery_refs = null where id = ?
                 """, lineId);
     }
 
@@ -269,11 +278,11 @@ public class BankReconcileService {
         jdbc.update("""
                 insert into cash_movement
                   (id, org_id, movement_type, amount, currency, movement_date, from_pot_id, to_pot_id, project_id,
-                   party_id, label, note, nature, money_kind, number, status, created_by, created_at, posted_by, posted_at)
-                values (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, now(), ?, now())
+                   party_id, label, note, nature, money_kind, number, status, created_by, created_at, posted_by, posted_at, delivery_refs)
+                values (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, now(), ?, now(), string_to_array(nullif(?, ''), chr(10)))
                 """, id, me.getOrgId(), in ? "IN" : "OUT", signed.abs(), Date.valueOf(day), in ? null : pot, in ? pot : null,
                 req == null ? null : req.projectId(), req == null ? null : req.partyId(), label,
-                "Créée depuis le relevé bancaire", nature, kind, number, me.getId(), me.getId());
+                "Créée depuis le relevé bancaire", nature, kind, number, me.getId(), me.getId(), refs(me, req, !in));
         UUID author = l.get("proposed_by") != null ? (UUID) l.get("proposed_by") : me.getId();
         jdbc.update("""
                 update bank_line set status = 'MATCHED', movement_id = ?, matched_auto = false, matched_by = ?,
@@ -284,6 +293,22 @@ public class BankReconcileService {
                 "{\"movement\":\"" + id + "\",\"number\":\"" + number + "\",\"amount\":" + signed
                         + ",\"reviewNeeded\":" + review + "}");
         return new LineResult(lineId, "MATCHED", id);
+    }
+
+    /** BL9: a number is read with the supplier who wrote it. Who and where are of this company. */
+    private String refs(AppUser me, CreateRequest req, boolean out) {
+        if (req == null) return "";
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                select (?::uuid is null or exists (select 1 from party where id = ?::uuid and org_id = ? and merged_into is null))
+                   and (?::uuid is null or exists (select 1 from project where id = ?::uuid and org_id = ?))
+                """, Boolean.class, req.partyId(), req.partyId(), me.getOrgId(), req.projectId(), req.projectId(), me.getOrgId()))) {
+            throw new ResourceNotFoundException("PARTY_NOT_FOUND", "Tiers ou chantier introuvable.");
+        }
+        List<String> refs = out ? DeliveryRefs.read(req.deliveryRefs()) : List.of();
+        if (!refs.isEmpty() && req.partyId() == null) {
+            throw new BadRequestException("DELIVERY_PARTY_REQUIRED", "Choisissez le fournisseur : un numéro de bon de livraison seul ne se compare pas.");
+        }
+        return DeliveryRefs.lines(refs);
     }
 
     private Map<String, Object> openLine(AppUser me, UUID lineId) {
@@ -305,7 +330,8 @@ public class BankReconcileService {
                               on xm.id = x.movement_id where x.bank_line_id = l.id and xm.status = 'VOID')
                             then 'VOID' else m.status end as movement_status,
                        l.matched_by, l.review_needed, l.reviewed_at, l.proposed_by, l.proposed_label, l.proposed_nature,
-                       l.proposed_party_id, l.proposed_project_id, l.proposed_money_kind
+                       l.proposed_party_id, l.proposed_project_id, l.proposed_money_kind,
+                       array_to_string(l.proposed_delivery_refs, chr(10)) as proposed_refs
                   from bank_line l left join cash_movement m on m.id = l.movement_id
                  where l.id = ? and l.org_id = ? for update of l
                 """, lineId, me.getOrgId());
