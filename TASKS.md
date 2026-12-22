@@ -99,7 +99,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 |---|---|---|---|---|---|
 | T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | done (PR #161) | `chore/money-workflow-safety-tests` | D184 |
 | T52 | **Small corrections found by T46**: clear message when a step is given to someone else, and small points of the approval code (the owner has the list) | — | todo | — | — |
-| T47 | **Easy to change, guards**: module links, SQL in controllers, direct PrimeNG and fixed sizes may only go down | — | todo | — | T14 |
+| T47 | **Easy to change, guards**: two-way module links, SQL in controllers, PrimeNG pieces that HYDRA replaces, fixed sizes: nothing new (`tools/guards/`) | account2 | review | `chore/easy-to-change-guards` | T14 |
 | T48 | **Easy to change, trial**: one real workflow change of the owner, files counted | — | todo | — | T14 |
 | T49 | **One theme**: the blue in one place, last PrimeNG pieces wrapped, `/modeles` complete | — | todo | — | D184 |
 | T50 | **Look apart from logic** for screens over 300 lines, with T22 | — | todo | — | T22, T49 |
@@ -139,6 +139,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
+- **T47 guards (account2, 2026-12-22)** — branch `chore/easy-to-change-guards`, after the five parts of T14. `tools/guards/` (guard + test), one step in the job `frontend`. Today: 7 two-way links, 4 controllers with SQL; the numbers only go down. When T49 wraps a PrimeNG piece, add it to `OWN` in `guards.py`. Next: `ProcessService` parts 2 to 5, then T48.
 - **T14 split of `ProcessService`, part 1 of 5: the approval models (account2, 2026-12-22)** — branch `chore/split-process-models`, after the four parts of `CashService`. 2,303 lines left (3,334 before). Code moved word for word into `process/template/`, no migration, no test modified; 211 workflow tests pass. Next parts: reading, who approves, starting, completing a step.
 - **T14 split of `CashService`, part 4 of 4 (account2, 2026-12-22)** — branch `chore/split-cash-posting`, contains the parts before it: merge in order. 348 lines left (2,206 before). Code moved word for word into `cash/movement/`, same behaviour, no migration, no test modified; 247 money and approval tests pass on the final state. `CashService` is finished. Next: `ProcessService`.
 - **T53 lighter checks (account2, 2026-12-22)** — branch `chore/lighter-checks`, no app code. `.github/workflows/ci.yml`, `tools/checks/` (choice + test), `docs/core/CHECKS.md`. A push **without** a pull request runs nothing now: open the pull request first. Next: T14, `CashService` first.

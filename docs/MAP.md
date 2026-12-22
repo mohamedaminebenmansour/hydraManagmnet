@@ -253,6 +253,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 ## Tools — `tools/size/`, `tools/colors/`, `tools/impact/`
 - `size/size.py` — file-size guard run by GitHub (T13): no file passes 800 lines, a bigger one never grows; `size/test_size.py` its tests
 - `colors/colors.py` — colour guard run by GitHub (T18, FV-06): the number of colours written in `features/` may only go down; `colors/test_colors.py` its tests
+- `guards/guards.py` — guards of « easy to change » run by GitHub (T47): no new link between two modules in both directions, no new controller with SQL, fewer PrimeNG pieces and fixed sizes in `features/`
 - `checks/checks.py` — which GitHub checks a change needs (`docs/core/CHECKS.md`)
 - `impact/impact.py` — who reads and writes each table (`IMPACT-MAP.md`)
 
