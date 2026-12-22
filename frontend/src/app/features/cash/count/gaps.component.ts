@@ -10,7 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { Observable, Subscription } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { formatAmount, formatDate } from '@app/core/models/cash.model';
+import { formatAmount, formatDate, isBox } from '@app/core/models/cash.model';
 import { DECISION_LABELS, GapDecision, GapRow, countLook, decisionNeedsNote, decisionsFor } from '@app/core/models/cash-count.model';
 import { localDay } from '@app/core/models/payable.model';
 import { UserOptionDto } from '@app/core/models/user.model';
@@ -145,7 +145,7 @@ export class CashGapsComponent {
   ];
   filters = computed<FilterDef[]>(() => [
     { key: 'potId', label: 'Caisse', icon: 'pi-wallet', kind: 'select',
-      options: this.cash.pots().filter(p => p.type !== 'BANK').map(p => ({ value: p.id, label: p.name })) },
+      options: this.cash.pots().filter(p => isBox(p)).map(p => ({ value: p.id, label: p.name })) },
     { key: 'state', label: 'État', icon: 'pi-flag', kind: 'select',
       options: ['OPEN', 'DECIDED', 'REPLACED'].map(value => ({ value, label: countLook(value).label })) },
     { key: 'decision', label: 'Décision', icon: 'pi-check', kind: 'select',

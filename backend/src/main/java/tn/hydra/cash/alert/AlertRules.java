@@ -74,7 +74,7 @@ public class AlertRules {
     public Rules read(UUID orgId) {
         return new Rules(new ArrayList<>(of(orgId).values()), jdbc.query("""
                 select p.id, p.name, s.threshold from cash_pot p left join money_alert_setting s on s.pot_id = p.id and s.org_id = p.org_id and s.code = 'LOW'
-                 where p.org_id = ? and p.active order by p.type = 'BANK' desc, p.name
+                 where p.org_id = ? and p.type <> 'CURRENT' and p.active order by p.type = 'BANK' desc, p.name
                 """, (rs, i) -> new Minimum(rs.getObject(1, UUID.class), rs.getString(2), rs.getBigDecimal(3)), orgId));
     }
 
@@ -96,7 +96,7 @@ public class AlertRules {
             if (m.amount().signum() < 0 || m.amount().precision() - m.amount().scale() > 12) throw new BadRequestException("ALERT_MINIMUM_INVALID", "Le minimum doit être un montant positif.");
             if (!pots.add(m.potId()) || jdbc.update("""
                     insert into money_alert_setting (org_id, code, pot_id, threshold, created_by)
-                    select p.org_id, 'LOW', p.id, ?, ? from cash_pot p where p.id = ? and p.org_id = ?
+                    select p.org_id, 'LOW', p.id, ?, ? from cash_pot p where p.id = ? and p.org_id = ? and p.type <> 'CURRENT'
                     """, m.amount(), me.getId(), m.potId(), org) == 0) throw new BadRequestException("ALERT_ACCOUNT_UNKNOWN", "Compte inconnu.");
         }
         audit.log("MONEY_ALERT_RULES_CHANGED", "organization", org, "{\"rules\":" + asked.rules().size() + ",\"minimums\":" + pots.size() + "}");

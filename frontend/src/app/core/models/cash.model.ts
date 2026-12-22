@@ -8,7 +8,9 @@ import { PayChoice } from './voucher.model';
  * ============================================================================
  */
 
-export type PotType = 'COMPANY' | 'PROJECT' | 'BANK';
+export type PotType = 'COMPANY' | 'PROJECT' | 'BANK' | 'CURRENT';
+/** Money that can be counted: neither a bank nor a current account (D180). */
+export const isBox = (p: { type: string }): boolean => p.type === 'COMPANY' || p.type === 'PROJECT';
 export type MovementType = 'IN' | 'OUT' | 'TRANSFER';
 export type MovementStatus = 'DRAFT' | 'POSTED' | 'VOID' | 'IN_TRANSIT';
 export type PartyType = 'SUB' | 'SUPPLIER' | 'OTHER';
@@ -408,6 +410,7 @@ export const POT_TYPE_VISUAL: Record<PotType, { icon: string; color: string; sof
   COMPANY: { icon: 'pi-building', color: '#b45309', soft: '#fffbeb', label: 'Centrale' },
   PROJECT: { icon: 'pi-briefcase', color: '#0d9488', soft: '#f0fdfa', label: 'Chantier' },
   BANK:    { icon: 'pi-building-columns', color: '#1d4ed8', soft: '#eff6ff', label: 'Banque' },
+  CURRENT: { icon: 'pi-user', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)', label: 'Compte courant' },
 };
 
 export function potTypeVisual(t: PotType | string | null | undefined) {

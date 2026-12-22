@@ -144,7 +144,7 @@ public class CashCountService {
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select type, holder_id from cash_pot where id = ? and org_id = ? for update", potId, me.getOrgId());
         if (rows.isEmpty()) throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
-        if ("BANK".equals(rows.get(0).get("type"))) throw notABox();
+        notBox((String) rows.get(0).get("type"));
         UUID holder = (UUID) rows.get(0).get("holder_id");
 
         UUID request = req.requestId();
@@ -323,7 +323,12 @@ public class CashCountService {
     }
 
     private static void requireBox(PotResponse pot) {
-        if ("BANK".equals(pot.type())) throw notABox();
+        notBox(pot.type());
+    }
+
+    private static void notBox(String type) {
+        if ("BANK".equals(type)) throw notABox();
+        if ("CURRENT".equals(type)) throw new BadRequestException("CURRENT_NOT_COUNTED", "Un compte courant ne se compte pas : c'est une dette, pas de l'argent.");
     }
 
     private static BadRequestException notABox() {

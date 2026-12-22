@@ -153,7 +153,7 @@ public class ForecastQuery {
     /** PV2 and TB6: banks + boxes + road, dated today or before; the oldest statement; the minimums of these accounts (PV7). */
     private Object[] start(AppUser me, boolean owner, LocalDate today) {
         return jdbc.queryForObject("""
-                with mine as (select id, type, name, org_id from cash_pot where org_id = ? and active and (? or hydra_sees_pot(id, ?))),
+                with mine as (select id, type, name, org_id from cash_pot where org_id = ? and type <> 'CURRENT' and active and (? or hydra_sees_pot(id, ?))),
                      oldest as (select p.name, (select max(s.last_date) from bank_statement s where s.org_id = p.org_id and s.pot_id = p.id) as last_date
                                   from mine p where p.type = 'BANK' order by 2 nulls first, 1 limit 1)
                 select (select coalesce(sum(l.signed_amount), 0) from cash_pot_leg l join mine p on p.id = l.pot_id
@@ -204,7 +204,7 @@ public class ForecastQuery {
                   from cash_pot_leg l join cash_movement m on m.id = l.movement_id
                   left join party t on t.id = m.party_id left join project p on p.id = m.project_id
                  where l.org_id = ? and l.status = 'POSTED' and l.movement_date > ? and l.movement_date <= ?
-                   and l.pot_id in (select id from cash_pot where org_id = ? and active and (? or hydra_sees_pot(id, ?)))
+                   and l.pot_id in (select id from cash_pot where org_id = ? and type <> 'CURRENT' and active and (? or hydra_sees_pot(id, ?)))
                  group by l.movement_id, m.label, m.number, t.name, p.name having sum(l.signed_amount) <> 0
                 """, rs -> {
             LocalDate date = rs.getDate(3).toLocalDate();

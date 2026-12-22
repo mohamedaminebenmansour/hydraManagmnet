@@ -337,6 +337,7 @@ that stays (`REAL`), money that must come back is « avancé », transfers are n
 (e) new alert `SITE_CASH` (doc 50 A12), default 20,000 TND, followed by the gérant, set and postponed like the others (D159); (f) the Monday summary is one A4 PDF made
 on demand from the same figures; sending it waits for `52` N-05. Rules TB1–TB9: `docs/modules/cash/tableaux-de-bord.md`.
 
+**D180 (22/12/2026, recommended option taken, as the owner asked; paid by a partner, T37 A12)**: a current account (partner or sister company) is a pocket of the same ledger whose balance is a debt; a payment from it is a real cost with the normal approval, giving the money back is a transfer; it never enters banks, boxes, available money, forecast, alerts or counts; the debt is said on its own line. A partner who would owe the company is a warning for the accountant. Spec: `docs/modules/cash/compte-courant.md`.
 **D175 (22/12/2026, recommended option taken, as the owner asked: « do the 6 next step automatically and always as expert take best recommendation »; T37 A2)**:
 a payment to a person or a supplier who holds an open advance says it, with what stays to pay, to who asks and to who approves; never blocked, never deducted by HYDRA (only the relevé turns
 an advance into a cost); not for a subcontractor (ST1). Rules AP1–AP6: `docs/modules/cash/avance-avant-paiement.md`.

@@ -1,3 +1,4 @@
+import { isBox } from '@app/core/models/cash.model';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -199,7 +200,7 @@ export class CashBatchesComponent {
 
   protected openNew(): void {
     this.tried.set(false);
-    this.cash.loadPots().pipe(catchError(() => of([]))).subscribe(list => this.boxes.set(list.filter(p => p.type !== 'BANK' && p.active !== false)));
+    this.cash.loadPots().pipe(catchError(() => of([]))).subscribe(list => this.boxes.set(list.filter(p => isBox(p) && p.active !== false)));
     this.api.advances({ size: '200' }).pipe(catchError(() => of(null))).subscribe(p => this.people.set(p?.items ?? []));
     this.newOpen.set(true);
   }

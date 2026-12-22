@@ -32,7 +32,7 @@ public class HomeMoneyQuery {
     public Money read(Authentication auth, AppUser me, BigDecimal toPay) {
         boolean countFirst = visibility.hidesOne(auth);
         return jdbc.queryForObject("""
-                with mine as (select id, type from cash_pot where org_id = ? and active and hydra_sees_pot(id, ?)),
+                with mine as (select id, type from cash_pot where org_id = ? and type <> 'CURRENT' and active and hydra_sees_pot(id, ?)),
                      sums as (select p.type = 'BANK' as bank, coalesce(sum(l.signed_amount), 0) as total
                                 from mine p left join cash_pot_leg l on l.pot_id = p.id group by 1)
                 select (select total from sums where bank), (select total from sums where not bank),

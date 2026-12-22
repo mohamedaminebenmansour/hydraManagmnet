@@ -37,6 +37,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0d. `docs/modules/cash/tableaux-de-bord.md` — company and chantier dashboards, Monday PDF: rules TB1–TB11 (TB10 « On nous doit », TB11 marge HT)
 0e. `docs/modules/cash/prevision-13-semaines.md` — 13-week forecast, tax calendar, alerts A1 and A13: rules PV1–PV10
 0f. `docs/modules/cash/caisse-chantier.md` — relevés de caisse, refill, open advances: rules CB1–CB12
+0k. `docs/modules/cash/compte-courant.md` — paid by a partner or a sister company, a debt and never our cash: rules CC1–CC6
 0g. `docs/modules/cash/bon-de-livraison.md` — delivery notes on a payment: rules BL1–BL6
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
