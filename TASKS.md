@@ -93,7 +93,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | doing | `chore/money-workflow-safety-tests` | D184 |
+| T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | review | `chore/money-workflow-safety-tests` | D184 |
 | T47 | **Easy to change, guards**: module links, SQL in controllers, direct PrimeNG and fixed sizes may only go down | — | todo | — | T14 |
 | T48 | **Easy to change, trial**: one real workflow change of the owner, files counted | — | todo | — | T14 |
 | T49 | **One theme**: the blue in one place, last PrimeNG pieces wrapped, `/modeles` complete | — | todo | — | D184 |
@@ -119,6 +119,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
 - **Easy to change: plan, « where », « also » (account2, 2026-12-22)** — PR #160, no app code. `docs/core/EASY-TO-CHANGE.md`, `WHERE-TO-CHANGE.md`, `tools/where/`, `tools/hydra/` (`now`, `also`, `check`; written links in `links.json`), road above, stale statuses of T35, T37, T38 corrected. Database tests can run on the owner's PC again (Docker works; port 5432 is taken, use another). Next: T46.
 - **T37 A6 a corrected bon (account2, 2026-12-22)** — branch `feature/voucher-paid-difference`, V96, D178. `cash/voucher/VoucherReplace`, « Refaire ce paiement ». Database tests on GitHub. Left of T37: A11, A12.
 - **T40 client quantity checks (account2, 2026-12-22)** — no migration. `MarketChecks` (pure), `MarketQuery.site` (joins site and market keys), home line `MARKET_CHECK`,

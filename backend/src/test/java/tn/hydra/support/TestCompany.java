@@ -1,0 +1,183 @@
+package tn.hydra.support;
+
+import com.jayway.jsonpath.JsonPath;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * T46: one invented company (a gérant, one chantier, a bank with 50 000 TND, a supplier) and a small client that signs in and
+ * calls the page addresses. Tests that use only the addresses stay valid when the classes behind them are split.
+ */
+public final class TestCompany {
+
+    private static final HttpClient HTTP = HttpClient.newHttpClient();
+
+    private final JdbcTemplate jdbc;
+    private final PasswordEncoder encoder;
+    private final int port;
+    private final String secret = UUID.randomUUID().toString();
+
+    public final UUID org;
+    public final UUID gerant;
+    public final UUID site;
+    public final UUID bank;
+    public final UUID supplier;
+
+    public TestCompany(JdbcTemplate jdbc, PasswordEncoder encoder, int port) {
+        this.jdbc = jdbc;
+        this.encoder = encoder;
+        this.port = port;
+        org = id("insert into organization (name) values (?) returning id", "SOC-A " + UUID.randomUUID());
+        gerant = person(true);
+        site = id("insert into project (org_id, name, created_by) values (?, 'PRJ-A', ?) returning id", org, gerant);
+        bank = id("insert into cash_pot (org_id, type, name, bank_name) values (?, 'BANK', 'BQ-1', 'Banque X') returning id", org);
+        supplier = id("insert into party (org_id, type, name) values (?, 'SUPPLIER', 'Fournisseur ST-1') returning id", org);
+        id("""
+                insert into cash_movement (org_id, movement_type, amount, currency, movement_date, to_pot_id, status, created_by)
+                values (?, 'IN', 50000, 'TND', current_date, ?, 'POSTED', ?) returning id
+                """, org, bank, gerant);
+    }
+
+    // ── people ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Someone with this job, member of the chantier. */
+    public UUID member(String role) {
+        UUID id = person(false);
+        jdbc.update("insert into user_role (user_id, role_id) select ?, id from role where org_id is null and code = ?", id, role);
+        jdbc.update("insert into project_member (project_id, user_id, project_role) values (?, ?, 'VIEWER')", site, id);
+        return id;
+    }
+
+    /** An active account of the company without a job and outside the chantier. */
+    public UUID stranger() { return person(false); }
+
+    private UUID person(boolean owner) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into app_user (id, org_id, email, password_hash, full_name, is_owner, is_active, must_change_password)
+                values (?, ?, ?, ?, 'MO-A', ?, true, false)
+                """, id, org, id + "@hydra.test", encoder.encode(secret), owner);
+        return id;
+    }
+
+    // ── money ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+    /** The body of a payment from the bank to the supplier. */
+    public String payment(String amount) {
+        return "{\"movementType\":\"OUT\",\"fromPotId\":\"" + bank + "\",\"amount\":" + amount + ",\"movementDate\":\"" + LocalDate.now()
+                + "\",\"projectId\":\"" + site + "\",\"partyId\":\"" + supplier
+                + "\",\"label\":\"Travaux\",\"paymentMode\":\"CHEQUE\",\"paymentRef\":\"0001\",\"noInvoiceReason\":\"Avance\"}";
+    }
+
+    /** A payment sent for approval; the id of the movement. */
+    public UUID sendPayment(String session, String amount) {
+        ok(post(session, "/api/cash/movements/submit-payment", payment(amount)));
+        return id("select id from cash_movement where org_id = ? and movement_type = 'OUT' order by created_at desc limit 1", org);
+    }
+
+    public BigDecimal bankBalance() {
+        String body = ok(get(signIn(gerant), "/api/cash/pots/" + bank + "/balance"));
+        return new BigDecimal(JsonPath.read(body, "$.balance").toString());
+    }
+
+    // ── approval ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    public UUID instanceOf(UUID subject) {
+        return id("select id from process_instance where subject_id = ? order by created_at desc limit 1", subject);
+    }
+
+    public UUID openStep(UUID instance) {
+        return id("select id from process_step_instance where instance_id = ? and status = 'PENDING' order by step_order limit 1", instance);
+    }
+
+    public static String step(UUID instance, UUID step, String action) {
+        return "/api/processes/" + instance + "/steps/" + step + "/" + action;
+    }
+
+    // ── data ────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    public UUID id(String sql, Object... args) { return jdbc.queryForObject(sql, UUID.class, args); }
+
+    public String text(String sql, Object... args) { return jdbc.queryForObject(sql, String.class, args); }
+
+    public List<String> events(UUID entity) {
+        return jdbc.queryForList("select action from event_log where entity_id = ?", String.class, entity);
+    }
+
+    // ── server ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+    public String signIn(UUID user) {
+        HttpResponse<String> r = post("", "/api/auth/login", "{\"email\":\"" + user + "@hydra.test\",\"password\":\"" + secret + "\"}");
+        assertThat(r.statusCode()).as("login " + r.body()).isEqualTo(200);
+        return r.headers().allValues("set-cookie").stream().filter(c -> !c.startsWith("XSRF-TOKEN="))
+                .map(c -> c.substring(0, c.indexOf(';'))).findFirst().orElseThrow();
+    }
+
+    public HttpResponse<String> get(String session, String path) { return call(session, "GET", path, null); }
+
+    public HttpResponse<String> post(String session, String path, String body) { return call(session, "POST", path, body); }
+
+    /** One small PNG sent as « file », with its title. */
+    public HttpResponse<String> postFile(String session, String path, String title, String docType) {
+        String edge = "edge" + UUID.randomUUID();
+        String body = part(edge, "title", title) + part(edge, "docType", docType)
+                + "--" + edge + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"bon.png\"\r\nContent-Type: image/png\r\n\r\n";
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        bytes.writeBytes(body.getBytes(StandardCharsets.UTF_8));
+        bytes.writeBytes(Base64.getDecoder().decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="));
+        bytes.writeBytes(("\r\n--" + edge + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        return send(session, "POST", path, "multipart/form-data; boundary=" + edge, HttpRequest.BodyPublishers.ofByteArray(bytes.toByteArray()));
+    }
+
+    private static String part(String edge, String name, String value) {
+        return "--" + edge + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";
+    }
+
+    public HttpResponse<String> put(String session, String path, String body) { return call(session, "PUT", path, body); }
+
+    public HttpResponse<String> delete(String session, String path) { return call(session, "DELETE", path, null); }
+
+    private HttpResponse<String> call(String session, String method, String path, String body) {
+        return send(session, method, path, "application/json",
+                body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+    }
+
+    private HttpResponse<String> send(String session, String method, String path, String type, HttpRequest.BodyPublisher body) {
+        String csrf = UUID.randomUUID().toString();
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .header("Content-Type", type).header("X-XSRF-TOKEN", csrf)
+                .header("Cookie", "XSRF-TOKEN=" + csrf + (session.isEmpty() ? "" : "; " + session))
+                .method(method, body).build();
+        try {
+            return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    public static String ok(HttpResponse<String> r) {
+        assertThat(r.statusCode()).as(r.body()).isBetween(200, 204);
+        return r.body();
+    }
+
+    /** Refused with this status and this code, which the screens read. */
+    public static void refused(HttpResponse<String> r, int status, String code) {
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(status);
+        assertThat(r.body()).contains("\"" + code + "\"");
+    }
+}
