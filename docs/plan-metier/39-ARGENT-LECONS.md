@@ -288,6 +288,9 @@ A travaux cumulés HT, B = A of the previous décompte, C = A − B, D TVA, E = 
 left), H retenue à la source on E, I retenue de TVA on D, J net = E − F − G − H − I; each line rounded to the millime; (d) an issued décompte is frozen (trigger), and
 the client, rates and advance lock with it; (e) dû par le client = advance + Σ J; reste à encaisser = dû − money in (read from the ledger: IN, posted, same client and
 chantier); « Reçu en plus » when negative; (f) no invoice is made from a payment. Rates of H and I to confirm by the accountant (`52` K-02). Spec `docs/modules/market/spec.md` MK1–MK7.
+**D169 (22/12/2026, recommended option taken, as the owner asked: « make the 3 next steps automatically and take best recommendation as expert »; margin and client
+debt on the dashboards, T43)**: (a) « On nous doit » = sum of the positive « Reste à encaisser »; (b) margin = works billed HT − costs HT dated up to the last issued
+décompte, later costs written beside; (c) it always says its day and that it knows only the entered costs; (d) never « bénéfice ». Rules TB10, TB11: `docs/modules/cash/tableaux-de-bord.md`.
 **D163 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; subcontractor account, T24)**:
 (a) one contract per sous-traitant and chantier, with priced lines (HT + TVA or TTC); terms locked once an attachement is validated; (b) an attachement holds the
 quantities **of the period**, the cumul is calculated, over the contract is said (orange) and a negative cumul refused; (c) reste à payer = travaux (TTC) − retenue

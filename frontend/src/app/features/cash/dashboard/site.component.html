@@ -26,6 +26,19 @@
                            [note]="(b.balance ?? 0) < 0 ? 'Le chantier vit de l\'argent de la société' : 'Le chantier vit de son argent'" />
         }
       </section>
+      @if (b.account; as c) {
+        <section aria-labelledby="ts-c">
+          <h2 id="ts-c">Avec le client</h2>
+          <div class="figures">
+            <app-dash-figure label="Travaux décomptés HT" icon="work" [value]="c.position.worksHt" [link]="'/marches/' + c.position.marketId" [note]="worksNote()" />
+            <app-dash-figure label="Reste à encaisser" icon="receive" [value]="c.position.left" [signed]="c.position.left < 0" [link]="'/marches/' + c.position.marketId"
+                             [note]="'Dû ' + money(c.position.due) + ' − encaissé ' + money(c.position.received)" />
+            @if (b.seesCost) {
+              <app-dash-figure label="Marge HT" icon="money" [value]="c.margin?.amount" [signed]="true" absent="Pas encore" link="/couts" [params]="{ projectId: b.id }" [note]="marginNote()" />
+            }
+          </div>
+        </section>
+      }
       @if (!b.seesCost && !b.seesMoney) { <div class="card"><hydra-empty icon="info" text="Vous n'avez pas le droit de voir les coûts ni l'argent de ce chantier." /></div> }
 
       @if (b.seesMoney) {
@@ -34,7 +47,7 @@
           <hydra-grid [columns]="columns" [rows]="monthRows()" [total]="monthRows().length" [size]="12" emptyText="Aucun argent n'est encore passé par ce chantier." />
         </section>
       }
-      <p class="hint"><hydra-icon name="info" /> La marge viendra avec les décomptes client. Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
+      <p class="hint"><hydra-icon name="info" /> {{ b.account ? 'La marge compte les coûts enregistrés : factures validées et dépenses. Une livraison sans facture ou des salaires non saisis la rendent trop belle.' : 'La marge demande un marché client avec un décompte émis.' }} Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
     </div>
   } @else { <p role="status">Chargement…</p> }
 </hydra-page>

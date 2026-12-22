@@ -15,7 +15,7 @@ import { DashFigureComponent } from './figure.component';
 
 /**
  * T30 dashboard of one chantier (docs/modules/cash/tableaux-de-bord.md §4.2). Each half of the figures needs its own right; the server
- * sends null for what the person may not read, and the page does not show it. No margin before the client décomptes (T27).
+ * sends null for what the person may not read, and the page does not show it. T43: the client's account and the margin, HT with HT, on the same days (TB11).
  */
 @Component({
   selector: 'app-site-dashboard',
@@ -30,7 +30,7 @@ import { DashFigureComponent } from './figure.component';
     .sentence.short { border-color: var(--hy-wait); background: var(--hy-wait-soft); }
     .sentence p { margin: 0; font-size: var(--hy-text-l); line-height: 1.45; }
     .sentence p:first-child { font-weight: 700; }
-    .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hy-3); }
     .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
     .hint { display: flex; gap: var(--hy-2); align-items: baseline; margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     @media (max-width: 860px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence p { font-size: var(--hy-text); } }
@@ -57,6 +57,19 @@ export class SiteDashboardComponent {
   protected readonly inLink = computed(() => flowLink(null, this.board()!.today, 'IN', this.id));
   protected readonly outLink = computed(() => flowLink(null, this.board()!.today, 'OUT', this.id));
   protected readonly allLink = computed(() => flowLink(null, this.board()!.today, undefined, this.id));
+
+  protected readonly worksNote = computed(() => {
+    const p = this.board()!.account!.position;
+    if (!p.asOf) return 'Aucun décompte émis';
+    return `Au ${day(p.asOf)}, ${p.decomptes === 1 ? '1 décompte émis' : `${p.decomptes} décomptes émis`}`;
+  });
+  /** The margin says its day, its two sides, and the costs that came later. */
+  protected readonly marginNote = computed(() => {
+    const m = this.board()!.account!.margin;
+    if (!m) return 'Après le premier décompte émis';
+    return `Au ${day(m.asOf)} : ${m.percent == null ? '' : `${m.percent} % des travaux · `}coûts ${this.money(m.cost)}`
+      + (m.costAfter ? ` · coûts depuis, pas encore décomptés : ${this.money(m.costAfter)}` : '');
+  });
 
   constructor() { this.load(); }
 

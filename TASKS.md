@@ -73,6 +73,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T40 | **Client décompte quantity controls** W-04 (client ≤ site laid), W-05 (market overrun → avenant task) (`53` §5) | — | todo | — | T27 |
 | T41 | **Material and fuel reconciliation** W-06, W-07, W-17: issue notes per ST / ouvrage, theoretical consumption, tolerances per family (`53` §4) | — | todo | — | T38 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
+| T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | review | `feature/dashboard-client-margin` | T27, T30 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -97,6 +98,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   front `features/market` (`/marches`, `/marches/:id`), spec and README in `docs/modules/market/`, D167 in `39`. Checked here: front build, 8 front tests,
   4 calculation tests (spec example to the millime); `MarketTest` (database) runs on GitHub Actions because Docker hung on this PC. Left: T40 quantity checks,
   rates of the tax withholdings to confirm (`52` K-02). Also fixed: T24, T24b, T24c, T25, T30, T31 marked done (merged 21/12).
+- **T43 client debt and margin (account2, 2026-12-22)** — no migration. `market/MarketPosition`, `cash/dashboard/ClientMargin`; both dashboards, Excel, Monday PDF.
+  Checked here: front build, 10 front tests, screenshots; `DashboardTest` runs on GitHub. Left: salaries and own machines are not costs yet, so the margin is too good.
 - **Field lessons (account2, 2026-12-21)** — branch `chore/field-lessons-studies`, docs only. `docs/core/FIELD-LESSONS.md` rewritten in three parts
   (A cash and subcontractors, B invoices issued, C tenders), each lesson with its rule and the task that carries it; tasks T35, T36, T37 added;
   `52` K-10, K-11, M-12 added; `docs/MAP.md` line updated. Left: nothing; T35–T37 need a spec before code.

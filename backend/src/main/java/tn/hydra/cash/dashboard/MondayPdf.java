@@ -71,7 +71,7 @@ final class MondayPdf {
         doc.add(sites(c.sites()));
         doc.add(title("Ce qui demande votre décision"));
         doc.add(decisions(c.decisions()));
-        Paragraph foot = new Paragraph("Coût HT et argent TTC ne se soustraient pas : « encaissé − payé » n'est pas un bénéfice. La marge viendra avec les décomptes client."
+        Paragraph foot = new Paragraph("Coût HT et argent TTC ne se soustraient pas : « encaissé − payé » n'est pas un bénéfice. La marge HT (travaux décomptés − coûts) est sur la page de chaque chantier."
                 + (c.part() ? " Vous voyez une partie de l'argent seulement : ces chiffres sont ceux de votre partie." : ""), font(REGULAR, 7.5f, GREY));
         foot.setSpacingBefore(10);
         doc.add(foot);

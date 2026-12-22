@@ -32,12 +32,13 @@ public class SiteDashboardQuery {
     /** One month: in, out, the month (in − out), and the running total since the first operation of the chantier. */
     public record MonthRow(String month, BigDecimal in, BigDecimal out, BigDecimal net, BigDecimal running) {}
 
-    /** seesCost / seesMoney: which half of the figures this person may read. inBefore / outBefore: the same days of last month (TB3). */
+    /** seesCost / seesMoney: which half of the figures this person may read. inBefore / outBefore: the same days of last month (TB3).
+     * account (T43): the client market of the chantier and its margin; null without MARKET_READ or without a market. */
     public record Board(UUID id, String name, String client, String status, LocalDate today, List<String> sentence, boolean seesCost, boolean seesMoney,
                         BigDecimal market, BigDecimal committed, Integer committedPercent, BigDecimal cost,
                         BigDecimal in, BigDecimal out, BigDecimal advanced, BigDecimal balance,
                         LocalDate from, LocalDate beforeFrom, LocalDate beforeTo, BigDecimal inMonth, BigDecimal inBefore, BigDecimal outMonth, BigDecimal outBefore,
-                        List<MonthRow> months, boolean alert, BigDecimal siteLimit) {}
+                        List<MonthRow> months, boolean alert, BigDecimal siteLimit, ClientMargin.Client account) {}
 
     static final int MONTHS = 6;
 
@@ -46,8 +47,10 @@ public class SiteDashboardQuery {
     private final SiteMoney money;
     private final AlertQuery alerts;
     private final AlertRules rules;
+    private final ClientMargin clients;
 
-    public SiteDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules) {
+    public SiteDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules, ClientMargin clients) {
+        this.clients = clients;
         this.jdbc = jdbc;
         this.flows = flows;
         this.money = money;
@@ -95,12 +98,15 @@ public class SiteDashboardQuery {
             alert = alerts.state(auth).alerts().stream().anyMatch(a -> a.code() == AlertKind.SITE_CASH && projectId.equals(a.subject()) && !a.snoozed());
         }
         BigDecimal limit = rules.siteLimit(me.getOrgId());
+        ClientMargin.Client account = clients.byProject(auth, me).get(projectId);
+        List<String> sentence = new ArrayList<>(DashboardWords.site(all == null ? null : all.in(), all == null ? null : all.out(), market, percent, seesCost, limit, alert));
+        if (account != null) sentence.addAll(DashboardWords.client(account));
         return new Board(projectId, (String) p.get("name"), (String) p.get("client_name"), (String) p.get("status"), today,
-                DashboardWords.site(all == null ? null : all.in(), all == null ? null : all.out(), market, percent, seesCost, limit, alert),
+                sentence,
                 seesCost, seesMoney, market, committed, percent, cost,
                 all == null ? null : all.in(), all == null ? null : all.out(), all == null ? null : all.advanced(), all == null ? null : all.balance(),
                 period.from(), period.beforeFrom(), period.beforeTo(), now == null ? null : now.in(), before == null ? null : before.in(),
-                now == null ? null : now.out(), before == null ? null : before.out(), months, alert, limit);
+                now == null ? null : now.out(), before == null ? null : before.out(), months, alert, limit, account);
     }
 
     /** The last six months, with the running total since the first operation of the chantier. */

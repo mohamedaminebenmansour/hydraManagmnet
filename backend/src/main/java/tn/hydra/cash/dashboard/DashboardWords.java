@@ -86,6 +86,21 @@ public final class DashboardWords {
         return words;
     }
 
+    /** T43: what the clients owe, at the end of the company sentence. */
+    static String owed(BigDecimal amount, int markets) {
+        return "On nous doit : " + money(amount) + " TND sur " + (markets == 1 ? "1 marché client." : markets + " marchés clients.");
+    }
+
+    /** T43: the client and the margin, at the end of the chantier sentence. The margin always says its day. */
+    static List<String> client(ClientMargin.Client c) {
+        List<String> words = new ArrayList<>();
+        if (c.position().left().signum() > 0) words.add("Le client doit encore " + money(c.position().left()) + " TND.");
+        ClientMargin.Margin m = c.margin();
+        if (m != null) words.add("Marge au " + day(m.asOf()) + " : " + signed(m.amount()) + " TND HT" + (m.percent() == null ? "" : ", " + (m.percent() < 0 ? "−" : "")
+                + Math.abs(m.percent()) + " % des travaux décomptés") + ".");
+        return words;
+    }
+
     public static String money(BigDecimal a) {
         DecimalFormat f = new DecimalFormat("#,##0.000", DecimalFormatSymbols.getInstance(FR));
         // A real minus sign: a hyphen reads as a dash on paper.
