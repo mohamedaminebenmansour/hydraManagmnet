@@ -13,6 +13,7 @@
 - [ ] La complexité est côté serveur ; l'écran affiche des valeurs prêtes
 
 ## Impact (`docs/core/CHANGE-IMPACT.md`)
+- Sortie de `python tools/hydra/hydra.py also` ; chaque LOOK / USES : changé, ou « pas concerné, car… » :
 - Tables / colonnes touchées, et sortie de `python tools/impact/impact.py who <mot>` :
 - Modules lecteurs vérifiés et testés :
 - Nouvelle écriture dans la table d'un autre module : non / oui (ADR : …)

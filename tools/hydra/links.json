@@ -1,0 +1,32 @@
+{
+  "about": "Files that must be looked at together when the code cannot show it. MUST: GitHub refuses the pull request if it is forgotten; only for what is ALWAYS true. LOOK: hydra.py also says it, you judge. A test that already protects the pair is better than a line here. Paths: * stays in a folder, ** crosses folders.",
+  "links": [
+    {"level": "MUST", "when": ["backend/src/main/java/**", "backend/src/main/resources/**", "frontend/src/app/**", "frontend/src/styles/**"], "also": ["TASKS.md"],
+     "why": "App code changed: say in TASKS.md what is done and what is left, so the next AI knows where the work is."},
+    {"level": "MUST", "when": ["backend/src/main/resources/db/migration/V*.sql"], "also": ["docs/MAP.md"],
+     "why": "A migration is described in the map (and the next number is read there)."},
+
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/process/**"], "also": ["docs/modules/process/README.md", "backend/src/main/java/tn/hydra/cash/PaymentFacade.java", "backend/src/main/java/tn/hydra/purchase/PurchaseOrderApproval.java", "frontend/src/app/core/services/my-actions.service.ts"],
+     "why": "The workflow carries payments and orders: a change of a step is seen in both, and in « Mes actions »."},
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/cash/CashService.java", "backend/src/main/java/tn/hydra/cash/ledger/**"], "also": ["docs/modules/cash/README.md", "backend/src/main/java/tn/hydra/cash/operation/OperationPreview.java", "backend/src/main/java/tn/hydra/cash/dashboard/**", "backend/src/main/java/tn/hydra/check/**"],
+     "why": "A rule of a payment: the sentence « Ce qui va se passer », the totals of the dashboards and the controls must say the same thing."},
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/cash/alert/AlertKind.java"], "also": ["frontend/src/app/features/cash/state/alert-words.ts"],
+     "why": "Each kind of alert has its words, its icon and its action on the screen."},
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/process/MyActions*.java"], "also": ["frontend/src/app/core/services/my-actions.service.ts"],
+     "why": "Each kind of action has a French name on the screen."},
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/home/HomeQuery.java"], "also": ["frontend/src/app/features/home/home-lines.ts"],
+     "why": "Each line of the home page has its words and its link on the screen."},
+    {"level": "LOOK", "when": ["frontend/src/app/core/permissions.ts", "backend/src/main/resources/db/migration/V*permission*.sql"], "also": ["docs/core/ACCESS-MATRIX.md", "backend/src/test/java/tn/hydra/security/AccessMatrixTest.java"],
+     "why": "A right exists in four places: the database, the screen, the table of rights and its test."},
+    {"level": "LOOK", "when": ["docs/core/ACCESS-MATRIX.md"], "also": ["backend/src/test/java/tn/hydra/security/AccessMatrixTest.java"],
+     "why": "The test carries the same table."},
+    {"level": "LOOK", "when": ["frontend/src/styles/_tokens.scss"], "also": ["frontend/src/app/core/theme.ts"],
+     "why": "The main colour is written twice until T49."},
+    {"level": "LOOK", "when": ["frontend/src/app/shared/ui/**", "frontend/src/app/shared/forms/**", "frontend/src/app/shared/list/**"], "also": ["frontend/src/app/features/modeles/modeles.component.ts", "docs/core/FRONT-COMPONENTS.md"],
+     "why": "A shared piece is shown on the page of the pieces and described in the list."},
+    {"level": "LOOK", "when": ["tools/controle/*.py"], "also": ["backend/src/main/java/tn/hydra/controle/ControleExcelReader.java", "backend/src/main/java/tn/hydra/controle/ControleQueryService.java"],
+     "why": "Contrôle gives the same numbers and the same line ids as the script."},
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/**/*Controller.java"], "also": ["frontend/src/app/**/*.api.ts", "frontend/src/app/core/services/*.ts", "docs/core/ACCESS-MATRIX.md"],
+     "why": "The address, its fields and its right are used by a screen."}
+  ]
+}

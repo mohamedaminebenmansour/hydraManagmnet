@@ -8,13 +8,19 @@ HYDRA is a construction ERP for Tunisian hydraulic-works companies. Owner: one s
 
 ## 1. Start of every session (any AI)
 
-1. Read `TASKS.md` (root): what is being done now, by whom, and what is next.
+1. Run `python tools/hydra/hydra.py now` (python3 on Linux): branch, open pull requests, tasks in progress, next step, last notes.
+   No terminal? Read the top of `TASKS.md`: current phase, « Next », road.
 2. Take a task that is `todo` and either unowned or yours. Write your name as owner **in the same
    branch** before working. Never take a task another helper has in `doing` unless the owner says so.
 3. Open `docs/modules/<module>/README.md` of the module you touch (list: `docs/modules/README.md`). Then read only the
    documents it names and the rules of `docs/rules/README.md` for your kind of work. Do not read other documents.
+   To change something that exists, find its place first in `docs/core/WHERE-TO-CHANGE.md`.
+   Then ask what else it touches: `python tools/hydra/hydra.py also <files you plan to change>`. Put its answer in the plan:
+   each LOOK and USES is either changed too, or named with « not concerned, because… ».
 4. Before code: show the plan (files, migrations, tests, rule IDs) to the owner and wait for « go ».
-5. When you finish or stop: update the task status in `TASKS.md` and add a handoff note
+5. Before the commit: `hydra.py also` again (no file = your real change), run the tests it names. GitHub refuses a forgotten MUST.
+   You found a link that nobody told you? Add a test that protects it; if a test cannot, one line in `tools/hydra/links.json`.
+6. When you finish or stop: update the task status in `TASKS.md` and add a handoff note
    (what is done, what is left, files changed, branch/PR). Same branch, same PR.
 
 Conversations are **not** shared between AIs. Anything not written in the repo is lost.

@@ -5,6 +5,7 @@ Always: `AGENTS.md` §3 and `docs/AI-RULES.md`.
 
 | You touch | Read | In one line |
 |---|---|---|
+| **Something that already exists** | `docs/core/WHERE-TO-CHANGE.md`, plan `docs/core/EASY-TO-CHANGE.md` | The file, the setting and the test of each rule; then `python tools/hydra/hydra.py also <files>` says what else to look at |
 | **Architecture** (folders, modules) | `docs/plan-metier/22-REGLES-INGENIERIE.md` §2 (BE-01…04), `docs/core/MODULE-RULES.md` | One module = one package + one screen folder + one folder in `docs/modules/`. Inside, one sub-package per subject, short classes (D149) |
 | **Backend** | `22` §2 (BE) | `…Controller` speaks HTTP, `…Service` writes, `…Query` reads, `…Rules` holds pure rules. One user action = one transaction. Check a permission, never a role |
 | **Database** | `22` §3 (DB), `docs/core/DB-ROLES.md`, `docs/core/CHANGE-IMPACT.md` | Never edit an applied migration. Every table: `org_id`, isolation policy, history. Money `numeric(18,3)` |

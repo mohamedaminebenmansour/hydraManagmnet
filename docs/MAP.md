@@ -6,6 +6,7 @@ section (grep the method, then read around it).
 
 
 **Start here:** `AGENTS.md` (how to work, which document wins) and `TASKS.md` (what now, who, what next), both at the repository root.
+**To change something that exists:** `docs/core/WHERE-TO-CHANGE.md` (rule → file, setting, test; checked by `tools/where/where.py`); then `python tools/hydra/hydra.py also <files>`: what else it touches.
 ## Backend — `backend/src/main/java/tn/hydra/`
 
 | Package | Main files | What it does |

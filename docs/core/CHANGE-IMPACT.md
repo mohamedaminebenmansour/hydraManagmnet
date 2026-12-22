@@ -1,5 +1,7 @@
 # Changer sans casser : méthode d'impact
 
+> **Start with the tool**: `python tools/hydra/hydra.py also <files>` (AGENTS.md §1). This page explains the method behind it.
+
 HYDRA relie l'argent, le stock, les achats, les processus et les documents. Une
 modification du cœur peut casser un autre module sans que personne ne le voie.
 Ce document dit **comment savoir, avant de coder, ce qu'une modification touche**.
