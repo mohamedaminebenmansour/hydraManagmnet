@@ -69,7 +69,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | done (PR #129) | `claude/project-thread-9tuxvw` | T18, T23 |
 | T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | done | `claude/project-thread-9tuxvw` | T24, T25 |
 | T24c | **C2** Subcontract: « Pour qui ? » on the payment form, retention released by réception définitive or bank guarantee (spec ST16–ST17, D166, V90). Same PR as T24b | claude | done | `claude/project-thread-9tuxvw` | T24b, T25 |
-| T24d | **C2** Subcontract: RS on the bon (debt to the State in the money core; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal | — | todo | — | T24c |
+| T24d | **C2** Subcontract. Built: alert « Avance d'un sous-traitant au-dessus du plafond » (`SUB_ADVANCE`, V102, D207), branch `feature/subcontract-advance-alert`, in review. **Waits**: RS on the bon (accountant, `52` H-15), ST portal (owner, H-11, H-14) | account2 | blocked | `feature/subcontract-advance-alert` | T24c |
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person (`docs/modules/cash/caisse-chantier.md`, D164) | claude | done | `claude/project-thread-0y9bl5` | T17, T21 |
 | T26 | **C4** Account with the main contractor (a second kind of client market). **Spec written**: `docs/modules/market/titulaire.md`, D177; accountant answers K-15, K-16 before S1 | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client market and décompte: lines A–J, account « Reste à encaisser », Excel of the décompte (`docs/modules/market/spec.md`, D167, V91). Quantity checks W-04/W-05 are T40 (PR #135) | account2 | done | `feature/c5-client-decompte` | T24 |
@@ -160,6 +160,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
+  like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.
 - **T1 the four old branches (account2, 2026-12-22)** — compared on GitHub with `main`. `feature/approval-rules` (PR #1, #2), `feature/ouvrages`, `chore/cleanup` (PR #3): no commit that `main` does not have, **close**.
   `feature/bordereau`: four commits that were never merged as they are, but its 15 files are all in `main` in a later version (PR #13 to #16), with every method and every test, **close**. O8 can delete the four.
 - **T10 and T52 put in order (account2, 2026-12-22)** — branch `chore/review-docs-40-42`, documents only, after #200. Verdict in `docs/plan-metier/40-42-VERDICT.md`. T52 was already merged: only its line was old.

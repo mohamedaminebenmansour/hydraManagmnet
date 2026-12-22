@@ -35,6 +35,7 @@ Say in one page if each bank account and each cash box is right, and warn the on
 | `NOT_COUNTED` | Box not counted | Orange | the rhythm of the box, else 7 days | Count |
 | `NO_PAPER` | Cash operation without paper | Orange | 7 days | See the operations |
 | `ADVANCE` | Advance not returned | Orange | 30 days | Open the third party |
+| `SUB_ADVANCE` | A subcontractor is paid ahead of his work above the cap of his contract (T24d, ST10); the amount above the cap | Orange | the cap of each contract | Open his account |
 | `SITE_CASH` | A chantier paid more than it received (T30, doc 50 A12); the gérant follows it | Orange | 20,000 TND | See the chantier dashboard |
 | `CASH_LIMIT` | Cash on one invoice reaches the limit | Warning in the payment form, **before** sending | 5,000 TND | Change the mode |
 
