@@ -5,7 +5,7 @@
 Writes `code=true|false` and `screens=true|false`. In doubt the answer is true: a check too many costs minutes,
 a check too few lets an error reach `main`.
   code     the tests of the server and of the front: everything except documents;
-  screens  the robot that opens every page: everything except documents, tests and tools.
+  screens  the robot that opens every page: everything except documents, tests, tools and the real server (deploy/).
 """
 import subprocess
 import sys
@@ -20,7 +20,7 @@ def is_document(path):
 
 def changes_no_screen(path):
     """The robot of the screens does not run this file."""
-    return (is_document(path) or path.startswith(("backend/src/test/", "tools/"))
+    return (is_document(path) or path.startswith(("backend/src/test/", "tools/", "deploy/"))
             or (path.startswith("frontend/src/") and PurePosixPath(path).name.endswith(".spec.ts")))
 
 

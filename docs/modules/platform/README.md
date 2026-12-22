@@ -30,6 +30,7 @@ What every module uses: company isolation, history of every change, events, numb
 2. `docs/core/FOUNDATION-STEPS.md` F1–F3, F6, F8
 3. `docs/core/FRONT-V2.md`, `docs/core/FRONT-COMPONENTS.md`
 4. `docs/core/FRONT-FOUNDATION.md`
+5. `docs/REAL-SERVER.md` (real environment: install, backup, restore, alert)
 
 ## 5. State and next step
 Angular and PrimeNG are on 21 since T11 (versions and licences: `docs/core/FRONT-V2.md` §6). File size is checked by GitHub (`tools/size/size.py`, T13); module boundaries are not yet.

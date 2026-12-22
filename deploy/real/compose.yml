@@ -1,0 +1,83 @@
+# HYDRA, REAL environment (T54, D187): one server, three containers. Guide: docs/REAL-SERVER.md.
+# Never started by hand: the command `hydra` (same folder) reads /etc/hydra/hydra.env and starts it.
+# No demo setting exists here on purpose: the real server can never hold demo accounts.
+name: hydra
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: 20m, max-file: "5" }
+
+services:
+  db:
+    image: postgres:16 # same major version as the tests on GitHub
+    restart: unless-stopped
+    logging: *logs
+    shm_size: 256m
+    environment:
+      POSTGRES_DB: hydra
+      POSTGRES_PASSWORD: ${HYDRA_DB_OWNER_PASSWORD:?}
+      POSTGRES_INITDB_ARGS: --data-checksums
+      HYDRA_DB_APP_PASSWORD: ${HYDRA_DB_APP_PASSWORD:?}
+    volumes:
+      - ${HYDRA_DATA:?}/db:/var/lib/postgresql/data
+      - ${HYDRA_DATA:?}/work:/work
+      - ./db:/docker-entrypoint-initdb.d:ro
+    healthcheck: # by the network address: false while the first start is still creating the database
+      test: pg_isready -h 127.0.0.1 -U postgres -d hydra
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    image: hydra-api:${HYDRA_VERSION:?}
+    build: ../../backend
+    restart: unless-stopped
+    logging: *logs
+    user: "10001:10001"
+    depends_on: { db: { condition: service_healthy } }
+    mem_limit: ${HYDRA_API_MEMORY:-4g}
+    environment:
+      # Read by Java itself, so it works with any start command (JAVA_OPTS was read by nobody).
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError
+      TZ: Africa/Tunis # « today » is the day in Tunisia, also between midnight and 1 h
+      DB_URL: jdbc:postgresql://db:5432/hydra
+      DB_USER: hydra_app # not the owner of the tables: row security applies (docs/core/DB-ROLES.md)
+      DB_PASSWORD: ${HYDRA_DB_APP_PASSWORD:?}
+      FLYWAY_USER: postgres
+      FLYWAY_PASSWORD: ${HYDRA_DB_OWNER_PASSWORD:?}
+      OWNER_EMAIL: ${OWNER_EMAIL:?}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?}
+      HYDRA_APP_URL: ${HYDRA_URL:?}
+      HYDRA_ALLOWED_ORIGINS: ${HYDRA_URL:?}
+      HYDRA_STORAGE_TYPE: local
+      HYDRA_STORAGE_ROOT: /files
+      HYDRA_STORAGE_PERSISTENT: "true" # /files is the server's disk, saved every night
+      HYDRA_MAIL_HOST: ${HYDRA_MAIL_HOST:-}
+      HYDRA_MAIL_PORT: ${HYDRA_MAIL_PORT:-587}
+      HYDRA_MAIL_USERNAME: ${HYDRA_MAIL_USERNAME:-}
+      HYDRA_MAIL_PASSWORD: ${HYDRA_MAIL_PASSWORD:-}
+      HYDRA_MAIL_FROM: ${HYDRA_MAIL_FROM:-}
+    volumes:
+      - ${HYDRA_DATA:?}/files:/files
+    healthcheck: # /health also asks the database
+      test: wget -q -O /dev/null http://127.0.0.1:8080/health
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+
+  web:
+    image: hydra-web:${HYDRA_VERSION:?}
+    build:
+      context: ../..
+      dockerfile: deploy/real/web/Dockerfile
+    restart: unless-stopped
+    logging: *logs
+    depends_on: [api]
+    environment:
+      HYDRA_SITE_ADDRESS: ${HYDRA_SITE_ADDRESS:-${HYDRA_URL:?}}
+    ports: # the only doors: the database and the API are not reachable from outside
+      - ${HYDRA_HTTP_BIND:-80}:80
+      - ${HYDRA_HTTPS_BIND:-443}:443
+    volumes:
+      - ${HYDRA_DATA:?}/caddy:/data
