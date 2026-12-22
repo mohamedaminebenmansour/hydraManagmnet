@@ -220,6 +220,8 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | M-10 | Études de prix dans HYDRA, ou elles restent dans Excel ? Le site des bordereaux est-il TUNEPS, en PDF texte ? | G | — | `07` Q13, `40` Q1 |
 | M-11 | Questions de l'offre lot 2 (ratio coffrage, poses à 0 DT, carrière, engins, ouvriers, eau d'essai, métallerie) | G, I | — | `40` Q4/Q5, `41` Q1–Q7 |
 | M-12 | Pour un appel d'offres : le bordereau arrive-t-il toujours en Word (TUNEPS) ? Qui prépare les prix, combien d'heures par offre ? Gardez-vous les prix des concurrents lus à l'ouverture des plis ? | G, I | Import Word ; prix des concurrents gardés | `core/FIELD-LESSONS.md` C1, C10 |
+| M-13 | Combien d'appels d'offres préparez-vous par an ? Combien de jours par offre ? | G | Module à construire à partir d'une offre par mois environ | `modules/tender/spec.md` §11 |
+| M-14 | Après un rabais, le marché signé contient-il des prix réduits un par un, ou le rabais est-il retiré sur chaque décompte ? | G, C | Demandé à la création du chantier | `modules/tender/spec.md` TD10 |
 
 ## N. Trésorerie et prévision
 
