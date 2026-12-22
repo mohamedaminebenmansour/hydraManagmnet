@@ -19,6 +19,7 @@ One page shows what blocks the month and what only needs attention; then the mon
 ## 3. Rules not to break
 - The review page and the close read the same class, `MonthChecks`: add a control there.
 - A missing lot or an unchecked site entry warns, it never blocks (D147, D148).
+- Open gaps of « Deux preuves » warn, or block when the company chose it; the picture is taken at the close (`check/CheckMonth`, D181).
 - Only the gérant re-opens a month, with a reason.
 
 ## 4. Read next, in this order

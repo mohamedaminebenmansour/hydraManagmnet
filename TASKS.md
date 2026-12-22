@@ -130,6 +130,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   `basis` + `reference`; panel `features/subcontract/release-form.component.ts`. Tests `SubcontractPayForTest` (2), front +4 (177). Screenshots project files
   `sous-traitant-T24c/`. Left (T24d): RS on the bon, alert « Avance ST au-dessus du plafond », ST portal.
 
+- **T38 S3 month close (account2, 2026-12-22)** — branch `feature/checks-month`, V98 (merge after V96 and V97), D181. `check/CheckMonth`, warning in `MonthChecks`, picture in `PeriodCloseService.close`. Checked here: build, front tests, screenshots; `CheckMonthTest` on GitHub. Left: the subcontractor's own paper (W-10, first half).
 - **T38 S1 « Deux preuves » (account2, 2026-12-22)** — branch `feature/checks-base`, no migration. Page, two controls, Excel. `AccountQuery.standings` is the one source of the
   subcontractor list and of `ST_PAID`. S2 on `feature/checks-decisions` (V95): accept a gap with a reason, settings,
   two more controls, home line. Left: S3 (month close); owner to confirm 5 000 TND (two persons) and 1 000 TND (advances per person).

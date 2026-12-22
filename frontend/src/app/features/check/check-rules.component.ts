@@ -34,6 +34,7 @@ import { CheckApi, CheckRule } from './check.api';
                 <option value="" [selected]="!r.userId">Automatique : qui valide les paiements</option>
                 @for (u of people(); track u.id) { <option [value]="u.id" [selected]="u.id === r.userId">{{ u.fullName || u.email }}</option> }
               </select>
+              <label class="on"><input type="checkbox" [checked]="r.blocksMonth" (change)="set(i, { blocksMonth: !r.blocksMonth })" />Un écart ouvert empêche de clôturer le mois</label>
             }
           </section>
         }

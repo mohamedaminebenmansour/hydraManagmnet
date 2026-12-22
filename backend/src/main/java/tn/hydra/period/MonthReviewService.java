@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.check.CheckMonth;
 import tn.hydra.period.MonthChecks.Check;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
@@ -34,16 +35,18 @@ public class MonthReviewService {
     /** One act of a person who went past a control: the gérant alone, a forced step, a re-opened month. */
     public record Override(Instant at, String person, String kind, String subject, BigDecimal amount, String reason) {}
 
-    /** overrides: the last 50 ({@code overrideCount} = all), for the whole company only. */
+    /** proofs (T38 S3): the picture of « Deux preuves » taken at the close; empty before it. overrides: the last 50 ({@code overrideCount} = all), for the whole company only. */
     public record MonthReview(PeriodCloseService.MonthState state, boolean canForce, List<Check> blocks, List<Check> warnings,
-                              List<Pot> pots, List<Override> overrides, long overrideCount) {}
+                              List<Pot> pots, List<Override> overrides, long overrideCount, List<CheckMonth.Row> proofs) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final PeriodCloseService periods;
     private final MonthChecks checks;
+    private final CheckMonth proofs;
 
-    public MonthReviewService(JdbcTemplate jdbc, AppUserRepository users, PeriodCloseService periods, MonthChecks checks) {
+    public MonthReviewService(JdbcTemplate jdbc, AppUserRepository users, PeriodCloseService periods, MonthChecks checks, CheckMonth proofs) {
+        this.proofs = proofs;
         this.jdbc = jdbc;
         this.users = users;
         this.periods = periods;
@@ -56,8 +59,9 @@ public class MonthReviewService {
         PeriodCloseService.MonthState state = periods.state(auth, month, projectId);   // checks that I see the chantier
         List<Override> overrides = projectId == null ? overrides(me, month) : List.of();
         return new MonthReview(state, Boolean.TRUE.equals(me.getIsOwner()),
-                checks.blocking(me.getOrgId(), month, projectId), checks.warnings(me.getOrgId(), month, projectId),
-                pots(me, month, projectId), overrides.stream().limit(SHOWN).toList(), overrides.size());
+                checks.blocking(me, month, projectId), checks.warnings(me, month, projectId),
+                pots(me, month, projectId), overrides.stream().limit(SHOWN).toList(), overrides.size(),
+                projectId == null && state.closed() ? proofs.taken(me, month) : List.of());
     }
 
     public byte[] export(Authentication auth, String rawMonth, UUID projectId) {
@@ -68,15 +72,20 @@ public class MonthReviewService {
         List<Object[]> controls = new ArrayList<>();
         controls.add(new Object[] {"Mois", state.label(), ""});
         controls.add(new Object[] {"État", state.closed() ? "Clôturé par " + state.closedBy() : "Ouvert", ""});
-        for (Check c : checks.blocking(me.getOrgId(), month, projectId)) {
+        for (Check c : checks.blocking(me, month, projectId)) {
             controls.add(new Object[] {"Bloquant", c.message(), BigDecimal.valueOf(c.count())});
         }
-        for (Check c : checks.warnings(me.getOrgId(), month, projectId)) {
+        for (Check c : checks.warnings(me, month, projectId)) {
             controls.add(new Object[] {"À regarder", c.message(), BigDecimal.valueOf(c.count())});
         }
         sheets.put("Contrôles", new ExcelTable.Table(new String[] {"Type", "Détail", "Nombre"}, controls));
         sheets.put("Caisses et banques", new ExcelTable.Table(new String[] {"Caisse ou compte", "Solde début", "Entrées", "Sorties", "Solde fin"},
                 pots(me, month, projectId).stream().map(p -> new Object[] {p.name(), p.opening(), p.in(), p.out(), p.closing()}).toList()));
+        if (projectId == null && state.closed()) {
+            sheets.put("Deux preuves", new ExcelTable.Table(new String[] {"Contrôle", "Lignes regardées", "Écarts ouverts", "Écarts acceptés", "Total des écarts ouverts"},
+                    proofs.taken(me, month).stream().map(r -> new Object[] {r.question(), BigDecimal.valueOf(r.lines()), BigDecimal.valueOf(r.open()),
+                            BigDecimal.valueOf(r.accepted()), r.gap()}).toList()));
+        }
         if (projectId == null) {
             sheets.put("Dérogations", new ExcelTable.Table(new String[] {"Date", "Personne", "Acte", "Objet", "Montant", "Motif"},
                     overrides(me, month).stream().map(o -> new Object[] {o.at().atZone(java.time.ZoneId.systemDefault()).toLocalDate(),

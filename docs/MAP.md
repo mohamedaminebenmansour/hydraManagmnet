@@ -154,6 +154,7 @@ V89 subcontract_amendment (D165: tables `sub_amendment`, `sub_amendment_line`, c
 avenant, « Remis à » on stock exits and home lines T24b: back `subcontract/AmendmentService`, `SubcontractHome`; test `subcontract/SubcontractAmendmentTest`).
 V94 payment_delivery_refs (D173: column `cash_movement.delivery_refs`, function `hydra_bl_key`, view `facture_delivery_ref`; delivery notes on a payment T37 A4: back `cash/operation/DeliveryRefs`,
 front `features/cash/voucher/deliveries.component.ts` and the money form; spec `docs/modules/cash/bon-de-livraison.md`; test `cash/operation/DeliveryRefsTest`).
+V98 check_month (T38 S3, D181: table `check_month`, column `check_setting.blocks_month`; back `check/CheckMonth`, front `features/periods/month-proofs.component.ts`; test `check/CheckMonthTest`).
 V95 check_decision (T38 S2: tables `check_setting`, `check_decision`; decisions, settings, `TWO_PERSONS`, `ADVANCE_CAP`; test `check/CheckTest`).
 V96 voucher_replaces (T37 A6, D178: `payment_voucher.replaces_id`, `replace_reason`; amount of a payment with a bon frozen; back `cash/voucher/VoucherReplace`; spec `docs/modules/cash/bon-remplace.md`).
 T38 S1 (D174, no migration): « Deux preuves »: back `check/`, front `features/check/` (`/deux-preuves`); spec `docs/modules/check/spec.md`; tests `check/CheckTest`, `check/DeliveryGroupsTest`.

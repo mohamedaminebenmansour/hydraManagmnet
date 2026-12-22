@@ -5,6 +5,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.check.CheckMonth;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -53,9 +54,11 @@ public class PeriodCloseService {
     private final AppUserRepository users;
     private final EventLogService audit;
     private final MonthChecks checks;
+    private final CheckMonth proofs;
 
     public PeriodCloseService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                              MonthChecks checks) {
+                              MonthChecks checks, CheckMonth proofs) {
+        this.proofs = proofs;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -128,13 +131,14 @@ public class PeriodCloseService {
         }
         // V1.6 (D146): the same list as the page « Valider le mois ». Only the gérant goes on, with a reason.
         String force = req.forceReason() == null ? "" : req.forceReason().trim();
-        List<MonthChecks.Check> blocks = checks.blocking(me.getOrgId(), month, projectId);
+        List<MonthChecks.Check> blocks = checks.blocking(me, month, projectId);
         if (!blocks.isEmpty() && (force.isEmpty() || !Boolean.TRUE.equals(me.getIsOwner()))) {
             throw new BusinessRuleException(blocks.get(0).code(), blocks.get(0).message());
         }
         UUID id = jdbc.queryForObject("""
                 insert into period_close (org_id, project_id, month, closed_by) values (?, ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), projectId, month, me.getId());
+        if (projectId == null) proofs.take(me, id, month);               // T38 S3: the picture of the controls, once
         audit.log("PERIOD_CLOSED", "period_close", id,
                 "{\"month\":\"" + month + "\",\"projectId\":" + (projectId == null ? "null" : "\"" + projectId + "\"")
                         + (blocks.isEmpty() ? "" : ",\"forcedWith\":["

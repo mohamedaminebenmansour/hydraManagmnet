@@ -132,7 +132,7 @@ public class CheckQuery {
     }
 
     /** The lines of a control, with « Accepté » where a decision still covers the gap. */
-    private List<Check.Line> decided(AppUser me, Check c, CheckRules.Rule rule) {
+    List<Check.Line> decided(AppUser me, Check c, CheckRules.Rule rule) {
         Map<String, CheckDecisions.Decision> taken = decisions.of(me.getOrgId(), c.code());
         return c.lines(me, rule.limit()).stream().map(l -> CheckDecisions.covers(taken.get(l.key()), l) ? l.accepted() : l).toList();
     }
@@ -173,20 +173,32 @@ public class CheckQuery {
     }
 
     /** Switched on by the company, and this person has the right of its proofs. */
-    private boolean may(AppUser me, Check c, Map<String, CheckRules.Rule> settings) {
+    boolean may(AppUser me, Check c, Map<String, CheckRules.Rule> settings) {
         return settings.get(c.code()).active() && (Boolean.TRUE.equals(me.getIsOwner())
                 || Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, ?)", Boolean.class, me.getId(), c.permission())));
+    }
+
+    /** T38 S3: the controls the company uses, whoever asks. */
+    List<Check> active(Map<String, CheckRules.Rule> settings) {
+        return checks.stream().filter(c -> settings.get(c.code()).active()).toList();
+    }
+
+    /** For a stored picture: the right counts, not whether the control is still switched on. A control that no longer exists stays for the gérant. */
+    boolean mayRead(AppUser me, String code, Map<String, CheckRules.Rule> settings) {
+        if (Boolean.TRUE.equals(me.getIsOwner())) return true;
+        return checks.stream().filter(c -> c.code().equals(code)).findFirst()
+                .map(c -> Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, ?)", Boolean.class, me.getId(), c.permission()))).orElse(false);
     }
 
     private static boolean inPeriod(Check.Line l, boolean all) {
         return all || l.since() == null || !l.since().isBefore(LocalDate.now(TUNIS).withDayOfMonth(1));
     }
 
-    private static int count(List<Check.Line> lines, String state) {
+    static int count(List<Check.Line> lines, String state) {
         return (int) lines.stream().filter(l -> state.equals(l.state())).count();
     }
 
-    private static BigDecimal total(List<Check.Line> lines) {
+    static BigDecimal total(List<Check.Line> lines) {
         return lines.stream().filter(l -> Check.GAP.equals(l.state())).map(Check.Line::gap).reduce(BigDecimal.ZERO.setScale(3), BigDecimal::add);
     }
 
