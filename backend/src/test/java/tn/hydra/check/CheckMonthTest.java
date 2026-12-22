@@ -62,7 +62,7 @@ class CheckMonthTest {
     void anOpenGap_isAWarning_andThePictureNeverMoves() {
         String before = review();
         assertThat(JsonPath.<List<String>>read(before, "$.warnings[?(@.code == 'PROOFS_OPEN')].message")).singleElement().asString()
-                .contains("1 écart(s) ouvert(s)").contains("1 000,000 TND");
+                .contains("1 écart(s) ouvert(s)").contains("1\u202f000,000 TND");
         assertThat(JsonPath.<List<Object>>read(before, "$.proofs")).isEmpty();
         assertThat(jdbc.queryForObject("select count(*) from check_month where org_id = ?", Integer.class, org)).isZero();
 
