@@ -14,6 +14,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | 7 | [7-ROLE-REVIEW.md](7-ROLE-REVIEW.md) | Role by role: ten problems, clicks, time, figures, who decides; ten ideas to work on and ten bad ones |
 | 8 | [8-VISION-REVIEWED.md](8-VISION-REVIEWED.md) | The owner's vision (phone, map, article, dangers) and what an expert keeps, corrects or drops |
 | 9 | [9-ROADMAP-BASE-MONEY-MAP.md](9-ROADMAP-BASE-MONEY-MAP.md) | **What to do next**: base, money, map; three gates; who does what |
+| 10 | [10-HOW-IT-WORKS-TOGETHER.md](10-HOW-IT-WORKS-TOGETHER.md) | How all the parts work together, a fault found in the client bill, and the order corrected (step zero: one identity for the article) |
 
 ## The short version
 
@@ -38,6 +39,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | Document 7: the ten ideas and the ten bad ones | **Opinion**, not approved |
 | Order: base, then money, then map; the money code does not stop | **Said by the owner** (22/12/2026, evening) |
 | Documents 8 and 9: the cut of the base in three, the gates, T65 before the trial, T79 to T85 | **Proposals**, not approved |
+| Document 10: T86 to T88, and the order it corrects in document 9 | **Proposals**, not approved. The faults of its §4 are tested |
 
 `TASKS.md` remains the work order. Do not start a proposal from this folder before it is a task there.
 

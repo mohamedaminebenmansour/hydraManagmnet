@@ -7,6 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (22/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
 **Next** (order said by the owner on 22/12/2026: base, then money, then map): what the base needs before real money → client money in the forecast → V0 with one real site → map.
 Steps, gates and who does what: `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`.
+Correction proposed, **not approved**: T86 and T87 before everything, T88 before T65 (`docs/product/planning-2026-12-22/10-HOW-IT-WORKS-TOGETHER.md` §5).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -153,6 +154,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map | account1 | todo | — | — |
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | account2 | blocked | — | owner's yes, T79 |
+| T86 | **The client bill never forgets an article** whose name changed in a new bordereau, and never reprices old work in silence. Tested fault: one space more, net 1,811.300 becomes −10,056.500 (document 10 §4) | account2 | blocked | — | owner's yes |
+| T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first | account2 | blocked | — | owner's yes, T86 |
+| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | account2 | blocked | — | owner's yes, T87 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -176,6 +180,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. Left: the owner's yes for T79, T85 and T65 before the trial.
+- **How it works together (account2, 2026-12-22)** — branch `docs/system-order`, contains PR #205, documents only: planning document 10, tasks T86 to T88. Left: the owner's yes for T86, then T87.
 - **T78 Two groups (account2, 2026-12-22)** — branch `fix/owner-list-groups`, from `main` after #203. `insteadOf` in `DecisionQuery`, `others` in the page. Left: the lists of operations still say « Comptabilisé » for a reversed payment.
 - **T77 Taking back a request (account2, 2026-12-22)** — branch `fix/take-back-request`, contains T68 to T76: merge #192 to #200 first. Rules RD1–RD8 in `docs/modules/process/reprendre-une-demande.md`.
   Two sessions built the design steps 2 to 5 the same evening. The version of #192 to #200 is kept; `feature/money-panel` and `feature/site-first-tab` are the second copy: **do not merge them**.
