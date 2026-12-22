@@ -47,9 +47,11 @@ public class PurchaseOrderController {
     private final PurchaseOrderService service;
     private final ChangeHistoryService history;
     private final PurchaseOrderListService listing;
+    private final DraftOrderService drafts;
 
     public PurchaseOrderController(PurchaseOrderService service, ChangeHistoryService history,
-                                   PurchaseOrderListService listing) {
+                                   PurchaseOrderListService listing, DraftOrderService drafts) {
+        this.drafts = drafts;
         this.service = service;
         this.history = history;
         this.listing = listing;
@@ -146,6 +148,13 @@ public class PurchaseOrderController {
         return service.update(auth, id, body);
     }
 
+    /** « Modifier »: the whole draft, header and lines, all or nothing. */
+    @PutMapping("/{id}/draft")
+    @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
+    public PurchaseOrderService.BcResponse saveDraft(@PathVariable UUID id, @RequestBody DraftOrderService.Draft body, Authentication auth) {
+        return drafts.save(auth, id, body);
+    }
+
     // ── LINE CRUD (DRAFT only) ───────────────────────────────────────────
 
     @PostMapping("/{id}/lines")
@@ -178,7 +187,7 @@ public class PurchaseOrderController {
     @PostMapping("/{id}/confirm")
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     public PurchaseOrderService.BcResponse confirm(@PathVariable UUID id, Authentication auth) {
-        return service.confirm(auth, id);
+        return drafts.confirm(auth, id);
     }
 
     @PostMapping("/{id}/cancel")

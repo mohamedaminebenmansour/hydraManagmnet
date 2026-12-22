@@ -198,6 +198,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/stock/bc-list.component').then(m => m.BcListComponent) },
       { path: 'stock/commandes/new', canActivate: [permGuard(PERM.PURCHASE_WRITE)], canDeactivate: [leaveGuard],
         loadComponent: () => import('./features/stock/bc-form.component').then(m => m.BcFormComponent) },
+      { path: 'stock/commandes/:id/modifier', canActivate: [permGuard(PERM.PURCHASE_WRITE)], canDeactivate: [leaveGuard],
+        loadComponent: () => import('./features/stock/bc-form.component').then(m => m.BcFormComponent) },
       { path: 'stock/commandes/:id', canActivate: [permGuard(PERM.PURCHASE_READ)],
         loadComponent: () => import('./features/stock/bc-detail.component').then(m => m.BcDetailComponent) },
       { path: 'stock/receptions', canActivate: [permGuard(PERM.STOCK_VIEW)],

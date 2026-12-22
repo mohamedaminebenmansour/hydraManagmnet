@@ -1,7 +1,7 @@
 import { moneyText } from '@app/shared/ui/money.component';
 
-/** A line of an order being typed. */
-export interface OrderDraft { itemId: string | null; qty: number | null; uom: string; price: number | null }
+/** A line of an order being typed. id: a line already in the draft. */
+export interface OrderDraft { id?: string; itemId: string | null; qty: number | null; uom: string; price: number | null }
 
 /** Mirrors tn.hydra.purchase.price.KnownPriceQuery (T37 A9). */
 export interface KnownPrice { itemId: string; uom: string; price: number; document: string | null; day: string; sameDay: boolean }

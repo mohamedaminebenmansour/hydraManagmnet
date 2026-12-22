@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BcFormComponent } from '../bc-form.component';
 import { KnownPrice, priceNote, totalOf } from './order-line';
@@ -87,4 +87,35 @@ describe('T37 A9: « Nouveau bon de commande »', () => {
     http.expectNone('/api/purchase-orders');
     flush();
   }));
+});
+
+describe('« Modifier » a draft order', () => {
+  it('opens filled in, sends the whole draft with the state that was read, and drops a removed line', () => {
+    TestBed.configureTestingModule({ imports: [BcFormComponent, NoopAnimationsModule], providers: [provideHttpClient(), provideHttpClientTesting(),
+      provideRouter([{ path: '**', children: [] }]), MessageService, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'o1' }) } } }] });
+    const http = TestBed.inject(HttpTestingController);
+    const f = TestBed.createComponent(BcFormComponent);
+    f.detectChanges();
+    const button = (text: string) => (Array.from(f.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).filter(b => b.textContent!.includes(text));
+    expect(button('Enregistrer le brouillon')[0].disabled).withContext('nothing can be saved over a draft that is not read yet').toBeTrue();
+    http.expectOne(r => r.url === '/api/stock/items').flush([{ id: 'i1', name: 'Sable', uom: 'm3', active: true }]);
+    http.expectOne('/api/purchase-orders/o1').flush({ id: 'o1', projectId: 'p1', projectName: 'PRJ-A', supplierPartyId: 's1', supplierName: 'Fournisseur A', status: 'DRAFT',
+      reference: 'DEV-1', orderedAt: '2026-12-20', updatedAt: '2026-12-20T08:00:00.123456Z', lines: [
+        { id: 'l1', itemId: 'i1', itemName: 'Sable', qtyOrdered: 3, uom: 'm3', unitPrice: 40 }, { id: 'l2', itemId: 'i1', itemName: 'Sable', qtyOrdered: 1, uom: 'sac', unitPrice: null }] });
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('Modifier le brouillon');
+    expect(f.nativeElement.querySelector('#o-site')).withContext('the chantier of an order does not change').toBeNull();
+    expect(f.componentInstance.dirty()).toBeFalse();
+    button('Retirer')[1].click();
+    f.detectChanges();
+    expect(f.componentInstance.dirty()).withContext('a removed line is a change to keep').toBeTrue();
+    const qty = f.nativeElement.querySelector('#o-qty-0') as HTMLInputElement;
+    qty.value = '5'; qty.dispatchEvent(new Event('input', { bubbles: true })); f.detectChanges();
+    button('Enregistrer le brouillon')[0].click();
+    const put = http.expectOne('/api/purchase-orders/o1/draft');
+    expect(put.request.body).toEqual({ supplierPartyId: 's1', reference: 'DEV-1', orderedAt: '2026-12-20', expectedAt: null, notes: null, updatedAt: '2026-12-20T08:00:00.123456Z',
+      lines: [{ id: 'l1', itemId: 'i1', qtyOrdered: 5, uom: 'm3', unitPrice: 40 }] });
+    put.flush({ id: 'o1', status: 'DRAFT', lines: [] });
+    expect(f.componentInstance.dirty()).toBeFalse();
+  });
 });
