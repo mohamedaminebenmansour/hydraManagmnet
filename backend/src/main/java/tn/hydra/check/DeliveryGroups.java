@@ -18,7 +18,7 @@ final class DeliveryGroups {
 
     /** The part of one payment that names deliveries. keys: the numbers as hydra_bl_key writes them. */
     record Part(UUID movementId, String number, LocalDate date, boolean paid, BigDecimal amount, UUID partyId, String partyName, UUID projectId,
-                String projectName, List<String> refs, List<String> keys) {}
+                String projectName, List<String> refs, List<String> keys, UUID author) {}
 
     /** A validated invoice of one delivery; net = what is to pay after withholding. */
     record Invoice(UUID id, String reference, LocalDate date, BigDecimal net, UUID partyId, String key) {}

@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, controle, event, field, history, market, period, process, project, purchase, role, security, stock, subcontract, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, market, period, process, project, purchase, role, security, stock, subcontract, ticket | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
@@ -28,6 +28,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
+| `check_decision` | V95 | check | — |  |
+| `check_setting` | V95 | check | — |  |
 | `company_profile` | V54 | cash, organization, purchase | config, field, market, subcontract | ⚠ |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
@@ -71,9 +73,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `period_close` | V65 | period | — |  |
 | `permission` | V1 | — | role, security |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, period, subcontract | ⚠ |
-| `process_step_approval` | V40 | process | — |  |
+| `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
-| `process_step_instance` | V17 | process, purchase | cash, config, period | ⚠ |
+| `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
 | `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |

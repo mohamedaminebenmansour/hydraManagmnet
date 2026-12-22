@@ -10,10 +10,13 @@ import tn.hydra.user.AppUser;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * T24 (spec §6 ST1, §8): the account of each subcontract, read again each time from the contract, the validated attachements, the linked documents
@@ -46,8 +49,8 @@ public class AccountQuery {
         this.access = access;
     }
 
-    /** One contract with its calculated account. lastPaid: day of the last payment counted in it, null when nothing was paid. */
-    public record Standing(Header head, Account.Lines account, LocalDate lastPaid) {}
+    /** One contract with its calculated account. lastPaid: day of the last payment counted in it, null when nothing was paid; payers: who made these payments. */
+    public record Standing(Header head, Account.Lines account, LocalDate lastPaid, Set<UUID> payers) {}
 
     /** Every contract this person sees, with its account: the one source of the list and of « Deux preuves » (DC4). */
     @Transactional(readOnly = true)
@@ -63,9 +66,11 @@ public class AccountQuery {
         }, me.getOrgId());
         Map<UUID, BigDecimal[]> paid = new HashMap<>();
         Map<UUID, LocalDate> last = new HashMap<>();
+        Map<UUID, Set<UUID>> payers = new HashMap<>();
         jdbc.query("""
                 select c.id, coalesce(sum(m.amount) filter (where s.state = 'PAID'), 0), coalesce(sum(m.amount) filter (where s.state = 'IN_PROGRESS'), 0),
-                       max(m.movement_date) filter (where s.state <> 'NONE')
+                       max(m.movement_date) filter (where s.state <> 'NONE'),
+                       string_agg(distinct m.created_by::text, ',') filter (where s.state <> 'NONE')
                   from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
                   cross join lateral (select """ + STATE_SQL + """
                    as state) s
@@ -73,13 +78,14 @@ public class AccountQuery {
                 """, rs -> {
             paid.put(rs.getObject(1, UUID.class), new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)});
             if (rs.getDate(4) != null) last.put(rs.getObject(1, UUID.class), rs.getDate(4).toLocalDate());
+            if (rs.getString(5) != null) payers.put(rs.getObject(1, UUID.class), Arrays.stream(rs.getString(5).split(",")).map(UUID::fromString).collect(Collectors.toSet()));
         }, me.getOrgId());
         Map<UUID, Integer> handed = handed(me, null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
             Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), p[0], p[1],
                     handed.getOrDefault(h.id(), 0));
-            return new Standing(h, a, last.get(h.id()));
+            return new Standing(h, a, last.get(h.id()), payers.getOrDefault(h.id(), Set.of()));
         }).toList();
     }
 

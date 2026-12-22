@@ -109,6 +109,12 @@ public class AdvanceQuery {
                 p.open().signum() > 0 && BatchQuery.can(auth, "PERM_CASH_DRAFT"));
     }
 
+    /** T38 (ADVANCE_CAP): the open advances this person may see, for « Deux preuves ». Same rows as the page. */
+    @Transactional(readOnly = true)
+    public List<Person> open(AppUser me) {
+        return people(me, "OPEN", null, null, rules.advanceDays(me.getOrgId()));
+    }
+
     private List<Person> people(AppUser me, String state, String q, UUID partyId, int days) {
         StringBuilder w = new StringBuilder(" where true");
         List<Object> args = new ArrayList<>(List.of(me.getOrgId(), me.getId()));

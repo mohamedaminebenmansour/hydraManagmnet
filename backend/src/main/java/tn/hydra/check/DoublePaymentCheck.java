@@ -13,6 +13,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** DOUBLE_PAY (W-13, D173): the payments that name a delivery are not more than its validated invoices. Compared by delivery number, never by amount alone. */
 @Component
@@ -22,7 +24,7 @@ class DoublePaymentCheck implements Check {
     /** Same meaning of « living » as payment_allocation_state (V70): validated and not reversed, or in a running circuit. */
     private static final String LIVING = """
             with living as (
-              select m.id, m.number, m.movement_date, m.status, m.amount, m.party_id, m.project_id, m.facture_id, m.delivery_refs, m.nature, m.money_kind
+              select m.id, m.number, m.movement_date, m.status, m.amount, m.party_id, m.project_id, m.facture_id, m.delivery_refs, m.nature, m.money_kind, m.created_by
                 from cash_movement m
                where m.org_id = ? and m.movement_type = 'OUT' and m.party_id is not null and m.reverses_id is null
                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
@@ -34,7 +36,7 @@ class DoublePaymentCheck implements Check {
 
     /** A payment names its deliveries itself, or through the invoice it pays (only the share given to that invoice). */
     private static final String PARTS = LIVING + """
-            select l.id, l.number, l.movement_date, l.status, x.amount, l.party_id, t.name as party, l.project_id, p.name as project, x.refs, x.keys
+            select l.id, l.number, l.movement_date, l.status, x.amount, l.created_by, l.party_id, t.name as party, l.project_id, p.name as project, x.refs, x.keys
               from living l join party t on t.id = l.party_id left join project p on p.id = l.project_id
               cross join lateral (
                 select l.amount, string_agg(r, chr(10) order by o) as refs, string_agg(hydra_bl_key(r), chr(10) order by o) as keys
@@ -76,18 +78,19 @@ class DoublePaymentCheck implements Check {
     @Override public String permission() { return "CASH_READ"; }
 
     @Override
-    public List<Line> lines(AppUser me) {
+    public List<Line> lines(AppUser me, BigDecimal limit) {
         return groups(me).stream().map(g -> {
             BigDecimal a = g.billed(), b = g.paid();
             List<UUID> projects = g.parts().stream().map(DeliveryGroups.Part::projectId).filter(Objects::nonNull).distinct().toList();
             String names = String.join(", ", g.parts().stream().map(DeliveryGroups.Part::projectName).filter(Objects::nonNull).distinct().toList());
-            return new Line(g.key(), label(g), g.parts().getFirst().partyName(), projects, names, a, b, Check.gap(a, b), Check.state(a, b),
-                    g.parts().stream().map(DeliveryGroups.Part::date).max(Comparator.naturalOrder()).orElse(null));
+            return new Line(g.key(), label(g), g.parts().getFirst().partyName(), projects, names, a, b,
+                    g.parts().stream().map(DeliveryGroups.Part::date).max(Comparator.naturalOrder()).orElse(null), mark(g),
+                    g.parts().stream().map(DeliveryGroups.Part::author).filter(Objects::nonNull).collect(Collectors.toSet()));
         }).toList();
     }
 
     @Override
-    public Proofs proofs(AppUser me, String key) {
+    public Proofs proofs(AppUser me, String key, BigDecimal limit) {
         DeliveryGroups.Group g = groups(me).stream().filter(x -> x.key().equals(key)).findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("CHECK_LINE_NOT_FOUND", "Ligne de contrôle introuvable."));
         List<Proof> left = new ArrayList<>(g.invoices().stream().map(i -> new Proof("Facture " + (i.reference() == null ? "sans numéro" : i.reference()),
@@ -116,11 +119,17 @@ class DoublePaymentCheck implements Check {
         List<DeliveryGroups.Part> parts = jdbc.query(PARTS, (rs, i) -> new DeliveryGroups.Part(rs.getObject("id", UUID.class), rs.getString("number"),
                 rs.getObject("movement_date", LocalDate.class), "POSTED".equals(rs.getString("status")), rs.getBigDecimal("amount"),
                 rs.getObject("party_id", UUID.class), rs.getString("party"), rs.getObject("project_id", UUID.class), rs.getString("project"),
-                List.of(rs.getString("refs").split("\n")), List.of(rs.getString("keys").split("\n"))), me.getOrgId(), me.getId());
+                List.of(rs.getString("refs").split("\n")), List.of(rs.getString("keys").split("\n")), rs.getObject("created_by", UUID.class)), me.getOrgId(), me.getId());
         List<DeliveryGroups.Invoice> invoices = jdbc.query(INVOICES, (rs, i) -> new DeliveryGroups.Invoice(rs.getObject("id", UUID.class), rs.getString("reference"),
                 rs.getObject("invoice_date", LocalDate.class), rs.getBigDecimal("net_to_pay"), rs.getObject("supplier_party_id", UUID.class),
                 rs.getString("key")), me.getOrgId(), me.getId());
         return DeliveryGroups.of(parts, invoices);
+    }
+
+    /** Every payment and every invoice of the group, whatever the order they are read in. */
+    private static String mark(DeliveryGroups.Group g) {
+        return Stream.concat(g.parts().stream().map(p -> "P" + p.movementId() + "=" + p.amount().toPlainString()),
+                g.invoices().stream().map(i -> "F" + i.id() + "=" + i.net().toPlainString())).sorted().collect(Collectors.joining(","));
     }
 
     private static String label(DeliveryGroups.Group g) {
