@@ -69,6 +69,7 @@ import { OrderTableComponent } from './order/order-table.component';
           <div class="actions">
             @if (bc()?.status === 'DRAFT' && canMove()) {
               <button pButton label="Confirmer" icon="pi pi-check" (click)="confirm()"></button>
+              <button pButton label="Modifier" icon="pi pi-pencil" severity="secondary" [outlined]="true" [routerLink]="['/stock/commandes', bc()!.id, 'modifier']"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
             @if (bc()?.status === 'PENDING_APPROVAL') {
@@ -152,7 +153,7 @@ import { OrderTableComponent } from './order/order-table.component';
     .info span { font-size: 14px; font-weight: 600; }
     .notes { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 16px; font-size: 13px; color: #475569; }
     .notes i { color: #94a3b8; margin-right: 6px; }
-    .actions { display: flex; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
     .doc-link { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; }
     .doc-link i { color: #dc2626; }
     .doc-label { font-weight: 600; color: #475569; margin-right: 4px; }
@@ -236,8 +237,8 @@ export class BcDetailComponent implements OnInit {
       this.correctVisible.set(false);
       this.correctReason = '';
       this.msgs.add({ severity: 'success', summary: 'Nouveau brouillon créé',
-        detail: (bc.number ?? 'Le bon') + ' est annulé. Vérifiez puis confirmez le brouillon qui le remplace.' });
-      void this.router.navigate(['/stock/commandes', created.id]);
+        detail: (bc.number ?? 'Le bon') + ' est annulé. Changez ce qui est faux, enregistrez, puis confirmez.' });
+      void this.router.navigate(['/stock/commandes', created.id, 'modifier']);
     });
   }
 

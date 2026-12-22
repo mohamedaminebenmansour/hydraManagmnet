@@ -110,6 +110,14 @@ export class PurchaseService {
     );
   }
 
+  /** « Modifier »: the whole draft at once. updatedAt: the state that was read; the server refuses when it changed. */
+  saveDraft(id: string, body: object): Observable<PurchaseOrder | null> {
+    return this.http.put<AnyRaw>(`/api/purchase-orders/${id}/draft`, body).pipe(
+      map(raw => mapPurchaseOrder(raw)),
+      catchError(err => { this.toastError(err, 'Impossible de modifier le bon de commande'); return of(null); })
+    );
+  }
+
   updateBc(id: string, body: any): Observable<PurchaseOrder | null> {
     return this.http.patch<AnyRaw>(`/api/purchase-orders/${id}`, body).pipe(
       map(raw => mapPurchaseOrder(raw)),

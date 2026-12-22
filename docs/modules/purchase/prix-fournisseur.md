@@ -25,5 +25,5 @@ Order of 18 m3 at 49,000; the same supplier had 45,500 the same day (BC-2026-003
 An order now has an amount, so the visa from 5 000 TND (D135, D138) really starts for orders typed on the screen.
 
 ## 5. Not covered
-A draft order still cannot be edited on the screen (cancel and enter again). A price agreed for a period without any order (contrat-cadre). Transport or quality inside
+A price agreed for a period without any order (contrat-cadre). Transport or quality inside
 the same article: create two articles.

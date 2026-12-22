@@ -143,6 +143,7 @@ front `features/stock/price/` (`/stock/a-valoriser`); spec `docs/modules/purchas
 V90 subcontract_pay_for (D166: column `cash_movement.for_party_id` (« Pour qui ? », frozen once validated, moved by the party merge), columns
 `sub_contract.retention_release_basis`, `retention_release_ref`; T24c: back `cash/operation/OperationService` (writes it), `subcontract/ChargeService.payments`;
 test `subcontract/SubcontractPayForTest`).
+« Modifier » a draft order (no migration): back `purchase/DraftOrderService`, front `features/stock/bc-form.component.ts`; spec `docs/modules/purchase/modifier-brouillon.md`; test `purchase/DraftOrderTest`.
 T37 A9 (D172, no migration): the price a supplier already gave: back `purchase/price/KnownPriceQuery`, front `features/stock/order/` (order form, order table);
 spec `docs/modules/purchase/prix-fournisseur.md`; test `purchase/price/KnownPriceTest`.
 V89 subcontract_amendment (D165: tables `sub_amendment`, `sub_amendment_line`, column `sub_contract_line.amendment_id`, index `idx_stock_move_given`;
