@@ -21,7 +21,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 - Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135).
 - Who may act on a step = SQL `hydra_holds_role`.
 - « What waits for me » has one definition, `MyActionsSql`: the bell, « Mes actions » and the home page read it (D155). A new kind goes there, in `ACTION_TYPE_LABELS` and in `home-lines.ts`.
-- Never read `ProcessService` whole: search the method, read around it.
+- `ProcessService` is only a door: read the class of `run/` or `template/` that it calls.
 
 ## 4. Read next, in this order
 1. `docs/core/FOUNDATION-STEPS.md` F7 — D135
@@ -37,13 +37,13 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 Who may act on a running request (T52, `ApprovalPersonTest`): **stop** it = its author, the gérant or an admin of the chantier; **give a step** to someone else = the gérant or an admin of the chantier.
 
 ## 5. State and next step
-Split `ProcessService` in small steps (T14): the approval models are out, in `process/template/`; the requests come out in `process/run/`. Classes: `TemplateReads`, `TemplateWriter`, `TemplateSteps`, `TemplateConditions`, `TemplateSentence`, `ProjectTemplates`; `ProcessAccess` says who may use them. In `run/`: `RoleAssignees` (who approves on a chantier), `RolesNeeded`, `StepAssignee` (which person receives a step), `StepRights` (who may act), `StepReassign`, `RequestReads`, `ApprovalDesk`, `MyTasks`, `RequestStart` (start and stop). `ApprovalLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
+Split `ProcessService` in small steps (T14): the approval models are out, in `process/template/`; the requests come out in `process/run/`. Classes: `TemplateReads`, `TemplateWriter`, `TemplateSteps`, `TemplateConditions`, `TemplateSentence`, `ProjectTemplates`; `ProcessAccess` says who may use them. In `run/`: `RoleAssignees` (who approves on a chantier), `RolesNeeded`, `StepAssignee` (which person receives a step), `StepRights` (who may act), `StepReassign`, `RequestReads`, `ApprovalDesk`, `MyTasks`, `RequestStart` (start and stop), `StepApproval`, `StepRefusal`, `DocumentOwner`. `ProcessService` is now only the door and the shapes of the answers. `ApprovalLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
 | File | Lines |
 |---|---|
-| `ProcessService.java` | 1051 |
+| `ProcessService.java` | 557 |
 | `process-builder.component.ts` | 643 |
 | `approval-desk.component.ts` | 444 |
 | `ProcessController.java` | 423 |
