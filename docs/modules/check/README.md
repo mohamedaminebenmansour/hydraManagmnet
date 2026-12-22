@@ -1,9 +1,18 @@
 # Module « Deux preuves » (`check`)
 
-> Start page of the module. Not built yet: only its spec exists.
+> Start page of the module. S1 is built: page, engine, `ST_PAID` and `DOUBLE_PAY`.
 
 ## 1. What it does
 Puts two independent records of the same fact side by side (paid against due, delivery against payments), says the gap, and keeps the decision of the person who settles it.
+
+| | |
+|---|---|
+| Page | `/deux-preuves` (« Argent », « Plus ») |
+| Back | `backend/src/main/java/tn/hydra/check/`: `Check` (a control = one class), `CheckQuery` (filters, pages, Excel), `PaidAboveWorkCheck`, `DoublePaymentCheck`, `DeliveryGroups` (pure) |
+| Front | `frontend/src/app/features/check/` |
+| Tests | `DeliveryGroupsTest` (no database), `CheckTest`, `checks.spec.ts` |
+
+Add a control: one class that implements `Check`, with `@Order`; the page, the counts and Excel follow without any change.
 
 ## 2. Read
 `docs/modules/check/spec.md` — rules DC1–DC9, first controls, steps S1–S3. Study: `docs/plan-metier/53` §5 and §7. Decision D174.
@@ -15,4 +24,4 @@ Puts two independent records of the same fact side by side (paid against due, de
 - Not the module `controle` (Excel archive): different code, tables and address.
 
 ## 4. Next step
-S1, branch `feature/checks-base`.
+S2, branch `feature/checks-decisions`: decisions, settings, home card, `TWO_PERSONS`, `ADVANCE_CAP`.

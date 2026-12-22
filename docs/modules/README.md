@@ -16,7 +16,7 @@ Working on a module? Open **its `README.md` only**, then the documents it names.
 | [`ticket`](ticket/README.md) | Signalements | `/tickets` |
 | [`document`](document/README.md) | Documents | `/projects/:projectId/folders/:folderId`, `/projects/:id/register`, `/documents/:id` |
 | [`controle`](controle/README.md) | Contrôle caisse | `/controle` |
-| [`check`](check/README.md) | Deux preuves (contrôles, spec seulement) | — |
+| [`check`](check/README.md) | Deux preuves (contrôles) | `/deux-preuves` |
 | [`organization`](organization/README.md) | Entreprise et groupements | `/entreprise` |
 | [`period`](period/README.md) | Clôtures, Valider le mois | `/clotures`, `/clotures/:month` |
 | [`user`](user/README.md) | Utilisateurs, rôles, connexion | `/users`, `/roles`, `/mon-compte` |

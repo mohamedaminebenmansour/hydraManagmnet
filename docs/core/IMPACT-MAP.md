@@ -23,7 +23,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_count` | V71 | cash | process |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | period, process |  |
-| `cash_movement` | V20 | cash, config | cost, field, home, market, period, process, purchase, subcontract |  |
+| `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
@@ -47,7 +47,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
-| `facture` | V34 | purchase | cash, cost, period |  |
+| `facture` | V34 | purchase | cash, check, cost, period |  |
 | `facture_line` | V34 | — | cost, purchase |  |
 | `folder_access` | V15 | security | — |  |
 | `groupement` | V54 | organization | config |  |
@@ -61,22 +61,22 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `money_alert_snooze` | V83 | cash | — |  |
 | `organization` | V1 | config | cash, organization, subcontract, user |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config | cost, field, market, period, process, purchase, subcontract, ticket |  |
+| `party` | V20 | cash, config | check, cost, field, market, period, process, purchase, subcontract, ticket |  |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
-| `payment_allocation` | V70 | cash | cost, period |  |
+| `payment_allocation` | V70 | cash | check, cost, period |  |
 | `payment_mode_def` | V77 | cash | — |  |
 | `payment_voucher` | V77 | cash | — |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
 | `period_close` | V65 | period | — |  |
 | `permission` | V1 | — | role, security |  |
-| `process_instance` | V17 | config, process, purchase | cash, period, subcontract | ⚠ |
+| `process_instance` | V17 | config, process, purchase | cash, check, period, subcontract | ⚠ |
 | `process_step_approval` | V40 | process | — |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, config, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
-| `project` | V5 | config, project | cash, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
+| `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
