@@ -34,6 +34,7 @@ Migration V78 and step S0 (T16) apply §3 and the rules SE-01, SE-02, SE-05. The
 | Order to receive: no price, no draft, no history | `AccessMatrixTest.whoReceivesGoods_seesTheOrderToReceive_withoutPrice_andNoDraft` |
 | A payment form offers the accounts by name, without balance or bank details | `AccessMatrixTest.whoPreparesAPayment_choosesTheBankByName_withoutItsDetails` |
 | The holder of a box sees it | `AccessMatrixTest.theHolderOfABox_seesIt_evenWithoutTheBankRight` |
+| « Ma caisse » gives the boxes held by the person, nothing else | `MyBoxTest.anotherBoxDoesNotExist_alsoForWhoMayReadIt` |
 | An approval is read by who takes part in it, or who may see its subject | `AccessMatrixTest.anApproval_isReadByWhoTakesPart_notByEveryMemberOfTheChantier` |
 | Session: new number at login, time limits | `AccessMatrixTest.theSessionNumberChangesAtLogin_andEndsSoonerForMoneyRights` |
 | A wrong address answers 404 | `AccessMatrixTest.aWrongAddress_isA404` |
@@ -67,8 +68,8 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 | QA | theirs | no | no | no | no | no | same, − cash |
 | Sous-traitant | shared documents | no | no | no | no | no | — |
 
-- « Own box »: the rule exists (`hydra_sees_pot`), but the cash pages still ask for `CASH_READ`. The chef de chantier gets a page for the own
-  box with T21. A conducteur or chef de projet who holds the central box already sees it.
+- « Own box »: the rule exists (`hydra_sees_pot`), but the cash pages still ask for `CASH_READ`. The holder reads the own
+  box, and only that one, on « Ma caisse » (T68, `/api/my-cash-boxes`, right `FIELD_CREATE`). A conducteur or chef de projet who holds the central box already sees it.
 - « No price »: the server leaves the price fields of the order out of its answer for a person without `PURCHASE_READ`.
   The stock tables hold quantities only.
 - In a company of two people, one person holds several roles and gets the sum. The small office is not blocked.

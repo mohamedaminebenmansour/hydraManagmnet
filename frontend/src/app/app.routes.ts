@@ -150,6 +150,9 @@ export const routes: Routes = [
         loadComponent: () => import('./features/field/field-list.component').then(m => m.FieldListComponent) },
       { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE)],
         loadComponent: () => import('./features/field/field-detail.component').then(m => m.FieldDetailComponent) },
+      // T68: the boxes this person holds, and nothing about another one.
+      { path: 'ma-caisse', canActivate: [permGuard(PERM.FIELD_CREATE)],
+        loadComponent: () => import('./features/field/my-box.component').then(m => m.MyBoxComponent) },
       // Coûts par lot (V75)
       { path: 'couts', canActivate: [permGuard(PERM.COST_READ)],
         loadComponent: () => import('./features/costs/costs.component').then(m => m.CostsComponent) },

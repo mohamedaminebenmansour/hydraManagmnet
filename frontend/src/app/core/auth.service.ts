@@ -16,6 +16,8 @@ export interface Me {
   lastLoginAt?: string | null;
   passwordChangedAt?: string | null;
   permissions: string[];
+  /** T68: « Ma caisse » is in the menu of this person only. */
+  holdsCashBox?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -164,6 +164,12 @@ describe('HomeComponent (T19)', () => {
     expect(seen()).toEqual(['Bon de caisse', '/terrain?nouveau=CASH']);
   });
 
+  it('« Photo d\'une livraison » opens the form, not only the list (T68)', () => {
+    open('STOCK_MOVE TICKET_READ FIELD_CREATE');
+    expect(text('hydra-page hydra-button.main')).toEqual(['Photo d\'une livraison']);
+    expect(f.nativeElement.querySelector('hydra-page hydra-button.main a').getAttribute('href')).toBe('/terrain?nouveau=RECEPTION');
+  });
+
   it('the office does not see « Bon de caisse » among its shortcuts (T67)', () => {
     open('CASH_READ BANK_READ CASH_DRAFT FIELD_CREATE');
     expect(text('app-home-shortcuts .ticket')).toEqual([]);

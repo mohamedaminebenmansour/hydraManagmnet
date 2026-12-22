@@ -55,7 +55,7 @@ public class MyTicketsQuery {
     }
 
     /** A ticket is counted when its payment is posted: until then (to check, or waiting for a visa) it is « waiting ». */
-    private List<Box> boxes(Authentication auth, AppUser me) {
+    List<Box> boxes(Authentication auth, AppUser me) {
         return jdbc.query("""
                 select p.id, p.name,
                        coalesce((select sum(l.signed_amount) from cash_pot_leg l where l.pot_id = p.id), 0),

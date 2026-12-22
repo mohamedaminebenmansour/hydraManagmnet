@@ -91,6 +91,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | review | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | review | `feature/design-step-1` | T56, T58, T60 |
+| T68 | **« Ma caisse »** for who holds a box, their own box only, read only; the main home button « Photo d'une livraison » opens the form (`docs/modules/field/ma-caisse.md`, D198). No migration, no new right | account2 | review | `feature/my-cash-box` | T67 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 | T45 | **Screens that mislead** (comparison of 22/12): total of « Vue d'ensemble » counted 3 accounts only; lists that open empty while records exist; « Sous-traitants » over a list of all third parties; codes and JSON in the Journal | claude | review | `claude/project-thread-b5p9kp` | — |
@@ -151,6 +152,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T68 « Ma caisse » (account2, 2026-12-22)** — branch `feature/my-cash-box`, contains T67: merge PR #191 first. Back `field/MyBoxQuery`, `MyBoxController`, `holdsCashBox` in `/api/auth/me`; front
+  `features/field/my-box*`, `boxHolderOnly` in `menu.ts`. The home button of T67 (« Photo d'une livraison ») now passes its `params`. Left for the owner: who holds a box without `CASH_READ` cannot say « Reçu » nor
+  count it alone (the gérant does it today); opening this to the holder is a new right. The menu of five pages is still not built (T67).
 - **T67 design study, step 1 (account2, 2026-12-22)** — branch `feature/design-step-1`, front only: no migration, no right changed. Menu narrowed by « Réduire » / « Ouvrir » (`side-nav`, `shell`);
   « Bon de caisse » above the four tiles (`cashTicketFor` in `home-acts.ts`, `shortcuts`); header number asked again on each page. Finance: the rule was already right for the role
   `FINANCE`, tests added; the demo « Responsable Financier » holds the role `CHEF_PROJET`, so it still sees « Nouvelle commande », as planned for a project manager.

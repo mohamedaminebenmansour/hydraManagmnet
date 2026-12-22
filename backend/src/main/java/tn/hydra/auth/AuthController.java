@@ -19,6 +19,7 @@ import org.springframework.security.web.context.HttpSessionSecurityContextReposi
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.security.PasswordChangeRequiredFilter;
 import tn.hydra.security.PasswordPolicy;
 import tn.hydra.security.PermissionService;
@@ -47,11 +48,12 @@ public class AuthController {
     private final JdbcTemplate jdbc;
     private final PasswordPolicy passwordPolicy;
     private final MailService mailService;
+    private final HeldMoney held;
 
     public AuthController(AuthenticationManager authManager, AppUserRepository users,
                           PermissionService permissions, EventLogService audit,
                           tn.hydra.user.UserService userService, LoginRateLimiter rateLimiter,
-                          JdbcTemplate jdbc, PasswordPolicy passwordPolicy, MailService mailService) {
+                          JdbcTemplate jdbc, PasswordPolicy passwordPolicy, MailService mailService, HeldMoney held) {
         this.authManager = authManager;
         this.users = users;
         this.permissions = permissions;
@@ -61,6 +63,7 @@ public class AuthController {
         this.jdbc = jdbc;
         this.passwordPolicy = passwordPolicy;
         this.mailService = mailService;
+        this.held = held;
     }
 
     public record LoginRequest(String email, String password) {}
@@ -69,12 +72,13 @@ public class AuthController {
                              boolean mustChangePassword,
                              String phone, String jobTitle,
                              Instant lastLoginAt, Instant passwordChangedAt,
-                             Set<String> permissions) {
+                             Set<String> permissions,
+                             boolean holdsCashBox) {
 
         /** Old 6-arg shape kept for the LoginRateLimitDbTest which constructs MeResponse directly. */
         public MeResponse(UUID id, String email, String fullName, boolean isOwner,
                           boolean mustChangePassword, Set<String> permissions) {
-            this(id, email, fullName, isOwner, mustChangePassword, null, null, null, null, permissions);
+            this(id, email, fullName, isOwner, mustChangePassword, null, null, null, null, permissions, false);
         }
     }
 
@@ -189,6 +193,6 @@ public class AuthController {
                 Boolean.TRUE.equals(u.getMustChangePassword()),
                 u.getPhone(), u.getJobTitle(),
                 u.getLastLoginAt(), u.getPasswordChangedAt(),
-                perms);
+                perms, held.holdsBox(u));
     }
 }

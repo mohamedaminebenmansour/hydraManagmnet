@@ -280,6 +280,10 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D198 (22/12/2026, recommended option taken, T68)**: the holder of a box reads its lines on « Ma caisse », for that box only, without the right `CASH_READ`; the other account of
+a transfer is not named; nothing is shown before a count that is due (D154). Saying « Reçu » and counting keep the right they ask for today. Rules MC1 to MC6:
+`docs/modules/field/ma-caisse.md`.
+
 **D197 (22/12/2026, recommended option taken, T58)**: the 17 pages of « Argent » are in three groups by moment: **Chaque jour**, **Contrôler**, **Décider**. Nothing is hidden
 under « Plus », no page disappears, no address or right changes. The list is in `docs/core/FRONT-V2.md` §3.
 
