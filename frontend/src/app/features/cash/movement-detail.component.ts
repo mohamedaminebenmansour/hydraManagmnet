@@ -102,7 +102,7 @@ import {
             </div>
           </div>
           <div class="md-field">
-            <div class="mdf-label">Sous-traitant</div>
+            <div class="mdf-label">Tiers</div>
             <div class="mdf-value">
               @if (m.partyId) {
                 <a [routerLink]="['/tresorerie/parties', m.partyId]">{{ partyName(m.partyId) || 'Tiers' }}</a>

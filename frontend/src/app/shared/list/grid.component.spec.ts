@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { GridColumn, GridComponent } from './grid.component';
-import { cleared, emptyQuery, isFiltered } from './list-query';
+import { cleared, emptyQuery, isFiltered, outsideParams } from './list-query';
 
 describe('hydra-grid', () => {
   const columns: GridColumn[] = [{ key: 'name', label: 'Tiers' }, { key: 'left', label: 'Reste', kind: 'money' }];
@@ -44,5 +44,17 @@ describe('hydra-grid', () => {
     expect(isFiltered(q)).toBeTrue();
     expect(cleared(q)).toEqual({ ...q, q: '', f: {}, page: 0 });
     expect(isFiltered(emptyQuery())).toBeFalse();
+  });
+
+  it('an empty filtered list says how many lines exist without the filters', () => {
+    const q = { ...emptyQuery(), f: { status: ['DRAFT'] } };
+    expect(outsideParams(q, 0)).toEqual({ page: '0', size: '1' });
+    expect(outsideParams(q, 4)).toBeNull();
+    expect(outsideParams(emptyQuery(), 0)).toBeNull();
+    const f = grid({ rows: [], filtered: true, outside: 3 });
+    expect(f.nativeElement.textContent).toContain('3 lignes existent sans ces filtres');
+    expect(f.nativeElement.querySelector('button').textContent).toContain('Tout afficher');
+    f.componentRef.setInput('outside', 0); f.detectChanges();
+    expect(f.nativeElement.textContent).not.toContain('sans ces filtres');
   });
 });

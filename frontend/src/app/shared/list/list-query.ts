@@ -20,6 +20,11 @@ export function isFiltered(q: ListQuery): boolean {
   return !!q.q?.trim() || Object.values(q.f).some(v => v.length > 0);
 }
 
+/** What to ask when a filtered list comes back empty: how many lines exist without the filters. Null: nothing to ask. */
+export function outsideParams(q: ListQuery, found: number): Record<string, string | string[]> | null {
+  return found === 0 && isFiltered(q) ? { page: '0', size: '1' } : null;
+}
+
 /** Same list, same sort, without search nor filter. */
 export function cleared(q: ListQuery): ListQuery {
   return { ...q, q: '', f: {}, page: 0 };

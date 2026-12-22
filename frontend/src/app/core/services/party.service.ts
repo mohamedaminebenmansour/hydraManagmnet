@@ -41,7 +41,7 @@ export class PartyService {
         return parties;
       }),
       catchError(err => {
-        this.toastError(err, 'Impossible de charger les sous-traitants');
+        this.toastError(err, 'Impossible de charger les tiers');
         return of([]);
       })
     );
@@ -52,7 +52,7 @@ export class PartyService {
     return this.http.get<AnyRaw>(`/api/parties/${id}`).pipe(
       map(raw => mapParty(raw)),
       catchError(err => {
-        this.toastError(err, 'Sous-traitant introuvable');
+        this.toastError(err, 'Tiers introuvable');
         return of(null);
       })
     );
@@ -96,7 +96,7 @@ export class PartyService {
         return p;
       }),
       catchError(err => {
-        this.toastError(err, 'Impossible de créer le sous-traitant');
+        this.toastError(err, 'Impossible de créer le tiers');
         return of(null);
       })
     );
@@ -117,7 +117,7 @@ export class PartyService {
         return p;
       }),
       catchError(err => {
-        this.toastError(err, 'Impossible de modifier le sous-traitant');
+        this.toastError(err, 'Impossible de modifier le tiers');
         return of(null);
       })
     );

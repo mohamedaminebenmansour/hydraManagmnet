@@ -23,6 +23,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A payment request has one numbered bon; the payment mode of the company has a fixed family under it (T23–T26).
 - One form writes money: `features/cash/operation/` + `cash/operation/`. Never a second form, never money written in it (T31–T33).
 - « Where did the money go » has one source: the view `money_flow` (V82, D158). Never a second SQL for a tree, a total or a chart of money.
+- A total of balances is shown only when every balance is known (`totalText` in `cash-hub.component.ts`, T45): else « … », « Indisponible » or « Comptez d'abord ».
 - A dashboard figure is read from the query of the page behind it (`SiteMoney` for « encaissé / payé », `cost_part` for « engagé / coût »). Never « bénéfice » before T27; HT and TTC are never subtracted (TB5).
 - A new money alert = one value of `AlertKind` (back), one entry of `ALERTS` in `alert-words.ts` (front) and a new migration that widens the `code` check of `money_alert_setting`. Never a table of alerts (D159).
 - The forecast stores only what a person types (`cash_forecast_item`) and the tax calendar; invoices, payments in their circuit and post-dated operations are read again each time (PV10).

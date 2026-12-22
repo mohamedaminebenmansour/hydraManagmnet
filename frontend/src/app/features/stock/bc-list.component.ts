@@ -12,7 +12,7 @@ import { ProjectService } from '@app/core/services/project.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
-import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared } from '@app/shared/list/list-query';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
 
 const DEFAULT_SORT = '-date';
 const STATUS_OPTIONS = [
@@ -51,7 +51,7 @@ const STATUS_OPTIONS = [
                         searchPlaceholder="N°, référence, fournisseur ou chantier…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
 
-      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
+      <hydra-grid [filtered]="filtered()" [outside]="outside()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
                   [size]="query().size" [sort]="query().sort" [loading]="loading()" [error]="error()"
                   [statusVisual]="sv" emptyText="Aucune commande ne correspond aux filtres."
                   (rowClick)="open($event)" (sortChange)="sortBy($event)"
@@ -118,6 +118,7 @@ export class BcListComponent {
   protected readonly clearedQuery = () => cleared(this.query());
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
+  outside = signal<number | null>(null);
   counts = signal<Record<string, Record<string, number>>>({});
   loading = signal(true);
   error = signal(false);
@@ -154,6 +155,7 @@ export class BcListComponent {
 
   load(q: ListQuery): void {
     this.pending?.unsubscribe();
+    this.outside.set(null);
     this.loading.set(true);
     this.error.set(false);
     this.pending = this.purchase.searchBcs(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -162,6 +164,8 @@ export class BcListComponent {
         this.total.set(page.total);
         this.counts.set({ status: page.statusCounts });
         this.loading.set(false);
+        const all = outsideParams(q, page.total);
+        if (all) this.pending = this.purchase.searchBcs(all).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.outside.set(r.total), error: () => this.outside.set(null) });
       },
       error: () => {
         this.rows.set([]);

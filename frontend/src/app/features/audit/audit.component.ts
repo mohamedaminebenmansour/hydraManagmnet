@@ -9,9 +9,8 @@ import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../core/auth.service';
 import { PERM } from '../../core/permissions';
-import {
-  roleVisual, avatarGradient, initials,
-} from '../../shared/hydra-design';
+import { avatarGradient, initials } from '../../shared/hydra-design';
+import { actionLabel, actionLook, detailText, entityLook } from './audit-words';
 
 /** Matches backend AuditService.EventResponse (Jackson names). */
 interface BackendEvent {
@@ -47,47 +46,6 @@ interface FiltersResponse {
 
 interface UserOption { id: string; fullName: string; }
 
-// Entity type visual mapping — color + icon per category
-const ENTITY_VISUAL: Record<string, { icon: string; color: string; soft: string; label: string }> = {
-  app_user:               { icon: 'pi-user',          color: '#2563eb', soft: '#eff6ff', label: 'Utilisateur' },
-  doc_folder:             { icon: 'pi-folder',        color: '#64748b', soft: '#f1f5f9', label: 'Dossier' },
-  document:               { icon: 'pi-file',          color: '#7c3aed', soft: '#f5f3ff', label: 'Document' },
-  organization:           { icon: 'pi-building',      color: '#0891b2', soft: '#ecfeff', label: 'Organisation' },
-  process_instance:       { icon: 'pi-sitemap',       color: '#0d9488', soft: '#f0fdfa', label: 'Processus' },
-  process_step_instance:  { icon: 'pi-list-check',    color: '#0d9488', soft: '#f0fdfa', label: 'Étape processus' },
-  process_template:       { icon: 'pi-sitemap',       color: '#7c3aed', soft: '#f5f3ff', label: 'Modèle processus' },
-  process_template_step:  { icon: 'pi-list',          color: '#7c3aed', soft: '#f5f3ff', label: 'Étape modèle' },
-  project:                { icon: 'pi-briefcase',    color: '#0d9488', soft: '#f0fdfa', label: 'Chantier' },
-};
-
-function entityVisual(t: string | null | undefined) {
-  if (!t) return { icon: 'pi-info', color: '#64748b', soft: '#f1f5f9', label: '—' };
-  return ENTITY_VISUAL[t] || { icon: 'pi-info', color: '#64748b', soft: '#f1f5f9', label: t };
-}
-
-// Action visual mapping — group actions into semantic families
-const ACTION_FAMILY: Record<string, { icon: string; color: string; soft: string; label: string }> = {
-  LOGIN_SUCCESS:           { icon: 'pi-sign-in',     color: '#16a34a', soft: '#f0fdf4', label: 'Connexion' },
-  ORG_BOOTSTRAPPED:         { icon: 'pi-cog',         color: '#0891b2', soft: '#ecfeff', label: 'Bootstrap' },
-  USER_CREATED:            { icon: 'pi-user-plus',   color: '#2563eb', soft: '#eff6ff', label: 'Utilisateur créé' },
-  PROJECT_CREATED:         { icon: 'pi-plus-circle', color: '#16a34a', soft: '#f0fdf4', label: 'Chantier créé' },
-  PROJECT_UPDATED:         { icon: 'pi-pencil',      color: '#f59e0b', soft: '#fff7ed', label: 'Chantier modifié' },
-  DOCUMENT_UPLOADED:        { icon: 'pi-upload',      color: '#7c3aed', soft: '#f5f3ff', label: 'Document uploadé' },
-  DOCUMENT_REVISION_UPLOADED: { icon: 'pi-history',  color: '#7c3aed', soft: '#f5f3ff', label: 'Révision uploadée' },
-  FOLDER_ACCESS_GRANTED:   { icon: 'pi-lock-open',   color: '#b45309', soft: '#fffbeb', label: 'Accès accordé' },
-  PROCESS_TEMPLATE_CREATED:{ icon: 'pi-sitemap',    color: '#7c3aed', soft: '#f5f3ff', label: 'Modèle créé' },
-  PROCESS_STEP_ADDED:     { icon: 'pi-plus',         color: '#7c3aed', soft: '#f5f3ff', label: 'Étape ajoutée' },
-  PROCESS_STEP_DELETED:   { icon: 'pi-trash',        color: '#dc2626', soft: '#fef2f2', label: 'Étape supprimée' },
-  PROCESS_STARTED:        { icon: 'pi-play',         color: '#0d9488', soft: '#f0fdfa', label: 'Processus démarré' },
-  STEP_STARTED:           { icon: 'pi-play',         color: '#0d9488', soft: '#f0fdfa', label: 'Étape démarrée' },
-  STEP_COMPLETED:         { icon: 'pi-check',        color: '#16a34a', soft: '#f0fdf4', label: 'Étape validée' },
-};
-
-function actionVisual(a: string | null | undefined) {
-  if (!a) return { icon: 'pi-info', color: '#64748b', soft: '#f1f5f9', label: '—' };
-  return ACTION_FAMILY[a] || { icon: 'pi-info', color: '#64748b', soft: '#f1f5f9', label: a };
-}
-
 @Component({
     selector: 'app-audit',
     imports: [
@@ -104,7 +62,7 @@ function actionVisual(a: string | null | undefined) {
       <header class="a-head">
         <div>
           <h1><i class="pi pi-history"></i> Journal d'activité</h1>
-          <p class="a-sub">Toutes les actions effectuées dans l'entreprise — filter par utilisateur, type, ou date.</p>
+          <p class="a-sub">Toutes les actions effectuées dans l'entreprise. Filtrez par utilisateur, type, ou date.</p>
         </div>
         @if (totalCount() > 0) {
           <span class="a-total"><i class="pi pi-database"></i> {{ totalCount() }} événements au total</span>
@@ -141,7 +99,8 @@ function actionVisual(a: string | null | undefined) {
         <div class="filter-field">
           <label><i class="pi pi-bolt"></i> Action</label>
           <p-select [options]="actionOptions()" [(ngModel)]="action"
-                    placeholder="Toutes les actions" [showClear]="true"
+                    placeholder="Toutes les actions" [showClear]="true" [filter]="true" filterBy="label"
+                    optionLabel="label" optionValue="value"
                     (onChange)="apply()" />
         </div>
         <div class="filter-field">
@@ -171,7 +130,7 @@ function actionVisual(a: string | null | undefined) {
         <div class="a-active">
           <span class="a-active-label">Filtres actifs :</span>
           @if (userId) { <span class="a-active-chip"><i class="pi pi-user"></i> {{ userName(userId) }} <button (click)="clearUser()"><i class="pi pi-times"></i></button></span> }
-          @if (action) { <span class="a-active-chip"><i class="pi pi-bolt"></i> {{ action }} <button (click)="clearAction()"><i class="pi pi-times"></i></button></span> }
+          @if (action) { <span class="a-active-chip"><i class="pi pi-bolt"></i> {{ actV(action).label }} <button (click)="clearAction()"><i class="pi pi-times"></i></button></span> }
           @if (entityType) { <span class="a-active-chip" [style.--chip-color]="evV(entityType).color"><i class="pi" [class]="evV(entityType).icon"></i> {{ evV(entityType).label }} <button (click)="clearEntityType()"><i class="pi pi-times"></i></button></span> }
           @if (fromDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Du {{ fromDate | date:'dd/MM/yyyy' }} <button (click)="clearFrom()"><i class="pi pi-times"></i></button></span> }
           @if (toDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Au {{ toDate | date:'dd/MM/yyyy' }} <button (click)="clearTo()"><i class="pi pi-times"></i></button></span> }
@@ -207,7 +166,7 @@ function actionVisual(a: string | null | undefined) {
                   <div class="ev-who">
                     <span class="ev-name">{{ e.actorName }}</span>
                     <span class="ev-action-text" [style.color]="actV(e.action).color">
-                                      {{ actV(e.action).label }}
+                      {{ actV(e.action).label }}
                     </span>
                   </div>
                   <span class="ev-time" [title]="e.occurredAt">{{ e.occurredAt | date:'dd/MM/yyyy HH:mm' }}</span>
@@ -273,11 +232,11 @@ export class AuditComponent implements OnInit {
     this.users.map(u => ({ label: u.fullName, value: u.id })));
 
   actionOptions = computed(() =>
-    this.actions().map(a => ({ label: a, value: a })));
+    this.actions().map(a => ({ label: actionLabel(a), value: a })).sort((a, b) => a.label.localeCompare(b.label, 'fr')));
 
   // Helpers
-  evV = entityVisual;
-  actV = actionVisual;
+  evV = entityLook;
+  actV = actionLook;
 
   hasActiveFilters(): boolean {
     return !!(this.userId || this.fromDate || this.toDate || this.action || this.entityType);
@@ -343,7 +302,7 @@ export class AuditComponent implements OnInit {
       error: (err) => {
         this.loading.set(false);
         const detail = err?.error?.message
-          ?? (err?.status === 403 ? 'Permission AUDIT_VIEW requise'
+          ?? (err?.status === 403 ? "Vous n'avez pas le droit de voir le journal"
               : 'Chargement du journal impossible');
         this.msgs.add({ severity: 'error', summary: 'Erreur', detail });
       },
@@ -387,10 +346,6 @@ export class AuditComponent implements OnInit {
   private mapEvent(e: BackendEvent | any): AuditEvent {
     const name = e.userFullName ?? e.actorName ?? e.userName ?? e.userEmail ?? e.email ?? '—';
     const when = e.createdAt ?? e.occurredAt ?? e.timestamp ?? '';
-    let details = e.details ?? e.description ?? '';
-    if (details && typeof details === 'object') {
-      try { details = JSON.stringify(details); } catch { details = String(details); }
-    }
     return {
       id: String(e.id ?? when ?? Math.random()),
       occurredAt: when,
@@ -401,7 +356,7 @@ export class AuditComponent implements OnInit {
       action: e.action ?? '—',
       entityType: e.entityType ?? e.entity ?? '—',
       entityId: e.entityId ?? null,
-      details: details == null ? '' : String(details),
+      details: detailText(e.details),
     };
   }
 
