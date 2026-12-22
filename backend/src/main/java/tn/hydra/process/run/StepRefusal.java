@@ -63,6 +63,7 @@ public class StepRefusal {
                 from process_step_instance psi
                 join process_instance pi on pi.id = psi.instance_id
                 where psi.id = ? and psi.instance_id = ? and pi.org_id = ?
+                for update of psi
                 """,
                 stepInstanceId, instanceId, me.getOrgId());
 

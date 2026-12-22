@@ -280,6 +280,10 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D199 (22/12/2026, recommended option taken, T69)**: a payment or an order is approved or refused in the line. Several payments at once only when each has its paper and nothing to check, one
+visa is enough, and the amount is not above the limit of one person (`cash_self_post_limit`). Every check of the approval stays as it was. Rules DL1 to DL7:
+`docs/modules/process/decider-dans-la-ligne.md`.
+
 **D198 (22/12/2026, recommended option taken, T68)**: the holder of a box reads its lines on « Ma caisse », for that box only, without the right `CASH_READ`; the other account of
 a transfer is not named; nothing is shown before a count that is due (D154). Saying « Reçu » and counting keep the right they ask for today. Rules MC1 to MC6:
 `docs/modules/field/ma-caisse.md`.

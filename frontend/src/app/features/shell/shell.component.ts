@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -93,6 +93,7 @@ export class ShellComponent implements OnInit {
   }
 
   constructor() {
+    effect(() => { if (this.myActions.changed()) untracked(() => this.loadTaskCount()); });
     // Once the current user is known to be the owner, ask the backend (no banner for others).
     effect(() => {
       if (this.storageChecked || !this.auth.me()?.isOwner) return;

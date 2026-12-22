@@ -52,6 +52,11 @@ public class MyActionsService {
     }
 
     public ActionPage list(Authentication auth, String tab, String q, String type, int page, int size) {
+        return list(auth, tab, q, type, false, page, size);
+    }
+
+    /** others (T69): without the approvals shown with their buttons above the list ({@link DecisionQuery}). */
+    public ActionPage list(Authentication auth, String tab, String q, String type, boolean others, int page, int size) {
         AppUser me = me(auth);
         Tab t = tab(tab);
         if (page < 0) page = 0;
@@ -66,6 +71,10 @@ public class MyActionsService {
             if (!TYPES.contains(ty)) throw new BadRequestException("TYPE_UNKNOWN", "Type inconnu : " + type);
             filter.append(" and subject_type = ?");
             fargs.add(ty);
+        }
+        if (others) {
+            filter.append(" and not (bucket = 'TODO' and subject_type = any (?))");
+            fargs.add(DecisionQuery.TYPES.toArray(String[]::new));
         }
         if (q != null && !q.isBlank()) {
             filter.append(" and lower(coalesce(subject_label, '') || ' ' || project_name || ' ' || step_name) like ?");

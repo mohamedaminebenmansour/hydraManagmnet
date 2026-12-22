@@ -12,6 +12,7 @@ import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -135,6 +136,28 @@ public class DeliveryRefs {
                     me.getOrgId(), party, lines(refs), me.getId()));
         }
         return out;
+    }
+
+    /** T69: BL4 and BL5 for several payments at once, yes or no: another living payment has one of their numbers, or a validated invoice has it. */
+    public Set<UUID> seenElsewhere(UUID org, Collection<UUID> movements) {
+        return Set.copyOf(jdbc.queryForList("""
+                with mine as (
+                  select m.id, m.facture_id, hydra_delivery_party(m.id, m.party_id) as party_id, hydra_bl_key(x.ref) as key
+                    from cash_movement m
+                   cross join lateral (select unnest(m.delivery_refs) as ref where m.facture_id is null
+                                        union all select d.delivery_ref from facture_delivery_ref d where d.facture_id = m.facture_id and d.org_id = m.org_id) x
+                   where m.org_id = ? and m.id = any (?))
+                select distinct mine.id from mine
+                 where exists (select 1 from cash_movement o cross join lateral unnest(o.delivery_refs) as y(ref)
+                                where o.org_id = ? and o.id <> mine.id and o.movement_type = 'OUT' and o.reverses_id is null
+                                  and hydra_delivery_party(o.id, o.party_id) = mine.party_id and hydra_bl_key(y.ref) = mine.key
+                                  and not exists (select 1 from cash_movement r where r.reverses_id = o.id)
+                                  and (o.status = 'POSTED' or o.status = 'DRAFT' and exists (
+                                        select 1 from process_instance i where i.id = o.process_instance_id and i.status = 'RUNNING')))
+                    or mine.facture_id is null and exists (
+                         select 1 from facture f join facture_delivery_ref d on d.facture_id = f.id and d.org_id = f.org_id
+                          where f.org_id = ? and f.supplier_party_id = mine.party_id and f.status = 'VALIDATED' and hydra_bl_key(d.delivery_ref) = mine.key)
+                """, UUID.class, org, movements.toArray(UUID[]::new), org, org));
     }
 
     /** As the database reads them: one number a line. */

@@ -34,6 +34,7 @@ One step = one task = one pull request. Nothing starts before PR #185, #183, #18
 
 Step 1 is built (T67, branch `feature/design-step-1`), except the five pages of the site manager: see the handoff note in `TASKS.md`.
 « Ma caisse » is built (T68, branch `feature/my-cash-box`), as a tab of « Accueil » for who holds a box.
+Step 2 is built (T69, branch `feature/approve-in-line`).
 
 Steps 1 to 3 are worth doing before the trial. Steps 4 and 5 if there is time. Step 6 after.
 

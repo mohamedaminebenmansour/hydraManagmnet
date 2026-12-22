@@ -98,6 +98,7 @@ The menu is built from **permissions**, never from role names. A person with two
 - The main button and the shortcuts come from rights (`home-acts.ts`). On a phone the main button is one of the four tiles.
 - **« Bon de caisse » (T67)**: wide, first, 64 px, above the four tiles, for who has `FIELD_CREATE` and runs neither the purchases nor the company money
   (`cashTicketFor`). It opens the form of `/terrain` on « Bon de caisse »: one way only to record a ticket.
+- **« À décider » (T69)**: payments and orders are approved or refused in the line, here and in « Mes actions » (`shared/approval/`, `docs/modules/process/decider-dans-la-ligne.md`).
 - Amounts come from `cash_pot_leg`. An amount the person may not read is absent, never 0; if a box must be counted first, « Comptez d'abord ».
 
 A screen shows **one** main button. Anything used less than weekly goes under « Plus d'options » or in the « ⋯ » menu, with a word.

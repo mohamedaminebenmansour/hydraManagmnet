@@ -46,7 +46,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `doc_folder_template` | V8 | — | config, document, project |  |
 | `doc_number_series` | V65 | — | — | orpheline |
 | `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
-| `document_revision` | V10 | — | cash, document, field, project, ticket |  |
+| `document_revision` | V10 | — | cash, document, field, process, project, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
