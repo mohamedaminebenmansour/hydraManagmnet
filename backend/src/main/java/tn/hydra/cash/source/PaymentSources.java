@@ -14,6 +14,7 @@ import tn.hydra.document.service.FolderFilingService;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -41,16 +42,22 @@ public class PaymentSources {
     private final EventLogService audit;
     private final DocumentService documents;
     private final FolderFilingService folders;
+    private final AppUserRepository users;
 
-    public PaymentSources(JdbcTemplate jdbc, EventLogService audit, DocumentService documents, FolderFilingService folders) {
+    public PaymentSources(JdbcTemplate jdbc, EventLogService audit, DocumentService documents, FolderFilingService folders, AppUserRepository users) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.documents = documents;
         this.folders = folders;
+        this.users = users;
     }
 
     @Transactional(readOnly = true)
-    public View of(AppUser me, UUID id, boolean mayWrite) {
+    public View read(Authentication auth, UUID id, boolean mayWrite) {
+        return of(me(auth), id, mayWrite);
+    }
+
+    private View of(AppUser me, UUID id, boolean mayWrite) {
         return jdbc.query("""
                 select case when gone.yes then null else s.source end as source, s.reason, coalesce(u.full_name, u.email) as who,
                        (coalesce(r.created_at, m.created_at) at time zone 'Africa/Tunis')::date as day, m.status,
@@ -72,7 +79,8 @@ public class PaymentSources {
 
     /** PS4: in words, after the payment. Written again, it replaces the reason; the history keeps the older one. */
     @Transactional
-    public void explain(AppUser me, UUID id, String reason) {
+    public void explain(Authentication auth, UUID id, String reason) {
+        AppUser me = me(auth);
         String words = reason == null ? "" : reason.trim();
         if (words.length() < 3 || words.length() > 300) {
             throw new BadRequestException("SOURCE_REASON_REQUIRED", "Écrivez la raison en quelques mots (300 caractères au plus).");
@@ -87,7 +95,8 @@ public class PaymentSources {
 
     /** PS4: the document that came later. It is filed like the « justificatif » of a bon; the payment itself does not change. */
     @Transactional
-    public void attach(Authentication auth, AppUser me, UUID id, MultipartFile file) {
+    public void attach(Authentication auth, UUID id, MultipartFile file) {
+        AppUser me = me(auth);
         requireOpen(me, id);
         if (file == null || file.isEmpty() || !FILES.contains(FilenameBuilder.extension(file.getOriginalFilename()))) {
             throw new BadRequestException("FILE_TYPE_NOT_ALLOWED", "Choisissez une photo ou un PDF.");
@@ -135,6 +144,10 @@ public class PaymentSources {
         if (v.canFix()) return;
         throw new BusinessRuleException("PAYMENT_SOURCE_NOT_ASKED", v.source() == null
                 ? "Cette opération n'a pas besoin de document." : "Ce paiement a déjà un document, ou il n'est pas encore validé.");
+    }
+
+    private AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
     }
 
     private static ResourceNotFoundException notFound() {

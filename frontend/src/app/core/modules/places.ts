@@ -8,6 +8,10 @@ import type { MenuEntry, ModuleManifest } from './menu';
  */
 export type PlaceCode = 'accueil' | 'chantiers' | 'achats' | 'stock' | 'argent' | 'reglages' | 'compte';
 
+/** T58 (D197): the pages of « Argent » by moment: what is done each day, what is checked, what helps to decide. In this order. */
+export const TAB_GROUPS = ['Chaque jour', 'Contrôler', 'Décider'] as const;
+export type TabGroup = (typeof TAB_GROUPS)[number];
+
 const PLACES: { code: PlaceCode; label: string; icon: IconName }[] = [
   { code: 'accueil', label: 'Accueil', icon: 'home' },
   { code: 'chantiers', label: 'Chantiers', icon: 'site' },
@@ -45,6 +49,12 @@ export function buildPlaces(manifests: ModuleManifest[], visible: (e: MenuEntry)
     const pages = entries.filter(e => placeOf(e) === p.code).sort((a, b) => rank(a) - rank(b));
     return { ...p, pages, path: pages[0]?.path ?? '', params: pages[0]?.tab.opensOn?.params };
   }).filter(p => p.pages.length > 0);
+}
+
+/** The groups of a place that have a page for this person, with their pages. Empty when there is nothing to choose between. */
+export function groupsOf(place: Place): { label: TabGroup; pages: MenuEntry[] }[] {
+  const groups = TAB_GROUPS.map(label => ({ label, pages: place.pages.filter(p => p.tab.group === label) })).filter(g => g.pages.length > 0);
+  return groups.length > 1 ? groups : [];
 }
 
 const pathOf = (url: string) => url.split(/[?#]/)[0] || '/';

@@ -2,7 +2,7 @@ import { Route } from '@angular/router';
 import { MODULES } from '../../app.modules';
 import { routes } from '../../app.routes';
 import { MenuEntry } from './menu';
-import { Place, buildPlaces, locate, searchPages } from './places';
+import { Place, buildPlaces, groupsOf, locate, searchPages } from './places';
 
 /**
  * Rights of the 14 default roles, copied from the migrations V2, V4, V11, V14, V22, V30, V63 to V78 (only those that open a page).
@@ -79,6 +79,21 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
   it('opens « Argent » on « À payer » for who pays, on « Où va l\'argent » for who only reads', () => {
     expect(buildPlaces(MODULES, may(ROLES['FINANCE'])).find(p => p.code === 'argent')?.path).toBe('/tresorerie/a-payer');
     expect(buildPlaces(MODULES, may(ROLES['CONDUCTEUR'])).find(p => p.code === 'argent')?.path).toBe('/tresorerie/ou-va-argent');
+  });
+
+  it('sorts every page of « Argent » in three groups by moment, seven at most in each (T58)', () => {
+    const argent = (perms: string) => buildPlaces(MODULES, may(perms)).find(p => p.code === 'argent')!;
+    const all = owner.find(p => p.code === 'argent')!;
+    expect(all.pages.filter(p => !p.tab.group || p.tab.more).map(p => p.path)).toEqual([]);
+    expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
+      'Chaque jour': ['À payer', 'Caisses', 'Banque', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes', 'Vue d\'ensemble'],
+      'Contrôler': ['État des comptes', 'Fin de mois', 'Contrôle Excel', 'Deux preuves', 'Comptages de caisse', 'Écarts de caisse'],
+      'Décider': ['Où va l\'argent', 'Prévision', 'Espace Finance', 'Tiers'],
+    });
+    for (const perms of Object.values(ROLES).filter(r => r.includes('CASH_READ'))) {
+      expect(groupsOf(argent(perms)).flatMap(g => g.pages).length).toBe(argent(perms).pages.length);
+    }
+    expect(groupsOf(owner.find(p => p.code === 'achats')!)).toEqual([]);
   });
 
   it('knows the place of an address, also for a fiche', () => {

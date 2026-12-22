@@ -1,6 +1,6 @@
 # 6. « Qui bloque quoi »: short specification
 
-22/12/2026. **Proposal, not approved, no code written** (task T60). All names and figures are invented.
+22/12/2026. **Built** (task T60, D196): the rules in force are in `docs/modules/process/qui-bloque.md`; this page is the proposal, kept as it was. All names and figures are invented.
 
 « Qui bloque quoi » gives the gérant one page with every item that is waiting, the person who must act, and for how many days.
 Nobody types anything more: HYDRA already holds the data.

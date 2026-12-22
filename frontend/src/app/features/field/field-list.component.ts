@@ -8,7 +8,7 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { localDay } from '@app/core/models/payable.model';
-import { ENTRY_KINDS, ENTRY_STATUSES, EntryKind, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { ENTRY_KINDS, STATUS_FILTER, EntryKind, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent, moneyCell } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
@@ -69,11 +69,11 @@ export class FieldListComponent {
 
   private projectOptions = signal<{ value: string; label: string }[]>([]);
   filters = computed<FilterDef[]>(() => [
-    { key: 'status', label: 'État', icon: 'pi-check-square', kind: 'select', options: ENTRY_STATUSES },
+    { key: 'status', label: 'État', icon: 'pi-check-square', kind: 'select', options: STATUS_FILTER },
     { key: 'projectId', label: 'Chantier', icon: 'pi-briefcase', kind: 'select', options: this.projectOptions() },
     { key: 'kind', label: 'Type', icon: 'pi-tag', kind: 'select', options: ENTRY_KINDS },
     { key: 'source', label: 'Source', icon: 'pi-mobile', kind: 'select',
-      options: [{ value: 'web', label: 'Importée par le bureau' }, { value: 'mobile', label: 'Téléphone' }] },
+      options: [{ value: 'mine', label: 'Mes saisies' }, { value: 'web', label: 'Importée par le bureau' }, { value: 'mobile', label: 'Téléphone' }] },
   ]);
 
   query = signal<ListQuery>(emptyQuery());
@@ -127,7 +127,7 @@ export class FieldListComponent {
       next: page => {
         this.rows.set(page.items.map(e => ({
           ...e, kindLabel: kindOf(e.kind).label, from: e.reportedBy ?? e.authorName, signals: e.warnings.map(warningLabel).join(' · ') || '—',
-          what: resultOf(e)?.label ?? ([e.paperRef, e.partyName, e.quantity ? `${e.quantity.toLocaleString('fr-FR')} ${e.uom ?? ''}`.trim() : null, e.note]
+          what: resultOf(e)?.label ?? ([e.refuseReason ? `Refusée : ${e.refuseReason}` : null, e.paperRef, e.partyName, e.quantity ? `${e.quantity.toLocaleString('fr-FR')} ${e.uom ?? ''}`.trim() : null, e.note]
             .filter(Boolean).join(' · ') || 'Photo seule'),
         })));
         this.total.set(page.total);

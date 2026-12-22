@@ -42,14 +42,26 @@ describe('ShellComponent', () => {
     expect(r.length).toBe(1);
   });
 
-  it('shows the place, its tabs, and the rare pages under « Plus »', async () => {
+  it('shows the place, its three groups, and the pages of the open group (T58)', async () => {
     await open(['PROJECT_READ', 'CASH_READ', 'CASH_SUBMIT'], '/tresorerie/a-payer');
     expect(all('app-side-nav .place span')).toEqual(['Accueil', 'Chantiers', 'Argent']);
     expect(all('app-side-nav .on')).toEqual(['Argent']);
-    expect(all('hydra-tabs .line a')).toEqual(['À payer', 'Où va l\'argent', 'État des comptes', 'Caisses']);
-    expect(all('hydra-tabs .list a')).toContain('Bons pour paiement');
-    expect(all('hydra-tabs .list a')).toContain('Vue d\'ensemble');   // the old hub, kept for one version
+    expect(all('hydra-tabs .line a')).toEqual(['À payer', 'Caisses', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes', 'Vue d\'ensemble']);
     expect(all('hydra-tabs .on')).toEqual(['À payer']);
+    expect(all('hydra-tab-groups a')).toEqual(['Chaque jour', 'Contrôler', 'Décider']);
+    expect(all('hydra-tab-groups .on')).toEqual(['Chaque jour']);
+    expect(one('hydra-tabs details')).toBeNull();                     // nothing hidden under « Plus »
+    one<HTMLAnchorElement>('hydra-tab-groups a:last-child').click();
+    await harness.fixture.whenStable();
+    await tick();
+    expect(all('hydra-tab-groups .on')).toEqual(['Décider']);
+    expect(all('hydra-tabs .on')).toEqual(['Où va l\'argent']);
+  });
+
+  it('a place without groups keeps its one line of tabs', async () => {
+    await open(['PROJECT_READ'], '/');
+    expect(one('hydra-tab-groups')).toBeNull();
+    expect(all('hydra-tabs .line a').length).toBeGreaterThan(1);
   });
 
   it('a fiche keeps its place lit, without the tabs', async () => {

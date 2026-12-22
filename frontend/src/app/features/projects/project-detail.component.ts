@@ -108,7 +108,7 @@ export class ProjectDetailComponent implements OnInit, OnDestroy {
   notFound = signal(false);
   processesLoading = signal(false);
   projectId: string | null = null;
-  activeTab = signal<string | number>('0'); // 0 = Dossiers (par défaut : le cœur du chantier)
+  activeTab = signal<string | number>(this.route.snapshot.queryParamMap?.get('onglet') === 'equipe' ? '1' : '0'); // 0 = Dossiers, 1 = Équipe
   processes = signal<MyTask[]>([]);
 
   readonly roleOpts = PROJECT_ROLE_OPTS;

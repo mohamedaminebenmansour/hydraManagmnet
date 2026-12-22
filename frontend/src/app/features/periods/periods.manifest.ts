@@ -7,6 +7,6 @@ export const PERIODS_MANIFEST: ModuleManifest = {
   label: 'Clôtures',
   menu: [
     { label: 'Clôtures', icon: 'pi-lock', path: '/clotures', perm: PERM.PERIOD_CLOSE, color: '#475569', order: 135,
-      tab: { place: 'argent', label: 'Fin de mois', order: 6 } },
+      tab: { place: 'argent', group: 'Contrôler', label: 'Fin de mois', order: 6 } },
   ]
 };
