@@ -60,7 +60,6 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `CashService.java` | 754 |
 | `movement-detail.component.ts` | 705 |
 | `PartyService.java` | 476 |
 | `pot-detail.component.ts` | 426 |

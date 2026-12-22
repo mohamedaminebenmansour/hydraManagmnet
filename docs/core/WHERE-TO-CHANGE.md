@@ -19,11 +19,12 @@
 | Amount one person may validate alone; control of bank payments | ⚙ | `/tresorerie/caisses`, card of the settings (`F/features/cash/cash-settings-card.component.ts`) | `T/cash/bank/BankControlModesTest.java`, `T/cash/ledger/CashLedgerV1Test.java` |
 | Payment modes, look of the bon | ⚙ | `/tresorerie/reglages-paiement` | `T/cash/voucher/VoucherTest.java` |
 | Text or place of a line on the printed bon | 🔧 | `B/cash/voucher/VoucherPdf.java` | `T/cash/voucher/VoucherPdfTest.java` |
-| What a payment must respect before it is validated | 🔧 | `B/cash/ledger/LedgerRules.java`, `B/cash/CashService.java` (too big, see T14) | `T/cash/ledger/MoneyGuardsTest.java`, `T/cash/BeforeTrialTest.java` |
+| What a payment must respect before it is validated | 🔧 | `B/cash/ledger/LedgerRules.java`, `B/cash/movement/MovementPosting.java` | `T/cash/ledger/MoneyGuardsTest.java`, `T/cash/BeforeTrialTest.java` |
 | Who may see or write a line of money | 🔧 | `B/cash/movement/CashAccess.java` | `T/cash/PaymentLifeTest.java` |
 | Balance, « solde insuffisant » | 🔧 | `B/cash/movement/CashAccounts.java` | `T/cash/CaisseInsuffisanteTest.java` |
 | What the list, the detail, the history or the statement of an account show | 🔧 | `B/cash/movement/MovementReads.java`, `B/cash/movement/StatementReads.java` | `T/cash/PaymentLifeTest.java` |
 | What a person may type in a movement (type, amount, date, accounts) | 🔧 | `B/cash/movement/MovementInput.java`; saved by `B/cash/movement/MovementWriter.java` | `T/cash/PaymentLifeTest.java` |
+| What happens when a payment is accepted or refused by the circuit | 🔧 | `B/cash/movement/MovementApproval.java` | `T/cash/PaymentFacadeFlowTest.java`, `T/cash/PaymentLifeTest.java` |
 | « Nouvelle opération »: fields | 🔧 | `F/features/cash/operation`, `B/cash/operation/OperationService.java` | `T/cash/operation/OperationTest.java` |
 | « Ce qui va se passer »: a warning | 🔧 | `B/cash/operation/OperationPreview.java` | `T/cash/operation/OperationTest.java` |
 | How a payment is shared between invoices | 🔧 | `B/cash/payable/AllocationService.java` | `T/cash/payable/InvoicePaymentTest.java` |
