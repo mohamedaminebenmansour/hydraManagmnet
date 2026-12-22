@@ -220,6 +220,8 @@ Each gate is a step of the existing process engine (`ProcessService`, rules with
 
 ## 7. Architecture: a controls engine
 
+> **Built from `docs/modules/check/spec.md` (D174, 22/12/2026), which wins over this section:** calculated instead of stored, no run on events, package `check`.
+
 In study D, about 500 checks were written as Python scripts, and every one had the same shape. HYDRA should have that shape as data, not as code per check.
 
 ```
