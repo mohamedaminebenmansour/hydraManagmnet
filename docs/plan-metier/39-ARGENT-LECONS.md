@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D197 (22/12/2026, recommended option taken, T58)**: the 17 pages of « Argent » are in three groups by moment: **Chaque jour**, **Contrôler**, **Décider**. Nothing is hidden
+under « Plus », no page disappears, no address or right changes. The list is in `docs/core/FRONT-V2.md` §3.
+
 **D178 (22/12/2026, recommended option taken, as the owner asked; T37 A6)**: a corrected « bon pour paiement » is a new bon that names the old one, its amount and why
 (`docs/modules/cash/bon-remplace.md`). Not a « version 2 » of the same number: two papers with one number would both look valid. The reason is never typed again: it is the one of
 the refusal or of the « contre-passation ».

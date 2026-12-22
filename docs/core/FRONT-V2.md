@@ -50,7 +50,11 @@ A menu entry is a **place**; its pages are **tabs** inside it. Nothing disappear
 **Built in T18 (`core/modules/places.ts`, one `tab` per page in each `*.manifest.ts`):**
 - Addresses did not change: the new menu opens the existing pages. An address moves when its place is redone (S6 to S9), with a redirect.
 - « Opérations » does not exist as a list yet: the tab is « Vue d'ensemble » (the old « Trésorerie » page) until S6.
-- Rare pages are under « Plus » at the end of the tabs (bons, comptages, écarts, tiers, Espace Finance).
+- Rare pages of a place without groups can wait under « Plus » at the end of the tabs (`more`).
+- **« Argent » has three groups by moment (T58, D197)**, shown above its tabs; nothing is under « Plus » any more:
+  **Chaque jour** (À payer, Caisses, Banque, Bons pour paiement, Relevés de caisse, Avances ouvertes, Vue d'ensemble) · **Contrôler** (État des comptes, Fin de mois,
+  Contrôle Excel, Deux preuves, Comptages de caisse, Écarts de caisse) · **Décider** (Où va l'argent, Prévision, Espace Finance, Tiers).
+  A group opens its first page; a group without a page for the person is not shown. A new page of « Argent » must say its `group` (tested), seven pages at most in one group.
 - **Two pages change place with the person** (`otherwise`): « Réceptions » is under Stock for who sees no purchase (chef de chantier);
   « Journal » is under the person's name for who sets nothing (direction, comptable externe), so « Réglages » does not appear for one page.
 - Tabs show on the pages of the menu only, not above a fiche, nor above Contrôle, which has its own.

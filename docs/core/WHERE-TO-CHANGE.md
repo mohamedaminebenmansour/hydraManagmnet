@@ -55,7 +55,7 @@
 | Shape of every field | `F/shared/forms`, `S/_forms.scss` | same |
 | Every list: filters, table, cards on a phone | `F/shared/list` | same |
 | An icon | `F/shared/ui/icons.ts` | same |
-| Menu: places, order, names | `F/core/modules/places.ts`, then the `….manifest.ts` of the feature | Yes |
+| Menu: places, groups of « Argent », order, names | `F/core/modules/places.ts`, then the `….manifest.ts` of the feature | Yes |
 | Lines of the home page: words, icon | `F/features/home/home-lines.ts` | Yes |
 | Which lines are on the home page | `B/home/HomeQuery.java` (server), test `T/home/HomeTest.java` | Yes |
 | See all the pieces on one page | `/modeles` (`F/features/modeles/modeles.component.ts`) | On a developer's PC only |

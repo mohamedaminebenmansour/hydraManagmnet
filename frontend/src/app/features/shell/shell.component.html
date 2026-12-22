@@ -28,7 +28,10 @@
             Configurez un stockage S3 (par exemple Supabase Storage).</span>
         </div>
       }
-      @if (tabs(); as t) { <hydra-tabs class="tabs" [label]="'Pages de ' + t.place" [current]="t.current" [tabs]="t.main" [more]="t.more" /> }
+      @if (tabs(); as t) {
+        @if (t.groups.length) { <hydra-tab-groups class="groups" [label]="'Groupes de ' + t.place" [current]="t.group" [groups]="t.groups" /> }
+        <hydra-tabs class="tabs" [label]="'Pages de ' + t.place" [current]="t.current" [tabs]="t.main" [more]="t.more" />
+      }
       <router-outlet />
     </main>
   </div>

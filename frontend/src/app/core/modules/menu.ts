@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import type { PlaceCode } from './places';
+import type { PlaceCode, TabGroup } from './places';
 
 /**
  * F6 (SH-01, MOD-01/05): each module declares its menu entries in `features/<module>/<module>.manifest.ts`.
@@ -29,6 +29,8 @@ export interface TabInfo {
   /** Name of the tab. */
   label: string;
   order: number;
+  /** T58 (D197): the moment this page is for. A place whose pages say it shows the groups first, then the pages of the open group. */
+  group?: TabGroup;
   /** Opened less than weekly: listed under « Plus » at the end of the tabs. */
   more?: boolean;
   /** The page does not make its place appear alone: if nothing else does, it goes to this place. */
