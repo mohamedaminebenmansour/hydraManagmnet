@@ -128,6 +128,8 @@ No balance is stored except the figures of an issued décompte, which is a docum
 7. (T40) Un article au-delà de 110 % du marché : « Urgent » sur la page du marché et une ligne sur l'accueil. Acceptez une saisie de travaux plus petite que le
    décompte : « À vérifier » apparaît ; acceptez le reste : il disparaît.
 
+**Market already running before HYDRA** (T55, D190): `docs/modules/subcontract/situation-de-depart.md`.
+
 ## 12. Open questions (`52`)
 J-01 (attachement signed by whom), J-02 (client's décompte number), J-05 (overrun: avenant, tolerance), K-02 (RS and TVA withheld: rates and base),
 K-03 (guarantee on HT or TTC). Advance repayment rule of the decree (start threshold) to confirm with the accountant.

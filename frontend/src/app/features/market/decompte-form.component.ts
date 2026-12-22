@@ -115,7 +115,7 @@ export class DecompteFormComponent {
   protected readonly qty = qtyText;
 
   protected readonly title = computed(() => {
-    const d = this.detail(), n = this.draft()?.number ?? ((d?.decomptes.filter(x => x.status === 'ISSUED').length ?? 0) + 1);
+    const d = this.detail(), n = this.draft()?.number ?? (Math.max(0, ...(d?.decomptes ?? []).filter(x => x.status === 'ISSUED').map(x => x.number)) + 1);
     return `Décompte n°${n}` + (this.draft() ? ' (brouillon)' : '');
   });
   protected readonly canIssue = computed(() => this.detail()?.rights.issue ?? false);

@@ -35,22 +35,30 @@ public class ContractDetail {
      */
     public record Bon(BigDecimal amount, String label) {}
 
+    /**
+     * T55: opening = the starting position, null when none; openingNotices: what to check about it (SD5); canOpen: this person may type it now (SD1).
+     * lastNumber: of the last validated attachement, 0 when none (the paper count goes on, SD2).
+     */
     public record Detail(Header contract, Account.Lines account, List<String> sentence, List<Line> lines, List<AttachmentRow> attachments,
                          List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId,
-                         List<AmendmentService.AmendmentRow> amendments, List<ChargeService.Candidate> handed) {}
+                         List<AmendmentService.AmendmentRow> amendments, List<ChargeService.Candidate> handed, OpeningQuery.Opening opening,
+                         List<String> openingNotices, boolean canOpen, int lastNumber) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final AccountQuery query;
     private final AmendmentService amendments;
     private final ChargeService charges;
+    private final OpeningQuery openings;
 
-    public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges) {
+    public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
+                          OpeningQuery openings) {
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
         this.amendments = amendments;
         this.charges = charges;
+        this.openings = openings;
     }
 
     @Transactional(readOnly = true)
@@ -101,16 +109,19 @@ public class ContractDetail {
         Account.Lines a = query.account(me, h);
         List<AttachmentRow> atts = attachments(h.id(), lines);
         int validated = (int) atts.stream().filter(x -> "VALIDATED".equals(x.status())).count();
+        int last = atts.stream().filter(x -> "VALIDATED".equals(x.status())).mapToInt(AttachmentRow::number).max().orElse(0);
+        OpeningQuery.Opening opening = openings.of(me, h.id());
         UUID draft = atts.stream().filter(x -> "DRAFT".equals(x.status())).map(AttachmentRow::id).findFirst().orElse(null);
-        Rights rights = new Rights(access.sees(me, h.projectId(), SubcontractAccess.WRITE), access.sees(me, h.projectId(), SubcontractAccess.VALIDATE),
-                access.sees(me, h.projectId(), "CASH_DRAFT"));
+        Rights rights = new Rights(access.may(me, h.projectId(), SubcontractAccess.WRITE), access.may(me, h.projectId(), SubcontractAccess.VALIDATE),
+                access.may(me, h.projectId(), "CASH_DRAFT"));
         Bon bon = rights.pay() && a.left().signum() > 0
-                ? new Bon(a.left(), (validated == 0 ? "Avance" : "Situation n°" + validated) + " — " + h.reference() + " — " + h.partyName()) : null;
+                ? new Bon(a.left(), (last == 0 ? "Avance" : "Situation n°" + last) + " — " + h.reference() + " — " + h.partyName()) : null;
         BigDecimal room = a.advanceCap().subtract(a.advancePaid());
         Bon advance = rights.pay() && a.left().signum() <= 0 && room.signum() > 0 ? new Bon(room, "Avance — " + h.reference() + " — " + h.partyName()) : null;
         List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
-        return new Detail(h, a, sentence(h, a, validated, handed), lines, atts, charges, pays, rights, bon, advance, validated, draft,
-                amendments.list(h.id()), handed);
+        return new Detail(h, a, sentence(h, a, validated, handed, opening), lines, atts, charges, pays, rights, bon, advance, validated, draft,
+                amendments.list(h.id()), handed, opening, opening == null ? List.of() : openings.notices(me, h, opening, pays),
+                rights.validate() && opening == null && atts.isEmpty(), last);
     }
 
     /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */
@@ -151,15 +162,17 @@ public class ContractDetail {
     }
 
     /** The account in two or three sentences, built by written rules (no model, D160). */
-    static List<String> sentence(Header h, Account.Lines a, int validated, List<ChargeService.Candidate> handed) {
+    static List<String> sentence(Header h, Account.Lines a, int validated, List<ChargeService.Candidate> handed, OpeningQuery.Opening opening) {
         List<String> s = new ArrayList<>();
         if (a.left().signum() > 0) s.add("Il reste " + Money.text(a.left()) + " à payer à " + h.partyName() + ".");
         else if (a.left().signum() < 0 && !a.aboveCap()) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate())
                 + " d'avance, dans le plafond de " + Money.text(a.advanceCap()) + ". Les prochains attachements la couvriront. Pas de nouveau bon.");
         else if (a.left().signum() < 0) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate()) + " de plus que son dû. Pas de nouveau bon.");
         else s.add(h.partyName() + " est payé de tout son dû.");
+        int since = opening == null ? validated : validated - 1;
+        String count = since + (since == 1 ? " attachement validé" : " attachements validés");
         s.add(validated == 0 ? "Aucun attachement validé : les travaux comptent 0."
-                : validated + (validated == 1 ? " attachement validé" : " attachements validés") + ", travaux " + Money.text(a.worksTtc())
+                : (opening == null ? count : "Situation de départ au " + SubcontractWords.day(opening.asOf()) + (since == 0 ? "" : ", puis " + count)) + ", travaux " + Money.text(a.worksTtc())
                   + (a.contractAmount().signum() > 0 ? " (" + a.worksTtc().multiply(BigDecimal.valueOf(100)).divide(a.contractAmount(), 0, java.math.RoundingMode.HALF_UP)
                   + " % du contrat)." : "."));
         if (a.toDecideCount() > 0) {

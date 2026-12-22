@@ -54,7 +54,21 @@ export interface Charge {
   unitPrice: number | null; amount: number; decision: Decision; note: string | null; cancelled: boolean; decidedBy: string | null; version: number;
 }
 
-export interface Payment { id: string; number: string | null; date: string; label: string; amount: number; state: 'PAID' | 'IN_PROGRESS' }
+/** COVERED: inside the starting position, not counted again; OPENING: the total paid before HYDRA (T55). */
+export interface Payment { id: string; number: string | null; date: string; label: string; amount: number; state: 'PAID' | 'IN_PROGRESS' | 'COVERED' | 'OPENING' }
+
+/** T55 (docs/modules/subcontract/situation-de-depart.md): the starting position. editable: everything may still change (SD6). */
+export interface Opening {
+  id: string; asOf: string; number: number; paid: number; supplied: number; paidFor: number; note: string | null; reason: string | null;
+  recordedBy: string | null; recordedAt: string; version: number; editable: boolean;
+}
+
+export interface OpeningRequest {
+  asOf: string | null; number: number | null; lines: Qty[]; paid: number; supplied: number; paidFor: number; note: string | null; reason: string | null;
+  version: number | null;
+}
+
+export interface OpeningPreview { account: AccountLines; knownCount: number; known: number; warnings: string[]; errors: string[] }
 
 export interface Bon { amount: number; label: string }
 
@@ -64,6 +78,7 @@ export interface Detail {
   amendments: Amendment[];
   /** ST14: stock exits given to him and not linked yet, each with its proposed price. */
   handed: Candidate[];
+  opening?: Opening | null; openingNotices?: string[]; canOpen?: boolean; lastNumber?: number;
 }
 
 export interface Candidate {
@@ -126,6 +141,9 @@ export class SubcontractApi {
     return this.http.post<{ warnings: string[] }>(`${this.base}/attachments/${aid}/validate`, null, { params: { version } });
   }
   abandon(aid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/attachments/${aid}`, { params: { version } }); }
+  previewOpening(id: string, r: OpeningRequest): Observable<OpeningPreview> { return this.http.post<OpeningPreview>(`${this.base}/${id}/opening/preview`, r); }
+  saveOpening(id: string, r: OpeningRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/opening`, r); }
+  removeOpening(id: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/${id}/opening`, { params: { version } }); }
   candidates(id: string): Observable<Candidate[]> { return this.http.get<Candidate[]>(`${this.base}/${id}/candidates`); }
   link(id: string, r: { source: string; refId: string; unitPrice: number | null; note: string | null }): Observable<{ id: string }> {
     return this.http.post<{ id: string }>(`${this.base}/${id}/charges`, r);

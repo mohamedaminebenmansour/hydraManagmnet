@@ -13,6 +13,8 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
   décompte), `MarketChecks` (T40: MK8 against the market, MK9 against the site, pure), `MarketAccess` (rights, header), `MarketController` (`/api/markets`).
 - Tables (V91): `mkt_market`, `mkt_decompte`, `mkt_decompte_line`. Trigger `hydra_mkt_guard`: an issued décompte and its lines are frozen;
   the client, the rates and the advance are locked once a décompte is issued.
+- (T55, V100, D190) `MarketOpeningService`, `MarketOpeningQuery`: the starting position is `mkt_decompte.opening`, already issued. `hydra_mkt_covered(market, day, known)` says which
+  receipts are inside it: use it in every new sum of receipts of a market. Rules: `docs/modules/subcontract/situation-de-depart.md`.
 - Front `frontend/src/app/features/market/`.
 - Rights `MARKET_READ`, `MARKET_WRITE`, `MARKET_ISSUE`.
 

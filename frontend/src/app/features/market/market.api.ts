@@ -37,10 +37,25 @@ export interface Line {
 
 export interface DecompteRow {
   id: string; number: number; clientRef: string | null; periodEnd: string; status: 'DRAFT' | 'ISSUED'; note: string | null; figures: Figures | null;
-  issuedBy: string | null; version: number;
+  issuedBy: string | null; version: number; opening?: boolean;
 }
 
-export interface Receipt { id: string; number: string | null; date: string; label: string; amount: number }
+/** state (T55): COUNTED; COVERED = inside the starting position, not counted again; OPENING = the total received before HYDRA. */
+export interface Receipt { id: string; number: string | null; date: string; label: string; amount: number; state?: 'COUNTED' | 'COVERED' | 'OPENING' }
+
+/** T55 (docs/modules/subcontract/situation-de-depart.md): the starting position. received: advance included. */
+export interface Opening {
+  id: string; asOf: string; number: number; worksHt: number; received: number; note: string | null; reason: string | null; recordedBy: string | null;
+  recordedAt: string; version: number; editable: boolean;
+}
+
+/** The four amounts kept by the client: null = by the rates of the market (SD8). */
+export interface OpeningRequest {
+  asOf: string | null; number: number | null; lines: Qty[]; retention: number | null; advanceRepaid: number | null; rs: number | null; vatWithheld: number | null;
+  received: number; note: string | null; reason: string | null; version: number | null;
+}
+
+export interface OpeningPreview { proposed: Figures; figures: Figures; account: Account; knownCount: number; known: number; warnings: string[]; errors: string[] }
 
 export interface Qty { key: string; quantity: number }
 
@@ -51,6 +66,7 @@ export interface Detail {
   checks: Check[]; site: Partial<Record<string, number>>;
   /** T35 S1 (IF7): what an invoice to this client would still need. */
   missing?: Missing[];
+  opening?: Opening | null; openingLines?: Qty[]; openingNotices?: string[]; canOpen?: boolean;
 }
 
 export interface Missing { where: 'COMPANY' | 'CLIENT'; label: string }
@@ -94,5 +110,8 @@ export class MarketApi {
     return this.http.post<{ warnings: string[] }>(`${this.base}/decomptes/${did}/issue`, { version });
   }
   abandon(did: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/decomptes/${did}`, { params: { version } }); }
+  previewOpening(id: string, r: OpeningRequest): Observable<OpeningPreview> { return this.http.post<OpeningPreview>(`${this.base}/${id}/opening/preview`, r); }
+  saveOpening(id: string, r: OpeningRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/opening`, r); }
+  removeOpening(id: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/${id}/opening`, { params: { version } }); }
   excel(did: string): Observable<Blob> { return this.http.get(`${this.base}/decomptes/${did}/excel`, { responseType: 'blob' }); }
 }

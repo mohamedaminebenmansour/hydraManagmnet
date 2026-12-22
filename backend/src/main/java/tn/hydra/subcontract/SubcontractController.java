@@ -31,6 +31,9 @@ import java.util.UUID;
  *   PUT    /api/subcontracts/{id}                     change the contract
  *   DELETE /api/subcontracts/{id}?version=            remove a contract that has nothing validated nor linked
  *   PUT    /api/subcontracts/{id}/reception           record (or take back) the reception: frees the guarantee
+ *   POST   /api/subcontracts/{id}/opening/preview     the account a starting position gives, before saving (T55)
+ *   PUT    /api/subcontracts/{id}/opening             record or correct it
+ *   DELETE /api/subcontracts/{id}/opening?version=    take it back
  *   GET    /api/subcontracts/{id}/statement.pdf       « Relevé du sous-traitant »
  *   POST   /api/subcontracts/{id}/attachments/preview figures of an attachement before saving
  *   POST   /api/subcontracts/{id}/attachments         new attachement (draft)
@@ -58,9 +61,11 @@ public class SubcontractController {
     private final AttachmentService attachments;
     private final ChargeService charges;
     private final AmendmentService amendments;
+    private final OpeningService openings;
 
     public SubcontractController(SubcontractAccess access, AccountQuery accounts, ContractDetail detail, ContractService contracts,
-                                 AttachmentService attachments, ChargeService charges, AmendmentService amendments) {
+                                 AttachmentService attachments, ChargeService charges, AmendmentService amendments, OpeningService openings) {
+        this.openings = openings;
         this.amendments = amendments;
         this.access = access;
         this.accounts = accounts;
@@ -142,6 +147,27 @@ public class SubcontractController {
     @PreAuthorize(VALIDATE)
     public Created amend(@PathVariable UUID id, @RequestBody AmendmentService.AmendmentRequest body, Authentication auth) {
         return new Created(amendments.create(access.me(auth), id, body));
+    }
+
+    /** T55: the starting position of a contract already running before HYDRA. */
+    @PostMapping("/{id}/opening/preview")
+    @PreAuthorize(VALIDATE)
+    public OpeningService.Preview previewOpening(@PathVariable UUID id, @RequestBody OpeningService.OpeningRequest body, Authentication auth) {
+        return openings.preview(access.me(auth), id, body);
+    }
+
+    @PutMapping("/{id}/opening")
+    @PreAuthorize(VALIDATE)
+    public ResponseEntity<Void> saveOpening(@PathVariable UUID id, @RequestBody OpeningService.OpeningRequest body, Authentication auth) {
+        openings.save(access.me(auth), id, body);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/opening")
+    @PreAuthorize(VALIDATE)
+    public ResponseEntity<Void> removeOpening(@PathVariable UUID id, @RequestParam Integer version, Authentication auth) {
+        openings.remove(access.me(auth), id, version);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/statement.pdf")

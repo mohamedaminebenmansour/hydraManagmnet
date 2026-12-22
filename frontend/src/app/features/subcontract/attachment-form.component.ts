@@ -106,7 +106,7 @@ export class AttachmentFormComponent {
   protected readonly qty = qtyText;
 
   protected readonly title = computed(() => {
-    const d = this.detail(), n = this.draft()?.number ?? ((d?.attachments.filter(a => a.status === 'VALIDATED').length ?? 0) + 1);
+    const d = this.detail(), n = this.draft()?.number ?? ((d?.lastNumber ?? d?.attachments.filter(a => a.status === 'VALIDATED').length ?? 0) + 1);
     return `Attachement n°${n}` + (this.draft() ? ' (brouillon)' : '');
   });
   protected readonly canValidate = computed(() => this.detail()?.rights.validate ?? false);
