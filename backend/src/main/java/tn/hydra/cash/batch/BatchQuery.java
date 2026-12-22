@@ -46,7 +46,7 @@ public class BatchQuery {
     /** marks: CAP, NO_PHOTO, SAME_PHOTO, TYPED, NO_AMOUNT. */
     public record Line(UUID id, UUID entryId, boolean typed, LocalDate date, String label, String partyName, String nature, BigDecimal amount,
                        boolean retained, BigDecimal retainedAmount, BigDecimal counted, String reason, UUID photoId, UUID mediaId, String author,
-                       List<String> marks, UUID movementId, String movementNumber) {}
+                       List<String> marks, UUID movementId, String movementNumber, String deliveryRefs) {}
 
     public record Check(String code, boolean ok, String text) {}
 
@@ -57,7 +57,7 @@ public class BatchQuery {
     public record Detail(Row head, UUID holderId, BigDecimal balance, BigDecimal floatAmount, BigDecimal cap, BigDecimal openAdvance,
                          List<Line> lines, BigDecimal ticketTotal, BigDecimal retainedTotal, BigDecimal refusedTotal, long aboveCap,
                          List<Check> checks, List<File> files, UUID refillFromPotId, List<Source> sources, UUID refillMovementId,
-                         BigDecimal selfPostLimit, boolean canEdit, boolean canValidate, boolean canSendRefill, List<String> natures) {}
+                         BigDecimal selfPostLimit, boolean canEdit, boolean canValidate, boolean canSendRefill, List<String> natures, Map<UUID, List<String>> deliveries) {}
 
     /** What the validation needs, read under the lock of the relevé. */
     record Facts(UUID id, UUID orgId, String kind, String status, UUID potId, UUID projectId, UUID partyId, UUID holderId) {}
@@ -84,8 +84,10 @@ public class BatchQuery {
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
+    private final TicketDeliveries tickets;
 
-    public BatchQuery(JdbcTemplate jdbc, AppUserRepository users) {
+    public BatchQuery(JdbcTemplate jdbc, AppUserRepository users, TicketDeliveries tickets) {
+        this.tickets = tickets;
         this.jdbc = jdbc;
         this.users = users;
     }
@@ -196,7 +198,7 @@ public class BatchQuery {
         return new Detail(head, (UUID) pot.get("holder_id"), balance(head.potId()), (BigDecimal) pot.get("float_amount"), cap, open, lines, ticketTotal,
                 retained, refused, draft && "BOX".equals(head.kind()) ? aboveCap(id, cap) : 0, checks, files, from,
                 draft && "BOX".equals(head.kind()) ? sources(me, head.potId()) : List.of(), refillId, selfPostLimit(me.getOrgId()),
-                draft && can(auth, "PERM_CASH_DRAFT"), canValidate, canSend, natures());
+                draft && can(auth, "PERM_CASH_DRAFT"), canValidate, canSend, natures(), tickets.of(me, id));
     }
 
     Facts facts(UUID id, UUID orgId, boolean lock) {
@@ -211,7 +213,7 @@ public class BatchQuery {
     List<Line> lines(UUID id, BigDecimal cap) {
         return jdbc.query("""
                 select l.id, l.entry_id, l.typed_by is not null as typed, l.ticket_date, l.label, l.party_name, l.nature, l.amount, l.retained,
-                       l.retained_amount, l.reason, coalesce(u.full_name, u.email) as author, l.movement_id, cm.number,
+                       l.retained_amount, l.reason, coalesce(u.full_name, u.email) as author, l.movement_id, cm.number, array_to_string(l.delivery_refs, ', ') as refs,
                        (select m.document_id from site_media m where m.entry_id = l.entry_id order by m.created_at, m.id limit 1) as photo,
                        (select m.id from site_media m where m.entry_id = l.entry_id order by m.created_at, m.id limit 1) as media,
                        exists (select 1 from site_media m2 join site_media m3 on m3.org_id = m2.org_id and m3.sha256 = m2.sha256 and m3.entry_id <> m2.entry_id
@@ -235,7 +237,8 @@ public class BatchQuery {
             if (rs.getBoolean("same_photo")) marks.add("SAME_PHOTO");
             return new Line(rs.getObject("id", UUID.class), rs.getObject("entry_id", UUID.class), typed, rs.getDate("ticket_date").toLocalDate(),
                     rs.getString("label"), rs.getString("party_name"), rs.getString("nature"), amount, rs.getBoolean("retained"), kept, counted,
-                    rs.getString("reason"), photo, rs.getObject("media", UUID.class), rs.getString("author"), List.copyOf(marks), rs.getObject("movement_id", UUID.class), rs.getString("number"));
+                    rs.getString("reason"), photo, rs.getObject("media", UUID.class), rs.getString("author"), List.copyOf(marks), rs.getObject("movement_id", UUID.class), rs.getString("number"),
+                    rs.getString("refs"));
         }, id);
     }
 

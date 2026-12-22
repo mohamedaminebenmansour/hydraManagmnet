@@ -36,7 +36,8 @@ public class BankLineQuery {
     public record LineRow(UUID id, UUID potId, String potName, LocalDate opDate, LocalDate valueDate, String label,
                           BigDecimal amount, BigDecimal balance, String status, UUID movementId,
                           String movementNumber, boolean matchedAuto, int ageDays, String ageBand,
-                          boolean toReview, String proposedBy, String proposedLabel, int parts) {}
+                          boolean toReview, String proposedBy, String proposedLabel, int parts,
+                          UUID proposedPartyId, String proposedParty, String proposedRefs) {}
 
     public record LinePage(List<LineRow> items, long total, BigDecimal totalAmount, int page, int size) {}
 
@@ -130,7 +131,8 @@ public class BankLineQuery {
                     where x.bank_line_id = l.id)) as movement_number,
                    (select count(*) from bank_line_part x where x.bank_line_id = l.id) as parts, l.matched_auto, (current_date - l.op_date) as age,
                    (l.review_needed and l.reviewed_at is null) as to_review,
-                   (select u.full_name from app_user u where u.id = l.proposed_by) as proposed_by_name, l.proposed_label
+                   (select u.full_name from app_user u where u.id = l.proposed_by) as proposed_by_name, l.proposed_label, l.proposed_party_id,
+                   (select y.name from party y where y.id = l.proposed_party_id) as proposed_party, array_to_string(l.proposed_delivery_refs, ', ') as proposed_refs
             """;
 
     private static final String FROM = """
@@ -183,7 +185,8 @@ public class BankLineQuery {
                 rs.getBigDecimal("amount"), rs.getBigDecimal("balance"), rs.getString("eff_status"),
                 "UNMATCHED".equals(rs.getString("eff_status")) ? null : rs.getObject("movement_id", UUID.class),
                 rs.getString("movement_number"), rs.getBoolean("matched_auto"), age, band(age),
-                rs.getBoolean("to_review"), rs.getString("proposed_by_name"), rs.getString("proposed_label"), rs.getInt("parts"));
+                rs.getBoolean("to_review"), rs.getString("proposed_by_name"), rs.getString("proposed_label"), rs.getInt("parts"),
+                rs.getObject("proposed_party_id", UUID.class), rs.getString("proposed_party"), rs.getString("proposed_refs"));
     }
 
     static byte[] workbook(List<LineRow> rows) {

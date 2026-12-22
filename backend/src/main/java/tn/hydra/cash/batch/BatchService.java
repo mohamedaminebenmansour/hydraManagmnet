@@ -12,6 +12,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.MovementNature;
+import tn.hydra.cash.operation.DeliveryRefs;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
 import tn.hydra.document.dto.DocumentResponse;
@@ -43,10 +44,24 @@ public class BatchService {
     /** kind BOX: potId; kind ADVANCE: partyId, potId and projectId optional (CB10 defaults). projectId: for an office box. */
     public record Create(String kind, UUID potId, UUID partyId, UUID projectId) {}
 
-    public record NewLine(LocalDate date, String label, String partyName, String nature, BigDecimal amount) {}
+    public record NewLine(LocalDate date, String label, String partyName, String nature, BigDecimal amount, String deliveryRefs) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public NewLine {}
 
-    /** The decision on one line (CB3), saved at once. retainedAmount null = the amount of the ticket. */
-    public record Change(boolean retained, BigDecimal retainedAmount, String nature, String reason) {}
+        public NewLine(LocalDate date, String label, String partyName, String nature, BigDecimal amount) {
+            this(date, label, partyName, nature, amount, null);
+        }
+    }
+
+    /** The decision on one line (CB3), saved at once. retainedAmount null = the amount of the ticket; deliveryRefs null = unchanged, empty = none. */
+    public record Change(boolean retained, BigDecimal retainedAmount, String nature, String reason, String deliveryRefs) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public Change {}
+
+        public Change(boolean retained, BigDecimal retainedAmount, String nature, String reason) {
+            this(retained, retainedAmount, nature, reason, null);
+        }
+    }
 
     public record Created(UUID id, boolean existing, int added) {}
 
@@ -190,8 +205,9 @@ public class BatchService {
         String party = BatchQuery.blank(l.partyName());
         if (party != null && party.length() > 120) throw new BadRequestException("PARTY_TOO_LONG", "Le bénéficiaire tient en 120 caractères.");
         jdbc.update("""
-                insert into cash_batch_line (org_id, batch_id, typed_by, ticket_date, label, party_name, nature, amount) values (?, ?, ?, ?, ?, ?, ?, ?)
-                """, me.getOrgId(), id, me.getId(), l.date(), label, party, nature(l.nature()), l.amount());
+                insert into cash_batch_line (org_id, batch_id, typed_by, ticket_date, label, party_name, nature, amount, delivery_refs)
+                values (?, ?, ?, ?, ?, ?, ?, ?, string_to_array(nullif(?, ''), chr(10)))
+                """, me.getOrgId(), id, me.getId(), l.date(), label, party, nature(l.nature()), l.amount(), DeliveryRefs.lines(DeliveryRefs.read(l.deliveryRefs())));
         proposeNatures(id);
         return query.detail(auth, id);
     }
@@ -215,6 +231,10 @@ public class BatchService {
         if (reason != null && reason.length() > 300) throw new BadRequestException("REASON_TOO_LONG", "Le motif tient en 300 caractères.");
         jdbc.update("update cash_batch_line set retained = ?, retained_amount = ?, nature = ?, reason = ? where id = ?",
                 c.retained(), kept, nature(c.nature()), reason, lineId);
+        if (c.deliveryRefs() != null) {
+            jdbc.update("update cash_batch_line set delivery_refs = string_to_array(nullif(?, ''), chr(10)) where id = ?",
+                    DeliveryRefs.lines(DeliveryRefs.read(c.deliveryRefs())), lineId);
+        }
         return query.detail(auth, id);
     }
 

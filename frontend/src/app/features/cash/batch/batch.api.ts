@@ -25,6 +25,8 @@ export interface BatchLine {
   id: string; entryId: string | null; typed: boolean; date: string; label: string; partyName: string | null; nature: string | null;
   amount: number | null; retained: boolean; retainedAmount: number | null; counted: number | null; reason: string | null; photoId: string | null;
   mediaId: string | null; author: string | null; marks: Mark[]; movementId: string | null; movementNumber: string | null;
+  /** BL7: numbers of the delivery notes, separated by a comma. */
+  deliveryRefs?: string | null;
 }
 
 export interface Check { code: string; ok: boolean; text: string }
@@ -36,11 +38,15 @@ export interface BatchDetail {
   lines: BatchLine[]; ticketTotal: number; retainedTotal: number; refusedTotal: number; aboveCap: number; checks: Check[]; files: BatchFile[];
   refillFromPotId: string | null; sources: Source[]; refillMovementId: string | null; selfPostLimit: number;
   canEdit: boolean; canValidate: boolean; canSendRefill: boolean; natures: string[];
+  /** Ticket → what its delivery number says. */
+  deliveries?: Record<string, string[]>;
 }
 
 export interface Created { id: string; existing: boolean; added: number }
-export interface NewLine { date: string; label: string; partyName: string | null; nature: string | null; amount: number | null }
-export interface Change { retained: boolean; retainedAmount: number | null; nature: string | null; reason: string | null }
+export interface NewLine { date: string; label: string; partyName: string | null; nature: string | null; amount: number | null; deliveryRefs?: string | null }
+export interface Change { retained: boolean; retainedAmount: number | null; nature: string | null; reason: string | null;
+  /** null: unchanged; empty: none. */
+  deliveryRefs?: string | null }
 export interface ValidateBody { refill: boolean; fromPotId: string | null; sendNow: boolean }
 export interface ValidateResult {
   id: string; number: string; payments: number; retained: number; refillMovementId: string | null; refillState: RefillState; warnings: string[];

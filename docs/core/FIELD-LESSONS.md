@@ -38,7 +38,7 @@ Pairs of bons with the same text and amount a few days apart looked like doubles
 Amount + beneficiary alone gave many false alarms.
 → **Duplicate detection compares delivery numbers, not amounts. A bon that pays material or machine days must carry the supplier's
 delivery number (BL).**
-Plan: **new** (T37).
+Plan: T37 A4, done: money form (D173), cash tickets and bank lines (D182).
 
 ### A5 — Typed totals lie
 Summary boxes and SUBTOTAL headers were not updated or skipped hidden rows; the lines were right. A broken formula hid one bank balance.

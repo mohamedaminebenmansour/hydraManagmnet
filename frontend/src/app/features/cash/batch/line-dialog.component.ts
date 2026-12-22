@@ -9,7 +9,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { BatchApi, BatchDetail, NewLine } from './batch.api';
-import { newLineErrors } from './batch-words';
+import { hasDelivery, newLineErrors } from './batch-words';
 
 /**
  * « Ajouter un ticket » (CB2): a ticket typed from paper. The panel stays open after each ticket, so a stack of 20 papers is typed in a row;
@@ -45,6 +45,11 @@ import { newLineErrors } from './batch-words';
             </select>
           </hydra-field>
         </div>
+        @if (hasDelivery(nature())) {
+          <hydra-field label="N° du bon de livraison" for="bl-ref" [optional]="true" help="Avec « Payé à », HYDRA voit si la même livraison est déjà payée.">
+            <input #r id="bl-ref" class="hy-input" autocomplete="off" [value]="refs()" (input)="refs.set(r.value); dirty.set(true)" />
+          </hydra-field>
+        }
         @if (added()) { <p class="added" role="status">{{ added() }} ticket{{ added() > 1 ? 's' : '' }} ajouté{{ added() > 1 ? 's' : '' }}.</p> }
       </div>
       <div foot class="foot">
@@ -76,6 +81,8 @@ export class BatchLineDialogComponent {
   protected readonly label = signal('');
   protected readonly partyName = signal('');
   protected readonly nature = signal('');
+  protected readonly refs = signal('');
+  protected readonly hasDelivery = hasDelivery;
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
   protected readonly added = signal(0);
@@ -86,6 +93,7 @@ export class BatchLineDialogComponent {
 
   private readonly body = computed<NewLine>(() => ({
     date: this.date(), label: this.label(), partyName: this.partyName().trim() || null, nature: this.nature() || null, amount: this.amount(),
+    deliveryRefs: hasDelivery(this.nature()) ? this.refs().trim() || null : null,
   }));
   private readonly errors = computed(() => newLineErrors(this.body(), this.today, this.cap()));
 
@@ -119,6 +127,7 @@ export class BatchLineDialogComponent {
     this.label.set('');
     this.partyName.set('');
     this.nature.set('');
+    this.refs.set('');
     this.dirty.set(false);
     this.tried.set(false);
   }

@@ -6,7 +6,8 @@ import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { routes } from '@app/app.routes';
 import { CASH_MANIFEST } from '../cash.manifest';
-import { BatchDetail, BatchLine } from './batch.api';
+import { BatchDetail, BatchLine, Change } from './batch.api';
+import { BatchLinesComponent } from './batch-lines.component';
 import { CashBatchComponent } from './batch.component';
 import { afterRefill, day, lateLook, lineProblem, newLineErrors, rowState, sinceText, stateLook } from './batch-words';
 
@@ -60,6 +61,24 @@ describe('Relevés de caisse: words and checks (T25)', () => {
     expect(Object.keys(newLineErrors({ ...ok, date: '2027-02-01' }, '2027-01-08', 500))).toEqual(['date']);
     expect(newLineErrors({ ...ok, amount: 600 }, '2027-01-08', 500)['amount']).toContain('bon pour paiement');
     expect(Object.keys(newLineErrors({ ...ok, label: ' ', amount: null }, '2027-01-08', 500))).toEqual(['label', 'amount']);
+  });
+
+  it('asks the delivery note of materials only, and sends it with the whole decision (BL7)', () => {
+    TestBed.configureTestingModule({ imports: [BatchLinesComponent], providers: [provideRouter([])] });
+    const f = TestBed.createComponent(BatchLinesComponent);
+    f.componentRef.setInput('lines', [line(), line({ id: 'l2', label: 'Sable', nature: 'MATERIEL', deliveryRefs: 'BL 45' })]);
+    f.componentRef.setInput('edit', true);
+    f.componentRef.setInput('deliveries', { l2: ['Bon de livraison BL 45 : déjà payé.'] });
+    const sent: Change[] = [];
+    f.componentInstance.changed.subscribe(c => sent.push(c.change));
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const fields = el.querySelectorAll<HTMLInputElement>('input.bl');
+    expect(fields.length).withContext('not for fuel').toBe(1);
+    expect(el.textContent).toContain('déjà payé');
+    fields[0].value = ' BL 46 ';
+    fields[0].dispatchEvent(new Event('change'));
+    expect(sent[0]).toEqual({ retained: true, retainedAmount: 45, nature: 'MATERIEL', reason: null, deliveryRefs: 'BL 46' });
   });
 
   it('says where the box stands after the refill (CB7)', () => {

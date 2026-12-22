@@ -282,6 +282,10 @@ proved by a delivery; (d) each statement received is a version, compared with ou
 **D173 (22/12/2026, recommended option taken, as the owner asked: « make the 6 steps automatically and always take best action as expert »; delivery notes on a
 payment, T37 A4)**: (a) a payment for materials or machine days without an invoice gives the delivery number, or why there is none; (b) a double payment is searched by
 delivery number, the amount only when a number is missing; (c) said to who asks and to who approves, never blocked. Rules BL1–BL6: `docs/modules/cash/bon-de-livraison.md`.
+**D182 (22/12/2026, recommended option taken, as the owner asked: « do the 6 next steps automatically and always as expert take best recommendation »; delivery number on
+tickets and bank payments, T37 A4 second part)**: (a) the number is asked on the material and machine tickets of a relevé, and on a payment created from a bank line once its
+supplier is chosen; never required there; (b) the name written on a ticket is compared only when exactly one third party has it, otherwise the screen says it is not compared;
+(c) said, never blocked. Rules BL7–BL9: `docs/modules/cash/bon-de-livraison.md`.
 **D164 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; cash batch, T25)**:
 (a) the tickets of a cash box are checked together in a « relevé de caisse » (`/tresorerie/releves`): one relevé per box and per chantier, the pending « Bons de caisse »
 of the holder enter by themselves, paper tickets are typed with one photo of the stack; (b) each line is retained, reduced or refused with a reason; a ticket above the

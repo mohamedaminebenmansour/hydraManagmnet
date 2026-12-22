@@ -67,6 +67,8 @@ class CashBatchTest {
     @Autowired private BatchQuery query;
     @Autowired private BatchValidation validation;
     @Autowired private AdvanceQuery advances;
+    @Autowired private tn.hydra.cash.operation.DeliveryRefs deliveries;
+    @Autowired private tn.hydra.check.CheckQuery checks;
 
     @BeforeAll
     static void appRoleCanLogIn() {
@@ -283,6 +285,48 @@ class CashBatchTest {
         } finally {
             org = before;
         }
+    }
+
+    /** T37 A4 (BL7, BL8): the same delivery is seen on a ticket, by its number and by the name written on it. */
+    @Test
+    void aTicketNamesItsDelivery_andTheSameOnePaidBefore_isSaid() {
+        UUID supplier = owner.queryForObject("insert into party (org_id, type, name) values (?, 'SUPPLIER', 'Carrière du Nord SARL') returning id", UUID.class, org);
+        owner.update("""
+                insert into cash_movement (org_id, movement_type, amount, movement_date, from_pot_id, project_id, party_id, money_kind, label, status, created_by, delivery_refs)
+                values (?, 'OUT', 800, current_date, ?, ?, ?, 'REAL', 'Sable', 'POSTED', ?, array['BL-0045'])
+                """, org, office, project, supplier, gerant.id());
+        UUID id = as(finance1, auth -> batches.create(auth, new Create("BOX", box, null, null))).id();
+        BatchQuery.Detail d = delivery(id, "Sable", "Ste Carriere du Nord", "90", "bl 45");
+        UUID sand = d.lines().get(0).id();
+        assertThat(d.lines().get(0).deliveryRefs()).isEqualTo("bl 45");
+        assertThat(d.deliveries().get(sand)).singleElement().asString().contains("déjà payé 800,000 TND");
+
+        d = delivery(id, "Gravier", "CARRIERE DU NORD", "60", "N° 45");
+        UUID gravel = d.lines().stream().filter(l -> "Gravier".equals(l.label())).findFirst().orElseThrow().id();
+        assertThat(d.deliveries().get(sand)).anyMatch(w -> w.startsWith("Un autre ticket") && w.contains("60,000"));
+        d = delivery(id, "Clous", "Quincaillerie", "30", "BL 9");
+        UUID nails = d.lines().stream().filter(l -> "Clous".equals(l.label())).findFirst().orElseThrow().id();
+        assertThat(d.deliveries().get(nails)).singleElement().asString().startsWith("Numéro gardé, mais pas comparé");
+
+        // A decision without the number keeps it; an empty one takes it off.
+        d = as(finance1, auth -> batches.change(auth, id, sand, new Change(true, null, "MATERIEL", null)));
+        assertThat(d.lines().get(0).deliveryRefs()).isEqualTo("bl 45");
+        d = as(finance1, auth -> batches.change(auth, id, gravel, new Change(true, null, "MATERIEL", null, "")));
+        assertThat(d.deliveries()).doesNotContainKey(gravel);
+
+        as(finance1, auth -> batches.addFiles(auth, id, List.of(new MockMultipartFile("files", "tickets.jpg", "image/jpeg", "t".getBytes()))));
+        as(finance2, auth -> validation.validate(auth, id, new Validate(false, null)));
+        assertThat(owner.queryForObject("select array_to_string(m.delivery_refs, ',') from cash_movement m join cash_batch_line l on l.movement_id = m.id where l.id = ?",
+                String.class, sand)).isEqualTo("bl 45");
+        // The next payment of this delivery sees both, and « Deux preuves » puts them together under the supplier.
+        List<String> next = as(finance1, auth -> deliveries.check(checks.me(auth), supplier, null, List.of("0045"), null));
+        assertThat(next).hasSize(2);
+        var page = as(gerant, auth -> checks.page(checks.me(auth), "DOUBLE_PAY", new tn.hydra.check.CheckQuery.Filter(null, null, null, false), 0, 50));
+        assertThat(page.items()).singleElement().satisfies(l -> assertThat(l.amountB()).isEqualByComparingTo("890"));
+    }
+
+    private BatchQuery.Detail delivery(UUID batch, String label, String party, String amount, String refs) {
+        return as(finance1, auth -> batches.addLine(auth, batch, new NewLine(LocalDate.now(), label, party, "MATERIEL", new BigDecimal(amount), refs)));
     }
 
     // ---- helpers ----

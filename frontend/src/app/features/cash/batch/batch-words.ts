@@ -49,6 +49,9 @@ export function lineWho(l: BatchLine): string {
     .filter(Boolean).join(' · ');
 }
 
+/** BL2, BL7: these are proved by a delivery note. On a ticket the number is asked, never required. */
+export const hasDelivery = (nature: string | null) => nature === 'MATERIEL' || nature === 'LOCATION';
+
 /** CB3: a refused line, or a lower amount, needs its reason; a retained line needs its nature and its amount. */
 export function lineProblem(l: BatchLine): string | null {
   if (!l.retained) return l.reason ? null : 'Dites pourquoi : le porteur le verra.';
