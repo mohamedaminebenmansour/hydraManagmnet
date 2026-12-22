@@ -323,6 +323,10 @@ that stays (`REAL`), money that must come back is « avancé », transfers are n
 (e) new alert `SITE_CASH` (doc 50 A12), default 20,000 TND, followed by the gérant, set and postponed like the others (D159); (f) the Monday summary is one A4 PDF made
 on demand from the same figures; sending it waits for `52` N-05. Rules TB1–TB9: `docs/modules/cash/tableaux-de-bord.md`.
 
+**D174 (22/12/2026, recommended option taken, as the owner asked: « make the 6 steps automatically and always take best action as expert »; controls engine, T38)**:
+(a) a control compares two **independent** records and shows both; (b) it is calculated at each reading (D159), only decisions and the picture of a closed month are stored; (c) a control is a class of
+the code, its settings are data; (d) first controls: subcontractor paid beyond his work, delivery paid twice, large payment seen by one person, advances above a ceiling; (e) module `check`,
+apart from `controle`. Rules DC1–DC9: `docs/modules/check/spec.md`.
 **D160 (20/12/2026, asked by the owner: « don't use external AI or any model, these money things are maths, we can do them with algorithms »)**:
 (a) HYDRA uses **no external AI service and no machine-learning model** for now: no LLM, no OCR, no speech recognition, no learned
 prediction, in the backend, the frontend or a script; (b) every money result, control, match, alert and suggestion is a **deterministic

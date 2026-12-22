@@ -200,6 +200,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `TEST-CONTROLE.md` — manual test script for the Contrôle de trésorerie module
 - `controle/PLAN-V2.md` — Contrôle v2 plan: business rules, screens, phases
 - `controle/prototype.html`, `controle/sample.json` — Contrôle UI prototype and FAKE import sample
+- `modules/check/spec.md` — controls engine « Deux preuves » (T38, D174): spec only, no code yet
 - `core/PLAN-CORE.md` — HYDRA core plan: invariants, soft controls, layers, wave 1/2 steps
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
 - `modules/sales/spec.md` — invoices issued and avoirs (T35, D170): spec only, no code; waits for the accountant (`52` K-07 to K-14)
