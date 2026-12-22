@@ -33,3 +33,4 @@ Open questions: `docs/plan-metier/52` J-01, J-02, J-05, K-02, K-03 (rates of the
 
 **Next.** Client quantities against subcontractor attachements, T35 (invoices issued), profit per
 chantier on the dashboards (T30 waits for this module).
+- Works done under a main contractor (T26, D177): **spec only**, `titulaire.md`. Nothing is built; K-15 and K-16 first.

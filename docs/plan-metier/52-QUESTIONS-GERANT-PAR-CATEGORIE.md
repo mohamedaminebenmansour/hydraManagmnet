@@ -174,6 +174,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | J-09 | Délai consommé compté comme le client (ordres de service) ? Litige déjà eu ? Délai du CCAP et pénalités ? | I | — | `33` Q25, `41` Q8 |
 | J-10 | Réserves du PV provisoire : qui les lève, en combien de temps, comment le client confirme ? | I | — | `32` Q12 |
 | J-11 | Combien de marchés en cours, combien financés par un bailleur (TVA suspendue) ? | G | — | `07` Q05, `16` Q-H3 |
+| J-12 | Compte avec le titulaire : qui le signe chaque mois, et quand un mois est-il fermé pour les deux sociétés ? | G | Fermé quand les deux l'ont accepté | `modules/market/titulaire.md` TL8 |
 
 ## K. Impôts et taxes (à faire confirmer par le comptable)
 
@@ -193,6 +194,8 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | K-12 | Droit de timbre sur les factures aux clients publics : dû ou non ? Le client le paie-t-il en plus du décompte ? | C | 1 DT sur la facture, à part, pas ajouté au compte du marché | `modules/sales/spec.md` IF11 |
 | K-13 | Le décompte signé vaut-il facture, ou faut-il une facture séparée ? | C | Facture séparée | `modules/sales/spec.md` §13 |
 | K-14 | L'avance de démarrage demande-t-elle une facture, avec TVA ? | C | Rien avant la réponse | `modules/sales/spec.md` §13 |
+| K-15 | Notre part chez un titulaire : la TVA se calcule-t-elle avant ou après la retenue de garantie ? Le titulaire nous retient-il la RS, à quel taux et sur quel montant ? | C | TVA après la garantie ; RS 1 % du TTC (un cas réel) | `modules/market/titulaire.md` TL1 |
+| K-16 | Facturons-nous au titulaire toute notre part, et lui ses fournitures (deux factures), ou seulement le net ? | C | Deux factures, aucune compensation dans la TVA | `modules/market/titulaire.md` §11 |
 
 ## L. Comptable externe : export, clôture, conservation
 
