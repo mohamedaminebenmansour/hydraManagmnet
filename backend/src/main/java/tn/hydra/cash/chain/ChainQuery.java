@@ -37,7 +37,7 @@ public class ChainQuery {
 
     private record Money(UUID id, String status, String type, String kind, String number, LocalDate date, BigDecimal amount, UUID bcId, String deliveries,
                          String partyType, boolean seen, boolean bank, LocalDate seenOn, String holder, UUID entry, String visa, String visaPerson,
-                         String visaRole, LocalDate visaDate, UUID visaStep) {}
+                         String visaRole, LocalDate visaDate, UUID visaStep, boolean reversed) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -112,10 +112,10 @@ public class ChainQuery {
         if (m.entry() != null) out.add(new Step("TICKET", "DONE", 1, null, null, null, null, null, null));
         if (m.visa() != null) out.add(new Step("VISA", m.visa(), 1, null, m.visaDate(), m.visaPerson(), m.visaRole(), null, m.visaStep()));
         boolean paid = "POSTED".equals(m.status()) || "IN_TRANSIT".equals(m.status());
-        out.add(new Step("PAYMENT", paid ? "DONE" : "VOID".equals(m.status()) || "REFUSED".equals(m.visa()) ? "REFUSED" : "WAIT", 1, m.number(), paid ? m.date() : null,
+        out.add(new Step("PAYMENT", paid && !m.reversed() ? "DONE" : m.reversed() || "VOID".equals(m.status()) || "REFUSED".equals(m.visa()) ? "REFUSED" : "WAIT", 1, m.number(), paid ? m.date() : null,
                 null, null, m.amount(), m.id()));
         if (m.holder() != null) out.add(new Step("RECEIVED", "IN_TRANSIT".equals(m.status()) ? "WAIT" : "DONE", 1, null, null, m.holder(), null, null, null));
-        if (m.bank() && paid) out.add(new Step("BANK", m.seenOn() == null ? "WAIT" : "DONE", 1, null, m.seenOn(), null, null, null, null));
+        if (m.bank() && paid && (!m.reversed() || m.seenOn() != null)) out.add(new Step("BANK", m.seenOn() == null ? "WAIT" : "DONE", 1, null, m.seenOn(), null, null, null, null));
         return out;
     }
 
@@ -188,7 +188,8 @@ public class ChainQuery {
                        (select e.id from site_entry e where e.movement_id = m.id limit 1) as entry,
                        case i.status when 'RUNNING' then 'WAIT' when 'COMPLETED' then 'DONE' when 'REJECTED' then 'REFUSED' end as visa,
                        coalesce(u.full_name, u.email) as visa_person, case when i.status = 'RUNNING' and u.id is null then v.assignee_role end as visa_role,
-                       v.completed_at::date as visa_date, case when i.status = 'RUNNING' then v.id end as visa_step
+                       v.completed_at::date as visa_date, case when i.status = 'RUNNING' then v.id end as visa_step,
+                       exists (select 1 from cash_movement r where r.reverses_id = m.id and r.org_id = m.org_id and r.status <> 'VOID') as reversed
                   from cash_movement m left join party y on y.id = m.party_id
                   left join cash_pot tp on tp.id = m.to_pot_id left join app_user h on h.id = tp.holder_id
                   left join lateral (select x.id, x.status from process_instance x where x.org_id = m.org_id and x.subject_type = 'CASH_MOVEMENT' and x.subject_id = m.id
@@ -203,7 +204,7 @@ public class ChainQuery {
                 rs.getObject("movement_date", LocalDate.class), rs.getBigDecimal("amount"), rs.getObject("bc_id", UUID.class), rs.getString("deliveries"),
                 rs.getString("party_type"), rs.getBoolean("seen"), rs.getBoolean("bank"), rs.getObject("seen_on", LocalDate.class), rs.getString("holder"),
                 rs.getObject("entry", UUID.class), rs.getString("visa"), rs.getString("visa_person"), rs.getString("visa_role"), rs.getObject("visa_date", LocalDate.class),
-                rs.getObject("visa_step", UUID.class)), me.getId(), me.getOrgId(), ids.toArray(UUID[]::new));
+                rs.getObject("visa_step", UUID.class), rs.getBoolean("reversed")), me.getId(), me.getOrgId(), ids.toArray(UUID[]::new));
     }
 
     private Set<UUID> ordersOf(AppUser me, Set<UUID> invoices) {

@@ -30,9 +30,11 @@ export interface Decision {
   looks: LookCode[];
   canApprove: boolean;
   bulk: boolean;
+  /** The gérant sees every step: this one belongs to this person (a name) or this role (a code). Null: mine. */
+  insteadOf?: string | null;
 }
 
-export interface DecisionPage { items: Decision[]; total: number; late: number; page: number; size: number }
+export interface DecisionPage { items: Decision[]; total: number; late: number; others?: number; page: number; size: number }
 
 /** done false: nothing was approved for this line, `message` says why. */
 export interface BulkResult { done: number; amount: number; items: { stepInstanceId: string; done: boolean; message: string | null }[] }

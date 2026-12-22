@@ -34,7 +34,7 @@ import { ACT, REASONS, fileLink, nameOf, rulesOf, sinceText } from './decision-w
     <div class="acts">
       <hydra-button label="Voir" [link]="file()" />
       <hydra-button label="Refuser" [disabled]="busy()" (press)="why.set(!why())" />
-      <hydra-button kind="main" icon="approve" [label]="word()" [busy]="busy()" [disabled]="!d.canApprove" (press)="approve.emit()" />
+      <hydra-button [kind]="d.insteadOf ? 'plain' : 'main'" icon="approve" [label]="word()" [busy]="busy()" [disabled]="!d.canApprove" (press)="approve.emit()" />
     </div>
     @if (!d.canApprove) { <p class="note">Il faut un justificatif avant de valider.</p> }
     @if (why()) {

@@ -43,15 +43,17 @@ public class DecisionQuery {
     /**
      * act: APPROVE a visa, SEND a request that is prepared, or EXECUTE a payment already approved. looks: what to check first (codes of
      * {@link PaymentLooks}, and OWN, VISAS, LIMIT). canApprove: false when the step wants a paper that is not there. bulk: may be approved with others.
+     * insteadOf: the gérant sees every step; this one belongs to somebody else (their name, else the code of the role). Null: mine.
      */
     public record Decision(UUID stepInstanceId, UUID instanceId, String subjectType, UUID subjectId, String who, BigDecimal amount, String what,
                            String invoice, String source, String projectName, String askedBy, Instant since, boolean late, String stepName, String act,
-                           Paper paper, boolean hasPaper, List<String> looks, boolean canApprove, boolean bulk) {}
+                           Paper paper, boolean hasPaper, List<String> looks, boolean canApprove, boolean bulk, String insteadOf) {}
 
-    public record DecisionPage(List<Decision> items, long total, long late, int page, int size) {}
+    /** Mine first, then the steps of others; others: how many of the total are not mine. */
+    public record DecisionPage(List<Decision> items, long total, long late, long others, int page, int size) {}
 
     private record Row(UUID step, UUID instance, String type, UUID subject, String who, BigDecimal amount, String what, String projectName, String askedBy,
-                       UUID askedById, Instant since, boolean late, String stepName, String stepKey, boolean paperWanted, boolean paperOnStep, int visas) {}
+                       UUID askedById, Instant since, boolean late, String stepName, String stepKey, boolean paperWanted, boolean paperOnStep, int visas, String insteadOf) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -74,7 +76,8 @@ public class DecisionQuery {
         int p = Math.max(page, 0);
         int s = size <= 0 || size > 50 ? 20 : size;
         List<Decision> all = all(auth, r -> type == null || type.isBlank() || type.equals(r.type()));
-        return new DecisionPage(all.stream().skip((long) p * s).limit(s).toList(), all.size(), all.stream().filter(Decision::late).count(), p, s);
+        return new DecisionPage(all.stream().skip((long) p * s).limit(s).toList(), all.size(), all.stream().filter(Decision::late).count(),
+                all.stream().filter(d -> d.insteadOf() != null).count(), p, s);
     }
 
     /** These steps as they are now, among those that wait for this person. */
@@ -86,28 +89,34 @@ public class DecisionQuery {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
         List<Object> args = new ArrayList<>();
         String base = MyActionsSql.mine(me, args);
+        args.addAll(List.of(Boolean.TRUE.equals(me.getIsOwner()), me.getId(), me.getId()));
         args.add(TYPES.toArray(String[]::new));
         List<Row> rows = jdbc.query(base + """
+                select * from (
                 select w.step_instance_id, w.instance_id, w.subject_type, w.subject_id, coalesce(y.name, sp.name) as who, w.subject_amount,
                        case w.subject_type when 'CASH_MOVEMENT' then cm.label else coalesce(po.reference, 'Bon de commande') end as what,
                        w.project_name, coalesce(u.full_name, u.email) as asked_by, i.created_by, w.started_at, w.late, w.step_name, s.step_key,
                        s.requires_attachment, cm.document_id is not null or exists (select 1 from process_step_document d where d.step_instance_id = s.id) as on_step,
-                       (select count(*) from process_template_step t where t.template_id = i.template_id and t.step_key not in ('DRAFT', 'POST')) as visas
+                       (select count(*) from process_template_step t where t.template_id = i.template_id and t.step_key not in ('DRAFT', 'POST')) as visas,
+                       case when not ? or s.assignee_user_id = ? or s.assignee_user_id is null
+                                 and (s.assignee_role = 'OWNER' or hydra_holds_role(w.project_id, ?, s.assignee_role)) then null
+                            else coalesce(au.full_name, au.email, s.assignee_role) end as instead_of
                   from mine w
                   join process_step_instance s on s.id = w.step_instance_id
                   join process_instance i on i.id = w.instance_id
                   left join app_user u on u.id = i.created_by
+                  left join app_user au on au.id = s.assignee_user_id
                   left join cash_movement cm on w.subject_type = 'CASH_MOVEMENT' and cm.id = w.subject_id
                   left join party y on y.id = cm.party_id
                   left join purchase_order po on w.subject_type = 'PURCHASE_ORDER' and po.id = w.subject_id
                   left join party sp on sp.id = po.supplier_party_id
-                 where w.bucket = 'TODO' and w.subject_type = any (?)
-                 order by w.late desc, w.started_at nulls last, w.step_instance_id limit\s""" + MOST, (rs, n) -> {
+                 where w.bucket = 'TODO' and w.subject_type = any (?)) d
+                 order by d.instead_of is not null, d.late desc, d.started_at nulls last, d.step_instance_id limit\s""" + MOST, (rs, n) -> {
             Timestamp since = rs.getTimestamp("started_at");
             return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString("who"),
                     rs.getBigDecimal("subject_amount"), rs.getString("what"), rs.getString("project_name"), rs.getString("asked_by"),
                     rs.getObject("created_by", UUID.class), since == null ? null : since.toInstant(), rs.getBoolean("late"), rs.getString("step_name"),
-                    rs.getString("step_key"), rs.getBoolean("requires_attachment"), rs.getBoolean("on_step"), rs.getInt("visas"));
+                    rs.getString("step_key"), rs.getBoolean("requires_attachment"), rs.getBoolean("on_step"), rs.getInt("visas"), rs.getString("instead_of"));
         }, args.toArray()).stream().filter(kept).toList();
 
         Map<UUID, PaymentLooks.Look> payments = looks.of(me, rows.stream().filter(r -> "CASH_MOVEMENT".equals(r.type())).map(Row::subject).toList());
@@ -133,7 +142,7 @@ public class DecisionQuery {
                 look == null ? null : look.source(), r.projectName(), r.askedBy(), r.since(), r.late(), r.stepName(), act,
                 proof == null ? null : papers.get(proof), proof != null, List.copyOf(check), can,
                 // DL4: only a payment, only a visa, nothing to check. An order has its lines to read first.
-                payment && look != null && "APPROVE".equals(act) && can && check.isEmpty());
+                payment && look != null && "APPROVE".equals(act) && can && check.isEmpty() && r.insteadOf() == null, r.insteadOf());
     }
 
     /** The last version of each paper, only those this person may download. One question per folder, not per paper. */
