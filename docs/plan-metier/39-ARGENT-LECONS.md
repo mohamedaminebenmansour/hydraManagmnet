@@ -337,6 +337,11 @@ on demand from the same figures; sending it waits for `52` N-05. Rules TB1–TB9
 (a) a control compares two **independent** records and shows both; (b) it is calculated at each reading (D159), only decisions and the picture of a closed month are stored; (c) a control is a class of
 the code, its settings are data; (d) first controls: subcontractor paid beyond his work, delivery paid twice, large payment seen by one person, advances above a ceiling; (e) module `check`,
 apart from `controle`. Rules DC1–DC9: `docs/modules/check/spec.md`.
+
+**D176 (22/12/2026, recommended option taken, as the owner asked; tenders, T36, spec only)**: (a) an offer has its own tables; won, it creates once the chantier, its bordereau and its
+market; (b) the Word file is read exactly, what is not sure is a doubt a person confirms; (c) « Prête » is refused while a cause of rejection remains; (d) what remains on a price is shown after
+the rabais; (e) not built before the owner says how many tenders a year (M-13). Rules TD1–TD11: `docs/modules/tender/spec.md`.
+
 **D160 (20/12/2026, asked by the owner: « don't use external AI or any model, these money things are maths, we can do them with algorithms »)**:
 (a) HYDRA uses **no external AI service and no machine-learning model** for now: no LLM, no OCR, no speech recognition, no learned
 prediction, in the backend, the frontend or a script; (b) every money result, control, match, alert and suggestion is a **deterministic
