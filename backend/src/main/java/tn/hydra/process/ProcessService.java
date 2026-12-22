@@ -1,36 +1,38 @@
 package tn.hydra.process;
 
-import tn.hydra.event.DomainEventService;
-import tn.hydra.event.EventType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
-import tn.hydra.cash.MovementNature;
-import tn.hydra.cash.PaymentMode;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.event.DomainEventService;
+import tn.hydra.event.EventType;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.process.template.ProcessAccess;
+import tn.hydra.process.template.ProjectTemplates;
+import tn.hydra.process.template.TemplateReads;
+import tn.hydra.process.template.TemplateSentence;
+import tn.hydra.process.template.TemplateSteps;
+import tn.hydra.process.template.TemplateWriter;
 import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
-import tools.jackson.databind.ObjectMapper;
 
-import java.sql.Timestamp;
 import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+
+import static tn.hydra.process.template.ProcessText.jsonEscape;
+import static tn.hydra.process.template.ProcessText.toInstant;
 
 /**
  * Process engine service — single-file, pure JdbcTemplate, no JPA flush risk.
@@ -402,13 +404,17 @@ public class ProcessService {
     // ═══════════════════════════════════════════════════════════════
 
     private final JdbcTemplate jdbc;
-    private final AppUserRepository users;
     private final EventLogService audit;
     private final tn.hydra.cash.CashService cashService;  // for auto-post on COMPLETED + handle on REJECTED
-    private final ObjectMapper objectMapper;              // conditions jsonb <-> Map
     private final ApprovalRuleService approvalRuleService; // for the /test endpoint
 
     private final DomainEventService domainEvents;
+    private final ProcessAccess processAccess;
+    private final ProjectTemplates projectTemplates;
+    private final TemplateReads templateReads;
+    private final TemplateSentence templateSentence;
+    private final TemplateSteps templateSteps;
+    private final TemplateWriter templateWriter;
     /** F7 (D135): what happens to the document when its visa ends (BC, later BL / facture). Looked up lazily:
      *  a handler (e.g. the BC module) itself starts processes through this service. */
     private final org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers;
@@ -416,22 +422,23 @@ public class ProcessService {
     /** F7: steps that prepare or execute a request (not a visa): its author may complete them. */
     static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST");
 
-    public ProcessService(JdbcTemplate jdbc,
-                          AppUserRepository users,
-                          EventLogService audit,
-                          tn.hydra.cash.CashService cashService,
-                          ObjectMapper objectMapper,
-                          ApprovalRuleService approvalRuleService,
-            DomainEventService domainEvents,
-            org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers) {
-        this.domainEvents = domainEvents;
-        this.subjectHandlers = subjectHandlers;
+    public ProcessService(JdbcTemplate jdbc, EventLogService audit, tn.hydra.cash.CashService cashService,
+                          ApprovalRuleService approvalRuleService, DomainEventService domainEvents, ProcessAccess processAccess,
+                          ProjectTemplates projectTemplates, TemplateReads templateReads, TemplateSentence templateSentence,
+                          TemplateSteps templateSteps, TemplateWriter templateWriter,
+                          org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers) {
         this.jdbc = jdbc;
-        this.users = users;
         this.audit = audit;
         this.cashService = cashService;
-        this.objectMapper = objectMapper;
         this.approvalRuleService = approvalRuleService;
+        this.domainEvents = domainEvents;
+        this.processAccess = processAccess;
+        this.projectTemplates = projectTemplates;
+        this.templateReads = templateReads;
+        this.templateSentence = templateSentence;
+        this.templateSteps = templateSteps;
+        this.templateWriter = templateWriter;
+        this.subjectHandlers = subjectHandlers;
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -444,52 +451,8 @@ public class ProcessService {
         return subjectHandlers.orderedStream().filter(h -> subjectType.equals(h.subjectType())).findFirst().orElse(null);
     }
 
-    /** Returns the authenticated user from app_user via plain JDBC. */
-    private AppUser currentUser(Authentication auth) {
-        String email = auth.getName();
-        return users.findByEmail(email)
-                .orElseThrow(() -> new IllegalStateException("Unknown user: " + email));
-    }
-
     private UUID currentUserId(Authentication auth) {
-        return currentUser(auth).getId();
-    }
-
-    /**
-     * Enforces: caller is org owner OR a member of the given project.
-     * Throws ResourceNotFoundException (→ 404) so we never reveal project existence
-     * to non-members.
-     */
-    private void requireProjectAccess(AppUser me, UUID projectId) {
-        requireProjectAccess(me, projectId, "PROJECT_READ");
-    }
-
-    /** F7: same rule, for the tool that starts the visa (e.g. STOCK_VIEW for a BC). */
-    private void requireProjectAccess(AppUser me, UUID projectId, String permission) {
-        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
-        if (owner && projectId == null) return;
-        Integer cnt = owner ? jdbc.queryForObject("select count(*) from project where id = ? and org_id = ?", Integer.class, projectId, me.getOrgId())
-                : jdbc.queryForObject("select case when hydra_sees_project(?, ?, ?) then 1 else 0 end", Integer.class, projectId, me.getId(), permission);
-        if (cnt == null || cnt == 0) {
-            throw new ResourceNotFoundException("PROJECT_NOT_FOUND",
-                    "Projet introuvable ou accès refusé");
-        }
-    }
-
-    /**
-     * Enforces: caller is org owner OR is_owner flag.
-     * Used for template admin operations.
-     */
-    /** F5 (BE-12): permission PROCESS_ADMIN, not the role name; the company owner holds every permission. */
-    private void requireOwner(AppUser me) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        boolean allowed = auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> "PERM_PROCESS_ADMIN".equals(a.getAuthority()));
-        if (!allowed) {
-            throw new BusinessRuleException("OWNER_ONLY",
-                    "Permission manquante : configuration des circuits (PROCESS_ADMIN).");
-        }
+        return processAccess.currentUser(auth).getId();
     }
 
     /**
@@ -649,22 +612,13 @@ public class ProcessService {
         return false;
     }
 
-    private static Instant toInstant(Timestamp ts) {
-        return ts == null ? null : ts.toInstant();
-    }
-
-    private static String jsonEscape(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
-
     // ═══════════════════════════════════════════════════════════════
     // 3.4  START PROCESS
     // ═══════════════════════════════════════════════════════════════
 
     @Transactional
     public StartProcessResponse start(Authentication auth, StartProcessCommand cmd) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
         UUID orgId = me.getOrgId();
         if (orgId == null) throw new IllegalStateException("User has no org");
 
@@ -710,12 +664,12 @@ public class ProcessService {
      */
     public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId,
                                                    String subjectType, UUID subjectId, String visibilityPermission) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
         UUID orgId = me.getOrgId();
         if (orgId == null) throw new IllegalStateException("User has no org");
 
         // (1) Project membership
-        requireProjectAccess(me, projectId, visibilityPermission);
+        processAccess.requireProjectAccess(me, projectId, visibilityPermission);
 
         // (2) Load template by id (confirm active + visible to the org) + fetch
         //     key for the response/audit.
@@ -836,7 +790,7 @@ public class ProcessService {
     @Transactional
     public StepResult completeStep(Authentication auth, UUID instanceId,
                                    UUID stepInstanceId, CompleteStepRequest req) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
 
         // Load step + instance in one join (subject_type + subject_id needed for cash hook)
         List<Map<String, Object>> rows = jdbc.queryForList(
@@ -1191,7 +1145,7 @@ public class ProcessService {
                     "Un commentaire est requis pour rejeter une étape");
         }
 
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
 
         List<Map<String, Object>> rows = jdbc.queryForList(
                 """
@@ -1297,7 +1251,7 @@ public class ProcessService {
 
     @Transactional
     public void cancelInstance(Authentication auth, UUID instanceId, CancelRequest req) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
 
         List<Map<String, Object>> rows = jdbc.queryForList(
                 """
@@ -1313,8 +1267,8 @@ public class ProcessService {
         Map<String, Object> inst = rows.get(0);
 
         UUID projectId = (UUID) inst.get("project_id");
-        requireProjectAccess(me, projectId);
-        if (!me.getId().equals(inst.get("created_by"))) requireProjectAdminOrOwner(me, projectId); // T52
+        processAccess.requireProjectAccess(me, projectId);
+        if (!me.getId().equals(inst.get("created_by"))) processAccess.requireProjectAdminOrOwner(me, projectId); // T52
 
         // Only RUNNING can be cancelled
         if (!"RUNNING".equals(inst.get("status"))) {
@@ -1347,7 +1301,7 @@ public class ProcessService {
     // ═══════════════════════════════════════════════════════════════
 
     public ProcessTimeline getTimeline(Authentication auth, UUID instanceId) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
 
         List<Map<String, Object>> instRows = jdbc.queryForList(
                 """
@@ -1451,7 +1405,7 @@ public class ProcessService {
      * approvals; other subjects would need a different payload shape.
      */
     public ApprovalDeskResponse getApprovalDesk(Authentication auth, UUID stepInstanceId) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
 
         // ── (1) Main JOIN: step + instance + movement + party + project + pot + document ──
         // Single query pulls every field the desk needs. LEFT JOINs so a step
@@ -1509,7 +1463,7 @@ public class ProcessService {
 
         // ── (2) Access check — read for project members, write for assignees ──
         // requireProjectAccess for the read (404 if not a member and not owner).
-        if (projectId != null) requireProjectAccess(me, projectId);
+        if (projectId != null) processAccess.requireProjectAccess(me, projectId);
         boolean canAct = canActOnStep(me, assigneeUserId, assigneeRole, projectId);
         boolean stepPending = "PENDING".equalsIgnoreCase((String) row.get("step_status"));
         boolean instanceRunning = "RUNNING".equalsIgnoreCase((String) row.get("instance_status"));
@@ -1635,7 +1589,7 @@ public class ProcessService {
     // ═══════════════════════════════════════════════════════════════
 
     public List<MyTaskSummary> listMyTasks(Authentication auth) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
         UUID orgId = me.getOrgId();
         boolean isOwner = Boolean.TRUE.equals(me.getIsOwner());
 
@@ -1758,9 +1712,9 @@ public class ProcessService {
     public List<ProcessInstanceSummary> listProcessesByProject(
             Authentication auth, UUID projectId, String statusFilter) {
 
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
         UUID orgId = me.getOrgId();
-        requireProjectAccess(me, projectId);
+        processAccess.requireProjectAccess(me, projectId);
 
         // current_step_name = the PENDING step's name (or last DONE if none pending).
         // current_assignee_name = the resolved person for the current step.
@@ -1823,456 +1777,32 @@ public class ProcessService {
                 args);
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // TEMPLATE MANAGEMENT  (admin / owner)
-    // ═══════════════════════════════════════════════════════════════
+    // TemplateReads: approval models, read only
+    public List<TemplateOption> listTemplatesForOrg(Authentication auth) { return templateReads.listTemplatesForOrg(auth); }
+    public List<AdminTemplateOption> listAllTemplates(Authentication auth) { return templateReads.listAllTemplates(auth); }
+    public TemplateDetail getTemplate(Authentication auth, UUID templateId) { return templateReads.getTemplate(auth, templateId); }
 
-    public List<TemplateOption> listTemplatesForOrg(Authentication auth) {
-        AppUser me = currentUser(auth);
-        UUID orgId = me.getOrgId();
-        return jdbc.query(
-                """
-                select id, key, name, active, description from process_template
-                where active = true and (org_id = ? or org_id is null)
-                order by key
-                """,
-                (rs, rowNum) -> new TemplateOption(
-                        (UUID) rs.getObject("id"),
-                        rs.getString("key"),
-                        rs.getString("name"),
-                        rs.getBoolean("active"),
-                        rs.getString("description")),
-                orgId);
+    // TemplateWriter: approval models
+    public TemplateDetail createTemplate(Authentication auth, CreateTemplateRequest req) { return templateWriter.createTemplate(auth, req); }
+    public TemplateDetail updateTemplate(Authentication auth, UUID templateId, UpdateTemplateRequest req) {
+        return templateWriter.updateTemplate(auth, templateId, req);
     }
+    public void deleteTemplate(Authentication auth, UUID templateId) { templateWriter.deleteTemplate(auth, templateId); }
 
-    public List<AdminTemplateOption> listAllTemplates(Authentication auth) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        // One query for the steps of every visible template, grouped in memory.
-        Map<UUID, List<TemplateStepView>> stepsByTemplate = new HashMap<>();
-        jdbc.query(
-                """
-                select s.template_id, s.id, s.step_order, s.step_key, s.name, s.assignee_role,
-                       s.requires_attachment, s.approval_mode, s.due_days
-                from process_template_step s
-                join process_template t on t.id = s.template_id
-                where t.org_id = ? or t.org_id is null
-                order by s.template_id, s.step_order asc
-                """,
-                rs -> {
-                    stepsByTemplate.computeIfAbsent((UUID) rs.getObject("template_id"), k -> new ArrayList<>())
-                            .add(new TemplateStepView(
-                                    (UUID) rs.getObject("id"),
-                                    rs.getInt("step_order"),
-                                    rs.getString("step_key"),
-                                    rs.getString("name"),
-                                    rs.getString("assignee_role"),
-                                    rs.getBoolean("requires_attachment"),
-                                    rs.getString("approval_mode"),
-                                    (Integer) rs.getObject("due_days")));
-                },
-                orgId);
-
-        return jdbc.query(
-                """
-                select id, key, name, active, description from process_template
-                where org_id = ? or org_id is null
-                order by key
-                """,
-                (rs, rowNum) -> {
-                    UUID id = (UUID) rs.getObject("id");
-                    return new AdminTemplateOption(
-                            id,
-                            rs.getString("key"),
-                            rs.getString("name"),
-                            rs.getBoolean("active"),
-                            rs.getString("description"),
-                            stepsByTemplate.getOrDefault(id, List.of()));
-                },
-                orgId);
-    }
-
-    public TemplateDetail getTemplate(Authentication auth, UUID templateId) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                """
-                select id, key, name, org_id, active, description, created_at,
-                       subject_type, conditions::text as conditions, priority
-                from process_template
-                where id = ? and (org_id = ? or org_id is null)
-                """,
-                templateId, orgId);
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable");
-        }
-        Map<String, Object> t = rows.get(0);
-
-        List<TemplateStepView> steps = jdbc.query(
-                """
-                select id, step_order, step_key, name, assignee_role, requires_attachment,
-                       approval_mode, due_days
-                from process_template_step
-                where template_id = ?
-                order by step_order asc
-                """,
-                (rs, rowNum) -> new TemplateStepView(
-                        (UUID) rs.getObject("id"),
-                        rs.getInt("step_order"),
-                        rs.getString("step_key"),
-                        rs.getString("name"),
-                        rs.getString("assignee_role"),
-                        rs.getBoolean("requires_attachment"),
-                        rs.getString("approval_mode"),
-                        (Integer) rs.getObject("due_days")),
-                templateId);
-
-        return new TemplateDetail(
-                (UUID) t.get("id"),
-                (String) t.get("key"),
-                (String) t.get("name"),
-                (UUID) t.get("org_id"),
-                Boolean.TRUE.equals(t.get("active")),
-                (String) t.get("description"),
-                toInstant((Timestamp) t.get("created_at")),
-                steps,
-                (String) t.get("subject_type"),
-                parseConditionsJson((String) t.get("conditions")),
-                t.get("priority") == null ? null : ((Number) t.get("priority")).intValue());
-    }
-
-    @Transactional
-    public TemplateDetail createTemplate(Authentication auth, CreateTemplateRequest req) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        if (req.key() == null || req.key().isBlank())
-            throw new BadRequestException("REQUIRED_FIELDS", "La clé est obligatoire");
-        if (req.name() == null || req.name().isBlank())
-            throw new BadRequestException("REQUIRED_FIELDS", "Le nom est obligatoire");
-
-        // Rule-builder: only CASH_PAYMENT rules for now; validate conditions.
-        validateSubjectType(req.subjectType());
-        Map<String, Object> conditions = validateConditions(orgId, req.conditions());
-        Integer priority = req.priority() == null ? 100 : req.priority();
-
-        // Uniqueness check (org-scoped)
-        Integer exists = jdbc.queryForObject(
-                "select count(*) from process_template where key = ? and org_id = ?",
-                Integer.class, req.key().toUpperCase().trim(), orgId);
-        if (exists != null && exists > 0) {
-            throw new BusinessRuleException("TEMPLATE_KEY_EXISTS",
-                    "Un template avec cette clé existe déjà dans votre organisation");
-        }
-
-        UUID id = UUID.randomUUID();
-        jdbc.update(
-                """
-                insert into process_template
-                  (id, key, name, org_id, active, description, created_at, updated_at,
-                   subject_type, conditions, priority)
-                values (?, ?, ?, ?, true, ?, now(), now(), ?, ?::jsonb, ?)
-                """,
-                id, req.key().toUpperCase().trim(), req.name().trim(), orgId,
-                req.description() != null ? req.description().trim() : null,
-                req.subjectType(),
-                conditionsToJson(conditions),
-                priority);
-
-        audit.log("PROCESS_TEMPLATE_CREATED", "process_template", id,
-                "{\"key\":\"" + jsonEscape(req.key()) + "\",\"orgId\":\"" + orgId + "\"}");
-
-        return getTemplate(auth, id);
-    }
-
-    @Transactional
-    public TemplateDetail updateTemplate(Authentication auth, UUID templateId,
-                                         UpdateTemplateRequest req) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        // Ensure template belongs to this org (not a system template)
-        List<UUID> owned = jdbc.queryForList(
-                "select id from process_template where id = ? and org_id = ?",
-                UUID.class, templateId, orgId);
-        if (owned.isEmpty()) {
-            throw new ResourceNotFoundException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable ou non modifiable (template système)");
-        }
-
-        // Cannot deactivate if RUNNING instances
-        if (Boolean.FALSE.equals(req.active())) {
-            Integer runningCnt = jdbc.queryForObject(
-                    "select count(*) from process_instance where template_id = ? and status = 'RUNNING'",
-                    Integer.class, templateId);
-            if (runningCnt != null && runningCnt > 0) {
-                throw new BusinessRuleException("RUNNING_INSTANCES_EXIST",
-                        "Impossible de désactiver : des instances sont en cours d'exécution");
-            }
-        }
-
-        if (req.name() != null && !req.name().isBlank()) {
-            jdbc.update(
-                    "update process_template set name = ?, updated_at = now() where id = ?",
-                    req.name().trim(), templateId);
-        }
-        if (req.active() != null) {
-            jdbc.update(
-                    "update process_template set active = ?, updated_at = now() where id = ?",
-                    req.active(), templateId);
-        }
-        if (req.description() != null) {
-            jdbc.update(
-                    "update process_template set description = ?, updated_at = now() where id = ?",
-                    req.description().isBlank() ? null : req.description().trim(),
-                    templateId);
-        }
-        // Rule-builder fields (validated). System templates are already rejected
-        // above (org_id filter), so edits only apply to org-scoped templates.
-        if (req.subjectType() != null && !req.subjectType().isBlank()) {
-            validateSubjectType(req.subjectType());
-            jdbc.update(
-                    "update process_template set subject_type = ?, updated_at = now() where id = ?",
-                    req.subjectType(), templateId);
-        }
-        if (req.conditions() != null) {
-            Map<String, Object> conditions = validateConditions(orgId, req.conditions());
-            jdbc.update(
-                    "update process_template set conditions = ?::jsonb, updated_at = now() where id = ?",
-                    conditionsToJson(conditions), templateId);
-        }
-        if (req.priority() != null) {
-            jdbc.update(
-                    "update process_template set priority = ?, updated_at = now() where id = ?",
-                    req.priority(), templateId);
-        }
-
-        audit.log("PROCESS_TEMPLATE_UPDATED", "process_template", templateId,
-                "{\"active\":\"" + req.active() + "\"}");
-
-        return getTemplate(auth, templateId);
-    }
-
-    /**
-     * Delete a template (org-scoped only — system templates with org_id IS NULL
-     * cannot be deleted). Cannot delete if RUNNING instances exist.
-     */
-    @Transactional
-    public void deleteTemplate(Authentication auth, UUID templateId) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        List<UUID> owned = jdbc.queryForList(
-                "select id from process_template where id = ? and org_id = ?",
-                UUID.class, templateId, orgId);
-        if (owned.isEmpty()) {
-            throw new ResourceNotFoundException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable ou non supprimable (template système)");
-        }
-
-        Integer runningCnt = jdbc.queryForObject(
-                "select count(*) from process_instance where template_id = ? and status = 'RUNNING'",
-                Integer.class, templateId);
-        if (runningCnt != null && runningCnt > 0) {
-            throw new BusinessRuleException("RUNNING_INSTANCES_EXIST",
-                    "Impossible de supprimer : des instances sont en cours d'exécution");
-        }
-
-        // Cascade: delete steps first, then project_process_template, then template
-        jdbc.update("delete from process_template_step where template_id = ?", templateId);
-        jdbc.update("delete from project_process_template where template_id = ?", templateId);
-        jdbc.update("delete from process_template where id = ?", templateId);
-
-        audit.log("PROCESS_TEMPLATE_DELETED", "process_template", templateId,
-                "{\"orgId\":\"" + orgId + "\"}");
-    }
-
-    /**
-     * Reorder steps within a template. Body: list of { stepId, stepOrder }.
-     * Updates step_order for each step in a single batch.
-     */
-    @Transactional
-    public TemplateDetail reorderSteps(Authentication auth, UUID templateId,
-                                        List<ReorderStepItem> items) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        List<UUID> owned = jdbc.queryForList(
-                "select id from process_template where id = ? and org_id = ?",
-                UUID.class, templateId, orgId);
-        if (owned.isEmpty()) {
-            throw new ResourceNotFoundException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable ou non modifiable (template système)");
-        }
-
-        // Validate: the request must contain every step of the template exactly once.
-        List<UUID> templateStepIds = jdbc.queryForList(
-                "select id from process_template_step where template_id = ?",
-                UUID.class, templateId);
-        if (items == null || items.size() != templateStepIds.size()) {
-            throw new BadRequestException("REORDER_INCOMPLETE",
-                    "La liste doit contenir toutes les étapes");
-        }
-        Set<UUID> itemIds = new HashSet<>();
-        for (ReorderStepItem item : items) {
-            if (!templateStepIds.contains(item.stepId()) || !itemIds.add(item.stepId())) {
-                throw new BadRequestException("REORDER_INCOMPLETE",
-                        "La liste doit contenir toutes les étapes");
-            }
-        }
-
-        // Two-phase in one transaction: first shift ALL steps of the template to a
-        // temp range so the (template_id, step_order) unique constraint cannot
-        // clash during the swap, then set the final orders from the items.
-        jdbc.update("update process_template_step set step_order = step_order + 100000 where template_id = ?",
-                templateId);
-        if (items != null) {
-            for (ReorderStepItem item : items) {
-                jdbc.update(
-                        "update process_template_step set step_order = ? where id = ? and template_id = ?",
-                        item.stepOrder(), item.stepId(), templateId);
-            }
-        }
-
-        audit.log("PROCESS_STEPS_REORDERED", "process_template", templateId,
-                "{\"count\":" + (items != null ? items.size() : 0) + "}");
-
-        return getTemplate(auth, templateId);
+    // TemplateSteps: steps of a model
+    public TemplateDetail reorderSteps(Authentication auth, UUID templateId, List<ReorderStepItem> items) {
+        return templateSteps.reorderSteps(auth, templateId, items);
     }
 
     /** One item in the reorder batch. */
     public record ReorderStepItem(UUID stepId, int stepOrder) {}
-
-    @Transactional
     public TemplateDetail addStep(Authentication auth, UUID templateId, CreateStepRequest req) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        requireOwnedTemplate(templateId, orgId);
-
-        if (req.stepKey() == null || req.stepKey().isBlank())
-            throw new BadRequestException("REQUIRED_FIELDS", "La clé de l'étape est obligatoire");
-
-        UUID stepId = UUID.randomUUID();
-        try {
-            jdbc.update(
-                    """
-                    insert into process_template_step
-                      (id, template_id, step_order, step_key, name, assignee_role,
-                       requires_attachment, approval_mode, due_days)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    stepId, templateId, req.stepOrder(),
-                    req.stepKey().toUpperCase().trim(),
-                    req.name(), req.assigneeRole(), req.requiresAttachment(),
-                    normalizeApprovalMode(req.approvalMode()),
-                    normalizeDueDays(req.dueDays()));
-        } catch (org.springframework.dao.DataIntegrityViolationException e) {
-            throw new BusinessRuleException("STEP_EXISTS",
-                    "Un step_order ou step_key en conflit existe déjà sur ce template");
-        }
-
-        audit.log("PROCESS_STEP_ADDED", "process_template_step", templateId,
-                "{\"stepKey\":\"" + jsonEscape(req.stepKey()) +
-                "\",\"stepOrder\":" + req.stepOrder() + "}");
-
-        return getTemplate(auth, templateId);
+        return templateSteps.addStep(auth, templateId, req);
     }
-
-    @Transactional
-    public TemplateDetail updateStep(Authentication auth, UUID templateId,
-                                     UUID stepId, UpdateStepRequest req) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        requireOwnedTemplate(templateId, orgId);
-
-        List<UUID> found = jdbc.queryForList(
-                "select id from process_template_step where id = ? and template_id = ?",
-                UUID.class, stepId, templateId);
-        if (found.isEmpty()) {
-            throw new ResourceNotFoundException("STEP_NOT_FOUND", "Étape introuvable");
-        }
-
-        if (req.name() != null)
-            jdbc.update("update process_template_step set name = ? where id = ?",
-                    req.name(), stepId);
-        if (req.assigneeRole() != null)
-            jdbc.update("update process_template_step set assignee_role = ? where id = ?",
-                    req.assigneeRole(), stepId);
-        jdbc.update("update process_template_step set requires_attachment = ? where id = ?",
-                req.requiresAttachment(), stepId);
-        if (req.stepOrder() != null) {
-            try {
-                jdbc.update("update process_template_step set step_order = ? where id = ?",
-                        req.stepOrder(), stepId);
-            } catch (org.springframework.dao.DataIntegrityViolationException e) {
-                throw new BusinessRuleException("STEP_ORDER_CONFLICT",
-                        "Un autre step utilise déjà cet ordre");
-            }
-        }
-        // Rule-builder fields.
-        if (req.approvalMode() != null && !req.approvalMode().isBlank()) {
-            jdbc.update("update process_template_step set approval_mode = ? where id = ?",
-                    normalizeApprovalMode(req.approvalMode()), stepId);
-        }
-        if (req.dueDays() != null) {
-            // dueDays = 0 clears the delay (stores null); negative is rejected.
-            Integer normalized = normalizeDueDays(req.dueDays());
-            jdbc.update("update process_template_step set due_days = ? where id = ?",
-                    normalized, stepId);
-        }
-
-        audit.log("PROCESS_STEP_UPDATED", "process_template_step", stepId,
-                "{\"templateId\":\"" + templateId + "\"}");
-
-        return getTemplate(auth, templateId);
+    public TemplateDetail updateStep(Authentication auth, UUID templateId, UUID stepId, UpdateStepRequest req) {
+        return templateSteps.updateStep(auth, templateId, stepId, req);
     }
-
-    @Transactional
-    public void deleteStep(Authentication auth, UUID templateId, UUID stepId) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-
-        requireOwnedTemplate(templateId, orgId);
-
-        // Cannot delete if RUNNING instances use this template
-        Integer runningCnt = jdbc.queryForObject(
-                "select count(*) from process_instance where template_id = ? and status = 'RUNNING'",
-                Integer.class, templateId);
-        if (runningCnt != null && runningCnt > 0) {
-            throw new BusinessRuleException("RUNNING_INSTANCES_EXIST",
-                    "Impossible de supprimer l'étape : des instances utilisent ce template en cours");
-        }
-
-        jdbc.update("delete from process_template_step where id = ? and template_id = ?",
-                stepId, templateId);
-
-        audit.log("PROCESS_STEP_DELETED", "process_template_step", stepId,
-                "{\"templateId\":\"" + templateId + "\"}");
-    }
-
-    private void requireOwnedTemplate(UUID templateId, UUID orgId) {
-        List<UUID> owned = jdbc.queryForList(
-                "select id from process_template where id = ? and org_id = ?",
-                UUID.class, templateId, orgId);
-        if (owned.isEmpty()) {
-            throw new ResourceNotFoundException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable ou non modifiable (template système)");
-        }
-    }
+    public void deleteStep(Authentication auth, UUID templateId, UUID stepId) { templateSteps.deleteStep(auth, templateId, stepId); }
 
     // ═══════════════════════════════════════════════════════════════
     // RULE-BUILDER — copy / sentence / test + condition validation
@@ -2289,567 +1819,24 @@ public class ProcessService {
                                    String reason,
                                    List<ApprovalRuleService.CandidateResult> candidates) {}
 
-    /**
-     *  Copy a system (or any visible) template into an org-scoped one with the
-     *  same steps + conditions + subject_type + priority. The copy is created
-     *  inactive (activate via PUT). POST /api/processes/templates/{id}/copy.
-     */
-    @Transactional
-    public TemplateDetail copyTemplate(Authentication auth, UUID sourceId) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
+    // TemplateWriter: approval models
+    public TemplateDetail copyTemplate(Authentication auth, UUID sourceId) { return templateWriter.copyTemplate(auth, sourceId); }
 
-        List<Map<String, Object>> src = jdbc.queryForList(
-                """
-                select id, key, name, subject_type, conditions::text as conditions, priority
-                from process_template
-                where id = ? and (org_id = ? or org_id is null)
-                """,
-                sourceId, orgId);
-        if (src.isEmpty()) {
-            throw new ResourceNotFoundException("TEMPLATE_NOT_FOUND", "Template introuvable");
-        }
-        Map<String, Object> s = src.get(0);
-        String baseKey = (String) s.get("key");
-        String copyKey = baseKey + "_COPIE_" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-        Integer priority = s.get("priority") == null ? 100 : ((Number) s.get("priority")).intValue();
-
-        UUID newId = UUID.randomUUID();
-        jdbc.update(
-                """
-                insert into process_template
-                  (id, key, name, org_id, active, description, created_at, updated_at,
-                   subject_type, conditions, priority)
-                values (?, ?, ?, ?, false, null, now(), now(), ?, ?::jsonb, ?)
-                """,
-                newId, copyKey, ((String) s.get("name")) + " (copie)", orgId,
-                s.get("subject_type"),
-                s.get("conditions") == null ? "{}" : s.get("conditions"),
-                priority);
-
-        // Copy steps verbatim (same step_order/step_key/name/assignee_role/
-        // requires_attachment/approval_mode/due_days).
-        jdbc.update(
-                """
-                insert into process_template_step
-                  (id, template_id, step_order, step_key, name, assignee_role,
-                   requires_attachment, approval_mode, due_days)
-                select gen_random_uuid(), ?, step_order, step_key, name, assignee_role,
-                       requires_attachment, approval_mode, due_days
-                from process_template_step
-                where template_id = ?
-                """,
-                newId, sourceId);
-
-        audit.log("PROCESS_TEMPLATE_COPIED", "process_template", newId,
-                "{\"sourceId\":\"" + sourceId + "\",\"orgId\":\"" + orgId + "\"}");
-
-        return getTemplate(auth, newId);
-    }
-
-    /**
-     *  GET /api/processes/templates/{id}/sentence — the rule as a French sentence.
-     *  Example: "Quand un paiement à partir de 5 000,000 TND est soumis,
-     *  validation par : Finance, puis Gérant (2 jours chacun)."
-     */
-    public String getTemplateSentence(Authentication auth, UUID templateId) {
-        TemplateDetail t = getTemplate(auth, templateId);
-        String cond = conditionClause(t.conditions(), t.orgId());
-        StringBuilder sb = new StringBuilder("Quand un paiement ");
-        if (cond.isEmpty()) {
-            sb.append("sans condition de montant, de nature ou de mode ");
-        } else {
-            sb.append(cond).append(" ");
-        }
-        sb.append("est soumis, validation par : ");
-        List<TemplateStepView> steps = t.steps();
-        // due_days: if every step has a non-null due_days and they are all equal
-        // -> suffix "(N jours chacun)"; otherwise each step carries its own delay.
-        Integer common = null;
-        boolean allSame = !steps.isEmpty();
-        for (TemplateStepView step : steps) {
-            if (step.dueDays() == null) { allSame = false; break; }
-            if (common == null) common = step.dueDays();
-            else if (!common.equals(step.dueDays())) { allSame = false; break; }
-        }
-        for (int i = 0; i < steps.size(); i++) {
-            TemplateStepView step = steps.get(i);
-            if (i > 0) sb.append(", puis ");
-            sb.append(stepRender(step, t.orgId()));
-            if (!allSame && step.dueDays() != null) {
-                sb.append(" (").append(daysLabel(step.dueDays())).append(")");
-            }
-        }
-        if (allSame && common != null) {
-            sb.append(" (").append(daysLabel(common)).append(" chacun)");
-        }
-        sb.append(".");
-        return sb.toString();
-    }
-
-    /** "1 jour" (singular) or "N jours". */
-    private static String daysLabel(int n) {
-        return n == 1 ? "1 jour" : n + " jours";
-    }
-
-    /** Render one step: ANY -> role label; ALL -> "tous les {plural}". */
-    private String stepRender(TemplateStepView step, UUID orgId) {
-        String label = roleLabel(step.assigneeRole(), orgId);
-        if ("ALL".equals(step.approvalMode())) {
-            return "tous les membres " + label;
-        }
-        return label;
-    }
-
-    /** Pluralize the first word of a French role label (Chef -> Chefs, Gérant -> Gérants). */
-    private static String pluralRole(String label) {
-        if (label == null || label.isBlank()) return "approbateurs";
-        String[] parts = label.split(" ", 2);
-        String first = parts[0];
-        if (first.endsWith("s") || first.endsWith("x") || first.endsWith("z")) {
-            return label; // already plural-looking
-        }
-        return first + "s" + (parts.length > 1 ? " " + parts[1] : "");
-    }
-
-    /** Build the condition clause (e.g. "à partir de 5 000,000 TND"), empty if none. */
-    private String conditionClause(Map<String, Object> conditions, UUID orgId) {
-        if (conditions == null || conditions.isEmpty()) return "";
-        StringBuilder sb = new StringBuilder();
-        BigDecimal min = toBdQuiet(conditions.get("amount_min"));
-        BigDecimal max = toBdQuiet(conditions.get("amount_max"));
-        if (min != null && max != null) {
-            sb.append("de ").append(formatAmount(min)).append(" à ").append(formatAmount(max)).append(" TND");
-        } else if (min != null) {
-            sb.append("à partir de ").append(formatAmount(min)).append(" TND");
-        } else if (max != null) {
-            sb.append("jusqu'à ").append(formatAmount(max)).append(" TND");
-        }
-        List<String> natures = toStringListQuiet(conditions.get("natures"));
-        if (!natures.isEmpty()) {
-            if (sb.length() > 0) sb.append(", ");
-            sb.append("de nature ").append(String.join(" ou ", natures));
-        }
-        List<String> modes = toStringListQuiet(conditions.get("payment_modes"));
-        if (!modes.isEmpty()) {
-            if (sb.length() > 0) sb.append(", ");
-            sb.append("réglé par ").append(String.join(" ou ", modes));
-        }
-        List<String> pids = toStringListQuiet(conditions.get("project_ids"));
-        if (!pids.isEmpty()) {
-            if (sb.length() > 0) sb.append(", ");
-            List<String> names = new ArrayList<>();
-            for (String pid : pids) {
-                String name = pid;
-                try {
-                    UUID u = UUID.fromString(pid);
-                    List<String> rows = jdbc.query("select name from project where id = ?",
-                            (rs, rn) -> rs.getString(1), u);
-                    if (!rows.isEmpty()) name = rows.get(0);
-                } catch (Exception ignored) { }
-                names.add(name);
-            }
-            sb.append("sur le chantier ").append(String.join(" ou ", names));
-        }
-        return sb.toString();
-    }
-
-    /**
-     *  POST /api/processes/templates/{id}/test — given a payment description,
-     *  returns which rule would be chosen today and why. The template {id} is
-     *  tested AS IF it were active (even when inactive/draft), alongside the
-     *  other active rules. No data is written.
-     */
+    // TemplateSentence: a model in words, and the test of a payment
+    public String getTemplateSentence(Authentication auth, UUID templateId) { return templateSentence.getTemplateSentence(auth, templateId); }
     public TestRuleResponse testRule(Authentication auth, UUID templateId, TestRuleRequest req) {
-        AppUser me = currentUser(auth);
-        requireOwner(me);
-        UUID orgId = me.getOrgId();
-        requireTemplateVisible(templateId, orgId);
-
-        if (req.amount() == null || req.amount().signum() < 0)
-            throw new BadRequestException("INVALID_TEST_INPUT", "Un montant positif est obligatoire");
-
-        RuleMatcher.PaymentFacts facts = new RuleMatcher.PaymentFacts(
-                req.projectId(), req.amount(), req.nature(), req.paymentMode());
-        // Force-include {id} as if active so a draft rule can be tested.
-        ApprovalRuleService.RuleExplanation ex = approvalRuleService.explainRule(
-                orgId, "CASH_PAYMENT", facts, templateId);
-
-        String chosenKey = null, chosenName = null;
-        Integer chosenPriority = null;
-        boolean testedMatched = false;
-        for (ApprovalRuleService.CandidateResult c : ex.candidates()) {
-            if (c.templateId() != null && c.templateId().equals(ex.chosenId())) {
-                chosenKey = c.key();
-                chosenName = c.name();
-                chosenPriority = c.priority();
-            }
-            if (c.templateId() != null && c.templateId().equals(templateId)) {
-                testedMatched = c.matched();
-            }
-        }
-        return new TestRuleResponse(ex.chosenId(), chosenKey, chosenName, chosenPriority,
-                templateId, testedMatched, buildTestReason(ex), ex.candidates());
+        return templateSentence.testRule(auth, templateId, req);
     }
 
-    private String buildTestReason(ApprovalRuleService.RuleExplanation ex) {
-        StringBuilder sb = new StringBuilder();
-        for (ApprovalRuleService.CandidateResult c : ex.candidates()) {
-            if (sb.length() > 0) sb.append(" ");
-            sb.append(c.key()).append(" : ")
-              .append(c.matched() ? "correspond" : c.reason())
-              .append(" (priorité ").append(c.priority()).append(").");
-        }
-        if (ex.chosenId() == null) {
-            sb.append(" Aucune règle ne correspond à ce paiement.");
-        } else {
-            for (ApprovalRuleService.CandidateResult c : ex.candidates()) {
-                if (c.templateId() != null && c.templateId().equals(ex.chosenId())) {
-                    sb.append(" Règle choisie : ").append(c.key()).append(".");
-                    break;
-                }
-            }
-        }
-        return sb.toString();
-    }
-
-    private void requireTemplateVisible(UUID templateId, UUID orgId) {
-        Integer cnt = jdbc.queryForObject(
-                "select count(*) from process_template where id = ? and (org_id = ? or org_id is null)",
-                Integer.class, templateId, orgId);
-        if (cnt == null || cnt == 0) {
-            throw new ResourceNotFoundException("TEMPLATE_NOT_FOUND", "Template introuvable");
-        }
-    }
-
-    // ── Condition validation (point 2) ────────────────────────────
-
-    private void validateSubjectType(String subjectType) {
-        if (subjectType == null || subjectType.isBlank())
-            throw new BadRequestException("REQUIRED_FIELDS", "Le type de règle est obligatoire");
-        if (!"CASH_PAYMENT".equals(subjectType))
-            throw new BusinessRuleException("RULE_SUBJECT_TYPE_UNAVAILABLE",
-                    "Ce type de règle n'est pas encore disponible");
-    }
-
-    private String normalizeApprovalMode(String mode) {
-        if (mode == null || mode.isBlank()) return "ANY";
-        String m = mode.trim().toUpperCase();
-        if (!"ANY".equals(m) && !"ALL".equals(m))
-            throw new BadRequestException("INVALID_APPROVAL_MODE",
-                    "Le mode d'approbation doit être ANY ou ALL");
-        return m;
-    }
-
-    /**
-     *  Normalize a step due_days: null stays null (no delay); 0 clears the
-     *  delay (returns null so null is stored); negative is rejected with a
-     *  French error. Positive values pass through.
-     */
-    private static Integer normalizeDueDays(Integer dueDays) {
-        if (dueDays == null) return null;
-        int d = dueDays;
-        if (d < 0)
-            throw new BadRequestException("INVALID_DUE_DAYS",
-                    "Le délai de l'étape (en jours) ne peut pas être négatif");
-        return d == 0 ? null : d;
-    }
-
-    private static final String EMPTY_CONDITION_LIST_MSG =
-            "Choisissez au moins une valeur ou désactivez cette condition";
-
-    private Map<String, Object> validateConditions(UUID orgId, Map<String, Object> conditions) {
-        if (conditions == null || conditions.isEmpty()) return new HashMap<>();
-        Map<String, Object> normalized = new HashMap<>();
-        BigDecimal amountMin = null, amountMax = null;
-        for (Map.Entry<String, Object> e : conditions.entrySet()) {
-            String key = e.getKey();
-            switch (key) {
-                case "amount_min" -> {
-                    BigDecimal bd = toBd(e.getValue(), "INVALID_AMOUNT_MIN",
-                            "Le montant minimum doit être un nombre");
-                    if (bd.signum() < 0) throw new BadRequestException("INVALID_AMOUNT_MIN",
-                            "Le montant minimum ne peut pas être négatif");
-                    if (bd.signum() == 0) throw new BadRequestException("INVALID_AMOUNT_MIN",
-                            "Le montant minimum doit être supérieur à 0");
-                    if (bd.scale() > 3) throw new BadRequestException("INVALID_AMOUNT_MIN",
-                            "Le montant minimum doit avoir au plus 3 décimales");
-                    amountMin = bd;
-                    normalized.put(key, bd);
-                }
-                case "amount_max" -> {
-                    BigDecimal bd = toBd(e.getValue(), "INVALID_AMOUNT_MAX",
-                            "Le montant maximum doit être un nombre");
-                    if (bd.signum() < 0) throw new BadRequestException("INVALID_AMOUNT_MAX",
-                            "Le montant maximum ne peut pas être négatif");
-                    if (bd.signum() == 0) throw new BadRequestException("INVALID_AMOUNT_MAX",
-                            "Le montant maximum doit être supérieur à 0");
-                    if (bd.scale() > 3) throw new BadRequestException("INVALID_AMOUNT_MAX",
-                            "Le montant maximum doit avoir au plus 3 décimales");
-                    amountMax = bd;
-                    normalized.put(key, bd);
-                }
-                case "natures" -> {
-                    List<String> codes = toStringList(e.getValue(), "INVALID_NATURES", "Les natures doivent être une liste");
-                    if (codes.isEmpty())
-                        throw new BadRequestException("INVALID_NATURES", EMPTY_CONDITION_LIST_MSG);
-                    for (String code : codes) {
-                        if (natureCode(code) == null)
-                            throw new BadRequestException("INVALID_NATURES", "Nature inconnue : " + code);
-                    }
-                    normalized.put(key, codes);
-                }
-                case "payment_modes" -> {
-                    List<String> codes = toStringList(e.getValue(), "INVALID_PAYMENT_MODES", "Les modes de règlement doivent être une liste");
-                    if (codes.isEmpty())
-                        throw new BadRequestException("INVALID_PAYMENT_MODES", EMPTY_CONDITION_LIST_MSG);
-                    for (String code : codes) {
-                        if (paymentModeCode(code) == null)
-                            throw new BadRequestException("INVALID_PAYMENT_MODES", "Mode de règlement inconnu : " + code);
-                    }
-                    normalized.put(key, codes);
-                }
-                case "project_ids" -> {
-                    List<String> ids = toStringList(e.getValue(), "INVALID_PROJECT_IDS", "Les chantiers doivent être une liste");
-                    for (String idStr : ids) {
-                        UUID pid = toUuid(idStr);
-                        Integer cnt = jdbc.queryForObject(
-                                "select count(*) from project where id = ? and org_id = ?",
-                                Integer.class, pid, orgId);
-                        if (cnt == null || cnt == 0)
-                            throw new BadRequestException("INVALID_PROJECT_IDS",
-                                    "Chantier introuvable dans votre organisation : " + idStr);
-                    }
-                    normalized.put(key, ids);
-                }
-                default -> throw new BadRequestException("UNKNOWN_CONDITION_KEY",
-                        "Clé de condition inconnue : " + key
-                                + " (clés valides : amount_min, amount_max, project_ids, natures, payment_modes)");
-            }
-        }
-        if (amountMin != null && amountMax != null && amountMin.compareTo(amountMax) > 0)
-            throw new BadRequestException("INVALID_AMOUNT_RANGE",
-                    "Le montant minimum ne peut pas dépasser le montant maximum");
-        return normalized;
-    }
-
-    private static String natureCode(String code) {
-        if (code == null || code.isBlank()) return null;
-        try { return MovementNature.valueOf(code.trim().toUpperCase()).name(); }
-        catch (IllegalArgumentException e) { return null; }
-    }
-
-    private static String paymentModeCode(String code) {
-        if (code == null || code.isBlank()) return null;
-        try { return PaymentMode.valueOf(code.trim().toUpperCase()).name(); }
-        catch (IllegalArgumentException e) { return null; }
-    }
-
-    private static BigDecimal toBd(Object value, String code, String errMsg) {
-        if (value == null) throw new BadRequestException(code, errMsg);
-        try {
-            if (value instanceof BigDecimal bd) return bd;
-            if (value instanceof Number n) return new BigDecimal(n.toString());
-            if (value instanceof String s) return new BigDecimal(s.trim());
-            throw new IllegalArgumentException();
-        } catch (BadRequestException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BadRequestException(code, errMsg);
-        }
-    }
-
-    private static List<String> toStringList(Object value, String code, String errMsg) {
-        if (value == null) throw new BadRequestException(code, errMsg);
-        List<String> out = new ArrayList<>();
-        if (value instanceof List<?> col) {
-            for (Object o : col) out.add(o == null ? null : o.toString());
-        } else {
-            out.add(value.toString());
-        }
-        return out;
-    }
-
-    private static UUID toUuid(String s) {
-        try { return UUID.fromString(s.trim()); }
-        catch (Exception e) {
-            throw new BadRequestException("INVALID_PROJECT_IDS", "Identifiant de chantier invalide : " + s);
-        }
-    }
-
-    private static BigDecimal toBdQuiet(Object value) {
-        try { return toBd(value, "INVALID_CONDITION", "x"); } catch (Exception e) { return null; }
-    }
-
-    private static List<String> toStringListQuiet(Object value) {
-        try { return toStringList(value, "INVALID_CONDITION", "x"); } catch (Exception e) { return List.of(); }
-    }
-
-    // ── conditions JSON <-> Map ───────────────────────────────────
-
-    private Map<String, Object> parseConditionsJson(String json) {
-        if (json == null || json.isBlank() || "{}".equals(json.trim())) return new HashMap<>();
-        try {
-            return objectMapper.readValue(json,
-                    new tools.jackson.core.type.TypeReference<Map<String, Object>>() {});
-        } catch (Exception e) {
-            return new HashMap<>();
-        }
-    }
-
-    private String conditionsToJson(Map<String, Object> conditions) {
-        if (conditions == null || conditions.isEmpty()) return "{}";
-        try {
-            return objectMapper.writeValueAsString(conditions);
-        } catch (Exception e) {
-            return "{}";
-        }
-    }
-
-    // ── French formatting + role labels ───────────────────────────
-
-    private static final DecimalFormat AMOUNT_FORMAT;
-    static {
-        DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.FRANCE);
-        symbols.setGroupingSeparator(' ');
-        symbols.setDecimalSeparator(',');
-        AMOUNT_FORMAT = new DecimalFormat("#,##0.000", symbols);
-        AMOUNT_FORMAT.setGroupingUsed(true);
-    }
-
-    private static String formatAmount(BigDecimal amount) {
-        return amount == null ? "" : AMOUNT_FORMAT.format(amount);
-    }
-
-    /** Role label from the role table (org-scoped preferred over system); OWNER -> "Gérant"; unknown -> the code. */
-    private String roleLabel(String roleCode, UUID orgId) {
-        if (roleCode == null || roleCode.isBlank()) return "approbateur";
-        String code = roleCode.trim();
-        if ("OWNER".equalsIgnoreCase(code)) return "Gérant";
-        List<String> rows = jdbc.query(
-                "select label from role where code = ? and (org_id = ? or org_id is null) " +
-                        "order by (org_id = ?) desc nulls last limit 1",
-                (rs, rn) -> rs.getString(1), code, orgId, orgId);
-        return rows.isEmpty() ? code : rows.get(0);
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // PROJECT ↔ TEMPLATE CONFIGURATION
-    // ═══════════════════════════════════════════════════════════════
-
+    // ProjectTemplates: models used by a chantier
     public List<ProjectTemplateConfig> listProjectTemplates(Authentication auth, UUID projectId) {
-        AppUser me = currentUser(auth);
-        UUID orgId = me.getOrgId();
-        requireProjectAccess(me, projectId);
-
-        return jdbc.query(
-                """
-                select pt.id as template_id, pt.key as template_key, pt.name as template_name,
-                       ppt.enabled, ppt.default_for_subject_type, ppt.amount_threshold_override
-                from process_template pt
-                left join project_process_template ppt
-                       on ppt.template_id = pt.id and ppt.project_id = ?
-                where pt.active = true and (pt.org_id = ? or pt.org_id is null)
-                order by pt.key
-                """,
-                (rs, rowNum) -> new ProjectTemplateConfig(
-                        (UUID) rs.getObject("template_id"),
-                        rs.getString("template_key"),
-                        rs.getString("template_name"),
-                        Boolean.TRUE.equals(rs.getObject("enabled")),
-                        rs.getString("default_for_subject_type"),
-                        rs.getBigDecimal("amount_threshold_override")),
-                projectId, orgId);
+        return projectTemplates.listProjectTemplates(auth, projectId);
     }
-
-    @Transactional
-    public void assignTemplateToProject(Authentication auth, UUID projectId,
-                                        AssignTemplateRequest req) {
-        AppUser me = currentUser(auth);
-        UUID orgId = me.getOrgId();
-        requireOwner(me);
-
-        UUID templateId = jdbc.queryForList("select id from process_template where key = ? and active = true"
-                + " and (org_id = ? or org_id is null) order by org_id nulls last limit 1", // T52: its own model first
-                UUID.class, req.templateKey(), orgId).stream().findFirst().orElse(null);
-        if (templateId == null) {
-            throw new BadRequestException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable ou inactif: " + req.templateKey());
-        }
-
-        Integer projCnt = jdbc.queryForObject(
-                "select count(*) from project where id = ? and org_id = ?",
-                Integer.class, projectId, orgId);
-        if (projCnt == null || projCnt == 0) {
-            throw new ResourceNotFoundException("PROJECT_NOT_FOUND", "Projet introuvable");
-        }
-
-        // Refuse disabling the last unconditional (empty conditions) CASH_PAYMENT
-        // rule on this chantier. Also refuse setting a non-null threshold override
-        // on the last unconditional CASH_PAYMENT rule (a threshold would make it
-        // miss small payments with no other unconditional rule to cover them).
-        {
-            List<Map<String, Object>> tmpl = jdbc.queryForList(
-                    "select subject_type, conditions::text as conditions from process_template where id = ?",
-                    templateId);
-            if (!tmpl.isEmpty()) {
-                String st = (String) tmpl.get(0).get("subject_type");
-                String cond = (String) tmpl.get(0).get("conditions");
-                boolean emptyCond = cond == null || cond.isBlank() || "{}".equals(cond.trim());
-                if ("CASH_PAYMENT".equals(st) && emptyCond) {
-                    // Count OTHER enabled unconditional CASH_PAYMENT rules on this chantier.
-                    Integer others = jdbc.queryForObject(
-                            """
-                            select count(*) from process_template pt
-                            where pt.subject_type = 'CASH_PAYMENT' and pt.active = true
-                              and (pt.org_id = ? or pt.org_id is null)
-                              and pt.id <> ?
-                              and pt.conditions::text = '{}'
-                              and not exists (
-                                  select 1 from project_process_template p2
-                                  where p2.project_id = ? and p2.template_id = pt.id and p2.enabled = false
-                              )
-                            """, Integer.class, orgId, templateId, projectId);
-                    boolean isLast = others == null || others == 0;
-                    // Refuse disabling the last one.
-                    if (isLast && Boolean.FALSE.equals(req.enabled())) {
-                        throw new BusinessRuleException("LAST_UNCONDITIONAL_RULE",
-                                "Au moins une règle de paiement sans condition doit rester active sur ce chantier");
-                    }
-                    // Refuse setting a non-null threshold on the last one.
-                    if (isLast && req.amountThresholdOverride() != null) {
-                        throw new BusinessRuleException("LAST_UNCONDITIONAL_RULE",
-                                "La règle de paiement sans condition ne peut pas avoir de seuil sur ce chantier : aucune autre règle ne couvrirait les petits montants");
-                    }
-                }
-            }
-        }
-
-        jdbc.update(
-                """
-                insert into project_process_template
-                  (project_id, template_id, enabled, default_for_subject_type, amount_threshold_override)
-                values (?, ?, ?, ?, ?)
-                on conflict (project_id, template_id)
-                do update set enabled = excluded.enabled,
-                              default_for_subject_type = excluded.default_for_subject_type,
-                              amount_threshold_override = excluded.amount_threshold_override
-                """,
-                projectId, templateId, req.enabled(), req.defaultForSubjectType(), req.amountThresholdOverride());
-
-        audit.log("PROCESS_TEMPLATE_ASSIGNED", "project_process_template", projectId,
-                "{\"templateKey\":\"" + jsonEscape(req.templateKey()) +
-                "\",\"enabled\":\"" + req.enabled() +
-                "\",\"defaultFor\":\"" + jsonEscape(req.defaultForSubjectType()) + "\"}");
+    public void assignTemplateToProject(Authentication auth, UUID projectId, AssignTemplateRequest req) {
+        projectTemplates.assignTemplateToProject(auth, projectId, req);
     }
-
-    // Kept for backwards-compatibility with the old single-template assign API
-    @Transactional
-    public void assignTemplateToProject(Authentication auth, UUID projectId,
-                                        String templateKey, boolean enabled) {
-        assignTemplateToProject(auth, projectId,
-                new AssignTemplateRequest(templateKey, enabled, null, null));
+    public void assignTemplateToProject(Authentication auth, UUID projectId, String templateKey, boolean enabled) {
+        projectTemplates.assignTemplateToProject(auth, projectId, templateKey, enabled);
     }
 
     /**
@@ -2858,8 +1845,8 @@ public class ProcessService {
      *  and a late flag (started more than due_days days ago).
      */
     public List<PendingApproval> listPendingApprovals(Authentication auth, UUID projectId) {
-        AppUser me = currentUser(auth);
-        requireProjectAccess(me, projectId);
+        AppUser me = processAccess.currentUser(auth);
+        processAccess.requireProjectAccess(me, projectId);
         return jdbc.query(
                 """
                 select psi.id as step_instance_id, pi.id as instance_id,
@@ -2931,8 +1918,8 @@ public class ProcessService {
 
     /** GET — list all role→user mappings for this project. */
     public List<RoleAssigneeResponse> listRoleAssignees(Authentication auth, UUID projectId) {
-        AppUser me = currentUser(auth);
-        requireProjectAccess(me, projectId);
+        AppUser me = processAccess.currentUser(auth);
+        processAccess.requireProjectAccess(me, projectId);
         return jdbc.queryForList(
                 """
                 select pra.role_code, pra.user_id, u.full_name as user_name, u.email as user_email,
@@ -2973,10 +1960,10 @@ public class ProcessService {
     @Transactional
     public List<RoleAssigneeResponse> upsertRoleAssignees(Authentication auth, UUID projectId,
                                                             UpsertRoleAssigneesRequest req) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
         UUID orgId = me.getOrgId();
-        requireProjectAccess(me, projectId);
-        requireProjectAdminOrOwner(me, projectId);
+        processAccess.requireProjectAccess(me, projectId);
+        processAccess.requireProjectAdminOrOwner(me, projectId);
 
         if (req == null || req.items() == null) {
             throw new BadRequestException("EMPTY_BODY", "Aucun mappage fourni (items manquant)");
@@ -3063,9 +2050,9 @@ public class ProcessService {
     /** DELETE — drop a single mapping (e.g. "remove the FINANCE → userA override"). */
     @Transactional
     public void deleteRoleAssignee(Authentication auth, UUID projectId, String roleCode) {
-        AppUser me = currentUser(auth);
-        requireProjectAccess(me, projectId);
-        requireProjectAdminOrOwner(me, projectId);
+        AppUser me = processAccess.currentUser(auth);
+        processAccess.requireProjectAccess(me, projectId);
+        processAccess.requireProjectAdminOrOwner(me, projectId);
 
         if (roleCode == null || roleCode.isBlank()) {
             throw new BadRequestException("ROLE_CODE_REQUIRED", "Le code rôle est obligatoire");
@@ -3089,9 +2076,9 @@ public class ProcessService {
      * quoi" table. No N+1 — candidates are resolved once per call (not per role).
      */
     public List<RoleNeeded> listRolesNeeded(Authentication auth, UUID projectId) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
         UUID orgId = me.getOrgId();
-        requireProjectAccess(me, projectId);
+        processAccess.requireProjectAccess(me, projectId);
 
         // ── (1) distinct assignee_role from steps of enabled templates ──
         // If project_process_template has rows for this project, restrict to
@@ -3196,24 +2183,6 @@ public class ProcessService {
         return out;
     }
 
-    /**
-     * Write-guard: caller must be org owner OR project_member with
-     * project_role='ADMIN'. Mirrors STANDING RULE 5: "Only project admin /
-     * org owner may set mappings." Project MANAGER is not enough — config
-     * changes should require ADMIN (mirrors the existing assignTemplateToProject
-     * which uses requireOwner).
-     */
-    private void requireProjectAdminOrOwner(AppUser me, UUID projectId) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        List<String> roles = jdbc.queryForList(
-                "select project_role from project_member where project_id = ? and user_id = ?",
-                String.class, projectId, me.getId());
-        if (roles.stream().noneMatch("ADMIN"::equalsIgnoreCase)) {
-            throw new BusinessRuleException("FORBIDDEN",
-                    "Seul le gérant ou un administrateur du chantier peut faire cette action.");
-        }
-    }
-
     // ═══════════════════════════════════════════════════════════════
     // TASK 3 — REASSIGN a RUNNING instance's current PENDING step
     //   POST /api/processes/{instanceId}/steps/{stepInstanceId}/reassign
@@ -3233,7 +2202,7 @@ public class ProcessService {
     @Transactional
     public StepResult reassignStep(Authentication auth, UUID instanceId,
                                     UUID stepInstanceId, ReassignStepRequest req) {
-        AppUser me = currentUser(auth);
+        AppUser me = processAccess.currentUser(auth);
         if (req == null || req.userId() == null) {
             throw new BadRequestException("USER_ID_REQUIRED",
                     "L'utilisateur cible est obligatoire (userId)");
@@ -3263,8 +2232,8 @@ public class ProcessService {
         String assigneeRole = (String) row.get("assignee_role");
 
         // (a) caller has org/project write access
-        requireProjectAccess(me, projectId);
-        requireProjectAdminOrOwner(me, projectId);
+        processAccess.requireProjectAccess(me, projectId);
+        processAccess.requireProjectAdminOrOwner(me, projectId);
 
         // (b) instance RUNNING — otherwise there's no live step to reassign
         if (!"RUNNING".equalsIgnoreCase(instanceStatus)) {
