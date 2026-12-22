@@ -115,7 +115,18 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count | — | todo | — | T14 |
 | T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | — | todo | — | T14 |
 | T58 | **Prévision with a picture** (weeks as bars, the lowest in red) and **Argent menu in three groups** (Chaque jour, Contrôler, Décider). With T22 for Argent; dragging comes later | — | todo | — | T49 |
-| T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first | — | todo | — | the trial |
+| T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first; content proposed in `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md` | — | todo | — | the trial |
+
+**Ideas waiting for the owner's yes** (stage 4; `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md`). Proposed, **not approved**: do not start one before the owner says so
+
+| # | Task | Owner | Status | Branch / PR | After |
+|---|---|---|---|---|---|
+| T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page. Spec written: `docs/product/planning-2026-12-22/6-QUI-BLOQUE-QUOI.md`, three choices open | — | blocked | — | owner's yes, T14 |
+| T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
+| T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
+| T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
+| T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
+| T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | — | blocked | — | owner's yes, the trial |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -138,6 +149,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Ideas from videos and courses (claude, 2026-12-22)** — branch `claude/project-thread-udnp1t`, docs only: `docs/product/planning-2026-12-22/` documents 5 and 6, its README, T60 to T65. Nothing is approved: the owner still chooses the order and the three points at the end of document 6. Next: read document 6 after T14, then ask the owner. No app code, no migration, no new decision number.
 - **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
 - **T14 split of `CashService`, part 4 of 4 (account2, 2026-12-22)** — branch `chore/split-cash-posting`, contains the parts before it: merge in order. 348 lines left (2,206 before). Code moved word for word into `cash/movement/`, same behaviour, no migration, no test modified; 247 money and approval tests pass on the final state. `CashService` is finished. Next: `ProcessService`.
 - **T53 lighter checks (account2, 2026-12-22)** — branch `chore/lighter-checks`, no app code. `.github/workflows/ci.yml`, `tools/checks/` (choice + test), `docs/core/CHECKS.md`. A push **without** a pull request runs nothing now: open the pull request first. Next: T14, `CashService` first.
