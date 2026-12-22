@@ -26,17 +26,21 @@ public class MarketDetail {
     public record Rights(boolean write, boolean issue) {}
 
     /** draft: the quantities of the open draft (to edit it), null when there is none. site: the quantities accepted on site, by article (T40).
-     * missing: what an invoice to this client would still need (T35 S1). */
+     * missing: what an invoice to this client would still need (T35 S1).
+     * opening: the starting position (T55), null when none, with its cumul in openingLines; openingNotices: what to check about it; canOpen: this person may type it now (SD1). */
     public record Detail(Header market, Decompte.Account account, List<Line> lines, List<DecompteRow> decomptes, List<Receipt> receipts, Rights rights,
                          UUID draftId, List<DecompteService.Qty> draft, List<MarketChecks.Check> checks, Map<String, BigDecimal> site,
-                         List<InvoiceMentions.Missing> missing) {}
+                         List<InvoiceMentions.Missing> missing, MarketOpeningQuery.Opening opening, List<DecompteService.Qty> openingLines,
+                         List<String> openingNotices, boolean canOpen) {}
 
     private final JdbcTemplate jdbc;
     private final MarketAccess access;
     private final MarketQuery query;
     private final InvoiceMentions mentions;
+    private final MarketOpeningQuery openings;
 
-    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, InvoiceMentions mentions) {
+    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, InvoiceMentions mentions, MarketOpeningQuery openings) {
+        this.openings = openings;
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
@@ -48,15 +52,22 @@ public class MarketDetail {
         Header h = access.header(me, id, MarketAccess.READ);
         List<DecompteRow> decomptes = query.decomptes(me, id);
         DecompteRow draft = decomptes.stream().filter(d -> "DRAFT".equals(d.status())).findFirst().orElse(null);
-        List<DecompteService.Qty> draftLines = draft == null ? null
-                : query.quantities(draft.id()).entrySet().stream().map(e -> new DecompteService.Qty(e.getKey(), e.getValue())).toList();
+        List<DecompteService.Qty> draftLines = draft == null ? null : quantities(draft.id());
         boolean sees = access.sees(me, h.projectId(), MarketAccess.WRITE);
         List<Line> lines = query.lines(me, h);
         Decompte.Account account = query.account(me, h, lines);
-        return new Detail(h, account, lines, decomptes, query.receipts(me, h),
-                new Rights(sees && access.has(me, MarketAccess.WRITE), access.sees(me, h.projectId(), MarketAccess.ISSUE) && access.has(me, MarketAccess.ISSUE)),
+        List<Receipt> receipts = query.receipts(me, h);
+        MarketOpeningQuery.Opening opening = openings.of(me, id);
+        boolean issues = access.sees(me, h.projectId(), MarketAccess.ISSUE) && access.has(me, MarketAccess.ISSUE);
+        return new Detail(h, account, lines, decomptes, receipts, new Rights(sees && access.has(me, MarketAccess.WRITE), issues),
                 draft == null ? null : draft.id(), draftLines, query.checks(me, h, lines, account), query.site(me, h),
-                mentions.read(me.getOrgId(), h.partyId()));
+                mentions.read(me.getOrgId(), h.partyId()), opening, opening == null ? List.of() : quantities(opening.id()),
+                opening == null ? List.of() : openings.notices(me, h, opening, receipts),
+                issues && decomptes.isEmpty());
+    }
+
+    private List<DecompteService.Qty> quantities(UUID decompteId) {
+        return query.quantities(decompteId).entrySet().stream().map(e -> new DecompteService.Qty(e.getKey(), e.getValue())).toList();
     }
 
     /** « Exporter le décompte »: the articles (previous, period, cumul) and the lines A–J, the same figures as the page. A draft is not exported. */
@@ -67,6 +78,9 @@ public class MarketDetail {
         DecompteRow d = all.stream().filter(x -> x.id().equals(decompteId)).findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("MKT_DECOMPTE_NOT_FOUND", "Décompte introuvable."));
         if (d.figures() == null) throw new ResourceNotFoundException("MKT_DECOMPTE_NOT_ISSUED", "Un brouillon ne s'exporte pas : émettez-le d'abord.");
+        if (d.opening()) {
+            throw new ResourceNotFoundException("MKT_OPENING_NO_EXCEL", "La situation de départ ne s'exporte pas : le client a déjà le décompte n°" + d.number() + " sur papier.");
+        }
         Map<String, BigDecimal> before = new HashMap<>();
         for (DecompteRow x : all) {
             if (x.figures() != null && x.number() < d.number()) query.quantities(x.id()).forEach((k, q) -> before.merge(k, q, BigDecimal::add));

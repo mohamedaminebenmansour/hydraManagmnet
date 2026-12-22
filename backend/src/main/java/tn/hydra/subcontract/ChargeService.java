@@ -48,7 +48,7 @@ public class ChargeService {
 
     /**
      * ST6: the stock exits of the chantier (those given to this subcontractor first) and the posted payments of the chantier to others (those made
-     * for him first, ST16), not yet linked.
+     * for him first, ST16), not yet linked and not inside the starting position (SD3).
      */
     @Transactional(readOnly = true)
     public List<Candidate> candidates(AppUser me, UUID contractId) {
@@ -70,13 +70,13 @@ public class ChargeService {
                   from cash_movement m left join party t on t.id = m.party_id
                  where m.org_id = ? and m.project_id = ? and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null
                    and m.party_id is distinct from ? and coalesce(m.nature, '') not in ('ALIM_CAISSE', 'ECART_CAISSE')
-                   and (not ? or m.for_party_id = ?)
+                   and (not ? or m.for_party_id = ?) and not hydra_sub_covered(?, m.movement_date, coalesce(m.posted_at, m.created_at))
                    and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                    and not exists (select 1 from sub_charge c where c.movement_id = m.id and c.archived_at is null)
                  order by m.for_party_id = ? desc nulls last, m.movement_date desc, m.created_at desc limit 200
                 """, (rs, n) -> new Candidate("PAYMENT", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(),
                 rs.getString(3) + (rs.getString(6) == null ? "" : " (" + rs.getString(6) + ")"), rs.getString(4), null, null,
-                rs.getBigDecimal(5), null, null, rs.getBoolean(7)), h.partyId(), me.getOrgId(), h.projectId(), h.partyId(), onlyMine, h.partyId(), h.partyId());
+                rs.getBigDecimal(5), null, null, rs.getBoolean(7)), h.partyId(), me.getOrgId(), h.projectId(), h.partyId(), onlyMine, h.partyId(), h.id(), h.partyId());
     }
 
     /**
@@ -92,6 +92,7 @@ public class ChargeService {
                                         and po.status <> 'CANCELLED'
                                       order by po.ordered_at desc, l.created_at desc limit 1) lp on true
                  where sm.org_id = ? and sm.project_id = ? and sm.move_type in ('OUT', 'DIRECT_USE') and (not ? or sm.party_id = ?)
+                   and not hydra_sub_covered(?, sm.move_date, sm.created_at)
                    and not exists (select 1 from sub_charge c where c.stock_move_id = sm.id and c.archived_at is null)
                  order by sm.party_id = ? desc nulls last, sm.move_date desc, sm.created_at desc limit 200
                 """, (rs, n) -> {
@@ -100,7 +101,7 @@ public class ChargeService {
             return new Candidate("STOCK", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3), rs.getString(4), rs.getBigDecimal(5),
                     rs.getString(6), price == null ? null : Account.money(rs.getBigDecimal(5).multiply(price)), price,
                     price == null ? null : "Dernier prix de commande" + (bc == null ? "" : " " + bc), rs.getBoolean(7));
-        }, h.partyId(), me.getOrgId(), h.projectId(), onlyMine, h.partyId(), h.partyId());
+        }, h.partyId(), me.getOrgId(), h.projectId(), onlyMine, h.partyId(), h.id(), h.partyId());
     }
 
     @Transactional

@@ -138,6 +138,9 @@ back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `Dashboar
 (`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
 V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) and `tax_calendar_item` (the tax dates of a company); alert codes `FORECAST_LOW`, `TAX_DUE`;
 13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); trial of another date T66: `ForecastTrial` (pure), `forecast-chart.component`; spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
+V100 starting_position (T55, D190: columns `sub_attachment.opening*`, `mkt_decompte.opening*`; functions `hydra_sub_covered`, `hydra_mkt_covered`: is this payment inside
+the starting position?; back `subcontract/OpeningService`, `market/MarketOpeningService`; front `opening-form.component.ts` in both features; spec
+`docs/modules/subcontract/situation-de-depart.md`; test `subcontract/StartingPositionTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:
@@ -185,7 +188,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 | `core/models/` | `project.model.ts`, `ouvrage.model.ts`, `cash.model.ts` (~560), `stock.model.ts` (~740), `process.model.ts` (~490) | TypeScript types + mappers |
 | `core/services/` | one service per backend module (`project`, `cash`, `stock`, `purchase`, `process`, `document`, …) | HTTP calls |
 | `core/` | `auth.service.ts`, `perm.guard.ts`, `permissions.ts`, `api.interceptor.ts` | Auth, permission constants and guards |
-| `core/modules/` + `app.modules.ts` + `features/<module>/<module>.manifest.ts` | `menu.ts` (`MenuEntry`, `ModuleManifest`, `buildMenu` (old, one column), token `MODULE_MANIFESTS`), `places.ts` (`buildPlaces`: six places with tabs, `locate`, `searchPages`) | F6 (SH-01): each module declares its menu entries and their permission; the shell builds the menu from them; `tab` says in which place and under which name. Add / remove a module = one line in `app.modules.ts` |
+| `core/modules/` + `app.modules.ts` + `features/<module>/<module>.manifest.ts` | `menu.ts` (`MenuEntry`, `ModuleManifest`, `buildMenu` (old, one column), token `MODULE_MANIFESTS`), `places.ts` (`buildPlaces`: six places with tabs, `groupsOf`: three groups of « Argent », `locate`, `searchPages`) | F6 (SH-01): each module declares its menu entries and their permission; the shell builds the menu from them; `tab` says in which place and under which name. Add / remove a module = one line in `app.modules.ts` |
 | `core/theme.ts` + `src/styles/` | `HydraPreset`, `_tokens.scss` (`--hy-…`), `_fonts.scss` | T18: the only place where a colour is a number; the main colour is one line, `$brand` (T49) |
 | `shared/ui/` | `hydra-page`, `-button`, `-status`, `-money`, `-list-row`, `-empty`, `-error`, `-panel`, `-tabs`, `-icon`, `-next`, `icons.ts` (icons by meaning) | T18: pieces of every new screen. Seen together on `/modeles` (`features/modeles/`, development only) |
 | `shared/forms/` | `hydra-field`, `-money-input`, `-pick`, `-choice`, `-file-input`, `leave.guard`, `money-text`, `hydra-date-input` + `date-text` (date always jj/mm/aaaa, value ISO) | T21: fields of every new form; look in `styles/_forms.scss` |

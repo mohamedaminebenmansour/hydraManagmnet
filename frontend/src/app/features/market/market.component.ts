@@ -16,6 +16,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { DecompteFormComponent } from './decompte-form.component';
 import { MarketFormComponent } from './market-form.component';
 import { DecompteRow, Detail, MarketApi } from './market.api';
+import { MarketOpeningFormComponent } from './opening-form.component';
 import { CHECK_LOOK, STATES, figureLines, missingLines, qtyText, rateText } from './market-words';
 
 type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements';
@@ -26,6 +27,9 @@ interface AccountRow { label: string; amount: number; strong?: boolean; minus?: 
 const DEC_LOOK: Record<string, StatusLook> = {
   ISSUED: { label: 'Émis', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   DRAFT: { label: 'Brouillon', icon: 'pi-pencil', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+  COUNTED: { label: 'Encaissé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  OPENING: { label: 'Avant HYDRA', icon: 'pi-history', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  COVERED: { label: 'Déjà compris', icon: 'pi-check', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
@@ -36,7 +40,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [ButtonComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MoneyComponent, PageComponent,
+  imports: [ButtonComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, PageComponent,
     RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
@@ -49,6 +53,7 @@ export class MarketComponent {
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly form = viewChild.required(MarketFormComponent);
+  protected readonly opening = viewChild.required(MarketOpeningFormComponent);
   protected readonly decompte = viewChild.required(DecompteFormComponent);
 
   private id = '';
@@ -81,10 +86,12 @@ export class MarketComponent {
       m.signedOn ? `signé le ${dateText(m.signedOn)}` : 'date de signature non saisie'].join(' · ');
   });
   protected readonly sentence = computed(() => {
-    const a = this.data()!.account, n = this.issued().length;
-    if (!n) return 'Aucun décompte émis : le client ne doit encore rien pour les travaux.';
+    const d = this.data()!, a = d.account, n = this.issued().filter(x => !x.opening).length;
+    if (!n && !d.opening) return 'Aucun décompte émis : le client ne doit encore rien pour les travaux.';
     const pct = a.marketHt ? Math.round((a.worksHt / a.marketHt) * 1000) / 10 : 0;
-    return `${n === 1 ? '1 décompte émis' : `${n} décomptes émis`} : ${this.money(a.worksHt)} HT de travaux, ${String(pct).replace('.', ',')} % du marché.`;
+    const count = n === 1 ? '1 décompte émis' : `${n} décomptes émis`;
+    const from = d.opening ? `Situation de départ au ${dateText(d.opening.asOf)}` + (n ? `, puis ${count}` : '') : count;
+    return `${from} : ${this.money(a.worksHt)} HT de travaux, ${String(pct).replace('.', ',')} % du marché.`;
   });
   protected readonly checkLook = CHECK_LOOK;
   protected readonly missing = computed(() => missingLines(this.data()?.missing ?? [], this.data()?.market.partyId ?? '',
@@ -96,7 +103,7 @@ export class MarketComponent {
     out.push(
       { label: 'Net des décomptes émis', amount: a.netIssued, tab: 'decomptes', note: `Après retenue de garantie ${this.money(a.retentionKept)}, retenues fiscales ${this.money(a.taxesKept)}` },
       { label: 'Dû par le client', amount: a.due, strong: true },
-      { label: 'Encaissé', amount: a.received, minus: true, tab: 'encaissements' },
+      { label: 'Encaissé', amount: a.received, minus: true, tab: 'encaissements', note: this.data()!.opening?.received ? `dont ${this.money(this.data()!.opening!.received)} avant HYDRA` : undefined },
       { label: 'Reste à encaisser', amount: a.left, strong: true },
     );
     return out;
@@ -118,7 +125,7 @@ export class MarketComponent {
     { key: 'periodHt', label: 'Travaux HT de la période', kind: 'money' }, { key: 'net', label: 'Net à payer', kind: 'money' },
   ];
   protected readonly decRows = computed(() => (this.data()?.decomptes ?? []).map(d => ({ ...d, name: `N°${d.number}` + (d.clientRef ? ` (client ${d.clientRef})` : ''),
-    by: d.issuedBy ? `Émis par ${d.issuedBy}` : 'Ne compte pas tant qu\'il n\'est pas émis', periodHt: d.figures?.periodHt ?? null, net: d.figures?.net ?? null })));
+    by: d.opening ? 'Situation de départ' : d.issuedBy ? `Émis par ${d.issuedBy}` : 'Ne compte pas tant qu\'il n\'est pas émis', periodHt: d.figures?.periodHt ?? null, net: d.figures?.net ?? null })));
   protected readonly decTotals = computed(() => {
     const is = this.issued();
     return { periodHt: is.reduce((n, d) => n + (d.figures?.periodHt ?? 0), 0), net: is.reduce((n, d) => n + (d.figures?.net ?? 0), 0) };
@@ -129,10 +136,10 @@ export class MarketComponent {
   });
   protected readonly shownLines = computed(() => { const f = this.shown()?.figures; return f ? figureLines(f) : []; });
   protected readonly recColumns: GridColumn[] = [
-    { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' },
+    { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' },
   ];
-  protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, number: r.number ? `Opération ${r.number}` : '' })));
-  protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).reduce((n, r) => n + r.amount, 0) }));
+  protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, state: r.state ?? 'COUNTED', number: r.state === 'OPENING' ? 'Total reçu avant HYDRA' : r.number ? `Opération ${r.number}` : '' })));
+  protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).filter(r => r.state !== 'COVERED').reduce((n, r) => n + r.amount, 0) }));
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
@@ -149,6 +156,8 @@ export class MarketComponent {
   protected show(t: TabKey | undefined): void { if (t) this.tab.set(t); }
 
   protected openDecompte(): void { const d = this.data(); if (d?.rights.write) this.decompte().show(d, today()); }
+
+  protected openOpening(): void { this.opening().show(this.data()!, today()); }
 
   protected pick(r: Record<string, unknown>): void {
     if (r['status'] === 'DRAFT') this.openDecompte();

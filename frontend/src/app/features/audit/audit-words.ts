@@ -85,6 +85,8 @@ export const ACTIONS: Record<string, string> = {
   // marchés et sous-traitance
   MARKET_CREATED: 'Marché créé', MARKET_CHANGED: 'Marché modifié', MARKET_DECOMPTE_OPENED: 'Décompte ouvert', MARKET_DECOMPTE_CHANGED: 'Décompte modifié',
   MARKET_DECOMPTE_ISSUED: 'Décompte émis', MARKET_DECOMPTE_ABANDONED: 'Décompte abandonné',
+  MARKET_OPENING_RECORDED: 'Situation de départ du marché saisie', MARKET_OPENING_CORRECTED: 'Situation de départ du marché corrigée', MARKET_OPENING_REMOVED: 'Situation de départ du marché retirée',
+  SUB_OPENING_RECORDED: 'Situation de départ du sous-traitant saisie', SUB_OPENING_CORRECTED: 'Situation de départ du sous-traitant corrigée', SUB_OPENING_REMOVED: 'Situation de départ du sous-traitant retirée',
   SUBCONTRACT_CREATED: 'Contrat de sous-traitance créé', SUBCONTRACT_CHANGED: 'Contrat de sous-traitance modifié', SUBCONTRACT_AMENDED: 'Avenant ajouté',
   SUBCONTRACT_RECEIVED: 'Travaux du sous-traitant réceptionnés', SUBCONTRACT_RECEPTION_UNDONE: 'Réception du sous-traitant annulée', SUBCONTRACT_ARCHIVED: 'Contrat de sous-traitance archivé',
   SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',

@@ -63,9 +63,9 @@ final class StatementPdf {
             doc.add(amendments(d.amendments(), d.contract().priceBasis()));
         }
         doc.add(title("Attachements"));
-        doc.add(attachments(d.attachments()));
+        doc.add(attachments(d.attachments(), d.opening()));
         doc.add(title("Fourni par nous et payé à sa place"));
-        doc.add(charges(d.charges()));
+        doc.add(charges(d.charges(), d.opening()));
         doc.add(title("Paiements"));
         doc.add(payments(d.payments()));
         Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + (companyName == null ? "l'entreprise" : companyName)
@@ -154,13 +154,13 @@ final class StatementPdf {
         return t;
     }
 
-    private static PdfPTable attachments(List<AttachmentRow> rows) {
+    private static PdfPTable attachments(List<AttachmentRow> rows, OpeningQuery.Opening opening) {
         PdfPTable t = table(new float[] {12, 22, 22, 22, 22});
         for (String h : List.of("N°", "Fin de période", "État", "De la période", "Cumul")) t.addCell(header(h));
         for (AttachmentRow r : rows) {
             t.addCell(text(String.valueOf(r.number())));
             t.addCell(text(DAY.format(r.periodEnd())));
-            t.addCell(text("VALIDATED".equals(r.status()) ? "Validé" : "Brouillon (ne compte pas)"));
+            t.addCell(text(opening != null && r.id().equals(opening.id()) ? "Situation de départ" : "VALIDATED".equals(r.status()) ? "Validé" : "Brouillon (ne compte pas)"));
             t.addCell(number(Money.number(r.periodAmount())));
             t.addCell(number(Money.number(r.cumulAmount())));
         }
@@ -168,7 +168,7 @@ final class StatementPdf {
         return t;
     }
 
-    private static PdfPTable charges(List<ChargeRow> rows) {
+    private static PdfPTable charges(List<ChargeRow> rows, OpeningQuery.Opening opening) {
         PdfPTable t = table(new float[] {14, 18, 36, 14, 18});
         for (String h : List.of("Date", "Source", "Document", "Décision", "Montant")) t.addCell(header(h));
         for (ChargeRow c : rows) {
@@ -181,8 +181,23 @@ final class StatementPdf {
             t.addCell(text(c.cancelled() ? "Ne compte pas" : SubcontractWords.decision(c.decision())));
             t.addCell(number(Money.number(c.amount())));
         }
-        if (rows.isEmpty()) t.addCell(span("Rien.", 5));
+        boolean before = opening != null && opening.supplied().add(opening.paidFor()).signum() > 0;
+        if (before) {
+            before(t, opening, "STOCK", opening.supplied());
+            before(t, opening, "PAYMENT", opening.paidFor());
+        }
+        if (rows.isEmpty() && !before) t.addCell(span("Rien.", 5));
         return t;
+    }
+
+    /** T55: what was already deducted before HYDRA, one line per source. */
+    private static void before(PdfPTable t, OpeningQuery.Opening o, String source, BigDecimal amount) {
+        if (amount.signum() == 0) return;
+        t.addCell(text(DAY.format(o.asOf())));
+        t.addCell(text(SubcontractWords.source(source)));
+        t.addCell(text("Avant HYDRA, situation de départ"));
+        t.addCell(text(SubcontractWords.decision("DEDUCT")));
+        t.addCell(number(Money.number(amount)));
     }
 
     private static PdfPTable payments(List<Payment> rows) {
@@ -190,8 +205,8 @@ final class StatementPdf {
         for (String h : List.of("Date", "N°", "Libellé", "Montant")) t.addCell(header(h));
         for (Payment p : rows) {
             t.addCell(text(DAY.format(p.date())));
-            t.addCell(text(p.number() == null ? "En circuit" : p.number()));
-            t.addCell(text(p.label() + ("IN_PROGRESS".equals(p.state()) ? " (en attente de visa)" : "")));
+            t.addCell(text(p.number() != null ? p.number() : "IN_PROGRESS".equals(p.state()) ? "En circuit" : "—"));
+            t.addCell(text(p.label() + ("IN_PROGRESS".equals(p.state()) ? " (en attente de visa)" : "COVERED".equals(p.state()) ? " (déjà compris dans la situation de départ)" : "")));
             t.addCell(number(Money.number(p.amount())));
         }
         if (rows.isEmpty()) t.addCell(span("Aucun paiement.", 4));

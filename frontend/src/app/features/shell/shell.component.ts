@@ -5,12 +5,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, tap } from 'rxjs';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@app/core/auth.service';
-import { MODULE_MANIFESTS } from '@app/core/modules/menu';
-import { buildPlaces, locate } from '@app/core/modules/places';
+import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
+import { buildPlaces, groupsOf, locate } from '@app/core/modules/places';
 import { PERM } from '@app/core/permissions';
 import { MyActionsService } from '@app/core/services/my-actions.service';
 import { IconComponent } from '@app/shared/ui/icon.component';
-import { TabsComponent } from '@app/shared/ui/tabs.component';
+import { TabGroupsComponent } from '@app/shared/ui/tab-groups.component';
+import { Tab, TabsComponent } from '@app/shared/ui/tabs.component';
 import { AccountMenuComponent } from './account-menu.component';
 import { BottomBarComponent } from './bottom-bar.component';
 import { PageFinderComponent } from './page-finder.component';
@@ -19,7 +20,7 @@ import { SideNavComponent } from './side-nav.component';
 /** Frame of every signed-in page: places on the left (at the bottom on a phone), search and account on top, tabs of the place. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, ToastModule, IconComponent, TabsComponent, AccountMenuComponent, BottomBarComponent,
+  imports: [RouterOutlet, RouterLink, ToastModule, IconComponent, TabGroupsComponent, TabsComponent, AccountMenuComponent, BottomBarComponent,
     PageFinderComponent, SideNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'navOpen.set(false)' },
@@ -61,8 +62,14 @@ export class ShellComponent implements OnInit {
   protected readonly tabs = computed(() => {
     const here = this.here();
     if (!here?.exact || here.page.tab.ownTabs || here.place.code === 'compte' || here.place.pages.length < 2) return null;
-    const tab = (more: boolean) => here.place.pages.filter(p => !!p.tab.more === more).map(p => ({ label: p.tab.label, link: p.path, params: p.tab.opensOn?.params }));
-    return { place: here.place.label, current: here.page.path, main: tab(false), more: tab(true) };
+    const link = (p: MenuEntry): Tab => ({ label: p.tab.label, link: p.path, params: p.tab.opensOn?.params });
+    const groups = groupsOf(here.place);
+    const group = groups.find(g => g.label === here.page.tab.group);
+    const pages = group?.pages ?? here.place.pages;
+    return {
+      place: here.place.label, current: here.page.path, main: pages.filter(p => !p.tab.more).map(link), more: pages.filter(p => p.tab.more).map(link),
+      group: group?.label ?? '', groups: groups.map(g => ({ ...link(g.pages[0]), label: g.label })),
+    };
   });
 
   private storageChecked = false;

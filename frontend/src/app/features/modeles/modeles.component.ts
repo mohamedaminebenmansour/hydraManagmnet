@@ -18,6 +18,7 @@ import { NextComponent, NextLine } from '@app/shared/ui/next.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { TabGroupsComponent } from '@app/shared/ui/tab-groups.component';
 import { TabsComponent } from '@app/shared/ui/tabs.component';
 
 /**
@@ -27,7 +28,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
 @Component({
   selector: 'app-modeles',
   imports: [ButtonComponent, ChoiceComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
-    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabsComponent, TreeGridComponent],
+    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Modèles" sub="Les pièces de HYDRA, dans tous leurs états.">
@@ -37,6 +38,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
       <div class="line">@for (s of steps; track s) { <span class="swatch" [style.background]="'var(--hy-brand' + s + ')'"></span> }</div>
 
       <h2>Onglets</h2>
+      <hydra-tab-groups label="Exemple de groupes" current="Chaque jour" [groups]="[{ label: 'Chaque jour', link: '/modeles' }, { label: 'Contrôler', link: '/' }]" />
       <hydra-tabs label="Exemple" current="/modeles" [tabs]="[{ label: 'Opérations', link: '/modeles' }, { label: 'Factures', link: '/' }]" [more]="[{ label: 'Contrôle', link: '/controle' }]" />
 
       <h2>Petites fenêtres</h2>

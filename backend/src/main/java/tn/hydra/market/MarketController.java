@@ -29,6 +29,9 @@ import java.util.UUID;
  *   POST   /api/markets                         new market
  *   GET    /api/markets/{id}                    the market page
  *   PUT    /api/markets/{id}                    change the market (rates locked once a décompte is issued)
+ *   POST   /api/markets/{id}/opening/preview    the account a starting position gives, before saving (T55)
+ *   PUT    /api/markets/{id}/opening            record or correct it
+ *   DELETE /api/markets/{id}/opening?version=   take it back
  *   POST   /api/markets/{id}/decomptes/preview  figures of a décompte before saving
  *   POST   /api/markets/{id}/decomptes          new décompte (draft)
  *   PUT    /api/markets/decomptes/{did}         change a draft
@@ -50,8 +53,11 @@ public class MarketController {
     private final MarketDetail detail;
     private final MarketService markets;
     private final DecompteService decomptes;
+    private final MarketOpeningService openings;
 
-    public MarketController(MarketAccess access, MarketQuery query, MarketDetail detail, MarketService markets, DecompteService decomptes) {
+    public MarketController(MarketAccess access, MarketQuery query, MarketDetail detail, MarketService markets, DecompteService decomptes,
+                            MarketOpeningService openings) {
+        this.openings = openings;
         this.access = access;
         this.query = query;
         this.detail = detail;
@@ -101,6 +107,27 @@ public class MarketController {
     @PreAuthorize(WRITE)
     public ResponseEntity<Void> change(@PathVariable UUID id, @RequestBody MarketService.MarketRequest body, Authentication auth) {
         markets.change(access.me(auth), id, body);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** T55: the starting position of a market already running before HYDRA. */
+    @PostMapping("/{id}/opening/preview")
+    @PreAuthorize(ISSUE)
+    public MarketOpeningService.Preview previewOpening(@PathVariable UUID id, @RequestBody MarketOpeningService.OpeningRequest body, Authentication auth) {
+        return openings.preview(access.me(auth), id, body);
+    }
+
+    @PutMapping("/{id}/opening")
+    @PreAuthorize(ISSUE)
+    public ResponseEntity<Void> saveOpening(@PathVariable UUID id, @RequestBody MarketOpeningService.OpeningRequest body, Authentication auth) {
+        openings.save(access.me(auth), id, body);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/opening")
+    @PreAuthorize(ISSUE)
+    public ResponseEntity<Void> removeOpening(@PathVariable UUID id, @RequestParam Integer version, Authentication auth) {
+        openings.remove(access.me(auth), id, version);
         return ResponseEntity.noContent().build();
     }
 
