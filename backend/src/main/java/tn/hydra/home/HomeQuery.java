@@ -10,6 +10,8 @@ import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.voucher.VoucherQuery;
 import tn.hydra.check.CheckQuery;
 import tn.hydra.period.PeriodCloseService;
+import tn.hydra.cost.CostQuery;
+import tn.hydra.process.BlockersQuery;
 import tn.hydra.process.MyActionsService;
 import tn.hydra.market.MarketQuery;
 import tn.hydra.subcontract.SubcontractHome;
@@ -74,10 +76,15 @@ public class HomeQuery {
     private final MarketQuery markets;
     private final CheckQuery checks;
     private final HeldMoney held;
+    private final BlockersQuery blockers;
+    private final CostQuery costs;
 
     public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
-                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, CheckQuery checks, HeldMoney held) {
+                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, CheckQuery checks, HeldMoney held,
+                     BlockersQuery blockers, CostQuery costs) {
+        this.blockers = blockers;
+        this.costs = costs;
         this.held = held;
         this.checks = checks;
         this.markets = markets;
@@ -107,6 +114,11 @@ public class HomeQuery {
         if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
         if (can(auth, "PURCHASE_READ") && can(auth, "PURCHASE_WRITE")) withoutPrice(me, lines);
+        if (can(auth, "COST_ASSIGN") && can(auth, "COST_READ")) {                    // T60: an expense without a lot makes each margin wrong
+            add(lines, "TO_CLASS", costs.parts(me, new CostQuery.Filter(null, "TODO", null, null, null, null), 0, 1).total(), 0, null, null);
+        }
+        BlockersQuery.Stuck stuck = blockers.stuck(me);                              // T60: target = how many nobody can do
+        if (stuck != null) add(lines, "STUCK", stuck.count(), stuck.late(), day(stuck.oldest()), Long.toString(stuck.nobody()));
         if (can(auth, "TICKET_READ")) myTickets(auth, lines);
         if (can(auth, "SUBCONTRACT_VALIDATE")) {
             for (SubcontractHome.Todo t : subcontracts.todo(me)) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));

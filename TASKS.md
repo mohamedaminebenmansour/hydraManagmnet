@@ -122,7 +122,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page. Spec written: `docs/product/planning-2026-12-22/6-QUI-BLOQUE-QUOI.md`, three choices open | — | blocked | — | owner's yes, T14 |
+| T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
 | T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
 | T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
@@ -150,6 +150,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T60 « Qui bloque quoi » (claude, 2026-12-22)** — branch `feature/qui-bloque-quoi`. Back `process/BlockersQuery`; `MyActionsSql` now compares with one row `me` instead of 40 parameters: add a new kind there once, it reaches the four pages. Front `features/process/blockers*`. No migration, no new right. « Mes actions » gains two delays (bank 2 days, refused request 7 days). Left: a view for project managers, after the trial.
 - **Ideas from videos and courses (claude, 2026-12-22)** — branch `claude/project-thread-udnp1t`, docs only: `docs/product/planning-2026-12-22/` documents 5 and 6, its README, T60 to T65. Nothing is approved: the owner still chooses the order and the three points at the end of document 6. Next: read document 6 after T14, then ask the owner. No app code, no migration, no new decision number.
 - **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
 - **T14 split of `CashService`, part 4 of 4 (account2, 2026-12-22)** — branch `chore/split-cash-posting`, contains the parts before it: merge in order. 348 lines left (2,206 before). Code moved word for word into `cash/movement/`, same behaviour, no migration, no test modified; 247 money and approval tests pass on the final state. `CashService` is finished. Next: `ProcessService`.

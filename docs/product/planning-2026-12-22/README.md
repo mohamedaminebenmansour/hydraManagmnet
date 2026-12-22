@@ -31,7 +31,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | Size: up to 50 users, 4 or 5 active sites, many papers and progress photos | Numbers from the owner |
 | Steps and dates of document 2, site sheet, « my tickets », design proposals | **Proposals**, not approved |
 | Split of `CashService` and `ProcessService` before or after the trial | **Decided: before real data** (D184, accepted by the merge of PR #160). These studies said after |
-| Documents 5 and 6 (T60 to T65): the order of the ideas, and the three choices at the end of document 6 | **Proposals**, not approved |
+| Documents 5 and 6 (T60 to T65): the order of the ideas, and the three choices at the end of document 6 | **Proposals**, not approved, except T60: built (D196) |
 
 `TASKS.md` remains the work order. Do not start a proposal from this folder before it is a task there.
 
