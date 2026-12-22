@@ -8,22 +8,22 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, controle, event, field, history, period, process, project, purchase, role, security, stock, subcontract, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, controle, event, field, history, market, period, process, project, purchase, role, security, stock, subcontract, ticket | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | field, purchase |  |
 | `bon_livraison_line` | V33 | — | field, purchase |  |
-| `bordereau_line` | V37 | project | — |  |
-| `bordereau_version` | V37 | project | cost |  |
+| `bordereau_line` | V37 | project | market |  |
+| `bordereau_version` | V37 | project | cost, market |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
 | `cash_count` | V71 | cash | process |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | period, process |  |
-| `cash_movement` | V20 | cash, config | cost, field, home, period, process, purchase, subcontract |  |
+| `cash_movement` | V20 | cash, config | cost, field, home, market, period, process, purchase, subcontract |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
@@ -54,11 +54,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | stock |  |
+| `mkt_decompte` | V91 | market | — |  |
+| `mkt_decompte_line` | V91 | market | — |  |
+| `mkt_market` | V91 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `organization` | V1 | config | cash, organization, subcontract, user |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config | cost, field, period, process, purchase, subcontract, ticket |  |
+| `party` | V20 | cash, config | cost, field, market, period, process, purchase, subcontract, ticket |  |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | cost, period |  |
@@ -73,7 +76,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, config, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
-| `project` | V5 | config, project | cash, cost, document, event, field, home, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
+| `project` | V5 | config, project | cash, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |

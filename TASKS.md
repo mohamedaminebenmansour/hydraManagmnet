@@ -4,7 +4,7 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T30 (dashboards, PR #127) and T31 (13-week forecast, PR stacked on #127) in review. Next: one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T24–T24c (subcontractors), T25 (cash tickets), T30 (dashboards) and T31 (forecast) merged; T27 (client market and décompte) in review. Next: one real project beside Excel for a month (needs O6 and O9).**
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -50,17 +50,17 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T21 | **S5** One form for all money; replaces `movement-form` and V1.9 step 2 (`docs/core/FRONT-COMPONENTS.md` §3) | account2 | done | `feature/front-v2-money-form` | T17, T18 |
 | T22 | **S6–S9** Place by place: Argent, Achats + Stock, Chantiers, Réglages | — | todo | one branch per place | T21, trial month |
 | T23 | **C1** Invoice against delivery: invoiced, received and ordered compared per line; warns or blocks per company (`docs/plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` §10). Fix 20/12: invoice without order follows the rule, access out of the controller, gap said once | account2 | done | `feature/c1-invoice-match` | T17 |
-| T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | review | `claude/project-thread-9tuxvw` | T18, T23 |
-| T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | review | `claude/project-thread-9tuxvw` | T24, T25 |
-| T24c | **C2** Subcontract: « Pour qui ? » on the payment form, retention released by réception définitive or bank guarantee (spec ST16–ST17, D166, V90). Same PR as T24b | claude | review | `claude/project-thread-9tuxvw` | T24b, T25 |
+| T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | done (PR #129) | `claude/project-thread-9tuxvw` | T18, T23 |
+| T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | done | `claude/project-thread-9tuxvw` | T24, T25 |
+| T24c | **C2** Subcontract: « Pour qui ? » on the payment form, retention released by réception définitive or bank guarantee (spec ST16–ST17, D166, V90). Same PR as T24b | claude | done | `claude/project-thread-9tuxvw` | T24b, T25 |
 | T24d | **C2** Subcontract: RS on the bon (debt to the State in the money core; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal | — | todo | — | T24c |
-| T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person (`docs/modules/cash/caisse-chantier.md`, D164) | claude | review | `claude/project-thread-0y9bl5` | T17, T21 |
+| T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person (`docs/modules/cash/caisse-chantier.md`, D164) | claude | done | `claude/project-thread-0y9bl5` | T17, T21 |
 | T26 | **C4** Account with the main contractor (same calculation, reversed) | — | todo | `feature/c4-lead-account` | T24 |
-| T27 | **C5** Client attachement and décompte, quantity checks | — | todo | `feature/c5-client-decompte` | T24 |
+| T27 | **C5** Client market and décompte: lines A–J, account « Reste à encaisser », Excel of the décompte (`docs/modules/market/spec.md`, D167, V91). Quantity checks W-04/W-05 are T40 | account2 | review | `feature/c5-client-decompte` | T24 |
 | T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first. Fix 20/12: rights checked once per chantier (V84) | account2 | done | `feature/m1-money-tree` | T17, T18 |
 | T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company. Fix 20/12: the gérant home counts the alerts followed by the team | account2 | done | `feature/m2-accounts-alerts` | T19, T28 |
-| T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 (`docs/modules/cash/tableaux-de-bord.md`, D161) | claude | review | `claude/project-thread-ipcqs4` | T29 |
-| T31 | **M4** Forecast over 13 weeks, tax dates as settings, A1 on the forecast, A13 (`docs/modules/cash/prevision-13-semaines.md`, D162) | claude | review | `claude/project-thread-ipcqs4-forecast` (stacked on #127) | T30, due dates filled |
+| T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 (`docs/modules/cash/tableaux-de-bord.md`, D161) | claude | done | `claude/project-thread-ipcqs4` | T29 |
+| T31 | **M4** Forecast over 13 weeks, tax dates as settings, A1 on the forecast, A13 (`docs/modules/cash/prevision-13-semaines.md`, D162) | claude | done | `claude/project-thread-ipcqs4-forecast` (stacked on #127) | T30, due dates filled |
 | T31b | **UX1** Fixes of the UX review of 20/12 (problems 1–10), T23 and T28 points: tabs, blue buttons, dates jj/mm/aaaa, grid totals and selection, site face on a phone. Left: Arabic/RTL, labels of old forms (Entreprise, mouvements) | claude | done (PR #122) | `claude/project-thread-vk1ja2` | T28, T29 |
 | T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | done (PR #124) | `chore/screen-tests-v2` | — |
 | T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | account2 | done (PR #125) | `fix/screen-findings` | T32, after PR #122 |
@@ -93,6 +93,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T27 client market (account2, 2026-12-22)** — branch `feature/c5-client-decompte`, V91. Back `tn.hydra.market` (calculation `Decompte`, pure),
+  front `features/market` (`/marches`, `/marches/:id`), spec and README in `docs/modules/market/`, D167 in `39`. Checked here: front build, 8 front tests,
+  4 calculation tests (spec example to the millime); `MarketTest` (database) runs on GitHub Actions because Docker hung on this PC. Left: T40 quantity checks,
+  rates of the tax withholdings to confirm (`52` K-02). Also fixed: T24, T24b, T24c, T25, T30, T31 marked done (merged 21/12).
 - **Field lessons (account2, 2026-12-21)** — branch `chore/field-lessons-studies`, docs only. `docs/core/FIELD-LESSONS.md` rewritten in three parts
   (A cash and subcontractors, B invoices issued, C tenders), each lesson with its rule and the task that carries it; tasks T35, T36, T37 added;
   `52` K-10, K-11, M-12 added; `docs/MAP.md` line updated. Left: nothing; T35–T37 need a spec before code.

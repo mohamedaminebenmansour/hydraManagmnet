@@ -1,0 +1,215 @@
+package tn.hydra.market;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.market.MarketAccess.Header;
+import tn.hydra.market.MarketQuery.DecompteRow;
+import tn.hydra.market.MarketQuery.Line;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Date;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * T27 (spec MK1, MK4, MK5): the décompte of a period. The quantity of the period is typed per article; the cumul and the figures A–J are calculated
+ * here and shown before saving (DS-06). Issuing freezes the figures; the database refuses any later change (V91).
+ */
+@Service
+public class DecompteService {
+
+    public record Qty(String key, BigDecimal quantity) {}
+
+    public record DecompteRequest(LocalDate periodEnd, String clientRef, String note, List<Qty> lines, Integer version) {}
+
+    /** One line of the preview; over = cumul above the market quantity (W-05). */
+    public record PreviewLine(String key, String articleNo, String designation, String unit, BigDecimal unitPrice, BigDecimal marketQuantity,
+                              BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over) {}
+
+    public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors) {}
+
+    private static final BigDecimal MAX = new BigDecimal("1000000000");
+
+    private final JdbcTemplate jdbc;
+    private final MarketAccess access;
+    private final MarketQuery query;
+    private final EventLogService audit;
+
+    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.query = query;
+        this.audit = audit;
+    }
+
+    @Transactional(readOnly = true)
+    public Preview preview(AppUser me, UUID marketId, List<Qty> typed) {
+        return preview(me, access.header(me, marketId, MarketAccess.WRITE), typed);
+    }
+
+    /** « Before » is the cumul of the issued décomptes: the quantities of a draft are replaced, never added. */
+    Preview preview(AppUser me, Header h, List<Qty> typed) {
+        Map<String, BigDecimal> period = new HashMap<>();
+        for (Qty q : typed == null ? List.<Qty>of() : typed) {
+            if (q.key() == null || q.quantity() == null) continue;
+            if (q.quantity().abs().compareTo(MAX) >= 0 || q.quantity().stripTrailingZeros().scale() > 4) {
+                throw new BadRequestException("MKT_QTY_INVALID", "Une quantité a plus de quatre décimales ou est trop grande.");
+            }
+            period.merge(q.key(), q.quantity(), BigDecimal::add);
+        }
+        List<Line> lines = query.lines(me, h);
+        for (String key : period.keySet()) {
+            if (lines.stream().noneMatch(l -> l.key().equals(key))) throw new BadRequestException("MKT_LINE_UNKNOWN", "Article inconnu : rechargez la page.");
+        }
+        List<PreviewLine> out = new ArrayList<>();
+        List<Decompte.Work> works = new ArrayList<>();
+        List<String> warnings = new ArrayList<>(), errors = new ArrayList<>();
+        for (Line l : lines) {
+            BigDecimal p = period.getOrDefault(l.key(), BigDecimal.ZERO), after = l.done().add(p);
+            BigDecimal afterAmount = Decompte.money(after.multiply(l.unitPrice()));
+            boolean over = after.compareTo(l.quantity()) > 0;
+            if (after.signum() < 0) errors.add("Le cumul de « " + l.designation() + " » deviendrait négatif (" + qty(after) + "). Corrigez la quantité de la période.");
+            if (over && p.signum() > 0) {
+                warnings.add("« " + l.designation() + " » dépasse le marché de " + qty(after.subtract(l.quantity())) + " " + l.unit() + " (" + qty(after)
+                        + " sur " + qty(l.quantity()) + ") : avenant à prévoir.");
+            }
+            out.add(new PreviewLine(l.key(), l.articleNo(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after,
+                    afterAmount.subtract(l.doneAmount()), afterAmount, over));
+            works.add(new Decompte.Work(after, l.unitPrice()));
+        }
+        if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
+        List<DecompteRow> issued = query.decomptes(me, h.id()).stream().filter(d -> d.figures() != null).toList();
+        BigDecimal previous = issued.isEmpty() ? BigDecimal.ZERO : issued.get(issued.size() - 1).figures().worksHt();
+        BigDecimal repaid = issued.stream().map(d -> d.figures().advanceRepaid()).reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new Preview(out, Decompte.of(h.terms(), works, previous, repaid), warnings, errors);
+    }
+
+    @Transactional
+    public UUID open(AppUser me, UUID marketId, DecompteRequest r) {
+        Header h = access.header(me, marketId, MarketAccess.WRITE);
+        jdbc.queryForObject("select id from mkt_market where id = ? for update", UUID.class, marketId);
+        check(me, h, r);
+        Integer next = jdbc.queryForObject("select coalesce(max(number), 0) + 1 from mkt_decompte where market_id = ? and archived_at is null",
+                Integer.class, marketId);
+        UUID id;
+        try {
+            id = jdbc.queryForObject("""
+                    insert into mkt_decompte (org_id, market_id, number, client_ref, period_end, note, created_by) values (?, ?, ?, ?, ?, ?, ?) returning id
+                    """, UUID.class, me.getOrgId(), marketId, next, ref(r.clientRef()), Date.valueOf(r.periodEnd()), MarketService.note(r.note()), me.getId());
+        } catch (DuplicateKeyException e) {
+            throw new BusinessRuleException("MKT_DRAFT_EXISTS", "Un décompte est déjà en brouillon pour ce marché : terminez-le ou abandonnez-le.");
+        }
+        writeLines(me, h, id, r.lines());
+        audit.log("MARKET_DECOMPTE_OPENED", "mkt_decompte", id, "{\"number\":" + next + "}");
+        return id;
+    }
+
+    @Transactional
+    public void change(AppUser me, UUID id, DecompteRequest r) {
+        Header h = access.headerOfDecompte(me, id, MarketAccess.WRITE);
+        draft(me, id, r == null ? null : r.version());
+        check(me, h, r);
+        jdbc.update("update mkt_decompte set period_end = ?, client_ref = ?, note = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ?",
+                Date.valueOf(r.periodEnd()), ref(r.clientRef()), MarketService.note(r.note()), me.getId(), id);
+        jdbc.update("delete from mkt_decompte_line where decompte_id = ?", id);
+        writeLines(me, h, id, r.lines());
+        audit.log("MARKET_DECOMPTE_CHANGED", "mkt_decompte", id, "{}");
+    }
+
+    /** MK5: issued = frozen. Calculated again here on the stored quantities, then the figures A–J are written once. Returns the warnings, said once. */
+    @Transactional
+    public List<String> issue(AppUser me, UUID id, Integer version) {
+        Header h = access.headerOfDecompte(me, id, MarketAccess.ISSUE);
+        jdbc.queryForObject("select id from mkt_market where id = ? for update", UUID.class, h.id());
+        draft(me, id, version);
+        List<Qty> stored = query.quantities(id).entrySet().stream().map(e -> new Qty(e.getKey(), e.getValue())).toList();
+        LocalDate end = jdbc.queryForObject("select period_end from mkt_decompte where id = ?", LocalDate.class, id);
+        Preview p = preview(me, h, stored);
+        if (!p.errors().isEmpty()) throw new BusinessRuleException("MKT_DECOMPTE_INVALID", String.join(" ", p.errors()));
+        dateAfterLast(h.id(), end);
+        Decompte.Figures f = p.figures();
+        jdbc.update("""
+                update mkt_decompte set status = 'ISSUED', works_ht = ?, previous_ht = ?, period_ht = ?, vat = ?, retention = ?, advance_repaid = ?, rs = ?,
+                       vat_withheld = ?, net = ?, issued_by = ?, issued_at = now(), version = version + 1, updated_by = ?, updated_at = now()
+                 where id = ?
+                """, f.worksHt(), f.previousHt(), f.periodHt(), f.vat(), f.retention(), f.advanceRepaid(), f.rs(), f.vatWithheld(), f.net(), me.getId(),
+                me.getId(), id);
+        audit.log("MARKET_DECOMPTE_ISSUED", "mkt_decompte", id, "{\"net\":\"" + f.net().toPlainString() + "\"}");
+        return p.warnings();
+    }
+
+    @Transactional
+    public void abandon(AppUser me, UUID id, Integer version) {
+        access.headerOfDecompte(me, id, MarketAccess.WRITE);
+        draft(me, id, version);
+        jdbc.update("update mkt_decompte set archived_at = now(), version = version + 1, updated_by = ?, updated_at = now() where id = ?", me.getId(), id);
+        audit.log("MARKET_DECOMPTE_ABANDONED", "mkt_decompte", id, "{}");
+    }
+
+    private void draft(AppUser me, UUID id, Integer version) {
+        Map<String, Object> row = jdbc.queryForMap("select status, version from mkt_decompte where id = ? and org_id = ?", id, me.getOrgId());
+        if (!"DRAFT".equals(row.get("status"))) {
+            throw new BusinessRuleException("MKT_DECOMPTE_LOCKED", "Un décompte émis ne se modifie pas : corrigez avec le décompte suivant.");
+        }
+        if (version == null || version != ((Number) row.get("version")).intValue()) {
+            throw new BusinessRuleException("MKT_DECOMPTE_CHANGED", "Une autre personne vient de changer ce décompte. Rechargez la page, puis recommencez.");
+        }
+    }
+
+    private void check(AppUser me, Header h, DecompteRequest r) {
+        if (r == null || r.periodEnd() == null) throw new BadRequestException("MKT_DATE_MISSING", "Indiquez la date de fin de la période.");
+        if (r.periodEnd().isAfter(LocalDate.now(MarketAccess.TUNIS)) || r.periodEnd().getYear() < 2000) {
+            throw new BadRequestException("MKT_DATE_FUTURE", "La fin de la période ne peut pas être dans le futur.");
+        }
+        if (r.note() != null && r.note().length() > 1000) throw new BadRequestException("MKT_NOTE_TOO_LONG", "La note a 1 000 caractères au plus.");
+        if (r.clientRef() != null && r.clientRef().trim().length() > 40) throw new BadRequestException("MKT_CLIENT_REF_TOO_LONG", "Le n° du client a 40 caractères au plus.");
+        dateAfterLast(h.id(), r.periodEnd());
+        Preview p = preview(me, h, r.lines());
+        if (!p.errors().isEmpty()) throw new BadRequestException("MKT_DECOMPTE_INVALID", String.join(" ", p.errors()));
+    }
+
+    private void dateAfterLast(UUID marketId, LocalDate end) {
+        LocalDate last = jdbc.queryForObject("select max(period_end) from mkt_decompte where market_id = ? and status = 'ISSUED' and archived_at is null",
+                LocalDate.class, marketId);
+        if (last != null && end.isBefore(last)) {
+            throw new BadRequestException("MKT_DATE_BEFORE", "La période finit avant celle du décompte précédent ("
+                    + last.getDayOfMonth() + "/" + last.getMonthValue() + "/" + last.getYear() + ").");
+        }
+    }
+
+    private void writeLines(AppUser me, Header h, UUID id, List<Qty> lines) {
+        Map<String, UUID> lineOf = new HashMap<>();
+        for (Line l : query.lines(me, h)) lineOf.put(l.key(), l.bordereauLineId());
+        Map<String, BigDecimal> period = new HashMap<>();
+        for (Qty q : lines == null ? List.<Qty>of() : lines) if (q.key() != null && q.quantity() != null) period.merge(q.key(), q.quantity(), BigDecimal::add);
+        period.forEach((key, q) -> {
+            if (q.signum() != 0) {
+                jdbc.update("insert into mkt_decompte_line (org_id, decompte_id, bordereau_line_id, article_key, quantity) values (?, ?, ?, ?, ?)",
+                        me.getOrgId(), id, lineOf.get(key), key, q);
+            }
+        });
+    }
+
+    private static String ref(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
+    }
+
+    static String qty(BigDecimal v) {
+        DecimalFormat f = new DecimalFormat("#,##0.####", DecimalFormatSymbols.getInstance(Locale.FRANCE));
+        return f.format(v.setScale(4, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');
+    }
+}

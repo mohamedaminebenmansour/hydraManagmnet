@@ -64,6 +64,10 @@ export const PERM = {
   SUBCONTRACT_READ: 'SUBCONTRACT_READ',
   SUBCONTRACT_WRITE: 'SUBCONTRACT_WRITE',
   SUBCONTRACT_VALIDATE: 'SUBCONTRACT_VALIDATE',
+  // T27 (V91): client market and décomptes
+  MARKET_READ: 'MARKET_READ',
+  MARKET_WRITE: 'MARKET_WRITE',
+  MARKET_ISSUE: 'MARKET_ISSUE',
 } as const;
 
 export const PERM_LABELS: Record<string, string> = {
@@ -121,6 +125,9 @@ export const PERM_LABELS: Record<string, string> = {
   SUBCONTRACT_READ: 'Voir les sous-traitants et leur compte',
   SUBCONTRACT_WRITE: 'Créer un contrat de sous-traitance et saisir les attachements',
   SUBCONTRACT_VALIDATE: 'Valider les attachements et décider des déductions',
+  MARKET_READ: 'Voir les marchés clients et leurs décomptes',
+  MARKET_WRITE: 'Créer un marché client et préparer un décompte',
+  MARKET_ISSUE: 'Émettre un décompte au client',
 };
 
 /**
@@ -174,13 +181,16 @@ export const PERM_SENTENCES: Record<string, string> = {
   SUBCONTRACT_READ: 'Peut voir les contrats de sous-traitance et le compte de chaque sous-traitant',
   SUBCONTRACT_WRITE: 'Peut créer un contrat de sous-traitance, saisir un attachement et relier une déduction',
   SUBCONTRACT_VALIDATE: 'Peut valider un attachement, décider d\'une déduction et libérer la retenue de garantie',
+  MARKET_READ: 'Peut voir les marchés clients, leurs décomptes et ce que le client doit',
+  MARKET_WRITE: 'Peut créer un marché client et préparer un décompte',
+  MARKET_ISSUE: 'Peut émettre un décompte (il ne change plus ensuite)',
 };
 
 export const PERM_GROUPS: { key: string; icon: string; title: string; ids: string[] }[] = [
   { key: 'tickets',    icon: 'pi pi-exclamation-triangle', title: 'Signalements',
     ids: ['TICKET_READ','TICKET_WRITE','TICKET_ASSIGN'] },
   { key: 'projects',   icon: 'pi pi-briefcase', title: 'Chantiers',
-    ids: ['PROJECT_READ','PROJECT_WRITE','PROJECT_ASSIGN','PROJECT_MANAGE','PROJECT_ADMIN'] },
+    ids: ['PROJECT_READ','PROJECT_WRITE','PROJECT_ASSIGN','PROJECT_MANAGE','PROJECT_ADMIN','MARKET_READ','MARKET_WRITE','MARKET_ISSUE'] },
   { key: 'documents',  icon: 'pi pi-file', title: 'Documents',
     ids: ['DOCUMENT_READ','DOCUMENT_UPLOAD','DOCUMENT_DOWNLOAD','DOCUMENT_DELETE','DOCUMENT_APPROVE','FOLDER_MANAGE','FOLDER_GRANT'] },
   { key: 'cash',       icon: 'pi pi-wallet', title: 'Trésorerie',
