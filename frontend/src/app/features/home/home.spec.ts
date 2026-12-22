@@ -9,7 +9,7 @@ import { PermGuard } from '@app/core/perm.guard';
 import { ACTION_TYPE_LABELS } from '@app/core/services/my-actions.service';
 import { MODULES } from '../../app.modules';
 import { routes } from '../../app.routes';
-import { actsFor } from './home-acts';
+import { actsFor, cashTicketFor } from './home-acts';
 import { KINDS, lineView, waitText } from './home-lines';
 import { Home, HomeLine } from './home.api';
 import { HomeComponent } from './home.component';
@@ -87,6 +87,31 @@ describe('Home page: acts by right (T19)', () => {
     expect(seen('PROJECT_READ')).toEqual([null, []]);
   });
 
+  /** Rights of the default roles, from the migrations V22, V30, V76 and V78 (those that choose an act). */
+  const ROLE = {
+    finance: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT CASH_SUBMIT CASH_POST BANK_READ BANK_RECONCILE PURCHASE_READ INVOICE_READ INVOICE_WRITE FIELD_CREATE FIELD_CHECK',
+    buyer: 'PROJECT_READ STOCK_VIEW STOCK_MOVE PURCHASE_READ PURCHASE_WRITE INVOICE_READ INVOICE_WRITE FIELD_CREATE FIELD_CHECK',
+    projectManager: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT CASH_SUBMIT STOCK_VIEW STOCK_MOVE PURCHASE_READ PURCHASE_WRITE INVOICE_READ FIELD_CREATE FIELD_CHECK',
+    conducteur: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT STOCK_VIEW STOCK_MOVE PURCHASE_READ FIELD_CREATE FIELD_CHECK',
+    siteManager: 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE',
+    hse: 'PROJECT_READ TICKET_READ',
+  };
+
+  it('finance starts with « Nouvelle opération », also with the right to order; the project manager with « Nouvelle commande » (T67)', () => {
+    for (const p of [ROLE.finance, ROLE.finance + ' PURCHASE_WRITE']) {
+      expect(actsFor(has(p)).main).toEqual(jasmine.objectContaining({ label: 'Nouvelle opération', link: '/tresorerie/operations/new' }));
+    }
+    expect(actsFor(has(ROLE.projectManager)).main?.label).toBe('Nouvelle commande');
+  });
+
+  it('« Bon de caisse » is for who works on site, and opens the one form of a ticket (T67)', () => {
+    const who = Object.entries(ROLE).filter(([, p]) => cashTicketFor(has(p))).map(([r]) => r);
+    expect(who).toEqual(['conducteur', 'siteManager']);
+    const t = cashTicketFor(has(ROLE.siteManager))!;
+    expect([t.link, t.params]).toEqual(['/terrain', { nouveau: 'CASH' }]);
+    expect(rights(pageOf(t.link))).toContain(t.perm);
+  });
+
   it('each act opens a page with the same right, and the main act is always one of the tiles', () => {
     const everything = actsFor(() => true);
     for (const a of [...everything.all, ...actsFor(has('STOCK_MOVE TICKET_READ FIELD_CREATE')).all, ...actsFor(has('INVOICE_WRITE')).all]) {
@@ -128,6 +153,22 @@ describe('HomeComponent (T19)', () => {
     f.detectChanges();
   }
   const answer = (h: Partial<Home>) => { http.expectOne('/api/home').flush({ lines: [], money: null, sites: null, ...h }); f.detectChanges(); };
+
+  it('« Bon de caisse » is there first, before the answer of the server and after a failure (T67)', () => {
+    open('STOCK_MOVE TICKET_READ FIELD_CREATE');
+    const button = () => f.nativeElement.querySelector('app-home-shortcuts nav > a') as HTMLAnchorElement;
+    const seen = () => [button().textContent!.trim(), button().getAttribute('href')];
+    expect(seen()).toEqual(['Bon de caisse', '/terrain?nouveau=CASH']);
+    http.expectOne('/api/home').flush('', { status: 500, statusText: 'x' });
+    f.detectChanges();
+    expect(seen()).toEqual(['Bon de caisse', '/terrain?nouveau=CASH']);
+  });
+
+  it('the office does not see « Bon de caisse » among its shortcuts (T67)', () => {
+    open('CASH_READ BANK_READ CASH_DRAFT FIELD_CREATE');
+    expect(text('app-home-shortcuts .ticket')).toEqual([]);
+    expect(text('hydra-page hydra-button.main')).toEqual(['Nouvelle opération']);
+  });
 
   it('one request, six lines, then the others on demand', () => {
     open('CASH_READ');

@@ -85,6 +85,67 @@ describe('ShellComponent', () => {
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
+  it('the number is asked again on another page, not for a filter: work done leaves the header (T67)', async () => {
+    await open(['CASH_READ'], '/');
+    const answer = async (todo: number) => { http.expectOne('/api/my-actions/count').flush({ todo }); await tick(); };
+    await answer(3);
+    expect(all('header a.todo')).toEqual(['3 à faire']);
+    expect(all('app-side-nav .place b')).toEqual(['3']);
+    await harness.navigateByUrl('/?x=1');
+    http.expectNone('/api/my-actions/count');
+    await harness.navigateByUrl('/mes-actions');
+    await answer(2);
+    expect(all('header a.todo')).toEqual(['2 à faire']);
+    await harness.navigateByUrl('/tresorerie');
+    await answer(0);
+    expect(all('header a.todo')).toEqual(['Mes actions']);   // not « Rien à faire »: the home page also has other kinds of work
+    expect(all('app-side-nav .place b')).toEqual([]);
+  });
+
+  describe('the menu narrowed on a computer (T67)', () => {
+    const KEY = 'hydra.menu.narrow';
+    const forget = () => localStorage.removeItem(KEY);
+    beforeEach(forget);
+    afterEach(forget);
+    const state = () => [one('aside').classList.contains('narrow'), one('.fold').textContent!.trim(), one('.fold').getAttribute('aria-expanded')];
+
+    it('is open at first; the button narrows it, keeps every word and the number, and this computer remembers it', async () => {
+      await open(['PROJECT_READ', 'ORG_SETTINGS'], '/');
+      http.expectOne('/api/my-actions/count').flush({ todo: 4 });
+      await tick();
+      expect(state()).toEqual([false, 'Réduire', 'true']);
+      expect(one(`#${one('.fold').getAttribute('aria-controls')}`)).toBe(one('aside'));
+      one('.fold').click();
+      await tick();
+      expect(state()).toEqual([true, 'Ouvrir', 'false']);
+      expect(all('app-side-nav .place span')).toEqual(['Accueil', 'Chantiers', 'Réglages']);
+      expect(all('app-side-nav .place b')).toEqual(['4']);
+      expect(localStorage.getItem(KEY)).toBe('1');
+      one('.fold').click();
+      await tick();
+      expect(state()).toEqual([false, 'Réduire', 'true']);
+      expect(localStorage.getItem(KEY)).toBe('0');
+    });
+
+    it('starts narrow when it was left narrow; the mouse over it opens nothing', async () => {
+      localStorage.setItem(KEY, '1');
+      await open(['PROJECT_READ'], '/');
+      one('aside').dispatchEvent(new MouseEvent('mouseenter'));
+      one('aside').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+      await tick();
+      expect(state()).toEqual([true, 'Ouvrir', 'false']);
+    });
+
+    it('works when the browser refuses to remember', async () => {
+      spyOn(Storage.prototype, 'getItem').and.throwError('refused');
+      spyOn(Storage.prototype, 'setItem').and.throwError('refused');
+      await open(['PROJECT_READ'], '/');
+      one('.fold').click();
+      await tick();
+      expect(state()).toEqual([true, 'Ouvrir', 'false']);
+    });
+  });
+
   it('phone bar: four places at most, then « Menu »', async () => {
     await open(['PROJECT_READ', 'CASH_READ', 'STOCK_VIEW', 'PURCHASE_READ'], '/');
     expect(all('app-bottom-bar nav > *')).toEqual(['Accueil', 'Chantiers', 'Stock', 'Argent', 'Menu']);

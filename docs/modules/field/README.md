@@ -20,6 +20,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 - An entry changes nothing alone; only the office decision creates a stock move or a payment.
 - An entry is decided once and never deleted.
 - « Mes tickets, mon avance » (T56) asks its numbers to the list of `/terrain`; never a second count of tickets.
+- The button « Bon de caisse » of the home page (T67) opens the form of `/terrain` (`nouveau=CASH`); never a second form.
 - A « Bon de caisse » inside a relevé being prepared is decided by the relevé only (`cash/batch/`, CB11); the entry page links to it.
 
 ## 4. Read next, in this order

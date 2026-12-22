@@ -24,10 +24,23 @@ const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'work' | 
   photoReceive: { label: 'Photo d\'une livraison', short: 'Réception', icon: 'delivery', link: '/terrain', params: { nouveau: 'RECEPTION' }, perm: PERM.FIELD_CREATE },
 };
 
+const CASH_TICKET: Act = { label: 'Bon de caisse', short: 'Bon de caisse', icon: 'ticket', link: '/terrain', params: { nouveau: 'CASH' }, perm: PERM.FIELD_CREATE };
+
+const runsMoney = (can: (perm: string) => boolean) => can(PERM.BANK_READ) && can(PERM.CASH_DRAFT);
+const isOffice = (can: (perm: string) => boolean) => runsMoney(can) || can(PERM.PURCHASE_WRITE);
+
+/**
+ * T67: « Bon de caisse », above the tiles of who works on site: may write a field entry, and runs neither the purchases nor the
+ * company money. It opens the form of « Saisies de terrain » on « Bon de caisse »: there is one way to record a ticket.
+ */
+export function cashTicketFor(can: (perm: string) => boolean): Act | null {
+  return can(PERM.FIELD_CREATE) && !isOffice(can) ? CASH_TICKET : null;
+}
+
 /** `main`: the one button of the page. `all`: up to four acts, the main one included (a tile on a phone, the button elsewhere). */
 export function actsFor(can: (perm: string) => boolean): { main: Act | null; all: Act[] } {
-  const companyMoney = can(PERM.BANK_READ) && can(PERM.CASH_DRAFT);
-  const office = companyMoney || can(PERM.PURCHASE_WRITE);
+  const companyMoney = runsMoney(can);
+  const office = isOffice(can);
   // Who sees no order receives with a photo; the office matches it with the order.
   const receive = !office && can(PERM.FIELD_CREATE) && !can(PERM.PURCHASE_READ) ? ACT.photoReceive : ACT.receive;
   const order = office

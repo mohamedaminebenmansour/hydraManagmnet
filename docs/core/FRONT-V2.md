@@ -60,6 +60,10 @@ A menu entry is a **place**; its pages are **tabs** inside it. Nothing disappear
 - Tabs show on the pages of the menu only, not above a fiche, nor above Contrôle, which has its own.
 - « Ctrl K » finds pages by new name, old name or place, and chantiers by name. The list « Mes chantiers » of the old menu is replaced by it.
 - Phone: bar at the bottom with four places at most, then « Menu ». With five places, Achats is in « Menu ».
+- **On a computer the menu can be narrowed (T67)**: « Réduire » at its bottom gives 84 px with the word under the icon, « Ouvrir » gives 228 px back. The browser
+  remembers it (`hydra.menu.narrow`). Never icons alone, never opened by the mouse. The number « à faire » stays in both states.
+- **The number in the header** counts « Mes actions », the list it opens, and is asked again on each page. The home page adds other kinds of work (invoices, deliveries,
+  signalements…), so its lines can be more; at 0 the header says « Mes actions », never « Rien à faire » (T67).
 
 ### Menu per role, after the new rights (`ACCESS-MATRIX.md` §3)
 | Role | Places | Today |
@@ -91,6 +95,8 @@ The menu is built from **permissions**, never from role names. A person with two
 - A line is there only for who may do the work **and** open its list. Its number is the total of that list: the server asks the query of the list, it never counts in its own way.
 - New kind of line: `HomeQuery.ORDER` (place in the order) and `home-lines.ts` (words, icon, page). A kind of « Mes actions » also goes in `ACTION_TYPE_LABELS`; a test refuses a kind without words.
 - The main button and the shortcuts come from rights (`home-acts.ts`). On a phone the main button is one of the four tiles.
+- **« Bon de caisse » (T67)**: wide, first, 64 px, above the four tiles, for who has `FIELD_CREATE` and runs neither the purchases nor the company money
+  (`cashTicketFor`). It opens the form of `/terrain` on « Bon de caisse »: one way only to record a ticket.
 - Amounts come from `cash_pot_leg`. An amount the person may not read is absent, never 0; if a box must be counted first, « Comptez d'abord ».
 
 A screen shows **one** main button. Anything used less than weekly goes under « Plus d'options » or in the « ⋯ » menu, with a word.
@@ -105,6 +111,7 @@ A screen shows **one** main button. Anything used less than weekly goes under «
 | `ok` / `wait` / `bad` / `info` + `-soft` | green / amber / red / blue | **States only**, always with icon and word |
 
 - Font: Hanken Grotesk, shipped with the app (no outside request), figures of equal width. Sizes: 13, 15, 17, 26, 32. Nothing else.
+- Touch: 44 px (`--hy-touch`), 64 px for the main buttons of the site (`--hy-touch-site`).
 - Spacing: 4, 8, 12, 16, 24, 40. Corners: 8, 10, 14. One light shadow, for what floats.
 - Light menu. No gradient, no coloured banner, no colour per module: the colour says **the state**, the place says **where you are**.
 - Text contrast 4.5:1 at least, to check on the real screens.

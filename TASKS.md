@@ -90,6 +90,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T41 | **Material and fuel reconciliation** W-06, W-07, W-17: issue notes per ST / ouvrage, theoretical consumption, tolerances per family (`53` §4) | — | todo | — | T38 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | review | `claude/project-thread-b5p9kp` | T31, T45 |
+| T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | review | `feature/design-step-1` | T56, T58, T60 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 | T45 | **Screens that mislead** (comparison of 22/12): total of « Vue d'ensemble » counted 3 accounts only; lists that open empty while records exist; « Sous-traitants » over a list of all third parties; codes and JSON in the Journal | claude | review | `claude/project-thread-b5p9kp` | — |
@@ -150,6 +151,13 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T67 design study, step 1 (account2, 2026-12-22)** — branch `feature/design-step-1`, front only: no migration, no right changed. Menu narrowed by « Réduire » / « Ouvrir » (`side-nav`, `shell`);
+  « Bon de caisse » above the four tiles (`cashTicketFor` in `home-acts.ts`, `shortcuts`); header number asked again on each page. Finance: the rule was already right for the role
+  `FINANCE`, tests added; the demo « Responsable Financier » holds the role `CHEF_PROJET`, so it still sees « Nouvelle commande », as planned for a project manager.
+  **Not done: five pages for the site manager.** « Ma caisse » has no page without `CASH_READ`, which this role does not have; no right tells a site manager from a storekeeper, who needs Stock;
+  and two tests of `places.spec.ts` fix this menu (« Accueil, Chantiers, Stock », « loses no page »). The owner decides: a page « Ma caisse » for who holds a box, and which pages leave the menu.
+  Also to decide: the header counts « Mes actions » only; to count every line of the home page the server must give that total. Seen, not changed: on a computer the button
+  « Photo d'une livraison » opens the list without the form (`home.component.ts` does not pass `params`).
 - **Payment source (claude, 2026-12-22)** — T57, D191, V101. HYDRA finds the document each payment pays; without one it proposes a reason in one click and never blocks. One share per month on the dashboard and in the Monday PDF.
   Spec: `docs/modules/cash/source-du-paiement.md`. The owner can change `52` F-11 (does a reason count, which target). Next: one month of real payments.
 - **T58 Argent menu in three groups (claude, 2026-12-22)** — branch `feature/argent-menu`, front only. `TabInfo.group` in the manifests, `groupsOf` in `places.ts`, `shared/ui/tab-groups.component.ts`. No address, right or page changed. Left: merging the pages that show balances (« Vue d'ensemble », Espace Finance, État des comptes, Caisses), with T22.
