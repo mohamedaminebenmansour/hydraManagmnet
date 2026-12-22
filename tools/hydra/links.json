@@ -8,7 +8,7 @@
 
     {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/process/**"], "also": ["docs/modules/process/README.md", "backend/src/main/java/tn/hydra/cash/PaymentFacade.java", "backend/src/main/java/tn/hydra/purchase/PurchaseOrderApproval.java", "frontend/src/app/core/services/my-actions.service.ts"],
      "why": "The workflow carries payments and orders: a change of a step is seen in both, and in « Mes actions »."},
-    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/cash/CashService.java", "backend/src/main/java/tn/hydra/cash/ledger/**"], "also": ["docs/modules/cash/README.md", "backend/src/main/java/tn/hydra/cash/operation/OperationPreview.java", "backend/src/main/java/tn/hydra/cash/dashboard/**", "backend/src/main/java/tn/hydra/check/**"],
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/cash/CashService.java", "backend/src/main/java/tn/hydra/cash/movement/**", "backend/src/main/java/tn/hydra/cash/ledger/**"], "also": ["docs/modules/cash/README.md", "backend/src/main/java/tn/hydra/cash/operation/OperationPreview.java", "backend/src/main/java/tn/hydra/cash/dashboard/**", "backend/src/main/java/tn/hydra/check/**"],
      "why": "A rule of a payment: the sentence « Ce qui va se passer », the totals of the dashboards and the controls must say the same thing."},
     {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/cash/alert/AlertKind.java"], "also": ["frontend/src/app/features/cash/state/alert-words.ts"],
      "why": "Each kind of alert has its words, its icon and its action on the screen."},
