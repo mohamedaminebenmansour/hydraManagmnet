@@ -11,7 +11,7 @@ A change is easy when it touches few files and a test says if something broke. T
 | Change who approves, or an amount | No code: a screen | Same |
 | Add a control « Deux preuves » | One class | Same |
 | Change a rule of a payment | `cash/movement/`, 10 classes of at most 370 lines (T14; `CashService` had 2 206) | One class of at most 400 lines |
-| Change how an approval moves | `ProcessService`, 2 303 lines (3 334 before; the models are out, T14) | One class of at most 400 lines |
+| Change how an approval moves | `process/run/`, 12 classes of at most 390 lines (T14; `ProcessService` had 3 334) | One class of at most 400 lines |
 | Change the main colour everywhere | 2 files, and old screens keep 2 991 fixed colours | 1 file, 0 fixed colour |
 | Change the shape of every button or field | About 86 screens follow, about 107 do not | `shared/ui` and `shared/forms` only |
 
