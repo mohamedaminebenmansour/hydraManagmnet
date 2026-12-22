@@ -244,24 +244,23 @@ import {
               Lecture seule — vous n'êtes pas l'assignataire de cette étape (rôle: {{ roleLabel(d.currentStepRole) }}).
             </div>
           } @else {
-            @if (d.currentStepRole === 'FINANCE') {
+            @if (!d.canComplete) {
               <div class="da-hint">
-                <i class="pi pi-info-circle"></i>
-                Contrôlez le dossier (montants, pièce, écart) avant d'envoyer au gérant.
+                <i class="pi pi-lock"></i>
+                C'est votre demande : une autre personne doit l'approuver. Vous pouvez seulement la rejeter.
               </div>
+            } @else if (d.currentStepRole === 'FINANCE') {
+              <div class="da-hint"><i class="pi pi-info-circle"></i> Contrôlez le dossier (montants, pièce, écart) avant d'envoyer au gérant.</div>
             } @else if (d.currentStepRole === 'OWNER') {
-              <div class="da-hint">
-                <i class="pi pi-info-circle"></i>
-                Vous autorisez la sortie de caisse pour le montant À payer.
-              </div>
+              <div class="da-hint"><i class="pi pi-info-circle"></i> Vous autorisez la sortie de caisse pour le montant À payer.</div>
             }
             <div class="da-btns">
               <button pButton label="Rejeter" icon="pi pi-times" severity="danger"
                       [outlined]="true" [disabled]="acting()"
                       (click)="openRejectDialog()"></button>
-              <button pButton label="Approuver" icon="pi pi-check"
-                      [disabled]="!canApprove(d) || acting()"
-                      (click)="approve()"></button>
+              @if (d.canComplete) {
+                <button pButton label="Approuver" icon="pi pi-check" [disabled]="!canApprove(d) || acting()" (click)="approve()"></button>
+              }
             </div>
             @if (d.requiresAttachment && !d.hasAttachment) {
               <div class="da-warn">

@@ -31,9 +31,6 @@ import static tn.hydra.process.template.ProcessText.jsonEscape;
 @Service
 public class StepApproval {
 
-    /** F7: steps that prepare or execute a request (not a visa): its author may complete them. */
-    static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST");
-
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
     private final tn.hydra.cash.CashService cashService;
@@ -108,8 +105,7 @@ public class StepApproval {
 
         // ── F7 (D135, segregation of duties): nobody approves their own request. The owner may, and it is
         //    recorded (STEP_OWNER_OVERRIDE, ownRequest = true). Preparation / execution steps are not visas.
-        boolean ownRequest = Objects.equals(step.get("requested_by"), me.getId())
-                && !NON_APPROVAL_STEP_KEYS.contains(stepKey);
+        boolean ownRequest = stepRights.ownRequest(me, (UUID) step.get("requested_by"), stepKey);
         if (ownRequest) {
             if (!Boolean.TRUE.equals(me.getIsOwner())) {
                 throw new BusinessRuleException("OWN_REQUEST",

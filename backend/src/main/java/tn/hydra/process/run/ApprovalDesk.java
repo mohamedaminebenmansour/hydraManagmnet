@@ -73,7 +73,7 @@ public class ApprovalDesk {
                        psi.name as current_step_name, psi.status as step_status,
                        psi.assignee_user_id, psi.assignee_role,
                        psi.requires_attachment,
-                       pi.id as instance_id, pi.status as instance_status,
+                       pi.id as instance_id, pi.status as instance_status, pi.created_by as requested_by,
                        pi.current_step_order, pi.subject_type, pi.subject_id,
                        pt.key as template_key, pt.name as template_name,
                        au.full_name as assignee_name,
@@ -123,7 +123,10 @@ public class ApprovalDesk {
         boolean canAct = stepRights.canActOnStep(me, assigneeUserId, assigneeRole, projectId);
         boolean stepPending = "PENDING".equalsIgnoreCase((String) row.get("step_status"));
         boolean instanceRunning = "RUNNING".equalsIgnoreCase((String) row.get("instance_status"));
-        boolean canComplete = canAct && stepPending && instanceRunning;
+        // T48: the page says no before the click, with the same rule as the approval itself. The author may still refuse.
+        boolean ownRequest = !Boolean.TRUE.equals(me.getIsOwner())
+                && stepRights.ownRequest(me, (UUID) row.get("requested_by"), (String) row.get("current_step_key"));
+        boolean canComplete = canAct && stepPending && instanceRunning && !ownRequest;
         boolean canReject = canAct && stepPending && instanceRunning;
 
         // ── (3) hasAttachment: movement.document_id OR process_step_document row ──
