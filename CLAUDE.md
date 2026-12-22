@@ -50,7 +50,7 @@ deterministic algorithms that name their rule (AI-RULES 17). Open questions to t
   if a hunk cannot be understood alone.
 - Never read: `node_modules/`, `target/`, `dist/`, `.angular/`, `upload/`,
   `download/`, `scripts/`, `tool-results/`, `backend/data/`, PDFs, images, lock files.
-- Large files (`ProcessService.java` 3,300 lines):
+- Large files (`ProcessService.java` 2,300 lines):
   use Grep to find the method, then Read with offset/limit around it.
 - Show command output with `| tail -40`, test output with failures only.
 - Prefer CI results (GitHub Actions) over running the full test suite locally.
