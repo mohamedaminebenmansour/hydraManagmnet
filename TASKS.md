@@ -34,7 +34,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | O5 | Database backup in Supabase before F1 | skipped | Free plan has no backups; F1 has no effect on the live app (owner role bypasses RLS). Needed before F2 |
 | O6 | Written agreement with SOC-A (ownership of HYDRA, the analysis tool, data use) | todo | Before any real data is loaded (`35` §7) |
 | O7 | Frankfurt server: copy the 8 secrets to `hydra-api-fra`, or decide to stay on Oregon | todo | Does not block F1 |
-| O8 | Decide keep / finish / close: `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` | done | The four branches are gone from GitHub (T1) |
+| O8 | Decide keep / finish / close: `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` | todo | T1 says: close the four, nothing is lost. Deleting a branch is the owner's |
 | O9 | Make the GitHub repository private, after checking that Render and Vercel still deploy | todo | Before any real data (with O6) |
 | O10 | GitHub Pro **before** the repository becomes private (else the protection of `main` stops), and a small monthly limit for Actions | todo | After T53 |
 | O11 | Send the message to the two Tunisian providers (D185, planning document 3); ask the price for 4 processors and 16 GB beside the 8 / 32 GB | todo | Nothing is ordered before the written answers |
@@ -44,7 +44,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | Depends on |
 |---|---|---|---|---|---|
-| T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each. **Nothing left to read** (22/12): the four branches of O8 no longer exist on GitHub | account2 | done | none | — |
+| T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each. **Verdict: close the four**, handoff note of T1 | account2 | review | `chore/review-docs-40-42` | — |
 | T2 | **F1** Database roles and RLS policies | account2 | done | `fix/s0-rls-policies` (PR #71) | O1 |
 | T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | done | `fix/s0-tenant-context` | T2 |
 | T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | done | `feature/s1-history` (PR #80) | T3 |
@@ -160,7 +160,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
-- **T10, T1, T52 put in order (account2, 2026-12-22)** — branch `chore/review-docs-40-42`, documents only, after #200. Verdict in `docs/plan-metier/40-42-VERDICT.md`. T1 and T52 were already over: only their lines were old.
+- **T1 the four old branches (account2, 2026-12-22)** — compared on GitHub with `main`. `feature/approval-rules` (PR #1, #2), `feature/ouvrages`, `chore/cleanup` (PR #3): no commit that `main` does not have, **close**.
+  `feature/bordereau`: four commits that were never merged as they are, but its 15 files are all in `main` in a later version (PR #13 to #16), with every method and every test, **close**. O8 can delete the four.
+- **T10 and T52 put in order (account2, 2026-12-22)** — branch `chore/review-docs-40-42`, documents only, after #200. Verdict in `docs/plan-metier/40-42-VERDICT.md`. T52 was already merged: only its line was old.
   Not free, checked one by one: **T41** waits for `52` I-02 to I-04 and for a fuel ledger nobody types yet; **T42** needs T26, T39 and T41; **T39** needs T26; **T26** the accountant (K-15, K-16); **T36** the owner (M-13);
   **T24d** the accountant (H-15) and the owner (H-11, H-14), except its alert; **T50**, **T51** the end of T22; **T59** the trial.
 - **T76 the five pages of the site manager (account2, 2026-12-22)** — branch `feature/site-menu`, contains T68 to T75: merge #192 to #199 first. `core/modules/site-menu.ts` (`worksOnSite`, `navOf`), used by `shell` only.
