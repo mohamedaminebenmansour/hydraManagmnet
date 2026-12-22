@@ -26,7 +26,7 @@ restored, then start with one closed month on one site.
 A posted payment cannot be deleted, so test payments must never share a database with real ones.
 
 To correct with this work: `JAVA_OPTS` in `render.yaml` is not read, because `backend/Dockerfile` starts `java -jar` directly.
-The memory setting therefore has no effect, on any server.
+The memory setting therefore has no effect, on any server. **Done in T54** (`docs/REAL-SERVER.md`).
 
 ## Order of work
 
