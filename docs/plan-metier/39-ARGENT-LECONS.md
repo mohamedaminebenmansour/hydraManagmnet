@@ -259,6 +259,9 @@ zero; above the company's limit only the gérant corrects (« Annuler » or « C
 cancelled; a month with money in transit does not close (the gérant may force it, logged); the 30-day BC total looks both
 ways and two BCs confirmed at the same moment wait for each other.
 
+**D170 (22/12/2026, recommended option taken, as the owner asked; invoices issued, T35, spec only)**: (a) an invoice copies the HT and TVA of one issued décompte, never a
+payment; (b) number taken at issue from the F8 counter, avoirs in their own series, last number used outside HYDRA asked once; (c) an issued invoice, its names and its PDF
+are frozen, a mistake = avoir; (d) an invoice adds nothing to « Reste à encaisser »; (e) coding of S2 waits for the accountant. Rules IF1–IF12: `docs/modules/sales/spec.md`.
 **D166 (21/12/2026, recommended option taken, as the owner asked; subcontract T24c)**: (a) a payment says « pour qui ? »: for us, or a subcontractor of
 the chantier, stored on the payment (`cash_movement.for_party_id`, V90, frozen once validated); once posted it waits on his account « à décider » until a person
 links it, never deducted alone; (b) the retention is released at the réception définitive (after validated work) or against a bank guarantee (its number
