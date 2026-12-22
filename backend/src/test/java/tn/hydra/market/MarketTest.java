@@ -103,6 +103,9 @@ class MarketTest {
         HttpResponse<String> rates = put(owner, API + "/" + id, body(client, "40", 0));
         assertThat(rates.statusCode()).isGreaterThanOrEqualTo(400);
         assertThat(rates.body()).contains("MKT_MARKET_LOCKED");
+        // A valid rate is refused too, by the service and by the database itself.
+        assertThat(put(owner, API + "/" + id, body(client, "7", 0)).body()).contains("MKT_MARKET_LOCKED");
+        assertThatThrownBy(() -> jdbc.update("update mkt_market set vat_rate = 7 where id = ?::uuid", id)).hasMessageContaining("MKT_MARKET_LOCKED");
         // A second issue of the same décompte is refused.
         assertThat(post(owner, API + "/decomptes/" + did + "/issue", "{\"version\":1}").statusCode()).isGreaterThanOrEqualTo(400);
     }

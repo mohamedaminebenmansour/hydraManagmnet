@@ -87,6 +87,7 @@ public class MarketService {
     @Transactional
     public void change(AppUser me, UUID id, MarketRequest r) {
         Header h = access.header(me, id, MarketAccess.WRITE);
+        locked(me, h, r);
         check(me, r);
         if (r.version() == null || r.version() != h.version()) changed();
         if (r.projectId() != null && !h.projectId().equals(r.projectId())) {
@@ -100,6 +101,23 @@ public class MarketService {
                 rate(r.rsRate(), "1.5"), rate(r.vatWithholdingRate(), "25"), rate(r.advanceAmount(), "0"), rate(r.advanceRecoveryRate(), "0"),
                 note(r.note()), me.getId(), id, me.getOrgId(), h.version());
         audit.log("MARKET_CHANGED", "mkt_market", id, "{}");
+    }
+
+    /** Said before any other check: on a locked market, a rate out of bounds is not the reason. The trigger hydra_mkt_guard stays the guard. */
+    private void locked(AppUser me, Header h, MarketRequest r) {
+        if (r == null) return;
+        boolean same = h.partyId().equals(r.partyId()) && base(r.retentionBase()).equals(h.retentionBase())
+                && h.vatRate().compareTo(rate(r.vatRate(), "19")) == 0 && h.retentionRate().compareTo(rate(r.retentionRate(), "10")) == 0
+                && h.rsRate().compareTo(rate(r.rsRate(), "1.5")) == 0 && h.vatWithholdingRate().compareTo(rate(r.vatWithholdingRate(), "25")) == 0
+                && h.advanceAmount().compareTo(rate(r.advanceAmount(), "0")) == 0
+                && h.advanceRecoveryRate().compareTo(rate(r.advanceRecoveryRate(), "0")) == 0;
+        if (same) return;
+        Boolean issued = jdbc.queryForObject("select exists (select 1 from mkt_decompte where org_id = ? and market_id = ? and status = 'ISSUED')",
+                Boolean.class, me.getOrgId(), h.id());
+        if (Boolean.TRUE.equals(issued)) {
+            throw new BusinessRuleException("MKT_MARKET_LOCKED",
+                    "Un décompte est déjà émis : les taux, le client et l'avance de ce marché ne changent plus.");
+        }
     }
 
     private void check(AppUser me, MarketRequest r) {
