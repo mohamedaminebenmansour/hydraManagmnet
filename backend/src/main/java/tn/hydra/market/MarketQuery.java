@@ -27,12 +27,15 @@ public class MarketQuery {
     public record Line(UUID bordereauLineId, String key, String articleNo, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice,
                        BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft) {}
 
-    /** A décompte; figures is null for a draft (calculated by the preview). */
+    /** A décompte; figures is null for a draft (calculated by the preview). opening: the starting position (T55). */
     public record DecompteRow(UUID id, int number, String clientRef, LocalDate periodEnd, String status, String note, Decompte.Figures figures,
-                              String issuedBy, int version) {}
+                              String issuedBy, int version, boolean opening) {}
 
-    /** Money in from the client on the chantier. */
-    public record Receipt(UUID id, String number, LocalDate date, String label, BigDecimal amount) {}
+    /**
+     * Money in from the client on the chantier: COUNTED, COVERED (inside the starting position, not counted again, SD3) or OPENING (the total received
+     * before HYDRA; no id).
+     */
+    public record Receipt(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
 
     /** A row of the list « Marchés clients ». toCheck: the checks someone must act on (T40). */
     public record Row(UUID id, String reference, UUID projectId, String projectName, UUID partyId, String partyName, BigDecimal marketHt,
@@ -49,10 +52,12 @@ public class MarketQuery {
 
     private final JdbcTemplate jdbc;
     private final MarketAccess access;
+    private final MarketOpeningQuery openings;
 
-    public MarketQuery(JdbcTemplate jdbc, MarketAccess access) {
+    public MarketQuery(JdbcTemplate jdbc, MarketAccess access, MarketOpeningQuery openings) {
         this.jdbc = jdbc;
         this.access = access;
+        this.openings = openings;
     }
 
     @Transactional(readOnly = true)
@@ -86,7 +91,7 @@ public class MarketQuery {
     Decompte.Account account(AppUser me, Header h, List<Line> lines) {
         BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<Decompte.Figures> issued = decomptes(me, h.id()).stream().filter(d -> d.figures() != null).map(DecompteRow::figures).toList();
-        BigDecimal in = receipts(me, h).stream().map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal in = receipts(me, h).stream().filter(r -> !"COVERED".equals(r.state())).map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return Decompte.account(market, h.advanceAmount(), issued, in);
     }
 
@@ -108,9 +113,12 @@ public class MarketQuery {
     /**
      * MK9: the quantities accepted on site (`site_work_done`), by market article. The site keys an article by section and number; the line of the
      * active bordereau links the two keys. A site article that stands for several market articles cannot be compared and is left out.
+     * With a starting position (SD10): its quantity, plus what was accepted on site after its day.
      */
     Map<String, BigDecimal> site(AppUser me, Header h) {
         Map<String, BigDecimal> out = new HashMap<>();
+        MarketOpeningQuery.Opening start = openings.of(me, h.id());
+        java.sql.Date day = start == null ? null : java.sql.Date.valueOf(start.asOf());
         jdbc.query("""
                 with link as (
                   select distinct a.article_key, """ + KEY_SQL + """
@@ -122,8 +130,10 @@ public class MarketQuery {
                 sure as (select article_key, min(market_key) as market_key from link group by article_key having count(*) = 1)
                 select s.market_key, sum(w.done_quantity)
                   from sure s join site_work_done w on w.org_id = ? and w.project_id = ? and w.article_key = s.article_key
+                                              and (?::date is null or (w.captured_at at time zone 'Africa/Tunis')::date > ?::date)
                  group by s.market_key
-                """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), me.getOrgId(), h.projectId());
+                """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), me.getOrgId(), h.projectId(), day, day);
+        if (start != null && !out.isEmpty()) quantities(start.id()).forEach((k, q) -> out.merge(k, q, BigDecimal::add));
         return out;
     }
 
@@ -159,7 +169,7 @@ public class MarketQuery {
     List<DecompteRow> decomptes(AppUser me, UUID marketId) {
         return jdbc.query("""
                 select d.id, d.number, d.client_ref, d.period_end, d.status, d.note, d.works_ht, d.previous_ht, d.period_ht, d.vat, d.retention,
-                       d.advance_repaid, d.rs, d.vat_withheld, d.net, coalesce(u.full_name, u.email), d.version
+                       d.advance_repaid, d.rs, d.vat_withheld, d.net, coalesce(u.full_name, u.email), d.version, d.opening
                   from mkt_decompte d left join app_user u on u.id = d.issued_by
                  where d.org_id = ? and d.market_id = ? and d.archived_at is null order by d.number
                 """, (rs, n) -> {
@@ -167,7 +177,7 @@ public class MarketQuery {
                     rs.getBigDecimal(10), rs.getBigDecimal(9).add(rs.getBigDecimal(10)), rs.getBigDecimal(11), rs.getBigDecimal(12), rs.getBigDecimal(13),
                     rs.getBigDecimal(14), rs.getBigDecimal(15));
             return new DecompteRow(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), MarketAccess.day(rs.getDate(4)), rs.getString(5),
-                    rs.getString(6), f, rs.getString(16), rs.getInt(17));
+                    rs.getString(6), f, rs.getString(16), rs.getInt(17), rs.getBoolean(18));
         }, me.getOrgId(), marketId);
     }
 
@@ -179,11 +189,24 @@ public class MarketQuery {
         return out;
     }
 
+    /** The money received, the total received before HYDRA first. */
     List<Receipt> receipts(AppUser me, Header h) {
-        return jdbc.query("select m.id, m.number, m.movement_date, coalesce(m.label, 'Encaissement'), m.amount from cash_movement m "
+        List<Receipt> out = new ArrayList<>();
+        MarketOpeningQuery.Opening start = openings.of(me, h.id());
+        if (start != null && start.received().signum() > 0) {
+            out.add(new Receipt(null, null, start.asOf(), "Déjà encaissé avant HYDRA (situation de départ)", start.received(), "OPENING"));
+        }
+        out.addAll(known(me, h));
+        return out;
+    }
+
+    /** Every receipt HYDRA has, whatever the starting position says of it. */
+    List<Receipt> known(AppUser me, Header h) {
+        return jdbc.query("select m.id, m.number, m.movement_date, coalesce(m.label, 'Encaissement'), m.amount, "
+                + "case when hydra_mkt_covered(?, m.movement_date, coalesce(m.posted_at, m.created_at)) then 'COVERED' else 'COUNTED' end from cash_movement m "
                 + "where m.org_id = ? and m.party_id = ? and m.project_id = ? and " + RECEIVED_SQL + " order by m.movement_date, m.created_at",
-                (rs, n) -> new Receipt(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4), rs.getBigDecimal(5)),
-                me.getOrgId(), h.partyId(), h.projectId());
+                (rs, n) -> new Receipt(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4), rs.getBigDecimal(5),
+                        rs.getString(6)), h.id(), me.getOrgId(), h.partyId(), h.projectId());
     }
 
     private static List<String> given(List<String> values) {

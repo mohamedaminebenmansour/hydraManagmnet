@@ -5,6 +5,8 @@ period, cumul calculated), what we gave him (stock, payments to others) and what
 the money form filled (« Faire le bon »). Relevé PDF with the same numbers. Decisions D163 (T24), D165 (T24b: avenant, « Remis à », home lines) and D166 (T24c: « Pour qui ? » on a payment, retention released by réception
 définitive or bank guarantee).
 
+A contract already running starts with its « situation de départ » (T55, D190).
+
 **Pages.** « Remis à » on the stock exit form (`features/stock/move-form.component.ts`, ST14). `/sous-traitants` (tab « Sous-traitants » of « Achats »; « Chantiers » for a person without Achats),
 `/sous-traitants/:id` (tabs Compte, Travaux, Attachements, Déductions, Paiements; `?onglet=`).
 
@@ -15,7 +17,9 @@ définitive or bank guarantee).
 - Tables (V87): `sub_contract`, `sub_contract_line`, `sub_attachment`, `sub_attachment_line`, `sub_charge`; (V89) `sub_amendment`,
   `sub_amendment_line` (avenants, ST13). `AmendmentService` (avenant), `SubcontractHome` (home lines, ST15).
   Trigger `hydra_sub_attachment_guard`: a validated attachement is frozen; a line used by one keeps its price and quantity.
-- Front `frontend/src/app/features/subcontract/`.
+- (T55, V100) `OpeningService`, `OpeningQuery`: the starting position is `sub_attachment.opening`, already validated, with the money before HYDRA. `hydra_sub_covered(contract, day, known)`
+  says which payments and stock exits are inside it: use it (`AccountQuery.COVERED_SQL`) in every new sum of payments of a contract.
+- Front `frontend/src/app/features/subcontract/`; « Situation de départ »: `opening-form.component.ts`.
 - Rights `SUBCONTRACT_READ`, `SUBCONTRACT_WRITE`, `SUBCONTRACT_VALIDATE`; paying needs the money right (`CASH_DRAFT`).
 
 **Rules not to break.**
@@ -25,7 +29,7 @@ définitive or bank guarantee).
 - Once an attachement is validated, lines change only by an avenant (ST13); an avenant never changes a price and is final.
 - Same words in the screens (`subcontract-words.ts`) and in Excel/PDF (`SubcontractWords.java`).
 
-**Read.** `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
+**Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 
 **Next.** T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal.

@@ -96,7 +96,7 @@ public final class DashboardWords {
         List<String> words = new ArrayList<>();
         if (c.position().left().signum() > 0) words.add("Le client doit encore " + money(c.position().left()) + " TND.");
         ClientMargin.Margin m = c.margin();
-        if (m != null) words.add("Marge au " + day(m.asOf()) + " : " + signed(m.amount()) + " TND HT" + (m.percent() == null ? "" : ", " + (m.percent() < 0 ? "−" : "")
+        if (m != null) words.add("Marge " + (m.since() == null ? "au " : "du " + day(m.since()) + " au ") + day(m.asOf()) + " : " + signed(m.amount()) + " TND HT" + (m.percent() == null ? "" : ", " + (m.percent() < 0 ? "−" : "")
                 + Math.abs(m.percent()) + " % des travaux décomptés") + ".");
         return words;
     }

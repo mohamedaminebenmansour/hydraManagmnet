@@ -66,6 +66,11 @@ public class SubcontractAccess {
         return Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, ?)", Boolean.class, me.getId(), perm));
     }
 
+    /** The right and the chantier: finance sees every chantier without holding every right, and must not be shown a button that will be refused. */
+    public boolean may(AppUser me, UUID projectId, String perm) {
+        return has(me, perm) && sees(me, projectId, perm);
+    }
+
     /** The contracts this person sees with this permission. */
     public List<Header> headers(AppUser me, String perm) {
         return jdbc.query(HEADER_SQL + " order by p.name, t.name, c.reference", (rs, n) -> header(rs),

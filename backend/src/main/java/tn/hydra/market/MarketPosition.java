@@ -18,9 +18,12 @@ import java.util.UUID;
 @Service
 public class MarketPosition {
 
-    /** worksHt: works of the issued décomptes. asOf: the end of the last issued period, null when nothing is issued yet. */
+    /**
+     * worksHt: works of the issued décomptes. asOf: the end of the last issued period, null when nothing is issued yet. openedOn, openedHt: the day and
+     * the works of the starting position (T55), null without one; decomptes does not count it.
+     */
     public record Position(UUID marketId, UUID projectId, BigDecimal marketHt, BigDecimal worksHt, BigDecimal due, BigDecimal received, BigDecimal left,
-                           LocalDate asOf, int decomptes) {}
+                           LocalDate asOf, int decomptes, LocalDate openedOn, BigDecimal openedHt) {}
 
     private final MarketQuery query;
 
@@ -32,9 +35,11 @@ public class MarketPosition {
     public Map<UUID, Position> byProject(AppUser me) {
         Map<UUID, Position> out = new LinkedHashMap<>();
         for (MarketQuery.Row r : query.list(me)) {
-            List<LocalDate> issued = query.decomptes(me, r.id()).stream().filter(d -> d.figures() != null).map(MarketQuery.DecompteRow::periodEnd).toList();
+            List<MarketQuery.DecompteRow> issued = query.decomptes(me, r.id()).stream().filter(d -> d.figures() != null).toList();
+            MarketQuery.DecompteRow start = issued.stream().filter(MarketQuery.DecompteRow::opening).findFirst().orElse(null);
             out.put(r.projectId(), new Position(r.id(), r.projectId(), r.marketHt(), r.worksHt(), r.due(), r.received(), r.left(),
-                    issued.isEmpty() ? null : issued.getLast(), issued.size()));
+                    issued.isEmpty() ? null : issued.getLast().periodEnd(), issued.size() - (start == null ? 0 : 1), start == null ? null : start.periodEnd(),
+                    start == null ? null : start.figures().worksHt()));
         }
         return out;
     }

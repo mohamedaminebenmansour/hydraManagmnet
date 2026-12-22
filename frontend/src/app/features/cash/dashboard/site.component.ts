@@ -61,13 +61,14 @@ export class SiteDashboardComponent {
   protected readonly worksNote = computed(() => {
     const p = this.board()!.account!.position;
     if (!p.asOf) return 'Aucun décompte émis';
-    return `Au ${day(p.asOf)}, ${p.decomptes === 1 ? '1 décompte émis' : `${p.decomptes} décomptes émis`}`;
+    if (p.openedOn && !p.decomptes) return `Situation de départ au ${day(p.openedOn)}`;
+    return `Au ${day(p.asOf)}, ${p.openedOn ? `départ au ${day(p.openedOn)} + ` : ''}${p.decomptes === 1 ? '1 décompte émis' : `${p.decomptes} décomptes émis`}`;
   });
   /** The margin says its day, its two sides, and the costs that came later. */
   protected readonly marginNote = computed(() => {
     const m = this.board()!.account!.margin;
     if (!m) return 'Après le premier décompte émis';
-    return `Au ${day(m.asOf)} : ${m.percent == null ? '' : `${m.percent} % des travaux · `}coûts ${this.money(m.cost)}`
+    return `${m.since ? `Du ${day(m.since)} au` : 'Au'} ${day(m.asOf)} : ${m.percent == null ? '' : `${m.percent} % des travaux · `}coûts ${this.money(m.cost)}`
       + (m.costAfter ? ` · coûts depuis, pas encore décomptés : ${this.money(m.costAfter)}` : '');
   });
 

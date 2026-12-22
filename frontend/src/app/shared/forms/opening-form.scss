@@ -1,0 +1,24 @@
+/* « Situation de départ » (T55): the same panel for a subcontract and a client market. */
+.form { display: grid; gap: var(--hy-4); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); align-items: start; }
+.hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+h3 { margin: 0; font-size: var(--hy-text); }
+.lines { display: grid; margin: 0; padding: 0; border: 1px solid var(--hy-line); border-radius: var(--hy-r); list-style: none; }
+.lines li { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: var(--hy-1) var(--hy-3); align-items: center; padding: var(--hy-2) var(--hy-3); }
+.lines li + li { border-top: 1px solid var(--hy-line); }
+.what { font-weight: 600; }
+.what small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
+.qty { display: flex; align-items: center; gap: var(--hy-1); }
+.num { text-align: end; font-variant-numeric: tabular-nums; }
+.unit { min-width: 28px; color: var(--hy-ink-2); }
+.result { display: grid; gap: var(--hy-1); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-brand-soft); }
+.result div { display: flex; justify-content: space-between; gap: var(--hy-3); }
+.result span { color: var(--hy-ink-2); }
+.result b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.result .main span, .result .main b { color: var(--hy-ink); font-size: var(--hy-text-l); font-weight: 700; }
+.warn, .bad { display: flex; gap: var(--hy-2); align-items: flex-start; margin: 0; font-weight: 600; }
+.warn { color: var(--hy-wait); }
+.bad { color: var(--hy-bad); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+hydra-button + hydra-button { margin-inline-start: var(--hy-2); }
+@media (max-width: 600px) { .two { grid-template-columns: 1fr; } .lines li { grid-template-columns: minmax(0, 1fr) 140px; } }
