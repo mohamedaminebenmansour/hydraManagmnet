@@ -190,6 +190,9 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | K-09 | Dates réelles : déclaration mensuelle, CNSS, acomptes, déclaration employeur ? | C | — | `51` C-02 |
 | K-10 | Numérotation des factures émises : une seule série par société, recommencée chaque année ? Les avoirs ont-ils leur propre série ? | C | Une série par société et par année ; avoirs à part | `core/FIELD-LESSONS.md` B2, B3 |
 | K-11 | La facture doit-elle montrer la retenue à la source et un « Net à payer », ou seulement le TTC ? Droit de timbre 1 DT sur chaque facture ? | C | TTC seul ; timbre 1 DT | `core/FIELD-LESSONS.md` B5 |
+| K-12 | Droit de timbre sur les factures aux clients publics : dû ou non ? Le client le paie-t-il en plus du décompte ? | C | 1 DT sur la facture, à part, pas ajouté au compte du marché | `modules/sales/spec.md` IF11 |
+| K-13 | Le décompte signé vaut-il facture, ou faut-il une facture séparée ? | C | Facture séparée | `modules/sales/spec.md` §13 |
+| K-14 | L'avance de démarrage demande-t-elle une facture, avec TVA ? | C | Rien avant la réponse | `modules/sales/spec.md` §13 |
 
 ## L. Comptable externe : export, clôture, conservation
 
