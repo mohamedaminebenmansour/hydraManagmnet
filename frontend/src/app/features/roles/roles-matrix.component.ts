@@ -211,7 +211,7 @@ interface SelectOption {
     /* Header */
     .head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
     .head h1 { margin: 0; font-size: 24px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 10px; }
-    .title-icon { color: #0ea5e9; }
+    .title-icon { color: var(--hy-brand); }
     .sub { margin: 6px 0 0; color: #64748b; font-size: 14px; }
 
     /* Role selector cards */
@@ -219,17 +219,17 @@ interface SelectOption {
     .role-card { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px;
       background: #fff; border: 2px solid #e2e8f0; cursor: pointer; font-family: inherit;
       font-size: 14px; font-weight: 600; color: #475569; transition: all .15s; }
-    .role-card:hover { border-color: var(--rc, #0ea5e9); background: #f8fafc; }
-    .role-card.selected { border-color: var(--rc, #0ea5e9); background: color-mix(in srgb, var(--rc, #0ea5e9) 8%, white); color: #0f172a; }
+    .role-card:hover { border-color: var(--rc, var(--hy-brand)); background: #f8fafc; }
+    .role-card.selected { border-color: var(--rc, var(--hy-brand)); background: color-mix(in srgb, var(--rc, var(--hy-brand)) 8%, white); color: #0f172a; }
     .rc-dot { width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
     .rc-label { white-space: nowrap; }
     .rc-lock { font-size: 10px; color: #94a3b8; }
     .rc-count { background: #f1f5f9; color: #64748b; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
-    .role-card.selected .rc-count { background: var(--rc, #0ea5e9); color: #fff; }
+    .role-card.selected .rc-count { background: var(--rc, var(--hy-brand)); color: #fff; }
 
     /* Detail card */
     .detail-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
-    .detail-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; border-left: 4px solid var(--rc, #0ea5e9);
+    .detail-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; border-left: 4px solid var(--rc, var(--hy-brand));
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
     .detail-title { display: flex; align-items: center; gap: 10px; }
     .detail-dot { width: 14px; height: 14px; border-radius: 999px; }
@@ -247,7 +247,7 @@ interface SelectOption {
     .module:last-child { border-bottom: none; }
     .module-head { display: flex; align-items: center; gap: 10px; padding: 12px 20px; cursor: pointer; transition: background .1s; }
     .module-head:hover { background: #f8fafc; }
-    .module-head i:first-child { font-size: 16px; color: #0ea5e9; width: 20px; text-align: center; }
+    .module-head i:first-child { font-size: 16px; color: var(--hy-brand); width: 20px; text-align: center; }
     .module-title { font-size: 14px; font-weight: 700; color: #334155; flex-shrink: 0; }
     .module-bar { display: flex; gap: 3px; flex: 1; justify-content: center; min-width: 0; }
     .bar-dot { width: 8px; height: 8px; border-radius: 2px; background: #e2e8f0; flex-shrink: 0; }

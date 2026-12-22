@@ -57,7 +57,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T11 | **S2** Upgrade Angular and PrimeNG 18 → 21, one major version at a time (`ng update`). Not 22: PrimeNG 22 changed its licence (`docs/core/FRONT-V2.md` §6) | account2 | done (PR #113) | `chore/angular-upgrade` | T3 |
 | T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.8 merged (PR #86, #87, #90 to #97); left: the trial month, waits for O6 | — | T9 |
 | T13 | Automatic check in GitHub: a new file over 800 lines is refused, a file already over the limit may not grow (BE-04, FE-08) | account2 | done (PR #99) | `chore/size-guard` | — |
-| T14 | Split `CashService` (4 of 4 parts) and `ProcessService` (0 of 5) in small steps, same behaviour, before real data (D184, `docs/core/EASY-TO-CHANGE.md`) | account2 | doing | `chore/split-cash-posting` | T12, T13 |
+| T14 | Split `CashService` (4 of 4 parts) and `ProcessService` (5 of 5) in small steps, same behaviour, before real data (D184, `docs/core/EASY-TO-CHANGE.md`) | account2 | review | `chore/split-process-decide` | T12, T13 |
 | T15 | **Money V1.9**: step 1 automatic « bon pour paiement » + payment modes per company; step 2 (short payment form) moved to T21 | account2 | step 1 done (PR #107) | `feature/v1-9-bon-paiement` | T12 |
 | T16 | **S0** Rights per job, route guards, folders, session rules, web headers, test role × data (`docs/core/ACCESS-MATRIX.md`) | account2 | done (PR #109) | `fix/access-matrix` | T15 |
 | T17 | **S1** Money V1.10, gaps before the trial month (`docs/modules/cash/QUI-FAIT-FOI.md` §4, D154) | account2 | done (PR #112) | `feature/v1-10-before-trial` | T16 |
@@ -101,8 +101,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | done (PR #161) | `chore/money-workflow-safety-tests` | D184 |
 | T52 | **Small corrections found by T46**: clear message when a step is given to someone else, and small points of the approval code (the owner has the list) | — | todo | — | — |
 | T47 | **Easy to change, guards**: two-way module links, SQL in controllers, PrimeNG pieces that HYDRA replaces, fixed sizes: nothing new (`tools/guards/`) | account2 | review | `chore/guards-easy-to-change` | T14 |
-| T48 | **Easy to change, trial**: one real workflow change of the owner, files counted | — | todo | — | T14 |
-| T49 | **One theme**: the blue in one place, last PrimeNG pieces wrapped, `/modeles` complete | — | todo | — | D184 |
+| T48 | **Easy to change, trial**: one more approval above an amount = 0 file; own request on the approval page = 4 files (`EASY-TO-CHANGE.md` §4.1) | account2 | review | `feature/own-request-page` | T14 |
+| T49 | **One theme**: the blue in one line, one small window, one question, `/modeles` complete | account2 | review | `feature/one-theme` | D184 |
 | T50 | **Look apart from logic** for screens over 300 lines, with T22 | — | todo | — | T22, T49 |
 | T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | — | todo | — | T22 |
 
@@ -116,7 +116,18 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count | — | todo | — | T14 |
 | T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | — | todo | — | T14 |
 | T58 | **Prévision with a picture** (weeks as bars, the lowest in red) and **Argent menu in three groups** (Chaque jour, Contrôler, Décider). With T22 for Argent; dragging comes later | — | todo | — | T49 |
-| T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first | — | todo | — | the trial |
+| T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first; content proposed in `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md` | — | todo | — | the trial |
+
+**Ideas waiting for the owner's yes** (stage 4; `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md`). Proposed, **not approved**: do not start one before the owner says so
+
+| # | Task | Owner | Status | Branch / PR | After |
+|---|---|---|---|---|---|
+| T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page. Spec written: `docs/product/planning-2026-12-22/6-QUI-BLOQUE-QUOI.md`, three choices open | — | blocked | — | owner's yes, T14 |
+| T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
+| T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
+| T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
+| T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
+| T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | — | blocked | — | owner's yes, the trial |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -140,6 +151,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **New Prévision (T66, claude, 2026-12-22)** — draft PR from `claude/project-thread-b5p9kp`, on main after PR #174. **Do not merge before the other account has reviewed it.** New: `ForecastTrial` (pure), `POST /api/cash/insight/forecast/try` (reads only), `forecast-chart.component`. No migration. To look at first: `ForecastQuery.assemble`, now used by the real forecast and by the trial.
+- **Ideas from videos and courses (claude, 2026-12-22)** — branch `claude/project-thread-udnp1t`, docs only: `docs/product/planning-2026-12-22/` documents 5 and 6, its README, T60 to T65. Nothing is approved: the owner still chooses the order and the three points at the end of document 6. Next: read document 6 after T14, then ask the owner. No app code, no migration, no new decision number.
 - **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
 - **T14 split of `CashService`, part 4 of 4 (account2, 2026-12-22)** — branch `chore/split-cash-posting`, contains the parts before it: merge in order. 348 lines left (2,206 before). Code moved word for word into `cash/movement/`, same behaviour, no migration, no test modified; 247 money and approval tests pass on the final state. `CashService` is finished. Next: `ProcessService`.
 - **T53 lighter checks (account2, 2026-12-22)** — branch `chore/lighter-checks`, no app code. `.github/workflows/ci.yml`, `tools/checks/` (choice + test), `docs/core/CHECKS.md`. A push **without** a pull request runs nothing now: open the pull request first. Next: T14, `CashService` first.
@@ -155,7 +167,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   (it did not), and says another known price. Editing a draft order: done on `feature/correct-draft-order` (no migration; database test `DraftOrderTest` on GitHub). Left: the « last price » of « À valoriser » (A8) can use `KnownPriceQuery` once both are merged.
 - **T37 A12 paid by a partner (account2, 2026-12-22)** — branch `feature/paid-by-partner`, V97 (merge V96 first), D180. `cash/ledger/CurrentAccounts`; type CURRENT left out of every cash total. Database test `CurrentAccountTest` runs on GitHub. Left: profit distribution, accountant K-17.
 - **T52 small corrections of the approvals (account2, 2026-12-22)** — branch `fix/approval-small-corrections`, no migration. `ProcessService` (same number of lines), `ApprovalPersonTest`: a clear message instead of « erreur technique » when a step is given by someone outside the chantier; only the author, the gérant or the chantier admin stops a request; two companies may use the same model key. 221 tests of money and approvals pass on a local database. Its check was red because of `main` (journal words, corrected by #165), not because of this change. Next: T53.
-- **T14 split of `ProcessService`, part 1 of 5: the approval models (account2, 2026-12-22)** — branch `chore/split-process-templates`, independent of the parts of `CashService`. 2,303 lines left (3,334 before). Code moved word for word into `process/template/`, no migration, no test modified. Next parts: reading, who approves, starting, completing a step.
+- **T49 one theme (account2, 2026-12-22)** — branch `feature/one-theme`, contains T14 and T48 before it. `_tokens.scss` (`$brand`), `core/theme.ts` without any number, `hydra-panel kind="window"`, `AskService`; the old sky blue of 32 files is now the brand. Replaced: bank account, current account, leaving person (windows); give up an operation, Contrôle import, company page (questions). Left: 35 files with `p-dialog` (T22, place by place); the drawing of the logo and two colours written in code keep their own blue. Owner to decide: `tools/guards/test_guards.py` says `primeng/dialog` has no replacement, no longer true; change this test to let the guard count it.
+- **T48 trial (account2, 2026-12-22)** — branch `feature/own-request-page`, contains the parts of T14 before it. No migration. `process/ApprovalTrialTest` (2 tests, one seen failing without the change). Next: V0 with one real site needs the owner's answers (O5, O6, O12).
+- **T14 split of `ProcessService`, part 5 of 5: approving and refusing a step (account2, 2026-12-22)** — branch `chore/split-process-decide`, contains the parts before it: merge in order. 557 lines left (3,334 before). Code moved word for word into `process/run/`, no migration, no test modified; 818 backend tests pass on the final state. T14 is finished. Next: T48.
 - **T27 client market (account2, 2026-12-22)** — branch `feature/c5-client-decompte`, V91. Back `tn.hydra.market` (calculation `Decompte`, pure),
   front `features/market` (`/marches`, `/marches/:id`), spec and README in `docs/modules/market/`, D167 in `39`. Checked here: front build, 8 front tests,
   4 calculation tests (spec example to the millime); `MarketTest` (database) runs on GitHub Actions because Docker hung on this PC. Left: T40 quantity checks,

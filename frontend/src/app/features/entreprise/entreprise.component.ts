@@ -4,8 +4,8 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { AskService } from '@app/shared/ui/ask.service';
+import { MessageService } from 'primeng/api';
 import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/company.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
@@ -18,9 +18,8 @@ import {
     selector: 'app-entreprise',
     imports: [
         FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        ConfirmDialogModule, LoadErrorComponent, GroupementPanelComponent
+        LoadErrorComponent, GroupementPanelComponent
     ],
-    providers: [ConfirmationService],
     template: `
     <div class="page">
       <header class="head">
@@ -303,7 +302,6 @@ import {
     </div>
 
     <app-groupement-panel #panel [profile]="profile()" (saved)="loadGroupements()" />
-    <p-confirmdialog />
   `,
     styles: [`
     .page { display: flex; flex-direction: column; gap: 16px; }
@@ -388,7 +386,7 @@ import {
 export class EntrepriseComponent implements OnInit {
   private company = inject(CompanyService);
   private msgs = inject(MessageService);
-  private confirm = inject(ConfirmationService);
+  private asker = inject(AskService);
 
   profile = signal<CompanyProfile | null>(null);
   loading = signal(true);
@@ -702,14 +700,8 @@ export class EntrepriseComponent implements OnInit {
     });
   }
 
-  confirmDeleteLogo(): void {
-    this.confirm.confirm({
-      header: 'Retirer le logo',
-      message: 'Voulez-vous vraiment retirer le logo ?',
-      acceptLabel: 'Oui, retirer',
-      rejectLabel: 'Annuler',
-      accept: () => this.deleteLogo(),
-    });
+  async confirmDeleteLogo(): Promise<void> {
+    if (await this.asker.ask({ title: 'Retirer le logo', text: 'Voulez-vous vraiment retirer le logo ?', yes: 'Oui, retirer', danger: true })) this.deleteLogo();
   }
 
   deleteLogo(): void {
@@ -728,21 +720,14 @@ export class EntrepriseComponent implements OnInit {
     this.panel.openEdit(g);
   }
 
-  confirmArchive(g: Groupement): void {
-    this.confirm.confirm({
-      header: 'Archiver le groupement',
-      message: `Voulez-vous vraiment archiver « ${g.nom} » ?`,
-      acceptLabel: 'Oui, archiver',
-      rejectLabel: 'Annuler',
-      accept: () => {
-        this.company.archiveGroupement(g.id).subscribe({
-          next: () => {
-            this.msgs.add({ severity: 'warn', summary: 'Groupement archivé' });
-            this.loadGroupements();
-          },
-          error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Action impossible.' }),
-        });
+  async confirmArchive(g: Groupement): Promise<void> {
+    if (!await this.asker.ask({ title: 'Archiver le groupement', text: `Voulez-vous vraiment archiver « ${g.nom} » ?`, yes: 'Oui, archiver', danger: true })) return;
+    this.company.archiveGroupement(g.id).subscribe({
+      next: () => {
+        this.msgs.add({ severity: 'warn', summary: 'Groupement archivé' });
+        this.loadGroupements();
       },
+      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: 'Action impossible.' }),
     });
   }
 

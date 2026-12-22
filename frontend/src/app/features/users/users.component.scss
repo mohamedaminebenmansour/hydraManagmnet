@@ -15,7 +15,7 @@
   h1 {
     margin: 0 0 4px; font-size: 22px; font-weight: 800;
     display: flex; align-items: center; gap: 10px;
-    i { color: #0ea5e9; }
+    i { color: var(--hy-brand); }
   }
   .u-sub { margin: 0; color: #64748b; font-size: 13px; }
 }
@@ -51,7 +51,7 @@
   h3 {
     margin: 0 0 14px; font-size: 16px; font-weight: 700;
     display: flex; align-items: center; gap: 8px;
-    color: #0ea5e9;
+    color: var(--hy-brand);
   }
   .form-row {
     display: grid;
@@ -60,7 +60,7 @@
     margin-bottom: 14px;
     @media (max-width: 720px) { grid-template-columns: 1fr; }
     input { width: 100%; padding: 10px 12px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 8px;
-      &:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+      &:focus { outline: none; border-color: var(--hy-brand); box-shadow: 0 0 0 3px var(--hy-brand-soft); }
     }
   }
   .rb-title {
@@ -146,7 +146,7 @@
     border-radius: 8px;
     font-size: 13px;
     font-family: inherit;
-    &:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+    &:focus { outline: none; border-color: var(--hy-brand); box-shadow: 0 0 0 3px var(--hy-brand-soft); }
   }
 }
 .u-filter-field {
@@ -179,8 +179,8 @@
   border-radius: 999px;
   background: #f1f5f9; color: #475569;
   border: 1px solid #e2e8f0;
-  border-left: 3px solid var(--chip-color, #0ea5e9);
-  i { color: var(--chip-color, #0ea5e9); font-size: 11px; }
+  border-left: 3px solid var(--chip-color, var(--hy-brand));
+  i { color: var(--chip-color, var(--hy-brand)); font-size: 11px; }
   button {
     width: 18px; height: 18px;
     border: none; background: transparent;

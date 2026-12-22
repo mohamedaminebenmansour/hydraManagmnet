@@ -226,7 +226,7 @@ interface PermGroup {
     styles: [`
     .page { display: flex; flex-direction: column; gap: 16px; padding-bottom: 80px; }
     .head { display: flex; flex-direction: column; gap: 14px; }
-    .back-link { color: #0ea5e9; font-size: 13px; font-weight: 600; text-decoration: none;
+    .back-link { color: var(--hy-brand); font-size: 13px; font-weight: 600; text-decoration: none;
       display: inline-flex; align-items: center; gap: 6px; width: fit-content; }
     .back-link:hover { text-decoration: underline; }
     .title-block { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

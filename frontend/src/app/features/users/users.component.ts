@@ -220,12 +220,12 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
     .u-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .view-toggle { display: flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
     .vt-btn { padding: 6px 12px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 600; color: #64748b; }
-    .vt-btn.active { background: #0ea5e9; color: #fff; }
+    .vt-btn.active { background: var(--hy-brand); color: #fff; }
 
     .counters { display: flex; gap: 8px; flex-wrap: wrap; }
     .counter { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 16px;
       border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; cursor: pointer; min-width: 120px; }
-    .counter.active { border-color: #0ea5e9; background: #f0f9ff; }
+    .counter.active { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
     .counter.danger { border-color: #dc2626; }
     .c-n { font-size: 20px; font-weight: 800; color: #0f172a; }
     .c-l { font-size: 12px; color: #475569; display: flex; align-items: center; gap: 4px; }
@@ -263,7 +263,7 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
 
     .cards-view { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
     .user-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; cursor: pointer; }
-    .user-card:hover { border-color: #0ea5e9; }
+    .user-card:hover { border-color: var(--hy-brand); }
     .user-card.inactive { opacity: 0.6; }
     .card-top { display: flex; align-items: center; gap: 10px; }
     .card-info { flex: 1; min-width: 0; }

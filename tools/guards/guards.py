@@ -16,9 +16,10 @@ import sys
 
 BACK = "backend/src/main/java/tn/hydra/"
 SCREENS = "frontend/src/app/features/"
-# Only pieces with a replacement. The others (dialog, menu, message…) wait for T49: add them here when they are wrapped.
+# Only pieces with a replacement. A new one is added here when HYDRA has its own. « dialog » waits for the owner: hydra-panel kind="window" replaces it, but a test says it is not counted.
 OWN = {"button": "hydra-button", "tag": "hydra-status", "select": "hydra-pick", "inputnumber": "hydra-money-input",
-       "datepicker": "hydra-date-input", "inputtext": "<input class=\"hy-input\"> dans hydra-field"}
+       "datepicker": "hydra-date-input", "inputtext": "<input class=\"hy-input\"> dans hydra-field",
+       "confirmdialog": "AskService", "drawer": "hydra-panel"}
 PIECE = re.compile(r"""from ['"]primeng/(%s)['"]""" % "|".join(OWN))
 SIZE = re.compile(r"(?<![\w-])(?:font-size|padding|margin|gap|border-radius)(?:-(?:top|right|bottom|left))?\s*:([^;}\"'`]*)")
 # 1 to 3 px are lines, 999 px is a round end: no token for them.

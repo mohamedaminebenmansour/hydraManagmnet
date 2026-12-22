@@ -1,20 +1,19 @@
 import { ChangeDetectionStrategy, Component, effect, inject, model, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { DialogModule } from 'primeng/dialog';
 import { HeldItem, UserDto } from '@app/core/models/user.model';
 import { UserService } from '@app/core/services/user.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { PanelComponent } from '@app/shared/ui/panel.component';
 
 /** T37 A11 (D179): closing an account, with the company money the person still holds. The access can always be cut at once. */
 @Component({
   selector: 'app-leave-dialog',
-  imports: [RouterLink, DialogModule, ButtonComponent, IconComponent],
+  imports: [RouterLink, PanelComponent, ButtonComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p-dialog header="Désactiver le compte" [visible]="!!person()" (visibleChange)="!$event && person.set(null)" [modal]="true" [draggable]="false"
-              [style]="{ width: '480px', maxWidth: '94vw' }">
+    <hydra-panel kind="window" title="Désactiver le compte" [open]="!!person()" (openChange)="!$event && person.set(null)">
       @if (person(); as p) {
         @if (items() === null) {
           <p role="status">Lecture de ce que {{ p.fullName }} tient encore…</p>
@@ -34,14 +33,12 @@ import { IconComponent } from '@app/shared/ui/icon.component';
           <p>{{ p.fullName }} ne tient ni caisse ni avance. Son accès sera coupé tout de suite, partout.</p>
         }
         @if (failed()) { <p class="bad" role="alert">{{ failed() }}</p> }
-        <div class="acts">
-          <hydra-button kind="quiet" label="Annuler" (press)="person.set(null)" />
-          @if (items(); as left) {
-            <hydra-button kind="danger" icon="close" [label]="left.length ? 'Couper l\\'accès maintenant' : 'Désactiver'" [busy]="busy()" (press)="close(p, left.length > 0)" />
-          }
-        </div>
       }
-    </p-dialog>
+      <hydra-button foot kind="quiet" label="Annuler" (press)="person.set(null)" />
+      @if (items(); as left) {
+        <hydra-button foot kind="danger" icon="close" [label]="left.length ? 'Couper l\\'accès maintenant' : 'Désactiver'" [busy]="busy()" (press)="close(person()!, left.length > 0)" />
+      }
+    </hydra-panel>
   `,
   styles: [`
     p { margin: 0 0 var(--hy-3); }
@@ -49,7 +46,6 @@ import { IconComponent } from '@app/shared/ui/icon.component';
     li { display: flex; gap: var(--hy-2); padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r); background: var(--hy-wait-soft); }
     li a { color: var(--hy-brand-strong); font-weight: 600; white-space: nowrap; }
     .bad { color: var(--hy-bad); }
-    .acts { display: flex; justify-content: flex-end; gap: var(--hy-2); flex-wrap: wrap; }
   `],
 })
 export class LeaveDialogComponent {

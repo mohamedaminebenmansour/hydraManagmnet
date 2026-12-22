@@ -41,15 +41,15 @@
 .cat-chip {
   padding: 6px 12px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff;
   cursor: pointer; font-size: 13px; font-weight: 600; color: #475569; transition: all .15s; min-height: 36px;
-  &:hover { border-color: #0ea5e9; }
-  &.selected { border-color: #0ea5e9; background: #e0f2fe; color: #075985; }
+  &:hover { border-color: var(--hy-brand); }
+  &.selected { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand-strong); }
 }
 
 // ── origin toggles (RESERVE) ─────────────────────────────────────────────
 .origin-toggles { display: flex; gap: 6px;
   button { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff;
     cursor: pointer; font-size: 14px; font-weight: 600; color: #475569; min-height: 44px;
-    &.active { border-color: #0ea5e9; background: #e0f2fe; color: #075985; } }
+    &.active { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand-strong); } }
 }
 
 // ── photos ───────────────────────────────────────────────────────────────
@@ -58,7 +58,7 @@
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
   padding: 12px; border-radius: 10px; border: 2px dashed #cbd5e1; background: #f8fafc;
   cursor: pointer; font-size: 14px; font-weight: 600; color: #475569; transition: all .15s; min-height: 48px;
-  &:hover { border-color: #0ea5e9; color: #075985; }
+  &:hover { border-color: var(--hy-brand); color: var(--hy-brand-strong); }
   i { font-size: 18px; }
 }
 .compressing { font-size: 13px; color: #64748b; font-style: italic; }
@@ -74,7 +74,7 @@
 // ── Plus de détails toggle (mobile) ──────────────────────────────────────
 .details-toggle {
   display: none; align-items: center; gap: 6px; padding: 10px; border: none; background: none;
-  cursor: pointer; font-size: 14px; font-weight: 600; color: #0ea5e9; min-height: 44px;
+  cursor: pointer; font-size: 14px; font-weight: 600; color: var(--hy-brand); min-height: 44px;
 }
 .due-in { font-size: 12px; color: #64748b; font-weight: 600; }
 
@@ -101,5 +101,5 @@
 
 // ── accessibility ────────────────────────────────────────────────────────
 button:focus-visible, input:focus-visible, textarea:focus-visible {
-  outline: 2px solid #0ea5e9; outline-offset: 2px;
+  outline: 2px solid var(--hy-brand); outline-offset: 2px;
 }

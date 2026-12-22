@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, effect, input, model, s
 import { ButtonComponent } from './button.component';
 
 /**
- * Side panel: the list stays behind, with its filters. Closes with Échap, « Fermer » or a click beside it.
+ * Side panel, or a small window in the middle (`kind="window"`, with its own « Annuler » in `foot`): the list stays behind, with its filters. Closes with Échap, « Fermer » or a click beside it.
  * With `dirty`, closing asks first, so typing is never lost. The browser's own dialog keeps the keyboard inside
  * and gives the focus back to the button that opened it.
  * `<hydra-panel title="Nouvelle opération" [(open)]="open" [dirty]="form.dirty"> … <div foot> … </div></hydra-panel>`
@@ -12,11 +12,14 @@ import { ButtonComponent } from './button.component';
   imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #box [attr.aria-label]="title()" (cancel)="$event.preventDefault(); ask()"
+    <dialog #box [class.window]="kind() === 'window'" [attr.aria-label]="title()" (cancel)="$event.preventDefault(); ask()"
             (keydown.escape)="$event.preventDefault(); ask()" (close)="open.set(false)" (click)="beside($event)">
       @if (open()) {
         <div class="inside">
-          <header><h2>{{ title() }}</h2><hydra-button label="Fermer" icon="close" (press)="ask()" /></header>
+          <header>
+            <h2>{{ title() }}</h2>
+            @if (kind() === 'side') { <hydra-button label="Fermer" icon="close" (press)="ask()" /> }
+          </header>
           @if (asking()) {
             <div class="ask" role="alert">
               <span>Fermer sans enregistrer ? Ce que vous avez écrit sera perdu.</span>
@@ -34,6 +37,9 @@ import { ButtonComponent } from './button.component';
     dialog { margin: 0 0 0 auto; width: min(560px, 100%); height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0;
       background: var(--hy-surface); color: var(--hy-ink); box-shadow: var(--hy-shadow); }
     dialog::backdrop { background: var(--hy-veil); }
+    .window { margin: auto; width: min(480px, calc(100% - 2 * var(--hy-4))); height: fit-content; max-height: calc(100dvh - 2 * var(--hy-4));
+      border-radius: var(--hy-r-l); }
+    .window footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hy-2); }
     .inside { display: flex; flex-direction: column; height: 100%; }
     header { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-3); padding: var(--hy-3) var(--hy-5);
       border-bottom: 1px solid var(--hy-line); }
@@ -48,6 +54,7 @@ import { ButtonComponent } from './button.component';
 })
 export class PanelComponent {
   readonly title = input.required<string>();
+  readonly kind = input<'side' | 'window'>('side');
   readonly dirty = input(false);
   readonly open = model(false);
   protected readonly asking = signal(false);

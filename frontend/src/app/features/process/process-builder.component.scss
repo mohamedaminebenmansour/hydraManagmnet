@@ -12,7 +12,7 @@
   display: flex; align-items: center; gap: 8px;
   font-size: 13px; color: #64748b;
   margin-bottom: 16px;
-  a { color: #0ea5e9; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
+  a { color: var(--hy-brand); text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
     &:hover { text-decoration: underline; } }
   i { font-size: 11px; }
 }
@@ -60,7 +60,7 @@
       font-size: 13px;
       transition: all .15s ease;
     }
-    &.active { color: #0ea5e9; .dot { background: #0ea5e9; color: #fff; } }
+    &.active { color: var(--hy-brand); .dot { background: var(--hy-brand); color: #fff; } }
     &.done { color: #16a34a; .dot { background: #16a34a; color: #fff; } i { font-style: normal; } }
     &.disabled { opacity: 0.5; cursor: not-allowed; }
     &:not(.disabled):hover { background: #f1f5f9; }
@@ -83,7 +83,7 @@
 .card-head {
   margin-bottom: 22px;
   h2 { margin: 0 0 4px; font-size: 19px; font-weight: 700; display: flex; gap: 10px; align-items: center; }
-  h2 i { color: #0ea5e9; }
+  h2 i { color: var(--hy-brand); }
   p { margin: 0; color: #64748b; font-size: 14px; }
 }
 
@@ -200,7 +200,7 @@
 
   h3 {
     margin: 0 0 14px; font-size: 14px; font-weight: 700;
-    display: flex; align-items: center; gap: 8px; color: #0ea5e9;
+    display: flex; align-items: center; gap: 8px; color: var(--hy-brand);
   }
   .step-edit { display: grid; grid-template-columns: 1.5fr 1fr 1.2fr auto;
     gap: 10px; align-items: center;
@@ -380,7 +380,7 @@
   h3 { margin: 0 0 10px; font-size: 14px; color: #334155; }
   .test-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .test-result { margin-top: 12px; background: #f8fafc; border-radius: 8px; padding: 10px; font-size: 13px; }
-  .tr-chosen { font-size: 15px; margin-bottom: 4px; i { color: #0ea5e9; } }
+  .tr-chosen { font-size: 15px; margin-bottom: 4px; i { color: var(--hy-brand); } }
   .tr-matched { color: #475569; margin-bottom: 4px; }
   .tr-reason { color: #64748b; font-style: italic; }
   .verdict { font-weight: 700; font-size: 14px; margin-bottom: 4px; }

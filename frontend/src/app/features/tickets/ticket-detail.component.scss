@@ -1,5 +1,5 @@
 :host { --proc-pending: #ea580c; --proc-running: #2563eb; --proc-done: #16a34a; --proc-muted: #64748b; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #0ea5e9; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--hy-brand); outline-offset: 2px; }
 
 .loading { text-align: center; padding: 60px; color: #64748b; i { font-size: 2rem; } }
 
@@ -38,9 +38,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .deliverable-row {
   display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px;
   border: 1px solid #e2e8f0; background: #f8fafc; text-decoration: none; color: #0f172a; font-size: 14px;
-  &:hover { border-color: #0ea5e9; background: #f0f9ff; }
+  &:hover { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
   span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pi-download { color: #0ea5e9; }
+  .pi-download { color: var(--hy-brand); }
 }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
 .thumb { position: relative; width: 96px; height: 96px; border-radius: 8px; overflow: hidden;
@@ -52,7 +52,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 }
 .thumb-add { width: 96px; height: 96px; border-radius: 8px; border: 2px dashed #cbd5e1; display: flex;
   align-items: center; justify-content: center; cursor: pointer; color: #94a3b8; font-size: 24px;
-  &:hover { border-color: #0ea5e9; color: #0ea5e9; } }
+  &:hover { border-color: var(--hy-brand); color: var(--hy-brand); } }
 .thumbs.large { .large-thumb { width: 100%; max-width: 400px; border-radius: 8px; margin-bottom: 8px; } }
 
 // ── facts card ───────────────────────────────────────────────────────────
@@ -76,8 +76,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .tl-text { font-size: 14px; color: #0f172a; font-weight: 600; }
 .tl-body { font-size: 13px; color: #475569; background: #f8fafc; border-radius: 8px; padding: 6px 10px; }
 .tl-time { font-size: 12px; color: #94a3b8; }
-.tl-row.tl-comment .tl-content { background: #e0f2fe; border-radius: 10px; padding: 8px 12px;
-  .tl-text { color: #075985; } }
+.tl-row.tl-comment .tl-content { background: var(--hy-brand-soft); border-radius: 10px; padding: 8px 12px;
+  .tl-text { color: var(--hy-brand-strong); } }
 .tl-empty { color: #94a3b8; font-size: 14px; }
 .comment-box { display: flex; gap: 8px; align-items: flex-end; margin-top: 12px;
   textarea { flex: 1; resize: vertical; font-size: 14px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; } }
@@ -91,7 +91,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .photo-actions { display: flex; gap: 8px; }
 .photo-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px;
   border-radius: 8px; border: 2px dashed #cbd5e1; background: #f8fafc; cursor: pointer; font-size: 14px;
-  font-weight: 600; color: #475569; min-height: 44px; &:hover { border-color: #0ea5e9; color: #075985; } }
+  font-weight: 600; color: #475569; min-height: 44px; &:hover { border-color: var(--hy-brand); color: var(--hy-brand-strong); } }
 .compressing { font-size: 13px; color: #64748b; font-style: italic; }
 
 // ── mobile primary fixed ─────────────────────────────────────────────────

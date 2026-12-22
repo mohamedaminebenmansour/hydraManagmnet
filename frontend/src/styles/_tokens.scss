@@ -1,9 +1,32 @@
 /* HYDRA tokens (docs/core/FRONT-V2.md §5). The only place where a colour, a size or a space is a number. */
+@use 'sass:color';
+@use 'sass:map';
+@use 'sass:math';
+
+/* THE MAIN COLOUR OF HYDRA: change this line only (T49). The lighter and darker ones follow, in our pieces and in PrimeNG (core/theme.ts). */
+$brand: #0369a1;
+
+/* How much white (or black) is added, step by step. */
+$lighter: (50: 95%, 100: 90%, 200: 77%, 300: 58%, 400: 35%, 500: 16%, 600: 6%);
+$darker: (800: 16%, 900: 31%, 950: 55%);
+
+@function light($part) {
+  $c: math.div(color.channel($brand, $part, $space: rgb), 255);
+  @return if($c <= .04045, math.div($c, 12.92), math.pow(math.div($c + .055, 1.055), 2.4));
+}
+/* White words are written on this colour: below 4.5 they cannot be read in the sun, so the build says no. */
+$contrast: math.div(1.05, .2126 * light('red') + .7152 * light('green') + .0722 * light('blue') + .05);
+@if $contrast < 4.5 {
+  @error 'The main colour #{$brand} is too light for white words (contrast #{$contrast}, 4.5 needed). Choose a darker one.';
+}
+
 :root {
   /* Colours: brand = what you can click; ok / wait / bad / info = states only, always with an icon and a word. */
-  --hy-brand: #0369a1;
-  --hy-brand-strong: #075985;
-  --hy-brand-soft: #e3f1f9;
+  --hy-brand: #{$brand};
+  @each $step, $white in $lighter { --hy-brand-#{$step}: #{color.mix(#fff, $brand, $white)}; }
+  @each $step, $black in $darker { --hy-brand-#{$step}: #{color.mix(#000, $brand, $black)}; }
+  --hy-brand-strong: var(--hy-brand-800);
+  --hy-brand-soft: var(--hy-brand-100);
   --hy-on-brand: #ffffff;
   --hy-ink: #12222d;
   --hy-ink-2: #516472;
@@ -11,7 +34,7 @@
   --hy-surface: #ffffff;
   --hy-line: #dfe6ea;
   --hy-field-line: #7d919e;
-  --hy-focus: #0284c7;
+  --hy-focus: var(--hy-brand-600);
   --hy-veil: rgba(18, 34, 45, .42);
   --hy-ok: #15803d;
   --hy-ok-soft: #e7f5ec;

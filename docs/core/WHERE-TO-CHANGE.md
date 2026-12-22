@@ -11,7 +11,8 @@
 | A new **kind** of condition | 🔧 | `B/process/template/TemplateConditions.java`, `B/process/RuleMatcher.java`, `B/process/ApprovalRuleService.java`, `F/features/process/process-builder.component.ts` | same tests |
 | What an approval model or its steps may contain | 🔧 | `B/process/template/TemplateWriter.java`, `B/process/template/TemplateSteps.java` | `T/process/RuleBuilderTest.java` |
 | The sentence that explains a model | 🔧 | `B/process/template/TemplateSentence.java` | `T/process/RuleBuilderTest.java` |
-| What happens when a request starts, is approved or refused | 🔧 | `B/process/ProcessService.java` (too big, see T14) | `T/process/ProcessApprovalModeAllTest.java`, `T/cash/PaymentFacadeFlowTest.java` |
+| Who receives a step, the substitute, giving a step to someone else | 🔧 | `B/process/run/StepAssignee.java`, `B/process/run/StepRights.java`, `B/process/run/StepReassign.java` | `T/process/ApprovalLifeTest.java`, `T/process/ApprovalPersonTest.java` |
+| What happens when a request starts, is approved or refused | 🔧 | `B/process/run/RequestStart.java`, `B/process/run/StepApproval.java`, `B/process/run/StepRefusal.java` | `T/process/ProcessApprovalModeAllTest.java`, `T/cash/PaymentFacadeFlowTest.java` |
 | Something new that can be approved | 🔧 | Copy `B/purchase/PurchaseOrderApproval.java` (it implements `ProcessSubjectHandler`) | `T/purchase/BcApprovalTest.java` |
 | What a job may do | ⚙ | Screen `/roles` | `T/security/RoleMatrixTest.java`, `T/security/AccessMatrixTest.java` |
 
@@ -48,7 +49,7 @@
 ## 4. The look, without touching a service
 | I want to change | Where | Works today |
 |---|---|---|
-| Main colour, colours of the states, text sizes, spaces, corners | `S/_tokens.scss`, and the same blue in `F/core/theme.ts` | New screens: yes. Old screens: only partly (`docs/core/EASY-TO-CHANGE.md` §3) |
+| Main colour, colours of the states, text sizes, spaces, corners | `S/_tokens.scss` (main colour = the line `$brand`) | New screens: yes. Old screens: only partly (`docs/core/EASY-TO-CHANGE.md` §3) |
 | Font | `S/_fonts.scss` and `--hy-font` | Yes |
 | Shape of every button, panel, state, amount | `F/shared/ui` | Screens that use the `hydra-…` pieces |
 | Shape of every field | `F/shared/forms`, `S/_forms.scss` | same |
