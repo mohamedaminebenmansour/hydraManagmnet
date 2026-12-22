@@ -222,7 +222,7 @@ None of the pages read describes the site cash box with its count, its tickets a
 | 3 | Four pages of balances | Two pages can disagree, and trust is lost | One page per question |
 | 4 | Let clients build their own approval circuits | Powerful, but one wrong circuit blocks payments | Three ready circuits; the builder only for us |
 | 5 | Thirteen job roles built, nineteen planned | A small company has three to five people with many jobs | Four packs: gérant, office, site, accountant |
-| 6 | Show the margin before salaries and machines are counted | It looks too good, and a gérant may decide on it | Write « sans salaires ni matériel propre » beside the figure |
+| 6 | Show the margin before salaries and machines are counted | It looks too good, and a gérant may decide on it | The site page already warns; the company dashboard must say it beside the figure too |
 | 7 | Keep « Contrôle Excel » beside HYDRA without an end date | Two truths, twice the work | End it after two closed months without a difference |
 | 8 | More charts, drag and drop and effects to look modern | Modern means fast to understand; a chart without a decision is decoration | One picture per decision, as in « Prévision » |
 | 9 | A face for every worker and subcontractor | Many accounts, passwords and phones, little data | The site manager enters; the subcontractor gets a PDF |
