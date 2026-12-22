@@ -34,6 +34,8 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `backend/docs/PAYMENT_APPROVAL_DESK.md`
 - `frontend/docs/ui-process-templates.md`
 
+Who may act on a running request (T52, `ApprovalPersonTest`): **stop** it = its author, the gérant or an admin of the chantier; **give a step** to someone else = the gérant or an admin of the chantier.
+
 ## 5. State and next step
 Split `ProcessService` in small steps (T14). `ApprovalLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
 
