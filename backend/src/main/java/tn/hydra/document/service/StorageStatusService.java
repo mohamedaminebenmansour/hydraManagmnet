@@ -12,7 +12,8 @@ import java.util.Arrays;
 /**
  * Which file storage is active, and whether files survive a redeploy.
  * "local" writes to the container disk: lost on the next deploy, except on a
- * developer machine or in tests (profiles dev / test). "s3" is persistent.
+ * developer machine, in tests (profiles dev / test), or on a server whose folder is
+ * a real disk ({@code hydra.storage.persistent=true}, docs/REAL-SERVER.md). "s3" is persistent.
  */
 @Service
 public class StorageStatusService {
@@ -36,6 +37,7 @@ public class StorageStatusService {
         String type = "s3".equalsIgnoreCase(env.getProperty("hydra.storage.type", "local").trim()) ? "s3" : "local";
         boolean devOrTest = Arrays.stream(env.getActiveProfiles())
                 .anyMatch(p -> p.equalsIgnoreCase("dev") || p.equalsIgnoreCase("test"));
-        return new StorageStatus(type, "s3".equals(type) || devOrTest);
+        return new StorageStatus(type, "s3".equals(type) || devOrTest
+                || env.getProperty("hydra.storage.persistent", Boolean.class, false));
     }
 }

@@ -251,7 +251,11 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/PROJECT-MAP.md` — « Carte du projet »: layers, time slider history, « fiche du lieu », per-role layers, as-built export, PostGIS
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
-- `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60). Proposals, not a work order
+- `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60), review role by role with the ten best and ten worst ideas (7). Proposals, not a work order
+
+## Real server — `deploy/real/` (T54, guide `docs/REAL-SERVER.md`)
+- `hydra` — the one command: setup, update, backup, proof, restore, watch, status; `compose.yml` the three containers; `web/` screens and HTTPS; `db/` the application's role; `systemd/` the timers; `hydra.env.example` the settings
+- `test/prove-restore.sh` — the proof with invented data, run by `.github/workflows/real-server.yml`
 
 ## Tools — `tools/size/`, `tools/colors/`, `tools/impact/`
 - `guards/guards.py` — guards of « easy to change » run by GitHub (T47): no new link between two modules in both directions, no new controller with SQL, fewer PrimeNG pieces and fixed sizes in `features/`
