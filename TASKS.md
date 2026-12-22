@@ -115,14 +115,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T55 | **Starting position** of a subcontractor and of a client market already running (only banks and boxes have one today). Spec first | claude | review | `claude/project-thread-oyqge9` (V100, D190) | T14 |
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count (`docs/modules/field/mes-tickets.md`, D195) | claude | review | `claude/project-thread-5vkpco` | T14 |
 | T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | — | todo | — | T14 |
-| T58 | **Prévision with a picture** (weeks as bars, the lowest in red) and **Argent menu in three groups** (Chaque jour, Contrôler, Décider). With T22 for Argent; dragging comes later | — | todo | — | T49 |
+| T58 | **Prévision with a picture**: done in T66 (PR #176). **Argent menu in three groups** (Chaque jour, Contrôler, Décider): `docs/core/FRONT-V2.md` §3, D197 | claude | review | `feature/argent-menu` | T49 |
 | T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first; content proposed in `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md` | — | todo | — | the trial |
 
 **Ideas waiting for the owner's yes** (stage 4; `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md`). Proposed, **not approved**: do not start one before the owner says so
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page. Spec written: `docs/product/planning-2026-12-22/6-QUI-BLOQUE-QUOI.md`, three choices open | — | blocked | — | owner's yes, T14 |
+| T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
 | T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
 | T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
@@ -150,6 +150,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T58 Argent menu in three groups (claude, 2026-12-22)** — branch `feature/argent-menu`, front only. `TabInfo.group` in the manifests, `groupsOf` in `places.ts`, `shared/ui/tab-groups.component.ts`. No address, right or page changed. Left: merging the pages that show balances (« Vue d'ensemble », Espace Finance, État des comptes, Caisses), with T22.
+- **T60 « Qui bloque quoi » (claude, 2026-12-22)** — branch `feature/qui-bloque-quoi`. Back `process/BlockersQuery`; `MyActionsSql` now compares with one row `me` instead of 40 parameters: add a new kind there once, it reaches the four pages. Front `features/process/blockers*`. No migration, no new right. « Mes actions » gains two delays (bank 2 days, refused request 7 days). Left: a view for project managers, after the trial.
 - **T56 « Mes tickets, mon avance » (claude, 2026-12-22)** — branch `claude/project-thread-5vkpco`. Back `field/MyTicketsQuery` (in `/api/home`), two filters of `/api/field-entries`; front `features/home/tickets-card.component.ts`; test `field/MyTicketsTest`. No migration, no new right. Left: an advance of a person without a box (needs a sure link third party ↔ account).
 - **Starting position (claude, 2026-12-22)** — T55, D190, V100. A subcontract or a client market already running is entered once, from its last paper; the account, the relevé, « Deux preuves »,
   the site check and the margin all start from it. Spec: `docs/modules/subcontract/situation-de-depart.md`. The owner can change `52` H-16 (costs before HYDRA). Next: T57 (payment source).

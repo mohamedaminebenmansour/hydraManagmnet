@@ -20,6 +20,7 @@ app-account-menu { margin-left: auto; }
 .todo:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
 
 main { flex: 1; min-width: 0; padding: var(--hy-5); outline: 0; }
+.groups { margin-bottom: var(--hy-4); }
 .tabs { margin: calc(-1 * var(--hy-3)) 0 var(--hy-4); }
 
 .storage-banner {
@@ -46,4 +47,4 @@ main { flex: 1; min-width: 0; padding: var(--hy-5); outline: 0; }
   main { padding: var(--hy-4) var(--hy-3) calc(72px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { aside { transition: none; } }
-@media print { aside, header, .bottom, .tabs { display: none; } }
+@media print { aside, header, .bottom, .groups, .tabs { display: none; } }

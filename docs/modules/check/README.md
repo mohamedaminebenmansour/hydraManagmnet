@@ -7,7 +7,7 @@ Puts two independent records of the same fact side by side (paid against due, de
 
 | | |
 |---|---|
-| Page | `/deux-preuves` (« Argent », « Plus ») |
+| Page | `/deux-preuves` (« Argent », group « Contrôler ») |
 | Back | `backend/src/main/java/tn/hydra/check/`: `Check` (a control = one class), `CheckQuery` (filters, pages, Excel), `PaidAboveWorkCheck`, `DoublePaymentCheck`, `DeliveryGroups` (pure), `TwoPersonsCheck`, `AdvanceCapCheck`, `CheckRules` (settings), `CheckDecisions` (« Accepté »), `CheckMonth` (month close, V98) |
 | Tables | V95: `check_setting`, `check_decision` (trigger `hydra_check_decision_guard`: never edited, never deleted); V98: `check_month` (same rule), `check_setting.blocks_month` |
 | Front | `frontend/src/app/features/check/` |

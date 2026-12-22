@@ -8,7 +8,9 @@ export const PROCESS_MANIFEST: ModuleManifest = {
   menu: [
     { label: 'Mes actions', icon: 'pi-inbox', path: '/mes-actions', perm: '', color: '#f59e0b', order: 20, badge: 'count',
       tab: { place: 'accueil', label: 'À faire', order: 2 } },
+    { label: 'Qui bloque quoi', icon: 'pi-users', path: '/qui-bloque', perm: '', color: 'var(--hy-bad)', order: 25, ownerOnly: true,
+      tab: { place: 'accueil', label: 'Qui bloque quoi', order: 3 } },
     { label: 'Processus', icon: 'pi-sitemap', path: '/processus', perm: PERM.PROJECT_READ, color: '#7c3aed', order: 60,
-      tab: { place: 'accueil', label: 'Demandes et circuits', order: 3, also: ['/processes'] } },
+      tab: { place: 'accueil', label: 'Demandes et circuits', order: 4, also: ['/processes'] } },
   ]
 };

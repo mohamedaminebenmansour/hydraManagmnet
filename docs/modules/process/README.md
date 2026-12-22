@@ -10,8 +10,8 @@ One approval engine for every document: rules, steps, who approves, absences. «
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/process/` |
 | Screens | `frontend/src/app/features/process/` |
-| Pages | `/mes-actions`, `/processus` |
-| API | `/api/my-actions`, `/api/process`, `/api/processes`, `/api/projects/{projectId}/pending-approvals`, `/api/projects/{projectId}/process-role-assignees`, `/api/projects/{projectId}/process-roles-needed`, `/api/projects/{projectId}/process-templates`, `/api/projects/{projectId}/processes` |
+| Pages | `/mes-actions`, `/qui-bloque` (gérant), `/processus` |
+| API | `/api/my-actions`, `/api/blockers`, `/api/process`, `/api/processes`, `/api/projects/{projectId}/pending-approvals`, `/api/projects/{projectId}/process-role-assignees`, `/api/projects/{projectId}/process-roles-needed`, `/api/projects/{projectId}/process-templates`, `/api/projects/{projectId}/processes` |
 | Tables | `process_template`, `process_template_step`, `process_instance`, `process_step_instance`, `process_step_approval`, `process_step_document`, `project_process_template`, `project_role_assignee` |
 | Permissions | `PROCESS_ADMIN` |
 | Tests | `backend/src/test/java/tn/hydra/process/` |
@@ -20,12 +20,13 @@ One approval engine for every document: rules, steps, who approves, absences. «
 - Never write a second approval engine: implement `ProcessSubjectHandler` in your module.
 - Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135). Written in `StepRights.ownRequest` (the approval and the page) and in `MyActionsSql` (the lists): change both.
 - Who may act on a step = SQL `hydra_holds_role`.
-- « What waits for me » has one definition, `MyActionsSql`: the bell, « Mes actions » and the home page read it (D155). A new kind goes there, in `ACTION_TYPE_LABELS` and in `home-lines.ts`.
+- « What waits for me » has one definition, `MyActionsSql`: the bell, « Mes actions » and the home page read it (D155), and « Qui bloque quoi » reads it for the company and for each person (D196). A new kind goes there, in `ACTION_TYPE_LABELS` and in `home-lines.ts`.
 - `ProcessService` is only a door: read the class of `run/` or `template/` that it calls.
 
 ## 4. Read next, in this order
 1. `docs/core/FOUNDATION-STEPS.md` F7 — D135
 2. `docs/core/ROLES-ROUTINES.md`
+3. `docs/modules/process/qui-bloque.md` — « Qui bloque quoi », rules QB1–QB8, D196
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/docs/process-engine.md`

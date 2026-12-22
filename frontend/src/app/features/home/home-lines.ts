@@ -26,6 +26,8 @@ interface Kind {
   many: string;
   /** Words before the oldest date; without them the line says since when it waits. */
   date?: string;
+  /** The small text, when it is not a date. */
+  detail?: (l: HomeLine) => string;
   /** Absent: a line of « Mes actions ». */
   opens?: (l: HomeLine, can: Can) => Target;
 }
@@ -69,6 +71,11 @@ export const KINDS: Record<string, Kind> = {
   MARKET_CHECK: { icon: 'work', one: 'Marché client : quantités à vérifier', many: 'Marchés clients : quantités à vérifier',
     opens: l => [l.target ? '/marches/' + l.target : '/marches'] },
   CHECK_GAP: { icon: 'problem', one: 'Deux preuves : écart à régler', many: 'Deux preuves : écarts à régler', opens: () => ['/deux-preuves', { status: 'GAP' }] },
+  TO_CLASS: { icon: 'work', one: 'Dépense à classer par lot', many: 'Dépenses à classer par lot',
+    detail: () => 'Sans lot, la marge du chantier est fausse', opens: () => ['/couts/depenses', { place: 'TODO' }] },
+  STUCK: { icon: 'person', one: 'Élément bloqué dans la société', many: 'Éléments bloqués dans la société',
+    detail: l => { const n = Number(l.target) || 0; return n ? `Dont ${n} que personne ne peut traiter` : 'Voir qui doit agir'; },
+    opens: () => ['/qui-bloque', { state: 'STUCK' }] },
   MONTH: { icon: 'month', one: 'Mois à clôturer', many: 'Mois à clôturer', opens: l => ['/clotures' + (l.target ? '/' + l.target : '')] },
   VOUCHER: { icon: 'document', one: 'Bon de paiement à compléter', many: 'Bons de paiement à compléter',
     opens: () => ['/tresorerie/bons', { tab: 'TODO' }] },
@@ -97,6 +104,7 @@ function detailOf(l: HomeLine, k: Kind, today: Date): string {
   if (l.code === 'MONTH' && l.target) {
     return dayOf(l.target + '-01').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   }
+  if (k.detail) return k.detail(l);
   if (!l.oldest) return '';
   if (k.date) return `${k.date} ${dayOf(l.oldest).toLocaleDateString('fr-FR')}`;
   return (l.count > 1 ? 'Le plus ancien : ' : '') + waitText(l.oldest, today).replace(/^A/, x => (l.count > 1 ? x.toLowerCase() : x));

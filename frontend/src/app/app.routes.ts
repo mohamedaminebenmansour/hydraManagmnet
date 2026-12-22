@@ -64,6 +64,11 @@ export const routes: Routes = [
       // F7: « Mes actions » is everyone's worklist (doc 36 NOT-B); the bell opens it. The old page redirects.
       { path: 'mes-actions',
         loadComponent: () => import('./features/process/my-actions.component').then(m => m.MyActionsComponent) },
+      // T60: who must act, for the gérant only (the server refuses the others).
+      { path: 'qui-bloque', canActivate: [ownerGuard],
+        loadComponent: () => import('./features/process/blockers.component').then(m => m.BlockersComponent) },
+      { path: 'qui-bloque/:who', canActivate: [ownerGuard],
+        loadComponent: () => import('./features/process/blocked-items.component').then(m => m.BlockedItemsComponent) },
       { path: 'mes-taches', redirectTo: 'mes-actions', pathMatch: 'full' },
       { path: 'processes/start', canActivate: [permGuard(PERM.PROJECT_READ)],
         loadComponent: () => import('./features/process/start-process.component').then(m => m.StartProcessComponent) },

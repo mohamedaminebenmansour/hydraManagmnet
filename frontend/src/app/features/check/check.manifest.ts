@@ -7,6 +7,6 @@ export const CHECK_MANIFEST: ModuleManifest = {
   label: 'Deux preuves',
   menu: [
     { label: 'Deux preuves', icon: 'pi-clone', path: '/deux-preuves', perm: PERM.CASH_READ, color: 'var(--hy-brand)', order: 33.5,
-      tab: { place: 'argent', label: 'Deux preuves', order: 9.5, more: true } },
+      tab: { place: 'argent', group: 'Contrôler', label: 'Deux preuves', order: 9.5 } },
   ]
 };

@@ -280,6 +280,13 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D197 (22/12/2026, recommended option taken, T58)**: the 17 pages of « Argent » are in three groups by moment: **Chaque jour**, **Contrôler**, **Décider**. Nothing is hidden
+under « Plus », no page disappears, no address or right changes. The list is in `docs/core/FRONT-V2.md` §3.
+
+**D196 (22/12/2026, recommended options taken, T60)**: « Qui bloque quoi » (a) is for the gérant only in the first version; (b) a bank operation to check or approve is late
+after 2 days, a refused payment or order after 7 days, in « Mes actions » too; (c) for work given by a right, a colleague is asked before the gérant; (d) it names facts, never
+a score. Rules QB1 to QB8: `docs/modules/process/qui-bloque.md`.
+
 **D195 (22/12/2026, recommended option taken, T56)**: (a) the holder of a box reads on the home page what is still to justify, which is the balance of the box, without
 the right `CASH_READ` and for that box only; (b) it stays hidden while the holder must count it (D154); (c) an advance given to a person without a box is not shown there: a
 name is not a sure link between a third party and an account. Rules MA1 to MA6: `docs/modules/field/mes-tickets.md`.

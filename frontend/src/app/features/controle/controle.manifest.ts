@@ -7,6 +7,6 @@ export const CONTROLE_MANIFEST: ModuleManifest = {
   label: 'Contrôle caisse',
   menu: [
     { label: 'Contrôle caisse', icon: 'pi-verified', path: '/controle', perm: PERM.CTL_READ, color: '#0d5c6e', order: 40,
-      tab: { place: 'argent', label: 'Contrôle Excel', order: 7, ownTabs: true } },
+      tab: { place: 'argent', group: 'Contrôler', label: 'Contrôle Excel', order: 7, ownTabs: true } },
   ]
 };
