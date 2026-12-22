@@ -141,6 +141,8 @@ V90 subcontract_pay_for (D166: column `cash_movement.for_party_id` (« Pour qui 
 test `subcontract/SubcontractPayForTest`).
 V89 subcontract_amendment (D165: tables `sub_amendment`, `sub_amendment_line`, column `sub_contract_line.amendment_id`, index `idx_stock_move_given`;
 avenant, « Remis à » on stock exits and home lines T24b: back `subcontract/AmendmentService`, `SubcontractHome`; test `subcontract/SubcontractAmendmentTest`).
+V94 payment_delivery_refs (D173: column `cash_movement.delivery_refs`, function `hydra_bl_key`; delivery notes on a payment T37 A4: back `cash/operation/DeliveryRefs`,
+front `features/cash/voucher/deliveries.component.ts` and the money form; spec `docs/modules/cash/bon-de-livraison.md`; test `cash/operation/DeliveryRefsTest`).
 V87 subcontract_account (D163: tables `sub_contract`, `sub_contract_line`, `sub_attachment`, `sub_attachment_line`, `sub_charge`; rights `SUBCONTRACT_*`;
 subcontractor account T24: back `subcontract/`, front `features/subcontract/` (`/sous-traitants`); spec `docs/modules/subcontract/spec.md`; test `subcontract/SubcontractTest`).
 V88 cash_batch (D164: tables `cash_batch`, `cash_batch_line`, `cash_batch_document`, setting `company_profile.cash_ticket_cap`, view `money_flow` re-created: a ticket of a relevé

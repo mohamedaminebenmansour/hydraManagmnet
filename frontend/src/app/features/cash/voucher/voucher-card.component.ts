@@ -8,12 +8,13 @@ import { VoucherCard, missingLabel, voucherLook } from '@app/core/models/voucher
 import { serverMessage } from '@app/core/services/bank.service';
 import { VoucherService } from '@app/core/services/voucher.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
+import { DeliveriesComponent } from './deliveries.component';
 
 /** V1.9 (D150) — the « bon pour paiement » of a payment. Hidden when there is none (payments before V1.9, transfers). */
 @Component({
     selector: 'app-voucher-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonModule, DocumentFileActionsComponent],
+    imports: [ButtonModule, DeliveriesComponent, DocumentFileActionsComponent],
     template: `
     @if (card(); as c) {
       @let k = look(c.state);
@@ -34,6 +35,7 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
         <p class="line">
           {{ c.modeLabel ?? 'Mode non précisé' }}@for (d of c.details; track d.label) { · {{ d.label }} : <b>{{ d.value }}</b> }
         </p>
+        <app-deliveries [movementId]="c.movementId" />
         @if (c.missing.length) {
           <p class="todo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> Il manque : {{ missing(c.missing) }}</p>
         }

@@ -22,7 +22,7 @@ export interface Prepared {
 }
 
 export interface DraftExtra { factureId: string | null; bcId: string | null; noInvoiceReason: string | null; refusal: string | null; canCancel: boolean;
-  forPartyId?: string | null }
+  forPartyId?: string | null; deliveryRefs?: string | null }
 
 export interface Preview { lines: NextLine[]; canSend: boolean; canPost: boolean }
 
@@ -34,6 +34,8 @@ export interface OperationBody {
   paymentMode: string | null; paymentRef: string | null; mode: PayChoice | null;
   /** ST16 « Pour qui ? »: the subcontractor this payment is made for; null = for us. */
   forPartyId: string | null;
+  /** T37 A4: numbers of the delivery notes paid, as typed; the server separates them. */
+  deliveryRefs: string | null;
 }
 
 export interface OperationResult { id: string; state: 'DRAFT' | 'SENT' | 'DONE' | 'IN_TRANSIT' | 'CANCELLED'; warnings: string[] }

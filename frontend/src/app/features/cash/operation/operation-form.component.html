@@ -83,8 +83,15 @@
       }
 
       @if (s.kind() === 'OUT' && !s.invoice()) {
+        @if (s.asksDelivery()) {
+          <hydra-field label="N° du bon de livraison" for="op-bl" [optional]="!s.needsDelivery()"
+                       help="Celui du fournisseur ou du loueur. Plusieurs : séparez-les par une virgule.">
+            <input #bl id="op-bl" class="hy-input" maxlength="400" autocomplete="off" placeholder="BL 1045, BL 1052" [value]="s.deliveries()"
+                   (input)="s.deliveries.set(bl.value)" />
+          </hydra-field>
+        }
         @if (s.needsReason()) {
-          <hydra-field label="Pourquoi sans facture ?" for="op-why" [error]="errors().noInvoice">
+          <hydra-field [label]="s.noDelivery() ? 'Pourquoi sans facture ni bon de livraison ?' : 'Pourquoi sans facture ?'" for="op-why" [error]="errors().noInvoice">
             <input #why id="op-why" class="hy-input" maxlength="300" placeholder="Avance avant livraison, facture à recevoir…" [value]="s.noInvoice()"
                    [attr.aria-invalid]="errors().noInvoice ? true : null" (input)="s.noInvoice.set(why.value)" />
           </hydra-field>

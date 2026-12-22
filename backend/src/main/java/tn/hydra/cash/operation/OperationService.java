@@ -38,15 +38,15 @@ public class OperationService {
                           UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
                           String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason,
                           String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
-                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId) {
+                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs) {
 
-        /** Without « Pour qui ? »: for us. */
+        /** Without « Pour qui ? » (for us) and without a delivery note. */
         public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId,
                        UUID projectId, UUID partyId, UUID factureId, UUID bcId, String label, String note, BigDecimal claimedAmount,
                        String varianceReason, String noInvoiceReason, String nature, String moneyKind, String invoiceRef, String voucherNo,
                        String paymentMode, String paymentRef, PaymentModes.Choice mode) {
             this(key, kind, send, replaces, amount, date, fromPotId, toPotId, projectId, partyId, factureId, bcId, label, note, claimedAmount,
-                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null);
+                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null, null);
         }
     }
 
@@ -61,15 +61,17 @@ public class OperationService {
     private final PaymentFacade payments;
     private final AllocationService allocations;
     private final EventLogService audit;
+    private final DeliveryRefs deliveries;
 
     public OperationService(JdbcTemplate jdbc, AppUserRepository users, CashService cash, PaymentFacade payments,
-                            AllocationService allocations, EventLogService audit) {
+                            AllocationService allocations, EventLogService audit, DeliveryRefs deliveries) {
         this.jdbc = jdbc;
         this.users = users;
         this.cash = cash;
         this.payments = payments;
         this.allocations = allocations;
         this.audit = audit;
+        this.deliveries = deliveries;
     }
 
     @Transactional
@@ -90,6 +92,7 @@ public class OperationService {
 
     private Result pay(Authentication auth, AppUser me, Request r) {
         if (!can(auth, "PERM_CASH_SUBMIT")) throw new AccessDeniedException("CASH_SUBMIT");
+        DeliveryRefs.require(r);
         UUID proof = r.replaces() == null ? null : giveUp(me, r.replaces(), "Corrigée et renvoyée", true);
         UUID party = r.partyId();
         UUID project = r.projectId();
@@ -112,6 +115,7 @@ public class OperationService {
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()));
         if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
         payFor(me, sent.movement().id(), r.forPartyId());
+        deliveries.write(me.getOrgId(), sent.movement().id(), refs(r));
         return new Result(sent.movement().id(), "SENT", sent.warnings());
     }
 
@@ -132,6 +136,7 @@ public class OperationService {
                     r.voucherNo(), r.nature(), r.invoiceRef(), r.bcId(), r.factureId(), r.moneyKind()));
         }
         if (out) payFor(me, m.id(), r.forPartyId());
+        deliveries.write(me.getOrgId(), m.id(), out ? refs(r) : List.of());
         if (!r.send()) return new Result(m.id(), "DRAFT", List.of());
         if (!can(auth, "PERM_CASH_POST")) throw new AccessDeniedException("CASH_POST");
         String status = cash.postMovement(auth, m.id(), false).status();
@@ -193,6 +198,11 @@ public class OperationService {
             default -> m.status();
         };
         return new Result(id, state, List.of());
+    }
+
+    /** The invoice already names its delivery (BL5): a number typed beside it would be a second source. */
+    private static List<String> refs(Request r) {
+        return r.factureId() == null ? DeliveryRefs.read(r.deliveryRefs()) : List.of();
     }
 
     private static LocalDate day(Request r) {

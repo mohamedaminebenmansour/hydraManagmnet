@@ -177,4 +177,21 @@ describe('T21: one form for all money', () => {
     expect(s.body(true).forPartyId).withContext('only a payment says « pour qui ? »').toBeNull();
     flush();
   }));
+
+  it('materials without an invoice ask for the delivery note, or why there is none (T37 A4)', fakeAsync(() => {
+    open({ partyId: 'w1' }, { ...PREPARED, partyId: 'w1', partyName: 'Loueur', partyType: 'OTHER' });
+    const s = f.componentInstance.s;
+    expect(f.nativeElement.querySelector('#op-bl')).withContext('not asked for wages or meals').toBeNull();
+    s.nature.set('LOCATION'); f.detectChanges();
+    expect(f.nativeElement.querySelector('#op-bl')).not.toBeNull();
+    expect(s.problems().noInvoice).toContain('bon de livraison');
+    s.deliveries.set(' BL 45, BL 46 '); f.detectChanges(); tick(350);
+    expect(s.problems().noInvoice).toBeUndefined();
+    expect(f.nativeElement.querySelector('#op-why')).toBeNull();
+    expect(http.match(r => r.url.endsWith('/check') && r.params.get('deliveryRefs') === 'BL 45, BL 46').length).toBe(1);
+    expect(s.body(true).deliveryRefs).toBe('BL 45, BL 46');
+    s.setMoneyKind('ADVANCE');
+    expect(s.body(true).deliveryRefs).withContext('an advance has no delivery yet').toBeNull();
+    flush();
+  }));
 });
