@@ -201,9 +201,9 @@ class MarketTest {
     private void laid(String designation, String quantity, String status) {
         boolean accepted = "ACCEPTED".equals(status);
         jdbc.update("""
-                insert into site_entry (org_id, project_id, kind, source, author_id, captured_at, quantity, uom, status, decided_by, decided_at,
+                insert into site_entry (id, org_id, project_id, kind, source, author_id, captured_at, quantity, uom, status, decided_by, decided_at,
                                         done_quantity, done_uom, article_key, article_label)
-                select ?, ?, 'WORK', 'web', ?, now(), ?::numeric, 'ML', ?, ?::uuid, case when ? then now() end, case when ? then ?::numeric end,
+                select gen_random_uuid(), ?, ?, 'WORK', 'web', ?, now(), ?::numeric, 'ML', ?, ?::uuid, case when ? then now() end, case when ? then ?::numeric end,
                        case when ? then 'ML' end, case when ? then a.article_key end, case when ? then a.article_label end
                   from bordereau_article a where a.org_id = ? and a.project_id = ? and a.article_label like '%' || ?
                 """, org, site, gerant, quantity, status, accepted ? gerant : null, accepted, accepted, quantity, accepted, accepted, accepted,
