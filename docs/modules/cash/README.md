@@ -50,6 +50,8 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `frontend/docs/payment-process-ux.md`
 
 ## 5. State and next step
+Next: split `CashService` in small steps (T14). `PaymentLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
+
 Gaps before the trial closed (V1.10, T17). The single money form (T21), the invoice check (T23), the money tree (T28), the accounts with alerts (T29) and the dashboards with the Monday PDF (T30) and the 13-week forecast (T31) are built, then the relevés de caisse and open advances (T25). Next: real project beside Excel for one month (T12, waits for O6). Version 2 ideas: `44`, `45`. Money tree, dashboards and alerts: `50` (D153, T28 to T31).
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.

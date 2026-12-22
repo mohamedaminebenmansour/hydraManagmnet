@@ -35,7 +35,7 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 - `frontend/docs/ui-process-templates.md`
 
 ## 5. State and next step
-Split `ProcessService` in small steps (T14).
+Split `ProcessService` in small steps (T14). `ApprovalLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
