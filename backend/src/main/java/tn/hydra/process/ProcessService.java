@@ -10,6 +10,9 @@ import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.process.run.ApprovalDesk;
+import tn.hydra.process.run.MyTasks;
+import tn.hydra.process.run.RequestReads;
 import tn.hydra.process.run.RoleAssignees;
 import tn.hydra.process.run.RolesNeeded;
 import tn.hydra.process.run.StepAssignee;
@@ -24,7 +27,6 @@ import tn.hydra.process.template.TemplateWriter;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -35,7 +37,6 @@ import java.util.Set;
 import java.util.UUID;
 
 import static tn.hydra.process.template.ProcessText.jsonEscape;
-import static tn.hydra.process.template.ProcessText.toInstant;
 
 /**
  * Process engine service — single-file, pure JdbcTemplate, no JPA flush risk.
@@ -423,6 +424,9 @@ public class ProcessService {
     private final StepAssignee stepAssignee;
     private final StepReassign stepReassign;
     private final StepRights stepRights;
+    private final ApprovalDesk approvalDesk;
+    private final MyTasks myTasks;
+    private final RequestReads requestReads;
     /** F7 (D135): what happens to the document when its visa ends (BC, later BL / facture). Looked up lazily:
      *  a handler (e.g. the BC module) itself starts processes through this service. */
     private final org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers;
@@ -434,7 +438,8 @@ public class ProcessService {
                           ApprovalRuleService approvalRuleService, DomainEventService domainEvents, ProcessAccess processAccess,
                           ProjectTemplates projectTemplates, TemplateReads templateReads, TemplateSentence templateSentence,
                           TemplateSteps templateSteps, TemplateWriter templateWriter, RoleAssignees roleAssignees, RolesNeeded rolesNeeded,
-                          StepAssignee stepAssignee, StepReassign stepReassign, StepRights stepRights,
+                          StepAssignee stepAssignee, StepReassign stepReassign, StepRights stepRights, ApprovalDesk approvalDesk,
+                          MyTasks myTasks, RequestReads requestReads,
                           org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers) {
         this.jdbc = jdbc;
         this.audit = audit;
@@ -452,6 +457,9 @@ public class ProcessService {
         this.stepAssignee = stepAssignee;
         this.stepReassign = stepReassign;
         this.stepRights = stepRights;
+        this.approvalDesk = approvalDesk;
+        this.myTasks = myTasks;
+        this.requestReads = requestReads;
         this.subjectHandlers = subjectHandlers;
     }
 
@@ -1149,463 +1157,20 @@ public class ProcessService {
                 "\",\"reason\":\"" + jsonEscape(req != null ? req.reason() : null) + "\"}");
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // 3.9  TIMELINE
-    // ═══════════════════════════════════════════════════════════════
+    // RequestReads: requests, read only
+    public ProcessTimeline getTimeline(Authentication auth, UUID instanceId) { return requestReads.getTimeline(auth, instanceId); }
 
-    public ProcessTimeline getTimeline(Authentication auth, UUID instanceId) {
-        AppUser me = processAccess.currentUser(auth);
-
-        List<Map<String, Object>> instRows = jdbc.queryForList(
-                """
-                select pi.id, pi.project_id, p.name as project_name,
-                       pi.status, pt.key as template_key, pt.name as template_name,
-                       pi.subject_type, pi.subject_id, pi.created_at,
-                       pi.created_by, pi.current_step_order,
-                       u.full_name as created_by_name
-                from process_instance pi
-                join process_template pt on pt.id = pi.template_id
-                join project p on p.id = pi.project_id
-                left join app_user u on u.id = pi.created_by
-                where pi.id = ? and pi.org_id = ? and hydra_sees_process(pi.id, ?)
-                """,
-                instanceId, me.getOrgId(), me.getId());
-        if (instRows.isEmpty()) {
-            throw new ResourceNotFoundException("INSTANCE_NOT_FOUND",
-                    "Instance de processus introuvable");
-        }
-        Map<String, Object> inst = instRows.get(0);
-
-        List<StepView> steps = jdbc.query(
-                """
-                select psi.id as step_instance_id, psi.step_order, psi.step_key, psi.name,
-                       psi.status, psi.assignee_role,
-                       psi.assignee_user_id, u.full_name as assignee_name,
-                       psi.requires_attachment, psi.started_at,
-                       psi.completed_at, psi.comment
-                from process_step_instance psi
-                left join app_user u on u.id = psi.assignee_user_id
-                where psi.instance_id = ?
-                order by psi.step_order asc, psi.created_at asc
-                """,
-                (rs, rowNum) -> {
-                    UUID stepId = (UUID) rs.getObject("step_instance_id");
-                    List<UUID> docIds = jdbc.queryForList(
-                            "select document_id from process_step_document where step_instance_id = ?",
-                            UUID.class, stepId);
-                    return new StepView(
-                            stepId,
-                            rs.getInt("step_order"),
-                            rs.getString("step_key"),
-                            rs.getString("name"),
-                            rs.getString("status"),
-                            rs.getString("assignee_role"),
-                            (UUID) rs.getObject("assignee_user_id"),
-                            rs.getString("assignee_name"),
-                            rs.getBoolean("requires_attachment"),
-                            toInstant(rs.getTimestamp("started_at")),
-                            toInstant(rs.getTimestamp("completed_at")),
-                            rs.getString("comment"),
-                            docIds);
-                },
-                instanceId);
-
-        return new ProcessTimeline(
-                (UUID) inst.get("id"),
-                (UUID) inst.get("project_id"),
-                (String) inst.get("project_name"),
-                (String) inst.get("status"),
-                (String) inst.get("template_key"),
-                (String) inst.get("template_name"),
-                (String) inst.get("subject_type"),
-                (UUID) inst.get("subject_id"),
-                toInstant((Timestamp) inst.get("created_at")),
-                (UUID) inst.get("created_by"),
-                (String) inst.get("created_by_name"),
-                inst.get("current_step_order") == null
-                        ? 0 : ((Number) inst.get("current_step_order")).intValue(),
-                steps);
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // 3.7b  APPROVAL DESK (TASK 1) — single payload for an approver
-    // ═══════════════════════════════════════════════════════════════
-
-    /**
-     * GET /api/process/steps/{stepInstanceId}/approval-desk
-     *
-     * <p>Returns everything an approver needs to decide on a CASH_MOVEMENT-
-     * linked payment step in a single round-trip:
-     * <ul>
-     *   <li>process step + instance context (template, current step, assignee)</li>
-     *   <li>cash movement payload (assessed vs claimed + variance, paymentMode,
-     *       voucher, nature, label, date, status, from-pot name)</li>
-     *   <li>linked entities (project name, party name, document name) — JOINed</li>
-     *   <li>flags: canComplete / canReject / requiresAttachment / hasAttachment</li>
-     *   <li>mini-timeline of previous steps (DONE/REJECTED with who/when/comment)</li>
-     * </ul>
-     *
-     * <p>Two queries total (1 main JOIN + 1 step list) — no per-field N+1.
-     *
-     * <p>Access: caller must be the step assignee OR hold the business role
-     * on the project OR be org owner. Non-assignees who pass the access check
-     * still get the payload but with {@code canComplete=false, canReject=false}
-     * (read-only — useful for oversight roles like BUREAU/QA). The brief says
-     * "others can read if project member (or same rules as timeline)".
-     *
-     * <p>If the subject is not CASH_MOVEMENT, returns 400
-     * SUBJECT_NOT_SUPPORTED_FOR_DESK — the desk is purpose-built for payment
-     * approvals; other subjects would need a different payload shape.
-     */
+    // ApprovalDesk: the page where one approves
     public ApprovalDeskResponse getApprovalDesk(Authentication auth, UUID stepInstanceId) {
-        AppUser me = processAccess.currentUser(auth);
-
-        // ── (1) Main JOIN: step + instance + movement + party + project + pot + document ──
-        // Single query pulls every field the desk needs. LEFT JOINs so a step
-        // with no movement (shouldn't happen for CASH_MOVEMENT, but defensive)
-        // still returns the process context.
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                """
-                select psi.id as step_id, psi.step_order, psi.step_key as current_step_key,
-                       psi.name as current_step_name, psi.status as step_status,
-                       psi.assignee_user_id, psi.assignee_role,
-                       psi.requires_attachment,
-                       pi.id as instance_id, pi.status as instance_status,
-                       pi.current_step_order, pi.subject_type, pi.subject_id,
-                       pt.key as template_key, pt.name as template_name,
-                       au.full_name as assignee_name,
-                       -- cash movement fields (CASH_MOVEMENT subject only)
-                       m.id as movement_id, m.label as movement_label,
-                       m.movement_date, m.movement_type, m.status as movement_status,
-                       m.amount as assessed_amount, m.claimed_amount,
-                       m.variance_reason,
-                       m.payment_mode, m.payment_ref, m.voucher_no, m.nature, m.invoice_ref,
-                       -- linked entities (names)
-                       p.id as project_id, p.name as project_name,
-                       py.id as party_id, py.name as party_name, py.type as party_type,
-                       fp.id as from_pot_id, fp.name as from_pot_name,
-                       d.id as document_id, d.title as document_name
-                from process_step_instance psi
-                join process_instance pi on pi.id = psi.instance_id
-                left join process_template pt on pt.id = pi.template_id
-                left join app_user au on au.id = psi.assignee_user_id
-                left join cash_movement m on m.id = pi.subject_id and pi.subject_type = 'CASH_MOVEMENT'
-                left join project p on p.id = pi.project_id
-                left join party py on py.id = m.party_id
-                left join cash_pot fp on fp.id = m.from_pot_id
-                left join document d on d.id = m.document_id
-                where psi.id = ? and pi.org_id = ? and hydra_sees_process(pi.id, ?)
-                """,
-                stepInstanceId, me.getOrgId(), me.getId());
-
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("STEP_NOT_FOUND", "Étape introuvable");
-        }
-        Map<String, Object> row = rows.get(0);
-
-        String subjectType = (String) row.get("subject_type");
-        if (!"CASH_MOVEMENT".equalsIgnoreCase(subjectType)) {
-            throw new BadRequestException("SUBJECT_NOT_SUPPORTED_FOR_DESK",
-                    "Le bureau de validation ne supporte que les paiements (sujet CASH_MOVEMENT). " +
-                    "Sujet actuel: " + subjectType);
-        }
-
-        UUID projectId = (UUID) row.get("project_id");
-        UUID assigneeUserId = (UUID) row.get("assignee_user_id");
-        String assigneeRole = (String) row.get("assignee_role");
-
-        // ── (2) Access check — read for project members, write for assignees ──
-        // requireProjectAccess for the read (404 if not a member and not owner).
-        if (projectId != null) processAccess.requireProjectAccess(me, projectId);
-        boolean canAct = stepRights.canActOnStep(me, assigneeUserId, assigneeRole, projectId);
-        boolean stepPending = "PENDING".equalsIgnoreCase((String) row.get("step_status"));
-        boolean instanceRunning = "RUNNING".equalsIgnoreCase((String) row.get("instance_status"));
-        boolean canComplete = canAct && stepPending && instanceRunning;
-        boolean canReject = canAct && stepPending && instanceRunning;
-
-        // ── (3) hasAttachment: movement.document_id OR process_step_document row ──
-        boolean hasAttachment = row.get("document_id") != null
-                || stepRights.countStepDocuments(stepInstanceId) > 0;
-
-        // ── (4) varianceAmount = claimed - assessed (null-safe) ──
-        BigDecimal assessed = (BigDecimal) row.get("assessed_amount");
-        BigDecimal claimed = (BigDecimal) row.get("claimed_amount");
-        BigDecimal variance = null;
-        if (claimed != null && assessed != null) {
-            variance = claimed.subtract(assessed);
-        }
-
-        // ── (5) Mini-timeline: all steps of this instance (DONE + current + future PENDING) ──
-        // Single query — names JOINed for the assignee.
-        List<DeskStepView> steps = jdbc.queryForList(
-                """
-                select psi.step_order, psi.step_key, psi.name, psi.status,
-                       psi.assignee_role, au.full_name as assignee_name,
-                       psi.completed_at, psi.comment
-                from process_step_instance psi
-                left join app_user au on au.id = psi.completed_by
-                where psi.instance_id = ?
-                order by psi.step_order asc
-                """,
-                row.get("instance_id"))
-                .stream()
-                .map(r -> new DeskStepView(
-                        r.get("step_order") == null ? 0
-                                : ((Number) r.get("step_order")).intValue(),
-                        (String) r.get("step_key"),
-                        (String) r.get("name"),
-                        (String) r.get("status"),
-                        (String) r.get("assignee_role"),
-                        (String) r.get("assignee_name"),
-                        toInstant(r.get("completed_at") instanceof Timestamp t ? t : null),
-                        (String) r.get("comment")))
-                .toList();
-
-        // ── (6) movementDate as ISO string (yyyy-MM-dd) for the front-end ──
-        Object dateObj = row.get("movement_date");
-        String movementDate = null;
-        if (dateObj instanceof java.sql.Date d) {
-            movementDate = d.toLocalDate().toString();
-        } else if (dateObj != null) {
-            movementDate = dateObj.toString();
-        }
-
-        return new ApprovalDeskResponse(
-                stepInstanceId,
-                (UUID) row.get("instance_id"),
-                (String) row.get("template_key"),
-                (String) row.get("template_name"),
-                (String) row.get("instance_status"),
-                row.get("current_step_order") == null ? 0
-                        : ((Number) row.get("current_step_order")).intValue(),
-                (String) row.get("current_step_key"),
-                (String) row.get("current_step_name"),
-                assigneeRole,
-                assigneeUserId,
-                (String) row.get("assignee_name"),
-                Boolean.TRUE.equals(row.get("requires_attachment")),
-                subjectType,
-                (UUID) row.get("subject_id"),
-                (UUID) row.get("movement_id"),
-                (String) row.get("movement_label"),
-                movementDate,
-                (String) row.get("movement_type"),
-                (String) row.get("movement_status"),
-                assessed,
-                claimed,
-                variance,
-                (String) row.get("variance_reason"),
-                (String) row.get("payment_mode"),
-                (String) row.get("payment_ref"),
-                (String) row.get("voucher_no"),
-                (String) row.get("nature"),
-                (String) row.get("invoice_ref"),
-                projectId,
-                (String) row.get("project_name"),
-                (UUID) row.get("party_id"),
-                (String) row.get("party_name"),
-                (String) row.get("party_type"),
-                (UUID) row.get("from_pot_id"),
-                (String) row.get("from_pot_name"),
-                (UUID) row.get("document_id"),
-                (String) row.get("document_name"),
-                canComplete,
-                canReject,
-                hasAttachment,
-                steps);
+        return approvalDesk.getApprovalDesk(auth, stepInstanceId);
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // 3.8  MY TASKS (cross-project)
-    // ═══════════════════════════════════════════════════════════════
+    // MyTasks: what waits for me
+    public List<MyTaskSummary> listMyTasks(Authentication auth) { return myTasks.listMyTasks(auth); }
 
-    public List<MyTaskSummary> listMyTasks(Authentication auth) {
-        AppUser me = processAccess.currentUser(auth);
-        UUID orgId = me.getOrgId();
-        boolean isOwner = Boolean.TRUE.equals(me.getIsOwner());
-
-        /*
-         * Inclusion rules:
-         *  A. assignee_user_id = me  (directly assigned)
-         *  B. assignee_user_id IS NULL AND I hold the business role (via user_role
-         *     join) AND I am a project member of this project
-         *  C. org owner sees everything in org
-         *
-         * NOTE: pm.project_role is the project permission level
-         * (ADMIN/MANAGER/ENGINEER/VIEWER), NOT the business role
-         * (FINANCE/ACHAT/CHEF_CHANTIER). The fallback join must go through
-         * user_role + role.code.
-         */
-        List<MyTaskSummary> tasks = jdbc.query(
-                """
-                select psi.id as step_instance_id, pi.id as instance_id, pi.project_id,
-                       p.name as project_name,
-                       pt.key as template_key, pt.name as template_name,
-                       pi.subject_type, pi.subject_id,
-                       psi.step_key, psi.name as step_name, psi.status,
-                       psi.assignee_role, psi.assignee_user_id,
-                       u.full_name as assignee_name,
-                       psi.requires_attachment, psi.started_at,
-                       cm.label as subject_label, cm.amount as subject_amount,
-                       (psi.started_at is not null and pts.due_days is not null
-                            and psi.started_at < now() - (pts.due_days * interval '1 day')) as late
-                from process_step_instance psi
-                join process_instance pi on pi.id = psi.instance_id
-                join project p on p.id = pi.project_id
-                join process_template pt on pt.id = pi.template_id
-                left join process_template_step pts
-                       on pts.template_id = pi.template_id and pts.step_order = psi.step_order
-                left join app_user u on u.id = psi.assignee_user_id
-                left join cash_movement cm
-                       on pi.subject_type = 'CASH_MOVEMENT' and cm.id = pi.subject_id
-                where psi.status = 'PENDING'
-                  and pi.status = 'RUNNING'
-                  and pi.org_id = ?
-                  and (
-                    ? = true                                                 -- owner sees all
-                    or psi.assignee_user_id = ?                             -- directly assigned
-                    or (psi.assignee_user_id is null                        -- role fallback
-                        and hydra_holds_role(pi.project_id, ?, psi.assignee_role))
-                    or (psi.assignee_user_id is not null                    -- substitute path
-                        and exists (
-                            select 1 from project_role_assignee pra
-                            where pra.project_id = pi.project_id
-                              and upper(pra.role_code) = upper(psi.assignee_role)
-                              and pra.substitute_user_id = ?
-                              and pra.user_id = psi.assignee_user_id
-                              and exists (
-                                  select 1 from app_user au
-                                  where au.id = psi.assignee_user_id
-                                    and (au.is_active = false
-                                         or (au.absent_until is not null and au.absent_until >= current_date))
-                              )
-                        ))
-                  )
-                order by psi.started_at asc nulls last
-                """,
-                (rs, rowNum) -> new MyTaskSummary(
-                        (UUID) rs.getObject("step_instance_id"),
-                        (UUID) rs.getObject("instance_id"),
-                        (UUID) rs.getObject("project_id"),
-                        rs.getString("project_name"),
-                        rs.getString("template_key"),
-                        rs.getString("template_name"),
-                        rs.getString("subject_type"),
-                        (UUID) rs.getObject("subject_id"),
-                        rs.getString("step_key"),
-                        rs.getString("step_name"),
-                        rs.getString("status"),
-                        rs.getString("assignee_role"),
-                        (UUID) rs.getObject("assignee_user_id"),
-                        rs.getString("assignee_name"),
-                        rs.getBoolean("requires_attachment"),
-                        toInstant(rs.getTimestamp("started_at")),
-                        rs.getString("subject_label"),
-                        rs.getBigDecimal("subject_amount"),
-                        rs.getBoolean("late"),
-                        null  // onBehalfOf — set in post-processing
-                ),
-                orgId, isOwner, me.getId(), me.getId(), me.getId());
-
-        // Post-process: set onBehalfOf for tasks seen via the substitute path
-        // (the main assignee is absent/inactive and I am the substitute).
-        if (!isOwner) {
-            List<MyTaskSummary> result = new ArrayList<>();
-            for (MyTaskSummary t : tasks) {
-                if (t.assigneeUserId() != null && !t.assigneeUserId().equals(me.getId())
-                        && t.assigneeName() != null) {
-                    Integer subMatch = jdbc.queryForObject(
-                            """
-                            select count(*) from project_role_assignee pra
-                            join app_user au on au.id = pra.user_id
-                            where pra.project_id = ? and upper(pra.role_code) = upper(?)
-                              and pra.substitute_user_id = ? and pra.user_id = ?
-                              and (au.is_active = false
-                                   or (au.absent_until is not null and au.absent_until >= current_date))
-                            """,
-                            Integer.class, t.projectId(), t.assigneeRole(), me.getId(), t.assigneeUserId());
-                    if (subMatch != null && subMatch > 0) {
-                        result.add(t.withOnBehalfOf(t.assigneeName()));
-                        continue;
-                    }
-                }
-                result.add(t);
-            }
-            return result;
-        }
-        return tasks;
-    }
-
-    // ═══════════════════════════════════════════════════════════════
-    // 3.10  LIST BY PROJECT
-    // ═══════════════════════════════════════════════════════════════
-
-    public List<ProcessInstanceSummary> listProcessesByProject(
-            Authentication auth, UUID projectId, String statusFilter) {
-
-        AppUser me = processAccess.currentUser(auth);
-        UUID orgId = me.getOrgId();
-        processAccess.requireProjectAccess(me, projectId);
-
-        // current_step_name = the PENDING step's name (or last DONE if none pending).
-        // current_assignee_name = the resolved person for the current step.
-        // total_steps = total steps in the template (for progress bar).
-        String sql = """
-                select pi.id, pt.key as template_key, pt.name as template_name,
-                       pi.status, pi.subject_type, pi.subject_id,
-                       pi.created_at, pi.current_step_order,
-                       coalesce(
-                         (select psi2.name from process_step_instance psi2
-                          where psi2.instance_id = pi.id and psi2.status = 'PENDING'
-                          order by psi2.step_order asc limit 1),
-                         (select psi3.name from process_step_instance psi3
-                          where psi3.instance_id = pi.id
-                          order by psi3.step_order desc limit 1)
-                       ) as current_step_name,
-                       coalesce(
-                         (select u.full_name from process_step_instance psi4
-                          left join app_user u on u.id = psi4.assignee_user_id
-                          where psi4.instance_id = pi.id and psi4.status = 'PENDING'
-                          order by psi4.step_order asc limit 1),
-                         ''
-                       ) as current_assignee_name,
-                       coalesce(
-                         (select r.code from process_step_instance psi5
-                          left join user_role ur on ur.user_id = psi5.assignee_user_id
-                          left join role r on r.id = ur.role_id
-                          where psi5.instance_id = pi.id and psi5.status = 'PENDING'
-                          order by psi5.step_order asc limit 1),
-                         ''
-                       ) as current_assignee_role,
-                       (select count(*) from process_template_step ts
-                        where ts.template_id = pi.template_id) as total_steps
-                from process_instance pi
-                join process_template pt on pt.id = pi.template_id
-                where pi.project_id = ? and pi.org_id = ? and hydra_sees_process(pi.id, ?)
-                """ + (statusFilter != null ? " and pi.status = ?" : "") + """
-                order by pi.created_at desc
-                """;
-
-        Object[] args = statusFilter != null
-                ? new Object[]{projectId, orgId, me.getId(), statusFilter}
-                : new Object[]{projectId, orgId, me.getId()};
-
-        return jdbc.query(sql,
-                (rs, rowNum) -> new ProcessInstanceSummary(
-                        (UUID) rs.getObject("id"),
-                        rs.getString("template_key"),
-                        rs.getString("template_name"),
-                        rs.getString("status"),
-                        rs.getString("subject_type"),
-                        (UUID) rs.getObject("subject_id"),
-                        toInstant(rs.getTimestamp("created_at")),
-                        rs.getInt("current_step_order"),
-                        rs.getString("current_step_name"),
-                        rs.getString("current_assignee_name"),
-                        rs.getString("current_assignee_role"),
-                        rs.getInt("total_steps")
-                ),
-                args);
+    // RequestReads: requests, read only
+    public List<ProcessInstanceSummary> listProcessesByProject(Authentication auth, UUID projectId, String statusFilter) {
+        return requestReads.listProcessesByProject(auth, projectId, statusFilter);
     }
 
     // TemplateReads: approval models, read only
@@ -1670,51 +1235,9 @@ public class ProcessService {
         projectTemplates.assignTemplateToProject(auth, projectId, templateKey, enabled);
     }
 
-    /**
-     *  GET /api/projects/{projectId}/pending-approvals — pending approval steps
-     *  for this chantier (the "En attente" block): who, days waiting, due_days,
-     *  and a late flag (started more than due_days days ago).
-     */
+    // RequestReads: requests, read only
     public List<PendingApproval> listPendingApprovals(Authentication auth, UUID projectId) {
-        AppUser me = processAccess.currentUser(auth);
-        processAccess.requireProjectAccess(me, projectId);
-        return jdbc.query(
-                """
-                select psi.id as step_instance_id, pi.id as instance_id,
-                       pt.name as template_name, psi.name as step_name,
-                       psi.assignee_role, u.full_name as assignee_name,
-                       cm.label as subject_label, cm.amount as subject_amount,
-                       psi.started_at, pts.due_days,
-                       (psi.started_at is not null and pts.due_days is not null
-                            and psi.started_at < now() - (pts.due_days * interval '1 day')) as late,
-                       (case when psi.started_at is not null
-                             then (extract(epoch from now() - psi.started_at) / 86400)::int
-                             else null end) as days_waiting
-                from process_step_instance psi
-                join process_instance pi on pi.id = psi.instance_id
-                join process_template pt on pt.id = pi.template_id
-                left join process_template_step pts
-                       on pts.template_id = pi.template_id and pts.step_order = psi.step_order
-                left join app_user u on u.id = psi.assignee_user_id
-                left join cash_movement cm
-                       on pi.subject_type = 'CASH_MOVEMENT' and cm.id = pi.subject_id
-                where psi.status = 'PENDING' and pi.status = 'RUNNING' and pi.project_id = ? and hydra_sees_process(pi.id, ?)
-                order by psi.started_at asc nulls last
-                """,
-                (rs, rowNum) -> new PendingApproval(
-                        (UUID) rs.getObject("step_instance_id"),
-                        (UUID) rs.getObject("instance_id"),
-                        rs.getString("template_name"),
-                        rs.getString("step_name"),
-                        rs.getString("assignee_role"),
-                        rs.getString("assignee_name"),
-                        rs.getString("subject_label"),
-                        rs.getBigDecimal("subject_amount"),
-                        toInstant(rs.getTimestamp("started_at")),
-                        (Integer) rs.getObject("due_days"),
-                        rs.getBoolean("late"),
-                        (Integer) rs.getObject("days_waiting")),
-                projectId, me.getId());
+        return requestReads.listPendingApprovals(auth, projectId);
     }
 
     // RoleAssignees: who approves on a chantier
