@@ -162,6 +162,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 - **T75 the list of the parties (account2, 2026-12-22)** — branch `feature/parties-list`, contains T67 to T74: merge #191 to #198 first. Back `cash/payable/PartyListQuery` (reads `facture_balance`, like « À payer »);
   front `cash/party/`. Left in Argent (T22): « Comptes » as the only page of balances (merge « Vue d'ensemble », Espace Finance, État des comptes; keep the addresses), one account, one operation (704 lines),
   « Comptages » and « Écarts » in panels, « C'est bien ça » in the line of the bank. Réglages is not started.
+  **Still open among the « A » of `design-study-2026-12/3-PAGES.md` (before the trial)**: « C'est bien ça » in the line (Banque), several lines sent at once (« À payer »), the photo in the line (Saisies de
+  terrain), « On nous doit » with fewer columns (Tableau de bord), the approval page in a panel. Merge the stack #191 to #199 before starting them.
 - **T74 the list of the receptions (account2, 2026-12-22)** — branch `feature/receptions-list`, contains T67 to T73: merge #191 to #197 first. Back `purchase/ReceptionQuery`; front `stock/receptions`. The old list read
   a page as an array, so it showed nothing. Left in Achats and Stock (T22): the form and the page of a reception, « Mouvements », « Articles », « Emplacements », the 754 lines of `move-form`.
 - **T73 the list of the chantiers (account2, 2026-12-22)** — branch `feature/sites-list`, contains T67 to T72: merge #191 to #196 first. Back `cash/dashboard/SiteListQuery` (same rules as `SiteStateQuery`, compared
