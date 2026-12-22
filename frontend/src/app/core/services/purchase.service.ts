@@ -55,10 +55,6 @@ export class PurchaseService {
   bcsReady = computed(() => this.bcsLoaded());
 
   // ── BL cache ────────────────────────────────────────────────────────
-  private blsCache = signal<BonLivraison[]>([]);
-  private blsLoaded = signal(false);
-  bls = computed(() => this.blsCache());
-  blsReady = computed(() => this.blsLoaded());
 
   // ════════════════════════════════════════════════════════════════════
   //  BONS DE COMMANDE (BC)
@@ -182,22 +178,6 @@ export class PurchaseService {
   //  BONS DE LIVRAISON (BL)
   // ════════════════════════════════════════════════════════════════════
 
-  loadBls(force = false, projectId?: string, bcId?: string, status?: string): Observable<BonLivraison[]> {
-    if (this.blsLoaded() && !force && !projectId && !bcId && !status) return of(this.blsCache());
-    let params = new HttpParams();
-    if (projectId) params = params.set('projectId', projectId);
-    if (bcId) params = params.set('bcId', bcId);
-    if (status) params = params.set('status', status);
-    return this.http.get<AnyRaw[]>('/api/bons-livraison', { params }).pipe(
-      map(list => {
-        const bls = (Array.isArray(list) ? list : []).map(mapBonLivraison);
-        if (!projectId && !bcId && !status) { this.blsCache.set(bls); this.blsLoaded.set(true); }
-        return bls;
-      }),
-      catchError(err => { this.toastError(err, 'Impossible de charger les bons de livraison'); return of([]); })
-    );
-  }
-
   getBl(id: string): Observable<BonLivraison | null> {
     return this.http.get<AnyRaw>(`/api/bons-livraison/${id}`).pipe(
       map(raw => mapBonLivraison(raw)),
@@ -207,7 +187,7 @@ export class PurchaseService {
 
   createBl(body: any): Observable<BonLivraison | null> {
     return this.http.post<AnyRaw>('/api/bons-livraison', body).pipe(
-      map(raw => { const bl = mapBonLivraison(raw); this.blsCache.update(l => [...l, bl]); return bl; }),
+      map(raw => { return mapBonLivraison(raw); }),
       catchError(err => { this.toastError(err, 'Impossible de créer le bon de livraison'); return of(null); })
     );
   }

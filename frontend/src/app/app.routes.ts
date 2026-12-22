@@ -213,7 +213,7 @@ export const routes: Routes = [
       { path: 'stock/commandes/:id', canActivate: [permGuard(PERM.PURCHASE_READ)],
         loadComponent: () => import('./features/stock/bc-detail.component').then(m => m.BcDetailComponent) },
       { path: 'stock/receptions', canActivate: [permGuard(PERM.STOCK_VIEW)],
-        loadComponent: () => import('./features/stock/bl-list.component').then(m => m.BlListComponent) },
+        loadComponent: () => import('./features/stock/receptions.component').then(m => m.ReceptionsComponent) },
       { path: 'stock/receptions/new', canActivate: [permGuard(PERM.STOCK_MOVE)],
         loadComponent: () => import('./features/stock/bl-form.component').then(m => m.BlFormComponent) },
       { path: 'stock/receptions/:id', canActivate: [permGuard(PERM.STOCK_VIEW)],

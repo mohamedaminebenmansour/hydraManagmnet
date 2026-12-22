@@ -59,12 +59,12 @@ import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
                 @for (line of lines(); track $index) {
                   <tr>
                     <td>{{ line.itemName }}</td>
-                    <td class="num">{{ line.qtyOrdered }}</td>
-                    <td class="num">
+                    <td class="num" data-label="Commandé">{{ line.qtyOrdered }}</td>
+                    <td class="num" data-label="À recevoir">
                       <p-inputNumber [(ngModel)]="line.qtyReceived" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="3"
                                      [min]="0" [max]="line.qtyOrdered" styleClass="qty-input" [ariaLabel]="'Quantité reçue : ' + line.itemName" />
                     </td>
-                    <td>{{ line.uom }}</td>
+                    <td data-label="Unité">{{ line.uom }}</td>
                   </tr>
                 }
               </tbody>
@@ -100,8 +100,17 @@ import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
     .lines-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
     .lines-table td.num { text-align: right; }
     :host ::ng-deep .qty-input { width: 100px; }
+    :host ::ng-deep .qty-input input { width: 100%; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .lines-table, .lines-table tbody { display: block; }
+      .lines-table thead { display: none; }
+      .lines-table tr { display: grid; padding: var(--hy-3) 0; border-bottom: 1px solid var(--hy-line); }
+      .lines-table td, .lines-table td.num { display: flex; align-items: center; justify-content: space-between; padding: var(--hy-1) 0; border: 0; }
+      .lines-table td:first-child { font-weight: 700; }
+      .lines-table td[data-label]::before { content: attr(data-label); color: var(--hy-ink-2); }
+    }
   `]
 })
 export class BlFormComponent implements OnInit {
@@ -126,7 +135,7 @@ export class BlFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.stock.loadItems().subscribe();
-    this.stock.loadLocations().subscribe();
+    this.stock.loadLocations().subscribe(() => this.onlyPlace());
     this.loadProjects();
     // Check for ?bcId= in URL (from BC detail "Réceptionner" button)
     this.route.queryParams.subscribe(p => {
@@ -135,7 +144,9 @@ export class BlFormComponent implements OnInit {
         this.purchase.getBc(p['bcId']).subscribe(bc => {
           if (bc) {
             this.projectId = bc.projectId;
+            this.loadOrders();
             this.onBcChange();
+            this.onlyPlace();
           }
         });
       }
@@ -156,11 +167,22 @@ export class BlFormComponent implements OnInit {
   onProjectChange(): void {
     this.bcId = null;
     this.lines.set([]);
-    if (this.projectId) {
-      this.purchase.loadBcs(true, this.projectId, 'CONFIRMED').subscribe(bcs => {
-        this.confirmedBcs.set(bcs.map(bc => ({ id: bc.id, label: bc.reference || bc.id })));
-      });
-    }
+    this.loadOrders();
+    this.onlyPlace();
+  }
+
+  /** T74: also when the order comes from the address, else the field looked empty while its lines were there. */
+  private loadOrders(): void {
+    if (!this.projectId) return;
+    this.purchase.loadBcs(true, this.projectId, 'CONFIRMED').subscribe(bcs => {
+      this.confirmedBcs.set(bcs.map(bc => ({ id: bc.id, label: [bc.number || bc.reference || 'Sans numéro', bc.supplierName].filter(Boolean).join(' · ') })));
+    });
+  }
+
+  /** The chantier has one place: it is chosen, and can still be changed. */
+  private onlyPlace(): void {
+    const places = this.stock.locations().filter(l => l.active && l.projectId === this.projectId);
+    if (this.projectId && !this.locationId && places.length === 1) this.locationId = places[0].id;
   }
 
   onBcChange(): void {
