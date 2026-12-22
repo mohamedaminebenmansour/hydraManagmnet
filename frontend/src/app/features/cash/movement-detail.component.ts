@@ -79,8 +79,12 @@ import {
           </div>
         </header>
 
+        @if (m.reversedById) {
+          <div class="md-actions" style="margin-bottom: var(--hy-4)"><div class="md-note danger"><i class="pi pi-ban"></i> <span>Opération annulée : son effet sur les comptes est effacé par
+            <a href="" (click)="$event.preventDefault(); open(m.reversedById)">{{ m.reversedByNumber || 'la correction' }}</a>.</span></div></div>
+        }
         <app-record-chain style="margin-bottom: var(--hy-4)" kind="payments" [id]="m.id" [version]="m" />
-        <app-bank-seen [movementId]="m.id" />
+        @if (!m.reversedById) { <app-bank-seen [movementId]="m.id" /> }
         @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" />
           @if (m.status === 'POSTED') { <app-payment-source [movementId]="m.id" /> } }
         @if (m.paymentMode === 'VIREMENT' && m.partyId) { <app-payment-rib [movementId]="m.id" /> }
@@ -140,16 +144,6 @@ import {
               <div class="mdf-value">
                 <a href="" (click)="$event.preventDefault(); open(m.reversesId)">
                   <i class="pi pi-replay" aria-hidden="true"></i> {{ m.reversesNumber || 'opération d’origine' }}
-                </a>
-              </div>
-            </div>
-          }
-          @if (m.reversedById) {
-            <div class="md-field md-field-wide">
-              <div class="mdf-label">Contre-passée par</div>
-              <div class="mdf-value">
-                <a href="" (click)="$event.preventDefault(); open(m.reversedById)">
-                  <i class="pi pi-replay" aria-hidden="true"></i> {{ m.reversedByNumber || 'la correction' }}
                 </a>
               </div>
             </div>
@@ -493,7 +487,7 @@ export class MovementDetailComponent implements OnInit {
    */
   chip(m: CashMovement) {
     if (movementRejected(m, this.timeline()?.events)) return REJECTED_VISUAL;
-    return movementStatusVisual(m.status, movementPending(m));
+    return movementStatusVisual(m.reversedById ? 'VOID' : m.status, movementPending(m)); // reversed: the books keep it, the reader sees « Annulé »
   }
 
   /** True when the movement's approval was rejected (drives the action note). */

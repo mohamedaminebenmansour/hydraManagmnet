@@ -125,6 +125,23 @@ class DecisionOnceTest {
         return c.postFile(session, "/api/cash/movements/" + payment + "/attachment", "Ticket", "AUTRE").statusCode();
     }
 
+    /** DL8: the gérant sees every step, his own first; the step of the finance says so. For the finance it is simply hers. */
+    @Test
+    void theStepsOfOthers_comeAfterMine_andSayWhose() {
+        UUID early = c.sendPayment(finance, "380");                                                  // waits for the finance
+        UUID mine = c.sendPayment(finance, "390");
+        UUID instance = c.instanceOf(mine);
+        ok(c.post(finance, step(instance, c.openStep(instance), "complete"), "{}"));                 // now waits for the gérant
+        String list = ok(c.get(owner, "/api/my-actions/decisions"));
+        assertThat(JsonPath.<List<String>>read(list, "$.items[*].subjectId")).containsExactly(mine.toString(), early.toString());
+        assertThat(JsonPath.<List<String>>read(list, "$.items[*].insteadOf")).containsExactly(null, "MO-A");   // this step was given to a person: the name
+        assertThat(JsonPath.<Integer>read(list, "$.others")).isEqualTo(1);
+        String hers = ok(c.get(finance, "/api/my-actions/decisions"));
+        assertThat(JsonPath.<List<String>>read(hers, "$.items[*].subjectId")).containsExactly(early.toString());
+        assertThat(JsonPath.<List<String>>read(hers, "$.items[*].insteadOf")).containsOnlyNulls();
+        assertThat(JsonPath.<Integer>read(hers, "$.others")).isZero();
+    }
+
     private boolean takeBack(String session, UUID payment) {
         return JsonPath.<Boolean>read(ok(c.get(session, "/api/cash/operations/" + payment)), "$.canTakeBack");
     }
