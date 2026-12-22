@@ -62,6 +62,7 @@ A menu entry is a **place**; its pages are **tabs** inside it. Nothing disappear
 - Phone: bar at the bottom with four places at most, then « Menu ». With five places, Achats is in « Menu ».
 - **On a computer the menu can be narrowed (T67)**: « Réduire » at its bottom gives 84 px with the word under the icon, « Ouvrir » gives 228 px back. The browser
   remembers it (`hydra.menu.narrow`). Never icons alone, never opened by the mouse. The number « à faire » stays in both states.
+- **« Ma caisse » (T68)** is the second tab of « Accueil », for who holds a box only (`boxHolderOnly` in the manifest, `docs/modules/field/ma-caisse.md`).
 - **The number in the header** counts « Mes actions », the list it opens, and is asked again on each page. The home page adds other kinds of work (invoices, deliveries,
   signalements…), so its lines can be more; at 0 the header says « Mes actions », never « Rien à faire » (T67).
 

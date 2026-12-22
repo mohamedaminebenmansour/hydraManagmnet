@@ -53,7 +53,8 @@ export class ShellComponent implements OnInit {
   protected readonly seesProjects = computed(() => this.auth.can(PERM.PROJECT_READ));
 
   private readonly all = computed(() => buildPlaces(this.manifests,
-    e => this.auth.can(e.perm) && (!e.ownerOnly || !!this.auth.me()?.isOwner), p => this.auth.can(p)));
+    e => this.auth.can(e.perm) && (!e.ownerOnly || !!this.auth.me()?.isOwner)
+      && (!e.boxHolderOnly || !!this.auth.me()?.holdsCashBox), p => this.auth.can(p)));
   protected readonly places = computed(() => this.all().filter(p => p.code !== 'compte'));
   protected readonly accountPages = computed(() => this.all().find(p => p.code === 'compte')?.pages ?? []);
   /** Pages for « Ctrl K »: the menu and what is under the person's name. */

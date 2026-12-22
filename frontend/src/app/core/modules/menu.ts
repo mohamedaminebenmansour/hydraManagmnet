@@ -20,6 +20,8 @@ export interface MenuEntry {
   badge?: 'count';
   /** Kept for the business-event log until its backend check is a permission. */
   ownerOnly?: boolean;
+  /** T68: shown only to who holds a cash box. A comfort, not a right: the server gives each person their own boxes only. */
+  boxHolderOnly?: boolean;
   /** T18: where the page is in the menu of six places (`places.ts`). `label` above stays the old name, found by « Ctrl K ». */
   tab: TabInfo;
 }

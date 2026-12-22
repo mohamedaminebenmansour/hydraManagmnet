@@ -85,6 +85,12 @@ public class HeldMoney {
                 """, UUID.class, me.getOrgId(), me.getId());
     }
 
+    /** T68: this person holds a cash box, so « Ma caisse » is in the menu. Says nothing else about it. */
+    public boolean holdsBox(AppUser person) {
+        return count("select count(*) from cash_pot where org_id = ? and holder_id = ? and active and type not in ('BANK', 'CURRENT')",
+                person.getOrgId(), person.getId()) > 0;
+    }
+
     static String box(String name, BigDecimal balance) {
         String box = "«\u00a0" + name + "\u00a0»";
         if (balance == null) return box + "\u00a0: à compter, puis à confier à quelqu'un d'autre.";

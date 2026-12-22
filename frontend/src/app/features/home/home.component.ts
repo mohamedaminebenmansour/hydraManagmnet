@@ -28,7 +28,7 @@ const FIRST = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
-      @if (acts.main; as m) { <hydra-button action class="main" kind="main" [icon]="m.icon" [label]="m.label" [link]="m.link" /> }
+      @if (acts.main; as m) { <hydra-button action class="main" kind="main" [icon]="m.icon" [label]="m.label" [link]="m.link" [params]="m.params" /> }
       <div class="cols">
         <section class="todo" aria-label="À faire" [attr.aria-busy]="loading()">
           @if (error()) {
