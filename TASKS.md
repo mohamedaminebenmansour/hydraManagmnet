@@ -95,6 +95,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T37 A6 a corrected bon (account2, 2026-12-22)** — branch `feature/voucher-paid-difference`, V96, D178. `cash/voucher/VoucherReplace`, « Refaire ce paiement ». Database tests on GitHub. Left of T37: A11, A12.
 - **T40 client quantity checks (account2, 2026-12-22)** — no migration. `MarketChecks` (pure), `MarketQuery.site` (joins site and market keys), home line `MARKET_CHECK`,
   demo market `DemoMarcheScenario` (with `HYDRA_DEMO_MONEY`). Checked here: front build, 21 front tests, 10 calculation tests, 14 screenshots; the database tests
   run on GitHub (Docker does not start here). Left: tolerance 5 % to confirm (`52` J-05); subcontractor attachements are not compared yet.

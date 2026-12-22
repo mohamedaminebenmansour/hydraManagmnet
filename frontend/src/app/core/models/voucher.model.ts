@@ -36,7 +36,14 @@ export interface VoucherCard {
   missing: string[];
   documentId: string | null;
   proofDocumentId: string | null;
+  links?: VoucherLinks;
 }
+
+/** T37 A6 (D178): the bon this one replaces, and the one that replaces it. difference: new amount − old amount. */
+export interface VoucherLink { movementId: string; number: string; amount: number; difference: number; reason: string }
+
+/** cancelledFor: why this bon was cancelled, while nothing replaces it yet; null = it cannot be done again. */
+export interface VoucherLinks { replaces: VoucherLink | null; replacedBy: VoucherLink | null; cancelledFor: string | null }
 
 export type VoucherState = 'PENDING' | 'PAID' | 'REFUSED' | 'CANCELLED';
 

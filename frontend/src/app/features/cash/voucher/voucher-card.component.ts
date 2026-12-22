@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { AuthService } from '@app/core/auth.service';
@@ -8,13 +9,14 @@ import { VoucherCard, missingLabel, voucherLook } from '@app/core/models/voucher
 import { serverMessage } from '@app/core/services/bank.service';
 import { VoucherService } from '@app/core/services/voucher.service';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
+import { moneyText } from '@app/shared/ui/money.component';
 import { DeliveriesComponent } from './deliveries.component';
 
 /** V1.9 (D150) — the « bon pour paiement » of a payment. Hidden when there is none (payments before V1.9, transfers). */
 @Component({
     selector: 'app-voucher-card',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonModule, DeliveriesComponent, DocumentFileActionsComponent],
+    imports: [RouterLink, ButtonModule, DeliveriesComponent, DocumentFileActionsComponent],
     template: `
     @if (card(); as c) {
       @let k = look(c.state);
@@ -29,6 +31,10 @@ import { DeliveriesComponent } from './deliveries.component';
                       [label]="c.proofDocumentId ? 'Remplacer le justificatif' : c.proof === 'SIGNED' ? 'Joindre le bon signé' : 'Joindre le justificatif'"
                       (click)="file.click()"></button>
             }
+            @if (canSubmit && c.links?.cancelledFor) {
+              <a pButton icon="pi pi-replay" size="small" [outlined]="true" label="Refaire ce paiement" routerLink="/tresorerie/operations/new"
+                 [queryParams]="{ redo: c.movementId }"></a>
+            }
             <input #file type="file" hidden accept=".pdf,image/*" (change)="attach(file)" />
           </span>
         </div>
@@ -36,6 +42,12 @@ import { DeliveriesComponent } from './deliveries.component';
           {{ c.modeLabel ?? 'Mode non précisé' }}@for (d of c.details; track d.label) { · {{ d.label }} : <b>{{ d.value }}</b> }
         </p>
         <app-deliveries [movementId]="c.movementId" />
+        @if (c.links?.replaces; as old) {
+          <p class="line">Remplace le bon <a [routerLink]="['/tresorerie/operations', old.movementId]">{{ old.number }}</a> de {{ money(old.amount) }}&nbsp;TND{{ change(old.difference) }}. Motif&nbsp;: «&nbsp;{{ old.reason }}&nbsp;»</p>
+        }
+        @if (c.links?.replacedBy; as next) {
+          <p class="line">Remplacé par le bon <a [routerLink]="['/tresorerie/operations', next.movementId]">{{ next.number }}</a> de {{ money(next.amount) }}&nbsp;TND.</p>
+        }
         @if (c.missing.length) {
           <p class="todo"><i class="pi pi-exclamation-circle" aria-hidden="true"></i> Il manque : {{ missing(c.missing) }}</p>
         }
@@ -52,6 +64,8 @@ import { DeliveriesComponent } from './deliveries.component';
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px;
             font-weight: 700; background: var(--s); color: var(--c); }
     .line { margin: 8px 0 0; font-size: 14px; color: #475569; }
+    .btns a { text-decoration: none; }
+    .line a { color: var(--hy-brand-strong); font-weight: 600; }
     .todo { margin: 8px 0 0; color: #b45309; font-weight: 600; font-size: 14px; }
   `]
 })
@@ -67,6 +81,8 @@ export class VoucherCardComponent {
   sending = signal(false);
   readonly look = voucherLook;
   readonly missing = missingLabel;
+  readonly money = moneyText;
+  canSubmit = this.auth.can(PERM.CASH_SUBMIT);
   canAttach = this.auth.can(PERM.CASH_DRAFT);
   canReadDocs = this.auth.can(PERM.DOCUMENT_READ);
 
@@ -78,6 +94,9 @@ export class VoucherCardComponent {
       onCleanup(() => sub.unsubscribe());
     });
   }
+
+  /** « , soit 50,000 TND de plus »: the approver reads the change without a calculation. */
+  change(d: number): string { return d ? `, soit ${moneyText(Math.abs(d))} TND de ${d > 0 ? 'plus' : 'moins'}` : ', même montant'; }
 
   open(c: VoucherCard): void {
     this.opening.set(true);

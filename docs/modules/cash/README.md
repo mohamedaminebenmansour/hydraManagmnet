@@ -39,6 +39,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0f. `docs/modules/cash/caisse-chantier.md` — relevés de caisse, refill, open advances: rules CB1–CB12
 0g. `docs/modules/cash/bon-de-livraison.md` — delivery notes on a payment: rules BL1–BL6
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
+0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
 2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D164 (wins over `15`, `16`, `31`)
 

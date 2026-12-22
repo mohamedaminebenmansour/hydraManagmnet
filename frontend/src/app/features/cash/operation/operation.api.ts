@@ -36,6 +36,8 @@ export interface OperationBody {
   forPartyId: string | null;
   /** T37 A4: numbers of the delivery notes paid, as typed; the server separates them. */
   deliveryRefs: string | null;
+  /** T37 A6: the cancelled payment this one does again; its bon will name the old one. */
+  redoes: string | null;
 }
 
 export interface OperationResult { id: string; state: 'DRAFT' | 'SENT' | 'DONE' | 'IN_TRANSIT' | 'CANCELLED'; warnings: string[] }

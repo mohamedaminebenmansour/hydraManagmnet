@@ -153,6 +153,7 @@ avenant, « Remis à » on stock exits and home lines T24b: back `subcontract/Am
 V94 payment_delivery_refs (D173: column `cash_movement.delivery_refs`, function `hydra_bl_key`, view `facture_delivery_ref`; delivery notes on a payment T37 A4: back `cash/operation/DeliveryRefs`,
 front `features/cash/voucher/deliveries.component.ts` and the money form; spec `docs/modules/cash/bon-de-livraison.md`; test `cash/operation/DeliveryRefsTest`).
 V95 check_decision (T38 S2: tables `check_setting`, `check_decision`; decisions, settings, `TWO_PERSONS`, `ADVANCE_CAP`; test `check/CheckTest`).
+V96 voucher_replaces (T37 A6, D178: `payment_voucher.replaces_id`, `replace_reason`; amount of a payment with a bon frozen; back `cash/voucher/VoucherReplace`; spec `docs/modules/cash/bon-remplace.md`).
 T38 S1 (D174, no migration): « Deux preuves »: back `check/`, front `features/check/` (`/deux-preuves`); spec `docs/modules/check/spec.md`; tests `check/CheckTest`, `check/DeliveryGroupsTest`.
 V87 subcontract_account (D163: tables `sub_contract`, `sub_contract_line`, `sub_attachment`, `sub_attachment_line`, `sub_charge`; rights `SUBCONTRACT_*`;
 subcontractor account T24: back `subcontract/`, front `features/subcontract/` (`/sous-traitants`); spec `docs/modules/subcontract/spec.md`; test `subcontract/SubcontractTest`).

@@ -275,6 +275,10 @@ counted « à décider », until a person links it (one click at the proposed pr
 attachements to validate and the deductions to decide. Rules ST13–ST15: `docs/modules/subcontract/spec.md`. « Pour qui ? » on the payment form and the alert
 « Avance ST au-dessus du plafond » wait for T24c (they touch files of T25).
 
+**D178 (22/12/2026, recommended option taken, as the owner asked; T37 A6)**: a corrected « bon pour paiement » is a new bon that names the old one, its amount and why
+(`docs/modules/cash/bon-remplace.md`). Not a « version 2 » of the same number: two papers with one number would both look valid. The reason is never typed again: it is the one of
+the refusal or of the « contre-passation ».
+
 **D177 (22/12/2026, recommended option taken, as the owner asked; account with the main contractor, T26, spec only)**: (a) it is a second kind of client market (« Par un titulaire »), not a
 new module: the works are counted once; (b) our sale is calculated from the share, the guarantee and the taxes of the contract; (c) what he takes off is subtracted only once accepted, and a supply is
 proved by a delivery; (d) each statement received is a version, compared with ours and with the one before. Rules TL1–TL11: `docs/modules/market/titulaire.md`.

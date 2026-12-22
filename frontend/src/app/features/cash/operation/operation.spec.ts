@@ -161,6 +161,34 @@ describe('T21: one form for all money', () => {
     expect(f.componentInstance.s.date()).not.toBe('2026-01-05');
     flush();
   }));
+  it('a reversed payment is done again with its values, today, and names the old bon (T37 A6)', fakeAsync(() => {
+    f = TestBed.createComponent(OperationFormComponent);
+    f.componentRef.setInput('start', { redoId: 'm9' });
+    f.detectChanges();
+    http.expectOne('/api/cash/movements/m9/detail').flush({ id: 'm9', movementType: 'OUT', status: 'POSTED', amount: 800, movementDate: '2026-01-05', fromPotId: 'b1', projectId: 'p1',
+      partyId: 's1', label: 'Ciment' });
+    http.expectOne('/api/cash/operations/m9').flush({ factureId: null, bcId: null, noInvoiceReason: 'Avance', refusal: null, canCancel: false });
+    http.expectOne('/api/cash/vouchers/m9').flush({ movementId: 'm9', number: 'BP-2026-0007', links: { replaces: null, replacedBy: null, cancelledFor: 'La banque a payé 850' } });
+    answer({ ...PREPARED, partyId: 's1', partyName: 'Fournisseur A', partyType: 'SUPPLIER' });
+    expect(f.nativeElement.textContent).toContain('BP-2026-0007');
+    expect(f.nativeElement.textContent).toContain('La banque a payé 850');
+    expect(f.componentInstance.s.body(true)).toEqual(jasmine.objectContaining({ redoes: 'm9', replaces: null, amount: 800 }));
+    expect(f.componentInstance.s.date()).not.toBe('2026-01-05');
+    flush();
+  }));
+
+  it('a payment still valid is not done again', fakeAsync(() => {
+    f = TestBed.createComponent(OperationFormComponent);
+    f.componentRef.setInput('start', { redoId: 'm9' });
+    f.detectChanges();
+    http.expectOne('/api/cash/movements/m9/detail').flush({ id: 'm9', movementType: 'OUT', status: 'POSTED', amount: 800, movementDate: '2026-01-05' });
+    http.expectOne('/api/cash/operations/m9').flush({});
+    http.expectOne('/api/cash/vouchers/m9').flush({ movementId: 'm9', number: 'BP-2026-0007', links: { replaces: null, replacedBy: null, cancelledFor: null } });
+    answer(PREPARED);
+    expect(f.nativeElement.textContent).toContain('encore valable');
+    flush();
+  }));
+
   it('« Pour qui ? » lists the subcontractors of the chantier, never the one paid, and goes with the payment (ST16)', fakeAsync(() => {
     open({ partyId: 's1' }, { ...PREPARED, partyId: 's1', partyName: 'Loueur', partyType: 'SUPPLIER' });
     const s = f.componentInstance.s;
