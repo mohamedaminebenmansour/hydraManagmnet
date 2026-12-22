@@ -106,8 +106,10 @@ class DeliveryRefsTest {
                 insert into bon_livraison (org_id, project_id, supplier_party_id, status, reference, location_id, created_by)
                 values (?, ?, ?, 'POSTED', 'BL-77', ?, ?) returning id
                 """, org, site, supplier, place, gerant);
-        UUID invoice = invoice("FA-77", 500);
-        jdbc.update("update facture set bl_id = ? where id = ?", delivery, invoice);
+        UUID invoice = id("""
+                insert into facture (org_id, project_id, supplier_party_id, reference, invoice_date, due_date, amount_ht, amount_ttc, status, created_by, bl_id)
+                values (?, ?, ?, 'FA-77', current_date - 10, current_date, 500, 500, 'VALIDATED', ?, ?) returning id
+                """, org, site, supplier, gerant, delivery);
 
         assertThat(texts(check(s, ask("500", "77")))).anyMatch(t -> t.contains("il est dans la facture FA-77"));
         ok(post(s, API, material("500", "BL 77", null)));
@@ -139,21 +141,6 @@ class DeliveryRefsTest {
         return "{\"key\":\"" + key + "\",\"kind\":\"OUT\",\"send\":true,\"amount\":" + amount + ",\"date\":\"" + today + "\",\"fromPotId\":\"" + bank
                 + "\",\"projectId\":\"" + site + "\",\"partyId\":\"" + supplier + "\",\"factureId\":" + (invoice == null ? "null" : "\"" + invoice + "\"")
                 + ",\"label\":null,\"paymentMode\":\"CHEQUE\",\"paymentRef\":\"0001\",\"noInvoiceReason\":\"Avance\"}";
-    }
-
-    private UUID invoice(String reference, int total) {
-        return id("""
-                insert into facture (org_id, project_id, supplier_party_id, reference, invoice_date, due_date, amount_ht, amount_ttc, status, created_by)
-                values (?, ?, ?, ?, current_date - 10, current_date, ?, ?, 'VALIDATED', ?) returning id
-                """, org, site, supplier, reference, total, total, gerant);
-    }
-
-    private void refuse(UUID movement) {
-        jdbc.update("update process_instance set status = 'REJECTED', updated_at = now() where subject_id = ?", movement);
-    }
-
-    private String status(UUID movement) {
-        return jdbc.queryForObject("select status from cash_movement where id = ?", String.class, movement);
     }
 
     private int count(String sql, Object... args) {
