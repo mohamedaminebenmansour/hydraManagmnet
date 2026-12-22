@@ -27,7 +27,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A new money alert = one value of `AlertKind` (back), one entry of `ALERTS` in `alert-words.ts` (front) and a new migration that widens the `code` check of `money_alert_setting`. Never a table of alerts (D159).
 - The forecast stores only what a person types (`cash_forecast_item`) and the tax calendar; invoices, payments in their circuit and post-dated operations are read again each time (PV10).
 - Cash tickets are checked by relevé (`cash/batch/`): validated once by a second person, one payment per retained ticket, one refill of the same total; a validated relevé is frozen (CB1–CB12).
-- Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4).
+- Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4); also on cash tickets and bank lines (BL7–BL9).
 - Copy the layout of `cash/bank/`. Do not add logic to `CashService`: one-line calls only.
 
 ## 4. Read next, in this order
@@ -37,7 +37,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0d. `docs/modules/cash/tableaux-de-bord.md` — company and chantier dashboards, Monday PDF: rules TB1–TB11 (TB10 « On nous doit », TB11 marge HT)
 0e. `docs/modules/cash/prevision-13-semaines.md` — 13-week forecast, tax calendar, alerts A1 and A13: rules PV1–PV10
 0f. `docs/modules/cash/caisse-chantier.md` — relevés de caisse, refill, open advances: rules CB1–CB12
-0g. `docs/modules/cash/bon-de-livraison.md` — delivery notes on a payment, a ticket and a bank line: rules BL1–BL9
+0g. `docs/modules/cash/bon-de-livraison.md` — delivery notes on a payment: rules BL1–BL6
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
 2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D164 (wins over `15`, `16`, `31`)
