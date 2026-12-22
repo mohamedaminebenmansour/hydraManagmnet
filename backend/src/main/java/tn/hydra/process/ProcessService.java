@@ -466,10 +466,10 @@ public class ProcessService {
 
     /** F7: same rule, for the tool that starts the visa (e.g. STOCK_VIEW for a BC). */
     private void requireProjectAccess(AppUser me, UUID projectId, String permission) {
-        if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        Integer cnt = jdbc.queryForObject(
-                "select case when hydra_sees_project(?, ?, ?) then 1 else 0 end",
-                Integer.class, projectId, me.getId(), permission);
+        boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        if (owner && projectId == null) return;
+        Integer cnt = owner ? jdbc.queryForObject("select count(*) from project where id = ? and org_id = ?", Integer.class, projectId, me.getOrgId())
+                : jdbc.queryForObject("select case when hydra_sees_project(?, ?, ?) then 1 else 0 end", Integer.class, projectId, me.getId(), permission);
         if (cnt == null || cnt == 0) {
             throw new ResourceNotFoundException("PROJECT_NOT_FOUND",
                     "Projet introuvable ou accès refusé");
@@ -851,9 +851,9 @@ public class ProcessService {
                 join process_instance pi on pi.id = psi.instance_id
                 left join process_template_step pts
                        on pts.template_id = pi.template_id and pts.step_order = psi.step_order
-                where psi.id = ? and psi.instance_id = ?
+                where psi.id = ? and psi.instance_id = ? and pi.org_id = ?
                 """,
-                stepInstanceId, instanceId);
+                stepInstanceId, instanceId, me.getOrgId());
 
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("STEP_NOT_FOUND",
@@ -1201,9 +1201,9 @@ public class ProcessService {
                        pi.subject_type, pi.subject_id, pi.org_id
                 from process_step_instance psi
                 join process_instance pi on pi.id = psi.instance_id
-                where psi.id = ? and psi.instance_id = ?
+                where psi.id = ? and psi.instance_id = ? and pi.org_id = ?
                 """,
-                stepInstanceId, instanceId);
+                stepInstanceId, instanceId, me.getOrgId());
 
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("STEP_NOT_FOUND",
@@ -1301,20 +1301,20 @@ public class ProcessService {
 
         List<Map<String, Object>> rows = jdbc.queryForList(
                 """
-                select pi.status, pi.project_id, pi.org_id
+                select pi.status, pi.project_id, pi.created_by
                 from process_instance pi
-                where pi.id = ?
+                where pi.id = ? and pi.org_id = ?
                 """,
-                instanceId);
+                instanceId, me.getOrgId());
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("INSTANCE_NOT_FOUND",
                     "Instance de processus introuvable");
         }
         Map<String, Object> inst = rows.get(0);
 
-        // Only owner or project member can cancel
         UUID projectId = (UUID) inst.get("project_id");
         requireProjectAccess(me, projectId);
+        if (!me.getId().equals(inst.get("created_by"))) requireProjectAdminOrOwner(me, projectId); // T52
 
         // Only RUNNING can be cancelled
         if (!"RUNNING".equals(inst.get("status"))) {
@@ -1360,9 +1360,9 @@ public class ProcessService {
                 join process_template pt on pt.id = pi.template_id
                 join project p on p.id = pi.project_id
                 left join app_user u on u.id = pi.created_by
-                where pi.id = ? and hydra_sees_process(pi.id, ?)
+                where pi.id = ? and pi.org_id = ? and hydra_sees_process(pi.id, ?)
                 """,
-                instanceId, me.getId());
+                instanceId, me.getOrgId(), me.getId());
         if (instRows.isEmpty()) {
             throw new ResourceNotFoundException("INSTANCE_NOT_FOUND",
                     "Instance de processus introuvable");
@@ -1487,9 +1487,9 @@ public class ProcessService {
                 left join party py on py.id = m.party_id
                 left join cash_pot fp on fp.id = m.from_pot_id
                 left join document d on d.id = m.document_id
-                where psi.id = ? and hydra_sees_process(pi.id, ?)
+                where psi.id = ? and pi.org_id = ? and hydra_sees_process(pi.id, ?)
                 """,
-                stepInstanceId, me.getId());
+                stepInstanceId, me.getOrgId(), me.getId());
 
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("STEP_NOT_FOUND", "Étape introuvable");
@@ -2770,9 +2770,9 @@ public class ProcessService {
         UUID orgId = me.getOrgId();
         requireOwner(me);
 
-        UUID templateId = jdbc.queryForObject(
-                "select id from process_template where key = ? and active = true",
-                UUID.class, req.templateKey());
+        UUID templateId = jdbc.queryForList("select id from process_template where key = ? and active = true"
+                + " and (org_id = ? or org_id is null) order by org_id nulls last limit 1", // T52: its own model first
+                UUID.class, req.templateKey(), orgId).stream().findFirst().orElse(null);
         if (templateId == null) {
             throw new BadRequestException("TEMPLATE_NOT_FOUND",
                     "Template introuvable ou inactif: " + req.templateKey());
@@ -3205,12 +3205,12 @@ public class ProcessService {
      */
     private void requireProjectAdminOrOwner(AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        String role = jdbc.queryForObject(
+        List<String> roles = jdbc.queryForList(
                 "select project_role from project_member where project_id = ? and user_id = ?",
                 String.class, projectId, me.getId());
-        if (!"ADMIN".equalsIgnoreCase(role)) {
+        if (roles.stream().noneMatch("ADMIN"::equalsIgnoreCase)) {
             throw new BusinessRuleException("FORBIDDEN",
-                    "Seul le gérant ou un administrateur du projet peut configurer les responsables processus");
+                    "Seul le gérant ou un administrateur du chantier peut faire cette action.");
         }
     }
 
@@ -3248,9 +3248,9 @@ public class ProcessService {
                        psi.id as step_id, psi.status as step_status, psi.assignee_role
                 from process_instance pi
                 join process_step_instance psi on psi.instance_id = pi.id
-                where pi.id = ? and psi.id = ?
+                where pi.id = ? and psi.id = ? and pi.org_id = ?
                 """,
-                instanceId, stepInstanceId);
+                instanceId, stepInstanceId, me.getOrgId());
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("STEP_NOT_FOUND",
                     "Étape ou instance introuvable");
