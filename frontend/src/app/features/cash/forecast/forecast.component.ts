@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
@@ -80,6 +81,7 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
 
           <section aria-labelledby="pv-l">
             <h2 id="pv-l">Les lignes</h2>
+            @if (trial()) { <p class="hint" id="pv-real">Essai en cours : « Exporter Excel » donne la vraie prévision, sans les dates essayées.</p> }
             <hydra-filter-bar listKey="forecast-lines" [query]="query()" [filters]="filters" [total]="found().length" searchPlaceholder="Libellé, tiers, chantier…"
                               [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" />
             <hydra-grid [columns]="lineColumns" [rows]="rows()" [total]="found().length" [page]="query().page" [size]="query().size" [totals]="lineTotals()"
@@ -125,6 +127,7 @@ export class ForecastComponent {
   private readonly moves = computed(() => this.steps().at(-1) ?? []);
   protected readonly trial = signal<Trial | null>(null);
   protected readonly trying = signal(false);
+  private asking?: Subscription;   // stop() drops the answer still on its way
   protected readonly exporting = signal(false);
   protected readonly query = signal<ListQuery>(emptyQuery());
 
@@ -196,13 +199,13 @@ export class ForecastComponent {
 
   protected undo(): void { this.calculate(this.steps().slice(0, -1)); }
 
-  protected stop(): void { this.steps.set([]); this.trial.set(null); }
+  protected stop(): void { this.asking?.unsubscribe(); this.trying.set(false); this.steps.set([]); this.trial.set(null); }
 
   private calculate(steps: Move[][]): void {
     const moves = steps.at(-1) ?? [];
     if (!moves.length) { this.stop(); return; }
     this.trying.set(true);
-    this.api.try(moves).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.asking = this.api.try(moves).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: t => { this.steps.set(steps); this.trial.set(t); this.trying.set(false); },
       error: e => {
         this.trying.set(false);
