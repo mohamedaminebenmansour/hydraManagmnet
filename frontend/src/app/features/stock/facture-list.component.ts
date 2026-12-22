@@ -14,7 +14,7 @@ import { localDay } from '@app/core/models/payable.model';
 import { factureStatusVisual } from '@app/core/models/stock.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
-import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared } from '@app/shared/list/list-query';
+import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
 
 /** Supplier invoices (V1.3: shared list, what is paid and left, total of the filtered rows, Excel). */
 @Component({
@@ -41,7 +41,7 @@ import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, c
       <p class="sum">Total TTC des lignes filtrées (sans les annulées) : <strong>{{ fmt(totalAmount()) }}</strong>
         · reste à payer : <strong>{{ fmt(totalLeft()) }}</strong></p>
 
-      <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
+      <hydra-grid [filtered]="filtered()" [outside]="outside()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look" emptyText="Aucune facture pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
     </section>
@@ -99,6 +99,7 @@ export class FactureListComponent {
   protected readonly clearedQuery = () => cleared(this.query());
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
+  outside = signal<number | null>(null);
   totalAmount = signal(0);
   totalLeft = signal(0);
   loading = signal(true);
@@ -134,6 +135,7 @@ export class FactureListComponent {
 
   load(q: ListQuery): void {
     this.pending?.unsubscribe();
+    this.outside.set(null);
     this.loading.set(true);
     this.error.set(false);
     this.pending = this.payables.invoices(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -143,6 +145,8 @@ export class FactureListComponent {
         this.totalAmount.set(page.totalAmount);
         this.totalLeft.set(page.totalLeft);
         this.loading.set(false);
+        const all = outsideParams(q, page.total);
+        if (all) this.pending = this.payables.invoices(all).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: r => this.outside.set(r.total), error: () => this.outside.set(null) });
       },
       error: () => {
         this.rows.set([]);

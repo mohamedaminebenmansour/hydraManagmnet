@@ -1,0 +1,184 @@
+import { formatAmount } from '@app/core/models/cash.model';
+
+/**
+ * The words of the « Journal d'activité »: every code the server writes in `event_log`, in French. Pure; tested in audit-words.spec.ts.
+ * The server test `AuditWordsTest` reads this file and fails when a new code of the backend has no words here.
+ */
+export interface Look { icon: string; color: string; soft: string; label: string }
+
+const tone = (name: 'ok' | 'wait' | 'bad' | 'info') => ({ color: `var(--hy-${name})`, soft: `var(--hy-${name}-soft)` });
+const PLAIN = { color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
+
+export const ACTIONS: Record<string, string> = {
+  // connexion et comptes
+  LOGIN_SUCCESS: 'Connexion', LOGIN_FAILURE: 'Connexion refusée', LOGOUT: 'Déconnexion',
+  FORGOT_PASSWORD_REQUESTED: 'Mot de passe oublié : lien demandé', RESET_LINK_SENT: 'Lien de réinitialisation envoyé', INVITATION_RESENT: 'Invitation renvoyée',
+  PASSWORD_CHANGED: 'Mot de passe changé', PASSWORD_RESET: 'Mot de passe réinitialisé', PASSWORD_RESET_BY_TOKEN: 'Mot de passe réinitialisé par lien',
+  ACCOUNT_ACTIVATED: 'Compte activé', PROFILE_UPDATED: 'Profil modifié',
+  USER_CREATED: 'Utilisateur créé', USER_UPDATED: 'Utilisateur modifié', USER_ROLES_UPDATED: 'Rôles modifiés', USER_ABSENCE_SET: 'Absence enregistrée',
+  USER_DEACTIVATED: 'Utilisateur désactivé', USER_REACTIVATED: 'Utilisateur réactivé', TOXIC_PAIR_OVERRIDDEN: 'Cumul de droits accepté',
+  ROLE_CREATED: 'Rôle créé', ROLE_DUPLICATED: 'Rôle copié', ROLE_UPDATED: 'Rôle modifié',
+  // entreprise
+  ORG_BOOTSTRAPPED: 'Entreprise ouverte dans HYDRA', COMPANY_PROFILE_UPDATED: "Fiche de l'entreprise modifiée",
+  COMPANY_LOGO_UPDATED: 'Logo changé', COMPANY_LOGO_REMOVED: 'Logo supprimé',
+  GROUPEMENT_CREATED: 'Groupement créé', GROUPEMENT_UPDATED: 'Groupement modifié', GROUPEMENT_ARCHIVED: 'Groupement archivé',
+  PERIOD_CLOSED: 'Mois clôturé', PERIOD_REOPENED: 'Mois rouvert', CHECK_RULES_CHANGED: 'Réglages des contrôles modifiés',
+  // chantiers
+  PROJECT_CREATED: 'Chantier créé', PROJECT_UPDATED: 'Chantier modifié', PROJECT_FOLDERS_ENSURED: 'Dossiers du chantier préparés',
+  PROJECT_MEMBER_ADDED: "Personne ajoutée à l'équipe", PROJECT_MEMBER_UPDATED: "Rôle dans l'équipe modifié", PROJECT_MEMBER_REMOVED: "Personne retirée de l'équipe",
+  PROJECT_ROLE_ASSIGNED: 'Rôle du circuit attribué', PROJECT_ROLE_UNASSIGNED: 'Rôle du circuit retiré',
+  OUVRAGE_CREATED: 'Ouvrage créé', OUVRAGE_UPDATED: 'Ouvrage modifié', OUVRAGE_DELETED: 'Ouvrage supprimé',
+  BORDEREAU_IMPORTED: 'Bordereau importé', BORDEREAU_VERSION_CREATED: 'Version du bordereau créée', BORDEREAU_VERSION_ACTIVATED: 'Version du bordereau activée',
+  BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
+  SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
+  // documents
+  DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_UPDATED: 'Document modifié',
+  DOCUMENT_DELETED: 'Document supprimé', DOCUMENT_TICKET_LINKED: 'Document lié à un signalement', DOCUMENT_ATTACHED_TO_MOVEMENT: 'Pièce jointe à une opération',
+  FOLDER_ACCESS_SEEDED: 'Accès aux dossiers préparés', FOLDER_ACCESS_GRANTED: 'Accès à un dossier accordé', FOLDER_ACCESS_REVOKED: 'Accès à un dossier retiré',
+  FINANCE_FOLDER_CREATED: 'Dossier Finance créé', STOCK_FOLDER_CREATED: 'Dossier Stock créé', TAG_CREATED: 'Étiquette créée', TAG_DELETED: 'Étiquette supprimée',
+  // signalements
+  TICKET_CREATED: 'Signalement créé', TICKET_UPDATED: 'Signalement modifié', TICKET_STATUS_CHANGED: 'Signalement : état changé', TICKET_CLOSED: 'Signalement fermé',
+  TICKET_APPROVED_BY_PROCESS: 'Signalement approuvé par le circuit',
+  // circuits de visa
+  PROCESS_TEMPLATE_CREATED: 'Modèle de circuit créé', PROCESS_TEMPLATE_COPIED: 'Modèle de circuit copié', PROCESS_TEMPLATE_UPDATED: 'Modèle de circuit modifié',
+  PROCESS_TEMPLATE_DELETED: 'Modèle de circuit supprimé', PROCESS_TEMPLATE_ASSIGNED: 'Circuit attribué à un chantier', PROCESS_STEP_ADDED: 'Étape ajoutée au modèle',
+  PROCESS_STEP_UPDATED: 'Étape du modèle modifiée', PROCESS_STEP_DELETED: 'Étape du modèle supprimée', PROCESS_STEPS_REORDERED: 'Étapes du modèle remises en ordre',
+  PROCESS_STARTED: 'Circuit démarré', PROCESS_COMPLETED: 'Circuit terminé', PROCESS_REJECTED: 'Circuit refusé', PROCESS_CANCELLED: 'Circuit annulé',
+  PROCESS_STEP_REASSIGNED: 'Étape confiée à une autre personne', STEP_STARTED: 'Étape commencée', STEP_COMPLETED: 'Étape validée', STEP_REJECTED: 'Étape refusée',
+  STEP_PARTIAL_APPROVAL: "Un des visas de l'étape donné", STEP_COMPLETED_BY_SUBSTITUTE: 'Étape validée par le remplaçant', STEP_OWNER_OVERRIDE: 'Étape validée par le gérant à la place',
+  // argent
+  CASH_POT_CREATED: 'Caisse créée', CASH_BANK_POT_CREATED: 'Compte bancaire créé', CASH_POT_HOLDER_SET: 'Responsable de caisse désigné', CASH_BOX_SETTINGS: 'Réglages de la caisse modifiés',
+  CASH_SETTINGS_CHANGED: 'Réglages de la trésorerie modifiés', PAYMENT_SETTINGS_SAVED: 'Réglages des paiements modifiés',
+  CASH_MOVEMENT_CREATED: 'Opération créée', CASH_MOVEMENT_SUBMITTED: 'Opération envoyée au visa', CASH_MOVEMENT_POSTED: 'Opération comptabilisée',
+  CASH_MOVEMENT_REJECTED: 'Opération refusée', CASH_MOVEMENT_REVERSED: 'Opération contre-passée', CASH_MOVEMENT_VOIDED: 'Opération annulée',
+  CASH_VOID_REQUESTED: 'Annulation demandée', CASH_DRAFT_CANCELLED: 'Brouillon annulé', CASH_TRANSIT_CONFIRMED: 'Argent reçu confirmé',
+  CASH_COUNTED: 'Caisse comptée', CASH_COUNT_SIGNED: 'Comptage signé', CASH_HANDOVER_SIGNED: 'Passation de caisse signée', CASH_GAP_EXPLAINED: 'Écart de caisse expliqué',
+  CASH_GAP_DECIDED: 'Écart de caisse décidé', CASH_SURPRISE_ASKED: 'Comptage surprise demandé', CASH_SURPRISE_CANCELLED: 'Comptage surprise annulé',
+  CASH_BATCH_CREATED: 'Relevé de caisse créé', CASH_BATCH_FILES: 'Pièces du relevé de caisse changées', CASH_BATCH_VALIDATED: 'Relevé de caisse validé',
+  CASH_BATCH_REFILL_SENT: 'Réapprovisionnement envoyé', CASH_BATCH_CANCELLED: 'Relevé de caisse annulé',
+  PAYMENT_VOUCHER_OPENED: 'Bon pour paiement ouvert', PAYMENT_VOUCHER_PROOF: 'Preuve du bon pour paiement jointe', PAYMENT_LINKED_TO_FACTURE: 'Paiement lié à une facture',
+  MONEY_ALERT_RULES_CHANGED: "Règles d'alerte modifiées", TAX_CALENDAR_CHANGED: 'Échéances fiscales modifiées',
+  FORECAST_ITEM_ADDED: 'Prévision ajoutée', FORECAST_ITEM_CHANGED: 'Prévision modifiée', FORECAST_ITEM_REMOVED: 'Prévision supprimée',
+  // banque
+  BANK_STATEMENT_IMPORTED: 'Relevé bancaire importé', BANK_LINE_MATCHED: 'Ligne de banque rapprochée', BANK_LINE_UNMATCHED: 'Rapprochement défait',
+  BANK_LINE_REVIEWED: 'Ligne de banque revue', BANK_LINE_MOVEMENT_PROPOSED: 'Opération proposée depuis la banque', BANK_LINE_MOVEMENT_CREATED: 'Opération créée depuis la banque',
+  BANK_LINE_NOT_ENTERED_CONFIRMED: 'Ligne de banque non saisie confirmée', BANK_LINE_PROPOSAL_APPROVED: 'Proposition de la banque acceptée',
+  BANK_LINE_PROPOSAL_DROPPED: 'Proposition de la banque abandonnée',
+  // tiers
+  PARTY_CREATED: 'Tiers créé', PARTY_ADDRESS_CHANGED: 'Adresse du tiers modifiée', PARTY_MERGED: 'Tiers fusionnés',
+  PARTY_RIB_PROPOSED: 'RIB proposé', PARTY_RIB_APPROVED: 'RIB validé', PARTY_RIB_REFUSED: 'RIB refusé', PARTY_RIB_CANCELLED: 'RIB annulé',
+  // achats
+  STOCK_BC_CREATED: 'Commande créée', STOCK_BC_UPDATED: 'Commande modifiée', STOCK_BC_LINE_ADDED: 'Ligne de commande ajoutée', STOCK_BC_LINE_UPDATED: 'Ligne de commande modifiée',
+  STOCK_BC_LINE_REMOVED: 'Ligne de commande supprimée', STOCK_BC_SUBMITTED: 'Commande envoyée au visa', STOCK_BC_VISA_WITHDRAWN: 'Commande retirée du visa',
+  STOCK_BC_APPROVED: 'Commande approuvée', STOCK_BC_REJECTED: 'Commande refusée', STOCK_BC_CONFIRMED: 'Commande confirmée', STOCK_BC_CORRECTED: 'Commande corrigée',
+  STOCK_BC_CLOSED: 'Commande soldée', STOCK_BC_CANCELLED: 'Commande annulée', STOCK_BC_DOCUMENT_LINKED: 'Document lié à la commande',
+  STOCK_BL_CREATED: 'Réception créée', STOCK_BL_LINE_ADDED: 'Ligne de réception ajoutée', STOCK_BL_LINE_UPDATED: 'Ligne de réception modifiée',
+  STOCK_BL_LINE_REMOVED: 'Ligne de réception supprimée', STOCK_BL_POSTED: 'Réception validée', STOCK_BL_CANCELLED: 'Réception annulée',
+  STOCK_BL_DOCUMENT_LINKED: 'Document lié à la réception', PURCHASE_DELIVERY_PRICED: 'Livraison valorisée',
+  STOCK_FACTURE_CREATED: 'Facture créée', STOCK_FACTURE_UPDATED: 'Facture modifiée', STOCK_FACTURE_LINE_UPDATED: 'Ligne de facture modifiée',
+  STOCK_FACTURE_LINE_REMOVED: 'Ligne de facture supprimée', STOCK_FACTURE_VALIDATED: 'Facture validée', STOCK_FACTURE_GAP_ACCEPTED: 'Écart de facture accepté',
+  STOCK_FACTURE_CANCELLED: 'Facture annulée', STOCK_FACTURE_DOCUMENT_LINKED: 'Document lié à la facture', INVOICE_MATCH_RULE_CHANGED: 'Règle de contrôle des factures modifiée',
+  // stock et coûts
+  STOCK_ITEM_CREATED: 'Article créé', STOCK_ITEM_UPDATED: 'Article modifié', STOCK_ITEM_ALIAS_CREATED: "Autre nom d'article ajouté", STOCK_ITEM_ALIAS_DELETED: "Autre nom d'article supprimé",
+  STOCK_LOCATION_CREATED: 'Lieu de stock créé', STOCK_MOVE_CREATED: 'Mouvement de stock créé', STOCK_MOVE_REVERSED: 'Mouvement de stock annulé',
+  STOCK_MOVE_DOCUMENT_LINKED: 'Document lié au mouvement de stock', COST_KEY_SAVED: 'Clé de répartition enregistrée',
+  // marchés et sous-traitance
+  MARKET_CREATED: 'Marché créé', MARKET_CHANGED: 'Marché modifié', MARKET_DECOMPTE_OPENED: 'Décompte ouvert', MARKET_DECOMPTE_CHANGED: 'Décompte modifié',
+  MARKET_DECOMPTE_ISSUED: 'Décompte émis', MARKET_DECOMPTE_ABANDONED: 'Décompte abandonné',
+  SUBCONTRACT_CREATED: 'Contrat de sous-traitance créé', SUBCONTRACT_CHANGED: 'Contrat de sous-traitance modifié', SUBCONTRACT_AMENDED: 'Avenant ajouté',
+  SUBCONTRACT_RECEIVED: 'Travaux du sous-traitant réceptionnés', SUBCONTRACT_RECEPTION_UNDONE: 'Réception du sous-traitant annulée', SUBCONTRACT_ARCHIVED: 'Contrat de sous-traitance archivé',
+  SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
+  SUB_CHARGE_DECIDED: 'Charge du sous-traitant décidée', SUB_CHARGE_LINKED: 'Charge liée au sous-traitant',
+  SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant',
+  // contrôle Excel
+  CONTROLE_IMPORTED: 'Excel de caisse importé', CONTROLE_JUSTIFIED: 'Ligne justifiée', CONTROLE_VALIDATED: 'Contrôle validé', CONTROLE_ARTICLE_CHANGED: 'Article du contrôle modifié',
+};
+
+export const ENTITIES: Record<string, { icon: string; label: string }> = {
+  app_user: { icon: 'pi-user', label: 'Utilisateur' }, role: { icon: 'pi-id-card', label: 'Rôle' }, organization: { icon: 'pi-building', label: 'Entreprise' },
+  company_profile: { icon: 'pi-building', label: "Fiche de l'entreprise" }, groupement: { icon: 'pi-users', label: 'Groupement' }, period_close: { icon: 'pi-calendar', label: 'Clôture' },
+  project: { icon: 'pi-briefcase', label: 'Chantier' }, project_role_assignee: { icon: 'pi-users', label: "Rôle dans l'équipe" }, project_process_template: { icon: 'pi-sitemap', label: 'Circuit du chantier' },
+  ouvrage: { icon: 'pi-box', label: 'Ouvrage' }, bordereau_version: { icon: 'pi-list', label: 'Bordereau' }, bordereau_line: { icon: 'pi-list', label: 'Ligne du bordereau' },
+  site_entry: { icon: 'pi-camera', label: 'Saisie de terrain' }, document: { icon: 'pi-file', label: 'Document' }, doc_folder: { icon: 'pi-folder', label: 'Dossier' },
+  tag: { icon: 'pi-tag', label: 'Étiquette' }, ticket: { icon: 'pi-megaphone', label: 'Signalement' },
+  process_template: { icon: 'pi-sitemap', label: 'Modèle de circuit' }, process_template_step: { icon: 'pi-sitemap', label: 'Étape du modèle' },
+  process_instance: { icon: 'pi-sitemap', label: 'Circuit' }, process_step_instance: { icon: 'pi-sitemap', label: 'Étape du circuit' },
+  cash_pot: { icon: 'pi-wallet', label: 'Caisse ou compte' }, cash_movement: { icon: 'pi-wallet', label: 'Opération' }, cash_count: { icon: 'pi-calculator', label: 'Comptage' },
+  cash_gap: { icon: 'pi-calculator', label: 'Écart de caisse' }, cash_batch: { icon: 'pi-receipt', label: 'Relevé de caisse' }, cash_forecast_item: { icon: 'pi-chart-line', label: 'Prévision' },
+  bank_statement: { icon: 'pi-credit-card', label: 'Relevé bancaire' }, bank_line: { icon: 'pi-credit-card', label: 'Ligne de banque' },
+  party: { icon: 'pi-users', label: 'Tiers' }, party_id: { icon: 'pi-users', label: 'Tiers' },
+  purchase_order: { icon: 'pi-shopping-cart', label: 'Commande' }, purchase_order_line: { icon: 'pi-shopping-cart', label: 'Ligne de commande' },
+  bon_livraison: { icon: 'pi-truck', label: 'Réception' }, bon_livraison_line: { icon: 'pi-truck', label: 'Ligne de réception' },
+  facture: { icon: 'pi-file', label: 'Facture' }, facture_line: { icon: 'pi-file', label: 'Ligne de facture' },
+  stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' },
+  cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
+  sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
+  ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
+  ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },
+};
+
+/** The end of a code says what kind of act it is: same colour and same icon for the same act. First match wins. */
+const KINDS: [RegExp, Pick<Look, 'icon' | 'color' | 'soft'>][] = [
+  [/_(REJECTED|REFUSED|FAILURE|DELETED|REMOVED|CANCELLED|VOIDED|REVERSED|DEACTIVATED|REVOKED|ABANDONED|DROPPED|UNMATCHED|UNLINKED|UNASSIGNED)$/, { icon: 'pi-times-circle', ...tone('bad') }],
+  [/^LOG(IN|OUT)/, { icon: 'pi-sign-in', ...tone('info') }],
+  [/(APPROVED|VALIDATED|COMPLETED|ACCEPTED|CONFIRMED|POSTED|SIGNED|ISSUED|ACTIVATED|MATCHED|CLOSED|BY_SUBSTITUTE)$/, { icon: 'pi-check-circle', ...tone('ok') }],
+  [/(REQUESTED|ASKED|SUBMITTED|PROPOSED|OVERRIDE|OVERRIDDEN|REOPENED|WITHDRAWN|UNDONE)$/, { icon: 'pi-exclamation-triangle', ...tone('wait') }],
+  [/(CREATED|ADDED|IMPORTED|OPENED|UPLOADED|STARTED|LINKED|SEEDED|ENSURED|GRANTED|ASSIGNED)$/, { icon: 'pi-plus-circle', ...tone('info') }],
+];
+
+/** A code without words (an old line, a new act): « STOCK_NEW_ACT » → « Stock new act ». Never capitals and underscores on the screen. */
+export function readable(code: string): string {
+  const s = code.replace(/_/g, ' ').trim().toLowerCase();
+  return s ? s[0].toUpperCase() + s.slice(1) : '—';
+}
+
+export const actionLabel = (code: string): string => ACTIONS[code] ?? readable(code);
+
+export function actionLook(code: string | null | undefined): Look {
+  if (!code || code === '—') return { icon: 'pi-info-circle', ...PLAIN, label: '—' };
+  const kind = KINDS.find(([r]) => r.test(code))?.[1] ?? { icon: 'pi-pencil', ...PLAIN };
+  return { ...kind, label: actionLabel(code) };
+}
+
+export function entityLook(type: string | null | undefined): Look {
+  if (!type || type === '—') return { icon: 'pi-info-circle', ...PLAIN, label: '—' };
+  return { ...(ENTITIES[type] ?? { icon: 'pi-info-circle', label: readable(type) }), ...PLAIN };
+}
+
+/** The facts worth reading in a line; a key that is not here (technical ids, flags) is not shown. */
+const FACTS: Record<string, string> = {
+  number: 'N°', voucherNo: 'Bon n°', reference: 'Réf.', name: 'Nom', nom: 'Nom', fullName: 'Nom', title: 'Titre', label: 'Libellé', email: 'E-mail', attemptedEmail: 'E-mail essayé',
+  amount: 'Montant', claimedAmount: 'Montant demandé', assessedAmount: 'Montant retenu', received: 'Reçu', counted: 'Compté', expected: 'Attendu', gap: 'Écart', net: 'Net',
+  reason: 'Motif', comment: 'Commentaire', note: 'Note', explanation: 'Explication', varianceReason: "Motif de l'écart", bank: 'Banque', month: 'Mois', absentUntil: "Absent jusqu'au",
+  lineCount: 'Lignes', lines: 'Lignes', folders: 'Dossiers', grants: 'Accès donnés', matched: 'Lignes rapprochées', new: 'Nouvelles lignes', photos: 'Photos', files: 'Pièces',
+  rev: 'Révision', versionNo: 'Version', alias: 'Autre nom', qty: 'Quantité', movements: 'Opérations', merged: 'Fusionnés', selfPostLimit: 'Limite sans visa',
+};
+const MONEY = new Set(['amount', 'claimedAmount', 'assessedAmount', 'received', 'counted', 'expected', 'gap', 'net', 'selfPostLimit']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+const ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function fact(key: string, v: unknown): string | null {
+  if ((typeof v !== 'string' && typeof v !== 'number') || v === '') return null;
+  const text = String(v);
+  if (UUID.test(text)) return null;
+  if (MONEY.has(key) && !isNaN(Number(v))) return formatAmount(Number(v));
+  if (text === 'process rejected') return 'refusé dans le circuit';
+  const d = ISO.exec(text);
+  return d ? `${d[3]}/${d[2]}/${d[1]}` : text;
+}
+
+/** The JSON of a line → « N° OP-2026-0001 · Montant : 1 200,000 TND ». Empty when nothing in it helps a person. */
+export function detailText(raw: unknown): string {
+  let v = raw;
+  if (typeof raw === 'string') {
+    const s = raw.trim();
+    if (!s.startsWith('{') && !s.startsWith('[')) return s;
+    try { v = JSON.parse(s); } catch { return ''; }
+  }
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return '';
+  const o = v as Record<string, unknown>;
+  return Object.keys(FACTS).filter(k => k in o).map(k => {
+    const text = fact(k, o[k]);
+    return text == null ? null : FACTS[k].endsWith('n°') || FACTS[k] === 'N°' ? `${FACTS[k]} ${text}` : `${FACTS[k]} : ${text}`;
+  }).filter(Boolean).join(' · ');
+}

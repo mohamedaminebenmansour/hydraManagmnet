@@ -46,7 +46,10 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
         <i class="pi pi-inbox" aria-hidden="true"></i>
         <p>{{ emptyText() }}</p>
         @if (filtered()) {
-          <button pButton type="button" label="Effacer les filtres" icon="pi pi-filter-slash" size="small" [outlined]="true" (click)="clearFilters.emit()"></button>
+          @if (outside(); as n) {
+            <p class="outside" role="status">{{ n > 1 ? n + ' lignes existent' : '1 ligne existe' }} sans ces filtres.</p>
+          }
+          <button pButton type="button" [label]="outside() ? 'Tout afficher' : 'Effacer les filtres'" icon="pi pi-filter-slash" size="small" [outlined]="true" (click)="clearFilters.emit()"></button>
         }
         <ng-content select="[empty]" />
       </div>
@@ -173,6 +176,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     @keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { .bar span { animation: none; } }
     .state p { margin: 0; }
+    .state .outside { font-weight: 600; color: var(--hy-ink); }
     .pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--hy-2); margin-top: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     /* On a phone each row is a card: its state first, then label and value. Nothing is hidden on the right. */
     @media (max-width: 640px) {
@@ -203,6 +207,8 @@ export class GridComponent {
   selectable = input(false);
   /** A search or a filter is on: the empty state offers « Effacer les filtres » (isFiltered in list-query.ts). */
   filtered = input(false);
+  /** Lines of the same list without any filter, when the filtered list is empty: an empty screen never hides that records exist. */
+  outside = input<number | null>(null);
   clearFilters = output<void>();
   page = input(0);
   size = input(50);

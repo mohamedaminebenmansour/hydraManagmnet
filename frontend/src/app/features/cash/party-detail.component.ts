@@ -17,7 +17,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
 
 /**
  * PartyDetailComponent — /tresorerie/parties/:id
- * Fiche tiers: avatar + type + téléphone + "Payer ce sous-traitant" CTA
+ * Fiche tiers: avatar + type + téléphone + "Payer ce tiers" CTA
  * + total payé (POSTED OUT) + count + lastDate + table of recent movements
  * linked to the movement detail view.
  *
@@ -34,7 +34,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
       <nav class="pd-bc">
         <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
         <i class="pi pi-angle-right"></i>
-        <a routerLink="/tresorerie/parties">Sous-traitants</a>
+        <a routerLink="/tresorerie/parties">Tiers</a>
         <i class="pi pi-angle-right"></i>
         <span>{{ party()?.name || '…' }}</span>
       </nav>
@@ -66,7 +66,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           </div>
           @if (canDraft && !p.mergedInto) {
             <div class="pd-cta">
-              <button pButton label="Payer ce sous-traitant" icon="pi pi-arrow-circle-up"
+              <button pButton label="Payer ce tiers" icon="pi pi-arrow-circle-up"
                       severity="danger"
                       [routerLink]="['/tresorerie/operations/new']"
                       [queryParams]="{ partyId: p.id, type: 'OUT' }"></button>
@@ -108,7 +108,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
             <div class="pdm-empty">
               <i class="pi pi-inbox"></i>
               <p>Aucun paiement pour ce tiers.</p>
-              <small>Utilisez « Payer ce sous-traitant » pour créer le premier.</small>
+              <small>Utilisez « Payer ce tiers » pour créer le premier.</small>
             </div>
           } @else {
             <div class="pdm-list">

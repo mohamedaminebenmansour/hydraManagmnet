@@ -20,6 +20,8 @@ What every module uses: company isolation, history of every change, events, numb
 - Every new table has `org_id`, a row-level-security policy and `select hydra_enable_history('t');`.
 - A legal number comes from `common/numbering/DocumentNumbering`, inside the validation transaction.
 - A list screen uses `shared/list/` (`hydra-filter-bar` + `hydra-grid`), never its own table.
+- Every code written in `event_log` has French words in `features/audit/audit-words.ts` (T45); `AuditWordsTest` fails when a new one has none.
+- A list that comes back empty because of its filters says how many lines exist without them (`outside` of `hydra-grid`, `outsideParams`).
 - A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
 - A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 
@@ -38,4 +40,3 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 | File | Lines |
 |---|---|
 | `DemoDataRunner.java` | 699 |
-| `audit.component.ts` | 419 |

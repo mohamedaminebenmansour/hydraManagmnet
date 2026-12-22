@@ -111,7 +111,7 @@ Each list opens on the **default view that fits the person's rights**, shown as 
 | Journaux | — | Person, action, period | Today |
 
 **How (T19, D155):** the filter is in the **menu link** (`tab.opensOn` in the module manifest: a right and the filter), never hidden in the page: it shows in the address,
-« Tout effacer » really clears it, a copied link gives the same list. Built: Commandes « En cours » (`PURCHASE_WRITE`), Factures « Brouillon » (`INVOICE_WRITE`), Saisies « À vérifier »
+« Tout effacer » really clears it, a copied link gives the same list. When the view is empty but the list is not, the page says how many lines exist and offers « Tout afficher » (T45). Built: Commandes « En cours » (`PURCHASE_WRITE`), Factures « Brouillon » (`INVOICE_WRITE`), Saisies « À vérifier »
 (`FIELD_CHECK`); Banque, À payer and Signalements already opened on the work. The other lines of the table need filters their pages do not have yet: T22.
 
 The view is chosen from **permissions** (example: who may approve opens on « En validation »), since the code never reads a role name.

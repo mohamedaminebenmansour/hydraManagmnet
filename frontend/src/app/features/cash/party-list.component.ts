@@ -18,7 +18,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
 
 /**
  * PartyListComponent — /tresorerie/parties
- * Répertoire des sous-traitants + fournisseurs. Search + add dialog.
+ * « Tiers »: sous-traitants, fournisseurs et autres. Search + add dialog.
  */
 @Component({
     selector: 'app-party-list',
@@ -29,8 +29,8 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
     <section class="party-list">
       <header class="pl-head">
         <div>
-          <h1><i class="pi pi-users"></i> Sous-traitants</h1>
-          <p>Répertoire des tiers + historique des paiements par personne.</p>
+          <h1><i class="pi pi-users"></i> Tiers</h1>
+          <p>Sous-traitants, fournisseurs et autres, avec les paiements de chacun.</p>
         </div>
         <div class="pl-head-actions">
           @if (isOwner()) {
@@ -38,7 +38,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
                     severity="warn" (click)="mergeVisible = true"></button>
           }
           @if (canManageParty) {
-            <button pButton label="Nouveau sous-traitant" icon="pi pi-user-plus" (click)="openAdd()"></button>
+            <button pButton label="Nouveau tiers" icon="pi pi-user-plus" (click)="openAdd()"></button>
           }
         </div>
       </header>
@@ -69,7 +69,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
       } @else if (filtered().length === 0) {
         <div class="pl-empty">
           <i class="pi pi-users"></i>
-          <h3>Aucun sous-traitant</h3>
+          <h3>Aucun tiers</h3>
           <p>Ajoutez votre premier tiers pour suivre les paiements.</p>
           @if (canManageParty) {
             <button pButton label="Ajouter" icon="pi pi-plus" (click)="openAdd()"></button>
@@ -131,7 +131,7 @@ import { PartyMergeDialogComponent } from './party-merge-dialog.component';
       }
 
       <!-- Add dialog -->
-      <p-dialog header="Nouveau sous-traitant" [(visible)]="addVisible" [modal]="true"
+      <p-dialog header="Nouveau tiers" [(visible)]="addVisible" [modal]="true"
                 [style]="{ width: '420px' }">
         <div class="add-form">
           <div class="field">
@@ -275,7 +275,7 @@ export class PartyListComponent implements OnInit {
     }).subscribe(p => {
       this.saving.set(false);
       if (p) {
-        this.msgs.add({ severity: 'success', summary: 'Sous-traitant créé', detail: p.name });
+        this.msgs.add({ severity: 'success', summary: 'Tiers créé', detail: p.name });
         this.addVisible = false;
       }
     });
