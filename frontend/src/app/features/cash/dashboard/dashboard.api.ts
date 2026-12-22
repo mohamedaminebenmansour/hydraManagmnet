@@ -7,6 +7,8 @@ import { ForecastLow, ForecastWeek } from '../forecast/forecast.api';
 export interface DashMoney {
   available: number | null; banks: number; boxes: number | null; road: number; accountsBefore: number | null; beforeDay: string;
   oldestBank: string | null; oldestStatement: string | null; countFirst: boolean;
+  /** D180: the current accounts of partners and sister companies; never deducted from « available ». Negative: we are owed. */
+  weOwe?: number;
 }
 
 /** This month up to today, and the same days of the month before (TB3). */

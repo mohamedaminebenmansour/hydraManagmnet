@@ -60,7 +60,7 @@ public class AccountStateQuery {
                                    from bank_line l left join cash_movement m on m.id = l.movement_id
                                   where l.org_id = p.org_id and l.pot_id = p.id and l.op_date <= b.last_date and """ + BankLineQuery.UNEXPLAINED + """
                                 ) n on b.last_date is not null
-             where p.org_id = ? and p.active and (? or hydra_sees_pot(p.id, ?))
+             where p.org_id = ? and p.type <> 'CURRENT' and p.active and (? or hydra_sees_pot(p.id, ?))
              order by p.type = 'BANK' desc, p.type = 'COMPANY' desc, p.name
             """;
 

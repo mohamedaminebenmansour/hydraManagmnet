@@ -29,8 +29,8 @@ public class FlowQuery {
      * MT1. difference: (start + in − out) − (accounts + road), computed on two sides; 0 or something is wrong.
      * why: FILTER, PART (the person sees a part of the money), COUNT_FIRST (D154); then the amounts are absent.
      */
-    public record Law(BigDecimal start, BigDecimal end, BigDecimal accounts, BigDecimal road, BigDecimal difference, String why) {
-        static Law absent(String why) { return new Law(null, null, null, null, null, why); }
+    public record Law(BigDecimal start, BigDecimal end, BigDecimal accounts, BigDecimal road, BigDecimal weOwe, BigDecimal difference, String why) {
+        static Law absent(String why) { return new Law(null, null, null, null, null, null, why); }
     }
 
     public record Summary(BigDecimal in, BigDecimal out, BigDecimal transfers, Law law, List<Node> roots, LocalDate first, LocalDate last) {}
@@ -115,11 +115,14 @@ public class FlowQuery {
                 select (select coalesce(sum(signed_amount), 0) from cash_pot_leg where org_id = ? and movement_date < ?)
                        + (select coalesce(sum(amount), 0) from money_road where org_id = ? and movement_date < ?),
                        (select coalesce(sum(signed_amount), 0) from cash_pot_leg where org_id = ? and movement_date <= ?),
-                       (select coalesce(sum(amount), 0) from money_road where org_id = ? and movement_date <= ?)
+                       (select coalesce(sum(amount), 0) from money_road where org_id = ? and movement_date <= ?),
+                       (select coalesce(-sum(l.signed_amount), 0) from cash_pot_leg l join cash_pot p on p.id = l.pot_id and p.type = 'CURRENT'
+                         where l.org_id = ? and l.movement_date <= ?)
                 """, (rs, i) -> {
-            BigDecimal start = rs.getBigDecimal(1), accounts = rs.getBigDecimal(2), road = rs.getBigDecimal(3), end = accounts.add(road);
-            return new Law(start, end, accounts, road, start.add(in).subtract(out).subtract(end), null);
-        }, me.getOrgId(), from, me.getOrgId(), from, me.getOrgId(), to, me.getOrgId(), to);
+            BigDecimal start = rs.getBigDecimal(1), all = rs.getBigDecimal(2), road = rs.getBigDecimal(3), weOwe = rs.getBigDecimal(4), end = all.add(road);
+            // D180: a debt to a partner is not money in the accounts: the two are said apart, the law keeps both.
+            return new Law(start, end, all.add(weOwe), road, weOwe, start.add(in).subtract(out).subtract(end), null);
+        }, me.getOrgId(), from, me.getOrgId(), from, me.getOrgId(), to, me.getOrgId(), to, me.getOrgId(), to);
     }
 
     /**

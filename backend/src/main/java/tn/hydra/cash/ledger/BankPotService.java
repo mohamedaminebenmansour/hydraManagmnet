@@ -105,6 +105,9 @@ public class BankPotService {
         if ("BANK".equals(box.get(0).get("type"))) {
             throw new BadRequestException("BANK_HAS_NO_HOLDER", "Un compte bancaire n'a pas de porteur.");
         }
+        if ("CURRENT".equals(box.get(0).get("type"))) {
+            throw new BadRequestException("CURRENT_HAS_NO_HOLDER", "Un compte courant n'a pas de porteur : personne n'y garde d'argent.");
+        }
         UUID userId = req == null ? null : req.userId();
         String holderName = null;
         if (userId != null) {

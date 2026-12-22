@@ -70,7 +70,8 @@ export class OperationFormComponent implements OnInit {
   protected readonly siteOptions = computed<PickOption[]>(() => this.s.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
   protected readonly siteName = computed(() => this.s.sites().find(p => p.id === this.s.project())?.name ?? '');
   protected readonly accounts = computed<PickOption[]>(() => this.s.pots().map(p => ({
-    id: p.id, label: p.name, icon: p.type === 'BANK' ? 'bank' : 'money', detail: p.type === 'BANK' ? p.bankName || 'Banque' : 'Caisse',
+    id: p.id, label: p.name, icon: p.type === 'BANK' ? 'bank' : p.type === 'CURRENT' ? 'person' : 'money',
+    detail: p.type === 'BANK' ? p.bankName || 'Banque' : p.type === 'CURRENT' ? 'Compte courant' : 'Caisse',
   })));
   protected readonly accountName = (id: string | null) => this.s.pots().find(p => p.id === id)?.name ?? '';
 

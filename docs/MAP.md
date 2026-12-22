@@ -102,6 +102,8 @@ front `features/cash/payable/`; test `cash/payable/InvoicePaymentTest`).
 V71 cash_count (D144: `cash_count` the signed count « PV », `cash_gap` missing or surplus money until decided, `cash_pot`
 float and frequency, `company_profile.cash_gap_tolerance`, nature ECART_CAISSE, permission CASH_GAP_DECIDE; front
 `features/cash/count/`; Excel helper `common/ExcelTable`; test `cash/count/CashCountTest`).
+V97 current_account (D180: `cash_pot.type` CURRENT, `current_of`; `cash/ledger/CurrentAccounts`, front `current-account-dialog`; test
+`cash/ledger/CurrentAccountTest`).
 V72 party_rib (D145: `party_rib` one approved and one waiting RIB per third party, `cash_movement.party_rib_id` stamped by
 trigger when a transfer is posted, `company_profile.require_rib`, permission RIB_APPROVE; front `features/cash/rib/`; test
 `cash/rib/PartyRibTest`).

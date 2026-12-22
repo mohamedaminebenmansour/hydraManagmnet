@@ -196,6 +196,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | K-14 | L'avance de démarrage demande-t-elle une facture, avec TVA ? | C | Rien avant la réponse | `modules/sales/spec.md` §13 |
 | K-15 | Notre part chez un titulaire : la TVA se calcule-t-elle avant ou après la retenue de garantie ? Le titulaire nous retient-il la RS, à quel taux et sur quel montant ? | C | TVA après la garantie ; RS 1 % du TTC (un cas réel) | `modules/market/titulaire.md` TL1 |
 | K-16 | Facturons-nous au titulaire toute notre part, et lui ses fournitures (deux factures), ou seulement le net ? | C | Deux factures, aucune compensation dans la TVA | `modules/market/titulaire.md` §11 |
+| K-17 | Un associé paie un fournisseur à notre place : quel compte et quel papier faut-il ? Peut-il arriver que l'associé doive de l'argent à la société, et qu'est-ce que cela coûte ? | G, C | Compte courant d'associé ; HYDRA avertit si l'associé devient débiteur | `docs/modules/cash/compte-courant.md` CC5 |
 
 ## L. Comptable externe : export, clôture, conservation
 

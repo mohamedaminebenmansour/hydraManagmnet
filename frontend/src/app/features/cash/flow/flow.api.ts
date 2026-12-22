@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 export interface FlowNode { key: string; label: string; amount: number; proven: number; operations: number; todo: number; children: FlowNode[] }
 
 export interface Law {
-  start: number | null; end: number | null; accounts: number | null; road: number | null; difference: number | null;
+  start: number | null; end: number | null; accounts: number | null; road: number | null; weOwe?: number | null; difference: number | null;
   why: 'FILTER' | 'PART' | 'COUNT_FIRST' | null;
 }
 

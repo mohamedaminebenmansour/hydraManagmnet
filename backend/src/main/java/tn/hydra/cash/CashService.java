@@ -454,7 +454,7 @@ public class CashService {
         List<PotResponse> result = new ArrayList<>(jdbc.queryForList("""
                 select id, org_id, type, project_id, name, currency, active, created_at, holder_id,
                        case when sees then bank_name end as bank_name, rib
-                from (select c.*, hydra_sees_pot(c.id, ?) as sees from cash_pot c where c.org_id = ? and c.type in ('COMPANY', 'BANK')) c
+                from (select c.*, hydra_sees_pot(c.id, ?) as sees from cash_pot c where c.org_id = ? and c.type in ('COMPANY', 'BANK', 'CURRENT')) c
                 where sees or hydra_has_permission(?, 'CASH_DRAFT') order by active desc, type desc, name asc
                 """, me.getId(), me.getOrgId(), me.getId())
                 .stream().map(CashService::toPotResponse).toList());
@@ -631,7 +631,7 @@ public class CashService {
     }
 
     /**
-     * No-overdraft guard: refuses (CAISSE_INSUFFISANTE) when balance - amount < 0.
+     * No-overdraft guard: refuses (CAISSE_INSUFFISANTE) when balance - amount < 0; a current account (D180) is a debt, never short.
      * lock=true takes the pot row lock (FOR UPDATE) first, so two concurrent posts
      * on the same pot are serialized and the second one sees the first one's OUT.
      * lock=false is the early warning at submit time; the locked check at posting
@@ -639,14 +639,14 @@ public class CashService {
      */
     public BigDecimal requireSufficientBalance(UUID potId, UUID orgId, BigDecimal amount, boolean lock) {
         List<String> names = jdbc.queryForList(
-                "select name from cash_pot where id = ? and org_id = ?" + (lock ? " for update" : ""),
+                "select case when type <> 'CURRENT' then name end from cash_pot where id = ? and org_id = ?" + (lock ? " for update" : ""),
                 String.class, potId, orgId);
         if (names.isEmpty()) {
             throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
         }
         BigDecimal before = computeBalance(potId);
         BigDecimal after = before.subtract(amount);
-        if (after.signum() < 0) {
+        if (after.signum() < 0 && names.get(0) != null) {
             throw new BusinessRuleException("CAISSE_INSUFFISANTE",
                     "Solde insuffisant dans la caisse « " + names.get(0) + " » : "
                             + (visibility.hiddenFromCaller(potId) ? "comptez d'abord la caisse, " : formatTnd(before) + " TND disponibles, ")

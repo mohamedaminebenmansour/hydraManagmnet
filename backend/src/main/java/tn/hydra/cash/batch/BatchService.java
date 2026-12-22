@@ -50,6 +50,9 @@ public class BatchService {
 
     public record Created(UUID id, boolean existing, int added) {}
 
+    /** A bank and a current account (D180) have no tickets. */
+    private static final Set<Object> NOT_A_BOX = Set.of("BANK", "CURRENT");
+
     private final JdbcTemplate jdbc;
     private final BatchQuery query;
     private final DocumentService documents;
@@ -84,7 +87,7 @@ public class BatchService {
 
     private Created box(AppUser me, Create c) {
         Map<String, Object> pot = pot(me, c.potId());
-        if ("BANK".equals(pot.get("type"))) throw new BadRequestException("BATCH_BANK", "Un relevé de caisse se fait sur une caisse, pas sur un compte en banque.");
+        if (NOT_A_BOX.contains(pot.get("type"))) throw new BadRequestException("BATCH_BANK", "Un relevé de caisse se fait sur une caisse, pas sur un compte en banque.");
         jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "cash_batch:" + c.potId());
         UUID draft = jdbc.queryForList("select id from cash_batch where pot_id = ? and status = 'DRAFT' and kind = 'BOX'", UUID.class, c.potId())
                 .stream().findFirst().orElse(null);
@@ -115,12 +118,12 @@ public class BatchService {
                  where m.org_id = ? and m.party_id = ? and m.money_kind = 'ADVANCE' and m.movement_type = 'OUT' and m.status = 'POSTED'
                  order by m.movement_date desc, m.created_at desc limit 1
                 """, me.getOrgId(), c.partyId()).stream().findFirst().orElse(Map.of());
-        UUID pot = c.potId() != null ? c.potId() : last.get("from_pot_id") != null && !"BANK".equals(last.get("type")) ? (UUID) last.get("from_pot_id")
+        UUID pot = c.potId() != null ? c.potId() : last.get("from_pot_id") != null && !NOT_A_BOX.contains(last.get("type")) ? (UUID) last.get("from_pot_id")
                 : jdbc.queryForList("select id from cash_pot where org_id = ? and type = 'COMPANY' and active order by created_at limit 1", UUID.class,
                         me.getOrgId()).stream().findFirst().orElseThrow(() -> new BusinessRuleException("NO_BOX",
                         "Créez d'abord la caisse du bureau : la justification passe par une caisse."));
         Map<String, Object> box = pot(me, pot);
-        if ("BANK".equals(box.get("type"))) throw new BadRequestException("BATCH_BANK", "La justification passe par une caisse, pas par la banque.");
+        if (NOT_A_BOX.contains(box.get("type"))) throw new BadRequestException("BATCH_BANK", "La justification passe par une caisse, pas par la banque.");
         UUID project = c.projectId() != null ? c.projectId() : box.get("project_id") != null ? (UUID) box.get("project_id")
                 : last.get("project_id") != null ? (UUID) last.get("project_id") : siege(me);
         requireProject(me, project);

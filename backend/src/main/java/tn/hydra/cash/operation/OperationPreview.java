@@ -9,6 +9,7 @@ import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.batch.OpenAdvance;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
+import tn.hydra.cash.ledger.CurrentAccounts;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.rib.PartyRibRules;
 import tn.hydra.common.BusinessRuleException;
@@ -59,10 +60,12 @@ public class OperationPreview {
     private final AlertRules alerts;
     private final DeliveryRefs deliveries;
     private final OpenAdvance advances;
+    private final CurrentAccounts currents;
 
     public OperationPreview(JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
-                            DeliveryRefs deliveries, OpenAdvance advances) {
+                            DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents) {
+        this.currents = currents;
         this.advances = advances;
         this.jdbc = jdbc;
         this.users = users;
@@ -225,6 +228,14 @@ public class OperationPreview {
             }
         }
         if (!reads(me, pot) || visibility.hidden(auth, pot)) return Optional.empty();
+        String current = currents.kind(me, pot);
+        if (current != null) {                       // D180: a debt, not a balance; a partner who owes the company is a warning
+            return jdbc.query("select p.name, coalesce((select sum(l.signed_amount) from cash_pot_leg l where l.pot_id = p.id), 0) from cash_pot p where p.id = ?", (rs, i) -> {
+                BigDecimal then = rs.getBigDecimal(2).add(change);
+                boolean odd = then.signum() > 0 && change.signum() > 0 && "ASSOCIATE".equals(current);
+                return new Line(odd ? "WARN" : "INFO", "person", CurrentAccounts.words(rs.getString(1), then) + (odd ? " Vérifiez avec votre comptable." : ""));
+            }, pot).stream().findFirst();
+        }
         return Optional.of(jdbc.queryForObject("""
                 select p.name, coalesce((select sum(l.signed_amount) from cash_pot_leg l where l.pot_id = p.id), 0) from cash_pot p
                  where p.id = ? and p.org_id = ?

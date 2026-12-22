@@ -157,6 +157,12 @@ export class CashService {
     );
   }
 
+  /** T37 A12 — POST /api/cash/pots/current (CASH_POT_MANAGE): its id, or null when refused. */
+  createCurrentAccount(body: { name: string; of: string }): Observable<string | null> {
+    return this.http.post<{ id: string }>('/api/cash/pots/current', body).pipe(
+      map(r => r.id), catchError(err => { this.toastError(err, 'Compte courant non créé'); return of(null); }));
+  }
+
   /**
    * V1.1 — PUT /api/cash/pots/{id}/holder (CASH_POT_MANAGE). userId null = no holder. Errors are left to the caller:
    * HANDOVER_COUNT_REQUIRED (D144) may be forced by the gérant with a reason.

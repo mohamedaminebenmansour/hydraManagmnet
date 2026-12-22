@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.cash.ledger.CurrentAccounts;
 import tn.hydra.cash.alert.AlertKind;
 import tn.hydra.cash.alert.AlertQuery;
 import tn.hydra.cash.alert.AlertRules;
@@ -40,9 +41,9 @@ import java.util.function.Function;
 @Service
 public class CompanyDashboardQuery {
 
-    /** TB6. available = banks + boxes + road; absent when a box must be counted first. accountsBefore: banks + boxes at the end of last month. */
+    /** TB6. available = banks + boxes + road; absent when a box must be counted first. weOwe (D180): current accounts, never deducted from available. accountsBefore: banks + boxes at the end of last month. */
     public record Money(BigDecimal available, BigDecimal banks, BigDecimal boxes, BigDecimal road, BigDecimal accountsBefore, LocalDate beforeDay,
-                        String oldestBank, LocalDate oldestStatement, boolean countFirst) {}
+                        String oldestBank, LocalDate oldestStatement, boolean countFirst, BigDecimal weOwe) {}
 
     /** TB3: this month up to today, and the same days of the month before. */
     public record Month(LocalDate from, LocalDate to, LocalDate beforeFrom, LocalDate beforeTo, BigDecimal in, BigDecimal inBefore,
@@ -90,8 +91,11 @@ public class CompanyDashboardQuery {
     private final ForecastQuery forecast;
     private final ClientMargin clients;
 
+    private final CurrentAccounts currents;
+
     public CompanyDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules,
-                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility, ForecastQuery forecast, ClientMargin clients) {
+                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility, ForecastQuery forecast, ClientMargin clients, CurrentAccounts currents) {
+        this.currents = currents;
         this.clients = clients;
         this.jdbc = jdbc;
         this.flows = flows;
@@ -169,8 +173,9 @@ public class CompanyDashboardQuery {
         boolean countFirst = visibility.hidesOne(auth);
         LocalDate beforeDay = YearMonth.from(today).minusMonths(1).atEndOfMonth();
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
+        BigDecimal weOwe = currents.owed(me);
         return jdbc.queryForObject("""
-                with mine as (select id, type, name, org_id from cash_pot where org_id = ? and active and (? or hydra_sees_pot(id, ?))),
+                with mine as (select id, type, name, org_id from cash_pot where org_id = ? and type <> 'CURRENT' and active and (? or hydra_sees_pot(id, ?))),
                      sums as (select coalesce(sum(l.signed_amount) filter (where p.type = 'BANK'), 0) as banks,
                                      coalesce(sum(l.signed_amount) filter (where p.type <> 'BANK'), 0) as boxes,
                                      coalesce(sum(l.signed_amount) filter (where l.movement_date <= ?), 0) as before
@@ -186,7 +191,7 @@ public class CompanyDashboardQuery {
             BigDecimal banks = rs.getBigDecimal(1), boxes = rs.getBigDecimal(2), road = rs.getBigDecimal(4);
             Date last = rs.getDate(6);
             return new Money(countFirst ? null : banks.add(boxes).add(road), banks, countFirst ? null : boxes, road, countFirst ? null : rs.getBigDecimal(3),
-                    beforeDay, rs.getString(5), last == null ? null : last.toLocalDate(), countFirst);
+                    beforeDay, rs.getString(5), last == null ? null : last.toLocalDate(), countFirst, weOwe);
         }, me.getOrgId(), owner, me.getId(), Date.valueOf(beforeDay), me.getOrgId());
     }
 

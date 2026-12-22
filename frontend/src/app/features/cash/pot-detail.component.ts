@@ -16,8 +16,7 @@ import { balanceText,
   CashMovement, CashPot, StatementLine,
   PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON, NATURE_LABEL,
   formatAmount, formatDate,
-  movementTypeVisual, movementStatusVisual, movementPending, potDirection, potTypeVisual,
-} from '@app/core/models/cash.model';
+  movementTypeVisual, movementStatusVisual, movementPending, potDirection, potTypeVisual, isBox } from '@app/core/models/cash.model';
 
 /**
  * PotDetailComponent — /tresorerie/caisses/:potId
@@ -61,15 +60,15 @@ import { balanceText,
             </div>
           </div>
           <div class="pd-balance-wrap">
-            <div class="pd-balance-label">Solde</div>
-            <div class="pd-balance" [class.neg]="(balance() ?? 0) < 0" [class.words]="balance() === null">{{ balanceText(balance()) }}</div>
+            <div class="pd-balance-label">{{ p.type !== 'CURRENT' ? 'Solde' : (balance() ?? 0) > 0 ? 'Doit à la société' : 'La société lui doit' }}</div>
+            <div class="pd-balance" [class.neg]="p.type !== 'CURRENT' && (balance() ?? 0) < 0" [class.words]="balance() === null">{{ balanceText(p.type === 'CURRENT' && balance() !== null ? size(balance()!) : balance()) }}</div>
           </div>
         </header>
         @if (p.type === 'BANK' && (p.bankName || p.ribMasked)) {
           <p class="pd-bank">{{ p.bankName }} @if (p.ribMasked) { · RIB {{ p.ribMasked }} }</p>
         }
         <app-pot-ledger-panel [pot]="p" [refresh]="counted()" />
-        @if (p.type !== 'BANK') { <app-cash-box-card [pot]="p" (changed)="afterCount()" /> }
+        @if (isBox(p)) { <app-cash-box-card [pot]="p" (changed)="afterCount()" /> }
         @if (p.type === 'BANK') { <app-bank-account-card [potId]="p.id" /> }
 
         <!-- CTAs -->
@@ -293,6 +292,8 @@ import { balanceText,
   `
 })
 export class PotDetailComponent implements OnInit {
+  protected readonly isBox = isBox;
+  protected readonly size = Math.abs;
   private route = inject(ActivatedRoute);
   private cashService = inject(CashService);
   private partyService = inject(PartyService);

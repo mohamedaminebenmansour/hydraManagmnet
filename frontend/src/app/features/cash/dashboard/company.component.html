@@ -30,6 +30,10 @@
             {{ o.markets === 0 ? 'Les clients ont payé tout ce qui est décompté.' : o.markets === 1 ? 'sur 1 marché client.' : 'sur ' + o.markets + ' marchés clients.' }}</span>
         } @else { <span>On nous doit : pas encore suivi. Créez les marchés clients dans « Chantiers ».</span> }
       </p>
+      @if (b.money.weOwe; as w) {
+        <p class="hint owed"><hydra-icon name="person" /><span>{{ w > 0 ? 'Nous devons aux associés et sociétés liées' : 'Des associés ou sociétés liées nous doivent' }}&nbsp;:
+          <a routerLink="/tresorerie/caisses"><strong>{{ tnd(w > 0 ? w : -w) }}</strong></a> (non compté dans l'argent disponible).</span></p>
+      }
 
       <section aria-labelledby="tb-d">
         <h2 id="tb-d">Ce qui demande votre décision</h2>

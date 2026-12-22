@@ -14,14 +14,16 @@ import java.util.UUID;
 public class CashLedgerController {
 
     private final BankPotService banks;
+    private final CurrentAccounts currents;
     private final TransitService transit;
     private final CorrectionService corrections;
 
     private final CashSettingsService settings;
 
     public CashLedgerController(BankPotService banks, TransitService transit, CorrectionService corrections,
-                                CashSettingsService settings) {
+                                CashSettingsService settings, CurrentAccounts currents) {
         this.settings = settings;
+        this.currents = currents;
         this.banks = banks;
         this.transit = transit;
         this.corrections = corrections;
@@ -40,6 +42,13 @@ public class CashLedgerController {
     public CashSettingsService.CashSettings updateSettings(@RequestBody CashSettingsService.CashSettings req,
                                                            Authentication auth) {
         return settings.update(auth, req);
+    }
+
+    /** T37 A12: the current account of a partner or a sister company. */
+    @PostMapping("/pots/current")
+    @PreAuthorize("hasAuthority('PERM_CASH_POT_MANAGE')")
+    public CurrentAccounts.Created createCurrent(@RequestBody CurrentAccounts.CreateRequest req, Authentication auth) {
+        return currents.create(auth, req);
     }
 
     @PostMapping("/pots/bank")

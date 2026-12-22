@@ -11,7 +11,7 @@ import { UserService } from '@app/core/services/user.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { UserOptionDto } from '@app/core/models/user.model';
-import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.model';
+import { BalanceResponse, CashPot, formatAmount, isBox } from '@app/core/models/cash.model';
 
 /**
  * V1.1 — under the pot hero: the four balance cards (Écrit · dont non réel · Réel · En transit, R2 + R3)
@@ -58,7 +58,7 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
         }
       </div>
     }
-    @if (canManage && pot().type !== 'BANK') {
+    @if (canManage && isBox(pot())) {
       <div class="plp-holder">
         <label for="plp-holder-select">Détenteur de la caisse</label>
         <p-select inputId="plp-holder-select" [options]="users()" optionLabel="fullName" optionValue="id"
@@ -97,6 +97,7 @@ import { BalanceResponse, CashPot, formatAmount } from '@app/core/models/cash.mo
   `]
 })
 export class PotLedgerPanelComponent implements OnChanges {
+  protected readonly isBox = isBox;
   pot = input.required<CashPot>();
   /** Changes when the box was counted: the balances are read again. */
   refresh = input(0);

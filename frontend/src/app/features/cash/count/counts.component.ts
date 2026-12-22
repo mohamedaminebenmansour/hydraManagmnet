@@ -6,7 +6,7 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { Subscription } from 'rxjs';
-import { formatAmount, formatDate } from '@app/core/models/cash.model';
+import { formatAmount, formatDate, isBox } from '@app/core/models/cash.model';
 import { CountRow, countLook, countState } from '@app/core/models/cash-count.model';
 import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -132,7 +132,7 @@ export class CashCountsComponent {
   ];
   filters = computed<FilterDef[]>(() => [
     { key: 'potId', label: 'Caisse', icon: 'pi-wallet', kind: 'select',
-      options: this.cash.pots().filter(p => p.type !== 'BANK').map(p => ({ value: p.id, label: p.name })) },
+      options: this.cash.pots().filter(p => isBox(p)).map(p => ({ value: p.id, label: p.name })) },
     { key: 'state', label: 'État', icon: 'pi-flag', kind: 'select', options: [
       { value: 'TO_SIGN', label: 'À signer' }, { value: 'GAP', label: 'Avec écart' }, { value: 'REQUESTED', label: 'Surprise à faire' }] },
     { key: 'kind', label: 'Type', icon: 'pi-tag', kind: 'select', options: [

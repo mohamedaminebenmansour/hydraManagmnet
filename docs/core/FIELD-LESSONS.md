@@ -81,7 +81,7 @@ Plan: V1.4 count exists; the STC block is **new** (T37).
 Several payments were made from a partner's personal bank account and from one company's account for another company's cost.
 → **The paying account is chosen from the company's list. A personal account is allowed only as « payé par l'associé », which books a
 debt of the company to that partner (compte courant associé). Money of SOC-A paying SOC-C's cost creates an inter-company debt.**
-Plan: **new** (T37); profit distribution as its own movement type, never a project cost.
+Plan: done, D180 (`docs/modules/cash/compte-courant.md`). Left: profit distribution as its own movement type, never a project cost.
 
 ### A13 — The account with the main contractor is a ledger, not a monthly sheet
 Two earlier reports gave opposite balances with the main contractor; each month's sheet started from a typed opening balance.
