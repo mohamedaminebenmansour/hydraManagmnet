@@ -1,0 +1,131 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZoneChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { BehaviorSubject } from 'rxjs';
+import { buildPlaces } from '@app/core/modules/places';
+import { PERM } from '@app/core/permissions';
+import { Detail, Figures, MarketRequest } from './market.api';
+import { MarketComponent } from './market.component';
+import { MARKET_MANIFEST } from './market.manifest';
+import { MarketsComponent } from './markets.component';
+import { STATES, figureLines, marketErrors, readNumber, stateLook } from './market-words';
+
+const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
+
+const request = (o: Partial<MarketRequest> = {}): MarketRequest => ({
+  projectId: 'p', partyId: 'c', reference: 'M-1', signedOn: null, vatRate: 19, retentionRate: 10, retentionBase: 'TTC', rsRate: 1.5,
+  vatWithholdingRate: 25, advanceAmount: 2500, advanceRecoveryRate: 10, note: null, version: null, ...o,
+});
+
+/** Décompte n°2 of the spec example MK2, as the server answers it. */
+const n2: Figures = { worksHt: 25000, previousHt: 9000, periodHt: 16000, vat: 3040, periodTtc: 19040, retention: 1904, advanceRepaid: 1600, rs: 285.6,
+  vatWithheld: 760, net: 14490.4 };
+
+const detail = (o: Partial<Detail> = {}): Detail => ({
+  market: { id: 'm1', reference: 'M-1', projectId: 'p', projectName: 'PRJ-A', partyId: 'c', partyName: 'MO-A', signedOn: null, vatRate: 19, retentionRate: 10,
+    retentionBase: 'TTC', rsRate: 1.5, vatWithholdingRate: 25, advanceAmount: 2500, advanceRecoveryRate: 10, note: null, version: 2 },
+  account: { marketHt: 25000, worksHt: 25000, advance: 2500, netIssued: 22641.25, due: 25141.25, received: 10000, left: 15141.25, retentionKept: 2618.8,
+    taxesKept: 1453.95, state: 'TO_COLLECT' },
+  lines: [{ bordereauLineId: 'b1', key: '1|pose', articleNo: '1', designation: 'Pose PEHD DN110', unit: 'ml', quantity: 1000, unitPrice: 20, amount: 20000,
+    done: 1000, doneAmount: 20000, draft: 0 }],
+  decomptes: [{ id: 'd2', number: 2, clientRef: null, periodEnd: '2026-11-30', status: 'ISSUED', note: null, figures: n2, issuedBy: 'Gérant', version: 1 }],
+  receipts: [{ id: 'r1', number: 'OP-1', date: '2026-12-01', label: 'Virement client', amount: 10000 }],
+  rights: { write: true, issue: true }, draftId: null, draft: null, ...o,
+});
+
+describe('Marchés clients: words and checks (T27)', () => {
+  it('names each state with a word and an icon, never a colour alone (DS-02)', () => {
+    for (const s of Object.values(STATES)) { expect(s.label).toBeTruthy(); expect(s.look.icon).toMatch(/^pi-/); }
+    expect(stateLook('TO_COLLECT').label).toBe('À encaisser');
+    expect(stateLook('RECEIVED_MORE').label).toBe('Reçu en plus');
+    expect(stateLook('X').label).toBe('X');
+  });
+
+  it('reads numbers typed in French', () => {
+    expect(readNumber('1 500,5')).toBe(1500.5);
+    expect(readNumber('')).toBeNull();
+    expect(readNumber('abc')).toBeNaN();
+  });
+
+  it('gives the lines A to J in order, the subtracted ones marked (MK1)', () => {
+    const l = figureLines(n2);
+    expect(l.map(x => x.letter).join('')).toBe('ABCDEFGHIJ');
+    expect(l.filter(x => x.minus).map(x => x.letter).join('')).toBe('BFGHI');
+    expect(l[9].label).toBe('Net à payer');
+    expect(l[9].amount).toBe(14490.4);
+  });
+
+  it('checks the market form as the server does', () => {
+    expect(marketErrors(request())).toEqual({});
+    const e = marketErrors(request({ projectId: null, partyId: null, reference: ' ', vatRate: 40, rsRate: NaN, advanceAmount: -1 }));
+    expect(Object.keys(e).sort()).toEqual(['advanceAmount', 'partyId', 'projectId', 'reference', 'rsRate', 'vatRate']);
+  });
+
+  it('is a tab of « Chantiers »', () => {
+    const places = buildPlaces([MARKET_MANIFEST], e => e.perm === PERM.MARKET_READ);
+    expect(places.map(p => p.code)).toEqual(['chantiers']);
+    expect(places[0].pages[0].path).toBe('/marches');
+  });
+});
+
+describe('Marchés clients pages (T27)', () => {
+  const setup = (component: unknown, params: Record<string, string> = {}) => {
+    TestBed.configureTestingModule({
+      imports: [component as never],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
+        { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap(params)), queryParamMap: new BehaviorSubject(convertToParamMap({})) } }],
+    });
+  };
+
+  it('the list: one row per market, the total of the rows, « Nouveau marché » for who may write', () => {
+    setup(MarketsComponent);
+    const f = TestBed.createComponent(MarketsComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/markets').flush({ canWrite: true, rows: [
+      { id: 'm1', reference: 'M-1', projectId: 'p', projectName: 'PRJ-A', partyId: 'c', partyName: 'MO-A', marketHt: 25000, worksHt: 22000, due: 25141.25,
+        received: 10000, left: 15141.25, state: 'TO_COLLECT', draft: false },
+      { id: 'm2', reference: 'M-2', projectId: 'q', projectName: 'PRJ-B', partyId: 'c', partyName: 'MO-A', marketHt: 10000, worksHt: 0, due: 0,
+        received: 1000, left: -1000, state: 'RECEIVED_MORE', draft: true },
+    ] });
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(el.querySelectorAll('hydra-grid tbody tr').length).toBe(2);
+    expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).toContain('14 141,250');
+    expect(flat(el.textContent!)).toContain('Reçu en plus');
+    expect(flat(el.textContent!)).toContain('décompte en brouillon');
+    expect(el.textContent).toContain('Nouveau marché');
+  });
+
+  it('the market: « Reste à encaisser » first, then the account of MK3 in order', () => {
+    setup(MarketComponent, { id: 'm1' });
+    const f = TestBed.createComponent(MarketComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/markets/m1').flush(detail());
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(flat(el.querySelector('.left')!.textContent!)).toContain('15 141,250');
+    expect(flat(el.querySelector('.left')!.textContent!)).toContain('À encaisser');
+    const rows = Array.from(el.querySelectorAll('.account tr')).map(r => flat(r.textContent!));
+    const labels = Array.from(el.querySelectorAll('.account th')).map(h => flat(h.textContent!).replace(/^[−=]\s?/, '').split(' ')[0]);
+    expect(labels).toEqual(['Avance', 'Net', 'Dû', 'Encaissé', 'Reste']);
+    expect(rows[2]).toContain('25 141,250');
+    expect(rows[3]).toContain('−10 000,000');
+    expect(el.textContent).toContain('Exporter le décompte n°2');
+    expect(el.textContent).toContain('Nouveau décompte');
+  });
+
+  it('who may only read sees no button to write', () => {
+    setup(MarketComponent, { id: 'm1' });
+    const f = TestBed.createComponent(MarketComponent);
+    const http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/markets/m1').flush(detail({ rights: { write: false, issue: false } }));
+    f.detectChanges();
+    expect(f.nativeElement.textContent).not.toContain('Nouveau décompte');
+  });
+});

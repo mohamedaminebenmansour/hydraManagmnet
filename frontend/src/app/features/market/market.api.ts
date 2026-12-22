@@ -1,0 +1,88 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+/** T27 (docs/modules/market/spec.md): mirrors tn.hydra.market. Amounts in TND, 3 decimals; dates are ISO days. */
+export type MarketState = 'TO_COLLECT' | 'RECEIVED_MORE' | 'UP_TO_DATE';
+
+export interface MarketRow {
+  id: string; reference: string; projectId: string; projectName: string; partyId: string; partyName: string; marketHt: number; worksHt: number;
+  due: number; received: number; left: number; state: MarketState; draft: boolean;
+}
+
+export interface Market {
+  id: string; reference: string; projectId: string; projectName: string; partyId: string; partyName: string; signedOn: string | null; vatRate: number;
+  retentionRate: number; retentionBase: 'HT' | 'TTC'; rsRate: number; vatWithholdingRate: number; advanceAmount: number; advanceRecoveryRate: number;
+  note: string | null; version: number;
+}
+
+/** MK1: the lines A to J of a décompte. */
+export interface Figures {
+  worksHt: number; previousHt: number; periodHt: number; vat: number; periodTtc: number; retention: number; advanceRepaid: number; rs: number;
+  vatWithheld: number; net: number;
+}
+
+/** MK3: the account of the market. */
+export interface Account {
+  marketHt: number; worksHt: number; advance: number; netIssued: number; due: number; received: number; left: number; retentionKept: number;
+  taxesKept: number; state: MarketState;
+}
+
+export interface Line {
+  bordereauLineId: string; key: string; articleNo: string | null; designation: string; unit: string; quantity: number; unitPrice: number; amount: number;
+  done: number; doneAmount: number; draft: number;
+}
+
+export interface DecompteRow {
+  id: string; number: number; clientRef: string | null; periodEnd: string; status: 'DRAFT' | 'ISSUED'; note: string | null; figures: Figures | null;
+  issuedBy: string | null; version: number;
+}
+
+export interface Receipt { id: string; number: string | null; date: string; label: string; amount: number }
+
+export interface Qty { key: string; quantity: number }
+
+export interface Detail {
+  market: Market; account: Account; lines: Line[]; decomptes: DecompteRow[]; receipts: Receipt[]; rights: { write: boolean; issue: boolean };
+  draftId: string | null; draft: Qty[] | null;
+}
+
+export interface PreviewLine {
+  key: string; articleNo: string | null; designation: string; unit: string; unitPrice: number; marketQuantity: number; before: number; period: number;
+  after: number; periodAmount: number; afterAmount: number; over: boolean;
+}
+
+export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[] }
+
+export interface Option { id: string; label: string }
+
+export interface MarketRequest {
+  projectId: string | null; partyId: string | null; reference: string; signedOn: string | null; vatRate: number | null; retentionRate: number | null;
+  retentionBase: 'HT' | 'TTC'; rsRate: number | null; vatWithholdingRate: number | null; advanceAmount: number | null; advanceRecoveryRate: number | null;
+  note: string | null; version: number | null;
+}
+
+export interface DecompteRequest { periodEnd: string; clientRef: string | null; note: string | null; lines: Qty[]; version: number | null }
+
+@Injectable({ providedIn: 'root' })
+export class MarketApi {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/markets';
+
+  list(): Observable<{ rows: MarketRow[]; canWrite: boolean }> { return this.http.get<{ rows: MarketRow[]; canWrite: boolean }>(this.base); }
+  export(f: { project: readonly string[]; party: readonly string[]; state: readonly string[]; q: string }): Observable<Blob> {
+    return this.http.get(`${this.base}/export`, { responseType: 'blob', params: f });
+  }
+  options(): Observable<{ projects: Option[]; parties: Option[] }> { return this.http.get<{ projects: Option[]; parties: Option[] }>(`${this.base}/options`); }
+  create(r: MarketRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(this.base, r); }
+  read(id: string): Observable<Detail> { return this.http.get<Detail>(`${this.base}/${id}`); }
+  change(id: string, r: MarketRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}`, r); }
+  preview(id: string, lines: Qty[]): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/decomptes/preview`, lines); }
+  open(id: string, r: DecompteRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/${id}/decomptes`, r); }
+  changeDecompte(did: string, r: DecompteRequest): Observable<void> { return this.http.put<void>(`${this.base}/decomptes/${did}`, r); }
+  issue(did: string, version: number): Observable<{ warnings: string[] }> {
+    return this.http.post<{ warnings: string[] }>(`${this.base}/decomptes/${did}/issue`, { version });
+  }
+  abandon(did: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/decomptes/${did}`, { params: { version } }); }
+  excel(did: string): Observable<Blob> { return this.http.get(`${this.base}/decomptes/${did}/excel`, { responseType: 'blob' }); }
+}

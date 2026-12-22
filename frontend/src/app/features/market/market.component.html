@@ -1,0 +1,98 @@
+<hydra-page [title]="title()" [sub]="sub()">
+  @if (data(); as d) {
+    <div action class="actions">
+      @if (d.rights.write) {
+        <hydra-button kind="main" icon="work" [label]="d.draftId ? 'Reprendre le brouillon' : 'Nouveau décompte'" (press)="openDecompte()" />
+      }
+      @if (shown(); as s) { <hydra-button icon="export" [label]="'Exporter le décompte n°' + s.number" [busy]="busy() === 'excel'" (press)="excel(s)" /> }
+    </div>
+  }
+  @if (failed()) { <hydra-error text="Impossible de lire ce marché." (retry)="load()" /> }
+  @else if (data(); as d) {
+    <div class="stack">
+      <section class="top" aria-label="En bref">
+        <div class="left" [class.wait]="d.account.left < 0">
+          <span class="label">Reste à encaisser</span>
+          <strong class="big"><hydra-money [value]="d.account.left" [signed]="d.account.left < 0" /></strong>
+          <hydra-status [tone]="states[d.account.state].tone" [label]="states[d.account.state].label" />
+        </div>
+        <div class="sentence">
+          <p>{{ sentence() }}</p>
+          <p class="terms">Marché {{ money(d.account.marketHt) }} HT · {{ terms() }}</p>
+        </div>
+      </section>
+
+      <div class="tabs" role="tablist" aria-label="Parties du marché">
+        @for (t of tabs(); track t.key) {
+          <button type="button" role="tab" [attr.aria-selected]="tab() === t.key" [class.on]="tab() === t.key" (click)="show(t.key)">{{ t.label }}</button>
+        }
+      </div>
+
+      @switch (tab()) {
+        @case ('compte') {
+          <section aria-label="Compte du client">
+            <table class="account">
+              <tbody>
+                @for (r of rows(); track r.label) {
+                  <tr [class.strong]="r.strong">
+                    <th scope="row">
+                      @if (r.minus) { <span class="sign" aria-hidden="true">−</span> } @else if (r.strong) { <span class="sign" aria-hidden="true">=</span> }
+                      @if (r.tab) { <button type="button" class="link" (click)="show(r.tab)">{{ r.label }}</button> } @else { {{ r.label }} }
+                      @if (r.note) { <small>{{ r.note }}</small> }
+                    </th>
+                    <td><hydra-money [value]="r.minus ? -r.amount : r.amount" [signed]="!!r.minus || r.amount < 0" /></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (d.account.left < 0) {
+              <p class="notice wait"><hydra-icon name="late" /> Le client a payé {{ money(-d.account.left) }} de plus que les décomptes émis : un décompte manque, ou un encaissement est sur le mauvais chantier.</p>
+            }
+            @if (d.draftId) {
+              <p class="notice"><hydra-icon name="info" /> Un décompte est en brouillon : il ne compte pas tant qu'il n'est pas émis.
+                @if (d.rights.write) { <button type="button" class="link" (click)="openDecompte()">Le reprendre</button> }</p>
+            }
+            <p class="hint">Chaque montant vient d'un document : décompte émis, entrée d'argent du client sur ce chantier. Les taux des retenues fiscales sont à confirmer par votre comptable.</p>
+          </section>
+        }
+        @case ('travaux') {
+          <section aria-label="Travaux">
+            <div class="bar">@if (d.rights.write) { <hydra-button icon="sign" label="Modifier le marché" (press)="form().show(d)" /> }</div>
+            <hydra-grid [columns]="lineColumns" [rows]="lineRows()" [total]="d.lines.length" [size]="500" [totals]="lineTotals()"
+                        emptyText="Le bordereau actif n'a aucune ligne avec un prix." />
+            <p class="hint">Les quantités et les prix viennent du bordereau actif du chantier. Le cumul vient des décomptes émis.</p>
+          </section>
+        }
+        @case ('decomptes') {
+          <section aria-label="Décomptes">
+            <hydra-grid [columns]="decColumns" [rows]="decRows()" [total]="d.decomptes.length" [size]="100" [totals]="decTotals()" [statusVisual]="look"
+                        emptyText="Aucun décompte : « Nouveau décompte » pour reprendre l'attachement signé de la période." (rowClick)="pick($event)" />
+            @if (shown(); as s) {
+              <h2 class="sub">Décompte n°{{ s.number }} au {{ day(s.periodEnd) }}</h2>
+              <table class="account calc" aria-label="Calcul du décompte">
+                <tbody>
+                  @for (f of shownLines(); track f.letter) {
+                    <tr [class.strong]="f.strong">
+                      <th scope="row"><span class="letter">{{ f.letter }}</span> {{ f.label }}</th>
+                      <td><hydra-money [value]="f.minus ? -f.amount : f.amount" [signed]="!!f.minus" /></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              <p class="hint">Émis par {{ s.issuedBy ?? '—' }}. Un décompte émis ne change plus : une erreur se corrige sur le décompte suivant.</p>
+            }
+          </section>
+        }
+        @case ('encaissements') {
+          <section aria-label="Encaissements">
+            <hydra-grid [columns]="recColumns" [rows]="recRows()" [total]="d.receipts.length" [size]="100" [totals]="recTotals()"
+                        emptyText="Aucun encaissement de ce client sur ce chantier." />
+            <p class="hint">Un encaissement se saisit dans Trésorerie (entrée d'argent), avec ce client comme tiers et ce chantier. HYDRA ne fait jamais de facture à partir d'un paiement.</p>
+          </section>
+        }
+      }
+    </div>
+  } @else { <p role="status">Chargement…</p> }
+</hydra-page>
+<app-market-form (saved)="load()" />
+<app-decompte-form (done)="decompteDone($event)" />

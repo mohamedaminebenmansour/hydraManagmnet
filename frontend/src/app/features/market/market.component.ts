@@ -1,0 +1,170 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { dateText } from '@app/shared/forms/date-text';
+import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { StatusComponent } from '@app/shared/ui/status.component';
+import { DecompteFormComponent } from './decompte-form.component';
+import { MarketFormComponent } from './market-form.component';
+import { DecompteRow, Detail, MarketApi } from './market.api';
+import { STATES, figureLines, qtyText, rateText } from './market-words';
+
+type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements';
+
+/** One line of « Compte » (MK3): the sign is in the words, the amount is positive. */
+interface AccountRow { label: string; amount: number; strong?: boolean; minus?: boolean; tab?: TabKey; note?: string }
+
+const DEC_LOOK: Record<string, StatusLook> = {
+  ISSUED: { label: 'Émis', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
+  DRAFT: { label: 'Brouillon', icon: 'pi-pencil', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
+};
+
+const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
+
+/**
+ * T27, the page of one client market (spec §7): « Reste à encaisser » first (DS-06), then the account, the works of the bordereau, the décomptes
+ * (lines A–J of each, its Excel) and the money received. Every figure comes from the server (MarketDetail).
+ */
+@Component({
+  selector: 'app-market',
+  imports: [ButtonComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MoneyComponent, PageComponent,
+    StatusComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './market.component.html',
+  styleUrl: './market.component.scss',
+})
+export class MarketComponent {
+  private readonly api = inject(MarketApi);
+  private readonly route = inject(ActivatedRoute);
+  private readonly msgs = inject(MessageService);
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly form = viewChild.required(MarketFormComponent);
+  protected readonly decompte = viewChild.required(DecompteFormComponent);
+
+  private id = '';
+  protected readonly data = signal<Detail | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly busy = signal('');
+  protected readonly tab = signal<TabKey>('compte');
+  /** The issued décompte whose lines A–J are shown (the last one by default). */
+  protected readonly picked = signal<string | null>(null);
+  protected readonly states = STATES;
+  protected readonly money = (v: number | null | undefined) => moneyText(v ?? 0) + ' TND';
+  protected readonly day = dateText;
+  protected readonly look = (s: string) => DEC_LOOK[s] ?? { label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
+
+  protected readonly tabs = computed<{ key: TabKey; label: string }[]>(() => {
+    const d = this.data(), n = (k: number) => (k ? ` (${k})` : '');
+    return [
+      { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
+      { key: 'decomptes', label: 'Décomptes' + n(d?.decomptes.length ?? 0) }, { key: 'encaissements', label: 'Encaissements' + n(d?.receipts.length ?? 0) },
+    ];
+  });
+  protected readonly title = computed(() => { const m = this.data()?.market; return m ? `${m.projectName} · ${m.reference}` : 'Marché client'; });
+  protected readonly sub = computed(() => { const m = this.data()?.market; return m ? `Client : ${m.partyName}` : ''; });
+  protected readonly issued = computed(() => (this.data()?.decomptes ?? []).filter(d => d.status === 'ISSUED'));
+  protected readonly terms = computed(() => {
+    const m = this.data()!.market;
+    return [`TVA ${rateText(m.vatRate)}`, `retenue de garantie ${rateText(m.retentionRate)} du ${m.retentionBase}`, `retenue à la source ${rateText(m.rsRate)}`,
+      `retenue de TVA ${rateText(m.vatWithholdingRate)}`,
+      m.advanceAmount ? `avance ${this.money(m.advanceAmount)} remboursée à ${rateText(m.advanceRecoveryRate)}` : 'pas d\'avance',
+      m.signedOn ? `signé le ${dateText(m.signedOn)}` : 'date de signature non saisie'].join(' · ');
+  });
+  protected readonly sentence = computed(() => {
+    const a = this.data()!.account, n = this.issued().length;
+    if (!n) return 'Aucun décompte émis : le client ne doit encore rien pour les travaux.';
+    const pct = a.marketHt ? Math.round((a.worksHt / a.marketHt) * 1000) / 10 : 0;
+    return `${n === 1 ? '1 décompte émis' : `${n} décomptes émis`} : ${this.money(a.worksHt)} HT de travaux, ${String(pct).replace('.', ',')} % du marché.`;
+  });
+  protected readonly rows = computed<AccountRow[]>(() => {
+    const a = this.data()!.account;
+    const out: AccountRow[] = [];
+    if (a.advance) out.push({ label: 'Avance de démarrage', amount: a.advance, note: 'Versée par le client, remboursée sur chaque décompte' });
+    out.push(
+      { label: 'Net des décomptes émis', amount: a.netIssued, tab: 'decomptes', note: `Après retenue de garantie ${this.money(a.retentionKept)}, retenues fiscales ${this.money(a.taxesKept)}` },
+      { label: 'Dû par le client', amount: a.due, strong: true },
+      { label: 'Encaissé', amount: a.received, minus: true, tab: 'encaissements' },
+      { label: 'Reste à encaisser', amount: a.left, strong: true },
+    );
+    return out;
+  });
+  protected readonly lineColumns: GridColumn[] = [
+    { key: 'articleNo', label: 'N°', kind: 'mono' }, { key: 'designation', label: 'Désignation', sub: 'unit' }, { key: 'quantityText', label: 'Quantité du marché' },
+    { key: 'unitPrice', label: 'Prix unitaire HT', kind: 'money' }, { key: 'amount', label: 'Montant HT', kind: 'money' },
+    { key: 'doneText', label: 'Cumul décompté', sub: 'percent' }, { key: 'doneAmount', label: 'Travaux HT', kind: 'money' },
+  ];
+  protected readonly lineRows = computed(() => (this.data()?.lines ?? []).map(l => ({ ...l, quantityText: qtyText(l.quantity), doneText: qtyText(l.done),
+    percent: l.quantity ? `${String(Math.round((l.done / l.quantity) * 1000) / 10).replace('.', ',')} %` + (l.draft ? ` · ${qtyText(l.draft)} en brouillon` : '') : '' })));
+  protected readonly lineTotals = computed(() => {
+    const ls = this.data()?.lines ?? [];
+    return { amount: ls.reduce((n, l) => n + l.amount, 0), doneAmount: ls.reduce((n, l) => n + l.doneAmount, 0) };
+  });
+  protected readonly decColumns: GridColumn[] = [
+    { key: 'status', label: 'État', kind: 'status' }, { key: 'name', label: 'Décompte', sub: 'by' }, { key: 'periodEnd', label: 'Fin de période', kind: 'date' },
+    { key: 'periodHt', label: 'Travaux HT de la période', kind: 'money' }, { key: 'net', label: 'Net à payer', kind: 'money' },
+  ];
+  protected readonly decRows = computed(() => (this.data()?.decomptes ?? []).map(d => ({ ...d, name: `N°${d.number}` + (d.clientRef ? ` (client ${d.clientRef})` : ''),
+    by: d.issuedBy ? `Émis par ${d.issuedBy}` : 'Ne compte pas tant qu\'il n\'est pas émis', periodHt: d.figures?.periodHt ?? null, net: d.figures?.net ?? null })));
+  protected readonly decTotals = computed(() => {
+    const is = this.issued();
+    return { periodHt: is.reduce((n, d) => n + (d.figures?.periodHt ?? 0), 0), net: is.reduce((n, d) => n + (d.figures?.net ?? 0), 0) };
+  });
+  protected readonly shown = computed<DecompteRow | null>(() => {
+    const is = this.issued();
+    return is.find(d => d.id === this.picked()) ?? is[is.length - 1] ?? null;
+  });
+  protected readonly shownLines = computed(() => { const f = this.shown()?.figures; return f ? figureLines(f) : []; });
+  protected readonly recColumns: GridColumn[] = [
+    { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' },
+  ];
+  protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, number: r.number ? `Opération ${r.number}` : '' })));
+  protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).reduce((n, r) => n + r.amount, 0) }));
+
+  constructor() {
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
+  }
+
+  load(): void {
+    this.failed.set(false);
+    this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: d => this.data.set(d),
+      error: () => { this.data.set(null); this.failed.set(true); },
+    });
+  }
+
+  protected show(t: TabKey | undefined): void { if (t) this.tab.set(t); }
+
+  protected openDecompte(): void { const d = this.data(); if (d?.rights.write) this.decompte().show(d, today()); }
+
+  protected pick(r: Record<string, unknown>): void {
+    if (r['status'] === 'DRAFT') this.openDecompte();
+    else this.picked.set(r['id'] as string);
+  }
+
+  protected decompteDone(warnings: string[]): void {
+    for (const w of warnings) this.msgs.add({ severity: 'warn', summary: 'À vérifier', detail: w, life: 10000 });
+    this.picked.set(null);
+    this.tab.set('decomptes');
+    this.load();
+  }
+
+  protected excel(d: DecompteRow): void {
+    this.busy.set('excel');
+    this.api.excel(d.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        triggerBrowserDownload(url, `decompte-${this.data()!.market.reference}-n${d.number}.xlsx`);
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        this.busy.set('');
+      },
+      error: () => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Téléchargement impossible', detail: 'Réessayez dans un instant.' }); },
+    });
+  }
+}

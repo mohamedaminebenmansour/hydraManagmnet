@@ -8,6 +8,7 @@ import { FIELD_MANIFEST } from './features/field/field.manifest';
 import { COSTS_MANIFEST } from './features/costs/costs.manifest';
 import { STOCK_MANIFEST } from './features/stock/stock.manifest';
 import { SUBCONTRACT_MANIFEST } from './features/subcontract/subcontract.manifest';
+import { MARKET_MANIFEST } from './features/market/market.manifest';
 import { TICKETS_MANIFEST } from './features/tickets/tickets.manifest';
 import { USERS_MANIFEST } from './features/users/users.manifest';
 import { ROLES_MANIFEST } from './features/roles/roles.manifest';
@@ -30,6 +31,7 @@ export const MODULES: ModuleManifest[] = [
   COSTS_MANIFEST,
   STOCK_MANIFEST,
   SUBCONTRACT_MANIFEST,
+  MARKET_MANIFEST,
   TICKETS_MANIFEST,
   USERS_MANIFEST,
   ROLES_MANIFEST,
