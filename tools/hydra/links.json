@@ -14,6 +14,8 @@
      "why": "Each kind of alert has its words, its icon and its action on the screen."},
     {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/process/MyActions*.java"], "also": ["frontend/src/app/core/services/my-actions.service.ts"],
      "why": "Each kind of action has a French name on the screen."},
+    {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/process/run/StepRights.java"], "also": ["backend/src/main/java/tn/hydra/process/MyActionsSql.java"],
+     "why": "Nobody approves their own request: the same rule is in the approval and in the lists (T48)."},
     {"level": "LOOK", "when": ["backend/src/main/java/tn/hydra/home/HomeQuery.java"], "also": ["frontend/src/app/features/home/home-lines.ts"],
      "why": "Each line of the home page has its words and its link on the screen."},
     {"level": "LOOK", "when": ["frontend/src/app/core/permissions.ts", "backend/src/main/resources/db/migration/V*permission*.sql"], "also": ["docs/core/ACCESS-MATRIX.md", "backend/src/test/java/tn/hydra/security/AccessMatrixTest.java"],

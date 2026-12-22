@@ -40,7 +40,16 @@ One step = one or more small pull requests. In A, **nothing changes for the user
 | **T46** Safety net | Tests that write down what the money and the workflow do today, first on the paths almost without test (§3.1), refused cases included | Every public method that writes in the two classes has a normal case and a refused case |
 | **T14** Split the two classes | `CashService` in 4 parts: accounts, write a movement, validate and reverse, read. Then `ProcessService` in 5: models, conditions, running a request, reading, who approves. The old class stays as a door that only calls the new ones, so no caller changes. One part = one pull request | No class of the two over 400 lines; no existing test modified |
 | **T47** Guards | `tools/guards/guards.py`, like the size guard (only PrimeNG pieces that HYDRA replaces; sizes of text, spaces and corners): no new link between modules in both directions; no SQL in a controller; no new direct use of PrimeNG or fixed size in `features/` (the number may only go down) | GitHub refuses a pull request that breaks it |
-| **T48** Trial change | A real change asked by the owner, for example one more approval step for one nature of payment. Count the files | The number of files is written here; if over 5, we learn why |
+| **T48** Trial change | A real change asked by the owner, for example one more approval step for one nature of payment. Count the files | Done on 22/12/2026, see §4.1 |
+
+#### 4.1 Result of the trial (T48, 22/12/2026)
+| Change asked | Files of the app | How we know |
+|---|---|---|
+| One more approval for a payment of 10 000 TND or more | **0**: the gérant does it in `/processus` | `ApprovalTrialTest.oneMoreApproval_above10000_isASetting` |
+| The approval page offers no « Approuver » on one's own request, and says why | **4**: `StepRights`, `StepApproval`, `ApprovalDesk`, `approval-desk.component.ts` | `ApprovalTrialTest.thePage_offersNoApproval_onOnesOwnRequest` |
+
+What we learned: the rule « nobody approves their own request » was written in `StepApproval` and in `MyActionsSql`, and the page did not know it, so it showed a button that the server refused.
+It is now in `StepRights` for the page and the approval. **One copy stays** in `MyActionsSql` (it reads many lines in one query): change both together, `tools/hydra/links.json` reminds it.
 
 ### B. The look, place by place (can run during the trial)
 | Task | What | Done when |

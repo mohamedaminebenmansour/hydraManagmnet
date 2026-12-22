@@ -14,6 +14,9 @@ import java.util.UUID;
 @Service
 public class StepRights {
 
+    /** F7: steps that prepare or execute a request (not a visa): its author may complete them. The same two keys are in MyActionsSql. */
+    private static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST");
+
     private final JdbcTemplate jdbc;
 
     public StepRights(JdbcTemplate jdbc) {
@@ -63,6 +66,11 @@ public class StepRights {
         if (projectId == null || assigneeRole == null) return false;
         // role-based fallback: I hold the business role on this chantier (member, or company-wide role)
         return holdsRole(projectId, me.getId(), assigneeRole);
+    }
+
+    /** F7 (D135): this visa is on the person's own request. Only the gérant may give it, and it is recorded. */
+    public boolean ownRequest(AppUser me, UUID requestedBy, String stepKey) {
+        return Objects.equals(requestedBy, me.getId()) && !NON_APPROVAL_STEP_KEYS.contains(stepKey);
     }
 
     /** V74: the role on this chantier, as a member or with a role that covers the whole company (F5). */
