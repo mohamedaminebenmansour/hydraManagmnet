@@ -127,7 +127,8 @@ class CheckTest {
     @Test
     void anotherCompany_andAPersonOutsideTheChantier_seeNothing() {
         named("500", "BL 9");
-        UUID stranger = user("QA", false);
+        assertThat(get(signIn(user("QA", false)), API + "/DOUBLE_PAY").statusCode()).as("no right to read money (V78)").isEqualTo(403);
+        UUID stranger = user("CONDUCTEUR", false);
         assertThat(num(ok(get(signIn(stranger), API + "/DOUBLE_PAY?period=ALL")), "$.total")).isEqualByComparingTo("0");
 
         String key = JsonPath.read(ok(get(owner, API + "/DOUBLE_PAY")), "$.items[0].key");
