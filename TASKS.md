@@ -99,7 +99,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 |---|---|---|---|---|---|
 | T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | done (PR #161) | `chore/money-workflow-safety-tests` | D184 |
 | T52 | **Small corrections found by T46**: clear message when a step is given to someone else, and small points of the approval code (the owner has the list) | — | todo | — | — |
-| T47 | **Easy to change, guards**: module links, SQL in controllers, direct PrimeNG and fixed sizes may only go down | — | todo | — | T14 |
+| T47 | **Easy to change, guards**: two-way module links, SQL in controllers, PrimeNG pieces that HYDRA replaces, fixed sizes: nothing new (`tools/guards/`) | account2 | review | `chore/guards-easy-to-change` | T14 |
 | T48 | **Easy to change, trial**: one real workflow change of the owner, files counted | — | todo | — | T14 |
 | T49 | **One theme**: the blue in one place, last PrimeNG pieces wrapped, `/modeles` complete | — | todo | — | D184 |
 | T50 | **Look apart from logic** for screens over 300 lines, with T22 | — | todo | — | T22, T49 |
@@ -234,6 +234,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   `DemoArgentScenarioTest` (4). Off by default: posted money cannot be deleted, and `DemoScenarioRunnerTest` deletes the demo company.
   Left: stock and bordereau of the demo.
 
+- **T47 guards (account2, 2026-12-22)** — branch `chore/guards-easy-to-change`. `tools/guards/` (guard + test), one step in the job `frontend`. Today: 7 two-way links, 4 controllers with SQL; the numbers only go down. When T49 wraps a PrimeNG piece, add it to `OWN` in `guards.py`. Next: `ProcessService` parts 2 to 5, then T48.
 - **T34 (account2, 2026-12-20)** — review, branch `fix/screen-findings`. Done: new read-only address `GET /api/processes/templates/active` (`ProcessTemplateReader`, active models of my company and the shared ones, with steps) used by « Processus » and « Lancer un processus » for people without `PROCESS_ADMIN`; « Processus » rebuilt with `hydra-page`, list rows, cards (old `.scss` removed); h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal wrap on a phone; home « Argent » card hidden when it has nothing to show. `KNOWN` in `screens.spec.ts` is now empty: any problem fails the pull request. Tests: `ProcessTemplateReaderTest` (4), process tests 75/75, front 150/150, robot 3 people on the PC. Left: nothing for T34.
 
 - 20/12/2026 — account2 — **Screen tests (T32)** on `chore/screen-tests-v2`: Playwright in `frontend/e2e/`, job `screens` in `ci.yml`, guide
