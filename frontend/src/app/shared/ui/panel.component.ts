@@ -3,6 +3,7 @@ import { ButtonComponent } from './button.component';
 
 /**
  * Side panel, or a small window in the middle (`kind="window"`, with its own « Annuler » in `foot`): the list stays behind, with its filters. Closes with Échap, « Fermer » or a click beside it.
+ * `kind="sheet"` (T70): the side panel, which comes from the bottom on a phone. For filters, so the list stays in view.
  * With `dirty`, closing asks first, so typing is never lost. The browser's own dialog keeps the keyboard inside
  * and gives the focus back to the button that opened it.
  * `<hydra-panel title="Nouvelle opération" [(open)]="open" [dirty]="form.dirty"> … <div foot> … </div></hydra-panel>`
@@ -12,13 +13,13 @@ import { ButtonComponent } from './button.component';
   imports: [ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #box [class.window]="kind() === 'window'" [attr.aria-label]="title()" (cancel)="$event.preventDefault(); ask()"
+    <dialog #box [class.window]="kind() === 'window'" [class.sheet]="kind() === 'sheet'" [attr.aria-label]="title()" (cancel)="$event.preventDefault(); ask()"
             (keydown.escape)="$event.preventDefault(); ask()" (close)="open.set(false)" (click)="beside($event)">
       @if (open()) {
         <div class="inside">
           <header>
             <h2>{{ title() }}</h2>
-            @if (kind() === 'side') { <hydra-button label="Fermer" icon="close" (press)="ask()" /> }
+            @if (kind() !== 'window') { <hydra-button label="Fermer" icon="close" (press)="ask()" /> }
           </header>
           @if (asking()) {
             <div class="ask" role="alert">
@@ -40,6 +41,11 @@ import { ButtonComponent } from './button.component';
     .window { margin: auto; width: min(480px, calc(100% - 2 * var(--hy-4))); height: fit-content; max-height: calc(100dvh - 2 * var(--hy-4));
       border-radius: var(--hy-r-l); }
     .window footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hy-2); }
+    .sheet { width: min(400px, 100%); }
+    @media (max-width: 640px) {
+      .sheet { margin: auto 0 0; width: 100%; height: fit-content; max-height: 85dvh; border-radius: var(--hy-r-l) var(--hy-r-l) 0 0; }
+      .sheet .inside { max-height: 85dvh; }
+    }
     .inside { display: flex; flex-direction: column; height: 100%; }
     header { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-3); padding: var(--hy-3) var(--hy-5);
       border-bottom: 1px solid var(--hy-line); }
@@ -54,7 +60,7 @@ import { ButtonComponent } from './button.component';
 })
 export class PanelComponent {
   readonly title = input.required<string>();
-  readonly kind = input<'side' | 'window'>('side');
+  readonly kind = input<'side' | 'window' | 'sheet'>('side');
   readonly dirty = input(false);
   readonly open = model(false);
   protected readonly asking = signal(false);

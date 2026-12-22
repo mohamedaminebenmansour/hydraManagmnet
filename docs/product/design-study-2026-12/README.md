@@ -32,8 +32,14 @@ One step = one task = one pull request. Nothing starts before PR #185, #183, #18
 | 5 | Page of a site opens on progress, money, problems | Medium: file to split first |
 | 6 | The other pages, one place at a time (T22) | Low, long |
 
-Step 1 is built (T67, branch `feature/design-step-1`), except the five pages of the site manager: see the handoff note in `TASKS.md`.
+Step 1 is built (T67, branch `feature/design-step-1`); the five pages of the site manager came later (T76, branch `feature/site-menu`).
 « Ma caisse » is built (T68, branch `feature/my-cash-box`), as a tab of « Accueil » for who holds a box.
+Step 2 is built (T69, branch `feature/approve-in-line`).
+Step 3 is built (T70, branch `feature/one-filter-line`).
+Step 4 is built (T71, branch `feature/operation-panel`).
+Step 5 is built (T72, branch `feature/site-page`).
+Step 6 has started: Chantiers, the list (T73, branch `feature/sites-list`); Achats, the receptions (T74, branch `feature/receptions-list`);
+Argent, the parties (T75, branch `feature/parties-list`). Left: see `TASKS.md`, handoff note of T75.
 
 Steps 1 to 3 are worth doing before the trial. Steps 4 and 5 if there is time. Step 6 after.
 

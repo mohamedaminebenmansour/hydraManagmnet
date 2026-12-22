@@ -1,5 +1,5 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ProcessService } from '@app/core/services/process.service';
 import {
   RoleNeeded,
@@ -14,7 +14,7 @@ import {
  */
 @Component({
     selector: 'app-project-role-assignees',
-    imports: [ButtonModule],
+    imports: [ButtonComponent],
     template: `
     <section class="role-assignees">
       <header class="ra-head">
@@ -51,8 +51,7 @@ import {
         </div>
 
         <div class="ra-actions">
-          <p-button label="Modifier dans l'onglet Règles" icon="pi pi-arrow-right"
-                  severity="info" [text]="true" (onClick)="goToRulesTab()" />
+          <hydra-button label="Modifier dans l'onglet Règles" icon="open" [link]="'/projects/' + projectId" [params]="{ onglet: 'regles' }" />
         </div>
       }
     </section>
@@ -95,12 +94,6 @@ export class ProjectRoleAssigneesComponent implements OnInit {
   loading = signal(true);
   roles = signal<RoleNeeded[]>([]);
   roleLabel = roleLabel;
-
-  /** Emits when the user clicks "Modifier dans l'onglet Règles". */
-  goToRulesTab(): void {
-    // Dispatch a custom event so the parent (project-detail) can switch tabs.
-    window.dispatchEvent(new CustomEvent('open-rules-tab'));
-  }
 
   ngOnInit(): void {
     this.loading.set(true);

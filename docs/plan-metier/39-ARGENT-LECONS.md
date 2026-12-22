@@ -280,6 +280,31 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D206 (22/12/2026, owner's yes for this menu, T76)**: who works on site has a menu of five pages: Accueil, Mes saisies, Ma caisse, Problèmes, Chantier. Chosen by rights, never by a role name; a storekeeper
+keeps Stock. No right changes, and « Ctrl K » finds every page as before. Rules: `docs/core/FRONT-V2.md` §3.
+
+**D205 (22/12/2026, recommended option taken, T75)**: « Tiers » shows « Factures à payer » for each party, the largest first, the same amount as « À payer »; without the right of « À payer »
+the column is absent. Rules TI1 to TI4: `docs/modules/cash/tiers.md`.
+
+**D204 (22/12/2026, recommended option taken, T74)**: « Réceptions » begins with the orders that should have arrived, one press to receive; the list has the shared filters and Excel, without
+any price. Rules RC1 to RC4: `docs/modules/purchase/receptions.md`.
+
+**D203 (22/12/2026, recommended option taken, T73)**: the list « Chantiers » shows what is wrong on each one and puts those first, closed ones last. The table and the cards become the one
+shared list. Rule PC7: `docs/modules/project/page-du-chantier.md`.
+
+**D202 (22/12/2026, recommended option taken, T72)**: the page of a chantier opens on its progress (time gone, works billed, articles started: three facts, never one mark), its problems
+(with the list of what was checked) and its money; the folders are a tab. Rules PC1 to PC6: `docs/modules/project/page-du-chantier.md`.
+
+**D201 (22/12/2026, recommended option taken, T71)**: the money form opens above any page; after sending, HYDRA says where the money went, never a balance; an order, an invoice and an
+operation show the same chain up to the bank, and a step that the person may not open is absent. Rules CH1 to CH6: `docs/modules/cash/chaine.md`.
+
+**D200 (22/12/2026, recommended option taken, T70, screen only)**: every shared list has one line of filters: search, the states as buttons when there are six or fewer, « Filtres » for
+the rest. A state without a line is hidden when the list knows its counts. On a phone a row is a card of four lines at most; nothing is lost, « Tout voir » opens the rest.
+
+**D199 (22/12/2026, recommended option taken, T69)**: a payment or an order is approved or refused in the line. Several payments at once only when each has its paper and nothing to check, one
+visa is enough, and the amount is not above the limit of one person (`cash_self_post_limit`). Every check of the approval stays as it was. Rules DL1 to DL7:
+`docs/modules/process/decider-dans-la-ligne.md`.
+
 **D198 (22/12/2026, recommended option taken, T68)**: the holder of a box reads its lines on « Ma caisse », for that box only, without the right `CASH_READ`; the other account of
 a transfer is not named; nothing is shown before a count that is due (D154). Saying « Reçu » and counting keep the right they ask for today. Rules MC1 to MC6:
 `docs/modules/field/ma-caisse.md`.

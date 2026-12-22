@@ -88,7 +88,7 @@ export class MoneyStateComponent {
   ];
   protected readonly columns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'name', label: 'Compte', sub: 'under' }, { key: 'check', label: 'Dernière preuve', sub: 'checkAgo' },
-    { key: 'balance', label: 'Solde (TND)', kind: 'money' }, { key: 'rest', label: 'Inexpliqué (TND)', kind: 'money' }, { key: 'minimum', label: 'Minimum (TND)', kind: 'money' },
+    { key: 'balance', label: 'Solde (TND)', kind: 'money', card: 'amount' }, { key: 'rest', label: 'Inexpliqué (TND)', kind: 'money' }, { key: 'minimum', label: 'Minimum (TND)', kind: 'money' },
   ];
   protected readonly look = stateLook;
 

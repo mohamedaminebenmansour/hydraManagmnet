@@ -1,0 +1,163 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+import { serverMessage } from '@app/core/services/bank.service';
+import { Decision, DecisionPage, DecisionsService } from '@app/core/services/decisions.service';
+import { DocumentService } from '@app/core/services/document.service';
+import { MyActionsService } from '@app/core/services/my-actions.service';
+import { AskService } from '@app/shared/ui/ask.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { StatusComponent } from '@app/shared/ui/status.component';
+import { DecisionRowComponent } from './decision-row.component';
+import { ACT, nameOf, sumText } from './decision-words';
+
+/**
+ * T69 « À décider »: the payments and orders that wait for me, decided in the line (Accueil, Mes actions). A decided line leaves and the next one
+ * takes its place. No « Annuler »: a visa is a decision and stays in the history. The group button takes only the lines on the screen that the
+ * server says are in order, and the server checks each one again.
+ */
+@Component({
+  selector: 'app-decisions',
+  imports: [ButtonComponent, ErrorComponent, StatusComponent, DecisionRowComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (page()?.items?.length || error()) {
+      <h2>À décider @if (page(); as p) { <span>{{ p.total }}</span> }</h2>
+    }
+    @if (error()) { <hydra-error text="Impossible de charger ce qui attend votre décision." (retry)="load()" /> }
+    @if (page(); as p) {
+      @if (p.items.length) {
+        <div class="card" [attr.aria-busy]="busy() !== null">
+          @for (d of p.items; track d.stepInstanceId) {
+            <hydra-decision-row [item]="d" [busy]="busy() === d.stepInstanceId || busy() === ALL" [error]="errors()[d.stepInstanceId] ?? ''"
+                                (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)" />
+          }
+        </div>
+        @if (easy().length > 1) {
+          <p class="group"><hydra-button icon="approve" [label]="'Valider les ' + easy().length + ' paiements en règle · ' + total()" [busy]="busy() === ALL"
+                           [disabled]="busy() !== null" (press)="approveAll()" />
+            @if (easy().length < p.items.length) { <span>Les autres se décident un par un.</span> }</p>
+        }
+        @if (p.total > p.items.length) {
+          @if (more(); as link) { <hydra-button kind="quiet" icon="more" [label]="'Voir les ' + p.total + ' décisions'" [link]="link" /> }
+          @else { <p class="group"><span>{{ p.items.length }} affichées sur {{ p.total }}. Les suivantes arrivent quand celles-ci sont traitées.</span></p> }
+        }
+      }
+    }
+    <p class="said" role="status">@if (said(); as s) { <hydra-status tone="ok" [label]="s" /> }</p>
+  `,
+  styles: `
+    :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
+    h2 span { color: var(--hy-ink-2); }
+    .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
+    p { margin: 0; }
+    .group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-3); color: var(--hy-ink-2); }
+    .said:empty { display: none; }
+    .said hydra-status { display: block; overflow: auto; }
+  `,
+})
+export class DecisionsComponent {
+  /** How many lines at once. */
+  readonly size = input(20);
+  /** PURCHASE_ORDER or CASH_MOVEMENT; empty: both. */
+  readonly type = input('');
+  /** The page with all of them, when this one shows the first ones only. */
+  readonly more = input('');
+  /** How many wait and how many of them are late; null while it is unknown (not loaded, or failed). */
+  readonly waiting = output<{ total: number; late: number } | null>();
+
+  protected readonly ALL = 'all';
+  private readonly api = inject(DecisionsService);
+  private readonly documents = inject(DocumentService);
+  private readonly actions = inject(MyActionsService);
+  private readonly asker = inject(AskService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly page = signal<DecisionPage | null>(null);
+  protected readonly error = signal(false);
+  protected readonly busy = signal<string | null>(null);
+  protected readonly errors = signal<Record<string, string>>({});
+  protected readonly said = signal('');
+  protected readonly easy = computed(() => (this.page()?.items ?? []).filter(d => d.bulk));
+  protected readonly total = computed(() => sumText(this.easy()));
+  private request: Subscription | null = null;
+
+  constructor() {
+    effect(() => { this.type(); this.size(); untracked(() => { this.said.set(''); this.load(); }); });
+  }
+
+  protected load(): void {
+    this.request?.unsubscribe();
+    this.request = this.api.list(this.size(), this.type()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: p => { this.page.set(p); this.error.set(false); this.waiting.emit({ total: p.total, late: p.late }); },
+      error: () => { this.page.set(null); this.error.set(true); this.waiting.emit(null); },
+    });
+  }
+
+  protected approve(d: Decision): void {
+    if (this.busy()) return;                                    // a double click sends one request
+    this.start(d.stepInstanceId);
+    this.api.approve(d).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => this.finish([d.stepInstanceId], r.newStatus === 'PENDING' ? `Votre accord est noté pour ${nameOf(d)}. Une autre personne doit aussi valider.`
+        : `${ACT[d.act].done} : ${nameOf(d)}, ${sumText([d])}`),
+      error: e => this.failed({ [d.stepInstanceId]: serverMessage(e, 'Pas validé. Vérifiez la connexion, puis réessayez.') }),
+    });
+  }
+
+  protected refuse(d: Decision, reason: string): void {
+    if (this.busy()) return;
+    this.start(d.stepInstanceId);
+    this.api.refuse(d, reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.finish([d.stepInstanceId], `Refusé : ${nameOf(d)}. ${d.askedBy ?? 'Le demandeur'} voit la raison : « ${reason} »`),
+      error: e => this.failed({ [d.stepInstanceId]: serverMessage(e, 'Pas refusé. Vérifiez la connexion, puis réessayez.') }),
+    });
+  }
+
+  protected async approveAll(): Promise<void> {
+    const list = this.easy();
+    if (this.busy() || list.length < 2) return;
+    const yes = await this.asker.ask({ title: `Valider ${list.length} paiements ?`, yes: `Valider les ${list.length} paiements`,
+      text: `${list.map(nameOf).join(', ')} : ${sumText(list)} en tout. Chaque validation est définitive et reste dans l'historique.` });
+    if (!yes || this.busy()) return;
+    this.start(this.ALL);
+    this.api.approveMany(list.map(d => d.stepInstanceId)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => {
+        const done = r.items.filter(x => x.done).map(x => x.stepInstanceId);
+        this.finish(done, done.length ? `${done.length} ${done.length > 1 ? 'paiements validés' : 'paiement validé'} : ${sumText(list.filter(d => done.includes(d.stepInstanceId)))}` : '');
+        this.errors.set(Object.fromEntries(r.items.filter(x => !x.done).map(x => [x.stepInstanceId, x.message ?? 'Pas validé.'])));
+      },
+      error: e => this.failed({ [list[0].stepInstanceId]: serverMessage(e, 'Rien n\'est confirmé. Rechargez la page avant de recommencer.') }),
+    });
+  }
+
+  protected open(d: Decision): void {
+    if (!d.paper) return;
+    this.documents.openRevision(d.paper.documentId, d.paper.revisionId, d.paper.fileName).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      error: () => this.errors.set({ [d.stepInstanceId]: 'Le justificatif ne s\'ouvre pas. Réessayez.' }),
+    });
+  }
+
+  private start(what: string): void {
+    this.busy.set(what);
+    this.errors.set({});
+    this.said.set('');
+  }
+
+  /** The lines leave at once; the list is asked again, so the next ones take their place. */
+  private finish(steps: string[], text: string): void {
+    this.busy.set(null);
+    this.said.set(text);
+    this.page.update(p => p && { ...p, items: p.items.filter(d => !steps.includes(d.stepInstanceId)), total: p.total - steps.length });
+    if (steps.length) this.actions.changed.update(n => n + 1);
+    this.load();
+  }
+
+  /** Refused by the server: the line stays with the reason, and the list says how things are now. */
+  private failed(errors: Record<string, string>): void {
+    this.busy.set(null);
+    this.errors.set(errors);
+    this.load();
+  }
+}

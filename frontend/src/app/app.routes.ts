@@ -3,6 +3,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from '@app/core/auth.guard';
 import { permGuard, ownerGuard } from '@app/core/perm.guard';
 import { PERM } from '@app/core/permissions';
+import { inPanel } from '@app/core/services/operation-panel.service';
 
 /** False in the version people use: the build then drops what depends on it. */
 declare const ngDevMode: unknown;
@@ -29,11 +30,12 @@ export const routes: Routes = [
       { path: 'tickets/:id', canActivate: [permGuard(PERM.TICKET_READ)],
         loadComponent: () => import('./features/tickets/ticket-detail.component').then(m => m.TicketDetailComponent) },
       { path: 'projects', canActivate: [permGuard(PERM.PROJECT_READ)],
-        loadComponent: () => import('./features/projects/projects.component').then(m => m.ProjectsComponent) },
+        loadComponent: () => import('./features/projects/sites.component').then(m => m.SitesComponent) },
       { path: 'projects/:id', canActivate: [permGuard(PERM.PROJECT_READ)],
-        loadComponent: () => import('./features/projects/project-detail.component').then(m => m.ProjectDetailComponent) },
+        loadComponent: () => import('./features/projects/site-page.component').then(m => m.SitePageComponent) },
+      // T72: the dashboard is the first tab of the page of the chantier. The old address opens the same page.
       { path: 'projects/:id/tableau', canActivate: [permGuard(PERM.PROJECT_READ)],
-        loadComponent: () => import('./features/cash/dashboard/site.component').then(m => m.SiteDashboardComponent) },
+        loadComponent: () => import('./features/projects/site-page.component').then(m => m.SitePageComponent) },
       { path: 'projects/:projectId/folders/:folderId', canActivate: [permGuard(PERM.DOCUMENT_READ)],
         loadComponent: () => import('./features/document/documents.component').then(m => m.DocumentsComponent) },
       { path: 'projects/:id/register', canActivate: [permGuard(PERM.DOCUMENT_READ)],
@@ -135,14 +137,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/batch/advances.component').then(m => m.CashAdvancesComponent) },
       { path: 'tresorerie/caisses/:potId', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/pot-detail.component').then(m => m.PotDetailComponent) },
-      { path: 'tresorerie/operations/new', canActivate: [permGuard(PERM.CASH_DRAFT)], canDeactivate: [leaveGuard],
+      { path: 'tresorerie/operations/new', canActivate: [permGuard(PERM.CASH_DRAFT), inPanel], canDeactivate: [leaveGuard],
         loadComponent: () => import('./features/cash/operation/operation-page.component').then(m => m.OperationPageComponent) },
       { path: 'tresorerie/operations/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/movement-detail.component').then(m => m.MovementDetailComponent) },
       { path: 'tresorerie/operations/:id/edit', canActivate: [permGuard(PERM.CASH_DRAFT)], canDeactivate: [leaveGuard],
         loadComponent: () => import('./features/cash/operation/operation-page.component').then(m => m.OperationPageComponent) },
       { path: 'tresorerie/parties', canActivate: [permGuard(PERM.CASH_READ)],
-        loadComponent: () => import('./features/cash/party-list.component').then(m => m.PartyListComponent) },
+        loadComponent: () => import('./features/cash/party/parties.component').then(m => m.PartiesComponent) },
       { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party-detail.component').then(m => m.PartyDetailComponent) },
       // Saisies de terrain (V76)
@@ -211,7 +213,7 @@ export const routes: Routes = [
       { path: 'stock/commandes/:id', canActivate: [permGuard(PERM.PURCHASE_READ)],
         loadComponent: () => import('./features/stock/bc-detail.component').then(m => m.BcDetailComponent) },
       { path: 'stock/receptions', canActivate: [permGuard(PERM.STOCK_VIEW)],
-        loadComponent: () => import('./features/stock/bl-list.component').then(m => m.BlListComponent) },
+        loadComponent: () => import('./features/stock/receptions.component').then(m => m.ReceptionsComponent) },
       { path: 'stock/receptions/new', canActivate: [permGuard(PERM.STOCK_MOVE)],
         loadComponent: () => import('./features/stock/bl-form.component').then(m => m.BlFormComponent) },
       { path: 'stock/receptions/:id', canActivate: [permGuard(PERM.STOCK_VIEW)],

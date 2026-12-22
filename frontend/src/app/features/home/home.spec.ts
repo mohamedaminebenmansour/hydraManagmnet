@@ -176,6 +176,31 @@ describe('HomeComponent (T19)', () => {
     expect(text('hydra-page hydra-button.main')).toEqual(['Nouvelle opération']);
   });
 
+  it('payments and orders are decided in the line; their two lines leave the list, and come back if the decisions cannot be read (T69)', () => {
+    open('CASH_READ');
+    answer({ lines: [line('CASH_MOVEMENT', { count: 2 }), line('MONTH', { target: '2026-11' })] });
+    expect(text('hydra-list-row').length).withContext('until the decisions are there').toBe(2);
+    const decision = { stepInstanceId: 's1', instanceId: 'i1', subjectType: 'CASH_MOVEMENT', subjectId: 'm1', who: 'ST-1', amount: 100, what: null, invoice: null, source: 'PAPER',
+      projectName: 'PRJ-B', askedBy: null, since: null, late: false, stepName: 'Visa', act: 'APPROVE', paper: null, hasPaper: true, looks: [], canApprove: true, bulk: true };
+    const list = () => http.expectOne(r => r.url === '/api/my-actions/decisions' && r.params.get('size') === '5');
+    list().flush({ items: [decision], total: 2, late: 0, page: 0, size: 5 });
+    f.detectChanges();
+    expect(text('hydra-list-row').length).toBe(1);
+    expect(text('hydra-decision-row strong')).toEqual(['ST-1', '100,000 TND']);
+    expect(f.nativeElement.querySelector('app-decisions > hydra-button a').getAttribute('href')).toBe('/mes-actions');
+    f.debugElement.query(e => e.name === 'app-decisions').componentInstance.load();
+    list().flush('', { status: 500, statusText: 'x' });
+    f.detectChanges();
+    expect(text('hydra-list-row').length).toBe(2);
+  });
+
+  it('who has nothing to decide makes no second request (T69)', () => {
+    open('CASH_READ');
+    answer({ lines: [line('MONTH', { target: '2026-11' })] });
+    http.expectNone(r => r.url.includes('decisions'));
+    expect(text('app-decisions')).toEqual([]);
+  });
+
   it('one request, six lines, then the others on demand', () => {
     open('CASH_READ');
     answer({ lines: Object.keys(KINDS).slice(0, 8).map(c => line(c)) });

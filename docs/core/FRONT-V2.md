@@ -98,7 +98,18 @@ The menu is built from **permissions**, never from role names. A person with two
 - The main button and the shortcuts come from rights (`home-acts.ts`). On a phone the main button is one of the four tiles.
 - **« Bon de caisse » (T67)**: wide, first, 64 px, above the four tiles, for who has `FIELD_CREATE` and runs neither the purchases nor the company money
   (`cashTicketFor`). It opens the form of `/terrain` on « Bon de caisse »: one way only to record a ticket.
+- **« À décider » (T69)**: payments and orders are approved or refused in the line, here and in « Mes actions » (`shared/approval/`, `docs/modules/process/decider-dans-la-ligne.md`).
 - Amounts come from `cash_pot_leg`. An amount the person may not read is absent, never 0; if a box must be counted first, « Comptez d'abord ».
+
+**The money form is a panel above any page (T71)**, with « Où c'est allé » after sending, and the chain on an order, an invoice, an operation: `docs/modules/cash/chaine.md`.
+
+**The short menu of the site (T76)**: who writes field entries, receives and reports problems, and sees no purchase, money or cost, checks nobody and does not manage the stock (`worksOnSite`)
+has five words instead of the places: Accueil, Mes saisies, Ma caisse (holder only), Problèmes, Chantier. On a phone with five, « Problèmes » is under « Menu »: the home page has its big button.
+The places, their tabs and « Ctrl K » do not change (`core/modules/site-menu.ts`).
+
+**The page of a chantier (T72)** opens on progress, problems and money; the folders are a tab: `docs/modules/project/page-du-chantier.md`.
+
+**One line of filters, cards of four lines (T70)**: in `shared/list/` only, so every shared list follows (`FRONT-COMPONENTS.md`).
 
 A screen shows **one** main button. Anything used less than weekly goes under « Plus d'options » or in the « ⋯ » menu, with a word.
 

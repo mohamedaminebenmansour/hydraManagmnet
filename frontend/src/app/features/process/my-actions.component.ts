@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
+import { DecisionsComponent } from '@app/shared/approval/decisions.component';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 import {
@@ -33,6 +34,8 @@ export function tabFrom(raw: string | null): MyActionTab {
   return raw === 'LATE' || raw === 'DONE' ? raw : 'TODO';
 }
 
+const DECIDED = ['CASH_MOVEMENT', 'PURCHASE_ORDER'];
+
 const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
 /**
@@ -43,7 +46,7 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
 @Component({
     selector: 'app-my-actions',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FilterBarComponent, GridComponent],
+    imports: [DecisionsComponent, FilterBarComponent, GridComponent],
     template: `
     <section class="my-actions">
       <header class="head">
@@ -56,22 +59,28 @@ const AMOUNT = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximu
           <button type="button" role="tab" class="tab" [class.on]="tab() === t.key"
                   [attr.aria-selected]="tab() === t.key" (click)="toTab(t.key)">
             <i class="pi" [class]="t.icon" aria-hidden="true"></i> {{ t.label }}
-            <span class="n" [class.warn]="t.key === 'LATE' && counts()[t.key] > 0">{{ counts()[t.key] }}</span>
+            <span class="n" [class.warn]="t.key === 'LATE' && shown()[t.key] > 0">{{ shown()[t.key] }}</span>
           </button>
         }
       </div>
 
-      <hydra-filter-bar listKey="my-actions" [query]="query()" [filters]="filters" [total]="total()"
+      <hydra-filter-bar listKey="my-actions" [query]="query()" [filters]="filters" [total]="total() + above().total"
                         searchPlaceholder="Document, chantier ou étape…" (queryChange)="go($event)" />
 
-      <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
-                  [size]="query().size" [loading]="loading()" [error]="error()" [statusVisual]="look"
-                  [emptyText]="emptyText()" (rowClick)="open($event)" (pageChange)="toPage($event)"
-                  (retry)="load(query(), tab())" />
+      @if (decides()) { <app-decisions [type]="kind()" (waiting)="decided.set($event)" /> }
+
+      @if (lists()) {
+        @if (decided()?.total) { <h2>Le reste</h2> }
+        <hydra-grid [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page"
+                    [size]="query().size" [loading]="loading()" [error]="error()" [statusVisual]="look"
+                    [emptyText]="emptyText()" (rowClick)="open($event)" (pageChange)="toPage($event)"
+                    (retry)="load(query(), tab())" />
+      }
     </section>
   `,
     styles: [`
     .my-actions { display: flex; flex-direction: column; gap: 16px; }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
     .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
     .head h1 i { color: #d97706; }
     .head p { margin: 0; color: #64748b; font-size: 14px; }
@@ -112,6 +121,17 @@ export class MyActionsComponent {
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
   counts = signal<Record<MyActionTab, number>>({ TODO: 0, LATE: 0, DONE: 0 });
+  /** T69: payments and orders are decided above the list. With a search, or on another tab, the list shows everything as before. */
+  readonly decided = signal<{ total: number; late: number } | null>(null);
+  readonly kind = computed(() => this.query().f['type']?.[0] ?? '');
+  readonly decides = computed(() => this.tab() === 'TODO' && !this.query().q && (!this.kind() || DECIDED.includes(this.kind())));
+  readonly above = computed(() => (this.decides() ? this.decided() : null) ?? { total: 0, late: 0 });
+  readonly shown = computed(() => {
+    const c = this.counts(), d = this.above();
+    return { TODO: c.TODO + d.total, LATE: c.LATE + d.late, DONE: c.DONE };
+  });
+  /** The list below: always when it has lines; empty, only when nothing is above either, never beside a failure or before the answer. */
+  readonly lists = computed(() => !this.decides() || this.total() > 0 || this.error() || this.decided()?.total === 0);
   loading = signal(true);
   error = signal(false);
 
@@ -151,6 +171,7 @@ export class MyActionsComponent {
     this.error.set(false);
     const params = toApiParams(q);
     params['tab'] = tab;
+    if (this.decides()) params['others'] = 'true';
     this.pending = this.svc.list(params).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.rows.set(page.items.map(a => ({

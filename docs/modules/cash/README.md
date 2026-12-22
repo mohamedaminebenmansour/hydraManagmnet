@@ -11,7 +11,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 | Backend | `backend/src/main/java/tn/hydra/cash/` |
 | Screens | `frontend/src/app/features/cash/` |
 | Pages | « Argent » opens on « À payer » and has three groups: Chaque jour, Contrôler, Décider (T58, `docs/core/FRONT-V2.md` §3). `/tresorerie/ou-va-argent` (tree, T28), `/tresorerie/etat-comptes` (accounts and alerts, T29), `/tresorerie/prevision` (13-week forecast, T31); `/tresorerie` is the old « Vue d'ensemble »; `/tableau-de-bord` (company dashboard, T30, 2nd tab of « Accueil »), `/projects/:id/tableau` (chantier dashboard), `/tresorerie/releves` and `/tresorerie/avances` (cash tickets checked together, open advances, T25) |
-| API | `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts, the alerts, the dashboards and the forecast: `/api/cash/insight`), `/api/parties` (address: `/api/parties/{id}/address`), `/api/party-ribs`, `/api/payables` |
+| API | `/api/chain` (T71), `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts, the alerts, the dashboards and the forecast: `/api/cash/insight`), `/api/parties` (address: `/api/parties/{id}/address`), `/api/party-ribs`, `/api/payables` |
 | Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key`, `cash_forecast_item`, `tax_calendar_item`, `cash_batch`, `cash_batch_line`, `cash_batch_document`, `payment_reason` |
 | Permissions | `BANK_READ`, `BANK_RECONCILE`, `CASH_DRAFT`, `CASH_GAP_DECIDE`, `CASH_POST`, `CASH_POT_MANAGE`, `CASH_READ`, `CASH_SUBMIT`, `CASH_VOID`, `ORG_SETTINGS`, `PARTY_ADMIN`, `PARTY_MANAGE`, `PERIOD_CLOSE`, `RIB_APPROVE` |
 | Tests | `backend/src/test/java/tn/hydra/cash/` |
@@ -22,6 +22,8 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A payment never exceeds what is left on the invoice (T12).
 - A payment request has one numbered bon; the payment mode of the company has a fixed family under it (T23–T26).
 - One form writes money: `features/cash/operation/` + `cash/operation/`. Never a second form, never money written in it (T31–T33).
+- Every link to the form opens it in a panel above the page (`inPanel`, T71); never write a second panel or a second form.
+- The way from the order to the bank has one source, `cash/chain/ChainQuery` (CH4 to CH6): no page builds its own.
 - « Where did the money go » has one source: the view `money_flow` (V82, D158). Never a second SQL for a tree, a total or a chart of money.
 - A total of balances is shown only when every balance is known (`totalText` in `cash-hub.component.ts`, T45): else « … », « Indisponible » or « Comptez d'abord ».
 - A dashboard figure is read from the query of the page behind it (`SiteMoney` for « encaissé / payé », `cost_part` for « engagé / coût »). Never « bénéfice » before T27; HT and TTC are never subtracted (TB5).
@@ -46,6 +48,8 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
+0m. `docs/modules/cash/chaine.md` — the form in a panel, « Où c'est allé », the chain: rules CH1–CH6
+0n. `docs/modules/cash/tiers.md` — the list « Tiers », what we owe each one: rules TI1–TI4
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
 2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D164 (wins over `15`, `16`, `31`)
 

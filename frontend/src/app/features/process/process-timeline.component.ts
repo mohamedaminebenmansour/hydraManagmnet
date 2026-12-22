@@ -348,8 +348,8 @@ export class ProcessTimelineComponent implements OnInit {
       step.stepInstanceId || '',
       { comment: this.actionComment || undefined }
     ).subscribe({
-      next: () => {
-        this.acting.set(false);
+      next: r => {
+        this.acting.set(false); if (r.newStatus === 'ERROR') return; // the service has said why (T69)
         this.msgs.add({
           severity: 'success',
           summary: 'Étape validée',
@@ -365,8 +365,8 @@ export class ProcessTimelineComponent implements OnInit {
   confirmReject(step: TimelineStep): void {
     this.acting.set(true);
     this.processService.reject(this.instanceId, step.stepInstanceId || '', this.actionComment).subscribe({
-      next: () => {
-        this.acting.set(false);
+      next: r => {
+        this.acting.set(false); if (r.newStatus === 'ERROR') return; // the service has said why (T69)
         this.msgs.add({
           severity: 'warn',
           summary: 'Étape rejetée',

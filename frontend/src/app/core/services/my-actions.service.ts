@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 
@@ -84,6 +84,9 @@ export function actionQuery(a: Pick<MyAction, 'subjectType'>): Record<string, st
 @Injectable({ providedIn: 'root' })
 export class MyActionsService {
   private http = inject(HttpClient);
+
+  /** T69: goes up each time a decision is made in a line, so the number in the header is asked again. */
+  readonly changed = signal(0);
 
   list(params: Record<string, string | string[]>): Observable<MyActionPage> {
     return this.http.get<MyActionPage>('/api/my-actions', { params });

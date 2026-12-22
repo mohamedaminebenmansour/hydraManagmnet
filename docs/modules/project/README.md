@@ -21,6 +21,7 @@ Chantiers and their team, the price schedule (bordereau) imported from Excel, th
 - The bordereau Excel file is kept as one document, one revision per import.
 
 ## 4. Read next, in this order
+0. `page-du-chantier.md` — what the page of a chantier shows, and to whom (T72)
 1. `docs/BORDEREAU-ANALYSIS.md` — structure and import rules
 2. `docs/plan-metier/40-BORDEREAU-VERS-ESTIMATION-PAR-ARTICLE.md` — later phase
 
@@ -35,6 +36,5 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 | `ProjectService.java` | 706 |
 | `BordereauService.java` | 667 |
 | `OuvrageService.java` | 644 |
-| `project-detail.component.ts` | 570 |
 | `bordereau-tab.component.ts` | 496 |
 | `project-rules-tab.component.ts` | 431 |

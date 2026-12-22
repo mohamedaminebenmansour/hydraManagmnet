@@ -15,11 +15,12 @@ import { DocumentService, OpenOutcome } from '@app/core/services/document.servic
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
+import { RecordChainComponent } from '@app/shared/chain/record-chain.component';
 import { OrderTableComponent } from './order/order-table.component';
 
 @Component({
     selector: 'app-bc-detail',
-    imports: [RouterLink, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
+    imports: [RouterLink, RecordChainComponent, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
         DocumentFileActionsComponent, CostKeyCardComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
@@ -41,6 +42,7 @@ import { OrderTableComponent } from './order/order-table.component';
           </div>
           <a class="back" [routerLink]="'/stock/commandes'"><i class="pi pi-arrow-left"></i> Retour</a>
         </header>
+        <app-record-chain style="margin-bottom: var(--hy-4)" kind="orders" [id]="bc()!.id" [version]="bc()" />
         <p-tabs [value]="tab()" (valueChange)="openTab($event)">
           <p-tablist>
             <p-tab value="details"><i class="pi pi-file"></i> Détails</p-tab>

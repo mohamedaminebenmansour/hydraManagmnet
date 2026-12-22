@@ -58,7 +58,8 @@ public class StepApproval {
                                    UUID stepInstanceId, CompleteStepRequest req) {
         AppUser me = processAccess.currentUser(auth);
 
-        // Load step + instance in one join (subject_type + subject_id needed for cash hook)
+        // Load step + instance in one join (subject_type + subject_id needed for cash hook).
+        // T69: « for update »: of two clicks at the same moment, the second waits, then reads that the step is done.
         List<Map<String, Object>> rows = jdbc.queryForList(
                 """
                 select psi.id, psi.instance_id, psi.status, psi.step_order,
@@ -72,6 +73,7 @@ public class StepApproval {
                 left join process_template_step pts
                        on pts.template_id = pi.template_id and pts.step_order = psi.step_order
                 where psi.id = ? and psi.instance_id = ? and pi.org_id = ?
+                for update of psi
                 """,
                 stepInstanceId, instanceId, me.getOrgId());
 

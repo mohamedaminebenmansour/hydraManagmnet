@@ -156,7 +156,7 @@ export class CashBatchesComponent {
   protected readonly columns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'numberText', label: 'Numéro', sub: 'dateText' },
     { key: 'potName', label: 'Caisse', sub: 'holderName' }, { key: 'whereText', label: 'Chantier ou personne' },
-    { key: 'tickets', label: 'Tickets', kind: 'num' }, { key: 'retained', label: 'Retenu', kind: 'money' },
+    { key: 'tickets', label: 'Tickets', kind: 'num' }, { key: 'retained', label: 'Retenu', kind: 'money', card: 'amount' },
     { key: 'refillAmount', label: 'Recharge', kind: 'money' }, { key: 'validatedBy', label: 'Validé par' },
   ];
 

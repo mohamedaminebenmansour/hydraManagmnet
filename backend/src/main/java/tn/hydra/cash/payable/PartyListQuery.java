@@ -1,0 +1,116 @@
+package tn.hydra.cash.payable;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.ExcelTable;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.sql.Date;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * T75 (docs/modules/cash/tiers.md): the list « Tiers », the ones we owe first. « Factures à payer » is the sum of « À payer » for this party: the same view (facture_balance),
+ * the same invoices, the same right (CASH_SUBMIT) on the same chantiers. Without that right the amounts are absent, never 0.
+ */
+@Service
+public class PartyListQuery {
+
+    /** state: ACTIVE or INACTIVE. owed: only those with an invoice to pay. */
+    public record Filter(String q, String type, String state, boolean owed) {}
+
+    /** oldest: the first due date of the invoices still to pay. late: that date is passed. */
+    public record Row(UUID id, String name, String type, String phone, String taxId, String state, BigDecimal owed, Long invoices, LocalDate oldest, boolean late) {}
+
+    public record Page(List<Row> items, long total, int page, int size, BigDecimal totalOwed, Map<String, Long> states, boolean seesOwed) {}
+
+    private record Built(String from, List<Object> args) {}
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+
+    public PartyListQuery(JdbcTemplate jdbc, AppUserRepository users) {
+        this.jdbc = jdbc;
+        this.users = users;
+    }
+
+    @Transactional(readOnly = true)
+    public Page list(Authentication auth, Filter f, int page, int size) {
+        AppUser me = me(auth);
+        boolean sees = seesOwed(auth);
+        int p = Math.max(page, 0), s = size <= 0 || size > 200 ? 50 : size;
+        Map<String, Long> states = new LinkedHashMap<>();
+        Built all = build(me, sees, new Filter(f.q(), f.type(), null, f.owed()));
+        jdbc.query("select state, count(*) from (" + all.from() + ") x group by state", rs -> { states.put(rs.getString(1), rs.getLong(2)); }, all.args().toArray());
+        Built b = build(me, sees, f);
+        Object[] t = jdbc.queryForObject("select count(*), sum(owed) from (" + b.from() + ") x", (rs, i) -> new Object[] {rs.getLong(1), rs.getBigDecimal(2)}, b.args().toArray());
+        return new Page(rows(b, " limit " + s + " offset " + (long) p * s), (Long) t[0], p, s, (BigDecimal) t[1], states, sees);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] export(Authentication auth, Filter f) {
+        List<Object[]> lines = rows(build(me(auth), seesOwed(auth), f), " limit 20000").stream().map(r -> new Object[] {r.name(), typeWord(r.type()), r.phone(), r.taxId(),
+                r.owed(), r.oldest(), "ACTIVE".equals(r.state()) ? "Actif" : "Inactif"}).toList();
+        return ExcelTable.write("Tiers", new String[] {"Nom", "Type", "Téléphone", "Matricule fiscal", "Factures à payer", "Première échéance", "État"}, lines);
+    }
+
+    private List<Row> rows(Built b, String tail) {
+        return jdbc.query("select * from (" + b.from() + ") x order by x.owed desc nulls last, lower(x.name), x.id" + tail, (rs, i) -> {
+            Date oldest = rs.getDate("oldest");
+            return new Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("type"), rs.getString("phone"), rs.getString("tax_id"), rs.getString("state"),
+                    rs.getBigDecimal("owed"), rs.getObject("invoices", Long.class), oldest == null ? null : oldest.toLocalDate(), rs.getBoolean("late"));
+        }, b.args().toArray());
+    }
+
+    private static Built build(AppUser me, boolean sees, Filter f) {
+        List<Object> args = new ArrayList<>();
+        StringBuilder w = new StringBuilder("select p.id, p.name, p.type, p.phone, p.tax_id, case when p.active then 'ACTIVE' else 'INACTIVE' end as state, ");
+        if (sees) {
+            w.append("coalesce(o.owed, 0) as owed, coalesce(o.n, 0) as invoices, o.oldest, coalesce(o.oldest < current_date, false) as late from party p left join (");
+            w.append("select f.supplier_party_id as party, sum(b.left_to_pay) as owed, count(*) as n, min(f.due_date) as oldest from facture f join facture_balance b on b.facture_id = f.id")
+                    .append(" where f.org_id = ? and f.status = 'VALIDATED' and b.left_to_pay > 0");
+            args.add(me.getOrgId());
+            if (!Boolean.TRUE.equals(me.getIsOwner())) {
+                w.append(" and hydra_sees_project(f.project_id, ?, '" + PayableService.PERMISSION + "')");
+                args.add(me.getId());
+            }
+            w.append(" group by f.supplier_party_id) o on o.party = p.id");
+        } else {
+            w.append("null::numeric as owed, null::bigint as invoices, null::date as oldest, false as late from party p");
+        }
+        w.append(" where p.org_id = ? and p.merged_into is null");
+        args.add(me.getOrgId());
+        if (!blank(f.type())) { w.append(" and p.type = ?"); args.add(f.type().trim()); }
+        if (!blank(f.state())) { w.append(" and p.active = ?"); args.add("ACTIVE".equals(f.state().trim())); }
+        if (f.owed() && sees) w.append(" and o.owed > 0");
+        if (!blank(f.q())) {
+            w.append(" and lower(concat_ws(' ', p.name, p.phone, p.tax_id)) like ?");
+            args.add("%" + f.q().trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
+        }
+        return new Built(w.toString(), args);
+    }
+
+    private static String typeWord(String type) {
+        return switch (type) { case "SUB" -> "Sous-traitant"; case "SUPPLIER" -> "Fournisseur"; default -> "Autre"; };
+    }
+
+    private static boolean seesOwed(Authentication auth) {
+        return auth.getAuthorities().stream().anyMatch(a -> ("PERM_" + PayableService.PERMISSION).equals(a.getAuthority()));
+    }
+
+    private AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new AccessDeniedException("Unknown user"));
+    }
+
+    private static boolean blank(String s) { return s == null || s.isBlank(); }
+}

@@ -33,12 +33,13 @@ public class SiteDashboardQuery {
     public record MonthRow(String month, BigDecimal in, BigDecimal out, BigDecimal net, BigDecimal running) {}
 
     /** seesCost / seesMoney: which half of the figures this person may read. inBefore / outBefore: the same days of last month (TB3).
-     * account (T43): the client market of the chantier and its margin; null without MARKET_READ or without a market. */
+     * account (T43): the client market of the chantier and its margin; null without MARKET_READ or without a market.
+     * state (T72): where the chantier is, and what is wrong on it. */
     public record Board(UUID id, String name, String client, String status, LocalDate today, List<String> sentence, boolean seesCost, boolean seesMoney,
                         BigDecimal market, BigDecimal committed, Integer committedPercent, BigDecimal cost,
                         BigDecimal in, BigDecimal out, BigDecimal advanced, BigDecimal balance,
                         LocalDate from, LocalDate beforeFrom, LocalDate beforeTo, BigDecimal inMonth, BigDecimal inBefore, BigDecimal outMonth, BigDecimal outBefore,
-                        List<MonthRow> months, boolean alert, BigDecimal siteLimit, ClientMargin.Client account) {}
+                        List<MonthRow> months, boolean alert, BigDecimal siteLimit, ClientMargin.Client account, SiteStateQuery.State state) {}
 
     static final int MONTHS = 6;
 
@@ -48,8 +49,10 @@ public class SiteDashboardQuery {
     private final AlertQuery alerts;
     private final AlertRules rules;
     private final ClientMargin clients;
+    private final SiteStateQuery states;
 
-    public SiteDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules, ClientMargin clients) {
+    public SiteDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules, ClientMargin clients, SiteStateQuery states) {
+        this.states = states;
         this.clients = clients;
         this.jdbc = jdbc;
         this.flows = flows;
@@ -106,7 +109,8 @@ public class SiteDashboardQuery {
                 seesCost, seesMoney, market, committed, percent, cost,
                 all == null ? null : all.in(), all == null ? null : all.out(), all == null ? null : all.advanced(), all == null ? null : all.balance(),
                 period.from(), period.beforeFrom(), period.beforeTo(), now == null ? null : now.in(), before == null ? null : before.in(),
-                now == null ? null : now.out(), before == null ? null : before.out(), months, alert, limit, account);
+                now == null ? null : now.out(), before == null ? null : before.out(), months, alert, limit, account,
+                states.read(auth, me, projectId, today, account == null ? null : account.position(), seesMoney, alert));
     }
 
     /** The last six months, with the running total since the first operation of the chantier. */

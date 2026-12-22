@@ -35,7 +35,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | Native `date`, `select`, text with class `hy-input` (`styles/_forms.scss`) | The phone shows its own calendar, list and keyboard |
 
 ### `shared/list` — exists, to extend
-`hydra-filter-bar`, `hydra-grid`, saved views. Built with T23: a column can carry a second value (`sub`), and on a phone each row is a card (state first, then label and value). Built with T28: `hydra-tree-grid`, a table whose rows open (keyboard of the W3C tree grid, fixed titles, « Voir plus »; on `/modeles`). To add: status buttons with counts, default view per role (§4), several rows → one action.
+`hydra-chain` (T71): the steps of a record, `app-record-chain` reads them. `hydra-filter-bar`, `hydra-grid`, saved views. **T70**: one line (search, states as buttons, « Filtres », total, Excel), the other filters and the views in a panel that comes from the bottom on a phone (`hydra-panel kind="sheet"`); on a phone a row is a card of four lines at most, and « Tout voir » opens the rest (`cardOf`; `card` on a column when the usual place is wrong). Built with T23: a column can carry a second value (`sub`), and on a phone each row is a card (state first, then label and value). Built with T28: `hydra-tree-grid`, a table whose rows open (keyboard of the W3C tree grid, fixed titles, « Voir plus »; on `/modeles`). To add: status buttons with counts, default view per role (§4), several rows → one action.
 
 ## 2. One pattern for all lists and all forms
 - A list row opens the **panel**, not a page. The list stays behind, with its filters.

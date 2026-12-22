@@ -5,7 +5,9 @@ import org.springframework.stereotype.Component;
 import tn.hydra.common.BusinessRuleException;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /** V1.5 (D145): what to say before a bank transfer to a third party. A warning, unless the company requires a RIB. */
@@ -30,6 +32,17 @@ public class PartyRibRules {
                     "Ce tiers n'a pas de RIB validé. Ajoutez-le dans sa fiche et faites-le valider avant le virement.");
         }
         return warnings;
+    }
+
+    /** T69: the third parties for whom {@link #warnings} says something, for several payments at once. */
+    public Set<UUID> toCheck(UUID orgId, Collection<UUID> parties) {
+        return Set.copyOf(jdbc.queryForList("""
+                select p.id from party p
+                 where p.org_id = ? and p.id = any (?)
+                   and (not exists (select 1 from party_rib r join cash_movement m on m.party_rib_id = r.id and m.status = 'POSTED'
+                                     where r.org_id = p.org_id and r.party_id = p.id and r.status = 'ACTIVE')
+                        or exists (select 1 from party_rib w where w.org_id = p.org_id and w.party_id = p.id and w.status = 'PROPOSED'))
+                """, UUID.class, orgId, parties.toArray(UUID[]::new)));
     }
 
     UUID active(UUID orgId, UUID partyId) {

@@ -9,9 +9,11 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -67,6 +69,17 @@ public class HeldMoney {
                 + " order by b.balance desc limit 1", (rs, i) -> rs.getString(1) + " tient encore «\u00a0" + rs.getString(2) + "\u00a0» ("
                 + tnd(rs.getBigDecimal(3)) + " TND). Si c'est son dernier paiement, faites d'abord compter la caisse.", party, me.getOrgId(), me.getId())
                 .stream().findFirst();
+    }
+
+    /** T69: those of these third parties for whom {@link #beforePaying} says something. */
+    public Set<UUID> withMoney(AppUser me, Collection<UUID> parties) {
+        return Set.copyOf(jdbc.queryForList("""
+                select distinct t.id from party t
+                  join app_user u on u.org_id = t.org_id and u.full_name is not null
+                  join cash_pot p on p.org_id = t.org_id and p.holder_id = u.id and p.active
+                 where t.org_id = ? and t.id = any (?) and hydra_sees_pot(p.id, ?)
+                   and coalesce((select sum(l.signed_amount) from cash_pot_leg l where l.pot_id = p.id), 0) <> 0 and\s""" + WORDS.formatted("t.name") + " = "
+                + WORDS.formatted("u.full_name"), UUID.class, me.getOrgId(), parties.toArray(UUID[]::new), me.getId()));
     }
 
     /** For the approver, while the payment is not validated. */

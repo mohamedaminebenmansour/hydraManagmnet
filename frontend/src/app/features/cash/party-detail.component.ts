@@ -70,6 +70,9 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
                       severity="danger"
                       [routerLink]="['/tresorerie/operations/new']"
                       [queryParams]="{ partyId: p.id, type: 'OUT' }"></button>
+              @if (canSubmit) {
+                <button pButton label="Ses factures à payer" icon="pi pi-file" [outlined]="true" [routerLink]="'/tresorerie/a-payer'" [queryParams]="{ supplierId: p.id }"></button>
+              }
             </div>
           }
         </header>
@@ -157,6 +160,7 @@ export class PartyDetailComponent implements OnInit {
 
   // Route only requires CASH_READ — creating operations needs CASH_DRAFT
   canDraft = this.auth.can(PERM.CASH_DRAFT);
+  canSubmit = this.auth.can(PERM.CASH_SUBMIT);
 
   party = signal<Party | null>(null);
   summary = signal<CashSummary | null>(null);

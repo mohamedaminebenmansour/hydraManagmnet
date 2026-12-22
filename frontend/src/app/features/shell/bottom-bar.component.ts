@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Place, PlaceCode } from '@app/core/modules/places';
+import { NavItem, phoneBar } from '@app/core/modules/site-menu';
 import { IconComponent } from '@app/shared/ui/icon.component';
 
 /** Phone: the first places under the thumb. « Menu » opens all of them, so nothing is out of reach. */
@@ -28,17 +28,11 @@ import { IconComponent } from '@app/shared/ui/icon.component';
   `,
 })
 export class BottomBarComponent {
-  readonly places = input.required<Place[]>();
-  readonly current = input<PlaceCode | null>(null);
+  readonly places = input.required<NavItem[]>();
+  readonly current = input<string | null>(null);
   readonly menuOpen = input(false);
   readonly menu = output<void>();
-  /**
-   * Five words at most on a phone, « Menu » included. Achats leaves first: on a phone people are on site, not ordering.
-   */
-  protected readonly shown = computed(() => {
-    const places = this.places().filter(p => p.code !== 'reglages');
-    return places.length <= 4 ? places : places.filter(p => p.code !== 'achats').slice(0, 4);
-  });
+  protected readonly shown = computed(() => phoneBar(this.places()));
   /** The open place is not in the bar: « Menu » is lit, because it is there. */
   protected readonly elsewhere = computed(() => !!this.current() && !this.shown().some(p => p.code === this.current()));
 }

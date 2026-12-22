@@ -21,12 +21,14 @@ One approval engine for every document: rules, steps, who approves, absences. «
 - Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135). Written in `StepRights.ownRequest` (the approval and the page) and in `MyActionsSql` (the lists): change both.
 - Who may act on a step = SQL `hydra_holds_role`.
 - « What waits for me » has one definition, `MyActionsSql`: the bell, « Mes actions » and the home page read it (D155), and « Qui bloque quoi » reads it for the company and for each person (D196). A new kind goes there, in `ACTION_TYPE_LABELS` and in `home-lines.ts`.
+- « À décider » (T69) shows and groups the visas; it never approves by another way than `ProcessService.completeStep` (DL1–DL7).
 - `ProcessService` is only a door: read the class of `run/` or `template/` that it calls.
 
 ## 4. Read next, in this order
 1. `docs/core/FOUNDATION-STEPS.md` F7 — D135
 2. `docs/core/ROLES-ROUTINES.md`
 3. `docs/modules/process/qui-bloque.md` — « Qui bloque quoi », rules QB1–QB8, D196
+4. `docs/modules/process/decider-dans-la-ligne.md` — deciding in the line, several at once, rules DL1–DL7, D199
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/docs/process-engine.md`

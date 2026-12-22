@@ -1,0 +1,149 @@
+/* Creation and change of a chantier: the window in steps. --c, --s: colours of the chosen type. */
+/* ---- Wizard --------------------------------------------------------------- */
+.steps {
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  margin: 0 0 1.1rem;
+}
+.stp { display: flex; align-items: center; gap: .45rem; color: #94a3b8;
+  .stp-n {
+    width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center;
+    background: #f1f5f9; font-size: .8rem; font-weight: 700; color: #64748b;
+    transition: all .2s ease;
+  }
+  .stp-l { font-size: .82rem; font-weight: 600; }
+  &.on {
+    color: #0f172a;
+    .stp-n { background: #0f172a; color: #fff; box-shadow: 0 0 0 4px rgba(15, 23, 42, .08); }
+  }
+  &.done {
+    color: #16a34a;
+    .stp-n { background: #dcfce7; color: #16a34a; }
+  }
+}
+.stp-line { width: 2.2rem; height: 2px; background: #e2e8f0; border-radius: 2px; }
+
+/* Choix visuel du type — grandes cartes icône */
+.type-grid {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: .6rem;
+  @media (max-width: 640px) { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 420px) { grid-template-columns: repeat(2, 1fr); }
+}
+.type-card {
+  display: flex; flex-direction: column; align-items: center; gap: .45rem;
+  padding: .8rem .4rem .65rem; border-radius: .9rem;
+  border: 2px solid #e2e8f0; background: #fff; cursor: pointer;
+  transition: all .15s ease;
+  .tc-disc {
+    width: 2.6rem; height: 2.6rem; border-radius: .8rem;
+    display: grid; place-items: center; background: var(--s); color: var(--c);
+    i { font-size: 1.2rem; }
+  }
+  .tc-label { font-size: .78rem; font-weight: 700; color: #475569; }
+  &:hover { border-color: var(--c); transform: translateY(-2px); }
+  &.sel { border-color: var(--c); background: var(--s);
+          box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent);
+          .tc-label { color: var(--c); } }
+}
+
+.field { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .9rem;
+  label { font-size: .85rem; font-weight: 600; color: #334155;
+    i { color: #64748b; margin-right: .2rem; }
+    small { color: #94a3b8; font-weight: 500; }
+  }
+  &.q label { font-size: .95rem; }
+}
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem;
+  @media (max-width: 560px) { grid-template-columns: 1fr; } }
+.inp { width: 100%; }
+.hint { color: #64748b; }
+.wizard-note {
+  display: flex; align-items: center; gap: .45rem;
+  color: #64748b; font-size: .8rem; background: #f8fafc;
+  border: 1px dashed #e2e8f0; border-radius: .6rem; padding: .55rem .7rem;
+  i { color: #0891b2; }
+}
+.wizard-footer { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.wf-right { display: flex; gap: .5rem; }
+
+// ── PHASE-OUVRAGE-UI — wizard "Ouvrages" step styles ──────────────────────
+.ouvrage-add-btns {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 14px;
+}
+.ouvrage-add-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1px solid var(--c, #cbd5e1);
+  background: var(--s, #f1f5f9);
+  color: var(--c, #475569);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: transform .12s ease, box-shadow .12s ease;
+  &:hover { transform: translateY(-1px); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+  i.pi-plus { font-size: 11px; opacity: .8; }
+}
+
+.ouvrage-cards {
+  display: flex; flex-direction: column; gap: 12px;
+  margin-top: 6px;
+}
+.ouvrage-card {
+  border: 1px solid var(--c, #e2e8f0);
+  border-left: 4px solid var(--c, #94a3b8);
+  border-radius: 10px;
+  background: var(--s, #f8fafc);
+  padding: 12px 14px;
+}
+.oc-head {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+}
+.oc-disc {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--c, #94a3b8); color: #fff;
+  display: inline-grid; place-items: center;
+  i { font-size: 16px; }
+}
+.oc-name {
+  flex: 1; font-size: 15px; font-weight: 700; color: #1e293b;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px;
+}
+.oc-remove {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: none; background: transparent; color: #94a3b8; cursor: pointer;
+  &:hover { background: #fee2e2; color: #dc2626; }
+}
+.oc-body { display: flex; flex-direction: column; gap: 10px; }
+.oc-two { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.oc-field {
+  display: flex; flex-direction: column; gap: 4px;
+  label { font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .03em; }
+}
+.oc-switch {
+  display: inline-flex; align-items: center; gap: 8px;
+  span { font-size: 13px; color: #475569; }
+}
+.oc-troncons {
+  display: flex; flex-direction: column; gap: 6px;
+  background: #fff; border: 1px dashed #cbd5e1; border-radius: 6px; padding: 8px;
+}
+.oc-troncon {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.oc-tr-inp { width: 110px; }
+.oc-tr-pn { width: 90px; }
+.oc-tr-rm {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: none; background: transparent; color: #94a3b8; cursor: pointer;
+  &:hover { background: #fee2e2; color: #dc2626; }
+}
+.oc-tr-add {
+  align-self: flex-start;
+  background: transparent; border: 1px dashed var(--c, #94a3b8);
+  color: var(--c, #475569); padding: 4px 10px; border-radius: 6px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  &:hover { background: var(--s, #f8fafc); }
+}
+.wizard-note {
+  font-size: 13px; color: #64748b; margin: 8px 0 0;
+  i { color: var(--hy-brand); margin-right: 6px; }
+}
+.muted { color: #94a3b8; font-size: 12px; }

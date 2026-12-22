@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@app/core/auth.service';
+import { DecisionsComponent } from '@app/shared/approval/decisions.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -14,6 +15,9 @@ import { HomeShortcutsComponent } from './shortcuts.component';
 import { HomeTicketsComponent } from './tickets-card.component';
 import { HomeWatchComponent } from './watch-card.component';
 
+/** T69: decided in the line, above the list. */
+const DECIDED = ['CASH_MOVEMENT', 'PURCHASE_ORDER'];
+
 /** Lines shown before « Voir les n autres ». */
 const FIRST = 6;
 
@@ -23,7 +27,7 @@ const FIRST = 6;
  */
 @Component({
   selector: 'app-home',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
+  imports: [ButtonComponent, DecisionsComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
     HomeWatchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -35,17 +39,20 @@ const FIRST = 6;
             <hydra-error text="Impossible de charger ce qui vous attend." (retry)="load()" />
           } @else if (loading()) {
             <p role="status">Chargement…</p>
-          } @else if (lines().length) {
-            <div class="card">
-              @for (l of shown(); track l.code) {
-                <hydra-list-row [icon]="l.icon" [title]="l.title" [detail]="l.detail" [late]="l.late" [count]="l.count" [link]="l.link" [params]="l.params" />
-              }
-            </div>
-            @if (hidden() > 0) {
-              <hydra-button kind="quiet" icon="more" [label]="hidden() === 1 ? 'Voir la suivante' : 'Voir les ' + hidden() + ' autres'" (press)="all.set(true)" />
-            }
           } @else {
-            <div class="card" [class.calm]="acts.all.length > 0"><hydra-empty icon="ok" [text]="calmText()" /></div>
+            @if (decides()) { <app-decisions [size]="5" more="/mes-actions" (waiting)="decisions.set($event?.total ?? null)" /> }
+            @if (lines().length) {
+              <div class="card">
+                @for (l of shown(); track l.code) {
+                  <hydra-list-row [icon]="l.icon" [title]="l.title" [detail]="l.detail" [late]="l.late" [count]="l.count" [link]="l.link" [params]="l.params" />
+                }
+              </div>
+              @if (hidden() > 0) {
+                <hydra-button kind="quiet" icon="more" [label]="hidden() === 1 ? 'Voir la suivante' : 'Voir les ' + hidden() + ' autres'" (press)="all.set(true)" />
+              }
+            } @else if (!decisions()) {
+              <div class="card" [class.calm]="acts.all.length > 0"><hydra-empty icon="ok" [text]="calmText()" /></div>
+            }
           }
         </section>
         <div class="side">
@@ -99,7 +106,10 @@ export class HomeComponent {
   protected readonly error = signal(false);
   protected readonly all = signal(false);
 
-  protected readonly lines = computed(() => (this.home()?.lines ?? []).map(l => lineView(l, this.can)));
+  /** T69: how many wait in « À décider »; null while unknown: their lines then stay in the list, as before. */
+  protected readonly decisions = signal<number | null>(null);
+  protected readonly decides = computed(() => (this.home()?.lines ?? []).some(l => DECIDED.includes(l.code)));
+  protected readonly lines = computed(() => (this.home()?.lines ?? []).filter(l => this.decisions() === null || !DECIDED.includes(l.code)).map(l => lineView(l, this.can)));
   protected readonly shown = computed(() => (this.all() ? this.lines() : this.lines().slice(0, FIRST)));
   protected readonly hidden = computed(() => this.lines().length - this.shown().length);
   protected readonly watching = computed(() => (this.home()?.alerts?.length ?? 0) + (this.home()?.othersWatch ?? 0) > 0);

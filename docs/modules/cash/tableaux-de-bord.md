@@ -72,7 +72,7 @@ au 1–20 novembre ».
 
 On a phone (390 px): sentence, figures two by two, decisions, chantiers as cards.
 
-### 4.2 Chantier dashboard (`/projects/:id/tableau`, button « Tableau de bord » on the chantier page)
+### 4.2 Chantier dashboard (first tab of `/projects/:id`; T72 adds progress and problems: `docs/modules/project/page-du-chantier.md`)
 1. Name, client, the sentence (« Encaissé − payé : −12 000 TND : le chantier vit de l'argent de la société »).
 2. Six figures: Marché (contract value of the chantier; « à remplir » with a link when empty), Engagé HT (% of the market), Coût HT, Encaissé, Payé, Encaissé − payé.
    Avancé is written under Payé when not zero. Each one opens its lines: « Coûts » or « Où va l'argent » filtered on the chantier.

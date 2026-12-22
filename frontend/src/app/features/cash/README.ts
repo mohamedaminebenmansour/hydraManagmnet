@@ -29,7 +29,7 @@
  *      POST /api/cash/movements/{id}/void  (POSTED → dialog reason required)
  *      Optional link to /processes/{processInstanceId} (Phase 2)
  *
- *  /tresorerie/parties             PartyListComponent
+ *  /tresorerie/parties             PartiesComponent
  *      GET  /api/parties (type filter + client-side search)
  *      POST /api/parties (add dialog: name, type, phone)
  *

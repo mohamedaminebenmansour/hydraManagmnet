@@ -13,7 +13,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
-| `bon_livraison` | V33 | — | field, purchase |  |
+| `bon_livraison` | V33 | — | cash, field, purchase |  |
 | `bon_livraison_line` | V33 | purchase | field |  |
 | `bordereau_line` | V37 | config, project | market |  |
 | `bordereau_version` | V37 | project | config, cost, market |  |
@@ -46,7 +46,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `doc_folder_template` | V8 | — | config, document, project |  |
 | `doc_number_series` | V65 | — | — | orpheline |
 | `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
-| `document_revision` | V10 | — | cash, document, field, project, ticket |  |
+| `document_revision` | V10 | — | cash, document, field, process, project, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
@@ -105,7 +105,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_line` | V87 | subcontract | — |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | — |  |
-| `ticket` | V1 | config, process, ticket | user | ⚠ |
+| `ticket` | V1 | config, process, ticket | cash, user | ⚠ |
 | `ticket_attachment` | V49 | ticket | — |  |
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
