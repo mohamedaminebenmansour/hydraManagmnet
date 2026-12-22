@@ -96,6 +96,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T70 | **Design study, step 3**: one line of filters with « Filtres », cards of four lines on a phone, for every shared list (`docs/core/FRONT-COMPONENTS.md`, D200). Front only | account2 | review | `feature/one-filter-line` | T69 |
 | T71 | **Design study, step 4**: the money form in a panel everywhere, « Où c'est allé », the chain on an order, an invoice, an operation (`docs/modules/cash/chaine.md`, D201). One new read, no migration, no new right | account2 | review | `feature/operation-panel` | T70 |
 | T72 | **Design study, step 5**: the page of a chantier opens on progress, problems and money; folders are a tab; the 1,072-line file is split (`docs/modules/project/page-du-chantier.md`, D202). No migration, no new right | account2 | review | `feature/site-page` | T71 |
+| T73 | **Design study, step 6, Chantiers**: the list with the chantiers that have a problem first, on the shared list with Excel; « Modifier » opens on the page of the chantier (`docs/modules/project/page-du-chantier.md` PC7, D203). One new read, no migration, no new right | account2 | review | `feature/sites-list` | T72 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
 | T45 | **Screens that mislead** (comparison of 22/12): total of « Vue d'ensemble » counted 3 accounts only; lists that open empty while records exist; « Sous-traitants » over a list of all third parties; codes and JSON in the Journal | claude | review | `claude/project-thread-b5p9kp` | — |
@@ -156,6 +157,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T73 the list of the chantiers (account2, 2026-12-22)** — branch `feature/sites-list`, contains T67 to T72: merge #191 to #196 first. Back `cash/dashboard/SiteListQuery` (same rules as `SiteStateQuery`, compared
+  by `SiteListTest`); front `projects/sites` (list) and `projects/site-form` (the old window in steps, unchanged inside). Left in Chantiers (T22): « Bordereau » (split first), « Ouvrages », « Règles », one entry, one contract.
 - **T72 the page of a chantier (account2, 2026-12-22)** — branch `feature/site-page`, contains T67 to T71: merge #191 to #195 first. Back `cash/dashboard/SiteStateQuery`; front `projects/site-page` and one file
   per tab, `cash/dashboard/site-state`. `project-detail` is gone. Left: the old look of « Ouvrages », « Bordereau » (split first) and « Règles » (T22).
 - **T71 one form, « Où c'est allé », the chain (account2, 2026-12-22)** — branch `feature/operation-panel`, contains T67 to T70: merge #191 to #194 first. Back `cash/chain/`; front `core/services/operation-panel.service.ts`

@@ -18,9 +18,12 @@
   (`hydra_sees_project`). No new right.
 - **PC5 — One tab, one read.** Each tab reads its data when it opens. The address keeps the tab (`?onglet=dossiers|ouvrages|bordereau|equipe|processus|regles`), so « retour » and a link work.
 - **PC6 — A button the server would refuse is absent**: change the team (`PROJECT_ASSIGN` or `PROJECT_WRITE`), access to a folder (`PROJECT_ASSIGN` or `PROJECT_MANAGE`), pay (`CASH_READ` and `CASH_DRAFT`).
+- **PC7 — The list (T73)**: `/projects` shows the same problems, one label per chantier (« Fin dépassée + 2 »), those with the most first, closed chantiers last. The list and the page
+  must never disagree: `SiteListTest` compares them. A filter on a problem that the person may not read finds nothing. Nothing is written when no problem is known.
 
 ## 3. Code and tests
 Back: `cash/dashboard/SiteStateQuery`, sent as `state` in the answer of `GET /api/cash/insight/dashboard/projects/{id}`. No table, no migration.
+List: `SiteListQuery`, `GET /api/sites` and `/api/sites/export` (`PROJECT_READ`), front `features/projects/sites`, form `site-form`, test `SiteListTest`, `sites.spec.ts`.
 Front: `features/projects/site-page` (title and tabs), `site-folders`, `site-team` with `member-panel`, `site-processes`, `site-cash`; `features/cash/dashboard/site-state`.
 Tests: `SiteStateTest`, `site-state.spec.ts`, `site-page.spec.ts`.
 

@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D203 (22/12/2026, recommended option taken, T73)**: the list « Chantiers » shows what is wrong on each one and puts those first, closed ones last. The table and the cards become the one
+shared list. Rule PC7: `docs/modules/project/page-du-chantier.md`.
+
 **D202 (22/12/2026, recommended option taken, T72)**: the page of a chantier opens on its progress (time gone, works billed, articles started: three facts, never one mark), its problems
 (with the list of what was checked) and its money; the folders are a tab. Rules PC1 to PC6: `docs/modules/project/page-du-chantier.md`.
 

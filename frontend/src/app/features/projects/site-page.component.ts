@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '@app/core/auth.service';
@@ -20,6 +20,7 @@ import { OuvragesTabComponent } from './ouvrages-tab.component';
 import { ProjectRulesTabComponent } from './project-rules-tab.component';
 import { SiteCashComponent } from './site-cash.component';
 import { SiteFoldersComponent } from './site-folders.component';
+import { SiteFormComponent } from './site-form.component';
 import { SiteProcessesComponent } from './site-processes.component';
 import { SiteTeamComponent } from './site-team.component';
 
@@ -35,11 +36,11 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
 @Component({
   selector: 'app-site-page',
   imports: [BordereauTabComponent, ButtonComponent, ErrorComponent, IconComponent, OuvragesTabComponent, PageComponent, ProjectRulesTabComponent, SiteCashComponent,
-    SiteDashboardComponent, SiteFoldersComponent, SiteProcessesComponent, SiteTeamComponent, StatusComponent, TabsComponent],
+    SiteDashboardComponent, SiteFoldersComponent, SiteFormComponent, SiteProcessesComponent, SiteTeamComponent, StatusComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="site()?.name ?? 'Chantier'" [sub]="sub()">
-      @if (site() && canWrite()) { <hydra-button action label="Modifier" icon="sign" link="/projects" [params]="{ edit: id() }" /> }
+      @if (site() && canWrite()) { <hydra-button action label="Modifier" icon="sign" (press)="edit()" /> }
       @if (failed()) { <hydra-error [text]="failed()" (retry)="load()" /> }
       @else {
         @if (site(); as s) {
@@ -64,6 +65,7 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
           }
         </div>
       }
+      @defer (when used()) { <app-site-form (saved)="load()" /> }
     </hydra-page>
   `,
   styles: `
@@ -82,6 +84,8 @@ export class SitePageComponent {
   protected readonly tab = signal<TabKey>('tableau');
   protected readonly site = signal<Project | null>(null);
   protected readonly failed = signal('');
+  protected readonly used = signal(false);
+  private readonly form = viewChild(SiteFormComponent);
 
   protected readonly status = computed(() => statusVisual(this.site()?.status).label);
   protected readonly sub = computed(() => {
@@ -97,11 +101,18 @@ export class SitePageComponent {
   protected readonly more = computed(() => this.links(MORE));
 
   constructor() {
+    effect(() => { const f = this.form(); if (f) untracked(() => f.openEdit(this.site()!)); });
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id.set(p.get('id') ?? ''); this.site.set(null); this.load(); });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       const t = p.get('onglet') ?? '';
       this.tab.set(t in TABS || t in MORE ? t as TabKey : 'tableau');
     });
+  }
+
+  /** The form is loaded the first time it is asked for. */
+  protected edit(): void {
+    this.used.set(true);
+    this.form()?.openEdit(this.site()!);
   }
 
   protected load(): void {
