@@ -247,6 +247,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/PROJECT-MAP.md` — « Carte du projet »: layers, time slider history, « fiche du lieu », per-role layers, as-built export, PostGIS
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
+- `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules. Proposals, not a work order
 
 ## Tools — `tools/size/`, `tools/colors/`, `tools/impact/`
 - `size/size.py` — file-size guard run by GitHub (T13): no file passes 800 lines, a bigger one never grows; `size/test_size.py` its tests

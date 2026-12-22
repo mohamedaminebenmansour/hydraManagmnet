@@ -74,6 +74,7 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 41 | `41-LOT2-ANALYSE-EXPERT-CHANTIER.md` | Analyse d'un lot réel par un expert chantier | plus tard |
 | 42 | `42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` | Stock réutilisable, rôles, simulation probabiliste | plus tard |
 | — | `docs/product/` | Vision, adoption, rôles et accès, sous-traitance (espace ST, matrice par contrat), avancement automatique et métré, carte du projet, une fiche par rôle (`roles/`) | avant une fiche module |
+| — | `docs/product/planning-2026-12-22/` | Planification du 22/12/2026 (en anglais) : avis sur la revue, étapes vers un vrai chantier, hébergement en Tunisie (D185), comparaison avec les logiciels du marché | avant de préparer le mois d'essai ou l'hébergement |
 | 44 | `44-CHAINE-ACHAT-PAIEMENT-VALIDATION-HYBRIDE.md` | BC → BL → facture → bon de paiement → paiement → relevé ; validation hybride vert / orange / rouge (modes D141) ; signatures selon le moyen ; écran « Valider le mois » ; ERP et BTP comparés | avant V1.3 |
 | 45 | `45-FACTURES-RECUES-EMISES-EL-FATOORA.md` | Factures reçues et émises, El Fatoora (TEIF, TTN), TEJ (certificats RS), module proposé M25 | avant les achats et la facture électronique |
 | 46 | `46-IMPUTATION-PROJET-SOCIETE-ARTICLE.md` | Projet ou société (porteur « Siège »), article du bordereau sans fatiguer l'utilisateur, clé à 4 segments, bon de paiement redessiné | avant V1.3 et les achats |
