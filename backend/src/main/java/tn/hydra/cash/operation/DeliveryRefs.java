@@ -81,8 +81,7 @@ public class DeliveryRefs {
     /** For the form: an invoice brings the number of its own delivery. */
     List<String> check(AppUser me, UUID party, UUID facture, List<String> typed, UUID except) {
         List<String> refs = facture == null ? typed : jdbc.queryForList("""
-                select b.reference from facture f join bon_livraison b on b.id = f.bl_id and b.org_id = f.org_id
-                 where f.id = ? and f.org_id = ? and nullif(trim(b.reference), '') is not null
+                select delivery_ref from facture_delivery_ref where facture_id = ? and org_id = ?
                 """, String.class, facture, me.getOrgId());
         return warnings(me, party, facture, refs, except);
     }
@@ -124,10 +123,10 @@ public class DeliveryRefs {
                 me.getOrgId(), party, except, lines(refs), me.getId()));
         if (facture == null) {
             out.addAll(jdbc.query("""
-                    select b.reference as ref, f.reference as invoice
-                      from facture f join bon_livraison b on b.id = f.bl_id and b.org_id = f.org_id
+                    select d.delivery_ref as ref, f.reference as invoice
+                      from facture f join facture_delivery_ref d on d.facture_id = f.id and d.org_id = f.org_id
                      where f.org_id = ? and f.supplier_party_id = ? and f.status = 'VALIDATED'
-                       and hydra_bl_key(b.reference) in (select hydra_bl_key(y) from unnest(string_to_array(?, chr(10))) y)
+                       and hydra_bl_key(d.delivery_ref) in (select hydra_bl_key(y) from unnest(string_to_array(?, chr(10))) y)
                        and hydra_sees_project(f.project_id, ?, 'CASH_READ')
                      order by f.invoice_date desc limit 3
                     """, (rs, i) -> "Bon de livraison " + rs.getString("ref") + " : il est dans la facture "

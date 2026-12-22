@@ -15,3 +15,9 @@ create or replace function hydra_bl_key(p_ref text) returns text language sql im
                                        '^(BL|BON|NO|N)+(?=[0-9])', ''), '^0+(?=.)', '')
 $$;
 comment on function hydra_bl_key(text) is 'BL3: the form under which two delivery note numbers are compared.';
+
+-- BL5: the delivery an invoice bills, in one place for the money module.
+create or replace view facture_delivery_ref with (security_invoker = true) as
+  select f.org_id, f.id as facture_id, b.reference as delivery_ref
+    from facture f join bon_livraison b on b.id = f.bl_id and b.org_id = f.org_id
+   where nullif(trim(b.reference), '') is not null;

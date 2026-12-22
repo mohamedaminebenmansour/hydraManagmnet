@@ -13,7 +13,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
-| `bon_livraison` | V33 | — | cash, field, purchase |  |
+| `bon_livraison` | V33 | — | field, purchase |  |
 | `bon_livraison_line` | V33 | — | field, purchase |  |
 | `bordereau_line` | V37 | config, project | market |  |
 | `bordereau_version` | V37 | project | config, cost, market |  |

@@ -25,7 +25,7 @@ Reading the numbers: `CASH_READ` and the operation must be visible. The search l
 is seen by an approver with a wider view.
 
 ## 4. Address and migration
-`GET /api/cash/movements/{id}/deliveries`; `deliveryRefs` in `POST /api/cash/operations` and `GET …/check`. Migration V94.
+`GET /api/cash/movements/{id}/deliveries`; `deliveryRefs` in `POST /api/cash/operations` and `GET …/check`. Migration V94 (column, `hydra_bl_key`, view `facture_delivery_ref`).
 
 ## 5. Example
 800 TND paid for « BL-0045, BL 46 ». A request of 350 TND for « bl 45 » says: « Bon de livraison BL-0045 : déjà payé 800,000 TND le … ». A request of 800 TND for « BL-0047 »
