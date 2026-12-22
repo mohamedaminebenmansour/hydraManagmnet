@@ -84,8 +84,9 @@ public class PaymentLooks {
         for (Row r : rows) {
             if (r.transfer() && (r.party() == null || ribToCheck.contains(r.party()))) r.looks().add("RIB");
             if (sameDelivery.contains(r.id())) r.looks().add("DELIVERY");
-            if (withAdvance.contains(r.party())) r.looks().add("ADVANCE");
-            if (withBox.contains(r.party())) r.looks().add("BOX");
+            // A salary or a day of work may have no party: asking an immutable set for null stops the whole list (T77).
+            if (r.party() != null && withAdvance.contains(r.party())) r.looks().add("ADVANCE");
+            if (r.party() != null && withBox.contains(r.party())) r.looks().add("BOX");
             out.put(r.id(), new Look(r.source(), r.invoice(), r.proof(), List.copyOf(r.looks())));
         }
         return out;

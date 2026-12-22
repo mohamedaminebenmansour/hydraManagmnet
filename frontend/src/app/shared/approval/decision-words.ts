@@ -1,4 +1,5 @@
 import type { Decision, LookCode } from '@app/core/services/decisions.service';
+import { roleLabel } from '@app/core/models/process.model';
 import { moneyText } from '@app/shared/ui/money.component';
 
 /** T69: the words of a decision. Tested in decisions.spec.ts. */
@@ -31,6 +32,7 @@ export function rulesOf(d: Decision): Rule[] {
   const looks = d.looks.filter(l => l !== 'SOURCE' || !d.looks.includes('PROOF'));
   const rules: Rule[] = looks.map(l => ({ tone: CALM.includes(l) ? 'info' : 'wait', text: LOOKS[l] ?? 'À vérifier' }));
   if (!rules.some(r => r.tone === 'wait') && d.source && SOURCES[d.source]) rules.unshift({ tone: 'ok', text: SOURCES[d.source] });
+  if (d.insteadOf) rules.unshift({ tone: 'info', text: `À faire par : ${roleLabel(d.insteadOf)}` });
   return rules;
 }
 

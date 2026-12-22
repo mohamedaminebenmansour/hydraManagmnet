@@ -144,4 +144,22 @@ describe('« À décider » in the line (T69)', () => {
     expect(el().querySelector('hydra-error')).not.toBeNull();
     expect(waiting.at(-1)).toBeNull();
   });
+
+  it('the steps of others are a second group: never the main button, and « fait » is asked first (DL8)', async () => {
+    const items = [one(1), one(2, { act: 'EXECUTE', insteadOf: 'FINANCE', bulk: false })];
+    http.expectOne(r => r.url === LIST).flush({ items, total: 2, late: 0, others: 1, page: 0, size: 20 });
+    f.detectChanges();
+    expect(Array.from(el().querySelectorAll('h2')).map(h => h.textContent!.trim())).toEqual(['À décider 1', 'À la place d\'un autre 1']);
+    expect(el().querySelectorAll('hydra-decision-row')[1].textContent).toContain('À faire par : Finance');
+    expect(button('Exécuter', 1).classList).not.toContain('main');
+    yes = false;
+    button('Exécuter', 1).click();
+    await Promise.resolve();
+    http.expectNone(r => r.method === 'POST');
+    yes = true;
+    button('Exécuter', 1).click();
+    await new Promise(r => setTimeout(r));
+    http.expectOne({ method: 'POST', url: '/api/processes/i2/steps/s2/complete' });
+    expect(asked[1]).toContain('Fournisseur 2');
+  });
 });

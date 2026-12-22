@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
 import { Decision, DecisionPage, DecisionsService } from '@app/core/services/decisions.service';
+import { roleLabel } from '@app/core/models/process.model';
 import { DocumentService } from '@app/core/services/document.service';
 import { MyActionsService } from '@app/core/services/my-actions.service';
 import { AskService } from '@app/shared/ui/ask.service';
@@ -22,18 +23,21 @@ import { ACT, nameOf, sumText } from './decision-words';
   imports: [ButtonComponent, ErrorComponent, StatusComponent, DecisionRowComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (page()?.items?.length || error()) {
-      <h2>À décider @if (page(); as p) { <span>{{ p.total }}</span> }</h2>
-    }
+    <p class="said" role="status">@if (said(); as s) { <hydra-status tone="ok" [label]="s" /> }</p>
+    @if (error()) { <h2>À décider</h2> }
     @if (error()) { <hydra-error text="Impossible de charger ce qui attend votre décision." (retry)="load()" /> }
     @if (page(); as p) {
       @if (p.items.length) {
-        <div class="card" [attr.aria-busy]="busy() !== null">
-          @for (d of p.items; track d.stepInstanceId) {
-            <hydra-decision-row [item]="d" [busy]="busy() === d.stepInstanceId || busy() === ALL" [error]="errors()[d.stepInstanceId] ?? ''"
-                                (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)" />
-          }
-        </div>
+        @for (g of groups(); track g.title) {
+          <h2>{{ g.title }} <span>{{ g.total }}</span></h2>
+          @if (g.note) { <p class="group">{{ g.note }}</p> }
+          <div class="card" [attr.aria-busy]="busy() !== null">
+            @for (d of g.items; track d.stepInstanceId) {
+              <hydra-decision-row [item]="d" [busy]="busy() === d.stepInstanceId || busy() === ALL" [error]="errors()[d.stepInstanceId] ?? ''"
+                                  (approve)="approve(d)" (refuse)="refuse(d, $event)" (paper)="open(d)" />
+            }
+          </div>
+        }
         @if (easy().length > 1) {
           <p class="group"><hydra-button icon="approve" [label]="'Valider les ' + easy().length + ' paiements en règle · ' + total()" [busy]="busy() === ALL"
                            [disabled]="busy() !== null" (press)="approveAll()" />
@@ -45,7 +49,6 @@ import { ACT, nameOf, sumText } from './decision-words';
         }
       }
     }
-    <p class="said" role="status">@if (said(); as s) { <hydra-status tone="ok" [label]="s" /> }</p>
   `,
   styles: `
     :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
@@ -80,6 +83,14 @@ export class DecisionsComponent {
   protected readonly busy = signal<string | null>(null);
   protected readonly errors = signal<Record<string, string>>({});
   protected readonly said = signal('');
+  /** What is mine, then what the gérant may do in the place of somebody else: never mixed (DL8). */
+  protected readonly groups = computed(() => {
+    const p = this.page(), items = p?.items ?? [], others = p?.others ?? 0;
+    return [
+      { title: 'À décider', note: '', total: (p?.total ?? 0) - others, items: items.filter(d => !d.insteadOf) },
+      { title: 'À la place d\'un autre', note: 'Ces étapes attendent une autre personne. Faites-les seulement si elle est absente.', total: others, items: items.filter(d => d.insteadOf) },
+    ].filter(g => g.items.length);
+  });
   protected readonly easy = computed(() => (this.page()?.items ?? []).filter(d => d.bulk));
   protected readonly total = computed(() => sumText(this.easy()));
   private request: Subscription | null = null;
@@ -96,8 +107,10 @@ export class DecisionsComponent {
     });
   }
 
-  protected approve(d: Decision): void {
+  protected async approve(d: Decision): Promise<void> {
     if (this.busy()) return;                                    // a double click sends one request
+    if (d.insteadOf && d.act === 'EXECUTE' && !(await this.asker.ask({ title: 'Dire que ce paiement est fait ?', yes: 'Oui, il est fait',
+      text: `${nameOf(d)} : ${sumText([d])}. C'est l'étape de : ${roleLabel(d.insteadOf)}. L'argent sortira du compte dans HYDRA.` }) && !this.busy())) return;
     this.start(d.stepInstanceId);
     this.api.approve(d).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => this.finish([d.stepInstanceId], r.newStatus === 'PENDING' ? `Votre accord est noté pour ${nameOf(d)}. Une autre personne doit aussi valider.`
@@ -149,7 +162,8 @@ export class DecisionsComponent {
   private finish(steps: string[], text: string): void {
     this.busy.set(null);
     this.said.set(text);
-    this.page.update(p => p && { ...p, items: p.items.filter(d => !steps.includes(d.stepInstanceId)), total: p.total - steps.length });
+    this.page.update(p => p && { ...p, items: p.items.filter(d => !steps.includes(d.stepInstanceId)), total: p.total - steps.length,
+      others: (p.others ?? 0) - p.items.filter(d => d.insteadOf && steps.includes(d.stepInstanceId)).length });
     if (steps.length) this.actions.changed.update(n => n + 1);
     this.load();
   }

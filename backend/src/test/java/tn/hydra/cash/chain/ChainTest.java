@@ -70,6 +70,18 @@ class ChainTest {
         assertThat(states(ok(co.get(asGerant, "/api/chain/orders/" + order)))).isEqualTo(states(paid));
     }
 
+    /** Paid by mistake, then reversed: the path no longer says that it is paid. */
+    @Test
+    void aReversedPayment_isNoLongerDone() {
+        UUID pay = co.sendPayment(asFinance, "120");
+        UUID instance = co.instanceOf(pay);
+        for (String who : new String[] {asFinance, asGerant, asFinance}) ok(co.post(who, tn.hydra.support.TestCompany.step(instance, co.openStep(instance), "complete"), "{}"));
+        String path = "$.steps[?(@.code == 'PAYMENT' || @.code == 'BANK')].state";              // nobody waits for the bank any more
+        assertThat(JsonPath.<java.util.List<String>>read(ok(co.get(asGerant, "/api/chain/payments/" + pay)), path)).containsExactly("DONE", "WAIT");
+        ok(co.post(asGerant, "/api/cash/movements/" + pay + "/reverse", "{\"reason\":\"Mauvais fournisseur\"}"));
+        assertThat(JsonPath.<java.util.List<String>>read(ok(co.get(asGerant, "/api/chain/payments/" + pay)), path)).containsExactly("REFUSED");
+    }
+
     @Test
     void whereItWent_theAccount_theSite_andWhatTheInvoiceStillOwes() {
         UUID payment = pay("400");

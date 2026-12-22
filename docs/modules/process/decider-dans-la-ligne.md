@@ -18,6 +18,8 @@ The gérant approved a payment in three clicks and came back to the list each ti
   refusal does not stop the others, and its reason is shown on its line. 50 at most.
 - **DL6 — No « Annuler ».** A visa is a decision and stays in the history. The group asks one question first, with the names and the total. A refusal always has a reason: three ready ones, or written.
 - **DL7 — One click counts once.** Of two clicks at the same moment the second waits, then is told that the step is done (row lock in `StepApproval` and `StepRefusal`).
+- **DL8 — Mine, then the steps of others.** The gérant may do every step, so his list mixed his visas with « Envoyer » and « Exécuter » of the finance, on the same line just after « Valider ».
+  His own come first; the others are a second group « À la place d'un autre », with whose step it is, a plain button, never in a group, and one question before « Exécuter ».
 
 ## 3. API and tests
 `GET /api/my-actions/decisions?type=&page=&size=`, `POST /api/my-actions/decisions/approve {steps}`. No table, no right, no migration.

@@ -117,12 +117,12 @@ public class RevisionService {
                 tn.hydra.security.FolderAccessService.FolderAction.DOWNLOAD);
         DocumentRevision rev = revisions.findById(revisionId)
                 .filter(r -> r.getDocument().getId().equals(documentId))
-                .orElseThrow(() -> new ResourceNotFoundException("REVISION_NOT_FOUND", "RÃƒÂ©vision introuvable"));
+                .orElseThrow(() -> new ResourceNotFoundException("REVISION_NOT_FOUND", "Révision introuvable"));
         return new DownloadFile(storage.loadAsResource(rev.getStorageKey()),
                 rev.getFileName(), rev.getMimeType());
     }
 
-    // Ã¢â€â‚¬Ã¢â€â‚¬ helpers Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+    // helpers
     private Document assertReadable(UUID documentId, UUID orgId) {
         return documents.findByIdAndOrgId(documentId, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
@@ -152,7 +152,7 @@ public class RevisionService {
         char last = cur.charAt(cur.length() - 1);
         if (Character.isLetter(last)) {
             char upper = Character.toUpperCase(last);
-            if (upper == 'Z') throw new BadRequestException("REV_LIMIT", "Limite de rÃƒÂ©vision atteinte");
+            if (upper == 'Z') throw new BadRequestException("REV_LIMIT", "Limite de révision atteinte");
             return "Rev." + (char) (upper + 1);
         }
         return "Rev.A";

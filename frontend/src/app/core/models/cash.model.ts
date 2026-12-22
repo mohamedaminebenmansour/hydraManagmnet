@@ -275,6 +275,7 @@ export const TIMELINE_ACTION_VISUAL: Record<string, { label: string; icon: strin
   CASH_MOVEMENT_SUBMITTED: { label: 'Envoyée pour validation',     icon: 'pi-send',         color: '#d97706' },
   CASH_MOVEMENT_POSTED:    { label: 'Comptabilisée',               icon: 'pi-check-circle', color: '#16a34a' },
   CASH_MOVEMENT_VOIDED:    { label: 'Annulée',                     icon: 'pi-ban',          color: '#b91c1c' },
+  CASH_MOVEMENT_WITHDRAWN: { label: 'Demande reprise',             icon: 'pi-undo',         color: '#475569' },
   CASH_MOVEMENT_REJECTED:  { label: 'Refusée',                     icon: 'pi-times',        color: '#b91c1c' },
   // TASK 2 — merged workflow events (process_instance + process_step sources)
   PROCESS_STARTED:         { label: 'Validation démarrée',         icon: 'pi-play',         color: '#0d9488' },

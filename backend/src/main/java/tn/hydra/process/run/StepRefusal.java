@@ -63,7 +63,7 @@ public class StepRefusal {
                 from process_step_instance psi
                 join process_instance pi on pi.id = psi.instance_id
                 where psi.id = ? and psi.instance_id = ? and pi.org_id = ?
-                for update of psi
+                for update of pi, psi   -- two people in the same second: the second one reads the decision of the first
                 """,
                 stepInstanceId, instanceId, me.getOrgId());
 
@@ -75,11 +75,11 @@ public class StepRefusal {
 
         if (!"RUNNING".equals(step.get("instance_status"))) {
             throw new BusinessRuleException("INSTANCE_NOT_RUNNING",
-                    "L'instance de processus n'est pas en cours");
+                    "Cette demande est déjà terminée ou retirée : rechargez la page.");
         }
         if (!"PENDING".equals(step.get("status"))) {
             throw new BusinessRuleException("STEP_NOT_PENDING",
-                    "L'étape n'est pas en attente");
+                    "Cette étape a déjà été traitée par une autre personne.");
         }
 
         UUID projectId = (UUID) step.get("project_id");

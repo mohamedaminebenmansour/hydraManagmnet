@@ -297,8 +297,10 @@ public class MovementWriter {
         // Real Document in the Finance folder — DocumentService.upload enforces
         // the folder upload ACL (folderAccess UPLOAD + project can_upload) and
         // stores Document + DocumentRevision atomically.
-        DocumentResponse doc = documentService.upload(auth, financeFolderId, title.trim(),
-                type, null, null, null, null, file);
+        // T77: the author adds the first paper of their own request without a right on the Finance folder, which stays closed to them.
+        DocumentResponse doc = firstPaperOfAuthor(movementId, me)
+                ? documentService.uploadSystemFiled(auth, financeFolderId, title.trim(), type, null, file)
+                : documentService.upload(auth, financeFolderId, title.trim(), type, null, null, null, null, file);
 
         // Link on the movement (single FK per TASK 3) + keep the V20 junction in sync.
         jdbc.update("update cash_movement set document_id = ? where id = ?", doc.id(), movementId);
@@ -325,6 +327,17 @@ public class MovementWriter {
      * is created with the template convention (code 06_FIN, name Finance,
      * sort_order 6) so the payment proof always has a home.
      */
+    /** Never after the visa of the gérant, and never in place of a paper: what was judged does not change. */
+    private boolean firstPaperOfAuthor(UUID movementId, AppUser me) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select m.created_by = ? and m.document_id is null
+                       and not exists (select 1 from cash_movement_document d where d.movement_id = m.id)
+                       and not exists (select 1 from process_step_instance s where s.instance_id = m.process_instance_id
+                                          and s.step_key = 'APPROVE' and s.status = 'DONE')
+                  from cash_movement m where m.id = ? and m.org_id = ?
+                """, Boolean.class, me.getId(), movementId, me.getOrgId()));
+    }
+
     private UUID ensureFinanceFolder(UUID projectId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select id from doc_folder
