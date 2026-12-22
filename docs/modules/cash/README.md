@@ -47,6 +47,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
 0m. `docs/modules/cash/valider-dans-la-ligne.md` — approve or refuse in the line, together, take back: rules VL1–VL9
+0n. `docs/modules/cash/operation-a-cote.md` — the form beside the page, the path of an operation: rules OC1–OC6
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
 2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D164 (wins over `15`, `16`, `31`)

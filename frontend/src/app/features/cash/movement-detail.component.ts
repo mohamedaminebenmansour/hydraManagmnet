@@ -17,6 +17,7 @@ import { DocumentService, OpenOutcome } from '@app/core/services/document.servic
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { AskService } from '@app/shared/ui/ask.service';
 import { serverMessage } from '@app/core/services/bank.service';
+import { MoneyChainComponent } from './operation/money-chain.component';
 import { DraftExtra, OperationApi } from './operation/operation.api';
 import { PartyService } from '@app/core/services/party.service';
 import { ProcessService } from '@app/core/services/process.service';
@@ -42,7 +43,7 @@ import {
  */
 @Component({
     selector: 'app-movement-detail',
-    imports: [BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
+    imports: [MoneyChainComponent, BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
         DocumentFileActionsComponent, PaymentRibComponent, PaymentSourceComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     template: `
@@ -257,6 +258,7 @@ import {
         </div>
 
         <!-- Actions -->
+        <app-money-chain [id]="m.id" [version]="m" />
         <div class="md-actions">
           @if (pd(m)) {
             <div class="md-note info">

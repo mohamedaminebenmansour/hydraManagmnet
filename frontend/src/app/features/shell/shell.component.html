@@ -32,9 +32,11 @@
         @if (t.groups.length) { <hydra-tab-groups class="groups" [label]="'Groupes de ' + t.place" [current]="t.group" [groups]="t.groups" /> }
         <hydra-tabs class="tabs" [label]="'Pages de ' + t.place" [current]="t.current" [tabs]="t.main" [more]="t.more" />
       }
-      <router-outlet />
+      @if (money.page()) { <router-outlet /> }
     </main>
   </div>
+
+  @defer (when money.start()) { <app-money-panel /> }
 
   <app-bottom-bar class="bottom" [places]="places()" [current]="current()" [menuOpen]="navOpen()" (menu)="navOpen.set(!navOpen())" />
 </div>

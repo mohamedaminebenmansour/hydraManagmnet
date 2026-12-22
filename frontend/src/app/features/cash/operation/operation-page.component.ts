@@ -4,7 +4,8 @@ import { MessageService } from 'primeng/api';
 import { CashService } from '@app/core/services/cash.service';
 import { Unsaved } from '@app/shared/forms/leave.guard';
 import { PageComponent } from '@app/shared/ui/page.component';
-import { OperationKind, OperationResult, SENT } from './operation.api';
+import { startFrom } from './money-panel.service';
+import { OperationResult, SENT } from './operation.api';
 import { OperationFormComponent } from './operation-form.component';
 import { OperationStart } from './operation.state';
 
@@ -30,13 +31,7 @@ export class OperationPageComponent implements Unsaved {
 
   constructor() {
     const { paramMap, queryParamMap: q } = inject(ActivatedRoute).snapshot;
-    const kind = q.get('type') as OperationKind;
-    const amount = Number(q.get('amount'));
-    this.start = {
-      editId: paramMap.get('id'), kind: ['OUT', 'IN', 'TRANSFER'].includes(kind) ? kind : 'OUT', amount: amount > 0 ? amount : null, label: q.get('label'),
-      fromPotId: q.get('fromPotId'), toPotId: q.get('toPotId'), projectId: q.get('projectId'), partyId: q.get('partyId'),
-      moneyKind: q.get('moneyKind'), forPartyId: q.get('forPartyId'), redoId: q.get('redo'),
-    };
+    this.start = startFrom(q, paramMap.get('id'));
     this.title = this.start.redoId ? 'Refaire le paiement' : this.start.editId ? "Corriger l'opération" : 'Nouvelle opération';
   }
 

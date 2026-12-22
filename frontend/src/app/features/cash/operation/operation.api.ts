@@ -46,6 +46,12 @@ export interface OperationBody {
 
 export interface OperationResult { id: string; state: 'DRAFT' | 'SENT' | 'DONE' | 'IN_TRANSIT' | 'CANCELLED'; warnings: string[] }
 
+/** Mirrors tn.hydra.cash.operation.MoneyChain. id is empty when this person may not open the page. */
+export interface ChainLink {
+  code: 'ORDER' | 'DELIVERY' | 'INVOICE' | 'VISA' | 'PAYMENT' | 'RECEIPT' | 'BANK' | 'BOX' | 'SITE';
+  state: 'DONE' | 'NOW' | 'TODO' | 'NONE' | 'BAD'; text: string; date: string | null; id: string | null;
+}
+
 const API = '/api/cash/operations';
 
 /** Empty values are left out of the address: « unknown » is not « empty ». */
@@ -62,6 +68,8 @@ export class OperationApi {
   prepare(kind: OperationKind, partyId: string | null, factureId: string | null): Observable<Prepared> {
     return this.http.get<Prepared>(`${API}/prepare`, { params: params({ kind, partyId, factureId }) });
   }
+
+  chain(id: string): Observable<ChainLink[]> { return this.http.get<ChainLink[]>(`/api/cash/movements/${id}/chain`); }
 
   draft(id: string): Observable<DraftExtra> { return this.http.get<DraftExtra>(`${API}/${id}`); }
 

@@ -23,10 +23,13 @@ function wasNarrow(): boolean {
   try { return localStorage.getItem(NARROW) === '1'; } catch { return false; }
 }
 
+import { MoneyPanelComponent } from '@app/features/cash/operation/money-panel.component';
+import { MoneyPanel } from '@app/features/cash/operation/money-panel.service';
+
 /** Frame of every signed-in page: places on the left (at the bottom on a phone), search and account on top, tabs of the place. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, ToastModule, IconComponent, TabGroupsComponent, TabsComponent, AccountMenuComponent, BottomBarComponent,
+  imports: [RouterOutlet, RouterLink, ToastModule, IconComponent, TabGroupsComponent, TabsComponent, AccountMenuComponent, BottomBarComponent, MoneyPanelComponent,
     PageFinderComponent, SideNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'navOpen.set(false)' },
@@ -48,6 +51,9 @@ export class ShellComponent implements OnInit {
   protected readonly navOpen = signal(false);
   /** Chosen by the person on this computer, never by the page or the mouse. */
   protected readonly narrow = signal(wasNarrow());
+
+  /** « Nouvelle opération » opens here, beside any page (T69). */
+  protected readonly money = inject(MoneyPanel);
 
   protected readonly name = computed(() => this.auth.me()?.fullName ?? '');
   protected readonly seesProjects = computed(() => this.auth.can(PERM.PROJECT_READ));
