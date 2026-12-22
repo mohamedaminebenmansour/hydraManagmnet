@@ -116,6 +116,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/forecast/forecast.component').then(m => m.ForecastComponent) },
       { path: 'tresorerie/etat-comptes', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/state/state.component').then(m => m.MoneyStateComponent) },
+      { path: 'deux-preuves', canActivate: [permGuard(PERM.CASH_READ)],
+        loadComponent: () => import('./features/check/checks.component').then(m => m.ChecksComponent) },
       { path: 'tresorerie/a-expliquer', canActivate: [permGuard(PERM.BANK_RECONCILE)],
         loadComponent: () => import('./features/cash/bank/bank-lines.component').then(m => m.BankLinesComponent) },
       { path: 'tresorerie/non-vues', canActivate: [permGuard(PERM.BANK_RECONCILE)],

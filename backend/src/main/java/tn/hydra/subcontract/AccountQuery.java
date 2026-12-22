@@ -46,8 +46,12 @@ public class AccountQuery {
         this.access = access;
     }
 
+    /** One contract with its calculated account. lastPaid: day of the last payment counted in it, null when nothing was paid. */
+    public record Standing(Header head, Account.Lines account, LocalDate lastPaid) {}
+
+    /** Every contract this person sees, with its account: the one source of the list and of « Deux preuves » (DC4). */
     @Transactional(readOnly = true)
-    public List<Row> list(AppUser me) {
+    public List<Standing> standings(AppUser me) {
         List<Header> heads = access.headers(me, SubcontractAccess.READ);
         if (heads.isEmpty()) return List.of();
         Map<UUID, List<Line>> lines = new HashMap<>();
@@ -58,21 +62,37 @@ public class AccountQuery {
                     .add(new Account.Charge(rs.getString(3), rs.getString(10), rs.getBigDecimal(9)));
         }, me.getOrgId());
         Map<UUID, BigDecimal[]> paid = new HashMap<>();
+        Map<UUID, LocalDate> last = new HashMap<>();
         jdbc.query("""
-                select c.id, coalesce(sum(m.amount) filter (where s.state = 'PAID'), 0), coalesce(sum(m.amount) filter (where s.state = 'IN_PROGRESS'), 0)
+                select c.id, coalesce(sum(m.amount) filter (where s.state = 'PAID'), 0), coalesce(sum(m.amount) filter (where s.state = 'IN_PROGRESS'), 0),
+                       max(m.movement_date) filter (where s.state <> 'NONE')
                   from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
                   cross join lateral (select """ + STATE_SQL + """
                    as state) s
                  where c.org_id = ? and c.archived_at is null group by c.id
-                """, rs -> { paid.put(rs.getObject(1, UUID.class), new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)}); }, me.getOrgId());
-        Map<UUID, Boolean> drafts = new HashMap<>();
-        jdbc.query("select contract_id from sub_attachment where org_id = ? and status = 'DRAFT' and archived_at is null",
-                rs -> { drafts.put(rs.getObject(1, UUID.class), true); }, me.getOrgId());
+                """, rs -> {
+            paid.put(rs.getObject(1, UUID.class), new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)});
+            if (rs.getDate(4) != null) last.put(rs.getObject(1, UUID.class), rs.getDate(4).toLocalDate());
+        }, me.getOrgId());
         Map<UUID, Integer> handed = handed(me, null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
             Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), p[0], p[1],
                     handed.getOrDefault(h.id(), 0));
+            return new Standing(h, a, last.get(h.id()));
+        }).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Row> list(AppUser me) {
+        List<Standing> all = standings(me);
+        if (all.isEmpty()) return List.of();
+        Map<UUID, Boolean> drafts = new HashMap<>();
+        jdbc.query("select contract_id from sub_attachment where org_id = ? and status = 'DRAFT' and archived_at is null",
+                rs -> { drafts.put(rs.getObject(1, UUID.class), true); }, me.getOrgId());
+        return all.stream().map(s -> {
+            Header h = s.head();
+            Account.Lines a = s.account();
             return new Row(h.id(), h.reference(), h.title(), h.projectId(), h.projectName(), h.partyId(), h.partyName(), a.contractAmount(),
                     a.worksTtc(), a.due(), a.paid().add(a.inCircuit()), a.left(), a.state(), a.aboveCap(), a.toDecideCount() + a.handed(),
                     drafts.containsKey(h.id()));

@@ -1,7 +1,7 @@
 # Module « Deux preuves » (`check`) — the controls engine (T38)
 
 > Study: `docs/plan-metier/53-ROLES-PROBLEMES-ALERTES-VALIDATION.md` §5 and §7. Decision **D174** (`39` §9.3). Written on the owner's words of 22/12/2026 (« make the
-> 6 steps automatically and always take best action as expert »): each choice is the recommended option, written here so the owner can change it. **No code yet.**
+> 6 steps automatically and always take best action as expert »): each choice is the recommended option, written here so the owner can change it. **S1 built** (`feature/checks-base`), S2 and S3 not yet.
 
 ## 1. Purpose
 Say, for one fact, what two different records of HYDRA say, side by side, and who must settle the difference. The owner already works this way in Excel (« Preuve 1 / Preuve 2 »).
@@ -45,6 +45,7 @@ Every table: `org_id`, row security, change history. Money `numeric(18,3)`.
 - **DC6 Not a second alarm.** A fact is said in one place: what T29 already says stays an alert and is not a control.
 - **DC7 Month.** « Valider le mois » (`MonthChecks`) lists the open red lines of the month as a **warning**; a company may make a control blocking. The picture is stored at the close.
 - **DC8 Quiet at the start.** A new control starts from the first day of the current month, except in « Tout l'historique ». Hundreds of old lines on the first day would teach people to ignore the page.
+  The number of older gaps is always written on the control, so nobody believes there is none. A line belongs to the month of its last payment.
 - **DC9 Fast.** 200 lines at most per control on the page, worst first, with the real count and total. The home page asks for counts only.
 
 ## 7. The first controls
@@ -57,8 +58,11 @@ Every table: `org_id`, row security, change history. Money `numeric(18,3)`.
 
 Details that decide if they are right:
 - **ST_PAID** is one line per contract and reads `Account.Lines` (state « Trop payé »): the same sentence as the page of the contract.
-- **DOUBLE_PAY** needs V94. When the delivery has no known amount (no price, no invoice), the line is « Pas de preuve » with the payments listed, not a gap. Payments without any number
-  are counted below the list, not shown as doubles.
+- **DOUBLE_PAY** needs V94. Only a **validated invoice** gives the amount of a delivery (net to pay, withholding taken off). A price written on the delivery is HT and a payment is TTC:
+  comparing them would show a false gap of the VAT. A delivery without an invoice is « Pas de preuve » with its payments listed, not a gap.
+  Deliveries and payments that touch each other are **one group**: one payment of 900 for two deliveries of 400 and 500 is compared with 900, not twice with 900 (`DeliveryGroups`).
+  Payments of material or machine days without any number are counted below the list, not shown as doubles. Known limit: a supplier who starts his numbers again each year may put two
+  deliveries in one group; the two papers and their dates are shown, and the gap will be accepted with a reason (S2).
 - **TWO_PERSONS** counts different persons among the author, `process_step_instance.completed_by` and `process_step_approval`. It looks **after** the payment; the visa rules stay what stops
   it before. A company whose gérant works alone switches it off in one click: a control nobody can pass is noise.
 - **ADVANCE_CAP**: a subcontractor is not counted here, his cap is in his contract (ST10).
@@ -67,7 +71,7 @@ Example `ST_PAID`: due 42 000,000, cap 5 000,000, so A = 47 000,000. Paid 44 000
 Example `DOUBLE_PAY`: invoice of delivery BL-0045, 800,000. Payments 800,000 (12/12) and 350,000 (20/12), so B = 1 150,000. Gap 350,000, red.
 
 ## 8. Screens
-Page `/deux-preuves`, tab of the place « Argent ». Entry also from the home card « À surveiller » and from « Valider le mois ».
+Page `/deux-preuves`, under « Plus » of the place « Argent » (opened weekly, the four main tabs stay). Entry also from the home card « À surveiller » and from « Valider le mois ».
 1. Top: one sentence per control with its count (« 2 sous-traitants payés au-delà de leur travail, 3 100,000 TND »). A control without a gap says « D'accord » and the number of lines checked:
    an empty page must be told apart from a control that did not look.
 2. A control opened: table (label, preuve 1, preuve 2, écart, depuis, responsable, état), filters Pour moi / Tout, chantier, period, state; total of the filtered rows; « Exporter Excel ».
@@ -78,7 +82,7 @@ Page `/deux-preuves`, tab of the place « Argent ». Entry also from the home ca
 Click budget: finance, from home to both papers of a gap: 2 clicks. Decide: 2 more.
 
 ## 9. Address
-`GET /api/checks` (counts), `GET /api/checks/{code}` (lines, filters, page), `GET /api/checks/{code}/export`, `POST /api/checks/{code}/decisions`, `DELETE /api/checks/decisions/{id}` (cancels, keeps the
+`GET /api/checks` (counts), `GET /api/checks/{code}` (lines, filters, page), `GET /api/checks/{code}/line?key=` (both proofs), `GET /api/checks/{code}/export`, `POST /api/checks/{code}/decisions`, `DELETE /api/checks/decisions/{id}` (cancels, keeps the
 line), `GET` and `PUT /api/checks/settings`.
 
 ## 10. Links
