@@ -45,14 +45,14 @@
         </div>
       </section>
     }
-    @if (!b.seesCost && !b.seesMoney) { <div class="card"><hydra-empty icon="info" text="Vous n'avez pas le droit de voir les coûts ni l'argent de ce chantier." /></div> }
-
     @if (b.seesMoney) {
       <section aria-labelledby="ts-m">
         <h2 id="ts-m">Mois par mois</h2>
         <hydra-grid [columns]="columns" [rows]="monthRows()" [total]="monthRows().length" [size]="12" emptyText="Aucun argent n'est encore passé par ce chantier." />
       </section>
     }
-    <p class="hint"><hydra-icon name="info" /> {{ b.account ? 'La marge compte les coûts enregistrés : factures validées et dépenses. Une livraison sans facture ou des salaires non saisis la rendent trop belle.' : 'La marge demande un marché client avec un décompte émis.' }} Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
+    @if (b.seesCost || b.seesMoney) {
+      <p class="hint"><hydra-icon name="info" /> {{ b.account ? 'La marge compte les coûts enregistrés : factures validées et dépenses. Une livraison sans facture ou des salaires non saisis la rendent trop belle.' : 'La marge demande un marché client avec un décompte émis.' }} Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
+    } @else { <p class="hint"><hydra-icon name="info" /> Les coûts et l'argent de ce chantier ne sont pas dans vos droits.</p> }
   </div>
 } @else { <p role="status">Chargement…</p> }

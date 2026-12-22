@@ -3,7 +3,6 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
-import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
@@ -19,7 +18,7 @@ import { SiteStateComponent } from './site-state.component';
  */
 @Component({
   selector: 'app-site-dashboard',
-  imports: [DashFigureComponent, EmptyComponent, ErrorComponent, GridComponent, IconComponent, SiteStateComponent],
+  imports: [DashFigureComponent, ErrorComponent, GridComponent, IconComponent, SiteStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site.component.html',
   styles: `
@@ -31,7 +30,6 @@ import { SiteStateComponent } from './site-state.component';
     .sentence p { margin: 0; font-size: var(--hy-text-l); line-height: 1.45; }
     .sentence p:first-child { font-weight: 700; }
     .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hy-3); }
-    .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
     .hint { display: flex; gap: var(--hy-2); align-items: baseline; margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     @media (max-width: 860px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence p { font-size: var(--hy-text); } }
   `,
