@@ -11,6 +11,7 @@ import tn.hydra.cash.forecast.ForecastQuery;
 import tn.hydra.cash.forecast.TaxCalendar;
 import tn.hydra.cash.insight.FlowFilter;
 import tn.hydra.cash.insight.SiteMoney;
+import tn.hydra.subcontract.AccountQuery;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -66,9 +67,11 @@ public class AlertQuery {
     private final SiteMoney sites;
     private final ForecastQuery forecast;
     private final TaxCalendar taxes;
+    private final AccountQuery subcontracts;
 
     public AlertQuery(JdbcTemplate jdbc, AppUserRepository users, AccountStateQuery accounts, AlertRules rules, SiteMoney sites,
-                      ForecastQuery forecast, TaxCalendar taxes) {
+                      ForecastQuery forecast, TaxCalendar taxes, AccountQuery subcontracts) {
+        this.subcontracts = subcontracts;
         this.jdbc = jdbc;
         this.users = users;
         this.accounts = accounts;
@@ -113,6 +116,7 @@ public class AlertQuery {
         if (limits.get(AlertKind.UNSEEN).active()) unseen(me, byId, workingDaysBefore(today, limits.get(AlertKind.UNSEEN).days()).minusDays(1), found);
         if (limits.get(AlertKind.NO_PAPER).active()) noPaper(me, byId, today.minusDays(limits.get(AlertKind.NO_PAPER).days() + 1L), found);
         if (limits.get(AlertKind.ADVANCE).active()) advances(me, today.minusDays(limits.get(AlertKind.ADVANCE).days()), found);
+        if (limits.get(AlertKind.SUB_ADVANCE).active()) subAdvances(me, found);
         if (limits.get(AlertKind.SITE_CASH).active()) siteCash(me, limits.get(AlertKind.SITE_CASH).threshold(), today, found);
         boolean bank = Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, 'BANK_READ')", Boolean.class, me.getId()));
         // A1 is one alert: an account already under its minimum today says it first.
@@ -178,6 +182,19 @@ public class AlertQuery {
                 """, rs -> {
             found.add(new Found(AlertKind.ADVANCE, rs.getObject(1, UUID.class), rs.getString(2), null, null, rs.getBigDecimal(3), 0, rs.getDate(4).toLocalDate(), null));
         }, me.getOrgId(), Date.valueOf(before));
+    }
+
+    /**
+     * ST10: the contracts whose advance is above their cap, with the figures of « Sous-traitants » (AccountQuery), so the alert and the red line of the list never disagree.
+     * amount: what is above the cap. Like the other advances, for who sees the bank; and only with the right to read the contracts, on their chantiers.
+     */
+    private void subAdvances(AppUser me, List<Found> found) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, 'BANK_READ') and hydra_has_permission(?, 'SUBCONTRACT_READ')", Boolean.class, me.getId(), me.getId()))) return;
+        for (AccountQuery.Standing s : subcontracts.standings(me)) {
+            if (!s.account().aboveCap()) continue;
+            found.add(new Found(AlertKind.SUB_ADVANCE, s.head().id(), s.head().partyName() + " · " + s.head().reference(), null, null,
+                    s.account().advancePaid().subtract(s.account().advanceCap()), 0, s.lastPaid(), null));
+        }
     }
 
     /**

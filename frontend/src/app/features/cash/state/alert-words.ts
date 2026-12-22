@@ -52,6 +52,9 @@ export const ALERTS: Record<AlertCode, Kind> = {
   ADVANCE: { icon: 'person', short: 'Avance non rendue', title: () => 'Avance non rendue',
     rule: "Une avance n'est ni rendue ni justifiée après ce nombre de jours.", unit: 'jours',
     action: a => ({ label: 'Ouvrir le tiers', link: '/tresorerie/parties/' + a.subject }) },
+  SUB_ADVANCE: { icon: 'work', short: 'Avance sous-traitant', title: () => 'Avance d\'un sous-traitant au-dessus du plafond',
+    rule: "Un sous-traitant est payé en avance sur ses travaux, plus que le plafond écrit dans son contrat.",
+    action: a => ({ label: 'Voir son compte', link: '/sous-traitants/' + a.subject }) },
   SITE_CASH: { icon: 'site', short: "Chantier : payé plus qu'encaissé", title: () => "Chantier : payé plus qu'encaissé",
     rule: "Un chantier a payé plus qu'il n'a encaissé, au-delà de ce montant : il vit de l'argent de la société.", unit: 'TND',
     action: a => ({ label: 'Voir le chantier', link: '/projects/' + a.subject + '/tableau' }) },
@@ -76,7 +79,7 @@ export function detail(a: MoneyAlert): string {
   if (!a.since) return a.name;
   const on = day(a.since);
   const since: Partial<Record<AlertCode, string>> = {
-    GAP: `au relevé du ${on}`, STATEMENT: `dernier relevé le ${on}`, NOT_COUNTED: `dernier comptage le ${on}`, ADVANCE: `donnée le ${on}`,
+    GAP: `au relevé du ${on}`, STATEMENT: `dernier relevé le ${on}`, NOT_COUNTED: `dernier comptage le ${on}`, ADVANCE: `donnée le ${on}`, SUB_ADVANCE: `dernier paiement le ${on}`,
     FORECAST_LOW: `semaine du ${on}`, TAX_DUE: `le ${on}`,
   };
   return `${a.name} · ${since[a.code] ?? `depuis le ${on}`}`;
@@ -86,7 +89,7 @@ export function detail(a: MoneyAlert): string {
 export function amountText(code: AlertCode, amount: number | null): string {
   if (amount == null) return '';
   const value = moneyText(code === 'NEGATIVE' ? amount : Math.abs(amount)) + ' TND';
-  return code === 'LOW' || code === 'FORECAST_LOW' ? 'Il manque ' + value : code === 'SITE_CASH' ? 'Payé en plus : ' + value : value;
+  return code === 'LOW' || code === 'FORECAST_LOW' ? 'Il manque ' + value : code === 'SITE_CASH' ? 'Payé en plus : ' + value : code === 'SUB_ADVANCE' ? 'Au-dessus du plafond : ' + value : value;
 }
 
 /** The state of one account for the table: its most serious alert and how many others, or « En ordre ». */

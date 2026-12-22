@@ -143,6 +143,7 @@ the starting position?; back `subcontract/OpeningService`, `market/MarketOpening
 `docs/modules/subcontract/situation-de-depart.md`; test `subcontract/StartingPositionTest`).
 V101 payment_source (T57, D191: table `payment_reason`, function `hydra_on_sub_account`, view `payment_source`, columns `money_flow.source`, `source_reason`: the document each payment pays, or a reason;
 back `cash/source/`, front `features/cash/source/`; spec `docs/modules/cash/source-du-paiement.md`; test `cash/source/PaymentSourceTest`).
+V102 sub_advance_alert (T24d, D207: the `code` check of `money_alert_setting` accepts `SUB_ADVANCE`; no table; back `cash/alert/AlertQuery.subAdvances` reads `subcontract/AccountQuery`; test `subcontract/SubAdvanceAlertTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

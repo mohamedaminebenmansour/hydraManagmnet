@@ -15,6 +15,8 @@ public enum AlertKind {
     NOT_COUNTED(false, 7, false),
     NO_PAPER(false, 7, false),
     ADVANCE(false, 30, true),
+    /** T24d (ST10): a subcontractor paid ahead of his work, above the cap of his contract. The cap is in the contract, so there is no limit here. */
+    SUB_ADVANCE(false, null, true),
     /** T30 (TB8, doc 50 A12): a chantier paid more than it received, beyond this amount in TND. The gérant follows it. */
     SITE_CASH(false, 20000, true),
     /** T31 (PV9, doc 50 A13): a date of the tax calendar within this number of days. */

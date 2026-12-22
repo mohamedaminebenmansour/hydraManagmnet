@@ -35,7 +35,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | O5 | Database backup in Supabase before F1 | skipped | Free plan has no backups; F1 has no effect on the live app (owner role bypasses RLS). Needed before F2 |
 | O6 | Written agreement with SOC-A (ownership of HYDRA, the analysis tool, data use) | todo | Before any real data is loaded (`35` §7) |
 | O7 | Frankfurt server: copy the 8 secrets to `hydra-api-fra`, or decide to stay on Oregon | todo | Does not block F1 |
-| O8 | Decide keep / finish / close: `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` | blocked | Waits for T1 |
+| O8 | Decide keep / finish / close: `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` | todo | T1 says: close the four, nothing is lost. Deleting a branch is the owner's |
 | O9 | Make the GitHub repository private, after checking that Render and Vercel still deploy | todo | Before any real data (with O6) |
 | O10 | GitHub Pro **before** the repository becomes private (else the protection of `main` stops), and a small monthly limit for Actions | todo | After T53 |
 | O11 | Send the message to the two Tunisian providers (D185, planning document 3); ask the price for 4 processors and 16 GB beside the 8 / 32 GB | todo | Nothing is ordered before the written answers |
@@ -45,7 +45,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | Depends on |
 |---|---|---|---|---|---|
-| T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each | — | todo | none (report in this file) | — |
+| T1 | Read the 4 old branches (read-only) and give a keep / finish / close verdict for each. **Verdict: close the four**, handoff note of T1 | account2 | review | `chore/review-docs-40-42` | — |
 | T2 | **F1** Database roles and RLS policies | account2 | done | `fix/s0-rls-policies` (PR #71) | O1 |
 | T3 | **F2** Switch to `hydra_app` (+ replace all secrets, pre-login SECURITY DEFINER functions); transaction scope deferred to F2b (D130) | account2 | done | `fix/s0-tenant-context` | T2 |
 | T4 | **F3** History of every change (trigger on every table, « Historique » tab on BC) | account2 | done | `feature/s1-history` (PR #80) | T3 |
@@ -54,7 +54,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T7 | **F6** Page shell, module registry, shared table | account2 | done (PR #83) | `feature/front-shell-grid` | T6 |
 | T8 | **F7** Approvals, « Mes actions », bell | account2 | done (PR #84) | `feature/f7-approvals-actions` | T7, O8 |
 | T9 | **F8** Numbering and validation lock | account2 | done (PR #85) | `feature/f8-numbering-lock` | T8 |
-| T10 | Review docs 40–42 against `35` (are they consistent with the V1 scope? which phase?) | — | todo | docs only | — |
+| T10 | Review docs 40–42 against `35`: consistent, nothing for V1, one part against D160 (`docs/plan-metier/40-42-VERDICT.md`) | account2 | review | `chore/review-docs-40-42` | — |
 | T11 | **S2** Upgrade Angular and PrimeNG 18 → 21, one major version at a time (`ng update`). Not 22: PrimeNG 22 changed its licence (`docs/core/FRONT-V2.md` §6) | account2 | done (PR #113) | `chore/angular-upgrade` | T3 |
 | T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.8 merged (PR #86, #87, #90 to #97); left: the trial month, waits for O6 | — | T9 |
 | T13 | Automatic check in GitHub: a new file over 800 lines is refused, a file already over the limit may not grow (BE-04, FE-08) | account2 | done (PR #99) | `chore/size-guard` | — |
@@ -70,7 +70,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T24 | **C2** Subcontractor account, short version: contract, measured work, material and bills « for whom? », advances, guarantee → bon (`docs/modules/subcontract/spec.md`, D163) | claude | done (PR #129) | `claude/project-thread-9tuxvw` | T18, T23 |
 | T24b | **C2** Subcontract: avenant, « Remis à » on stock exits, home lines (spec ST13–ST15, D165). **Merge PR 130 (T25, V88) first**: this one adds V89 | claude | done | `claude/project-thread-9tuxvw` | T24, T25 |
 | T24c | **C2** Subcontract: « Pour qui ? » on the payment form, retention released by réception définitive or bank guarantee (spec ST16–ST17, D166, V90). Same PR as T24b | claude | done | `claude/project-thread-9tuxvw` | T24b, T25 |
-| T24d | **C2** Subcontract: RS on the bon (debt to the State in the money core; rate `52` H-15), alert « Avance ST au-dessus du plafond », ST portal | — | todo | — | T24c |
+| T24d | **C2** Subcontract. Built: alert « Avance d'un sous-traitant au-dessus du plafond » (`SUB_ADVANCE`, V102, D207), branch `feature/subcontract-advance-alert`, in review. **Waits**: RS on the bon (accountant, `52` H-15), ST portal (owner, H-11, H-14) | account2 | blocked | `feature/subcontract-advance-alert` | T24c |
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person (`docs/modules/cash/caisse-chantier.md`, D164) | claude | done | `claude/project-thread-0y9bl5` | T17, T21 |
 | T26 | **C4** Account with the main contractor (a second kind of client market). **Spec written**: `docs/modules/market/titulaire.md`, D177; accountant answers K-15, K-16 before S1 | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client market and décompte: lines A–J, account « Reste à encaisser », Excel of the décompte (`docs/modules/market/spec.md`, D167, V91). Quantity checks W-04/W-05 are T40 (PR #135) | account2 | done | `feature/c5-client-decompte` | T24 |
@@ -112,7 +112,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
 | T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | done (PR #161) | `chore/money-workflow-safety-tests` | D184 |
-| T52 | **Small corrections found by T46**: clear message when a step is given to someone else, and small points of the approval code (the owner has the list) | — | todo | — | — |
+| T52 | **Small corrections found by T46**: clear message when a step is given to someone else, and small points of the approval code (the owner has the list) | account2 | done (PR #164) | `fix/approval-small-corrections` | — |
 | T47 | **Easy to change, guards**: two-way module links, SQL in controllers, PrimeNG pieces that HYDRA replaces, fixed sizes: nothing new (`tools/guards/`) | account2 | review | `chore/guards-easy-to-change` | T14 |
 | T48 | **Easy to change, trial**: one more approval above an amount = 0 file; own request on the approval page = 4 files (`EASY-TO-CHANGE.md` §4.1) | account2 | review | `feature/own-request-page` | T14 |
 | T49 | **One theme**: the blue in one line, one small window, one question, `/modeles` complete | account2 | review | `feature/one-theme` | D184 |
@@ -146,7 +146,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | account2 | blocked | — | owner's yes, #201, #202 |
+| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | account2 | blocked | — | owner's yes |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, then the Monday report (T61). Spec first | account1 | blocked | — | owner's yes |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
@@ -176,9 +176,17 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. Left: the owner's yes for T79, T85 and T65 before the trial.
+- **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
+  like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.
+- **T1 the four old branches (account2, 2026-12-22)** — compared on GitHub with `main`. `feature/approval-rules` (PR #1, #2), `feature/ouvrages`, `chore/cleanup` (PR #3): no commit that `main` does not have, **close**.
+  `feature/bordereau`: four commits that were never merged as they are, but its 15 files are all in `main` in a later version (PR #13 to #16), with every method and every test, **close**. O8 can delete the four.
+- **T10 and T52 put in order (account2, 2026-12-22)** — branch `chore/review-docs-40-42`, documents only, after #200. Verdict in `docs/plan-metier/40-42-VERDICT.md`. T52 was already merged: only its line was old.
+  Not free, checked one by one: **T41** waits for `52` I-02 to I-04 and for a fuel ledger nobody types yet; **T42** needs T26, T39 and T41; **T39** needs T26; **T26** the accountant (K-15, K-16); **T36** the owner (M-13);
+  **T24d** the accountant (H-15) and the owner (H-11, H-14), except its alert; **T50**, **T51** the end of T22; **T59** the trial.
 - **T78 Two groups (account2, 2026-12-22)** — branch `fix/owner-list-groups`, from `main` after #203. `insteadOf` in `DecisionQuery`, `others` in the page. Left: the lists of operations still say « Comptabilisé » for a reversed payment.
 - **T77 Taking back a request (account2, 2026-12-22)** — branch `fix/take-back-request`, contains T68 to T76: merge #192 to #200 first. Rules RD1–RD8 in `docs/modules/process/reprendre-une-demande.md`.
   Two sessions built the design steps 2 to 5 the same evening. The version of #192 to #200 is kept; `feature/money-panel` and `feature/site-first-tab` are the second copy: **do not merge them**.
+
 - **T76 the five pages of the site manager (account2, 2026-12-22)** — branch `feature/site-menu`, contains T68 to T75: merge #192 to #199 first. `core/modules/site-menu.ts` (`worksOnSite`, `navOf`), used by `shell` only.
   The owner had approved changing two tests of `places.spec.ts`; it was not needed: the places are unchanged, only the drawn menu is shorter. Limit: a company role with exactly the rights of a site manager is
   a site manager for HYDRA; give « STOCK_ADMIN » to a storekeeper who also writes field entries, or he finds Stock with « Ctrl K ».

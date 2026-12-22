@@ -84,7 +84,7 @@ One account at a time works on the money code (`TASKS.md`). Two accounts never t
 
 | Who | First | Then | Not now |
 |---|---|---|---|
-| **Account 2** | Bring PR #201, then #202, up to date with `main` (both conflict on `TASKS.md` only) | T79, T85, then the specification of T65, and its code | A4 to A6, map, phone |
+| **Account 2** | T79 | T85, then the specification of T65, and its code | A4 to A6, map, phone |
 | **Account 1** | T84, the specification of the line (documents only) | T81, T82, T83, one branch each | cash and market code |
 | **Owner** | Start now what takes weeks: O11 server, O6 agreement, O12 lawyer. Then O10 before O9 | Choose the site, the closed month and the team leader of M0. Find the dates of the last five client payments | New ideas: write them in `TASKS.md`, stage 4 |
 
