@@ -11,6 +11,7 @@ import tn.hydra.cash.CashService.MovementResponse;
 import tn.hydra.cash.PaymentFacade;
 import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.cash.voucher.PaymentModes;
+import tn.hydra.cash.voucher.VoucherReplace;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
@@ -32,13 +33,14 @@ public class OperationService {
 
     /**
      * send: false keeps a draft. replaces: the draft being corrected; a payment sent again is a new request, and the old one
-     * is given up in the same transaction (what a visa judged is never changed afterwards).
+     * is given up in the same transaction (what a visa judged is never changed afterwards). redoes: the cancelled or reversed
+     * payment that this one does again (D178).
      */
     public record Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date,
                           UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
                           String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason,
                           String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
-                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs) {
+                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes) {
 
         /** Without « Pour qui ? » (for us) and without a delivery note. */
         public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId,
@@ -46,7 +48,7 @@ public class OperationService {
                        String varianceReason, String noInvoiceReason, String nature, String moneyKind, String invoiceRef, String voucherNo,
                        String paymentMode, String paymentRef, PaymentModes.Choice mode) {
             this(key, kind, send, replaces, amount, date, fromPotId, toPotId, projectId, partyId, factureId, bcId, label, note, claimedAmount,
-                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null, null);
+                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null, null, null);
         }
     }
 
@@ -62,9 +64,11 @@ public class OperationService {
     private final AllocationService allocations;
     private final EventLogService audit;
     private final DeliveryRefs deliveries;
+    private final VoucherReplace replaced;
 
     public OperationService(JdbcTemplate jdbc, AppUserRepository users, CashService cash, PaymentFacade payments,
-                            AllocationService allocations, EventLogService audit, DeliveryRefs deliveries) {
+                            AllocationService allocations, EventLogService audit, DeliveryRefs deliveries, VoucherReplace replaced) {
+        this.replaced = replaced;
         this.jdbc = jdbc;
         this.users = users;
         this.cash = cash;
@@ -114,6 +118,8 @@ public class OperationService {
                 r.claimedAmount() == null ? r.amount() : r.claimedAmount(), r.amount(), r.varianceReason(),
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()));
         if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
+        if (r.redoes() != null) replaced.write(me, sent.movement().id(), r.redoes(), true);
+        else if (r.replaces() != null) replaced.write(me, sent.movement().id(), r.replaces(), false);
         payFor(me, sent.movement().id(), r.forPartyId());
         deliveries.write(me.getOrgId(), sent.movement().id(), refs(r));
         return new Result(sent.movement().id(), "SENT", sent.warnings());

@@ -42,7 +42,7 @@ public class VoucherService {
 
     /** The bon as shown on the payment. missing: see payment_voucher_state. */
     public record Card(UUID movementId, String number, String state, String modeLabel, String proof,
-                       List<PaymentModes.Detail> details, List<String> missing, UUID documentId, UUID proofDocumentId) {}
+                       List<PaymentModes.Detail> details, List<String> missing, UUID documentId, UUID proofDocumentId, VoucherReplace.Links links) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -52,9 +52,12 @@ public class VoucherService {
     private final FolderFilingService folders;
     private final FileStorage storage;
     private final EventLogService audit;
+    private final VoucherReplace replace;
 
     public VoucherService(JdbcTemplate jdbc, AppUserRepository users, PaymentModes modes, DocumentNumbering numbering,
-                          DocumentService documents, FolderFilingService folders, FileStorage storage, EventLogService audit) {
+                          DocumentService documents, FolderFilingService folders, FileStorage storage, EventLogService audit,
+                          VoucherReplace replace) {
+        this.replace = replace;
         this.jdbc = jdbc;
         this.users = users;
         this.modes = modes;
@@ -93,7 +96,7 @@ public class VoucherService {
         return jdbc.query("select * from payment_voucher_state where movement_id = ? and org_id = ?", (rs, i) -> new Card(
                         movementId, rs.getString("number"), rs.getString("state"), rs.getString("mode_label"), rs.getString("proof"),
                         PaymentModes.details(rs.getString("details")), List.of((String[]) rs.getArray("missing").getArray()),
-                        rs.getObject("document_id", UUID.class), rs.getObject("proof_document_id", UUID.class)),
+                        rs.getObject("document_id", UUID.class), rs.getObject("proof_document_id", UUID.class), replace.of(me, movementId)),
                 movementId, me.getOrgId()).stream().findFirst().orElseThrow(VoucherService::noVoucher);
     }
 
@@ -199,21 +202,30 @@ public class VoucherService {
         VoucherPdf.Company company = company(me.getOrgId());
         return VoucherPdf.write(jdbc.queryForObject("""
                 select s.number, s.state, s.mode_label, s.details, s.proof, m.movement_date, m.amount, m.label, m.note, array_to_string(m.delivery_refs, ', ') as deliveries,
+                       old.number as old_number, om.amount as old_amount, n.replace_reason,
                        p.name as project, y.name as party, pot.name as pot, right(r.rib, 4) as rib_end
-                  from payment_voucher_state s join cash_movement m on m.id = s.movement_id
+                  from payment_voucher_state s join cash_movement m on m.id = s.movement_id join payment_voucher n on n.id = s.voucher_id
+                  left join payment_voucher old on old.id = n.replaces_id left join cash_movement om on om.id = old.movement_id
                   left join project p on p.id = m.project_id left join party y on y.id = m.party_id
                   left join cash_pot pot on pot.id = m.from_pot_id left join party_rib r on r.id = m.party_rib_id
                  where s.movement_id = ?
                 """, (rs, i) -> new VoucherPdf.Data(look, company, rs.getString("number"), rs.getString("state"),
                 rs.getDate("movement_date").toLocalDate(), rs.getBigDecimal("amount"), rs.getString("project"),
                 rs.getString("label"), rs.getString("party"), rs.getString("mode_label"),
-                withDeliveries(PaymentModes.details(rs.getString("details")), rs.getString("deliveries")), rs.getString("pot"), rs.getString("rib_end"), lots,
+                withReplaced(withDeliveries(PaymentModes.details(rs.getString("details")), rs.getString("deliveries")),
+                        rs.getString("old_number"), rs.getBigDecimal("old_amount"), rs.getString("replace_reason")), rs.getString("pot"), rs.getString("rib_end"), lots,
                 rs.getString("note"), invoices, visas, "SIGNED".equals(rs.getString("proof"))), movementId));
     }
 
     /** BL6: the paper names the deliveries it pays. */
     private static List<PaymentModes.Detail> withDeliveries(List<PaymentModes.Detail> details, String refs) {
         return refs == null ? details : Stream.concat(details.stream(), Stream.of(new PaymentModes.Detail("Bon de livraison", refs))).toList();
+    }
+
+    /** BR3: the paper names the bon it replaces, so the two papers are never paid one after the other. */
+    private static List<PaymentModes.Detail> withReplaced(List<PaymentModes.Detail> details, String number, BigDecimal amount, String reason) {
+        return number == null ? details : Stream.concat(details.stream(), Stream.of(new PaymentModes.Detail("Remplace le bon",
+                number + " de " + VoucherPdf.tnd(amount) + " TND, annulé. Motif : " + reason))).toList();
     }
 
     private VoucherPdf.Company company(UUID orgId) {

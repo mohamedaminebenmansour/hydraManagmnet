@@ -27,7 +27,7 @@ public class VoucherQuery {
     public record Filter(String tab, UUID projectId, UUID partyId, String state, LocalDate from, LocalDate to, String q) {}
 
     public record Row(UUID movementId, String number, String paymentNumber, LocalDate date, String beneficiary, UUID projectId,
-                      String projectName, String label, String mode, BigDecimal amount, String state, List<String> missing) {}
+                      String projectName, String label, String mode, BigDecimal amount, String state, List<String> missing, String replaces) {}
 
     /** totalAmount: refused and cancelled bons do not count. */
     public record Page(List<Row> items, long total, BigDecimal totalAmount, int page, int size) {}
@@ -65,10 +65,10 @@ public class VoucherQuery {
         List<Object[]> rows = new ArrayList<>();
         for (Row r : jdbc.query(sql, (rs, i) -> row(rs), args.toArray())) {
             rows.add(new Object[] {r.number(), r.date(), r.beneficiary(), r.projectName(), r.label(), r.mode(), r.amount(),
-                    STATES.get(r.state()), r.missing().stream().map(MISSING::get).collect(Collectors.joining(", ")), r.paymentNumber()});
+                    STATES.get(r.state()), r.missing().stream().map(MISSING::get).collect(Collectors.joining(", ")), r.paymentNumber(), r.replaces()});
         }
         return ExcelTable.write("Bons pour paiement", new String[] {"N° du bon", "Date", "Bénéficiaire", "Projet", "Désignation",
-                "Mode de paiement", "Montant", "État", "Manque", "N° de l'opération"}, rows);
+                "Mode de paiement", "Montant", "État", "Manque", "N° de l'opération", "Remplace le bon"}, rows);
     }
 
     private static String sql(AppUser me, Filter f, List<Object> args) {
@@ -76,7 +76,8 @@ public class VoucherQuery {
         StringBuilder s = new StringBuilder("""
                 select m.id, v.number, m.number as payment_number, m.movement_date, coalesce(y.name, m.label) as beneficiary,
                        m.project_id, p.name as project_name, m.label, case when v.movement_id is null then m.payment_mode else v.mode_label end as mode, m.amount,
-                       coalesce(v.state, 'PAID') as state, coalesce(v.missing, '{}') as missing
+                       coalesce(v.state, 'PAID') as state, coalesce(v.missing, '{}') as missing,
+                       (select o.number from payment_voucher n join payment_voucher o on o.id = n.replaces_id where n.movement_id = m.id) as replaces
                   from cash_movement m
                   left join payment_voucher_state v on v.movement_id = m.id
                   left join project p on p.id = m.project_id
@@ -128,6 +129,6 @@ public class VoucherQuery {
         return new Row(rs.getObject("id", UUID.class), rs.getString("number"), rs.getString("payment_number"),
                 rs.getDate("movement_date").toLocalDate(), rs.getString("beneficiary"), rs.getObject("project_id", UUID.class),
                 rs.getString("project_name"), rs.getString("label"), mode(rs), rs.getBigDecimal("amount"),
-                rs.getString("state"), List.of((String[]) rs.getArray("missing").getArray()));
+                rs.getString("state"), List.of((String[]) rs.getArray("missing").getArray()), rs.getString("replaces"));
     }
 }

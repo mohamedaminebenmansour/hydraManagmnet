@@ -1,12 +1,13 @@
 import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, catchError, debounceTime, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, debounceTime, distinctUntilChanged, forkJoin, of, switchMap, tap } from 'rxjs';
 import { CashMovement } from '@app/core/models/cash.model';
 import { localDay, payProblem } from '@app/core/models/payable.model';
 import { PayChoiceState } from '@app/core/models/voucher.model';
 import { CashService } from '@app/core/services/cash.service';
 import { ProjectService } from '@app/core/services/project.service';
-import { OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResult, Prepared, Preview } from './operation.api';
+import { VoucherService } from '@app/core/services/voucher.service';
+import { DraftExtra, OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResult, Prepared, Preview } from './operation.api';
 
 /** Where the form was opened from. `factureId`: « Payer » of an invoice, the choice Payer/Encaisser is then already made. */
 export interface OperationStart {
@@ -15,6 +16,8 @@ export interface OperationStart {
   /** T25 (CB8): « ADVANCE » opens a payment as an advance to justify, or a receipt as money given back. */
   moneyKind?: string | null;
   forPartyId?: string | null;
+  /** T37 A6: a cancelled or reversed payment to do again, with its values. */
+  redoId?: string | null;
 }
 
 export type Problems = Partial<Record<'amount' | 'from' | 'to' | 'project' | 'date' | 'variance' | 'noInvoice' | 'mode' | 'party', string>>;
@@ -29,6 +32,7 @@ const same = (a: number, b: number) => Math.round(a * 1000) === Math.round(b * 1
 export class OperationState {
   private readonly api = inject(OperationApi);
   private readonly cash = inject(CashService);
+  private readonly vouchers = inject(VoucherService);
 
   readonly kind = signal<OperationKind>('OUT');
   readonly amount = signal<number | null>(null);
@@ -64,6 +68,9 @@ export class OperationState {
 
   readonly replaces = signal<string | null>(null);
   readonly refusal = signal<string | null>(null);
+  readonly redoes = signal<string | null>(null);
+  /** The cancelled bon that the new one will replace. */
+  readonly redone = signal<{ number: string; amount: number; reason: string } | null>(null);
   /** True once the person changed something: closing then asks. */
   readonly dirty = signal(false);
   readonly tried = signal(false);
@@ -162,6 +169,7 @@ export class OperationState {
   }
 
   open(s: OperationStart): void {
+    if (s.redoId) return this.redo(s.redoId);
     if (s.editId) return this.edit(s.editId);
     this.kind.set(s.kind ?? 'OUT');
     this.amount.set(s.amount ?? null);
@@ -248,7 +256,7 @@ export class OperationState {
       voucherNo: text(this.voucherNo()), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null,
       mode: out ? this.pay()?.choice ?? null : null,
       forPartyId: out && this.forParty() !== this.party()?.id ? this.forParty() : null,
-      deliveryRefs: this.asksDelivery() ? text(this.deliveries()) : null,
+      deliveryRefs: this.asksDelivery() ? text(this.deliveries()) : null, redoes: out ? this.redoes() : null,
     };
   }
 
@@ -277,7 +285,7 @@ export class OperationState {
     this.project.set(p.projectId);
     this.projectOrigin.set('Chantier de la facture');
     this.bc.set(p.bcId);
-    if (!this.replaces() || this.amount() == null) this.amount.set(p.amount);
+    if (!this.replaces() && !this.redoes() || this.amount() == null) this.amount.set(p.amount);
     this.followAmount();
   }
 
@@ -287,22 +295,41 @@ export class OperationState {
       if (m.status !== 'DRAFT' || m.processInstanceId) return this.loadFailed.set('Cette opération ne se modifie plus.');
       this.api.draft(id).pipe(catchError(() => of(null))).subscribe(x => {
         this.refusal.set(x?.refusal ?? null);
-        this.copy(m);
-        this.noInvoice.set(x?.noInvoiceReason ?? '');
-        this.forParty.set(x?.forPartyId ?? null);
-        this.deliveries.set(x?.deliveryRefs ?? '');
-        this.prepare(m.partyId ?? null, x?.factureId ?? null);
-        if (!x?.factureId) this.bc.set(x?.bcId ?? null);
+        this.replaces.set(m.id);
+        this.copy(m, !!x?.refusal);
+        this.rest(m, x);
       });
     });
   }
 
-  private copy(m: CashMovement): void {
-    this.replaces.set(m.id);
+  /** T37 A6: same values, dated today. The old payment is read again: it may have been done again meanwhile. */
+  private redo(id: string): void {
+    forkJoin({ m: this.cash.getMovement(id), card: this.vouchers.card(id), x: this.api.draft(id) }).subscribe({
+      next: ({ m, card, x }) => {
+        if (!m || !card.links?.cancelledFor) return this.loadFailed.set(card.links?.replacedBy
+          ? `Ce paiement est déjà refait : voir le bon ${card.links.replacedBy.number}.` : 'Ce paiement est encore valable : il ne se refait pas.');
+        this.redoes.set(id);
+        this.redone.set({ number: card.number, amount: m.amount, reason: card.links.cancelledFor });
+        this.copy(m, true);
+        this.rest(m, x);
+      },
+      error: err => this.loadFailed.set(err?.error?.message ?? 'Impossible de relire ce paiement.'),
+    });
+  }
+
+  private rest(m: CashMovement, x: DraftExtra | null): void {
+    this.noInvoice.set(x?.noInvoiceReason ?? '');
+    this.forParty.set(x?.forPartyId ?? null);
+    this.deliveries.set(x?.deliveryRefs ?? '');
+    this.prepare(m.partyId ?? null, x?.factureId ?? null);
+    if (!x?.factureId) this.bc.set(x?.bcId ?? null);
+  }
+
+  private copy(m: CashMovement, again: boolean): void {
     this.kind.set(m.movementType);
     this.amount.set(m.amount);
     // A payment sent again is a request of today; a draft keeps its day.
-    this.date.set(this.refusal() ? localDay(new Date()) : String(m.movementDate).slice(0, 10));
+    this.date.set(again ? localDay(new Date()) : String(m.movementDate).slice(0, 10));
     this.from.set(m.fromPotId ?? null);
     this.to.set(m.toPotId ?? null);
     this.project.set(m.projectId ?? null);

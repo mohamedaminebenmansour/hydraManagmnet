@@ -6,7 +6,10 @@
       @if (s.refusal(); as why) {
         <p class="why"><hydra-icon name="refused" /><span><b>Refusé.</b> « {{ why }} » Corrigez, puis renvoyez : la nouvelle demande remplace l'ancienne.</span></p>
       }
-      @if (!start().factureId && !start().editId) {
+      @if (s.redone(); as old) {
+        <p class="why"><hydra-icon name="refused" /><span><b>Remplace le bon {{ old.number }}</b> de {{ money(old.amount) }}&nbsp;TND, annulé&nbsp;: «&nbsp;{{ old.reason }}&nbsp;» Le nouveau bon le dira.</span></p>
+      }
+      @if (!start().factureId && !start().editId && !start().redoId) {
         <hydra-choice label="Type d'opération" [options]="kinds" [value]="s.kind()" (valueChange)="kind($event)" />
       }
 
@@ -107,7 +110,7 @@
       @if (refused()) { <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" /> {{ refused() }}</p> }
       <div class="acts">
         <hydra-button kind="main" [icon]="s.kind() === 'OUT' ? 'send' : 'ok'" [label]="mainLabel()" [busy]="busy()" (press)="submit(direct())" />
-        @if (direct() && mayDraft && !start().factureId && !s.refusal()) {
+        @if (direct() && mayDraft && !start().factureId && !s.refusal() && !s.redoes()) {
           <hydra-button kind="quiet" label="Garder en brouillon" [disabled]="busy()" (press)="submit(false)" />
         }
       </div>
