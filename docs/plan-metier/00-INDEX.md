@@ -81,6 +81,7 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 49 | `49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md` | Une seule chaîne : commande, stock, sous-traitant, décompte, banque, caisse ; compte de situation du ST et du titulaire ; ordre T23 à T27 (D152) | avant T23 à T27 |
 | 50 | `50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` | Voir l'argent : arbre « Où va l'argent », tableaux société, chantier et compte, alertes, prévision à 13 semaines, une seule saisie ; ordre T28 à T31 (D153) | avant T28 à T31 |
 | 51 | `51-QUESTIONS-ARGENT-PATRON-ET-BUREAU.md` | Questions sur l'argent à imprimer, une partie par personne ; complète `28` | avant T24, T28 à T31 |
+| 53 | `53-ROLES-PROBLEMES-ALERTES-VALIDATION.md` | Study D (one subcontracted project, six records compared): vente / achat of a subcontractor, problems and time lost per role, how ERPs solve them, alert catalogue W-01–W-20, gates G0–G8, controls engine, T38–T42 | before T26, T27, T38 |
 | 52 | `52-QUESTIONS-GERANT-PAR-CATEGORIE.md` | **Toutes** les questions encore ouvertes au gérant, au comptable et aux ingénieurs, sans doublon, par catégorie ; les 12 à poser en premier ; ce qui est déjà répondu | avant chaque entretien |
 | — | `modules/_MODELE-FICHE.md` | Ancien modèle de fiche, remplacé par `docs/product/MODULE-SPEC-TEMPLATE.md` (D149) | ne plus utiliser |
 

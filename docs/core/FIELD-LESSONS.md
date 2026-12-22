@@ -208,3 +208,42 @@ Plan: T36; `52` M-09.
 ### C10 — After the opening, keep the competitors' prices
 → **The opening record (PV) feeds a price library per article for the next tender.**
 Plan: T36, later step.
+
+## Part D — One subcontracted project, six records compared (study D)
+
+Details, alert codes and gates: `plan-metier/53`.
+
+### D1 — The gaps are between the records, not inside them
+Client décomptes, the main contractor's account, ST décomptes, the site daily report, the cash workbook and the vouchers were each
+correct inside themselves. About 500 automatic comparisons found ~10 % real gaps and ~17 % needing a human answer.
+→ **A controls engine: « A vs B, by key, with tolerance, owned by a role », with both proofs on screen.** Plan: `53` §7, T38.
+
+### D2 — « 70 % » is a share of the sales, not of the profit
+The subcontractor's sale is the client décompte × share, after guarantee, VAT and withholding tax. The main contractor also resells
+the main supplies (about half of the sale). The gain was about 15 % of the sale, almost all from one supply family.
+→ **The subcontract vente is computed from the lead contract settings; Vente / Achat / Gain per project in HT.** Plan: R-53-01, R-53-04, T26.
+
+### D3 — Some ST prices were above the company's own share
+Two labour series lost money; other series paid for them. Nobody had compared before signing.
+→ **Margin per price on the ST contract screen (warning).** Plan: R-53-02, W-03, T39.
+
+### D4 — The guarantee share was written nowhere
+About 5 % of the sale, retained by the client, owed back by the main contractor at réception définitive.
+→ **A receivable line from day one.** Plan: R-53-03, W-18.
+
+### D5 — The client paid more than the site laid, and more than the market
+On a few diameters, the client's cumulative quantity was above the site's laid quantity; one price was at about twice its market quantity.
+→ **Client décompte import and quantity controls before réception.** Plan: W-04, W-05, T40.
+
+### D6 — The same subcontractor had three « paid » figures
+His account sheet, the journal and the vouchers disagreed; materials bought « for » him were never settled.
+→ **One ST account with « pour qui ? » on every payment, and a deduction clause in the contract before any deduction.** Plan: T24, W-10, W-11, G0.
+
+### D7 — The main contractor edited closed months
+Two versions of his account differed on months already closed.
+→ **Every received statement stored as a version; differences listed.** Plan: W-08.
+
+### D8 — Cement, steel and wood could not be reconciled
+The cash lines gave amounts, not quantities; there were no issue notes.
+→ **Quantities on BL lines, issue notes per ST or ouvrage, monthly reconciliation against theoretical consumption.** Plan: W-07, T41.
+
