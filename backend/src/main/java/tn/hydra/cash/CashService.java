@@ -1,38 +1,20 @@
 package tn.hydra.cash;
 
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import tn.hydra.audit.EventLogService;
-import tn.hydra.cash.count.BalanceVisibility;
-import tn.hydra.cash.count.CashCountRules;
-import tn.hydra.cash.ledger.LedgerRules;
-import tn.hydra.cash.movement.CashAccess;
 import tn.hydra.cash.movement.CashAccounts;
+import tn.hydra.cash.movement.MovementApproval;
+import tn.hydra.cash.movement.MovementPosting;
 import tn.hydra.cash.movement.MovementReads;
-import tn.hydra.cash.movement.MovementRows;
 import tn.hydra.cash.movement.MovementWriter;
 import tn.hydra.cash.movement.StatementReads;
-import tn.hydra.cash.payable.AllocationService;
-import tn.hydra.common.BusinessRuleException;
-import tn.hydra.event.DomainEventService;
-import tn.hydra.event.EventType;
-import tn.hydra.exception.BadRequestException;
-import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
-import java.sql.Date;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
-
-import static tn.hydra.cash.movement.CashText.blankToNull;
-import static tn.hydra.cash.movement.CashText.jsonEscape;
 
 /**
  * The door to the money of HYDRA: other modules call this class, each method hands over to a small class of {@code cash/movement/} (T14).
@@ -41,40 +23,21 @@ import static tn.hydra.cash.movement.CashText.jsonEscape;
 @Service
 public class CashService {
 
-    private final JdbcTemplate jdbc;
-    private final AppUserRepository users;
-    private final EventLogService audit;
-    private final CashAccess cashAccess;
     private final CashAccounts cashAccounts;
     private final MovementReads movementReads;
-    private final MovementRows movementRows;
     private final StatementReads statementReads;
     private final MovementWriter movementWriter;
+    private final MovementApproval movementApproval;
+    private final MovementPosting movementPosting;
 
-    private final DomainEventService domainEvents;
-    private final LedgerRules ledger;
-    private final AllocationService allocations;
-    private final CashCountRules counts;
-    private final BalanceVisibility visibility;
-
-    public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, CashAccess cashAccess, CashAccounts cashAccounts,
-                       MovementReads movementReads, MovementRows movementRows, StatementReads statementReads,
-                       MovementWriter movementWriter, DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations,
-                       CashCountRules counts, BalanceVisibility visibility) {
-        this.jdbc = jdbc;
-        this.users = users;
-        this.audit = audit;
-        this.cashAccess = cashAccess;
+    public CashService(CashAccounts cashAccounts, MovementReads movementReads, StatementReads statementReads,
+                       MovementWriter movementWriter, MovementApproval movementApproval, MovementPosting movementPosting) {
         this.cashAccounts = cashAccounts;
         this.movementReads = movementReads;
-        this.movementRows = movementRows;
         this.statementReads = statementReads;
         this.movementWriter = movementWriter;
-        this.domainEvents = domainEvents;
-        this.ledger = ledger;
-        this.allocations = allocations;
-        this.counts = counts;
-        this.visibility = visibility;
+        this.movementApproval = movementApproval;
+        this.movementPosting = movementPosting;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -359,396 +322,27 @@ public class CashService {
         return statementReads.exportMovements(auth, from, to, potId, projectId, status);
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  POST / VOID — the immutable accounting core
-    // ══════════════════════════════════════════════════════════════
+    // MovementPosting: validate, cancel
+    public PostResponse postMovement(Authentication auth, UUID id, boolean force) { return movementPosting.postMovement(auth, id, force); }
+    public PostResponse postMovement(Authentication auth, UUID id) { return movementPosting.postMovement(auth, id); }
+    public MovementResponse voidMovement(Authentication auth, UUID id, VoidRequest req) { return movementPosting.voidMovement(auth, id, req); }
+    public MovementResponse requestVoid(Authentication auth, UUID id, VoidRequestRequest req) { return movementPosting.requestVoid(auth, id, req); }
 
-    /**
-     * POST a DRAFT movement → IMMUTABLE POSTED. Sets posted_at/by.
-     * For OUT/TRANSFER: enforces no-negative-balance guard on from_pot.
-     *
-     * OUT movements require either:
-     *   (a) a linked COMPLETED PAYMENT_APPROVAL process instance, OR
-     *   (b) caller is owner AND ?force=true is explicitly passed.
-     * This prevents "naked" OUT posting bypassing the approval workflow.
-     * IN/TRANSFER are not affected (no workflow required for v1).
-     */
-    @Transactional
-    public PostResponse postMovement(Authentication auth, UUID id, boolean force) {
-        AppUser me = cashAccess.currentUser(auth);
-        cashAccess.requireCanPostOrVoid(auth, me, "CASH_POST");
-
-        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
-        String status = (String) row.get("status");
-        // TASK 1 hardening: can't post a POSTED (already done) or VOID (dead).
-        if ("POSTED".equals(status)) {
-            throw new BusinessRuleException("POSTED_IMMUTABLE",
-                    "Ce mouvement est déjà comptabilisé (POSTED). Il ne peut pas être re-posté.");
-        }
-        if ("VOID".equals(status)) {
-            throw new BusinessRuleException("MOVEMENT_VOID",
-                    "Un mouvement annulé (VOID) ne peut pas être comptabilisé. " +
-                    "Créez un nouveau mouvement.");
-        }
-        if (!"DRAFT".equals(status)) {
-            throw new BusinessRuleException("MOVEMENT_NOT_DRAFT",
-                    "Seul un mouvement DRAFT peut être comptabilisé (POST). Statut actuel: " + status);
-        }
-
-        String type = (String) row.get("movement_type");
-        UUID fromPotId = (UUID) row.get("from_pot_id");
-        UUID toPotId = (UUID) row.get("to_pot_id");
-        BigDecimal amount = (BigDecimal) row.get("amount");
-        UUID projectId = (UUID) row.get("project_id");
-        UUID processInstanceId = (UUID) row.get("process_instance_id");
-        BigDecimal claimed = (BigDecimal) row.get("claimed_amount");
-        BigDecimal assessedAmt = (BigDecimal) row.get("assessed_amount");
-
-        // Naked-OUT guard: OUT must come from a completed workflow (or owner force)
-        if ("OUT".equals(type)) {
-            boolean hasCompletedProcess = false;
-            if (processInstanceId != null) {
-                Integer cnt = jdbc.queryForObject(
-                        "select count(*) from process_instance where id = ? and status = 'COMPLETED'",
-                        Integer.class, processInstanceId);
-                hasCompletedProcess = cnt != null && cnt > 0;
-            }
-            if (!hasCompletedProcess && !force) {
-                throw new BusinessRuleException("PAYMENT_REQUIRES_APPROVAL",
-                        "Les sorties d'argent (OUT) doivent passer par le workflow PAYMENT_APPROVAL. " +
-                        "Utilisez POST /api/cash/movements/submit-payment pour soumettre un paiement.");
-            }
-            if (force && !Boolean.TRUE.equals(me.getIsOwner())) {
-                throw new BusinessRuleException("FORBIDDEN_FORCE",
-                        "Le mode force nécessite OWNER");
-            }
-        }
-
-        // V1.1 T4 (BR-X-07): above the company's limit, the author does not post their own movement.
-        boolean ownPost = ledger.checkSelfPost(me, (UUID) row.get("created_by"), amount);
-        allocations.checkAtPosting(me.getOrgId(), id);
-        counts.checkBeforeFeeding(me, type, toPotId);
-
-        // Negative balance guard for OUT / TRANSFER (pot row locked)
-        BigDecimal fromPotBalanceAfter = null;
-        if ("OUT".equals(type) || "TRANSFER".equals(type)) {
-            fromPotBalanceAfter = requireSufficientBalance(fromPotId, me.getOrgId(), amount, true);
-        }
-
-        // V1.1 T2 (R3): a transfer to a box held by someone else waits for « Reçu »; number given now (F8).
-        String newStatus = ledger.statusOnPost(type, toPotId, me.getId());
-        String number = ledger.nextNumber(me.getOrgId(), ((Date) row.get("movement_date")).toLocalDate());
-        jdbc.update("""
-                update cash_movement set
-                  status = ?, number = ?, posted_by = ?, posted_at = now()
-                where id = ? and org_id = ?
-                """, newStatus, number, me.getId(), id, me.getOrgId());
-
-        audit.log("CASH_MOVEMENT_POSTED", "cash_movement", id,
-                "{\"type\":\"" + type + "\",\"amount\":" + amount +
-                (claimed != null ? ",\"claimedAmount\":" + claimed : "") +
-                (assessedAmt != null ? ",\"assessedAmount\":" + assessedAmt : "") +
-                (fromPotId != null ? ",\"fromPot\":\"" + fromPotId + "\"" : "") +
-                (toPotId != null ? ",\"toPot\":\"" + toPotId + "\"" : "") +
-                (force ? ",\"force\":true" : "") +
-                (ownPost ? ",\"ownPost\":true" : "") +
-                ",\"number\":\"" + number + "\",\"status\":\"" + newStatus + "\"" +
-                "}");
-
-        domainEvents.publish(me.getOrgId(), EventType.CASH_MOVEMENT_POSTED, "cash_movement", id, projectId,
-                DomainEventService.payload("movementId", id, "movementType", type, "amount", amount,
-                        "fromPotId", fromPotId, "toPotId", toPotId, "force", force ? "true" : null));
-
-        return new PostResponse(id, newStatus, visibility.hiddenFromCaller(fromPotId) ? null : fromPotBalanceAfter);
-    }
-
-    /** Backward-compat overload — defaults force=false. */
-    @Transactional
-    public PostResponse postMovement(Authentication auth, UUID id) {
-        return postMovement(auth, id, false);
-    }
-
-    /**
-     * VOID a POSTED movement → VOID (immutable, ignored in balance), or cancel a sending still IN_TRANSIT.
-     * D142 (`47` M1–M3, M6): never on a reversed movement or a reversal, never leaves the receiving box below zero,
-     * above the company's limit only by the gérant.
-     * Reason is required. Caller must be OWNER/FINANCE/DIRECTION.
-     */
-    @Transactional
-    public MovementResponse voidMovement(Authentication auth, UUID id, VoidRequest req) {
-        AppUser me = cashAccess.currentUser(auth);
-        cashAccess.requireCanPostOrVoid(auth, me, "CASH_VOID");
-
-        if (req == null || req.reason() == null || req.reason().isBlank()) {
-            throw new BadRequestException("REASON_REQUIRED",
-                    "Un motif d'annulation est obligatoire");
-        }
-
-        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
-        String status = (String) row.get("status");
-        boolean inTransit = "IN_TRANSIT".equals(status);
-        if (!"POSTED".equals(status) && !inTransit) {
-            throw new BusinessRuleException("MOVEMENT_NOT_POSTED",
-                    "Seul un mouvement comptabilisé ou en transit peut être annulé.");
-        }
-        if (row.get("reverses_id") != null) {
-            throw new BusinessRuleException("IS_REVERSAL",
-                    "Ce mouvement est une contre-passation : il ne s'annule pas, saisissez plutôt le bon mouvement.");
-        }
-        if (ledger.isReversed(id)) {
-            throw new BusinessRuleException("ALREADY_REVERSED",
-                    "Ce mouvement a déjà été contre-passé : l'annuler en plus corrigerait deux fois.");
-        }
-        ledger.checkCorrection(me, (BigDecimal) row.get("amount"));
-        // The money received leaves the box again: it must still be there.
-        if (!inTransit && row.get("to_pot_id") != null) {
-            BigDecimal arrived = row.get("received_amount") != null
-                    ? (BigDecimal) row.get("received_amount") : (BigDecimal) row.get("amount");
-            requireSufficientBalance((UUID) row.get("to_pot_id"), me.getOrgId(), arrived, true);
-        }
-
-        jdbc.update("""
-                update cash_movement set
-                  status = 'VOID', voided_by = ?, voided_at = now(), void_reason = ?
-                where id = ? and org_id = ?
-                """, me.getId(), req.reason().trim(), id, me.getOrgId());
-
-        // Enriched audit (TASK 1 hardening) — include amount, movementType, pot,
-        // and partyId so the timeline answers "what was voided, for how much,
-        // from which caisse, to whom" without re-querying the movement.
-        BigDecimal voidedAmount = (BigDecimal) row.get("amount");
-        String voidedType = (String) row.get("movement_type");
-        UUID fromPotId = (UUID) row.get("from_pot_id");
-        UUID toPotId = (UUID) row.get("to_pot_id");
-        UUID partyId = (UUID) row.get("party_id");
-        UUID projectId = (UUID) row.get("project_id");
-        audit.log("CASH_MOVEMENT_VOIDED", "cash_movement", id,
-                "{\"reason\":\"" + jsonEscape(req.reason().trim()) + "\"" +
-                ",\"voidedBy\":\"" + me.getId() + "\"" +
-                (inTransit ? ",\"wasInTransit\":true" : "") +
-                ",\"amount\":" + voidedAmount +
-                ",\"movementType\":\"" + voidedType + "\"" +
-                (fromPotId != null ? ",\"fromPotId\":\"" + fromPotId + "\"" : "") +
-                (toPotId != null ? ",\"toPotId\":\"" + toPotId + "\"" : "") +
-                (partyId != null ? ",\"partyId\":\"" + partyId + "\"" : "") +
-                (projectId != null ? ",\"projectId\":\"" + projectId + "\"" : "") +
-                "}");
-
-        return getMovement(auth, id);
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  TASK 6 — REQUEST VOID (finance asks, owner voids)
-    // ══════════════════════════════════════════════════════════════
-
-    /**
-     * POST /api/cash/movements/{id}/request-void
-     *
-     * <p>Finance (who can POST but NOT VOID) can request a void. This:
-     * <ul>
-     *   <li>Sets void_requested_at + void_request_reason on the movement;</li>
-     *   <li>Audits CASH_VOID_REQUESTED with the reason + who requested;</li>
-     *   <li>Does NOT void the movement — the owner still calls the existing
-     *       void endpoint with their own reason.</li>
-     * </ul>
-     *
-     * <p>Only works on POSTED movements (can't request void on a DRAFT or
-     * already-VOID movement).
-     *
-     * <p>Permission: anyone with CASH_DRAFT can request (finance has it).
-     * The owner sees the request on the movement detail and decides.
-     */
-    @Transactional
-    public MovementResponse requestVoid(Authentication auth, UUID id, VoidRequestRequest req) {
-        AppUser me = cashAccess.currentUser(auth);
-        if (req == null || req.reason() == null || req.reason().isBlank()) {
-            throw new BadRequestException("REASON_REQUIRED",
-                    "Un motif de demande d'annulation est obligatoire");
-        }
-
-        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
-        String status = (String) row.get("status");
-        if (!"POSTED".equals(status)) {
-            throw new BusinessRuleException("MOVEMENT_NOT_POSTED",
-                    "Une demande d'annulation ne peut être faite que sur un mouvement POSTED. Statut actuel: " + status);
-        }
-
-        // Already requested? Allow re-request (updates the reason + timestamp).
-        jdbc.update("""
-                update cash_movement set
-                  void_requested_at = now(),
-                  void_request_reason = ?
-                where id = ? and org_id = ?
-                """, req.reason().trim(), id, me.getOrgId());
-
-        audit.log("CASH_VOID_REQUESTED", "cash_movement", id,
-                "{\"reason\":\"" + jsonEscape(req.reason().trim()) + "\"" +
-                ",\"requestedBy\":\"" + me.getId() + "\"" +
-                ",\"movementStatus\":\"POSTED\"}");
-
-        return getMovement(auth, id);
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  PHASE 2 HOOK — auto-post a movement when a process completes
-    // ══════════════════════════════════════════════════════════════
-
-    /**
-     * PHASE 2 entry point — called by ProcessService when a PAYMENT_APPROVAL
-     * workflow reaches COMPLETED status. Flips the linked DRAFT movement to POSTED.
-     *
-     * The movement must already exist (created via submitPayment facade) and have
-     * process_instance_id set to the process instance that just completed.
-     *
-     * Idempotent: if the movement is already POSTED, returns "POSTED" without
-     * re-running the guards (so a retry after a partial failure is safe).
-     *
-     * If the movement is VOID (e.g. someone manually voided meanwhile), throws
-     * BusinessRuleException — the caller (ProcessService.completeStep) will
-     * see this and the @Transactional rollback will undo the step completion.
-     *
-     * @param movementId   the cash_movement.id to post
-     * @param postedBy     the AppUser.id of the approver (typically the owner)
-     * @return  "POSTED" on success
-     */
-    @Transactional
+    // MovementApproval: what the approval circuit does to a payment
     public String onProcessCompletedPostMovement(UUID movementId, UUID postedBy) {
-        // 1. Resolve poster's org (system call, no auth context)
-        AppUser poster = users.findById(postedBy)
-                .orElseThrow(() -> new IllegalStateException("Unknown poster: " + postedBy));
-        UUID orgId = poster.getOrgId();
-
-        // 2. Fetch movement with row lock
-        Map<String, Object> row = movementRows.fetchMovementForUpdate(movementId, orgId);
-        String status = (String) row.get("status");
-
-        // 3. Idempotent: already POSTED → no-op
-        if ("POSTED".equals(status)) {
-            return "POSTED";
-        }
-
-        // 4. Must be DRAFT (VOID is a hard error — caller should not retry)
-        if (!"DRAFT".equals(status)) {
-            throw new BusinessRuleException("MOVEMENT_NOT_DRAFT",
-                    "Le mouvement ne peut pas être POSTED automatiquement (statut actuel: " + status + ")");
-        }
-
-        String type = (String) row.get("movement_type");
-        UUID fromPotId = (UUID) row.get("from_pot_id");
-        UUID toPotId = (UUID) row.get("to_pot_id");
-        BigDecimal amount = (BigDecimal) row.get("amount");
-        String currency = (String) row.get("currency");
-        BigDecimal claimed = (BigDecimal) row.get("claimed_amount");
-        BigDecimal assessedAmt = (BigDecimal) row.get("assessed_amount");
-
-        allocations.checkAtPosting(orgId, movementId);
-
-        // 5. Negative balance guard for OUT / TRANSFER (same as manual post, pot row locked)
-        if ("OUT".equals(type) || "TRANSFER".equals(type)) {
-            requireSufficientBalance(fromPotId, orgId, amount, true);
-        }
-
-        // 6. Flip status → POSTED, with its number (V1.1, F8 series « OP »)
-        String number = ledger.nextNumber(orgId, ((Date) row.get("movement_date")).toLocalDate());
-        jdbc.update("""
-                update cash_movement set
-                  status = 'POSTED', number = ?, posted_by = ?, posted_at = now()
-                where id = ? and org_id = ?
-                """, number, postedBy, movementId, orgId);
-
-        // 7. Audit (system-triggered, no auth context — use logAs)
-        audit.logAs(orgId, postedBy, "CASH_MOVEMENT_POSTED", "cash_movement", movementId,
-                "{\"type\":\"" + type + "\",\"amount\":" + amount +
-                (claimed != null ? ",\"claimedAmount\":" + claimed : "") +
-                (assessedAmt != null ? ",\"assessedAmount\":" + assessedAmt : "") +
-                (fromPotId != null ? ",\"fromPot\":\"" + fromPotId + "\"" : "") +
-                (toPotId != null ? ",\"toPot\":\"" + toPotId + "\"" : "") +
-                ",\"autoPostedViaProcess\":true}");
-
-        domainEvents.publish(orgId, EventType.CASH_MOVEMENT_POSTED, "cash_movement", movementId,
-                (UUID) row.get("project_id"),
-                DomainEventService.payload("movementId", movementId, "movementType", type, "amount", amount,
-                        "fromPotId", fromPotId, "toPotId", toPotId, "autoPostedViaProcess", "true"));
-
-        return "POSTED";
+        return movementApproval.onProcessCompletedPostMovement(movementId, postedBy);
     }
-
-    /**
-     * V1.3 (D143): keeps the reason of a payment made without an invoice. The amount stays in « Sans facture ».
-     * @return true when the beneficiary is a supplier, whose invoice is expected.
-     */
-    @Transactional
     public boolean noteSupplierWithoutInvoice(UUID movementId, UUID orgId, String reason) {
-        if (blankToNull(reason) != null) {
-            jdbc.update("update cash_movement set no_invoice_reason = ? where id = ? and org_id = ?",
-                    reason.trim(), movementId, orgId);
-        }
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (select 1 from cash_movement m join party p on p.id = m.party_id
-                                where m.id = ? and m.org_id = ? and p.type = 'SUPPLIER')
-                """, Boolean.class, movementId, orgId));
+        return movementApproval.noteSupplierWithoutInvoice(movementId, orgId, reason);
     }
-
-    /** V1.8 (D148): the photo of a cash voucher accepted from the site. Only while the payment waits for its approval. */
-    @Transactional
-    public void linkProof(UUID movementId, UUID orgId, UUID documentId) {
-        if (jdbc.update("update cash_movement set document_id = ? where id = ? and org_id = ? and status = 'DRAFT'",
-                documentId, movementId, orgId) > 0) {
-            jdbc.update("insert into cash_movement_document (movement_id, document_id) values (?, ?) on conflict do nothing",
-                    movementId, documentId);
-        }
-    }
-
-    /**
-     * Link a movement to a process instance (called by PaymentFacade after
-     * starting a PAYMENT_APPROVAL workflow). Internal — no auth check, the
-     * caller has already validated access.
-     */
-    @Transactional
+    public void linkProof(UUID movementId, UUID orgId, UUID documentId) { movementApproval.linkProof(movementId, orgId, documentId); }
     public void linkProcessInstance(UUID movementId, UUID processInstanceId, UUID orgId) {
-        int updated = jdbc.update("""
-                update cash_movement set process_instance_id = ?
-                where id = ? and org_id = ? and status = 'DRAFT'
-                """, processInstanceId, movementId, orgId);
-        if (updated == 0) {
-            // Movement vanished, isn't DRAFT, or wrong org — caller has a bug
-            throw new BusinessRuleException("MOVEMENT_NOT_LINKABLE",
-                    "Impossible de lier le mouvement au process (statut ou org mismatch)");
-        }
+        movementApproval.linkProcessInstance(movementId, processInstanceId, orgId);
     }
-
-    /**
-     * Handle the case where a PAYMENT_APPROVAL process was REJECTED.
-     * Per spec: leave movement DRAFT, clear process_instance_id (so the user
-     * can edit + resubmit), audit CASH_MOVEMENT_REJECTED. No status change.
-     */
-    @Transactional
     public void handleProcessRejected(UUID movementId, UUID orgId, UUID rejectedBy) {
-        // Clear the link — movement goes back to "editable DRAFT, no workflow running"
-        jdbc.update("""
-                update cash_movement set process_instance_id = null
-                where id = ? and org_id = ?
-                """, movementId, orgId);
-
-        // Audit (system-triggered — rejectedBy may not be the auth user if this
-        // is called from ProcessService.rejectStep which has its own auth context,
-        // but the auth.log() inside ProcessService already emitted STEP_REJECTED
-        // and PROCESS_REJECTED. This is the cash-side audit trail.)
-        audit.logAs(orgId, rejectedBy, "CASH_MOVEMENT_REJECTED", "cash_movement", movementId,
-                "{\"reason\":\"process rejected\",\"rejectedBy\":\"" + rejectedBy + "\"}");
+        movementApproval.handleProcessRejected(movementId, orgId, rejectedBy);
     }
-
-    /**
-     * Public read for subject_id resolution — used by ProcessService when
-     * completing a step, to look up the movement tied to a process instance.
-     * Returns the movement id if subject is CASH_MOVEMENT, else null.
-     */
     public UUID findMovementIdForProcess(UUID processInstanceId, UUID orgId) {
-        List<UUID> rows = jdbc.queryForList("""
-                select id from cash_movement
-                where process_instance_id = ? and org_id = ?
-                limit 1
-                """, UUID.class, processInstanceId, orgId);
-        return rows.isEmpty() ? null : rows.get(0);
+        return movementApproval.findMovementIdForProcess(processInstanceId, orgId);
     }
 }
