@@ -107,6 +107,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   4 calculation tests (spec example to the millime); `MarketTest` (database) runs on GitHub Actions because Docker hung on this PC. Left: T40 quantity checks,
   rates of the tax withholdings to confirm (`52` K-02). Also fixed: T24, T24b, T24c, T25, T30, T31 marked done (merged 21/12).
 - **T44 build tools (account2, 2026-12-22)** — nine `overrides`. Remove each one when Angular asks for a fixed version itself (`npm ls <name>`), not before.
+- **Planning of 22/12 (claude, 2026-12-22)** — branch `claude/project-thread-uyqs7d`, docs only: `docs/product/planning-2026-12-22/README.md` (founder review, steps to one real site,
+  hosting in Tunisia D185, market comparison). O7 (Frankfurt) then concerns the test server only. Left: the owner sends the message to the providers; the steps are proposals until they are tasks here.
+  To settle: split of the two large classes after the trial (this study) or before (D184, PR #160).
 - **T43 client debt and margin (account2, 2026-12-22)** — no migration. `market/MarketPosition`, `cash/dashboard/ClientMargin`; both dashboards, Excel, Monday PDF.
   Checked here: front build, 10 front tests, screenshots; `DashboardTest` runs on GitHub. Left: salaries and own machines are not costs yet, so the margin is too good.
 - **T37 A8 « À valoriser » (account2, 2026-12-22)** — V93 (merge V92, T35 S1, first), D171. Back `purchase/price/`, front `features/stock/price/`, tab of « Achats ».

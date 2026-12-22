@@ -1,5 +1,7 @@
 # Plan de déploiement : tout faire marcher avant le code
 
+> Environnement **réel** : hébergement en Tunisie, décision D185 (`docs/product/planning-2026-12-22/3-HOSTING-TUNISIA.md`). Cette page décrit l'environnement de test.
+
 État vérifié le 13/12/2026 par les connecteurs Render, Vercel et Supabase (lecture seule).
 
 ## Ce qui tourne aujourd'hui
