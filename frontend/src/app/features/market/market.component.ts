@@ -14,7 +14,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { DecompteFormComponent } from './decompte-form.component';
 import { MarketFormComponent } from './market-form.component';
 import { DecompteRow, Detail, MarketApi } from './market.api';
-import { STATES, figureLines, qtyText, rateText } from './market-words';
+import { CHECK_LOOK, STATES, figureLines, qtyText, rateText } from './market-words';
 
 type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements';
 
@@ -83,6 +83,7 @@ export class MarketComponent {
     const pct = a.marketHt ? Math.round((a.worksHt / a.marketHt) * 1000) / 10 : 0;
     return `${n === 1 ? '1 décompte émis' : `${n} décomptes émis`} : ${this.money(a.worksHt)} HT de travaux, ${String(pct).replace('.', ',')} % du marché.`;
   });
+  protected readonly checkLook = CHECK_LOOK;
   protected readonly rows = computed<AccountRow[]>(() => {
     const a = this.data()!.account;
     const out: AccountRow[] = [];
@@ -98,9 +99,10 @@ export class MarketComponent {
   protected readonly lineColumns: GridColumn[] = [
     { key: 'articleNo', label: 'N°', kind: 'mono' }, { key: 'designation', label: 'Désignation', sub: 'unit' }, { key: 'quantityText', label: 'Quantité du marché' },
     { key: 'unitPrice', label: 'Prix unitaire HT', kind: 'money' }, { key: 'amount', label: 'Montant HT', kind: 'money' },
-    { key: 'doneText', label: 'Cumul décompté', sub: 'percent' }, { key: 'doneAmount', label: 'Travaux HT', kind: 'money' },
+    { key: 'doneText', label: 'Cumul décompté', sub: 'percent' }, { key: 'siteText', label: 'Accepté sur chantier' }, { key: 'doneAmount', label: 'Travaux HT', kind: 'money' },
   ];
   protected readonly lineRows = computed(() => (this.data()?.lines ?? []).map(l => ({ ...l, quantityText: qtyText(l.quantity), doneText: qtyText(l.done),
+    siteText: qtyText(this.data()!.site[l.key]),
     percent: l.quantity ? `${String(Math.round((l.done / l.quantity) * 1000) / 10).replace('.', ',')} %` + (l.draft ? ` · ${qtyText(l.draft)} en brouillon` : '') : '' })));
   protected readonly lineTotals = computed(() => {
     const ls = this.data()?.lines ?? [];

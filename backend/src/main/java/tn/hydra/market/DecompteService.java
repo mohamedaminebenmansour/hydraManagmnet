@@ -13,15 +13,11 @@ import tn.hydra.market.MarketQuery.Line;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.sql.Date;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -77,16 +73,14 @@ public class DecompteService {
         }
         List<PreviewLine> out = new ArrayList<>();
         List<Decompte.Work> works = new ArrayList<>();
-        List<String> warnings = new ArrayList<>(), errors = new ArrayList<>();
+        List<MarketChecks.Cumul> moved = new ArrayList<>();     // T40: only the articles of this period are said again here
+        List<String> errors = new ArrayList<>();
         for (Line l : lines) {
             BigDecimal p = period.getOrDefault(l.key(), BigDecimal.ZERO), after = l.done().add(p);
             BigDecimal afterAmount = Decompte.money(after.multiply(l.unitPrice()));
             boolean over = after.compareTo(l.quantity()) > 0;
-            if (after.signum() < 0) errors.add("Le cumul de « " + l.designation() + " » deviendrait négatif (" + qty(after) + "). Corrigez la quantité de la période.");
-            if (over && p.signum() > 0) {
-                warnings.add("« " + l.designation() + " » dépasse le marché de " + qty(after.subtract(l.quantity())) + " " + l.unit() + " (" + qty(after)
-                        + " sur " + qty(l.quantity()) + ") : avenant à prévoir.");
-            }
+            if (after.signum() < 0) errors.add("Le cumul de « " + l.designation() + " » deviendrait négatif (" + MarketWords.qty(after) + "). Corrigez la quantité de la période.");
+            if (p.signum() > 0) moved.add(new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), after));
             out.add(new PreviewLine(l.key(), l.articleNo(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after,
                     afterAmount.subtract(l.doneAmount()), afterAmount, over));
             works.add(new Decompte.Work(after, l.unitPrice()));
@@ -95,7 +89,11 @@ public class DecompteService {
         List<DecompteRow> issued = query.decomptes(me, h.id()).stream().filter(d -> d.figures() != null).toList();
         BigDecimal previous = issued.isEmpty() ? BigDecimal.ZERO : issued.get(issued.size() - 1).figures().worksHt();
         BigDecimal repaid = issued.stream().map(d -> d.figures().advanceRepaid()).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new Preview(out, Decompte.of(h.terms(), works, previous, repaid), warnings, errors);
+        Decompte.Figures figures = Decompte.of(h.terms(), works, previous, repaid);
+        BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        List<String> warnings = moved.isEmpty() ? List.of()
+                : MarketChecks.of(moved, query.site(me, h), market, figures.worksHt()).stream().map(MarketChecks.Check::text).toList();
+        return new Preview(out, figures, warnings, errors);
     }
 
     @Transactional
@@ -206,10 +204,5 @@ public class DecompteService {
 
     private static String ref(String s) {
         return s == null || s.isBlank() ? null : s.trim();
-    }
-
-    static String qty(BigDecimal v) {
-        DecimalFormat f = new DecimalFormat("#,##0.####", DecimalFormatSymbols.getInstance(Locale.FRANCE));
-        return f.format(v.setScale(4, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');
     }
 }

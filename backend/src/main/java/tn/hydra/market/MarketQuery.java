@@ -34,9 +34,9 @@ public class MarketQuery {
     /** Money in from the client on the chantier. */
     public record Receipt(UUID id, String number, LocalDate date, String label, BigDecimal amount) {}
 
-    /** A row of the list « Marchés clients ». */
+    /** A row of the list « Marchés clients ». toCheck: the checks someone must act on (T40). */
     public record Row(UUID id, String reference, UUID projectId, String projectName, UUID partyId, String partyName, BigDecimal marketHt,
-                      BigDecimal worksHt, BigDecimal due, BigDecimal received, BigDecimal left, String state, boolean draft) {}
+                      BigDecimal worksHt, BigDecimal due, BigDecimal received, BigDecimal left, String state, boolean draft, int toCheck) {}
 
     /** The article key: n° d'article and designation, so a new bordereau version (avenant) keeps the cumul of an article. */
     static final String KEY_SQL = "lower(trim(coalesce(bl.article_no, ''))) || '|' || lower(trim(bl.designation))";
@@ -58,10 +58,11 @@ public class MarketQuery {
     @Transactional(readOnly = true)
     public List<Row> list(AppUser me) {
         return access.headers(me, MarketAccess.READ).stream().map(h -> {
-            Decompte.Account a = account(me, h);
+            List<Line> lines = lines(me, h);
+            Decompte.Account a = account(me, h, lines);
             boolean draft = decomptes(me, h.id()).stream().anyMatch(d -> "DRAFT".equals(d.status()));
             return new Row(h.id(), h.reference(), h.projectId(), h.projectName(), h.partyId(), h.partyName(), a.marketHt(), a.worksHt(), a.due(),
-                    a.received(), a.left(), a.state(), draft);
+                    a.received(), a.left(), a.state(), draft, MarketChecks.toDo(checks(me, h, lines, a)));
         }).toList();
     }
 
@@ -82,11 +83,48 @@ public class MarketQuery {
     }
 
     /** MK3: the account of one market. */
-    Decompte.Account account(AppUser me, Header h) {
-        BigDecimal market = lines(me, h).stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+    Decompte.Account account(AppUser me, Header h, List<Line> lines) {
+        BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<Decompte.Figures> issued = decomptes(me, h.id()).stream().filter(d -> d.figures() != null).map(DecompteRow::figures).toList();
         BigDecimal in = receipts(me, h).stream().map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return Decompte.account(market, h.advanceAmount(), issued, in);
+    }
+
+    /** T40 (MK8, MK9): the checks on what is already issued. */
+    List<MarketChecks.Check> checks(AppUser me, Header h, List<Line> lines, Decompte.Account a) {
+        return MarketChecks.of(lines.stream().map(l -> new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), l.done())).toList(),
+                site(me, h), a.marketHt(), a.worksHt());
+    }
+
+    /** T40, home page: the markets this person may write and where a check asks for something. */
+    @Transactional(readOnly = true)
+    public List<UUID> toCheck(AppUser me) {
+        return access.headers(me, MarketAccess.WRITE).stream().filter(h -> {
+            List<Line> lines = lines(me, h);
+            return MarketChecks.toDo(checks(me, h, lines, account(me, h, lines))) > 0;
+        }).map(Header::id).toList();
+    }
+
+    /**
+     * MK9: the quantities accepted on site (`site_work_done`), by market article. The site keys an article by section and number; the line of the
+     * active bordereau links the two keys. A site article that stands for several market articles cannot be compared and is left out.
+     */
+    Map<String, BigDecimal> site(AppUser me, Header h) {
+        Map<String, BigDecimal> out = new HashMap<>();
+        jdbc.query("""
+                with link as (
+                  select distinct a.article_key, """ + KEY_SQL + """
+                         as market_key
+                    from bordereau_line bl join bordereau_version v on v.id = bl.version_id and v.status = 'ACTIVE'
+                    join bordereau_article a on a.org_id = v.org_id and a.project_id = v.project_id and a.sort_order = bl.sort_order
+                                            and a.article_label = concat_ws(' — ', nullif(trim(bl.article_no), ''), bl.designation)
+                   where v.org_id = ? and v.project_id = ? and bl.quantity is not null and bl.unit_price is not null),
+                sure as (select article_key, min(market_key) as market_key from link group by article_key having count(*) = 1)
+                select s.market_key, sum(w.done_quantity)
+                  from sure s join site_work_done w on w.org_id = ? and w.project_id = ? and w.article_key = s.article_key
+                 group by s.market_key
+                """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), me.getOrgId(), h.projectId());
+        return out;
     }
 
     /** The articles of the active bordereau of the chantier, one per key, with the cumul of the issued décomptes and the open draft. */

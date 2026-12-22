@@ -100,7 +100,7 @@ Log in as any demo user (password = `HYDRA_DEMO_PASSWORD`) and walk through:
 
 ## What is NOT in the demo
 
-- No bordereau, no stock. Money only with `HYDRA_DEMO_MONEY=true` (below).
+- No stock. Money, bordereau and client market only with `HYDRA_DEMO_MONEY=true` (below).
   The old `DemoDataRunner` (off by default, `HYDRA_DEMO_LEGACY=true`) crashes
   in `seedCashTransferMovements`: do not use it.
 - No binary files committed: the JPEG and the PDF are generated in code at
@@ -147,6 +147,7 @@ company with money can no longer be removed (the older demo tests remove theirs)
 | Payments | 3 approved and posted (FA-D-101, gasoil 450,000 from the site box, sous-traitant advance 18 000,000); 2 waiting for a visa (9 500,000, 5 950,000); 1 refused (2 200,000, « Le montant ne correspond pas au devis ») | Bons pour paiement, Mes actions |
 | Bank statement | 7 lines on the main account: 5 linked, 2 bank fees (35,400 and 12,500) left to explain | Banque, À expliquer |
 | Cash count | Site box counted 2 530,000 for 2 550,000 expected: a gap of 20,000 | Comptages, Écarts de caisse |
+| Client market (T40, `DemoMarcheScenario`) | DEMO-01: bordereau of 5 articles, 1 200 000,000 HT; market AO-DEMO-01 with CRDA Démo; décomptes n°1 (125 600,000 HT) and n°2 (111 200,000 HT) issued; 3 site entries accepted. Two checks speak on purpose: 14 regards for 12 in the market, 1 900 ml of pipe billed for 1 700 laid | Marchés clients, Accueil |
 | Chantiers (T30) | DEMO-01 gets a market of 1 200 000,000 (its advance is 10 %); a second chantier « Démo — Station de pompage » (market 380 000,000, `finance.demo` manager) pays its sous-traitant 26 000,000 (−6 days) before any receipt: « payé plus qu'encaissé » above the 20 000 limit | Tableau de bord, État des comptes |
 | Prévision (T31) | Typed lines: « Décompte provisoire n°2 » 95 000,000 in 24 days (DEMO-01), salaries 22 000,000 every month on the 28th, leasing 3 800,000 on the 5th, a guarantee of 40 000,000 in 60 days; tax calendar left on the proposed dates (amounts « à saisir ») | Prévision, Tableau de bord, Récap du lundi |
 

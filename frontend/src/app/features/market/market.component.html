@@ -22,6 +22,14 @@
         </div>
       </section>
 
+      @if (d.checks.length) {
+        <ul class="checks" aria-label="Contrôles des quantités">
+          @for (c of d.checks; track $index) {
+            <li [class]="c.level.toLowerCase()"><span class="word"><hydra-icon [name]="checkLook[c.level].icon" /> {{ checkLook[c.level].word }}</span> <span>{{ c.text }}</span></li>
+          }
+        </ul>
+      }
+
       <div class="tabs" role="tablist" aria-label="Parties du marché">
         @for (t of tabs(); track t.key) {
           <button type="button" role="tab" [attr.aria-selected]="tab() === t.key" [class.on]="tab() === t.key" (click)="show(t.key)">{{ t.label }}</button>
@@ -60,7 +68,7 @@
             <div class="bar">@if (d.rights.write) { <hydra-button icon="sign" label="Modifier le marché" (press)="form().show(d)" /> }</div>
             <hydra-grid [columns]="lineColumns" [rows]="lineRows()" [total]="d.lines.length" [size]="500" [totals]="lineTotals()"
                         emptyText="Le bordereau actif n'a aucune ligne avec un prix." />
-            <p class="hint">Les quantités et les prix viennent du bordereau actif du chantier. Le cumul vient des décomptes émis.</p>
+            <p class="hint">Les quantités et les prix viennent du bordereau actif du chantier. Le cumul vient des décomptes émis. « Accepté sur chantier » : les travaux saisis puis acceptés dans les saisies de chantier ; « — » : rien de saisi.</p>
           </section>
         }
         @case ('decomptes') {

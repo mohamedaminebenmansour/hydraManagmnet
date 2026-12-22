@@ -15,8 +15,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | field, purchase |  |
 | `bon_livraison_line` | V33 | — | field, purchase |  |
-| `bordereau_line` | V37 | project | market |  |
-| `bordereau_version` | V37 | project | cost, market |  |
+| `bordereau_line` | V37 | config, project | market |  |
+| `bordereau_version` | V37 | project | config, cost, market |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -56,7 +56,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `item_alias` | V30 | — | stock |  |
 | `mkt_decompte` | V91 | market | — |  |
 | `mkt_decompte_line` | V91 | market | — |  |
-| `mkt_market` | V91 | market | — |  |
+| `mkt_market` | V91 | market | config |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `organization` | V1 | config | cash, organization, subcontract, user |  |
