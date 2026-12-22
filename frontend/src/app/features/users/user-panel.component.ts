@@ -4,17 +4,17 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DrawerModule } from 'primeng/drawer';
-import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { UserService } from '@app/core/services/user.service';
 import { AccountService } from '@app/core/services/account.service';
 import { UserDto, UserActivity } from '@app/core/models/user.model';
+import { LeaveDialogComponent } from './leave-dialog.component';
 import { roleVisual, avatarGradient, initials, ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { userStatusVisual } from './user-status';
 
 @Component({
     selector: 'app-user-panel',
-    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, DialogModule],
+    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent],
     template: `
     <p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
               [style]="{width: '560px'}" styleClass="user-panel-drawer">
@@ -149,7 +149,7 @@ import { userStatusVisual } from './user-status';
               }
               @if (!isOwner()) {
                 <p-button label="Désactiver le compte" icon="pi pi-ban" severity="danger" [outlined]="true" size="small"
-                          styleClass="full-btn" (onClick)="showDeactivate.set(true)"></p-button>
+                          styleClass="full-btn" (onClick)="leaving.set(user())"></p-button>
               }
             </div>
           }
@@ -157,16 +157,7 @@ import { userStatusVisual } from './user-status';
       }
     </p-drawer>
 
-    <!-- Deactivate confirm -->
-    <p-dialog header="Désactiver le compte" [visible]="showDeactivate()" (visibleChange)="showDeactivate.set($event)"
-              [modal]="true" [style]="{width: '400px'}">
-      <p>Voulez-vous vraiment désactiver le compte de <strong>{{ user()?.fullName }}</strong> ?</p>
-      <ng-template pTemplate="footer">
-        <p-button label="Annuler" [text]="true" (onClick)="showDeactivate.set(false)"></p-button>
-        <p-button label="Désactiver" icon="pi pi-ban" severity="danger"
-                  [loading]="deactivating()" (onClick)="confirmDeactivate()"></p-button>
-      </ng-template>
-    </p-dialog>
+    <app-leave-dialog [(person)]="leaving" (left)="closed($event)" />
   `,
     styles: [`
     .panel-header { padding: 20px; display: flex; gap: 14px; align-items: center; color: #fff; }
@@ -242,9 +233,8 @@ export class UserPanelComponent {
   // Mail
   mailEnabled = signal(false);
 
-  // Deactivate
-  showDeactivate = signal(false);
-  deactivating = signal(false);
+  /** The person whose account is being closed. */
+  leaving = signal<UserDto | null>(null);
 
   roleOptions = ROLE_OPTIONS;
 
@@ -376,24 +366,9 @@ export class UserPanelComponent {
     });
   }
 
-  confirmDeactivate(): void {
-    const u = this.user();
-    if (!u) return;
-    this.deactivating.set(true);
-    this.userService.setActive(u.id, false).subscribe({
-      next: (updated) => {
-        this.deactivating.set(false);
-        this.showDeactivate.set(false);
-        this.user.set(updated);
-        this.userChanged.emit(updated);
-        this.msgs.add({ severity: 'warn', summary: 'Compte désactivé' });
-      },
-      error: (err) => {
-        this.deactivating.set(false);
-        this.msgs.add({ severity: 'error', summary: 'Erreur',
-          detail: err?.error?.message ?? 'Erreur' });
-      }
-    });
+  closed(u: UserDto): void {
+    this.user.set(u);
+    this.userChanged.emit(u);
   }
 
   // ── helpers ────────────────────────────────────────────────────────

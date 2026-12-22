@@ -98,6 +98,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 - **T40 client quantity checks (account2, 2026-12-22)** — no migration. `MarketChecks` (pure), `MarketQuery.site` (joins site and market keys), home line `MARKET_CHECK`,
   demo market `DemoMarcheScenario` (with `HYDRA_DEMO_MONEY`). Checked here: front build, 21 front tests, 10 calculation tests, 14 screenshots; the database tests
   run on GitHub (Docker does not start here). Left: tolerance 5 % to confirm (`52` J-05); subcontractor attachements are not compared yet.
+- **T37 A11 a person who leaves with a box (account2, 2026-12-22)** — branch `feature/leaving-person`, no migration, D179. `cash/count/HeldMoney`, `user/DepartureService`, `leave-dialog`, home line `BOX_LEFT`. Database test `LeavingPersonTest` runs on GitHub.
 - **T37 A9 one price per supplier (account2, 2026-12-22)** — branch `feature/one-price-per-supplier`, no migration, D172. The order form now asks supplier and prices
   (it did not), and says another known price. Editing a draft order: done on `feature/correct-draft-order` (no migration; database test `DraftOrderTest` on GitHub). Left: the « last price » of « À valoriser » (A8) can use `KnownPriceQuery` once both are merged.
 - **T27 client market (account2, 2026-12-22)** — branch `feature/c5-client-decompte`, V91. Back `tn.hydra.market` (calculation `Decompte`, pure),

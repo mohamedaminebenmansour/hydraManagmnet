@@ -9,6 +9,7 @@ import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.batch.OpenAdvance;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
+import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.rib.PartyRibRules;
 import tn.hydra.common.BusinessRuleException;
@@ -31,7 +32,7 @@ import java.util.UUID;
 /**
  * « Ce qui va se passer »: who approves, what stays on the account, what will be refused, before anything is sent. Nothing is
  * written and nothing is decided here: each rule is asked to the class that applies it when the money moves, so the answer
- * cannot differ. Four warnings never block: a delivery note already paid (DeliveryRefs), an advance the payee still holds (OpenAdvance), the same amount for the same payee
+ * cannot differ. Five warnings never block: a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney), the same amount for the same payee
  * within 7 days when the delivery notes cannot tell, and a request already waiting on the same invoice.
  */
 @Service
@@ -59,10 +60,12 @@ public class OperationPreview {
     private final AlertRules alerts;
     private final DeliveryRefs deliveries;
     private final OpenAdvance advances;
+    private final HeldMoney held;
 
     public OperationPreview(JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
-                            DeliveryRefs deliveries, OpenAdvance advances) {
+                            DeliveryRefs deliveries, OpenAdvance advances, HeldMoney held) {
+        this.held = held;
         this.advances = advances;
         this.jdbc = jdbc;
         this.users = users;
@@ -96,6 +99,7 @@ public class OperationPreview {
             deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
                     .forEach(w -> out.add(new Line("WARN", "document", w)));
             advances.before(me, a.partyId(), amount ? a.amount() : null, "ADVANCE".equals(a.moneyKind())).ifPresent(w -> out.add(new Line("WARN", "money", w)));
+            held.beforePaying(me, a.partyId()).ifPresent(w -> out.add(new Line("WARN", "count", w)));
             rib(me, a).ifPresent(out::addAll);
             // ST16: said before sending, so nobody is surprised to find it on the subcontractor's account.
             if (a.forPartyId() != null && !a.forPartyId().equals(a.partyId())) {

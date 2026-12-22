@@ -346,6 +346,7 @@ an advance into a cost); not for a subcontractor (ST1). Rules AP1–AP6: `docs/m
 the code, its settings are data; (d) first controls: subcontractor paid beyond his work, delivery paid twice, large payment seen by one person, advances above a ceiling; (e) module `check`,
 apart from `controle`. Rules DC1–DC9: `docs/modules/check/spec.md`.
 
+**D179 (22/12/2026, recommended option taken, as the owner asked; a holder who leaves, T37 A11)**: closing an account first shows the boxes, gaps, tickets and advances the person still holds; a silent closing is refused, cutting the access at once stays possible and is written down; the box stays on the home page until it has a new holder; paying a holder is a warning, not a block, because HYDRA does not know which payment is the last one. Spec: `docs/modules/cash/depart-detenteur.md`.
 **D176 (22/12/2026, recommended option taken, as the owner asked; tenders, T36, spec only)**: (a) an offer has its own tables; won, it creates once the chantier, its bordereau and its
 market; (b) the Word file is read exactly, what is not sure is a doubt a person confirms; (c) « Prête » is refused while a cause of rejection remains; (d) what remains on a price is shown after
 the rabais; (e) not built before the owner says how many tenders a year (M-13). Rules TD1–TD11: `docs/modules/tender/spec.md`.

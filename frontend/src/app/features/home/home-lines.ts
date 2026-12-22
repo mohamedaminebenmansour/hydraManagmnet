@@ -38,6 +38,8 @@ export const KINDS: Record<string, Kind> = {
   CASH_GAP: { icon: 'money', one: 'Écart de caisse à décider', many: 'Écarts de caisse à décider' },
   CASH_TRANSIT: { icon: 'receive', one: 'Envoi d\'argent à confirmer', many: 'Envois d\'argent à confirmer' },
   CASH_COUNT: { icon: 'count', one: 'Caisse à compter', many: 'Caisses à compter' },
+  BOX_LEFT: { icon: 'count', one: 'Caisse sans responsable : la personne est partie', many: 'Caisses sans responsable : les personnes sont parties',
+    opens: l => [l.target ? '/tresorerie/caisses/' + l.target : '/tresorerie/caisses'] },
   CASH_SIGN: { icon: 'sign', one: 'Comptage à signer', many: 'Comptages à signer' },
   CASH_TO_FIX: { icon: 'redo', one: 'Paiement refusé, à corriger', many: 'Paiements refusés, à corriger' },
   ORDER_TO_FIX: { icon: 'redo', one: 'Commande refusée, à corriger', many: 'Commandes refusées, à corriger' },

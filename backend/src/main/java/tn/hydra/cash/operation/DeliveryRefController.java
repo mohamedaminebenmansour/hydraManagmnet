@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.cash.batch.OpenAdvance;
+import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -23,8 +24,10 @@ public class DeliveryRefController {
     private final DeliveryRefs deliveries;
     private final AppUserRepository users;
     private final OpenAdvance advances;
+    private final HeldMoney held;
 
-    public DeliveryRefController(DeliveryRefs deliveries, AppUserRepository users, OpenAdvance advances) {
+    public DeliveryRefController(DeliveryRefs deliveries, AppUserRepository users, OpenAdvance advances, HeldMoney held) {
+        this.held = held;
         this.advances = advances;
         this.deliveries = deliveries;
         this.users = users;
@@ -36,6 +39,7 @@ public class DeliveryRefController {
         DeliveryRefs.View v = deliveries.of(me, id);
         List<String> warnings = new ArrayList<>(v.warnings());
         advances.onPayment(me, id).ifPresent(warnings::add);
+        held.onPayment(me, id).ifPresent(warnings::add);
         return new DeliveryRefs.View(v.refs(), v.noNumber(), v.reason(), warnings);
     }
 }

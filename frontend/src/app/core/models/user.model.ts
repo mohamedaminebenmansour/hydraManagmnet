@@ -26,6 +26,14 @@ export interface UserDto {
   invitationSent?: boolean | null;
 }
 
+/** T37 A11: company money a person still holds (GET /api/users/{id}/held). */
+export interface HeldItem {
+  kind: 'BOX' | 'GAP' | 'TICKET' | 'ADVANCE';
+  potId: string | null;
+  partyId: string | null;
+  text: string;
+}
+
 /** POST /api/users */
 export interface UserCreate {
   fullName: string;

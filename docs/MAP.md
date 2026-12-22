@@ -101,7 +101,8 @@ one « Siège » per company (`hydra_ensure_head_office`), `facture.withheld_amo
 front `features/cash/payable/`; test `cash/payable/InvoicePaymentTest`).
 V71 cash_count (D144: `cash_count` the signed count « PV », `cash_gap` missing or surplus money until decided, `cash_pot`
 float and frequency, `company_profile.cash_gap_tolerance`, nature ECART_CAISSE, permission CASH_GAP_DECIDE; front
-`features/cash/count/`; Excel helper `common/ExcelTable`; test `cash/count/CashCountTest`).
+`features/cash/count/`; Excel helper `common/ExcelTable`; test `cash/count/CashCountTest`; D179 what a leaving person holds: `cash/count/HeldMoney`,
+`user/DepartureService`, front `features/users/leave-dialog`).
 V72 party_rib (D145: `party_rib` one approved and one waiting RIB per third party, `cash_movement.party_rib_id` stamped by
 trigger when a transfer is posted, `company_profile.require_rib`, permission RIB_APPROVE; front `features/cash/rib/`; test
 `cash/rib/PartyRibTest`).
