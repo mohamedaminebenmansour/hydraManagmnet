@@ -46,6 +46,8 @@ A finance person who sees only some chantiers reads the company figures **of tho
   billed yet: written beside, never subtracted. The percentage is of the works billed. Needs `MARKET_READ` and `COST_READ` on the chantier; « Pas encore » before
   the first issued décompte. It counts only the costs entered in HYDRA (validated invoices, direct expenses): a delivery without invoice, or salaries not
   entered, make it look better than it is. The page says so; it never says « bénéfice ».
+- **TB11 with a starting position (T55, D190)**: works and costs are both counted **from the day after it**, and the page says « Du … au … ». No margin before the first
+  décompte issued in HYDRA: the costs before the day are not known.
 - **TB1, exception (T43)**: the chantier page has a second block of three figures, « Avec le client », only when the chantier has a client market.
 
 Example (TB11, `DashboardTest.theClientOwes_andTheMargin_onTheSameDays`). Décompte n°1 to 12/12: 9 000 HT, net 8 150,850, nothing received. Costs 3 500 on 12/12, 700

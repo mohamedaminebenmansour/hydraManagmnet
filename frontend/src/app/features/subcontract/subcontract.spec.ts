@@ -260,3 +260,71 @@ describe('Sous-traitants: avenant and stock given to him (T24b)', () => {
     expect(flat(f.nativeElement.textContent)).toContain('Retenue de garantie libérée le 21/12/2026 (caution bancaire n° CB-7)');
   });
 });
+
+describe('Sous-traitants: starting position (T55)', () => {
+  const wait = () => new Promise(r => setTimeout(r, 350));
+  const page = (d: Detail) => {
+    TestBed.configureTestingModule({
+      imports: [ContractComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
+        { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({ id: 'c1' })), queryParamMap: new BehaviorSubject(convertToParamMap({})) } }],
+    });
+    const f = TestBed.createComponent(ContractComponent), http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne('/api/subcontracts/c1').flush(d);
+    f.detectChanges();
+    return { f, http, el: f.nativeElement as HTMLElement };
+  };
+  const press = (label: string) => Array.from(document.querySelectorAll<HTMLElement>('button')).find(b => b.textContent!.includes(label))!.click();
+  const type = (id: string, v: string) => { const i = document.getElementById(id) as HTMLInputElement; i.value = v; i.dispatchEvent(new Event('input')); };
+  const opening = { id: 'o', asOf: '2026-11-30', number: 4, paid: 20000, supplied: 3000, paidFor: 1000, note: null, reason: null, recordedBy: 'Gérant',
+    recordedAt: '2026-12-01T08:00:00Z', version: 1, editable: true };
+
+  it('is offered while nothing is entered; the balance is shown before saving, then the numbers of the paper are sent', async () => {
+    const { f, http, el } = page(detail({ canOpen: true, validatedCount: 0, bon: null }));
+    expect(el.textContent).toContain('commencé avant HYDRA');
+    press('Saisir la situation de départ');
+    f.detectChanges();
+    type('op-number', '4');
+    type('op-paid', '20 000');
+    await wait();
+    const ask = http.expectOne('/api/subcontracts/c1/opening/preview');                                    // one call for the three changes
+    expect(ask.request.body).toEqual(jasmine.objectContaining({ number: 4, paid: 20000, supplied: 0, version: null }));
+    ask.flush({ account: { ...detail().account, left: 8300 }, knownCount: 1, known: 15000, warnings: [], errors: [] });
+    f.detectChanges();
+    expect(flat(document.querySelector('.result .main')!.textContent!)).toContain('8 300,000 TND');
+    expect(flat(document.body.textContent!)).toContain('HYDRA a déjà 1 paiement jusqu\'à ce jour (15 000,000 TND)');
+    press('Enregistrer la situation');
+    const put = http.expectOne('/api/subcontracts/c1/opening');
+    expect(put.request.method).toBe('PUT');
+    put.flush(null);
+    http.expectOne('/api/subcontracts/c1');                                                                // the page is read again
+  });
+
+  it('is said on the account; what it already holds is not in the total of the payments', () => {
+    const pay = { number: null, date: '2026-11-30', label: 'Paiement' };
+    const { f, el } = page(detail({ opening, openingNotices: ['1 paiement daté jusqu\'au 30/11/2026'], validatedCount: 2, payments: [
+      { ...pay, id: '1', amount: 20000, state: 'OPENING' }, { ...pay, id: '2', amount: 15000, state: 'COVERED' }, { ...pay, id: '3', amount: 5000, state: 'PAID' }] }));
+    expect(flat(el.textContent!)).toContain('Situation de départ au 30/11/2026, attachement n°4, saisie par Gérant');
+    expect(flat(el.textContent!)).toContain('Situation de départ n°4 + 1 attachement validé');
+    expect(flat(el.textContent!)).toContain('dont 20 000,000 TND avant HYDRA');
+    expect(el.querySelector('.notice.wait')!.textContent).toContain('1 paiement daté');
+    f.componentInstance['tab'].set('paiements');
+    f.detectChanges();
+    expect(flat(el.querySelector('hydra-grid tfoot')!.textContent!)).toContain('25 000,000');
+    expect(el.textContent).toContain('Déjà compris');
+  });
+
+  it('after another attachement: only the amounts, and a reason is asked (SD6)', async () => {
+    const { f, http } = page(detail({ opening: { ...opening, editable: false } }));
+    press('Corriger');
+    f.detectChanges();
+    expect((document.getElementById('op-number') as HTMLInputElement).disabled).toBeTrue();
+    expect((document.getElementById('op-paid') as HTMLInputElement).disabled).toBeFalse();
+    expect(document.body.textContent).not.toContain('Retirer la situation');
+    press('Enregistrer la situation');
+    f.detectChanges();
+    http.expectNone('/api/subcontracts/c1/opening');
+    expect(document.body.textContent).toContain('Écrivez le motif');
+  });
+});

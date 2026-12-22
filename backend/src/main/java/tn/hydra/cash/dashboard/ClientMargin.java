@@ -23,10 +23,13 @@ import java.util.UUID;
 @Service
 public class ClientMargin {
 
-    /** amount = worksHt − cost. percent: of the works billed. costAfter: dated after asOf. */
-    public record Margin(BigDecimal amount, Integer percent, BigDecimal cost, BigDecimal costAfter, LocalDate asOf) {}
+    /**
+     * amount = worksHt − cost. percent: of the works billed. costAfter: dated after asOf. since: the first day counted when the market has a starting
+     * position (T55, SD9), null otherwise: HYDRA does not know the costs before it.
+     */
+    public record Margin(BigDecimal amount, Integer percent, BigDecimal cost, BigDecimal costAfter, LocalDate asOf, LocalDate since) {}
 
-    /** margin is null without COST_READ on this chantier, or before the first issued décompte. */
+    /** margin is null without COST_READ on this chantier, or before the first décompte issued in HYDRA. */
     public record Client(Position position, Margin margin) {}
 
     private final JdbcTemplate jdbc;
@@ -43,7 +46,7 @@ public class ClientMargin {
         Map<UUID, Client> out = new LinkedHashMap<>();
         if (!CompanyDashboardQuery.can(auth, "MARKET_READ")) return out;
         boolean costs = CompanyDashboardQuery.can(auth, "COST_READ");
-        markets.byProject(me).forEach((project, p) -> out.put(project, new Client(p, costs && p.asOf() != null ? margin(me, p) : null)));
+        markets.byProject(me).forEach((project, p) -> out.put(project, new Client(p, costs && p.decomptes() > 0 ? margin(me, p) : null)));
         return out;
     }
 
@@ -52,16 +55,18 @@ public class ClientMargin {
         if (!owner && !Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, 'COST_READ')", Boolean.class, p.projectId(), me.getId()))) {
             return null;
         }
-        Date day = Date.valueOf(p.asOf());
+        Date day = Date.valueOf(p.asOf()), start = p.openedOn() == null ? null : Date.valueOf(p.openedOn());
+        BigDecimal works = p.openedHt() == null ? p.worksHt() : p.worksHt().subtract(p.openedHt());
         return jdbc.queryForObject("""
                 select coalesce(sum(cost) filter (where doc_date <= ?), 0), coalesce(sum(cost) filter (where doc_date > ?), 0)
-                  from cost_part where org_id = ? and project_id = ?
-                """, (rs, i) -> of(p.worksHt(), rs.getBigDecimal(1), rs.getBigDecimal(2), p.asOf()), day, day, me.getOrgId(), p.projectId());
+                  from cost_part where org_id = ? and project_id = ? and (?::date is null or doc_date > ?::date)
+                """, (rs, i) -> of(works, rs.getBigDecimal(1), rs.getBigDecimal(2), p.asOf(),
+                p.openedOn() == null ? null : p.openedOn().plusDays(1)), day, day, me.getOrgId(), p.projectId(), start, start);
     }
 
-    static Margin of(BigDecimal worksHt, BigDecimal cost, BigDecimal costAfter, LocalDate asOf) {
+    static Margin of(BigDecimal worksHt, BigDecimal cost, BigDecimal costAfter, LocalDate asOf, LocalDate since) {
         BigDecimal c = cost.setScale(3, RoundingMode.HALF_UP), amount = worksHt.subtract(c).setScale(3, RoundingMode.HALF_UP);
         Integer percent = worksHt.signum() <= 0 ? null : amount.multiply(BigDecimal.valueOf(100)).divide(worksHt, 0, RoundingMode.HALF_UP).intValue();
-        return new Margin(amount, percent, c, costAfter.setScale(3, RoundingMode.HALF_UP), asOf);
+        return new Margin(amount, percent, c, costAfter.setScale(3, RoundingMode.HALF_UP), asOf, since);
     }
 }
