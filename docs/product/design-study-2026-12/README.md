@@ -32,6 +32,8 @@ One step = one task = one pull request. Nothing starts before PR #185, #183, #18
 | 5 | Page of a site opens on progress, money, problems | Medium: file to split first |
 | 6 | The other pages, one place at a time (T22) | Low, long |
 
+Step 1 is built (T67, branch `feature/design-step-1`), except the five pages of the site manager: see the handoff note in `TASKS.md`.
+
 Steps 1 to 3 are worth doing before the trial. Steps 4 and 5 if there is time. Step 6 after.
 
 ## How to know it is good

@@ -64,7 +64,8 @@ $contrast: math.div(1.05, .2126 * light('red') + .7152 * light('green') + .0722 
   --hy-r: 10px;
   --hy-r-l: 14px;
 
-  /* A finger needs 44 px. One shadow, for what floats. */
+  /* A finger needs 44 px, a glove on site 64 px. One shadow, for what floats. */
   --hy-touch: 44px;
+  --hy-touch-site: 64px;
   --hy-shadow: 0 8px 28px rgba(18, 34, 45, .16);
 }

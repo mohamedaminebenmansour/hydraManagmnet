@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, s
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { filter, map, tap } from 'rxjs';
+import { Subscription, filter, map, tap } from 'rxjs';
 import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@app/core/auth.service';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
@@ -16,6 +16,12 @@ import { AccountMenuComponent } from './account-menu.component';
 import { BottomBarComponent } from './bottom-bar.component';
 import { PageFinderComponent } from './page-finder.component';
 import { SideNavComponent } from './side-nav.component';
+
+/** Menu narrowed on this computer (T67). */
+const NARROW = 'hydra.menu.narrow';
+function wasNarrow(): boolean {
+  try { return localStorage.getItem(NARROW) === '1'; } catch { return false; }
+}
 
 /** Frame of every signed-in page: places on the left (at the bottom on a phone), search and account on top, tabs of the place. */
 @Component({
@@ -40,6 +46,8 @@ export class ShellComponent implements OnInit {
   protected readonly tasksError = signal(false);
   /** The drawer on a phone; it closes when a page opens. */
   protected readonly navOpen = signal(false);
+  /** Chosen by the person on this computer, never by the page or the mouse. */
+  protected readonly narrow = signal(wasNarrow());
 
   protected readonly name = computed(() => this.auth.me()?.fullName ?? '');
   protected readonly seesProjects = computed(() => this.auth.can(PERM.PROJECT_READ));
@@ -73,10 +81,12 @@ export class ShellComponent implements OnInit {
   });
 
   private storageChecked = false;
+  private counting: Subscription | null = null;
 
-  /** Another page starts at its top. A filter, or « back » in the browser, keeps the position. */
+  /** Another page: the number is asked again, because the work may be done since. It starts at its top. A filter, or « back » in the browser, keeps the position. */
   private toTop(url: string): void {
     const path = url.split(/[?#]/)[0];
+    if (this.path && path !== this.path) this.loadTaskCount();
     if (this.path && path !== this.path && !url.includes('#') && this.router.getCurrentNavigation()?.trigger !== 'popstate') window.scrollTo(0, 0);
     this.path = path;
   }
@@ -97,10 +107,16 @@ export class ShellComponent implements OnInit {
 
   protected loadTaskCount(): void {
     this.tasksError.set(false);
-    this.myActions.count().subscribe({
+    this.counting?.unsubscribe();
+    this.counting = this.myActions.count().subscribe({
       next: n => this.taskCount.set(n),
       error: () => { this.taskCount.set(0); this.tasksError.set(true); },
     });
+  }
+
+  protected fold(): void {
+    this.narrow.update(n => !n);
+    try { localStorage.setItem(NARROW, this.narrow() ? '1' : '0'); } catch { /* private mode: until the page is closed */ }
   }
 
   protected logout(): void { this.auth.logout(); }

@@ -13,8 +13,9 @@ export const ICONS = {
   add: 'pi-plus', approve: 'pi-check', search: 'pi-search', retry: 'pi-refresh', send: 'pi-send', close: 'pi-times', open: 'pi-chevron-right',
   redo: 'pi-replay', count: 'pi-calculator', sign: 'pi-pencil',
   more: 'pi-chevron-down', menu: 'pi-bars', signIn: 'pi-sign-in', signOut: 'pi-power-off', export: 'pi-file-excel',
+  narrow: 'pi-angle-double-left', widen: 'pi-angle-double-right',
   // things
-  todo: 'pi-inbox', bell: 'pi-bell', person: 'pi-user', document: 'pi-file', photo: 'pi-camera', history: 'pi-history',
+  todo: 'pi-inbox', bell: 'pi-bell', person: 'pi-user', document: 'pi-file', photo: 'pi-camera', ticket: 'pi-receipt', history: 'pi-history',
   delivery: 'pi-truck', work: 'pi-hammer', problem: 'pi-megaphone', month: 'pi-calendar', empty: 'pi-inbox', busy: 'pi-spinner',
   board: 'pi-chart-bar', pdf: 'pi-file-pdf', forecast: 'pi-chart-line', remove: 'pi-trash', taxes: 'pi-percentage',
 } as const;

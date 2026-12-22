@@ -1,5 +1,10 @@
 .shell { display: flex; min-height: 100vh; }
 aside { position: sticky; top: 0; flex: none; width: 228px; height: 100vh; overflow-y: auto; background: var(--hy-surface); border-right: 1px solid var(--hy-line); }
+/* 84 px: the longest place in small letters under its icon. A computer only: the drawer of a phone is always open wide. */
+@media (min-width: 861px) {
+  aside { transition: width .18s ease; }
+  aside.narrow { width: 84px; }
+}
 .col { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
 header {

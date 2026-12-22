@@ -1,8 +1,8 @@
 <p-toast position="top-right" />
 <a class="skip" href="#contenu" (click)="$event.preventDefault(); content.focus()">Aller au contenu</a>
 <div class="shell">
-  <aside id="app-menu" [class.open]="navOpen()">
-    <app-side-nav [places]="places()" [current]="current()" [todo]="taskCount()" />
+  <aside id="app-menu" [class.open]="navOpen()" [class.narrow]="narrow()">
+    <app-side-nav [places]="places()" [current]="current()" [todo]="taskCount()" [narrow]="narrow()" (fold)="fold()" />
   </aside>
   @if (navOpen()) { <div class="veil" (click)="navOpen.set(false)"></div> }
 
@@ -12,10 +12,10 @@
       @if (tasksError()) {
         <button type="button" class="todo bad" (click)="loadTaskCount()"><hydra-icon name="retry" /><span>Actions non chargées, réessayer</span></button>
       } @else {
-        <!-- F7: the bell is a shortcut to « Mes actions » (doc 36 NOT-B). -->
+        <!-- F7: the bell is a shortcut to « Mes actions » (doc 36 NOT-B). It counts that list only: at 0 it never says « Rien à faire », the home page may have other work. -->
         <a class="todo" routerLink="/mes-actions"
-           [attr.aria-label]="taskCount() > 0 ? 'Mes actions : ' + taskCount() + ' à faire' : 'Mes actions : rien à faire'">
-          <hydra-icon name="bell" /><span>{{ taskCount() > 0 ? taskCount() + ' à faire' : 'Rien à faire' }}</span>
+           [attr.aria-label]="taskCount() > 0 ? 'Mes actions : ' + taskCount() + ' à faire' : 'Mes actions : aucune en attente'">
+          <hydra-icon name="bell" /><span>{{ taskCount() > 0 ? taskCount() + ' à faire' : 'Mes actions' }}</span>
         </a>
       }
       <app-account-menu [name]="name()" [pages]="accountPages()" (signOut)="logout()" />
