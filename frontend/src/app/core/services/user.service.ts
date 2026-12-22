@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
-import { UserCreate, UserDto, UserOptionDto, UserUpdate, RoleAssign, UserActivity, UserSummary } from '@app/core/models/user.model';
+import { HeldItem, UserCreate, UserDto, UserOptionDto, UserUpdate, RoleAssign, UserActivity, UserSummary } from '@app/core/models/user.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -42,10 +42,14 @@ export class UserService {
     return this.http.put<UserDto>(`/api/users/${id}/roles`, body);
   }
 
-  /** POST /api/users/{id}/activate | deactivate */
-  setActive(id: string, active: boolean): Observable<UserDto> {
-    return this.http.post<UserDto>(`/api/users/${id}/${active ? 'activate' : 'deactivate'}`, {});
-  }
+  /** POST /api/users/{id}/activate */
+  activate(id: string): Observable<void> { return this.http.post<void>(`/api/users/${id}/activate`, {}); }
+
+  /** T37 A11: the company money this person still holds. */
+  held(id: string): Observable<HeldItem[]> { return this.http.get<HeldItem[]>(`/api/users/${id}/held`); }
+
+  /** cutNow: the access is closed before the money is handed over. */
+  deactivate(id: string, cutNow: boolean): Observable<void> { return this.http.post<void>(`/api/users/${id}/deactivate`, { cutNow }); }
 
   /** POST /api/users/{id}/reset-password — returns {temporaryPassword} when blank. */
   resetPassword(id: string, newPassword?: string): Observable<{ temporaryPassword?: string }> {

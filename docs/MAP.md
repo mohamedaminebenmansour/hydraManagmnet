@@ -108,6 +108,7 @@ V97 current_account (D180: `cash_pot.type` CURRENT, `current_of`; `cash/ledger/C
 V72 party_rib (D145: `party_rib` one approved and one waiting RIB per third party, `cash_movement.party_rib_id` stamped by
 trigger when a transfer is posted, `company_profile.require_rib`, permission RIB_APPROVE; front `features/cash/rib/`; test
 `cash/rib/PartyRibTest`).
+T37 A11 (D179, no migration): what a leaving person holds: `cash/count/HeldMoney`, `user/DepartureService`, front `features/users/leave-dialog`.
 V75 cost_key (D147: `cost_key` the shares of an order, invoice or payment, views `bordereau_article`, `cost_document`,
 `cost_part`, permissions COST_READ / COST_ASSIGN; back `cost/`, front `features/costs/`; test `cost/CostKeyTest`).
 V76 site_entry (D148: `site_entry` what was seen on site and its one decision, `site_media` its photos, function

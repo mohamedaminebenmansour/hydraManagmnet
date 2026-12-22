@@ -17,7 +17,10 @@ public class UserController {
 
     private final UserService service;
 
-    public UserController(UserService service) {
+    private final DepartureService departures;
+
+    public UserController(UserService service, DepartureService departures) {
+        this.departures = departures;
         this.service = service;
     }
 
@@ -28,6 +31,7 @@ public class UserController {
     public record ResetPasswordRequest(String newPassword) {}
     public record UpdateUserRequest(String fullName, String password) {}
     public record UpdateRolesRequest(List<String> roleCodes, String overrideReason) {}
+    public record DeactivateRequest(Boolean cutNow) {}
     public record AbsenceRequest(LocalDate absentUntil) {}
 
     @GetMapping
@@ -66,10 +70,17 @@ public class UserController {
                 Boolean.TRUE.equals(body.sendInvitation()));
     }
 
+    /** T37 A11: the company money this person still holds, before the account is closed. */
+    @GetMapping("/{id}/held")
+    @PreAuthorize("hasAuthority('PERM_USER_DEACTIVATE')")
+    public List<tn.hydra.cash.count.HeldMoney.Item> held(@PathVariable UUID id, Authentication auth) {
+        return departures.held(auth, id);
+    }
+
     @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasAuthority('PERM_USER_DEACTIVATE')")
-    public ResponseEntity<?> deactivate(@PathVariable UUID id, Authentication auth) {
-        service.deactivateUser(auth, id);
+    public ResponseEntity<?> deactivate(@PathVariable UUID id, @RequestBody(required = false) DeactivateRequest body, Authentication auth) {
+        departures.deactivate(auth, id, body != null && Boolean.TRUE.equals(body.cutNow()));
         return ResponseEntity.ok().build();
     }
 

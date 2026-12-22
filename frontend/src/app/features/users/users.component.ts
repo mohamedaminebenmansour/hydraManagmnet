@@ -16,12 +16,13 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 import { userStatusVisual } from './user-status';
+import { LeaveDialogComponent } from './leave-dialog.component';
 import { UserPanelComponent } from './user-panel.component';
 import { UserCreateDialogComponent } from './user-create-dialog.component';
 
 @Component({
     selector: 'app-users',
-    imports: [FormsModule, ButtonModule, InputTextModule, TableModule, SelectModule, TooltipModule, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent],
+    imports: [FormsModule, ButtonModule, InputTextModule, TableModule, SelectModule, TooltipModule, EmptyStateComponent, LoadErrorComponent, UserPanelComponent, UserCreateDialogComponent, LeaveDialogComponent],
     template: `
     <section class="users">
       <!-- Header -->
@@ -206,6 +207,8 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
     <!-- Side panel -->
     <app-user-panel (userChanged)="onUserChanged($event)" (tempPasswordShown)="onTempPw($event)"></app-user-panel>
 
+    <app-leave-dialog [(person)]="leaving" (left)="onUserChanged($event)" />
+
     <!-- Create dialog -->
     <app-user-create-dialog (created)="onCreated($event)"></app-user-create-dialog>
   `,
@@ -298,6 +301,8 @@ export class UsersComponent implements OnInit {
 
   // Row menu
   rowMenuUser = signal<UserDto | null>(null);
+  /** The person whose account is being closed. */
+  leaving = signal<UserDto | null>(null);
 
   @ViewChild(UserPanelComponent) panel!: UserPanelComponent;
   @ViewChild(UserCreateDialogComponent) createDialog!: UserCreateDialogComponent;
@@ -441,10 +446,11 @@ export class UsersComponent implements OnInit {
 
   toggleActive(u: UserDto): void {
     this.rowMenuUser.set(null);
-    this.userService.setActive(u.id, !u.isActive).subscribe({
-      next: (updated) => {
-        this.users.update(list => list.map(x => x.id === updated.id ? updated : x));
-        this.msgs.add({ severity: u.isActive ? 'warn' : 'success', summary: u.isActive ? 'Compte désactivé' : 'Compte réactivé' });
+    if (u.isActive) return this.leaving.set(u);
+    this.userService.activate(u.id).subscribe({
+      next: () => {
+        this.msgs.add({ severity: 'success', summary: 'Compte réactivé' });
+        this.load();
       },
       error: (err) => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? 'Erreur' })
     });

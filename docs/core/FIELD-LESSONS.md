@@ -75,7 +75,7 @@ Plan: T24c (« Pour qui ? »), T24 (material « for whom? »).
 ### A11 — A cash box belongs to a person and closes when the person leaves
 A site manager's box was refilled, then the person left with final pay. Nothing shows the box was counted and closed.
 → **The final pay (STC) of an employee who holds a box is blocked until the box is counted: balance + tickets = refills.**
-Plan: V1.4 count exists; the STC block is **new** (T37).
+Plan: V1.4 count exists; leaving with a box: done, D179 (`docs/modules/cash/depart-detenteur.md`).
 
 ### A12 — A partner's personal account is not a company account
 Several payments were made from a partner's personal bank account and from one company's account for another company's cost.

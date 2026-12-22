@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.batch.OpenAdvance;
+import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.CurrentAccounts;
@@ -32,7 +33,7 @@ import java.util.UUID;
 /**
  * « Ce qui va se passer »: who approves, what stays on the account, what will be refused, before anything is sent. Nothing is
  * written and nothing is decided here: each rule is asked to the class that applies it when the money moves, so the answer
- * cannot differ. Four warnings never block: a delivery note already paid (DeliveryRefs), an advance the payee still holds (OpenAdvance), the same amount for the same payee
+ * cannot differ. Five warnings never block: a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney), the same amount for the same payee
  * within 7 days when the delivery notes cannot tell, and a request already waiting on the same invoice.
  */
 @Service
@@ -49,6 +50,7 @@ public class OperationPreview {
     /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. */
     public record Preview(List<Line> lines, boolean canSend, boolean canPost) {}
 
+    private final HeldMoney held;
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final CashService cash;
@@ -62,7 +64,7 @@ public class OperationPreview {
     private final OpenAdvance advances;
     private final CurrentAccounts currents;
 
-    public OperationPreview(JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
+    public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
                             DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents) {
         this.currents = currents;
@@ -77,6 +79,7 @@ public class OperationPreview {
         this.rules = rules;
         this.alerts = alerts;
         this.deliveries = deliveries;
+        this.held = held;
     }
 
     public Preview check(Authentication auth, Ask a) {
@@ -99,6 +102,7 @@ public class OperationPreview {
             deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
                     .forEach(w -> out.add(new Line("WARN", "document", w)));
             advances.before(me, a.partyId(), amount ? a.amount() : null, "ADVANCE".equals(a.moneyKind())).ifPresent(w -> out.add(new Line("WARN", "money", w)));
+            held.beforePaying(me, a.partyId()).ifPresent(w -> out.add(new Line("WARN", "count", w)));
             rib(me, a).ifPresent(out::addAll);
             // ST16: said before sending, so nobody is surprised to find it on the subcontractor's account.
             if (a.forPartyId() != null && !a.forPartyId().equals(a.partyId())) {
