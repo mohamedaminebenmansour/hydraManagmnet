@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { plain } from '@app/shared/forms/pick.component';
@@ -12,6 +12,7 @@ import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
+import { moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { CompanyBoard, DashboardApi, DashSite, Decision } from './dashboard.api';
 import { compareText, day, decisionDetail, decisionLink, decisionTitle, flowLink, siteLook, siteState, statementText } from './dashboard-words';
@@ -26,7 +27,7 @@ const KEYS = ['state'];
  */
 @Component({
   selector: 'app-company-dashboard',
-  imports: [ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, IconComponent, ListRowComponent, PageComponent],
+  imports: [ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, IconComponent, ListRowComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company.component.html',
   styles: `
@@ -40,6 +41,7 @@ const KEYS = ['state'];
     .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     .hint { margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .owed a { color: var(--hy-brand-strong); }
     .owed { display: flex; gap: var(--hy-2); align-items: center; margin-top: calc(-1 * var(--hy-4)); }
     hydra-button[kind="quiet"] { justify-self: start; }
     @media (max-width: 860px) { .figures { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sentence p { font-size: var(--hy-text); } }
@@ -67,15 +69,19 @@ export class CompanyDashboardComponent {
     const b = this.board();
     return b ? `Chiffres calculés le ${day(b.today)}, chacun s'ouvre sur ses lignes` : "L'argent de la société en un coup d'œil";
   });
+  /** T43: with a margin the table has no room for the signed amount: it goes under the name (its total stays in the Excel). */
+  private readonly hasMargin = computed(() => !!this.board()?.sites.some(s => s.margin != null));
   protected readonly columns = computed<GridColumn[]>(() => [
-    { key: 'state', label: 'État', kind: 'status' }, { key: 'name', label: 'Chantier', sub: 'client' },
-    { key: 'market', label: 'Marché', kind: 'money' },
+    { key: 'state', label: 'État', kind: 'status' }, { key: 'name', label: 'Chantier', sub: 'who' },
+    ...(this.hasMargin() ? [] : [{ key: 'market', label: 'Marché', kind: 'money' as const }]),
     ...(this.board()?.seesCost !== false ? [{ key: 'committed', label: 'Engagé HT', kind: 'money' as const }, { key: 'cost', label: 'Coût HT', kind: 'money' as const }] : []),
     { key: 'in', label: 'Encaissé TTC', kind: 'money' }, { key: 'out', label: 'Payé TTC', kind: 'money' }, { key: 'balance', label: 'Encaissé − payé', kind: 'money' },
+    ...(this.hasMargin() ? [{ key: 'margin', label: 'Marge HT', kind: 'money' as const }] : []),
   ]);
   protected readonly found = computed(() => {
     const wanted = this.query().f['state']?.[0], q = plain(this.query().q.trim());
-    return (this.board()?.sites ?? []).map(s => ({ ...s, state: siteState(s) } as Record<string, unknown> & DashSite))
+    return (this.board()?.sites ?? []).map(s => ({ ...s, state: siteState(s),
+      who: [s.client, this.hasMargin() && s.market != null ? 'marché ' + moneyText(s.market) : ''].filter(Boolean).join(' · ') } as Record<string, unknown> & DashSite))
       .filter(s => (!wanted || (wanted === 'alert' ? s.alert : wanted === 'short' ? !s.alert && s.balance < 0 : s.balance >= 0))
         && (!q || plain(`${s.name} ${s.client ?? ''}`).includes(q)));
   });
@@ -83,7 +89,7 @@ export class CompanyDashboardComponent {
   /** Total of the filtered lines (FE-04), never of the page only. */
   protected readonly totals = computed(() => {
     const sum = (k: keyof DashSite) => this.found().reduce((n, s) => n + ((s[k] as number | null) ?? 0), 0);
-    return { market: sum('market'), committed: sum('committed'), cost: sum('cost'), in: sum('in'), out: sum('out'), balance: sum('balance') };
+    return { market: sum('market'), committed: sum('committed'), cost: sum('cost'), in: sum('in'), out: sum('out'), balance: sum('balance'), margin: sum('margin') };
   });
   protected readonly statement = computed(() => { const b = this.board()!; return statementText(b.money.oldestBank, b.money.oldestStatement, b.today); });
   protected readonly watchWords = computed(() => {
@@ -107,6 +113,7 @@ export class CompanyDashboardComponent {
   }
 
   protected compare(now: number, before: number): string { const m = this.board()!.month; return compareText(now, before, m.beforeFrom, m.beforeTo); }
+  protected tnd(v: number): string { return moneyText(v) + ' TND'; }
   protected title(d: Decision): string { return decisionTitle(d); }
   protected detail(d: Decision): string { return decisionDetail(d); }
   protected open(d: Decision) { return decisionLink(d); }

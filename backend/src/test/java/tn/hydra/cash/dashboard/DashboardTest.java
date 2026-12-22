@@ -91,6 +91,36 @@ class DashboardTest {
         assertThat(get(owner, API + "/sites/export").statusCode()).isEqualTo(200);
     }
 
+    /** T43 (TB10, TB11), the example of the spec: works 9 000 HT up to the décompte, costs 3 500 HT up to that day, 700 after it. */
+    @Test
+    void theClientOwes_andTheMargin_onTheSameDays() {
+        assertThat(JsonPath.<Object>read(ok(get(owner, API)), "$.owed")).isNull();                                   // no market: not followed, never 0
+        assertThat(JsonPath.<Object>read(ok(get(owner, API + "/projects/" + siteB)), "$.account")).isNull();
+        LocalDate end = today.minusDays(10);
+        market(siteB, end);
+        expense("3500", end);
+        expense("700", end.plusDays(1));
+
+        String s = ok(get(owner, API + "/projects/" + siteB));
+        assertThat(number(s, "$.account.margin.amount")).isEqualByComparingTo("5500");
+        assertThat(number(s, "$.account.margin.percent")).isEqualByComparingTo("61");
+        assertThat(number(s, "$.account.margin.cost")).isEqualByComparingTo("3500");
+        assertThat(number(s, "$.account.margin.costAfter")).isEqualByComparingTo("700");
+        assertThat(number(s, "$.account.position.left")).isEqualByComparingTo("8150.850");
+        assertThat(JsonPath.<List<String>>read(s, "$.sentence")).contains("Le client doit encore 8\u00a0150,850 TND.",
+                "Marge au " + DashboardWords.day(end) + " : +5\u00a0500,000 TND HT, 61 % des travaux décomptés.");
+
+        String c = ok(get(owner, API));
+        assertThat(number(c, "$.owed.amount")).isEqualByComparingTo("8150.850");
+        assertThat(JsonPath.<List<Number>>read(c, "$.sites[?(@.name == 'PRJ-B')].margin").getFirst().doubleValue()).isEqualTo(5500.0);
+        assertThat(JsonPath.<List<Object>>read(c, "$.sites[?(@.name == 'PRJ-A')].margin")).containsOnlyNulls();
+        assertThat(JsonPath.<List<String>>read(c, "$.sentence")).contains("On nous doit : 8\u00a0150,850 TND sur 1 marché client.");
+
+        // A role with neither right sees neither the client's debt nor the margin.
+        String hse = signIn(member("HSE", siteB));
+        assertThat(JsonPath.<Object>read(ok(get(hse, API + "/projects/" + siteB)), "$.account")).isNull();
+    }
+
     @Test
     void months_areComparedOnTheSameDays() {
         assertThat(DashboardWords.Period.of(LocalDate.of(2026, 3, 31)).beforeTo()).isEqualTo(LocalDate.of(2026, 2, 28));
@@ -179,6 +209,23 @@ class DashboardTest {
                 values (?, ?, ?::numeric, ?, ?, ?, ?, ?, ?, 'Essai', 'POSTED', ?) returning id
                 """, org, type, amount, Date.valueOf(day), out ? bank : null, out ? null : bank, project, "REAL".equals(kind) ? null : supplier, kind, gerant);
     }
+
+    /** A client market with one issued décompte of 9 000 HT (n°1 of the market spec: net 8 150,850), without the advance. */
+    private void market(UUID project, LocalDate end) {
+        UUID version = id("insert into bordereau_version (org_id, project_id, version_no, label, status) values (?, ?, 1, 'Initial', 'ACTIVE') returning id", org, project);
+        jdbc.update("insert into bordereau_line (org_id, version_id, article_no, sort_order, designation, unit, quantity, unit_price) values (?, ?, '1', 1, 'Pose', 'ML', 1000, 20)",
+                org, version);
+        UUID client = id("insert into party (org_id, type, name) values (?, 'OTHER', 'MO-A') returning id", org);
+        UUID market = id("insert into mkt_market (org_id, project_id, party_id, reference, created_by) values (?, ?, ?, 'M-1', ?) returning id", org, project, client, gerant);
+        id("""
+                insert into mkt_decompte (org_id, market_id, number, period_end, status, works_ht, previous_ht, period_ht, vat, retention, advance_repaid, rs,
+                                          vat_withheld, net, issued_by, issued_at, created_by)
+                values (?, ?, 1, ?, 'ISSUED', 9000, 0, 9000, 1710, 1071, 900, 160.650, 427.500, 8150.850, ?, now(), ?) returning id
+                """, org, market, Date.valueOf(end), gerant, gerant);
+    }
+
+    /** A direct expense of the chantier B: engaged and spent at once (cost_part). */
+    private void expense(String amount, LocalDate day) { move("OUT", amount, "REAL", siteB, day); }
 
     private HttpResponse<String> rule(String code, String threshold) {
         return put(owner, "/api/cash/insight/alert-rules", "{\"rules\":[{\"code\":\"" + code + "\",\"active\":true,\"threshold\":" + threshold

@@ -130,7 +130,7 @@ V83 money_alerts (D159: `money_alert_setting`, what a company changed; `money_al
 back `cash/alert/` (`AlertKind`, `AlertRules`, `AccountStateQuery`, `AlertQuery`, `AlertSnooze`), front `features/cash/state/`, home card `features/home/watch-card.component.ts`; test `cash/alert/MoneyAlertTest`).
 V84 money_seen_by_project (index `cash_movement (org_id, project_id)`: « Où va l'argent » checks the rights once per chantier, not once per row (T28 fix); back `cash/insight/FlowQuery.seesAll`).
 V85 site_cash_alert (D161: the `code` check of `money_alert_setting` accepts `SITE_CASH`, « Chantier : payé plus qu'encaissé »; no table; dashboards T30:
-back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `DashboardWords`, `MondayPdf`), `cash/insight/SiteMoney`, front `features/cash/dashboard/`
+back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `DashboardWords`, `MondayPdf`, `ClientMargin` T43 with `market/MarketPosition`), `cash/insight/SiteMoney`, front `features/cash/dashboard/`
 (`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
 V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) and `tax_calendar_item` (the tax dates of a company); alert codes `FORECAST_LOW`, `TAX_DUE`;
 13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).

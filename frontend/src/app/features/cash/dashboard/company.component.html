@@ -24,7 +24,12 @@
         <app-dash-figure label="Point bas sur 13 semaines" icon="forecast" [value]="b.low?.amount" [words]="b.money.countFirst ? 'Comptez d\'abord' : null"
                          [note]="lowText()" link="/tresorerie/prevision" />
       </section>
-      <p class="hint owed"><hydra-icon name="document" /> On nous doit : pas encore suivi, arrive avec les décomptes client (T27).</p>
+      <p class="hint owed"><hydra-icon name="document" />
+        @if (b.owed; as o) {
+          <span>On nous doit : <a routerLink="/marches"><strong>{{ tnd(o.amount) }}</strong></a>
+            {{ o.markets === 0 ? 'Les clients ont payé tout ce qui est décompté.' : o.markets === 1 ? 'sur 1 marché client.' : 'sur ' + o.markets + ' marchés clients.' }}</span>
+        } @else { <span>On nous doit : pas encore suivi. Créez les marchés clients dans « Chantiers ».</span> }
+      </p>
 
       <section aria-labelledby="tb-d">
         <h2 id="tb-d">Ce qui demande votre décision</h2>
@@ -40,7 +45,7 @@
 
       <section aria-labelledby="tb-c">
         <h2 id="tb-c">Chantiers en cours</h2>
-        <p class="hint">Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas. « Encaissé − payé » n'est pas un bénéfice.</p>
+        <p class="hint">Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas. « Encaissé − payé » n'est pas un bénéfice. « Marge HT » : travaux décomptés − coûts, au dernier décompte émis ; « — » : pas de décompte.</p>
         <hydra-filter-bar listKey="dashboard-sites" [query]="query()" [filters]="filters" [total]="found().length" searchPlaceholder="Chantier ou client…"
                           [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" />
         <hydra-grid [columns]="columns()" [rows]="rows()" [total]="found().length" [page]="query().page" [size]="query().size" [statusVisual]="look"

@@ -57,17 +57,21 @@ public class CompanyDashboardQuery {
     public record Decision(String type, String label, String project, BigDecimal amount, Instant since, boolean late,
                            UUID stepInstanceId, UUID instanceId, UUID subjectId) {}
 
-    /** One chantier in progress. committed and cost are HT, in and out TTC (TB5). alert: A12 (TB8), snoozed apart. */
+    /** One chantier in progress. committed, cost and margin (T43, null when unknown) are HT, in and out TTC (TB5). alert: A12 (TB8), snoozed apart. */
     public record Site(UUID id, String name, String client, BigDecimal market, BigDecimal committed, BigDecimal cost, BigDecimal in,
-                       BigDecimal out, BigDecimal balance, boolean alert, boolean snoozed) {}
+                       BigDecimal out, BigDecimal balance, boolean alert, boolean snoozed, BigDecimal margin) {}
+
+    /** T43 (TB10): what the clients still have to pay on the issued décomptes and advances; the markets paid in full or in advance are not in it. */
+    public record Owed(BigDecimal amount, int markets) {}
 
     /**
      * part: this person sees only a part of the money (FlowQuery.seesAll); the figures are those of that part.
+     * owed: null without MARKET_READ or without any client market (« pas encore suivi »).
      * low and weeks: T31, the point bas and the 13 ends of week of « Prévision »; low null without a start (a box to count first).
      */
     public record Company(LocalDate today, List<String> sentence, boolean part, Money money, Month month, ToPay toPay, Watch watch,
                           List<Decision> decisions, int decisionCount, List<Site> sites, BigDecimal siteLimit, boolean seesCost,
-                          ForecastQuery.Low low, List<ForecastQuery.Week> weeks) {}
+                          ForecastQuery.Low low, List<ForecastQuery.Week> weeks, Owed owed) {}
 
     static final List<String> DECISIONS = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP");
     static final int DECISIONS_SHOWN = 5;
@@ -84,9 +88,11 @@ public class CompanyDashboardQuery {
     private final FactureQuery invoices;
     private final BalanceVisibility visibility;
     private final ForecastQuery forecast;
+    private final ClientMargin clients;
 
     public CompanyDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules,
-                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility, ForecastQuery forecast) {
+                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility, ForecastQuery forecast, ClientMargin clients) {
+        this.clients = clients;
         this.jdbc = jdbc;
         this.flows = flows;
         this.money = money;
@@ -115,7 +121,9 @@ public class CompanyDashboardQuery {
                 .map(a -> new Decision(a.subjectType(), a.subjectLabel(), a.projectName(), a.subjectAmount(), a.startedAt(), a.late(),
                         a.stepInstanceId(), a.instanceId(), a.subjectId())).toList();
         boolean seesCost = can(auth, "COST_READ");
-        List<Site> sites = sites(me, today, all, seesCost);
+        Map<UUID, ClientMargin.Client> markets = clients.byProject(auth, me);
+        List<Site> sites = sites(me, today, all, seesCost, markets);
+        Owed owed = owed(markets);
 
         List<String> shortSites = sites.stream().filter(s -> s.alert() && !s.snoozed()).map(Site::name).toList();
         List<String> sentence = DashboardWords.company(new DashboardWords.CompanyFacts(m.available(), m.countFirst(), m.oldestBank(), m.oldestStatement(),
@@ -126,8 +134,12 @@ public class CompanyDashboardQuery {
             sentence = new ArrayList<>(sentence);
             sentence.add(Math.min(1, sentence.size()), ForecastWords.low(plan.low()));
         }
+        if (owed != null && owed.amount().signum() > 0) {
+            sentence = new ArrayList<>(sentence);
+            sentence.add(DashboardWords.owed(owed.amount(), owed.markets()));
+        }
         return new Company(today, sentence, !flows.seesAll(me), m, month, toPay, watch, decisions, waiting.size(), sites, rules.siteLimit(me.getOrgId()), seesCost,
-                plan.low(), plan.weeks());
+                plan.low(), plan.weeks(), owed);
     }
 
     /** The chantiers as Excel: the same lines and the same total as the page (TB1). */
@@ -135,11 +147,11 @@ public class CompanyDashboardQuery {
     public byte[] exportSites(Authentication auth) {
         Company c = read(auth);
         List<Object[]> rows = new ArrayList<>(c.sites().stream().map(s -> new Object[] {s.name(), s.client(), s.market(), s.committed(), s.cost(),
-                s.in(), s.out(), s.balance(), s.alert() ? "Payé plus qu'encaissé" : "En ordre"}).toList());
+                s.in(), s.out(), s.balance(), s.margin(), s.alert() ? "Payé plus qu'encaissé" : "En ordre"}).toList());
         rows.add(new Object[] {"Total", null, sum(c.sites(), Site::market), sum(c.sites(), Site::committed), sum(c.sites(), Site::cost), sum(c.sites(), Site::in),
-                sum(c.sites(), Site::out), sum(c.sites(), Site::balance), null});
+                sum(c.sites(), Site::out), sum(c.sites(), Site::balance), sum(c.sites(), Site::margin), null});
         return ExcelTable.write("Chantiers", new String[] {"Chantier", "Client", "Marché", "Engagé HT", "Coût HT", "Encaissé TTC", "Payé TTC",
-                "Encaissé − payé", "État"}, rows);
+                "Encaissé − payé", "Marge HT au dernier décompte", "État"}, rows);
     }
 
     /** TB9: the Monday summary, from the very figures of the page. */
@@ -192,7 +204,7 @@ public class CompanyDashboardQuery {
     }
 
     /** Chantiers in progress that this person may open; the worst first (the lowest encaissé − payé). */
-    private List<Site> sites(AppUser me, LocalDate today, List<AlertQuery.Alert> all, boolean seesCost) {
+    private List<Site> sites(AppUser me, LocalDate today, List<AlertQuery.Alert> all, boolean seesCost, Map<UUID, ClientMargin.Client> markets) {
         Map<UUID, SiteMoney.Sums> sums = money.byProject(me, today);
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
         return jdbc.query("""
@@ -205,11 +217,18 @@ public class CompanyDashboardQuery {
             UUID id = rs.getObject("id", UUID.class);
             SiteMoney.Sums s = sums.getOrDefault(id, SiteMoney.Sums.ZERO);
             AlertQuery.Alert a = all.stream().filter(x -> x.code() == AlertKind.SITE_CASH && id.equals(x.subject())).findFirst().orElse(null);
+            ClientMargin.Client market = markets.get(id);
             return new Site(id, rs.getString("name"), rs.getString("client_name"), rs.getBigDecimal("contract_value"),
                     seesCost ? rs.getBigDecimal("committed") : null, seesCost ? rs.getBigDecimal("cost") : null, s.in(), s.out(), s.balance(),
-                    a != null, a != null && a.snoozed());
+                    a != null, a != null && a.snoozed(), market == null || market.margin() == null ? null : market.margin().amount());
         }, me.getOrgId(), owner, me.getId()).stream()
                 .sorted(Comparator.comparing(Site::balance).thenComparing(Site::name)).toList();
+    }
+
+    static Owed owed(Map<UUID, ClientMargin.Client> markets) {
+        if (markets.isEmpty()) return null;
+        List<BigDecimal> left = markets.values().stream().map(c -> c.position().left()).filter(v -> v.signum() > 0).toList();
+        return new Owed(left.stream().reduce(BigDecimal.ZERO, BigDecimal::add), left.size());
     }
 
     private static BigDecimal sum(List<Site> sites, Function<Site, BigDecimal> f) {

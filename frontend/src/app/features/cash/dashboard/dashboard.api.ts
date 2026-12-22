@@ -21,6 +21,14 @@ export interface Decision {
 export interface DashSite {
   id: string; name: string; client: string | null; market: number | null; committed: number | null; cost: number | null;
   in: number; out: number; balance: number; alert: boolean; snoozed: boolean;
+  /** T43: HT, at the end of the last issued décompte; null or absent when unknown. */
+  margin?: number | null;
+}
+
+/** T43 (TB10, TB11): the client market of a chantier, and its margin on the same days as the works. */
+export interface ClientAccount {
+  position: { marketId: string; projectId: string; marketHt: number; worksHt: number; due: number; received: number; left: number; asOf: string | null; decomptes: number };
+  margin: { amount: number; percent: number | null; cost: number; costAfter: number; asOf: string } | null;
 }
 
 export interface CompanyBoard {
@@ -29,6 +37,8 @@ export interface CompanyBoard {
   decisions: Decision[]; decisionCount: number; sites: DashSite[]; siteLimit: number | null; seesCost: boolean;
   /** T31: the point bas of « Prévision » and its 13 weeks; low null without a start. */
   low: ForecastLow | null; weeks: ForecastWeek[];
+  /** T43: null or absent without a client market. */
+  owed?: { amount: number; markets: number } | null;
 }
 
 export interface MonthRow { month: string; in: number; out: number; net: number; running: number }
@@ -38,7 +48,7 @@ export interface SiteBoard {
   market: number | null; committed: number | null; committedPercent: number | null; cost: number | null;
   in: number | null; out: number | null; advanced: number | null; balance: number | null;
   from: string; beforeFrom: string; beforeTo: string; inMonth: number | null; inBefore: number | null; outMonth: number | null; outBefore: number | null;
-  months: MonthRow[]; alert: boolean; siteLimit: number | null;
+  months: MonthRow[]; alert: boolean; siteLimit: number | null; account?: ClientAccount | null;
 }
 
 const API = '/api/cash/insight/dashboard';

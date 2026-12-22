@@ -83,11 +83,52 @@ describe('Company dashboard (T30)', () => {
     expect(flat(el.querySelector('.owed')!.textContent!)).toContain('On nous doit : pas encore suivi');
   });
 
+  it('says what the clients owe, with a link to the markets (T43)', () => {
+    f.componentInstance['board'].set(CompanyComponentHarness.board({ owed: { amount: 8150.85, markets: 1 } }));
+    f.detectChanges();
+    const owed = f.nativeElement.querySelector('.owed') as HTMLElement;
+    expect(flat(owed.textContent!)).toBe('On nous doit : 8 150,850 TND sur 1 marché client.');
+    expect(owed.querySelector('a')!.getAttribute('href')).toBe('/marches');
+    expect(exists('/marches')).toBeTrue();
+  });
+
   it('lists the chantiers worst first, with the total of the filtered lines', () => {
     const rows = Array.from(f.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLElement>).map(r => flat(r.textContent!));
     expect(rows[0]).toContain('PRJ-B');
     expect(rows[0]).toContain("Payé plus qu'encaissé");
     expect(flat(f.nativeElement.querySelector('tfoot')?.textContent ?? '')).toContain('50 000,000');
+  });
+});
+
+describe('Chantier dashboard: the client and the margin (T43)', () => {
+  const account = { position: { marketId: 'm1', projectId: 'p1', marketHt: 20000, worksHt: 9000, due: 8150.85, received: 0, left: 8150.85, asOf: '2026-12-10', decomptes: 1 },
+    margin: { amount: 5500, percent: 61, cost: 3500, costAfter: 700, asOf: '2026-12-10' } };
+  const show = (o: Parameters<typeof CompanyComponentHarness.site>[0]) => {
+    TestBed.configureTestingModule({
+      imports: [SiteDashboardComponent],
+      providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }) } } }],
+    });
+    const f = TestBed.createComponent(SiteDashboardComponent);
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/cash/insight/dashboard/projects/p1').flush(CompanyComponentHarness.site(o));
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  };
+
+  it('gives the margin with its day, its costs, and the later costs apart', () => {
+    const el = show({ account });
+    const margin = flat(el.querySelector('[data-figure="Marge HT"]')!.textContent!);
+    expect(margin).toContain('+5 500,000');
+    expect(margin).toContain('Au 10/12/2026 : 61 % des travaux · coûts 3 500,000 TND · coûts depuis, pas encore décomptés : 700,000 TND');
+    expect(el.querySelector('[data-figure="Reste à encaisser"] a')!.getAttribute('href')).toBe('/marches/m1');
+  });
+
+  it('no margin without the right to the costs, and a word before the first décompte', () => {
+    expect(show({ account: { ...account, margin: null }, seesCost: false }).querySelector('[data-figure="Marge HT"]')).toBeNull();
+    TestBed.resetTestingModule();
+    const el = show({ account: { ...account, margin: null } });
+    expect(flat(el.querySelector('[data-figure="Marge HT"]')!.textContent!)).toContain('Pas encore');
   });
 });
 

@@ -33,7 +33,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0. `docs/modules/cash/QUI-FAIT-FOI.md` — one page: which figure is true, what is always true and its test, what is missing
 0b. `docs/modules/cash/ou-va-argent.md` — the money tree: rules MT1–MT9
 0c. `docs/modules/cash/etat-comptes-alertes.md` — state of the accounts and alerts: rules AL1–AL8
-0d. `docs/modules/cash/tableaux-de-bord.md` — company and chantier dashboards, Monday PDF: rules TB1–TB9
+0d. `docs/modules/cash/tableaux-de-bord.md` — company and chantier dashboards, Monday PDF: rules TB1–TB11 (TB10 « On nous doit », TB11 marge HT)
 0e. `docs/modules/cash/prevision-13-semaines.md` — 13-week forecast, tax calendar, alerts A1 and A13: rules PV1–PV10
 0f. `docs/modules/cash/caisse-chantier.md` — relevés de caisse, refill, open advances: rules CB1–CB12
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test

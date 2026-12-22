@@ -30,7 +30,7 @@ A finance person who sees only some chantiers reads the company figures **of tho
   `money_flow`). Transfers and internal money are none of the three.
   Reversed operations cancel themselves (the view gives them with the opposite sign).
 - **TB5 — Encaissé − payé, never « bénéfice ».** Engagé and Coût are **HT**, Encaissé and Payé are **TTC**: the page never subtracts one from the other and says it.
-  Margin waits for the client décomptes (T27).
+  The margin compares HT with HT only (TB11).
 - **TB6 — Argent disponible** = banks + boxes + money on the road, from `cash_pot_leg` and `money_road`. Its date is the **oldest** last statement of a bank:
   « relevé le plus ancien : BQ-2, il y a 19 jours ». A box that must be counted first (D154) makes the total absent for that person.
 - **TB7 — Decisions**: what waits for **this** person in « Mes actions » among payments, orders, bank lines, RIB and cash gaps; five at most, the largest amount first.
@@ -39,6 +39,17 @@ A finance person who sees only some chantiers reads the company figures **of tho
   is calculated, postponed and set like every money alert (AL1–AL8).
 - **TB9 — The Monday summary** is one A4 page, same layout every week: sentence, money, this month, to pay, alerts, chantiers, three decisions. It is made
   on demand by the server (OpenPDF, like the bon de paiement), with the same queries as the page. Sending it by e-mail waits for `52` N-05.
+
+- **TB10 — On nous doit (T43, D169)** = Σ of « Reste à encaisser » of the client markets where it is positive (`MarketPosition`, the figures of « Marchés
+  clients »). A client who paid in advance does not hide what another one owes. Needs `MARKET_READ`. No client market: « pas encore suivi », never 0.
+- **TB11 — Marge HT (T43, D169)** = works HT of the issued décomptes − costs HT **dated up to the end of the last issued décompte**. Later costs are works not
+  billed yet: written beside, never subtracted. The percentage is of the works billed. Needs `MARKET_READ` and `COST_READ` on the chantier; « Pas encore » before
+  the first issued décompte. It counts only the costs entered in HYDRA (validated invoices, direct expenses): a delivery without invoice, or salaries not
+  entered, make it look better than it is. The page says so; it never says « bénéfice ».
+- **TB1, exception (T43)**: the chantier page has a second block of three figures, « Avec le client », only when the chantier has a client market.
+
+Example (TB11, `DashboardTest.theClientOwes_andTheMargin_onTheSameDays`). Décompte n°1 to 12/12: 9 000 HT, net 8 150,850, nothing received. Costs 3 500 on 12/12, 700
+on 13/12. Marge au 12/12 = 9 000 − 3 500 = **+5 500 HT, 61 %**; « coûts depuis » 700; reste à encaisser 8 150,850.
 
 Example (TB3, TB4). On 20/12 a chantier received 100,000 (client) and 5,000 (an advance given back), paid 80,000 of expenses and gave a 12,000 advance to a
 subcontractor. Encaissé 100,000; Payé 80,000; Encaissé − payé +20,000; Avancé 12,000 − 5,000 = 7,000. From 1 to 20 November it had received 60,000: « +40,000 par rapport
@@ -49,10 +60,10 @@ au 1–20 novembre ».
 ### 4.1 « Tableau de bord » (`/tableau-de-bord`, tab 2 of « Accueil », `BANK_READ`)
 1. The sentence (TB2), and « Récap du lundi (PDF) ».
 2. Five figures: **Argent disponible** (date of the oldest statement; vs the end of last month), **Encaissé ce mois**, **Payé ce mois** (vs the same days last month),
-   **À payer sous 7 jours** (late included, how many late), **À surveiller** (red and orange alerts). « On nous doit » is written as « pas encore suivi (T27) ».
+   **À payer sous 7 jours** (late included, how many late), **À surveiller** (red and orange alerts). « On nous doit » is the line under them (TB10), and one sentence.
    T31 adds « Point bas sur 13 semaines » as the sixth.
 3. « Ce qui demande votre décision »: five lines at most (TB7), each opens the action.
-4. « Chantiers »: one line per chantier in progress: Marché, Engagé HT, Coût HT, Encaissé TTC, Payé TTC, Encaissé − payé, State (A12). Worst first. Search, filter
+4. « Chantiers »: one line per chantier in progress: Marché, Engagé HT, Coût HT, Encaissé TTC, Payé TTC, Encaissé − payé, Marge HT (TB11), State (A12). Worst first. Search, filter
    by state, total of the filtered lines, « Exporter Excel ». A line opens the chantier dashboard.
 
 On a phone (390 px): sentence, figures two by two, decisions, chantiers as cards.
@@ -62,7 +73,8 @@ On a phone (390 px): sentence, figures two by two, decisions, chantiers as cards
 2. Six figures: Marché (contract value of the chantier; « à remplir » with a link when empty), Engagé HT (% of the market), Coût HT, Encaissé, Payé, Encaissé − payé.
    Avancé is written under Payé when not zero. Each one opens its lines: « Coûts » or « Où va l'argent » filtered on the chantier.
 3. « Mois par mois »: the last six months, Encaissé, Payé, the month, the running total since the start.
-4. A note: margin arrives with the client décomptes (T27); HT and TTC are not subtracted.
+   « Avec le client » (T43): Travaux décomptés HT, Reste à encaisser (both open the market), Marge HT.
+4. A note: what the margin does not know; HT and TTC are not subtracted.
 
 Click budget (DS-03): gérant, home → dashboard: 1 click; → one chantier: 2 clicks; → its expenses: 3. Chef de projet: Chantiers → chantier → Tableau de bord: 2 clicks.
 
@@ -83,7 +95,7 @@ figures he may not read, gets 403 on the company dashboard and 404 on another ch
 Front: `dashboard.spec.ts` (words, comparisons, links exist in the routes, A12 words).
 
 ## 7. Not in this step
-Margin (T27), « On nous doit » (T27), the forecast (T31), sending the PDF by e-mail (`52` N-05), Arabic.
+The forecast (T31), sending the PDF by e-mail (`52` N-05), Arabic.
 
 ## 8. Acceptance (owner, by hand, with the demo money `HYDRA_DEMO_MONEY=true`)
 1. Accueil → « Tableau de bord »: the sentence matches the figures; « Argent disponible » equals banks + boxes + on the road of « État des comptes ».
@@ -91,3 +103,4 @@ Margin (T27), « On nous doit » (T27), the forecast (T31), sending the PDF by e
 3. Click a chantier: its Encaissé and Payé equal « Où va l'argent » filtered on it; Engagé and Coût equal « Coûts ».
 4. In « Régler les alertes », lower « Chantier : payé plus qu'encaissé » under a chantier's gap: the alert appears; raise it: gone.
 5. « Récap du lundi (PDF) »: one page, readable on a phone, same numbers as the page.
+6. (T43) A chantier with a client market: « Reste à encaisser » equals « Marchés clients »; the margin equals the works billed − the costs up to the day it names.
