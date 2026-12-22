@@ -30,8 +30,8 @@ import java.util.UUID;
 /**
  * « Ce qui va se passer »: who approves, what stays on the account, what will be refused, before anything is sent. Nothing is
  * written and nothing is decided here: each rule is asked to the class that applies it when the money moves, so the answer
- * cannot differ. Two warnings never block: the same amount for the same payee within 7 days, and a request already waiting
- * on the same invoice.
+ * cannot differ. Three warnings never block: a delivery note already paid (DeliveryRefs), the same amount for the same payee
+ * within 7 days when the delivery notes cannot tell, and a request already waiting on the same invoice.
  */
 @Service
 public class OperationPreview {
@@ -39,7 +39,7 @@ public class OperationPreview {
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public record Ask(String kind, BigDecimal amount, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId,
-                      String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId) {}
+                      String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId, String deliveryRefs) {}
 
     /** level: INFO, WARN or BLOCK (it will be refused). icon: a meaning of the screen's icon list. */
     public record Line(String level, String icon, String text) {}
@@ -56,9 +56,11 @@ public class OperationPreview {
     private final PartyRibRules ribs;
     private final ApprovalRuleService rules;
     private final AlertRules alerts;
+    private final DeliveryRefs deliveries;
 
     public OperationPreview(JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
-                            CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts) {
+                            CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
+                            DeliveryRefs deliveries) {
         this.jdbc = jdbc;
         this.users = users;
         this.cash = cash;
@@ -68,6 +70,7 @@ public class OperationPreview {
         this.ribs = ribs;
         this.rules = rules;
         this.alerts = alerts;
+        this.deliveries = deliveries;
     }
 
     public Preview check(Authentication auth, Ask a) {
@@ -87,6 +90,8 @@ public class OperationPreview {
                 out.addAll(alreadyThere(me, a));
                 cash(me, a).ifPresent(out::add);
             }
+            deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
+                    .forEach(w -> out.add(new Line("WARN", "document", w)));
             rib(me, a).ifPresent(out::addAll);
             // ST16: said before sending, so nobody is surprised to find it on the subcontractor's account.
             if (a.forPartyId() != null && !a.forPartyId().equals(a.partyId())) {
@@ -150,6 +155,7 @@ public class OperationPreview {
             jdbc.query("""
                     select coalesce(m.number, '') as number, m.movement_date, m.status from cash_movement m
                      where m.org_id = ? and m.party_id = ? and m.movement_type = 'OUT' and m.amount = ? and m.id is distinct from ?::uuid
+                       and not (? and m.delivery_refs is not null)     -- BL4: both name their deliveries, the numbers decide
                        and m.movement_date between ?::date - 7 and ?::date + 7 and m.reverses_id is null
                        and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
                        and (m.status = 'POSTED' or m.status = 'DRAFT' and exists (
@@ -160,7 +166,7 @@ public class OperationPreview {
                 out.add(new Line("WARN", "late", "Même bénéficiaire et même montant le " + rs.getDate(2).toLocalDate().format(DAY)
                         + ("POSTED".equals(rs.getString(3)) ? " (payé" : " (en validation")
                         + (rs.getString(1).isEmpty() ? "" : ", " + rs.getString(1)) + "). Vérifiez que ce n'est pas le même paiement."));
-            }, me.getOrgId(), a.partyId(), a.amount(), a.replaces(), a.date(), a.date(), me.getId());
+            }, me.getOrgId(), a.partyId(), a.amount(), a.replaces(), !DeliveryRefs.read(a.deliveryRefs()).isEmpty(), a.date(), a.date(), me.getId());
         }
         if (a.factureId() != null) {
             jdbc.queryForList("select match_reason from facture where id = ? and org_id = ? and match_reason is not null", String.class, a.factureId(), me.getOrgId())

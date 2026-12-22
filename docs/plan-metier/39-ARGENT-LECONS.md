@@ -275,6 +275,9 @@ counted « à décider », until a person links it (one click at the proposed pr
 attachements to validate and the deductions to decide. Rules ST13–ST15: `docs/modules/subcontract/spec.md`. « Pour qui ? » on the payment form and the alert
 « Avance ST au-dessus du plafond » wait for T24c (they touch files of T25).
 
+**D173 (22/12/2026, recommended option taken, as the owner asked: « make the 6 steps automatically and always take best action as expert »; delivery notes on a
+payment, T37 A4)**: (a) a payment for materials or machine days without an invoice gives the delivery number, or why there is none; (b) a double payment is searched by
+delivery number, the amount only when a number is missing; (c) said to who asks and to who approves, never blocked. Rules BL1–BL6: `docs/modules/cash/bon-de-livraison.md`.
 **D164 (21/12/2026, recommended option taken, as the owner asked: « make the steps automatically and always take the best recommendation »; cash batch, T25)**:
 (a) the tickets of a cash box are checked together in a « relevé de caisse » (`/tresorerie/releves`): one relevé per box and per chantier, the pending « Bons de caisse »
 of the holder enter by themselves, paper tickets are typed with one photo of the stack; (b) each line is retained, reduced or refused with a reason; a ticket above the

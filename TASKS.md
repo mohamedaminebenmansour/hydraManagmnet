@@ -117,6 +117,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 - **T35 spec (account2, 2026-12-22)** — branch `feature/invoices-issued-spec`, docs only: `docs/modules/sales/spec.md`, D170, `52` K-12 to K-14.
   Left: the accountant's answers, then S2. S1 (words function to `common/`, client address, missing mentions) needs no answer.
 
+- **T37 A4 delivery notes on a payment (account2, 2026-12-22)** — branch `feature/delivery-number-on-payment`, V94 (merge after V92 and V93), D173. `cash/operation/DeliveryRefs`,
+  card « Bon pour paiement ». Left: tickets of a relevé de caisse and payments from a bank line carry no number yet.
 - **T24c (claude, 2026-12-21)** — same branch and PR as T24b, V90, next V91, D166. « Pour qui ? »: `OperationService.Request.forPartyId` → `cash_movement.for_party_id`
   (checked: a payment, another party than the one paid, of the company; written on the draft); the money guard lets the party merge move it. The form gets the
   subcontractors from `GET /api/subcontracts/on-site` (now also `CASH_DRAFT`/`CASH_SUBMIT`). Subcontract side: `ChargeService.payments` / `handed`,

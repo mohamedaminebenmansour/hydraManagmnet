@@ -198,7 +198,7 @@ public class VoucherService {
         PaymentModes.Settings look = modes.settings(me);
         VoucherPdf.Company company = company(me.getOrgId());
         return VoucherPdf.write(jdbc.queryForObject("""
-                select s.number, s.state, s.mode_label, s.details, s.proof, m.movement_date, m.amount, m.label, m.note,
+                select s.number, s.state, s.mode_label, s.details, s.proof, m.movement_date, m.amount, m.label, m.note, array_to_string(m.delivery_refs, ', ') as deliveries,
                        p.name as project, y.name as party, pot.name as pot, right(r.rib, 4) as rib_end
                   from payment_voucher_state s join cash_movement m on m.id = s.movement_id
                   left join project p on p.id = m.project_id left join party y on y.id = m.party_id
@@ -207,8 +207,13 @@ public class VoucherService {
                 """, (rs, i) -> new VoucherPdf.Data(look, company, rs.getString("number"), rs.getString("state"),
                 rs.getDate("movement_date").toLocalDate(), rs.getBigDecimal("amount"), rs.getString("project"),
                 rs.getString("label"), rs.getString("party"), rs.getString("mode_label"),
-                PaymentModes.details(rs.getString("details")), rs.getString("pot"), rs.getString("rib_end"), lots,
+                withDeliveries(PaymentModes.details(rs.getString("details")), rs.getString("deliveries")), rs.getString("pot"), rs.getString("rib_end"), lots,
                 rs.getString("note"), invoices, visas, "SIGNED".equals(rs.getString("proof"))), movementId));
+    }
+
+    /** BL6: the paper names the deliveries it pays. */
+    private static List<PaymentModes.Detail> withDeliveries(List<PaymentModes.Detail> details, String refs) {
+        return refs == null ? details : Stream.concat(details.stream(), Stream.of(new PaymentModes.Detail("Bon de livraison", refs))).toList();
     }
 
     private VoucherPdf.Company company(UUID orgId) {

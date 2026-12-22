@@ -50,6 +50,8 @@ export class OperationState {
   readonly variance = signal('');
   readonly noInvoice = signal('');
   readonly nature = signal('');
+  /** T37 A4: the supplier's delivery notes, separated by a comma. */
+  readonly deliveries = signal('');
   readonly moneyKind = signal('REAL');
   readonly invoiceRef = signal('');
   readonly voucherNo = signal('');
@@ -78,7 +80,12 @@ export class OperationState {
 
   /** T25 (CB8): a payment given as an advance to justify: not a cost, followed per person in « Avances ouvertes ». */
   readonly advance = computed(() => this.kind() === 'OUT' && this.moneyKind() === 'ADVANCE');
-  readonly needsReason = computed(() => this.kind() === 'OUT' && !this.advance() && !this.invoice() && this.party()?.type === 'SUPPLIER');
+  private readonly bare = computed(() => this.kind() === 'OUT' && !this.advance() && !this.invoice());
+  /** BL2: materials and machine days are proved by a delivery note: its number, or why there is none. */
+  readonly needsDelivery = computed(() => this.bare() && ['MATERIEL', 'LOCATION'].includes(this.nature()));
+  readonly asksDelivery = computed(() => this.needsDelivery() || this.bare() && this.party()?.type === 'SUPPLIER');
+  readonly noDelivery = computed(() => this.needsDelivery() && !this.deliveries().trim());
+  readonly needsReason = computed(() => this.noDelivery() || this.bare() && this.party()?.type === 'SUPPLIER');
   readonly hasVariance = computed(() => this.claimed() != null && this.amount() != null && !same(this.claimed()!, this.amount()!));
 
   /** What is missing, field by field. Shown after the first try only: nobody is told off before typing. */
@@ -94,7 +101,8 @@ export class OperationState {
     if (kind === 'OUT' && !this.project()) p.project = 'Choisissez le chantier, ou « Siège » pour un frais de bureau.';
     if (!this.date()) p.date = 'Indiquez la date.';
     if (kind === 'OUT' && this.hasVariance() && !this.variance().trim()) p.variance = "Expliquez l'écart avec le montant demandé.";
-    if (this.needsReason() && !this.noInvoice().trim()) p.noInvoice = 'Expliquez pourquoi il n\'y a pas de facture.';
+    if (this.needsReason() && !this.noInvoice().trim()) p.noInvoice = this.noDelivery()
+      ? 'Donnez le numéro du bon de livraison, ou expliquez pourquoi il n\'y en a pas.' : 'Expliquez pourquoi il n\'y a pas de facture.';
     if (this.advance() && !this.party()) p.party = 'Une avance a un bénéficiaire : choisissez la personne.';
     if (kind === 'OUT') {
       const problem = this.pay() ? this.pay()!.problem : 'Choisissez le mode de paiement.';
@@ -119,7 +127,7 @@ export class OperationState {
     const asked = computed(() => JSON.stringify({
       kind: this.kind(), amount: this.amount(), fromPotId: this.from(), toPotId: this.to(), projectId: this.project(), partyId: this.party()?.id ?? null,
       factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, replaces: this.replaces(), date: this.date(),
-      forPartyId: this.kind() === 'OUT' ? this.forParty() : null,
+      forPartyId: this.kind() === 'OUT' ? this.forParty() : null, deliveryRefs: this.asksDelivery() ? this.deliveries().trim() : null,
     }));
     toObservable(asked).pipe(
       distinctUntilChanged(), tap(() => this.checking.set(true)), debounceTime(300),
@@ -239,6 +247,7 @@ export class OperationState {
       voucherNo: text(this.voucherNo()), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null,
       mode: out ? this.pay()?.choice ?? null : null,
       forPartyId: out && this.forParty() !== this.party()?.id ? this.forParty() : null,
+      deliveryRefs: this.asksDelivery() ? text(this.deliveries()) : null,
     };
   }
 
@@ -280,6 +289,7 @@ export class OperationState {
         this.copy(m);
         this.noInvoice.set(x?.noInvoiceReason ?? '');
         this.forParty.set(x?.forPartyId ?? null);
+        this.deliveries.set(x?.deliveryRefs ?? '');
         this.prepare(m.partyId ?? null, x?.factureId ?? null);
         if (!x?.factureId) this.bc.set(x?.bcId ?? null);
       });
