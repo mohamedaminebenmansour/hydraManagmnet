@@ -41,7 +41,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T11 | **S2** Upgrade Angular and PrimeNG 18 → 21, one major version at a time (`ng update`). Not 22: PrimeNG 22 changed its licence (`docs/core/FRONT-V2.md` §6) | account2 | done (PR #113) | `chore/angular-upgrade` | T3 |
 | T12 | **Money V1**, in the order of `39` §9.3 (D137): V1.0 cumulative visa threshold, V1.1 ledger core, V1.2 bank import, V1.3 invoice → payment, V1.4 cash box | account2 | V1.0–V1.8 merged (PR #86, #87, #90 to #97); left: the trial month, waits for O6 | — | T9 |
 | T13 | Automatic check in GitHub: a new file over 800 lines is refused, a file already over the limit may not grow (BE-04, FE-08) | account2 | done (PR #99) | `chore/size-guard` | — |
-| T14 | Split `CashService` and `ProcessService` in small steps, same behaviour, after the trial month | — | blocked | one branch per step | T12, T13 |
+| T14 | Split `CashService` and `ProcessService` in small steps, same behaviour, **before real data** if the owner accepts D184 (`docs/core/EASY-TO-CHANGE.md`) | — | blocked | one branch per step | T12, T13 |
 | T15 | **Money V1.9**: step 1 automatic « bon pour paiement » + payment modes per company; step 2 (short payment form) moved to T21 | account2 | step 1 done (PR #107) | `feature/v1-9-bon-paiement` | T12 |
 | T16 | **S0** Rights per job, route guards, folders, session rules, web headers, test role × data (`docs/core/ACCESS-MATRIX.md`) | account2 | done (PR #109) | `fix/access-matrix` | T15 |
 | T17 | **S1** Money V1.10, gaps before the trial month (`docs/modules/cash/QUI-FAIT-FOI.md` §4, D154) | account2 | done (PR #112) | `feature/v1-10-before-trial` | T16 |
@@ -75,6 +75,17 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
 | T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
+
+**Easy to change** (plan `docs/core/EASY-TO-CHANGE.md`, D184, waits for the owner's merge)
+
+| # | Task | Owner | Status | Branch / PR | After |
+|---|---|---|---|---|---|
+| T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | — | todo | one branch per class | D184 |
+| T47 | **Easy to change, guards**: module links, SQL in controllers, direct PrimeNG and fixed sizes may only go down | — | todo | — | T14 |
+| T48 | **Easy to change, trial**: one real workflow change of the owner, files counted | — | todo | — | T14 |
+| T49 | **One theme**: the blue in one place, last PrimeNG pieces wrapped, `/modeles` complete | — | todo | — | D184 |
+| T50 | **Look apart from logic** for screens over 300 lines, with T22 | — | todo | — | T22, T49 |
+| T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | — | todo | — | T22 |
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -132,6 +143,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   `sous-traitant-T24c/`. Left (T24d): RS on the bon, alert « Avance ST au-dessus du plafond », ST portal.
 
 - **T38 S3 month close (account2, 2026-12-22)** — branch `feature/checks-month`, V98 (merge after V96 and V97), D181. `check/CheckMonth`, warning in `MonthChecks`, picture in `PeriodCloseService.close`. Checked here: build, front tests, screenshots; `CheckMonthTest` on GitHub. Left: the subcontractor's own paper (W-10, first half).
+- **Plan « easy to change » (account2, 2026-12-22)** — branch `chore/easy-to-change-plan`, docs and one small tool, no app code. `docs/core/EASY-TO-CHANGE.md` (D184, T46–T51), `docs/core/WHERE-TO-CHANGE.md`, `tools/where/`. Next after the owner's yes: T46.
 - **T38 S1 « Deux preuves » (account2, 2026-12-22)** — branch `feature/checks-base`, no migration. Page, two controls, Excel. `AccountQuery.standings` is the one source of the
   subcontractor list and of `ST_PAID`. S2 on `feature/checks-decisions` (V95): accept a gap with a reason, settings,
   two more controls, home line. Left: S3 (month close); owner to confirm 5 000 TND (two persons) and 1 000 TND (advances per person).

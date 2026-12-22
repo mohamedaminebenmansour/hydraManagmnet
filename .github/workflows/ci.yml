@@ -110,6 +110,10 @@ jobs:
             echo "::error::docs/core/IMPACT-MAP.md is stale. Run: python tools/impact/impact.py map > docs/core/IMPACT-MAP.md"
             exit 1
           fi
+      - name: Every place of « Where to change » exists
+        run: |
+          python3 tools/where/test_where.py
+          python3 tools/where/where.py
 
   # Screen tests (docs/core/SCREEN-TESTS.md): the real server with the « HYDRA Démo » company, the built front,
   # and a robot that opens every page of the menu for three people, on a computer and on a phone.

@@ -1,0 +1,57 @@
+# Where to change what
+
+> For the owner and for every AI. Find the line, open only these files. **⚙ = you change it yourself on a screen**, no code. **🔧 = a code change** (one branch, one pull request).
+> GitHub checks that every place named here exists (`tools/where/where.py`). Move a file = correct this page in the same pull request.
+> Short names: `B` = `backend/src/main/java/tn/hydra`, `T` = its tests, `F` = `frontend/src/app`, `S` = `frontend/src/styles`.
+
+## 1. Who approves, and when
+| I want to change | | Where | Protected by |
+|---|---|---|---|
+| Who approves, from what amount, for which nature or payment mode; number of steps | ⚙ | Screen `/processus`, then the model (gérant only) | `T/process/RuleMatcherTest.java`, `T/process/RuleBuilderTest.java`, `T/cash/PaymentRuleRoutingTest.java` |
+| A new **kind** of condition | 🔧 | `B/process/RuleMatcher.java`, `B/process/ApprovalRuleService.java`, `F/features/process/process-builder.component.ts` | same tests |
+| What happens when a request starts, is approved or refused | 🔧 | `B/process/ProcessService.java` (too big, see T14) | `T/process/ProcessApprovalModeAllTest.java`, `T/cash/PaymentFacadeFlowTest.java` |
+| Something new that can be approved | 🔧 | Copy `B/purchase/PurchaseOrderApproval.java` (it implements `ProcessSubjectHandler`) | `T/purchase/BcApprovalTest.java` |
+| What a job may do | ⚙ | Screen `/roles` | `T/security/RoleMatrixTest.java`, `T/security/AccessMatrixTest.java` |
+
+## 2. Money
+| I want to change | | Where | Protected by |
+|---|---|---|---|
+| Amount one person may validate alone; control of bank payments | ⚙ | `/tresorerie/caisses`, card of the settings (`F/features/cash/cash-settings-card.component.ts`) | `T/cash/bank/BankControlModesTest.java`, `T/cash/ledger/CashLedgerV1Test.java` |
+| Payment modes, look of the bon | ⚙ | `/tresorerie/reglages-paiement` | `T/cash/voucher/VoucherTest.java` |
+| Text or place of a line on the printed bon | 🔧 | `B/cash/voucher/VoucherPdf.java` | `T/cash/voucher/VoucherPdfTest.java` |
+| What a payment must respect before it is validated | 🔧 | `B/cash/ledger/LedgerRules.java`, `B/cash/CashService.java` (too big, see T14) | `T/cash/ledger/MoneyGuardsTest.java`, `T/cash/BeforeTrialTest.java` |
+| « Nouvelle opération »: fields | 🔧 | `F/features/cash/operation`, `B/cash/operation/OperationService.java` | `T/cash/operation/OperationTest.java` |
+| « Ce qui va se passer »: a warning | 🔧 | `B/cash/operation/OperationPreview.java` | `T/cash/operation/OperationTest.java` |
+| How a payment is shared between invoices | 🔧 | `B/cash/payable/AllocationService.java` | `T/cash/payable/InvoicePaymentTest.java` |
+| Cash box: count, gap, relevé | 🔧 | `B/cash/count`, `B/cash/batch` | `T/cash/count/CashCountTest.java`, `T/cash/batch/CashBatchTest.java` |
+| Bank file and matching | 🔧 | `B/cash/bank` | `T/cash/bank/BankReconcileTest.java` |
+| Alerts: how they are calculated | 🔧 | `B/cash/alert/AlertRules.java`, `B/cash/alert/AlertKind.java` | `T/cash/alert/MoneyAlertTest.java` |
+
+## 3. Purchases, subcontractors, client, controls
+| I want to change | | Where | Protected by |
+|---|---|---|---|
+| Invoice against delivery: warn or block | ⚙ | `/stock/rapprochement` | `T/purchase/match/GapsTest.java` |
+| How an invoice is compared | 🔧 | `B/purchase/match/Gaps.java` | `T/purchase/match/GapsTest.java` |
+| Limits of « Deux preuves », who follows them, block the month | ⚙ | `/deux-preuves`, « Régler » | `T/check/CheckTest.java`, `T/check/CheckMonthTest.java` |
+| A new control | 🔧 | Copy `B/check/AdvanceCapCheck.java`: one class per control | `T/check/CheckTest.java` |
+| Calculation of the client décompte | 🔧 | `B/market/Decompte.java` (pure calculation) | `T/market/DecompteTest.java` |
+| Account of a subcontractor | 🔧 | `B/subcontract/Account.java` | `T/subcontract/SubcontractTest.java` |
+| Points before closing a month | 🔧 | `B/period/MonthChecks.java` | `T/period/MonthReviewTest.java` |
+
+## 4. The look, without touching a service
+| I want to change | Where | Works today |
+|---|---|---|
+| Main colour, colours of the states, text sizes, spaces, corners | `S/_tokens.scss`, and the same blue in `F/core/theme.ts` | New screens: yes. Old screens: only partly (`docs/core/EASY-TO-CHANGE.md` §3) |
+| Font | `S/_fonts.scss` and `--hy-font` | Yes |
+| Shape of every button, panel, state, amount | `F/shared/ui` | Screens that use the `hydra-…` pieces |
+| Shape of every field | `F/shared/forms`, `S/_forms.scss` | same |
+| Every list: filters, table, cards on a phone | `F/shared/list` | same |
+| An icon | `F/shared/ui/icons.ts` | same |
+| Menu: places, order, names | `F/core/modules/places.ts`, then the `….manifest.ts` of the feature | Yes |
+| Lines of the home page: words, icon | `F/features/home/home-lines.ts` | Yes |
+| Which lines are on the home page | `B/home/HomeQuery.java` (server), test `T/home/HomeTest.java` | Yes |
+| See all the pieces on one page | `/modeles` (`F/features/modeles/modeles.component.ts`) | On a developer's PC only |
+
+## 5. Not in this page?
+`docs/modules/README.md` gives the start page of each module; `python tools/impact/impact.py who <word>` lists every file that uses a table, a column or a class.
+Add the missing line here in the same pull request.

@@ -13,6 +13,7 @@ HYDRA is a construction ERP for Tunisian hydraulic-works companies. Owner: one s
    branch** before working. Never take a task another helper has in `doing` unless the owner says so.
 3. Open `docs/modules/<module>/README.md` of the module you touch (list: `docs/modules/README.md`). Then read only the
    documents it names and the rules of `docs/rules/README.md` for your kind of work. Do not read other documents.
+   To change something that exists, find its place first in `docs/core/WHERE-TO-CHANGE.md`.
 4. Before code: show the plan (files, migrations, tests, rule IDs) to the owner and wait for « go ».
 5. When you finish or stop: update the task status in `TASKS.md` and add a handoff note
    (what is done, what is left, files changed, branch/PR). Same branch, same PR.
