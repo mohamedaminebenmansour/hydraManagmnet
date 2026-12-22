@@ -190,7 +190,8 @@ describe('T21: one form for all money', () => {
     expect(f.nativeElement.querySelector('#op-why')).toBeNull();
     expect(http.match(r => r.url.endsWith('/check') && r.params.get('deliveryRefs') === 'BL 45, BL 46').length).toBe(1);
     expect(s.body(true).deliveryRefs).toBe('BL 45, BL 46');
-    s.setMoneyKind('ADVANCE');
+    s.setMoneyKind('ADVANCE'); f.detectChanges(); tick(350);
+    expect(http.match(r => r.url.endsWith('/check') && r.params.get('moneyKind') === 'ADVANCE').length).withContext('the server knows it is an advance (T37 A2)').toBe(1);
     expect(s.body(true).deliveryRefs).withContext('an advance has no delivery yet').toBeNull();
     flush();
   }));
