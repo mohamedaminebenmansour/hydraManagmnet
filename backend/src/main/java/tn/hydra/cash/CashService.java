@@ -11,6 +11,9 @@ import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.cash.movement.CashAccess;
 import tn.hydra.cash.movement.CashAccounts;
+import tn.hydra.cash.movement.MovementReads;
+import tn.hydra.cash.movement.MovementRows;
+import tn.hydra.cash.movement.StatementReads;
 import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
@@ -19,8 +22,6 @@ import tn.hydra.document.service.DocumentService;
 import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import tn.hydra.exception.BadRequestException;
-import tn.hydra.exception.ResourceNotFoundException;
-import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -28,7 +29,6 @@ import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,7 +36,6 @@ import java.util.UUID;
 import static tn.hydra.cash.movement.CashText.blankToNull;
 import static tn.hydra.cash.movement.CashText.jsonEscape;
 import static tn.hydra.cash.movement.CashText.normalizeType;
-import static tn.hydra.cash.movement.CashText.toInstant;
 
 /**
  * The door to the money of HYDRA: other modules call this class, each method hands over to a small class of {@code cash/movement/} (T14).
@@ -49,9 +48,11 @@ public class CashService {
     private final AppUserRepository users;
     private final EventLogService audit;
     private final DocumentService documentService;
-    private final PurchaseOrderService purchaseOrders;
     private final CashAccess cashAccess;
     private final CashAccounts cashAccounts;
+    private final MovementReads movementReads;
+    private final MovementRows movementRows;
+    private final StatementReads statementReads;
 
     private final DomainEventService domainEvents;
     private final LedgerRules ledger;
@@ -60,16 +61,18 @@ public class CashService {
     private final BalanceVisibility visibility;
 
     public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, DocumentService documentService,
-                       PurchaseOrderService purchaseOrders, CashAccess cashAccess, CashAccounts cashAccounts,
-                       DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations, CashCountRules counts,
-                       BalanceVisibility visibility) {
+                       CashAccess cashAccess, CashAccounts cashAccounts, MovementReads movementReads, MovementRows movementRows,
+                       StatementReads statementReads, DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations,
+                       CashCountRules counts, BalanceVisibility visibility) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
         this.documentService = documentService;
-        this.purchaseOrders = purchaseOrders;
         this.cashAccess = cashAccess;
         this.cashAccounts = cashAccounts;
+        this.movementReads = movementReads;
+        this.movementRows = movementRows;
+        this.statementReads = statementReads;
         this.domainEvents = domainEvents;
         this.ledger = ledger;
         this.allocations = allocations;
@@ -444,7 +447,7 @@ public class CashService {
     @Transactional
     public MovementResponse updateMovement(Authentication auth, UUID id, UpdateMovementRequest req) {
         AppUser me = cashAccess.currentUser(auth);
-        Map<String, Object> row = fetchMovementForUpdate(id, me.getOrgId());
+        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
         String currentStatus = (String) row.get("status");
         // TASK 1 hardening: POSTED is immutable; VOID is dead. Both reject with
         // a precise French error code so the frontend can show the right message.
@@ -525,184 +528,10 @@ public class CashService {
         return getMovement(auth, id);
     }
 
-    /** Single movement by id — must be in caller's org + caller must have project access. */
-    public MovementResponse getMovement(Authentication auth, UUID id) {
-        AppUser me = cashAccess.currentUser(auth);
-        Map<String, Object> row = fetchMovementForRead(id, me.getOrgId());
-        cashAccess.requireMoneyVisible(me, row);
-        return toMovementResponse(row);
-    }
-
-    /**
-     * Richer GET — single movement with pot names, party name, project name,
-     * postedBy name, voidedBy name. One JOINed query, no client-side N+1.
-     */
-    public MovementDetailResponse getMovementDetail(Authentication auth, UUID id) {
-        AppUser me = cashAccess.currentUser(auth);
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select m.id, m.org_id, m.movement_type, m.amount, m.currency, m.movement_date,
-                       m.from_pot_id, fp.name as from_pot_name,
-                       m.to_pot_id,   tp.name as to_pot_name,
-                       m.project_id,  p.name as project_name,
-                       m.party_id,    py.name as party_name, py.type as party_type,
-                       m.label, m.note, m.status, m.process_instance_id,
-                       m.claimed_amount, m.assessed_amount, m.variance_reason,
-                       m.document_id, drv.file_name as document_name,
-                       m.created_by,  m.created_at,
-                       m.posted_by,   pbu.full_name as posted_by_name,  m.posted_at,
-                       m.voided_by,   vu.full_name as voided_by_name,   m.voided_at,
-                       m.void_reason, m.void_requested_at, m.void_request_reason,
-                       m.payment_mode, m.payment_ref, m.voucher_no, m.nature, m.invoice_ref,
-                       m.bc_id, bc.reference as bc_reference,
-                       m.facture_id, fac.reference as facture_reference,
-                       m.money_kind, m.number, m.received_amount, m.received_at, m.reverses_id,
-                       (select r.number from cash_movement r where r.id = m.reverses_id) as reverses_number,
-                       (select r.id from cash_movement r where r.reverses_id = m.id) as reversed_by_id,
-                       (select r.number from cash_movement r where r.reverses_id = m.id) as reversed_by_number,
-                       tp.holder_id as to_pot_holder_id
-                from cash_movement m
-                left join cash_pot fp  on fp.id = m.from_pot_id
-                left join cash_pot tp  on tp.id = m.to_pot_id
-                left join project  p   on p.id  = m.project_id
-                left join party    py  on py.id  = m.party_id
-                left join app_user pbu on pbu.id = m.posted_by
-                left join app_user vu  on vu.id  = m.voided_by
-                left join document d   on d.id  = m.document_id
-                left join lateral (
-                    select r.file_name from document_revision r
-                    where r.document_id = d.id
-                    order by r.created_at desc
-                    limit 1
-                ) drv on m.document_id is not null
-                left join purchase_order bc on bc.id = m.bc_id
-                left join facture fac on fac.id = m.facture_id
-                where m.id = ? and m.org_id = ?
-                """, id, me.getOrgId());
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Mouvement introuvable");
-        }
-        Map<String, Object> row = rows.get(0);
-        cashAccess.requireMoneyVisible(me, row);
-        // Part 4.2 — compute material warnings if bc_id is set
-        java.util.List<String> materialWarnings = java.util.List.of();
-        UUID bcId = (UUID) row.get("bc_id");
-        if (bcId != null) {
-            materialWarnings = purchaseOrders.warningsToShow(auth, bcId);
-        }
-        return toMovementDetailResponse(row, materialWarnings, me);
-    }
-
-    /**
-     * Movement timeline — ordered audit events for this movement.
-     *
-     * TASK 2 — "Merge event_log + process step completions ordered by time."
-     *
-     * Three event sources are UNIONED (all on event_log, joined to app_user
-     * for the actor name, ordered by created_at asc):
-     *
-     *   (1) Direct cash_movement events — CASH_MOVEMENT_CREATED,
-     *       CASH_MOVEMENT_SUBMITTED, CASH_MOVEMENT_POSTED, CASH_MOVEMENT_VOIDED
-     *       (entity_type='cash_movement', entity_id=movementId).
-     *
-     *   (2) Process-instance lifecycle events for the PAYMENT_APPROVAL workflow
-     *       whose subject is this movement — PROCESS_STARTED, PROCESS_COMPLETED,
-     *       PROCESS_REJECTED, PROCESS_CANCELLED
-     *       (entity_type='process_instance', pi.subject_type='CASH_MOVEMENT',
-     *        pi.subject_id=movementId).
-     *
-     *   (3) Process-step events for every step of that workflow — STEP_STARTED,
-     *       STEP_COMPLETED, STEP_REJECTED — so the owner can see exactly who
-     *       approved what and when (entity_type='process_step_instance', joined
-     *       through process_step_instance → process_instance → subject_id).
-     *
-     * All three queries resolve actor name in the same JOIN, so the merge is
-     * a single SQL round-trip with zero client-side N+1.
-     */
-    public MovementTimeline getMovementTimeline(Authentication auth, UUID movementId) {
-        AppUser me = cashAccess.currentUser(auth);
-        // Validate movement exists + caller has access (reuses fetchMovementForRead)
-        Map<String, Object> movement = fetchMovementForRead(movementId, me.getOrgId());
-        cashAccess.requireMoneyVisible(me, movement);
-
-        // Fetch the snapshot fields (pot names, party name, project name)
-        MovementDetailResponse snapshot = getMovementDetail(auth, movementId);
-
-        // Merge: direct movement events + whole-process events + step events.
-        // Each branch carries its own "source" tag so the UI can render
-        // cash vs process rows distinctly if desired.
-        List<Map<String, Object>> eventRows = jdbc.queryForList("""
-                -- (1) Direct cash_movement events
-                select el.action, el.created_at, el.user_id, u.full_name, el.details,
-                       'cash_movement' as source
-                from event_log el
-                left join app_user u on u.id = el.user_id
-                where el.entity_type = 'cash_movement' and el.entity_id = ?
-
-                union all
-
-                -- (2) Whole-process lifecycle events for the linked workflow
-                select el.action, el.created_at, el.user_id, u.full_name, el.details,
-                       'process_instance' as source
-                from event_log el
-                left join app_user u on u.id = el.user_id
-                join process_instance pi on pi.id = el.entity_id
-                where el.entity_type = 'process_instance'
-                  and pi.subject_type = 'CASH_MOVEMENT'
-                  and pi.subject_id = ?
-
-                union all
-
-                -- (3) Process-step events (STEP_STARTED / STEP_COMPLETED / STEP_REJECTED)
-                -- joined through process_step_instance (instance_id) → process_instance (subject)
-                select el.action, el.created_at, el.user_id, u.full_name, el.details,
-                       'process_step' as source
-                from event_log el
-                left join app_user u on u.id = el.user_id
-                join process_step_instance psi on psi.id = el.entity_id
-                join process_instance pi on pi.id = psi.instance_id
-                where el.entity_type = 'process_step_instance'
-                  and pi.subject_type = 'CASH_MOVEMENT'
-                  and pi.subject_id = ?
-
-                order by created_at asc
-                """, movementId, movementId, movementId);
-
-        List<MovementTimelineEvent> events = eventRows.stream()
-                .map(r -> new MovementTimelineEvent(
-                        (String) r.get("action"),
-                        toInstant(r.get("created_at")),
-                        (UUID) r.get("user_id"),
-                        (String) r.get("full_name"),
-                        r.get("details") == null ? null : r.get("details").toString(),
-                        (String) r.get("source")
-                ))
-                .toList();
-
-        return new MovementTimeline(
-                movementId,
-                snapshot.movementType(),
-                snapshot.amount(),
-                snapshot.currency(),
-                snapshot.claimedAmount(),
-                snapshot.assessedAmount(),
-                snapshot.varianceReason(),
-                snapshot.status(),
-                snapshot.fromPotName(),
-                snapshot.toPotName(),
-                snapshot.partyName(),
-                snapshot.projectName(),
-                snapshot.processInstanceId(),
-                snapshot.documentId(),
-                snapshot.documentName(),
-                // V26 enriched fields (snapshot from getMovementDetail above)
-                snapshot.paymentMode(),
-                snapshot.paymentRef(),
-                snapshot.voucherNo(),
-                snapshot.nature(),
-                snapshot.invoiceRef(),
-                events
-        );
-    }
+    // MovementReads: movements, read only
+    public MovementResponse getMovement(Authentication auth, UUID id) { return movementReads.getMovement(auth, id); }
+    public MovementDetailResponse getMovementDetail(Authentication auth, UUID id) { return movementReads.getMovementDetail(auth, id); }
+    public MovementTimeline getMovementTimeline(Authentication auth, UUID movementId) { return movementReads.getMovementTimeline(auth, movementId); }
 
     // ══════════════════════════════════════════════════════════════
     //  ATTACHMENT (TASK 3) — payment proof → Document in Finance folder
@@ -737,7 +566,7 @@ public class CashService {
         AppUser me = cashAccess.currentUser(auth);
 
         // Lock the row: prevents a concurrent post/void between the guard and the link.
-        Map<String, Object> row = fetchMovementForUpdate(movementId, me.getOrgId());
+        Map<String, Object> row = movementRows.fetchMovementForUpdate(movementId, me.getOrgId());
         String status = (String) row.get("status");
         if (!"DRAFT".equals(status)) {
             throw new BusinessRuleException("MOVEMENT_NOT_EDITABLE",
@@ -832,311 +661,22 @@ public class CashService {
         };
     }
 
-    /**
-     * List movements with optional filters:
-     *   potId      — from_pot_id OR to_pot_id = ?
-     *   partyId    — party_id = ?
-     *   projectId  — project_id = ?
-     *   status     — DRAFT | POSTED | VOID
-     *   from / to  — movement_date range (ISO yyyy-MM-dd)
-     */
-    public List<MovementResponse> listMovements(
-            Authentication auth, UUID potId, UUID partyId, UUID projectId,
+    // MovementReads: movements, read only
+    public List<MovementResponse> listMovements(Authentication auth, UUID potId, UUID partyId, UUID projectId,
             String status, LocalDate from, LocalDate to) {
-
-        AppUser me = cashAccess.currentUser(auth);
-        // If projectId filter, enforce project access
-        if (projectId != null) cashAccess.requireProjectAccess(me, projectId);
-
-        StringBuilder sql = new StringBuilder("""
-                select id, org_id, movement_type, amount, currency, movement_date,
-                       from_pot_id, to_pot_id, project_id, party_id, label, note, status,
-                       process_instance_id, created_by, created_at, posted_by, posted_at,
-                       voided_by, voided_at, void_reason,
-                       claimed_amount, assessed_amount, variance_reason, document_id,
-                       payment_mode, payment_ref, voucher_no, nature, invoice_ref
-                from cash_movement
-                where org_id = ?
-                """);
-        List<Object> args = new ArrayList<>();
-        args.add(me.getOrgId());
-
-        if (potId != null) {
-            sql.append(" and (from_pot_id = ? or to_pot_id = ?)");
-            args.add(potId); args.add(potId);
-        }
-        if (partyId != null) {
-            sql.append(" and party_id = ?");
-            args.add(partyId);
-        }
-        if (projectId != null) {
-            sql.append(" and project_id = ?");
-            args.add(projectId);
-        }
-        if (status != null && !status.isBlank()) {
-            sql.append(" and status = ?");
-            args.add(status.trim().toUpperCase());
-        }
-        if (from != null) {
-            sql.append(" and movement_date >= ?");
-            args.add(Date.valueOf(from));
-        }
-        if (to != null) {
-            sql.append(" and movement_date <= ?");
-            args.add(Date.valueOf(to));
-        }
-        sql.append(" and hydra_sees_money(project_id, from_pot_id, to_pot_id, created_by, ?)");
-        args.add(me.getId());
-        sql.append(" order by movement_date desc, created_at desc");
-
-        return jdbc.queryForList(sql.toString(), args.toArray())
-                .stream()
-                .map(CashService::toMovementResponse)
-                .toList();
+        return movementReads.listMovements(auth, potId, partyId, projectId, status, from, to);
     }
-
-    /**
-     * Richer list — same filters as listMovements, but returns MovementDetailResponse
-     * with JOIN'd names. The frontend typically wants this version to avoid N+1
-     * fetches per row.
-     */
-    public List<MovementDetailResponse> listMovementsDetail(
-            Authentication auth, UUID potId, UUID partyId, UUID projectId,
+    public List<MovementDetailResponse> listMovementsDetail(Authentication auth, UUID potId, UUID partyId, UUID projectId,
             String status, LocalDate from, LocalDate to) {
-
-        AppUser me = cashAccess.currentUser(auth);
-        if (projectId != null) cashAccess.requireProjectAccess(me, projectId);
-
-        StringBuilder sql = new StringBuilder("""
-                select m.id, m.org_id, m.movement_type, m.amount, m.currency, m.movement_date,
-                       m.from_pot_id, fp.name as from_pot_name,
-                       m.to_pot_id,   tp.name as to_pot_name,
-                       m.project_id,  p.name as project_name,
-                       m.party_id,    py.name as party_name, py.type as party_type,
-                       m.label, m.note, m.status, m.process_instance_id,
-                       m.claimed_amount, m.assessed_amount, m.variance_reason,
-                       m.document_id, d.title as document_name,
-                       m.created_by,  m.created_at,
-                       m.posted_by,   pbu.full_name as posted_by_name,  m.posted_at,
-                       m.voided_by,   vu.full_name as voided_by_name,   m.voided_at,
-                       m.void_reason, m.void_requested_at, m.void_request_reason,
-                       m.payment_mode, m.payment_ref, m.voucher_no, m.nature, m.invoice_ref,
-                       m.bc_id, bc.reference as bc_reference,
-                       m.facture_id, fac.reference as facture_reference,
-                       m.money_kind, m.number, m.received_amount, m.received_at, m.reverses_id,
-                       (select r.number from cash_movement r where r.id = m.reverses_id) as reverses_number,
-                       (select r.id from cash_movement r where r.reverses_id = m.id) as reversed_by_id,
-                       (select r.number from cash_movement r where r.reverses_id = m.id) as reversed_by_number,
-                       tp.holder_id as to_pot_holder_id
-                from cash_movement m
-                left join cash_pot fp  on fp.id = m.from_pot_id
-                left join cash_pot tp  on tp.id = m.to_pot_id
-                left join project  p   on p.id  = m.project_id
-                left join party    py  on py.id  = m.party_id
-                left join app_user pbu on pbu.id = m.posted_by
-                left join app_user vu  on vu.id  = m.voided_by
-                left join document d   on d.id  = m.document_id
-                left join purchase_order bc on bc.id = m.bc_id
-                left join facture fac on fac.id = m.facture_id
-                where m.org_id = ?
-                """);
-        List<Object> args = new ArrayList<>();
-        args.add(me.getOrgId());
-
-        if (potId != null) {
-            sql.append(" and (m.from_pot_id = ? or m.to_pot_id = ?)");
-            args.add(potId); args.add(potId);
-        }
-        if (partyId != null) {
-            sql.append(" and m.party_id = ?");
-            args.add(partyId);
-        }
-        if (projectId != null) {
-            sql.append(" and m.project_id = ?");
-            args.add(projectId);
-        }
-        if (status != null && !status.isBlank()) {
-            sql.append(" and m.status = ?");
-            args.add(status.trim().toUpperCase());
-        }
-        if (from != null) {
-            sql.append(" and m.movement_date >= ?");
-            args.add(Date.valueOf(from));
-        }
-        if (to != null) {
-            sql.append(" and m.movement_date <= ?");
-            args.add(Date.valueOf(to));
-        }
-        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
-        args.add(me.getId());
-        sql.append(" order by m.movement_date desc, m.created_at desc");
-
-        return jdbc.queryForList(sql.toString(), args.toArray())
-                .stream()
-                .map(row -> toMovementDetailResponse(row, java.util.List.of(), me))
-                .toList();
+        return movementReads.listMovementsDetail(auth, potId, partyId, projectId, status, from, to);
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  ÉTAT DE CAISSE — statement + export (TASK 2)
-    //  Single JOINed query; same column set for both statement + export.
-    //  POSTED always included; DRAFT + (PENDING = DRAFT with a linked in-progress
-    //  PAYMENT_APPROVAL process instance) included with their status flag.
-    //  No N+1: pot names / party / project resolved in the same SELECT.
-    // ══════════════════════════════════════════════════════════════
-
-    /**
-     * GET /api/cash/pots/{potId}/statement?from=&to=&projectId=
-     *
-     * <p>Returns the "état de caisse" for a single pot — ordered lines that
-     * match what an Excel caisse sheet shows. POSTED rows always; DRAFT +
-     * PENDING (DRAFT with linked in-progress process) included with their
-     * status so the caisse sees pending lines alongside posted ones.
-     *
-     * <p>Access: caller must be able to read the pot (owner OR PERM_CASH_READ
-     * + project membership if PROJECT pot). Reuses {@link #getPot} for the
-     * access check so it stays consistent with the rest of the cash domain.
-     */
-    public List<StatementLine> getPotStatement(Authentication auth, UUID potId,
-                                                LocalDate from, LocalDate to, UUID projectId) {
-        AppUser me = cashAccess.currentUser(auth);
-        // getPot validates: pot in caller's org + project access if PROJECT pot
-        getPot(auth, potId);
-
-        List<Object> args = new ArrayList<>();
-        args.add(me.getOrgId());
-        StringBuilder sql = new StringBuilder("""
-                select m.id, m.movement_date, m.voucher_no,
-                       m.party_id,    py.name  as party_name,
-                       m.nature, m.label, m.movement_type,
-                       m.payment_mode, m.payment_ref, m.invoice_ref,
-                       m.amount, m.currency, m.status,
-                       m.project_id,  p.name   as project_name,
-                       m.process_instance_id, m.to_pot_id
-                from cash_movement m
-                left join party   py on py.id  = m.party_id
-                left join project p  on p.id   = m.project_id
-                where m.org_id = ?
-                  and (m.from_pot_id = ? or m.to_pot_id = ?)
-                """);
-        args.add(potId);
-        args.add(potId);
-
-        if (projectId != null) {
-            sql.append(" and m.project_id = ?");
-            args.add(projectId);
-        }
-        if (from != null) {
-            sql.append(" and m.movement_date >= ?");
-            args.add(Date.valueOf(from));
-        }
-        if (to != null) {
-            sql.append(" and m.movement_date <= ?");
-            args.add(Date.valueOf(to));
-        }
-        // Order: chronological by movement_date, then by created_at (stable
-        // tie-break so multiple lines on the same date keep their entry order).
-        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
-        args.add(me.getId());
-        sql.append(" order by m.movement_date asc, m.created_at asc");
-
-        return jdbc.queryForList(sql.toString(), args.toArray())
-                .stream()
-                .map(CashService::toStatementLine)
-                .toList();
+    // StatementReads: statement of an account and export
+    public List<StatementLine> getPotStatement(Authentication auth, UUID potId, LocalDate from, LocalDate to, UUID projectId) {
+        return statementReads.getPotStatement(auth, potId, from, to, projectId);
     }
-
-    /**
-     * GET /api/cash/movements/export?from=&to=&potId=&projectId=&status=
-     *
-     * <p>Same shape + ordering as {@link #getPotStatement} but org-wide
-     * (potId optional). Designed for the monthly cabinet/comptable export —
-     * the controller serializes the rows as JSON (default) or CSV (when the
-     * caller sends {@code Accept: text/csv}).
-     *
-     * <p>{@code status} filter accepts the raw codes: DRAFT, POSTED, VOID.
-     * The frontend maps PENDING → filter on (status=DRAFT + process_instance_id
-     * not null) client-side; we don't add a PENDING pseudo-status server-side
-     * because it would diverge from the DB column vocabulary.
-     */
-    public List<StatementLine> exportMovements(Authentication auth,
-                                                LocalDate from, LocalDate to,
-                                                UUID potId, UUID projectId, String status) {
-        AppUser me = cashAccess.currentUser(auth);
-        if (projectId != null) cashAccess.requireProjectAccess(me, projectId);
-
-        List<Object> args = new ArrayList<>();
-        args.add(me.getOrgId());
-        StringBuilder sql = new StringBuilder("""
-                select m.id, m.movement_date, m.voucher_no,
-                       m.party_id,    py.name  as party_name,
-                       m.nature, m.label, m.movement_type,
-                       m.payment_mode, m.payment_ref, m.invoice_ref,
-                       m.amount, m.currency, m.status,
-                       m.project_id,  p.name   as project_name,
-                       m.process_instance_id, m.to_pot_id
-                from cash_movement m
-                left join party   py on py.id  = m.party_id
-                left join project p  on p.id   = m.project_id
-                where m.org_id = ?
-                """);
-
-        if (potId != null) {
-            sql.append(" and (m.from_pot_id = ? or m.to_pot_id = ?)");
-            args.add(potId); args.add(potId);
-        }
-        if (projectId != null) {
-            sql.append(" and m.project_id = ?");
-            args.add(projectId);
-        }
-        if (status != null && !status.isBlank()) {
-            sql.append(" and m.status = ?");
-            args.add(status.trim().toUpperCase());
-        }
-        if (from != null) {
-            sql.append(" and m.movement_date >= ?");
-            args.add(Date.valueOf(from));
-        }
-        if (to != null) {
-            sql.append(" and m.movement_date <= ?");
-            args.add(Date.valueOf(to));
-        }
-        sql.append(" and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)");
-        args.add(me.getId());
-        sql.append(" order by m.movement_date asc, m.created_at asc");
-
-        return jdbc.queryForList(sql.toString(), args.toArray())
-                .stream()
-                .map(CashService::toStatementLine)
-                .toList();
-    }
-
-    /** Mapper for StatementLine — joins resolved as columns in the SELECT. */
-    private static StatementLine toStatementLine(Map<String, Object> row) {
-        Object dateObj = row.get("movement_date");
-        LocalDate movementDate = dateObj == null ? null
-                : (dateObj instanceof Date d ? d.toLocalDate()
-                    : LocalDate.parse(dateObj.toString()));
-        return new StatementLine(
-                (UUID) row.get("id"),
-                movementDate,
-                (String) row.get("voucher_no"),
-                (UUID) row.get("party_id"),
-                (String) row.get("party_name"),
-                (String) row.get("nature"),
-                (String) row.get("label"),
-                (String) row.get("movement_type"),
-                (String) row.get("payment_mode"),
-                (String) row.get("payment_ref"),
-                (String) row.get("invoice_ref"),
-                (BigDecimal) row.get("amount"),
-                (String) row.get("currency"),
-                (String) row.get("status"),
-                (UUID) row.get("project_id"),
-                (String) row.get("project_name"),
-                (UUID) row.get("process_instance_id"),
-                (UUID) row.get("to_pot_id")
-        );
+    public List<StatementLine> exportMovements(Authentication auth, LocalDate from, LocalDate to, UUID potId, UUID projectId, String status) {
+        return statementReads.exportMovements(auth, from, to, potId, projectId, status);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -1158,7 +698,7 @@ public class CashService {
         AppUser me = cashAccess.currentUser(auth);
         cashAccess.requireCanPostOrVoid(auth, me, "CASH_POST");
 
-        Map<String, Object> row = fetchMovementForUpdate(id, me.getOrgId());
+        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
         String status = (String) row.get("status");
         // TASK 1 hardening: can't post a POSTED (already done) or VOID (dead).
         if ("POSTED".equals(status)) {
@@ -1264,7 +804,7 @@ public class CashService {
                     "Un motif d'annulation est obligatoire");
         }
 
-        Map<String, Object> row = fetchMovementForUpdate(id, me.getOrgId());
+        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
         String status = (String) row.get("status");
         boolean inTransit = "IN_TRANSIT".equals(status);
         if (!"POSTED".equals(status) && !inTransit) {
@@ -1346,7 +886,7 @@ public class CashService {
                     "Un motif de demande d'annulation est obligatoire");
         }
 
-        Map<String, Object> row = fetchMovementForUpdate(id, me.getOrgId());
+        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
         String status = (String) row.get("status");
         if (!"POSTED".equals(status)) {
             throw new BusinessRuleException("MOVEMENT_NOT_POSTED",
@@ -1399,7 +939,7 @@ public class CashService {
         UUID orgId = poster.getOrgId();
 
         // 2. Fetch movement with row lock
-        Map<String, Object> row = fetchMovementForUpdate(movementId, orgId);
+        Map<String, Object> row = movementRows.fetchMovementForUpdate(movementId, orgId);
         String status = (String) row.get("status");
 
         // 3. Idempotent: already POSTED → no-op
@@ -1653,31 +1193,6 @@ public class CashService {
         return rows.isEmpty() ? null : rows.get(0);
     }
 
-    // ══════════════════════════════════════════════════════════════
-    //  ROW FETCHERS + MAPPERS
-    // ══════════════════════════════════════════════════════════════
-
-    /** Fetch one movement row with lock (FOR UPDATE) — for post/void/attach. */
-    private Map<String, Object> fetchMovementForUpdate(UUID id, UUID orgId) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, movement_type, amount, currency, movement_date,
-                       from_pot_id, to_pot_id, project_id, party_id, label, note, status,
-                       process_instance_id, created_by, created_at, posted_by, posted_at,
-                       voided_by, voided_at, void_reason,
-                       claimed_amount, assessed_amount, variance_reason, document_id,
-                       payment_mode, payment_ref, voucher_no, nature, invoice_ref,
-                       bc_id, facture_id, money_kind, number, received_amount, reverses_id
-                from cash_movement
-                where id = ? and org_id = ?
-                for update
-                """, id, orgId);
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("MOVEMENT_NOT_FOUND",
-                    "Mouvement introuvable");
-        }
-        return rows.get(0);
-    }
-
     /** Part 4.1 — Validate commercial link belongs to org + project matches. */
     private void validateCommercialLink(UUID linkId, UUID orgId, UUID movementProjectId,
                                           String tableName, String errorCode) {
@@ -1690,137 +1205,5 @@ public class CashService {
             throw new BusinessRuleException(errorCode,
                     "Le " + tableName + " n'appartient pas au même projet que le paiement");
         }
-    }
-
-    private Map<String, Object> fetchMovementForRead(UUID id, UUID orgId) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, org_id, movement_type, amount, currency, movement_date,
-                       from_pot_id, to_pot_id, project_id, party_id, label, note, status,
-                       process_instance_id, created_by, created_at, posted_by, posted_at,
-                       voided_by, voided_at, void_reason,
-                       claimed_amount, assessed_amount, variance_reason, document_id,
-                       payment_mode, payment_ref, voucher_no, nature, invoice_ref,
-                       bc_id, facture_id, money_kind, number, received_amount, reverses_id
-                from cash_movement
-                where id = ? and org_id = ?
-                """, id, orgId);
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("MOVEMENT_NOT_FOUND",
-                    "Mouvement introuvable");
-        }
-        return rows.get(0);
-    }
-
-    private static MovementResponse toMovementResponse(Map<String, Object> row) {
-        return new MovementResponse(
-                (UUID) row.get("id"),
-                (UUID) row.get("org_id"),
-                (String) row.get("movement_type"),
-                (BigDecimal) row.get("amount"),
-                (String) row.get("currency"),
-                ((Date) row.get("movement_date")).toLocalDate(),
-                (UUID) row.get("from_pot_id"),
-                (UUID) row.get("to_pot_id"),
-                (UUID) row.get("project_id"),
-                (UUID) row.get("party_id"),
-                (String) row.get("label"),
-                (String) row.get("note"),
-                (String) row.get("status"),
-                (UUID) row.get("process_instance_id"),
-                (UUID) row.get("created_by"),
-                toInstant(row.get("created_at")),
-                (UUID) row.get("posted_by"),
-                toInstant(row.get("posted_at")),
-                (UUID) row.get("voided_by"),
-                toInstant(row.get("voided_at")),
-                (String) row.get("void_reason"),
-                (BigDecimal) row.get("claimed_amount"),
-                (BigDecimal) row.get("assessed_amount"),
-                (String) row.get("variance_reason"),
-                (UUID) row.get("document_id"),
-                // V26 enriched fields
-                (String) row.get("payment_mode"),
-                (String) row.get("payment_ref"),
-                (String) row.get("voucher_no"),
-                (String) row.get("nature"),
-                (String) row.get("invoice_ref"),
-                (UUID) row.get("bc_id"),
-                (UUID) row.get("facture_id"),
-                (String) row.get("money_kind"),
-                (String) row.get("number"),
-                (BigDecimal) row.get("received_amount"),
-                (UUID) row.get("reverses_id")
-        );
-    }
-
-    /** Mapper for the richer response — uses JOIN'd columns (from_pot_name, etc.). */
-    private static MovementDetailResponse toMovementDetailResponse(Map<String, Object> row,
-                                                                   java.util.List<String> materialWarnings,
-                                                                   AppUser viewer) {
-        UUID holder = (UUID) row.get("to_pot_holder_id");
-        boolean canConfirm = "IN_TRANSIT".equals(row.get("status")) && viewer != null
-                && (viewer.getId().equals(holder) || Boolean.TRUE.equals(viewer.getIsOwner()));
-        Object movementDateObj = row.get("movement_date");
-        LocalDate movementDate = movementDateObj == null ? null
-                : (movementDateObj instanceof Date d ? d.toLocalDate()
-                    : LocalDate.parse(movementDateObj.toString()));
-        return new MovementDetailResponse(
-                (UUID) row.get("id"),
-                (UUID) row.get("org_id"),
-                (String) row.get("movement_type"),
-                (BigDecimal) row.get("amount"),
-                (String) row.get("currency"),
-                movementDate,
-                (UUID) row.get("from_pot_id"),
-                (String) row.get("from_pot_name"),
-                (UUID) row.get("to_pot_id"),
-                (String) row.get("to_pot_name"),
-                (UUID) row.get("project_id"),
-                (String) row.get("project_name"),
-                (UUID) row.get("party_id"),
-                (String) row.get("party_name"),
-                (String) row.get("party_type"),
-                (String) row.get("label"),
-                (String) row.get("note"),
-                (String) row.get("status"),
-                (UUID) row.get("process_instance_id"),
-                (UUID) row.get("created_by"),
-                toInstant(row.get("created_at")),
-                (UUID) row.get("posted_by"),
-                (String) row.get("posted_by_name"),
-                toInstant(row.get("posted_at")),
-                (UUID) row.get("voided_by"),
-                (String) row.get("voided_by_name"),
-                toInstant(row.get("voided_at")),
-                (String) row.get("void_reason"),
-                (BigDecimal) row.get("claimed_amount"),
-                (BigDecimal) row.get("assessed_amount"),
-                (String) row.get("variance_reason"),
-                (UUID) row.get("document_id"),
-                (String) row.get("document_name"),
-                // V26 enriched fields
-                (String) row.get("payment_mode"),
-                (String) row.get("payment_ref"),
-                (String) row.get("voucher_no"),
-                (String) row.get("nature"),
-                (String) row.get("invoice_ref"),
-                // V28 (TASK 6) — void request flag
-                toInstant(row.get("void_requested_at")),
-                (String) row.get("void_request_reason"),
-                (UUID) row.get("bc_id"),
-                (String) row.get("bc_reference"),
-                (UUID) row.get("facture_id"),
-                (String) row.get("facture_reference"),
-                materialWarnings != null ? materialWarnings : java.util.List.of(),
-                (String) row.get("money_kind"),
-                (String) row.get("number"),
-                (BigDecimal) row.get("received_amount"),
-                toInstant(row.get("received_at")),
-                (UUID) row.get("reverses_id"),
-                (String) row.get("reverses_number"),
-                (UUID) row.get("reversed_by_id"),
-                (String) row.get("reversed_by_number"),
-                canConfirm
-        );
     }
 }
