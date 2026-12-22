@@ -1,160 +1,152 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
-import { DatePickerModule } from 'primeng/datepicker';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { localDay } from '@app/core/models/payable.model';
+import { PartyService } from '@app/core/services/party.service';
+import { ProjectService } from '@app/core/services/project.service';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { StockService } from '@app/core/services/stock.service';
-import { ProjectService } from '@app/core/services/project.service';
-import { AuthService } from '@app/core/auth.service';
-import { PERM } from '@app/core/permissions';
-import { StockItem } from '@app/core/models/stock.model';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { Unsaved } from '@app/shared/forms/leave.guard';
+import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { moneyText } from '@app/shared/ui/money.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { KnownPriceApi } from './order/known-price.api';
+import { KnownPrice, OrderDraft, emptyLine, totalOf } from './order/order-line';
+import { OrderLinesComponent } from './order/order-lines.component';
 
-/** The day the person chose. toISOString() would give the day before: midnight in Tunis is 23:00 UTC. */
-function localDay(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
+/**
+ * « Nouveau bon de commande ». The supplier and the prices are asked here (T37 A9): without them the visa per supplier (D138), the
+ * comparison with the invoice (D157) and the cost of the chantier have nothing to work with. A missing one is said, never blocking.
+ */
 @Component({
-    selector: 'app-bc-form',
-    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule, DatePickerModule],
-    template: `
-    <section class="bc-form">
-      <header class="head">
-        <h1>Nouveau bon de commande</h1>
-        <a class="back" [routerLink]="'/stock/commandes'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Retour</a>
-      </header>
-      <div class="card">
-        <div class="grid">
-          <div class="field">
-            <label for="bc-site">Chantier <span class="req">*</span></label>
-            <p-select inputId="bc-site" [options]="projects()" [(ngModel)]="projectId" placeholder="Choisir le chantier"
-                      optionLabel="name" optionValue="id" filter="true" styleClass="w-100" />
-          </div>
-          <div class="field">
-            <label for="bc-ref">Référence</label>
-            <input pInputText id="bc-ref" [(ngModel)]="reference" placeholder="BC-2026-001" />
-          </div>
-          <div class="field">
-            <label for="bc-date">Date de commande</label>
-            <p-datepicker inputId="bc-date" [(ngModel)]="orderedAt" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-100" />
-          </div>
-          <div class="field">
-            <label for="bc-due">Livraison prévue</label>
-            <p-datepicker inputId="bc-due" [(ngModel)]="expectedAt" dateFormat="dd/mm/yy" [showIcon]="true" styleClass="w-100" />
-          </div>
-          <div class="field field-wide">
-            <label for="bc-notes">Notes</label>
-            <textarea pTextarea id="bc-notes" [(ngModel)]="notes" rows="2"></textarea>
-          </div>
-        </div>
-
-        <div class="lines-section">
-          <h2>Lignes</h2>
-          @for (line of lines(); track $index; let i = $index) {
-            <!-- On a phone each line is a small card: article on its own row, then quantity, unit and the remove button. -->
-            <div class="line-row">
-              <p-select [options]="itemOptions()" [(ngModel)]="line.itemId" placeholder="Article" [ariaLabel]="'Article, ligne ' + (i + 1)"
-                        optionLabel="label" optionValue="id" filter="true" styleClass="line-item" />
-              <p-inputNumber [(ngModel)]="line.qty" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="3" [ariaLabel]="'Quantité, ligne ' + (i + 1)"
-                             [min]="0.001" placeholder="Quantité" styleClass="line-qty" />
-              <input pInputText [(ngModel)]="line.uom" placeholder="Unité" class="uom-input" [attr.aria-label]="'Unité, ligne ' + (i + 1)" />
-              <button pButton icon="pi pi-times" [text]="true" severity="danger" [attr.aria-label]="'Retirer la ligne ' + (i + 1)" (click)="removeLine(i)"></button>
+  selector: 'app-bc-form',
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, OrderLinesComponent, PageComponent, PickComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(input)': 'touched.set(true)', '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
+  template: `
+    <hydra-page title="Nouveau bon de commande" sub="Il reste en brouillon jusqu'à sa confirmation.">
+      <form (submit)="$event.preventDefault()" novalidate>
+        <div class="fields">
+          <section>
+            <h2>À qui, pour quoi</h2>
+            <div class="two">
+              <hydra-field label="Chantier" for="o-site" [error]="errors().site">
+                <hydra-pick inputId="o-site" [options]="siteOptions()" [chosen]="siteName()" [invalid]="!!errors().site" placeholder="Choisir le chantier"
+                            (picked)="site.set($event?.id ?? null); touched.set(true)" />
+              </hydra-field>
+              <hydra-field label="Fournisseur" for="o-supplier" help="Il sert au seuil de visa et à la comparaison des prix.">
+                <hydra-pick inputId="o-supplier" [options]="supplierOptions()" [chosen]="supplierName()" placeholder="Choisir le fournisseur"
+                            (picked)="supplier.set($event?.id ?? null); touched.set(true)" />
+              </hydra-field>
+              <hydra-field label="Date de commande" for="o-date" [error]="errors().date"><hydra-date-input inputId="o-date" [value]="date()" (valueChange)="date.set($event)" /></hydra-field>
+              <hydra-field label="Livraison prévue" for="o-due" [optional]="true"><hydra-date-input inputId="o-due" [value]="due()" (valueChange)="due.set($event)" /></hydra-field>
             </div>
-          }
-          <button pButton label="Ajouter une ligne" icon="pi pi-plus" [text]="true" (click)="addLine()"></button>
+            <hydra-field label="Référence du fournisseur" for="o-ref" [optional]="true" help="Son devis, par exemple. HYDRA donne le numéro du bon à la confirmation.">
+              <input #ref id="o-ref" class="hy-input" maxlength="100" autocomplete="off" [value]="reference()" (input)="reference.set(ref.value)" />
+            </hydra-field>
+          </section>
+          <section>
+            <h2>Ce qui est commandé</h2>
+            <app-order-lines [(lines)]="lines" [items]="items()" [known]="known()" />
+            @if (errors().lines) { <p class="bad" role="alert"><hydra-icon name="late" /> {{ errors().lines }}</p> }
+            <hydra-field label="Note" for="o-notes" [optional]="true">
+              <textarea #text id="o-notes" class="hy-input" rows="2" maxlength="1000" [value]="notes()" (input)="notes.set(text.value)"></textarea>
+            </hydra-field>
+          </section>
         </div>
-
-        <div class="actions">
-          <p-button label="Annuler" [text]="true" routerLink="/stock/commandes" />
-          <p-button label="Créer le bon de commande" icon="pi pi-check"
-                    [disabled]="!projectId || lines().length === 0" [loading]="saving()"
-                    (onClick)="submit()"></p-button>
-        </div>
-      </div>
-    </section>
+        <aside>
+          <div class="total" aria-live="polite">
+            <h2>Total HT</h2>
+            <strong>{{ total() == null ? '—' : money(total()) }}</strong>
+            @if (noPrice()) { <p><hydra-icon name="info" /> <span>Il manque un prix : le total n'est pas connu et la facture ne pourra pas être comparée sur le prix.</span></p> }
+            @if (!supplier()) { <p><hydra-icon name="info" /> <span>Sans fournisseur, les prix ne sont pas comparés et le seuil de visa ne compte pas ce bon.</span></p> }
+          </div>
+          <hydra-button kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" (press)="submit()" />
+        </aside>
+      </form>
+    </hydra-page>
   `,
-    styles: [`.bc-form { max-width: 800px; }
-    .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hy-2); margin-bottom: var(--hy-4); }
-    .head h1 { margin: 0; font-size: var(--hy-title); }
-    .back { color: var(--hy-ink-2); text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: var(--hy-2); }
-    .card { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-6); display: flex; flex-direction: column; gap: var(--hy-4); }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-4); }
-    .field { display: flex; flex-direction: column; gap: var(--hy-1); }
-    .field.field-wide { grid-column: 1 / -1; }
-    .field label { font-weight: 600; }
-    .req { color: var(--hy-bad); }
-    :host ::ng-deep .w-100 { width: 100%; }
-    :host ::ng-deep textarea { width: 100%; resize: vertical; }
-    .lines-section { border-top: 1px solid var(--hy-line); padding-top: var(--hy-4); }
-    .lines-section h2 { font-size: var(--hy-text-l); margin: 0 0 var(--hy-3); }
-    .line-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 80px auto; gap: var(--hy-2); align-items: center; margin-bottom: var(--hy-2); }
-    :host ::ng-deep .line-item, :host ::ng-deep .line-qty, :host ::ng-deep .line-qty input { width: 100%; min-width: 0; }
-    .uom-input { width: 100%; min-width: 0; }
-    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hy-2); border-top: 1px solid var(--hy-line); padding-top: var(--hy-4); }
-    @media (max-width: 640px) {
-      .card { padding: var(--hy-4); }
-      .grid { grid-template-columns: 1fr; }
-      .line-row { grid-template-columns: minmax(0, 1fr) 80px auto; padding: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r); }
-      :host ::ng-deep .line-item { grid-column: 1 / -1; }
-    }
-  `]
+  styleUrl: './invoice/invoice-form.component.scss',
+  styles: `
+    .total strong { font-size: var(--hy-title); font-variant-numeric: tabular-nums; }
+    .total p { display: flex; gap: var(--hy-2); margin: 0; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+  `,
 })
-export class BcFormComponent implements OnInit {
-  private purchase = inject(PurchaseService);
-  private stock = inject(StockService);
-  private projectService = inject(ProjectService);
-  private auth = inject(AuthService);
-  private router = inject(Router);
-  private msgs = inject(MessageService);
+export class BcFormComponent implements Unsaved {
+  private readonly purchase = inject(PurchaseService);
+  private readonly stock = inject(StockService);
+  private readonly parties = inject(PartyService);
+  private readonly prices = inject(KnownPriceApi);
+  private readonly router = inject(Router);
+  private readonly msgs = inject(MessageService);
 
-  canMove = computed(() => this.auth.can(PERM.PURCHASE_WRITE) || !!this.auth.me()?.isOwner);
-  saving = signal(false);
+  protected readonly site = signal<string | null>(null);
+  protected readonly supplier = signal<string | null>(null);
+  protected readonly date = signal(localDay(new Date()));
+  protected readonly due = signal('');
+  protected readonly reference = signal('');
+  protected readonly notes = signal('');
+  protected readonly lines = signal<OrderDraft[]>([emptyLine()]);
+  protected readonly touched = signal(false);
+  protected readonly tried = signal(false);
+  protected readonly busy = signal(false);
+  private readonly saved = signal(false);
 
-  projectId: string | null = null;
-  reference = '';
-  orderedAt: Date = new Date();
-  expectedAt: Date | null = null;
-  notes = '';
+  protected readonly money = moneyText;
+  protected readonly items = this.stock.items;
+  private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
+  protected readonly siteOptions = computed<PickOption[]>(() => this.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
+  protected readonly siteName = computed(() => this.sites().find(p => p.id === this.site())?.name ?? '');
+  protected readonly supplierOptions = computed<PickOption[]>(() => this.parties.parties().filter(p => p.active !== false && p.type !== 'OTHER')
+    .map(p => ({ id: p.id, label: p.name, icon: 'person' })));
+  protected readonly supplierName = computed(() => this.supplierOptions().find(o => o.id === this.supplier())?.label ?? '');
 
-  lines = signal<{ itemId: string | null; qty: number | null; uom: string }[]>([{ itemId: null, qty: null, uom: 'sac' }]);
+  /** Asked again only when the supplier, the day or the articles change, not at each digit of a price. */
+  private readonly asked = computed(() => JSON.stringify([this.supplier(), this.date(), this.lines().map(l => l.itemId).filter(Boolean)]));
+  protected readonly known = toSignal(toObservable(this.asked).pipe(distinctUntilChanged(), debounceTime(150), map(a => JSON.parse(a) as [string | null, string, string[]]),
+    switchMap(([supplier, on, items]) => this.prices.of(supplier, items, on))), { initialValue: [] as KnownPrice[] });
 
-  projects = signal<{ id: string; name: string }[]>([]);
-  itemOptions = computed(() => this.stock.items().filter(i => i.active).map(i => ({ id: i.id, label: `${i.name}${i.code ? ' (' + i.code + ')' : ''}` })));
+  protected readonly filled = computed(() => this.lines().filter(l => l.itemId || l.qty || l.price));
+  protected readonly total = computed(() => totalOf(this.filled()));
+  protected readonly noPrice = computed(() => this.filled().some(l => l.price == null));
+  private readonly problems = computed(() => {
+    const p: { site?: string; date?: string; lines?: string } = {};
+    if (!this.site()) p.site = 'Choisissez le chantier.';
+    if (!this.date()) p.date = 'Indiquez la date.';
+    if (!this.filled().length) p.lines = 'Ajoutez au moins un article.';
+    else if (this.filled().some(l => !l.itemId)) p.lines = "Une ligne n'a pas d'article : choisissez-le, ou retirez la ligne.";
+    else if (this.filled().some(l => !l.qty || l.qty <= 0)) p.lines = "Une ligne n'a pas de quantité.";
+    return p;
+  });
+  protected readonly errors = computed(() => this.tried() ? this.problems() : {});
 
-  ngOnInit(): void {
-    this.stock.loadItems().subscribe();
-    this.projectService.carriers().subscribe(opts => this.projects.set((opts ?? []).map(o => ({ id: o.id, name: o.name }))));
+  constructor() {
+    this.stock.loadItems().pipe(takeUntilDestroyed()).subscribe();
+    this.parties.loadParties().pipe(takeUntilDestroyed()).subscribe();
   }
 
-  addLine(): void { this.lines.update(l => [...l, { itemId: null, qty: null, uom: 'sac' }]); }
-  removeLine(idx: number): void { this.lines.update(l => l.filter((_, i) => i !== idx)); }
+  dirty(): boolean { return this.touched() && !this.saved(); }
 
-  submit(): void {
-    if (!this.projectId || this.lines().length === 0) return;
-    this.saving.set(true);
+  protected submit(): void {
+    this.tried.set(true);
+    if (Object.keys(this.problems()).length || this.busy()) return;
+    this.busy.set(true);
     this.purchase.createBc({
-      projectId: this.projectId,
-      reference: this.reference.trim() || null,
-      orderedAt: localDay(this.orderedAt),
-      expectedAt: this.expectedAt ? localDay(this.expectedAt) : null,
-      notes: this.notes.trim() || null,
-      lines: this.lines().filter(l => l.itemId && l.qty && l.qty > 0).map(l => ({
-        itemId: l.itemId,
-        qtyOrdered: l.qty,
-        uom: l.uom || 'sac',
-      })),
+      projectId: this.site(), supplierPartyId: this.supplier(), reference: this.reference().trim() || null, orderedAt: this.date(), expectedAt: this.due() || null,
+      notes: this.notes().trim() || null,
+      lines: this.filled().map(l => ({ itemId: l.itemId, qtyOrdered: l.qty, uom: l.uom.trim() || null, unitPrice: l.price })),
     }).subscribe(bc => {
-      this.saving.set(false);
-      if (bc) {
-        this.msgs.add({ severity: 'success', summary: 'BC créé', detail: bc.reference || bc.id });
-        this.router.navigate(['/stock/commandes', bc.id]);
-      }
+      this.busy.set(false);
+      if (!bc) return;
+      this.saved.set(true);
+      this.msgs.add({ severity: 'success', summary: 'Brouillon enregistré', detail: 'Vérifiez, puis confirmez.' });
+      void this.router.navigate(['/stock/commandes', bc.id]);
     });
   }
 }
