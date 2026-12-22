@@ -1,0 +1,8 @@
+[Unit]
+Description=HYDRA: encrypted backup, every night and every noon
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/hydra backup

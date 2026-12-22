@@ -40,6 +40,7 @@ public class SiteEntryQuery {
     private static final Filter ALL = new Filter(null, null, null, null, null);
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Africa/Tunis"));
 
+    /** T56. status: also TO_FIX (refused, not sent again) and ACCEPTED_MONTH (accepted this month). source: also mine (what I wrote). */
     public record Filter(UUID projectId, String status, String kind, String source, String q) {}
 
     /** warnings: NO_PHOTO, PHOTO_REUSED, LATE, CLOCK, NO_POSITION, MOCKED. resultStatus: state of the receipt or payment. */
@@ -314,9 +315,20 @@ public class SiteEntryQuery {
             for (int i = 0; i < 3; i++) args.add(me.getId());
         }
         if (f.projectId() != null) { w.append(" and e.project_id = ?"); args.add(f.projectId()); }
-        one(w, args, "status", f.status(), STATUSES);
+        if ("TO_FIX".equals(f.status())) {
+            w.append(" and e.status = 'REFUSED' and not exists (select 1 from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED')");
+        } else if ("ACCEPTED_MONTH".equals(f.status())) {
+            w.append(" and e.status = 'ACCEPTED' and e.decided_at >= date_trunc('month', now() at time zone 'Africa/Tunis') at time zone 'Africa/Tunis'");
+        } else {
+            one(w, args, "status", f.status(), STATUSES);
+        }
         one(w, args, "kind", f.kind(), SiteEntryService.KINDS);
-        one(w, args, "source", f.source(), SOURCES);
+        if ("mine".equals(f.source())) {
+            w.append(" and e.author_id = ?");
+            args.add(me.getId());
+        } else {
+            one(w, args, "source", f.source(), SOURCES);
+        }
         if (SiteEntryService.blank(f.q()) != null) {
             w.append(" and lower(concat_ws(' ', e.note, e.party_name, e.paper_ref, e.reported_by, e.article_label, p.name, a.full_name)) like ?");
             args.add("%" + f.q().trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");

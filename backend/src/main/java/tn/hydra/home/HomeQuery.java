@@ -9,7 +9,10 @@ import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.voucher.VoucherQuery;
 import tn.hydra.check.CheckQuery;
+import tn.hydra.field.MyTicketsQuery;
 import tn.hydra.period.PeriodCloseService;
+import tn.hydra.cost.CostQuery;
+import tn.hydra.process.BlockersQuery;
 import tn.hydra.process.MyActionsService;
 import tn.hydra.market.MarketQuery;
 import tn.hydra.subcontract.SubcontractHome;
@@ -49,7 +52,9 @@ public class HomeQuery {
 
     /** money, alerts (T29): absent without CASH_READ; sites: given instead of it, to who may open chantiers. */
     /** othersWatch: for the gérant, how many money alerts another person repairs (T29 shows him the red ones only). */
-    public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites, List<AlertQuery.HomeAlert> alerts, int othersWatch) {}
+    /** tickets (T56): my cash tickets and the boxes I hold; absent for who has neither. */
+    public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites, List<AlertQuery.HomeAlert> alerts, int othersWatch,
+                       MyTicketsQuery.Mine tickets) {}
 
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
@@ -74,10 +79,17 @@ public class HomeQuery {
     private final MarketQuery markets;
     private final CheckQuery checks;
     private final HeldMoney held;
+    private final BlockersQuery blockers;
+    private final CostQuery costs;
+    private final MyTicketsQuery myCash;
 
     public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
-                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, CheckQuery checks, HeldMoney held) {
+                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, CheckQuery checks, HeldMoney held,
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash) {
+        this.blockers = blockers;
+        this.costs = costs;
+        this.myCash = myCash;
         this.held = held;
         this.checks = checks;
         this.markets = markets;
@@ -107,6 +119,11 @@ public class HomeQuery {
         if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
         if (can(auth, "PURCHASE_READ") && can(auth, "PURCHASE_WRITE")) withoutPrice(me, lines);
+        if (can(auth, "COST_ASSIGN") && can(auth, "COST_READ")) {                    // T60: an expense without a lot makes each margin wrong
+            add(lines, "TO_CLASS", costs.parts(me, new CostQuery.Filter(null, "TODO", null, null, null, null), 0, 1).total(), 0, null, null);
+        }
+        BlockersQuery.Stuck stuck = blockers.stuck(me);                              // T60: target = how many nobody can do
+        if (stuck != null) add(lines, "STUCK", stuck.count(), stuck.late(), day(stuck.oldest()), Long.toString(stuck.nobody()));
         if (can(auth, "TICKET_READ")) myTickets(auth, lines);
         if (can(auth, "SUBCONTRACT_VALIDATE")) {
             for (SubcontractHome.Todo t : subcontracts.todo(me)) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));
@@ -128,7 +145,8 @@ public class HomeQuery {
         AlertQuery.HomeWatch watch = readsMoney ? alerts.home(auth, me, lines.stream().anyMatch(l -> "CASH_COUNT".equals(l.code()))) : null;
         return new Home(lines, readsMoney ? money.read(auth, me, toPay) : null,
                 !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null,
-                watch == null ? null : watch.alerts(), watch == null ? 0 : watch.others());
+                watch == null ? null : watch.alerts(), watch == null ? 0 : watch.others(),
+                can(auth, "FIELD_CREATE") ? myCash.read(auth, me).orElse(null) : null);
     }
 
     /** The lines of « Mes actions ». Who explains the bank gets one line for all its lines, not a second one for the old ones. */

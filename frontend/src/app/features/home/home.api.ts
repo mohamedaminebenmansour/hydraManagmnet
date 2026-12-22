@@ -31,6 +31,14 @@ export interface HomeSite {
   name: string;
 }
 
+export interface TicketCount { count: number; amount: number }
+
+/** A box I hold (T56). left and waiting: null while the box must be counted first, never shown as 0. */
+export interface HomeBox { id: string; name: string; left: number | null; waiting: number | null; countFirst: boolean }
+
+/** My cash tickets by state, and my boxes (T56). */
+export interface HomeTickets { toFix: TicketCount; waiting: TicketCount; accepted: TicketCount; boxes: HomeBox[] }
+
 export interface Home {
   lines: HomeLine[];
   money: HomeMoney | null;
@@ -38,6 +46,8 @@ export interface Home {
   alerts?: HomeAlert[] | null;
   /** For the gérant: money alerts that another person repairs (shown as one line, T29 shows him the red ones only). */
   othersWatch?: number;
+  /** Absent for who holds no box and has no ticket to follow. */
+  tickets?: HomeTickets | null;
 }
 
 @Injectable({ providedIn: 'root' })
