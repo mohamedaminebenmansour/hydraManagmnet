@@ -354,8 +354,8 @@ export class ApprovalDeskComponent implements OnInit {
     if (!d || !this.canApprove(d)) return;
     this.acting.set(true);
     this.processService.complete(d.instanceId, d.stepInstanceId, {}).subscribe({
-      next: r => {
-        this.acting.set(false); if (r.newStatus === 'ERROR') return; // the service has said why (T69)
+      next: () => {
+        this.acting.set(false);
         this.msgs.add({
           severity: 'success', summary: 'Paiement approuvé',
           detail: 'L\'étape a été validée.',
@@ -383,8 +383,8 @@ export class ApprovalDeskComponent implements OnInit {
     if (!d || !this.rejectComment.trim()) return;
     this.acting.set(true);
     this.processService.reject(d.instanceId, d.stepInstanceId, this.rejectComment.trim()).subscribe({
-      next: r => {
-        this.acting.set(false); if (r.newStatus === 'ERROR') return; // the service has said why (T69)
+      next: () => {
+        this.acting.set(false);
         this.msgs.add({
           severity: 'success', summary: 'Paiement rejeté',
           detail: 'Le paiement a été rejeté avec votre commentaire.',

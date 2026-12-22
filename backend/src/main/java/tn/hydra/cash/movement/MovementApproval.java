@@ -193,6 +193,12 @@ public class MovementApproval {
                 "{\"reason\":\"process rejected\",\"rejectedBy\":\"" + rejectedBy + "\"}");
     }
 
+    /** The request was taken back before the approval: a draft again, and nobody « refused » it. */
+    public void handleProcessWithdrawn(UUID movementId, UUID orgId, UUID by) {
+        jdbc.update("update cash_movement set process_instance_id = null where id = ? and org_id = ? and status = 'DRAFT'", movementId, orgId);
+        audit.logAs(orgId, by, "CASH_MOVEMENT_WITHDRAWN", "cash_movement", movementId, "{}");
+    }
+
     /**
      * Public read for subject_id resolution — used by ProcessService when
      * completing a step, to look up the movement tied to a process instance.

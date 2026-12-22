@@ -240,7 +240,7 @@ export class MyTasksComponent implements OnInit {
         this.msgs.add({ severity: 'success', summary: 'Valid\u00e9' });
         this.reload();
       },
-      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: '\u00c9chec de la validation' }),
+      error: () => this.reload(), // the service already said why
     });
   }
 
@@ -264,7 +264,7 @@ export class MyTasksComponent implements OnInit {
         this.closeRejectDialog();
         this.reload();
       },
-      error: () => this.msgs.add({ severity: 'error', summary: 'Erreur', detail: '\u00c9chec du rejet' }),
+      error: () => this.reload(), // the service already said why
     });
   }
 
