@@ -4,7 +4,20 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (18/12/2026): foundation F1–F8 done; money V1.0 to V1.8 merged; V1.9 « Bon pour paiement » in review (PR #107). New front approved by the owner (D151, `docs/core/FRONT-V2.md`); T16 (rights), T17 (V1.10), T11 (Angular 21) and T18 (menu, components, login) and T19 (home page) merged; T21 (one money form) and T23 (invoice against delivery) merged; T28 (money tree) and T29 (accounts and alerts) merged; UX fixes, screen tests and demo money (T31b, T32, T33, T34) merged. T24–T24c (subcontractors), T25 (cash tickets), T30 (dashboards) and T31 (forecast) merged; T27 (client market and décompte) merged; T40 (quantity checks) and T43 (client debt, margin) merged; T35 has its spec. Next: one real project beside Excel for a month (needs O6 and O9).**
+**Current phase (22/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
+**Next, in this order**: T46 safety tests → T14 split the two big classes → T47 guards → T48 trial change → V0 with one real site.
+
+## Road (what we build, and when; the detail is in each task)
+
+| Stage | What | Finished when | Tasks |
+|---|---|---|---|
+| 1 Easy to change | Tests of today's behaviour, two big classes split, guards | A real workflow change touches 5 files or fewer | T46, T14, T47, T48 |
+| 2 V0, one real site | Repository private, backup restored once, agreement signed; one month of real payments beside the Excel | The month gives the same totals as the Excel | O5, O6, O9 |
+| 3 One look (beside stage 2) | One theme, old screens place by place | Changing the look touches `styles` and `shared` only | T49, T22, T50, T51 |
+| 4 What the month teaches | Only what real users asked for, the most frequent first. Likely: material and fuel, contract gate | Each item comes from a real case, written with numbers | T41, T42, T24d, T26 |
+| 5 Sell and bid | Invoices issued (after the accountant), then tenders | One real invoice and one real tender checked by a person | T35, T36, T39 |
+
+A new idea does not enter stage 1 or 2: write it as a task in stage 4.
 `main` is protected: every change goes through a pull request with green `backend` and `frontend` checks.
 This file is the work order. Decisions on money: `docs/plan-metier/39-ARGENT-LECONS.md` §9.3.
 One account works on the money code at a time (T12). Free tasks for the other account: T1, T10.
@@ -65,22 +78,22 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T32 | Screen tests on GitHub: every page of the menu, three people, computer and phone, real server and demo company (`docs/core/SCREEN-TESTS.md`) | account2 | done (PR #124) | `chore/screen-tests-v2` | — |
 | T34 | Fix what the screen tests found (`KNOWN` in `frontend/e2e/screens.spec.ts`): « Processus » calls an admin-only address for people who may not manage models; no h1 on Chantiers, Signalements, Contrôle Excel, Événements; Entreprise and Journal 6–9 px too wide on a phone. Seen on the pictures: empty « Argent » card on the home page of the chef de chantier (he sees no balance, D154: no card); « Processus » still in the old style (dark banner, green buttons) | account2 | done (PR #125) | `fix/screen-findings` | T32, after PR #122 |
 | T33 | Invented money data in the demo company (banks, cash boxes, payments, invoices), so the screen tests photograph full money pages | claude | done (PR #126) | `claude/project-thread-wttndr` | T32 |
-| T35 | **Invoices issued (25-B, short)**: issued from a décompte / situation, never from a payment; one series per company, number at issue; locked once issued, avoir to correct; mandatory mentions checked; amounts in words (one tested function); rounding per line and per rate (`core/FIELD-LESSONS.md` part B, `45` §4.4). **Spec written** (`docs/modules/sales/spec.md`, D170). **S1 in review** (V92, `feature/invoices-issued-s1`); S2 waits for `52` K-08, K-10, K-11, K-12 | account2 | doing | `feature/invoices-issued` | T27 |
+| T35 | **Invoices issued (25-B, short)**: issued from a décompte / situation, never from a payment; one series per company, number at issue; locked once issued, avoir to correct; mandatory mentions checked; amounts in words (one tested function); rounding per line and per rate (`core/FIELD-LESSONS.md` part B, `45` §4.4). **Spec written** (`docs/modules/sales/spec.md`, D170). **S1 in review** (V92, `feature/invoices-issued-s1`); S2 waits for `52` K-08, K-10, K-11, K-12 | account2 | blocked | `feature/invoices-issued` | T27 |
 | T36 | **Tenders (new module « Offres »)**: Word bordereau import (two rows per article, merged cells), pricing grid, sous-détail, engagement amounts in words, checks, Excel export like the official table (`core/FIELD-LESSONS.md` part C). **Spec written** (`docs/modules/tender/spec.md`, D176); owner answers M-13 before S1; a private prototype exists on the owner's PC | — | todo | `feature/tenders-spec` | T35 step S1 (the words function exists: `cash/voucher/AmountInWords`) |
-| T37 | **Money gaps found on real records** (`core/FIELD-LESSONS.md` A2, A4, A6, A8, A9, A11, A12): BL number required on bons for material and machine days; advances of machine owners and suppliers; bon versioned when the paid amount differs; « à valoriser » list; one price per supplier and article; final pay blocked while the person's box is not counted; payment from a partner's account books a debt. Each one: spec line, then one branch. **In review**: A8 (`feature/deliveries-without-price`, V93); then A9, A4 | account2 | doing | one branch per point | T24d, T25 |
-| T38 | **Controls engine, base**: control = A vs B by key with tolerance and owner role; runs on events and at month close; « deux preuves » screen; first controls W-10, W-13, W-14, W-16 (`plan-metier/53` §5, §7). **Spec first** | — | todo | `feature/controls-engine` | T29 |
+| T37 | **Money gaps found on real records** (`core/FIELD-LESSONS.md` A2, A4, A6, A8, A9, A11, A12): BL number required on bons for material and machine days; advances of machine owners and suppliers; bon versioned when the paid amount differs; « à valoriser » list; one price per supplier and article; final pay blocked while the person's box is not counted; payment from a partner's account books a debt. Each one: spec line, then one branch. All merged except A11 (`feature/leaving-person`) and the home line of A8 (`feature/to-price-home`) | account2 | review | PR #154, PR #159 | T24d, T25 |
+| T38 | **Controls engine, base**: control = A vs B by key with tolerance and owner role; runs on events and at month close; « deux preuves » screen; first controls W-10, W-13, W-14, W-16 (`plan-metier/53` §5, §7). Built: four controls, month close, D174 | account2 | done | see `docs/modules/check/README.md` | T29 |
 | T39 | **Subcontract vente and margin per price**: lead contract settings (share, RG, RS), Vente / Achat / Gain in HT, warning W-03 on ST prices, guarantee share receivable (`53` §1) | — | todo | — | T24, T26 |
 | T40 | **Client décompte quantity controls** W-04 (client ≤ site laid), W-05 (market overrun → avenant task) (`53` §5), MK8–MK10, D168, demo market | account2 | done (PR #136) | `feature/t40-client-quantity-controls` | T27 |
 | T41 | **Material and fuel reconciliation** W-06, W-07, W-17: issue notes per ST / ouvrage, theoretical consumption, tolerances per family (`53` §4) | — | todo | — | T38 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 | T43 | **Client debt and margin on the dashboards**: « On nous doit », « Avec le client », Marge HT on the same days (TB10, TB11, D169) | account2 | done (PR #137) | `feature/dashboard-client-margin` | T27, T30 |
-| T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | review | `chore/build-tools-security` | — |
+| T44 | **Build tools up to date**: fixed versions forced with `overrides` in `frontend/package.json` (development tools only, nothing in the shipped app) | account2 | done (PR #140) | `chore/build-tools-security` | — |
 
-**Easy to change** (plan `docs/core/EASY-TO-CHANGE.md`, D184, waits for the owner's merge)
+**Easy to change** (plan `docs/core/EASY-TO-CHANGE.md`, D184)
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | — | todo | one branch per class | D184 |
+| T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | doing | `chore/money-workflow-safety-tests` | D184 |
 | T47 | **Easy to change, guards**: module links, SQL in controllers, direct PrimeNG and fixed sizes may only go down | — | todo | — | T14 |
 | T48 | **Easy to change, trial**: one real workflow change of the owner, files counted | — | todo | — | T14 |
 | T49 | **One theme**: the blue in one place, last PrimeNG pieces wrapped, `/modeles` complete | — | todo | — | D184 |
@@ -106,6 +119,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Easy to change: plan, « where », « also » (account2, 2026-12-22)** — PR #160, no app code. `docs/core/EASY-TO-CHANGE.md`, `WHERE-TO-CHANGE.md`, `tools/where/`, `tools/hydra/` (`now`, `also`, `check`; written links in `links.json`), road above, stale statuses of T35, T37, T38 corrected. Database tests can run on the owner's PC again (Docker works; port 5432 is taken, use another). Next: T46.
 - **T37 A6 a corrected bon (account2, 2026-12-22)** — branch `feature/voucher-paid-difference`, V96, D178. `cash/voucher/VoucherReplace`, « Refaire ce paiement ». Database tests on GitHub. Left of T37: A11, A12.
 - **T40 client quantity checks (account2, 2026-12-22)** — no migration. `MarketChecks` (pure), `MarketQuery.site` (joins site and market keys), home line `MARKET_CHECK`,
   demo market `DemoMarcheScenario` (with `HYDRA_DEMO_MONEY`). Checked here: front build, 21 front tests, 10 calculation tests, 14 screenshots; the database tests
@@ -143,7 +157,6 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   `sous-traitant-T24c/`. Left (T24d): RS on the bon, alert « Avance ST au-dessus du plafond », ST portal.
 
 - **T38 S3 month close (account2, 2026-12-22)** — branch `feature/checks-month`, V98 (merge after V96 and V97), D181. `check/CheckMonth`, warning in `MonthChecks`, picture in `PeriodCloseService.close`. Checked here: build, front tests, screenshots; `CheckMonthTest` on GitHub. Left: the subcontractor's own paper (W-10, first half).
-- **Plan « easy to change » (account2, 2026-12-22)** — branch `chore/easy-to-change-plan`, docs and one small tool, no app code. `docs/core/EASY-TO-CHANGE.md` (D184, T46–T51), `docs/core/WHERE-TO-CHANGE.md`, `tools/where/`. Next after the owner's yes: T46.
 - **T38 S1 « Deux preuves » (account2, 2026-12-22)** — branch `feature/checks-base`, no migration. Page, two controls, Excel. `AccountQuery.standings` is the one source of the
   subcontractor list and of `ST_PAID`. S2 on `feature/checks-decisions` (V95): accept a gap with a reason, settings,
   two more controls, home line. Left: S3 (month close); owner to confirm 5 000 TND (two persons) and 1 000 TND (advances per person).

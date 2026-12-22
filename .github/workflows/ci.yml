@@ -103,6 +103,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Impact map is up to date
         run: |
           python3 tools/impact/impact.py map > /tmp/IMPACT-MAP.md
@@ -114,6 +116,11 @@ jobs:
         run: |
           python3 tools/where/test_where.py
           python3 tools/where/where.py
+      # tools/hydra/links.json: files that must change together (AGENTS.md §1).
+      - name: Nothing forgotten beside the change
+        run: |
+          python3 tools/hydra/test_hydra.py
+          python3 tools/hydra/hydra.py check origin/main
 
   # Screen tests (docs/core/SCREEN-TESTS.md): the real server with the « HYDRA Démo » company, the built front,
   # and a robot that opens every page of the menu for three people, on a computer and on a phone.

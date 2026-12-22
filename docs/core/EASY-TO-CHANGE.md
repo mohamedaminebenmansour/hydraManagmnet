@@ -70,3 +70,19 @@ Describe the situation with one example and numbers; one change at a time; decid
 ## 8. Risk and cost
 Step A shows nothing new on the screens and delays real data. It is done now because a mistake costs nothing while the data is fake. This replaces the earlier order « T14 after the trial month ».
 If the owner prefers to start V0 at once: do T46 only, then T14 after the trial. The tests are useful in both cases.
+
+## 9. How an AI knows what to look at (research of 22/12/2026)
+| Question of the AI | Answer | Kept true by |
+|---|---|---|
+| Where is the work now? | `python tools/hydra/hydra.py now` | Read live from git, GitHub and `TASKS.md`; says when a task is « in progress » but its branch is merged |
+| Where do I change this rule? | `docs/core/WHERE-TO-CHANGE.md` | `tools/where/where.py`, on GitHub |
+| If I change this, what else? | `python tools/hydra/hydra.py also <files>` | Read live from the code; written links in `tools/hydra/links.json`, checked on GitHub |
+| Did I forget something? | `hydra.py check` | GitHub refuses the pull request |
+
+Why tools and not more pages:
+- A study of instruction files for AI (arXiv 2602.11988) finds no general gain in success and over 20 % more cost. Precise commands and unusual rules are followed; descriptions of the code do not help. So `AGENTS.md` stays short and gives **commands**.
+- OpenAI describes the same lesson (« Harness engineering », 2026): one big manual failed; a short map, plans kept in the repository, and automatic checks whose error says how to repair. One company's own account, not a measured proof.
+- « These files often changed together » (change coupling) is a known signal, better on an old project than on a young one, and wrong with big commits. So it is only a **hint** here: commits over 20 files are left out, and it never blocks.
+- AI does worse on code written by AI: up to 13.1 % fewer tasks solved (arXiv 2606.21804, abstract read only); size and error handling are part of it. That supports T46 and T14.
+
+**Limits.** The tool sees names in the code. It does not see a rule repeated in other words, nor a class reached only through a page address. The real protection is a test: a link is written in `links.json` only when a test cannot hold it. `MUST` is only for what is always true: too many false alarms, and everybody ignores it.
