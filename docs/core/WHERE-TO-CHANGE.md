@@ -23,6 +23,7 @@
 | Who may see or write a line of money | 🔧 | `B/cash/movement/CashAccess.java` | `T/cash/PaymentLifeTest.java` |
 | Balance, « solde insuffisant » | 🔧 | `B/cash/movement/CashAccounts.java` | `T/cash/CaisseInsuffisanteTest.java` |
 | What the list, the detail, the history or the statement of an account show | 🔧 | `B/cash/movement/MovementReads.java`, `B/cash/movement/StatementReads.java` | `T/cash/PaymentLifeTest.java` |
+| What a person may type in a movement (type, amount, date, accounts) | 🔧 | `B/cash/movement/MovementInput.java`; saved by `B/cash/movement/MovementWriter.java` | `T/cash/PaymentLifeTest.java` |
 | « Nouvelle opération »: fields | 🔧 | `F/features/cash/operation`, `B/cash/operation/OperationService.java` | `T/cash/operation/OperationTest.java` |
 | « Ce qui va se passer »: a warning | 🔧 | `B/cash/operation/OperationPreview.java` | `T/cash/operation/OperationTest.java` |
 | How a payment is shared between invoices | 🔧 | `B/cash/payable/AllocationService.java` | `T/cash/payable/InvoicePaymentTest.java` |

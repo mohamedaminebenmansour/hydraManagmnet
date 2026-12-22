@@ -13,12 +13,10 @@ import tn.hydra.cash.movement.CashAccess;
 import tn.hydra.cash.movement.CashAccounts;
 import tn.hydra.cash.movement.MovementReads;
 import tn.hydra.cash.movement.MovementRows;
+import tn.hydra.cash.movement.MovementWriter;
 import tn.hydra.cash.movement.StatementReads;
 import tn.hydra.cash.payable.AllocationService;
 import tn.hydra.common.BusinessRuleException;
-import tn.hydra.document.domain.DocType;
-import tn.hydra.document.dto.DocumentResponse;
-import tn.hydra.document.service.DocumentService;
 import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import tn.hydra.exception.BadRequestException;
@@ -35,7 +33,6 @@ import java.util.UUID;
 
 import static tn.hydra.cash.movement.CashText.blankToNull;
 import static tn.hydra.cash.movement.CashText.jsonEscape;
-import static tn.hydra.cash.movement.CashText.normalizeType;
 
 /**
  * The door to the money of HYDRA: other modules call this class, each method hands over to a small class of {@code cash/movement/} (T14).
@@ -47,12 +44,12 @@ public class CashService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
-    private final DocumentService documentService;
     private final CashAccess cashAccess;
     private final CashAccounts cashAccounts;
     private final MovementReads movementReads;
     private final MovementRows movementRows;
     private final StatementReads statementReads;
+    private final MovementWriter movementWriter;
 
     private final DomainEventService domainEvents;
     private final LedgerRules ledger;
@@ -60,19 +57,19 @@ public class CashService {
     private final CashCountRules counts;
     private final BalanceVisibility visibility;
 
-    public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, DocumentService documentService,
-                       CashAccess cashAccess, CashAccounts cashAccounts, MovementReads movementReads, MovementRows movementRows,
-                       StatementReads statementReads, DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations,
+    public CashService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, CashAccess cashAccess, CashAccounts cashAccounts,
+                       MovementReads movementReads, MovementRows movementRows, StatementReads statementReads,
+                       MovementWriter movementWriter, DomainEventService domainEvents, LedgerRules ledger, AllocationService allocations,
                        CashCountRules counts, BalanceVisibility visibility) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
-        this.documentService = documentService;
         this.cashAccess = cashAccess;
         this.cashAccounts = cashAccounts;
         this.movementReads = movementReads;
         this.movementRows = movementRows;
         this.statementReads = statementReads;
+        this.movementWriter = movementWriter;
         this.domainEvents = domainEvents;
         this.ledger = ledger;
         this.allocations = allocations;
@@ -328,204 +325,10 @@ public class CashService {
         return cashAccounts.requireSufficientBalance(potId, orgId, amount, lock);
     }
 
-    /** V1.1 (R2): the stored type of money; 400 MONEY_KIND_INVALID for an unknown code. */
-    private String validateMoneyKind(String movementType, String code) {
-        MoneyKind requested;
-        try {
-            requested = MoneyKind.from(code);
-        } catch (IllegalArgumentException e) {
-            throw new BadRequestException("MONEY_KIND_INVALID", "Type d'argent inconnu : " + code);
-        }
-        return MoneyKind.forMovement(normalizeType(movementType), requested).name();
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  MOVEMENTS — create DRAFT / update DRAFT only / get / list
-    // ══════════════════════════════════════════════════════════════
-
-    /**
-     * Create a DRAFT movement. Validates type/pots/amount/date + caller has write access.
-     * processInstanceId may be set later (Phase 2) when a workflow starts.
-     */
-    @Transactional
-    public MovementResponse createMovement(Authentication auth, CreateMovementRequest req) {
-        AppUser me = cashAccess.currentUser(auth);
-
-        // ── Claimed vs assessed normalization (TASK 1) ─────────────────
-        // amount is the posting source of truth and stays in sync with
-        // assessed_amount: the caisse always posts the ASSESSED amount.
-        BigDecimal claimed = req.claimedAmount();
-        BigDecimal assessed = req.assessedAmount();
-        String varianceReason = blankToNull(req.varianceReason());
-        if (claimed != null && assessed == null) {
-            assessed = claimed;               // claimed only → no variance
-        }
-        BigDecimal effectiveAmount = assessed != null ? assessed : req.amount();
-
-        validateMovementInput(req.movementType(), effectiveAmount, req.movementDate(),
-                req.fromPotId(), req.toPotId());
-        validateClaimedAssessed(claimed, assessed, varianceReason);
-        // V26 enriched fields — normalize + validate enums (returns null for blank)
-        String paymentMode = validatePaymentMode(req.paymentMode());
-        String nature      = validateNature(req.nature());
-        String paymentRef  = blankToNull(req.paymentRef());
-        String voucherNo   = blankToNull(req.voucherNo());
-        String invoiceRef  = blankToNull(req.invoiceRef());
-        String moneyKind   = validateMoneyKind(req.movementType(), req.moneyKind());
-
-        // Resolve project_id: from request, or from PROJECT pot (when from/to is project pot)
-        UUID resolvedProjectId = req.projectId();
-        if (resolvedProjectId == null) {
-            resolvedProjectId = lookupProjectFromPot(req.fromPotId(), me.getOrgId());
-            if (resolvedProjectId == null) {
-                resolvedProjectId = lookupProjectFromPot(req.toPotId(), me.getOrgId());
-            }
-        }
-
-        cashAccess.requireCanWrite(auth, me, resolvedProjectId, "create-movement");
-
-        // Validate pot ownership (must be in caller's org)
-        validatePotInOrg(req.fromPotId(), me.getOrgId());
-        validatePotInOrg(req.toPotId(), me.getOrgId());
-        if (resolvedProjectId != null) {
-            cashAccess.requireProjectAccess(me, resolvedProjectId);
-        }
-
-        // Part 4.1 — IDOR validation for commercial links
-        if (req.bcId() != null) {
-            validateCommercialLink(req.bcId(), me.getOrgId(), resolvedProjectId,
-                    "purchase_order", "PAYMENT_BC_PROJECT_MISMATCH");
-        }
-        if (req.factureId() != null) {
-            validateCommercialLink(req.factureId(), me.getOrgId(), resolvedProjectId,
-                    "facture", "PAYMENT_FACTURE_PROJECT_MISMATCH");
-        }
-
-        UUID id = UUID.randomUUID();
-        jdbc.update("""
-                insert into cash_movement
-                  (id, org_id, movement_type, amount, currency, movement_date,
-                   from_pot_id, to_pot_id, project_id, party_id, label, note,
-                   claimed_amount, assessed_amount, variance_reason,
-                   payment_mode, payment_ref, voucher_no, nature, invoice_ref,
-                   bc_id, facture_id, money_kind,
-                   status, process_instance_id, created_by, created_at)
-                values (?, ?, ?, ?, 'TND', ?, ?, ?, ?, ?, ?, ?,
-                        ?, ?, ?,
-                        ?, ?, ?, ?, ?,
-                        ?, ?, ?,
-                        'DRAFT', ?, ?, now())
-                """, id, me.getOrgId(), normalizeType(req.movementType()), effectiveAmount,
-                Date.valueOf(req.movementDate()),
-                req.fromPotId(), req.toPotId(), resolvedProjectId, req.partyId(),
-                blankToNull(req.label()), blankToNull(req.note()),
-                claimed, assessed, varianceReason,
-                paymentMode, paymentRef, voucherNo, nature, invoiceRef,
-                req.bcId(), req.factureId(), moneyKind,
-                req.processInstanceId(),
-                me.getId());
-        // V1.3 (R7): a payment of an invoice never exceeds what is left to pay on it.
-        if (req.factureId() != null && "OUT".equals(normalizeType(req.movementType()))) {
-            allocations.allocateNew(me, id, req.factureId(), req.partyId(), effectiveAmount);
-        }
-
-        audit.log("CASH_MOVEMENT_CREATED", "cash_movement", id,
-                "{\"type\":\"" + normalizeType(req.movementType()) +
-                "\",\"amount\":" + effectiveAmount +
-                (claimed != null ? ",\"claimedAmount\":" + claimed : "") +
-                (assessed != null ? ",\"assessedAmount\":" + assessed : "") +
-                (varianceReason != null ? ",\"varianceReason\":\"" + jsonEscape(varianceReason) + "\"" : "") +
-                (paymentMode != null ? ",\"paymentMode\":\"" + paymentMode + "\"" : "") +
-                (nature      != null ? ",\"nature\":\"" + nature + "\"" : "") +
-                (voucherNo   != null ? ",\"voucherNo\":\"" + jsonEscape(voucherNo) + "\"" : "") +
-                ",\"status\":\"DRAFT\"}");
-
-        return getMovement(auth, id);
-    }
-
-    /** Update a DRAFT movement only. POSTED/VOID → BusinessRuleException. */
-    @Transactional
+    // MovementWriter: drafts and their attachment
+    public MovementResponse createMovement(Authentication auth, CreateMovementRequest req) { return movementWriter.createMovement(auth, req); }
     public MovementResponse updateMovement(Authentication auth, UUID id, UpdateMovementRequest req) {
-        AppUser me = cashAccess.currentUser(auth);
-        Map<String, Object> row = movementRows.fetchMovementForUpdate(id, me.getOrgId());
-        String currentStatus = (String) row.get("status");
-        // TASK 1 hardening: POSTED is immutable; VOID is dead. Both reject with
-        // a precise French error code so the frontend can show the right message.
-        if ("POSTED".equals(currentStatus)) {
-            throw new BusinessRuleException("POSTED_IMMUTABLE",
-                    "Un mouvement comptabilisé (POSTED) ne peut pas être modifié. " +
-                    "Annulez-le (VOID) puis créez un nouveau mouvement.");
-        }
-        if ("VOID".equals(currentStatus)) {
-            throw new BusinessRuleException("MOVEMENT_VOID",
-                    "Un mouvement annulé (VOID) ne peut pas être modifié. " +
-                    "Créez un nouveau mouvement.");
-        }
-        if (!"DRAFT".equals(currentStatus)) {
-            throw new BusinessRuleException("MOVEMENT_NOT_DRAFT",
-                    "Seul un mouvement DRAFT peut être modifié (statut actuel: " + currentStatus + ")");
-        }
-        allocations.refuseIfInVisa(me.getOrgId(), id);
-
-        UUID projectId = (UUID) row.get("project_id");
-        cashAccess.requireCanWrite(auth, me, projectId, "update-movement");
-
-        validateMovementInput(req.movementType(), req.amount(), req.movementDate(),
-                req.fromPotId(), req.toPotId());
-        validatePotInOrg(req.fromPotId(), me.getOrgId());
-        validatePotInOrg(req.toPotId(), me.getOrgId());
-
-        UUID resolvedProjectId = req.projectId() != null ? req.projectId() : projectId;
-        if (resolvedProjectId != null) cashAccess.requireProjectAccess(me, resolvedProjectId);
-
-        // V26 enriched fields — only DRAFT accepts updates (already checked above).
-        // paymentMode / nature: validate via enum (reject unknown codes with French 400).
-        String paymentMode = validatePaymentMode(req.paymentMode());
-        String nature      = validateNature(req.nature());
-        String paymentRef  = blankToNull(req.paymentRef());
-        String voucherNo   = blankToNull(req.voucherNo());
-        String invoiceRef  = blankToNull(req.invoiceRef());
-
-        // TASK 1 — claimed/assessed/variance allowed on DRAFT update (so the
-        // caisse can correct a wrong facture amount before posting). Same
-        // normalization + validation as createMovement.
-        BigDecimal claimed = req.claimedAmount();
-        BigDecimal assessed = req.assessedAmount();
-        String varianceReason = blankToNull(req.varianceReason());
-        if (claimed != null && assessed == null) {
-            assessed = claimed;
-        }
-        BigDecimal effectiveAmount = assessed != null ? assessed : req.amount();
-        validateClaimedAssessed(claimed, assessed, varianceReason);
-        // Re-run validateMovementInput with the effective amount so OUT/IN/TRANSFER
-        // pot rules + positivity still hold after the claimed/assessed normalization.
-        validateMovementInput(req.movementType(), effectiveAmount, req.movementDate(),
-                req.fromPotId(), req.toPotId());
-
-        jdbc.update("""
-                update cash_movement set
-                  movement_type = ?, amount = ?, movement_date = ?,
-                  from_pot_id = ?, to_pot_id = ?, project_id = ?, party_id = ?,
-                  label = ?, note = ?,
-                  claimed_amount = ?, assessed_amount = ?, variance_reason = ?,
-                  payment_mode = ?, payment_ref = ?, voucher_no = ?,
-                  nature = ?, invoice_ref = ?,
-                  money_kind = coalesce(?, case when ? = 'TRANSFER' then 'INTERNAL'
-                                                when movement_type = 'TRANSFER' then 'REAL' else money_kind end)
-                where id = ? and org_id = ?
-                """,
-                normalizeType(req.movementType()), effectiveAmount, Date.valueOf(req.movementDate()),
-                req.fromPotId(), req.toPotId(), resolvedProjectId, req.partyId(),
-                blankToNull(req.label()), blankToNull(req.note()),
-                claimed, assessed, varianceReason,
-                paymentMode, paymentRef, voucherNo, nature, invoiceRef,
-                req.moneyKind() == null || req.moneyKind().isBlank() ? null
-                        : validateMoneyKind(req.movementType(), req.moneyKind()),
-                normalizeType(req.movementType()),
-                id, me.getOrgId());
-        allocations.followDraft(me.getOrgId(), id, effectiveAmount);
-
-        return getMovement(auth, id);
+        return movementWriter.updateMovement(auth, id, req);
     }
 
     // MovementReads: movements, read only
@@ -533,132 +336,9 @@ public class CashService {
     public MovementDetailResponse getMovementDetail(Authentication auth, UUID id) { return movementReads.getMovementDetail(auth, id); }
     public MovementTimeline getMovementTimeline(Authentication auth, UUID movementId) { return movementReads.getMovementTimeline(auth, movementId); }
 
-    // ══════════════════════════════════════════════════════════════
-    //  ATTACHMENT (TASK 3) — payment proof → Document in Finance folder
-    // ══════════════════════════════════════════════════════════════
-
-    /**
-     * Attach a payment proof (facture / BL / situation) to a movement.
-     *
-     * TASK 3 rules:
-     *   - the movement must still be DRAFT. Our ledger statuses are
-     *     DRAFT / POSTED / VOID: a payment waiting for approval is a DRAFT with
-     *     a RUNNING process (there is no separate PENDING status — "PENDING" in
-     *     the spec maps to exactly that DRAFT+RUNNING state). POSTED is
-     *     immutable and VOID is dead → 409, never attach.
-     *   - the file MUST land in the project's Finance folder (06_FIN) as a real
-     *     Document via {@link DocumentService#upload} — never a storage-only
-     *     orphan. The folder is ensured first (created if the project somehow
-     *     lacks it, reusing the V8/V9 template convention).
-     *   - docType restricted to payment-proof values: FACTURE (default),
-     *     SITUATION, BON_LIVRAISON, AUTRE.
-     *   - ACL is exactly the folder upload rules: DocumentService.upload
-     *     enforces folderAccess(UPLOAD) (06_FIN matrix: owner / project admin /
-     *     explicit grants) + project can_upload — same as any upload into the
-     *     Finance folder through the documents API.
-     *   - movement.document_id is set AND the V20 junction
-     *     cash_movement_document is kept in sync (future multi-proof support).
-     *   - audit DOCUMENT_ATTACHED_TO_MOVEMENT with document id + docType.
-     */
-    @Transactional
-    public MovementDetailResponse attachDocument(Authentication auth, UUID movementId,
-                                                 MultipartFile file, String title, String docType) {
-        AppUser me = cashAccess.currentUser(auth);
-
-        // Lock the row: prevents a concurrent post/void between the guard and the link.
-        Map<String, Object> row = movementRows.fetchMovementForUpdate(movementId, me.getOrgId());
-        String status = (String) row.get("status");
-        if (!"DRAFT".equals(status)) {
-            throw new BusinessRuleException("MOVEMENT_NOT_EDITABLE",
-                    "Impossible de joindre une pièce à un mouvement " + status
-                            + " — seul un mouvement en brouillon (DRAFT) est modifiable");
-        }
-        UUID projectId = (UUID) row.get("project_id");
-        if (projectId == null) {
-            throw new BadRequestException("PROJECT_REQUIRED",
-                    "Le mouvement doit être rattaché à un projet pour y joindre une pièce");
-        }
-        cashAccess.requireProjectAccess(me, projectId);
-        cashAccess.requireCanWrite(auth, me, projectId, "attach-movement-document");
-
-        if (title == null || title.isBlank()) {
-            throw new BadRequestException("REQUIRED_FIELDS", "Le titre de la pièce est obligatoire");
-        }
-
-        // Ensure the project's Finance folder (06_FIN) exists — never orphan files.
-        UUID financeFolderId = ensureFinanceFolder(projectId);
-
-        DocType type = parseAttachmentDocType(docType);
-
-        // Real Document in the Finance folder — DocumentService.upload enforces
-        // the folder upload ACL (folderAccess UPLOAD + project can_upload) and
-        // stores Document + DocumentRevision atomically.
-        DocumentResponse doc = documentService.upload(auth, financeFolderId, title.trim(),
-                type, null, null, null, null, file);
-
-        // Link on the movement (single FK per TASK 3) + keep the V20 junction in sync.
-        jdbc.update("update cash_movement set document_id = ? where id = ?", doc.id(), movementId);
-        jdbc.update("""
-                insert into cash_movement_document (movement_id, document_id)
-                values (?, ?)
-                on conflict (movement_id, document_id) do nothing
-                """, movementId, doc.id());
-
-        audit.log("DOCUMENT_ATTACHED_TO_MOVEMENT", "cash_movement", movementId,
-                "{\"documentId\":\"" + doc.id() + "\"" +
-                ",\"reference\":\"" + jsonEscape(doc.reference()) + "\"" +
-                ",\"docType\":\"" + type.name() + "\"" +
-                ",\"title\":\"" + jsonEscape(title.trim()) + "\"" +
-                ",\"amount\":" + row.get("amount") + "}");
-
-        return getMovementDetail(auth, movementId);
-    }
-
-    /**
-     * Return the project's Finance folder id, creating it if missing.
-     * Preference order: exact template code '06_FIN' → any '06%' code → any
-     * folder literally named 'Finance'. If none exist (very old projects), one
-     * is created with the template convention (code 06_FIN, name Finance,
-     * sort_order 6) so the payment proof always has a home.
-     */
-    private UUID ensureFinanceFolder(UUID projectId) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id from doc_folder
-                where project_id = ?
-                  and (code = '06_FIN' or code ilike '06%' or lower(name) = 'finance')
-                order by (code = '06_FIN') desc, sort_order asc, created_at asc
-                limit 1
-                """, projectId);
-        if (!rows.isEmpty()) {
-            return (UUID) rows.get(0).get("id");
-        }
-        // Safety net: create the Finance folder with the V8/V9 template convention.
-        jdbc.queryForObject("""
-                insert into doc_folder (project_id, code, name, sort_order)
-                values (?, '06_FIN', 'Finance', 6)
-                returning id
-                """, UUID.class, projectId);
-        audit.log("FINANCE_FOLDER_CREATED", "project", projectId,
-                "{\"code\":\"06_FIN\",\"name\":\"Finance\"}");
-        return jdbc.queryForObject("""
-                select id from doc_folder
-                where project_id = ? and code = '06_FIN'
-                order by created_at desc limit 1
-                """, UUID.class, projectId);
-    }
-
-    /** Payment-proof docTypes only. Default FACTURE. Unknown → clear French 400. */
-    private static DocType parseAttachmentDocType(String raw) {
-        if (raw == null || raw.isBlank()) return DocType.FACTURE;
-        String t = raw.trim().toUpperCase().replace('-', '_');
-        return switch (t) {
-            case "FACTURE" -> DocType.FACTURE;
-            case "SITUATION" -> DocType.SITUATION;
-            case "BON_LIVRAISON", "BL" -> DocType.BON_LIVRAISON;
-            case "AUTRE", "OTHER" -> DocType.AUTRE;
-            default -> throw new BadRequestException("INVALID_DOC_TYPE",
-                    "Type de pièce invalide: " + raw + " — valeurs acceptées : FACTURE, SITUATION, BON_LIVRAISON, AUTRE");
-        };
+    // MovementWriter: drafts and their attachment
+    public MovementDetailResponse attachDocument(Authentication auth, UUID movementId, MultipartFile file, String title, String docType) {
+        return movementWriter.attachDocument(auth, movementId, file, title, docType);
     }
 
     // MovementReads: movements, read only
@@ -1070,140 +750,5 @@ public class CashService {
                 limit 1
                 """, UUID.class, processInstanceId, orgId);
         return rows.isEmpty() ? null : rows.get(0);
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  VALIDATION HELPERS
-    // ══════════════════════════════════════════════════════════════
-
-    private void validateMovementInput(String type, BigDecimal amount, LocalDate date,
-                                        UUID fromPotId, UUID toPotId) {
-        String t = normalizeType(type);
-        if (amount == null || amount.signum() <= 0) {
-            throw new BadRequestException("INVALID_AMOUNT",
-                    "Le montant doit être positif");
-        }
-        if (date == null) {
-            throw new BadRequestException("DATE_REQUIRED",
-                    "La date du mouvement est obligatoire");
-        }
-        switch (t) {
-            case "IN" -> {
-                if (toPotId == null || fromPotId != null) {
-                    throw new BadRequestException("INVALID_POTS_FOR_IN",
-                            "IN: to_pot_id requis, from_pot_id doit être null");
-                }
-            }
-            case "OUT" -> {
-                if (fromPotId == null || toPotId != null) {
-                    throw new BadRequestException("INVALID_POTS_FOR_OUT",
-                            "OUT: from_pot_id requis, to_pot_id doit être null");
-                }
-            }
-            case "TRANSFER" -> {
-                if (fromPotId == null || toPotId == null) {
-                    throw new BadRequestException("INVALID_POTS_FOR_TRANSFER",
-                            "TRANSFER: from_pot_id et to_pot_id requis");
-                }
-                if (fromPotId.equals(toPotId)) {
-                    throw new BadRequestException("SAME_POT_TRANSFER",
-                            "TRANSFER: la caisse source et destination doivent être différentes");
-                }
-            }
-            default -> throw new BadRequestException("INVALID_MOVEMENT_TYPE",
-                    "Type invalide: " + type + " (IN/OUT/TRANSFER)");
-        }
-    }
-
-    /**
-     * Claimed vs assessed rules (TASK 1):
-     *   - assessed, when present, must be strictly positive;
-     *   - claimed, when present, must be strictly positive;
-     *   - claimed present AND assessed != claimed  →  variance_reason REQUIRED.
-     *     (Mirrors DB constraint chk_cm_variance_reason — service gives the
-     *     friendly French 400, the DB is the safety net.)
-     */
-    private void validateClaimedAssessed(BigDecimal claimed, BigDecimal assessed, String varianceReason) {
-        if (assessed != null && assessed.signum() <= 0) {
-            throw new BadRequestException("INVALID_ASSESSED_AMOUNT",
-                    "Le montant évalué doit être positif");
-        }
-        if (claimed != null && claimed.signum() <= 0) {
-            throw new BadRequestException("INVALID_CLAIMED_AMOUNT",
-                    "Le montant réclamé doit être positif");
-        }
-        if (claimed != null && assessed != null && claimed.compareTo(assessed) != 0
-                && (varianceReason == null || varianceReason.isBlank())) {
-            throw new BadRequestException("VARIANCE_REASON_REQUIRED",
-                    "Un motif d'écart est obligatoire quand le montant évalué " +
-                    "diffère du montant réclamé");
-        }
-    }
-
-    /**
-     * V26 — validate payment_mode against the Tunisia v1 whitelist.
-     * Returns the normalized uppercase code, or {@code null} for blank input
-     * (so the DB column stays NULL — legacy-safe). Throws a French 400 for
-     * unknown codes; the DB CHECK (chk_cm_payment_mode) is the safety net.
-     */
-    private String validatePaymentMode(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        try {
-            return PaymentMode.from(raw).name();
-        } catch (IllegalArgumentException e) {
-            throw new BadRequestException("INVALID_PAYMENT_MODE",
-                    "Mode de règlement invalide: " + raw +
-                    " — valeurs acceptées : ESPECE, CHEQUE, VIREMENT, VERSEMENT, MANDAT, AUTRE");
-        }
-    }
-
-    /**
-     * V26 — validate nature against the Tunisia v1 whitelist.
-     * Same contract as {@link #validatePaymentMode}: null for blank, French 400
-     * for unknown. DB CHECK (chk_cm_nature) is the safety net.
-     */
-    private String validateNature(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        try {
-            return MovementNature.from(raw).name();
-        } catch (IllegalArgumentException e) {
-            throw new BadRequestException("INVALID_NATURE",
-                    "Nature invalide: " + raw +
-                    " — valeurs acceptées : ALIM_CAISSE, SOUS_TRAITANCE, MATERIEL, TRANSPORT, " +
-                    "MAIN_OEUVRE, LOCATION, LABO, CARBURANT, DIVERS");
-        }
-    }
-
-    private void validatePotInOrg(UUID potId, UUID orgId) {
-        if (potId == null) return;
-        Integer cnt = jdbc.queryForObject(
-                "select count(*) from cash_pot where id = ? and org_id = ?",
-                Integer.class, potId, orgId);
-        if (cnt == null || cnt == 0) {
-            throw new BadRequestException("POT_NOT_IN_ORG",
-                    "La caisse spécifiée n'appartient pas à votre organisation");
-        }
-    }
-
-    private UUID lookupProjectFromPot(UUID potId, UUID orgId) {
-        if (potId == null) return null;
-        List<UUID> rows = jdbc.queryForList(
-                "select project_id from cash_pot where id = ? and org_id = ? and project_id is not null",
-                UUID.class, potId, orgId);
-        return rows.isEmpty() ? null : rows.get(0);
-    }
-
-    /** Part 4.1 — Validate commercial link belongs to org + project matches. */
-    private void validateCommercialLink(UUID linkId, UUID orgId, UUID movementProjectId,
-                                          String tableName, String errorCode) {
-        Map<String, Object> row = jdbc.queryForMap(
-                "select project_id from " + tableName + " where id = ? and org_id = ?",
-                linkId, orgId);
-        UUID linkProjectId = (UUID) row.get("project_id");
-        if (movementProjectId != null && linkProjectId != null
-                && !movementProjectId.equals(linkProjectId)) {
-            throw new BusinessRuleException(errorCode,
-                    "Le " + tableName + " n'appartient pas au même projet que le paiement");
-        }
     }
 }
