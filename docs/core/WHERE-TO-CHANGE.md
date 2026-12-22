@@ -11,6 +11,7 @@
 | A new **kind** of condition | 🔧 | `B/process/template/TemplateConditions.java`, `B/process/RuleMatcher.java`, `B/process/ApprovalRuleService.java`, `F/features/process/process-builder.component.ts` | same tests |
 | What an approval model or its steps may contain | 🔧 | `B/process/template/TemplateWriter.java`, `B/process/template/TemplateSteps.java` | `T/process/RuleBuilderTest.java` |
 | The sentence that explains a model | 🔧 | `B/process/template/TemplateSentence.java` | `T/process/RuleBuilderTest.java` |
+| Who receives a step, the substitute, giving a step to someone else | 🔧 | `B/process/run/StepAssignee.java`, `B/process/run/StepRights.java`, `B/process/run/StepReassign.java` | `T/process/ApprovalLifeTest.java`, `T/process/ApprovalPersonTest.java` |
 | What happens when a request starts, is approved or refused | 🔧 | `B/process/ProcessService.java` (too big, see T14) | `T/process/ProcessApprovalModeAllTest.java`, `T/cash/PaymentFacadeFlowTest.java` |
 | Something new that can be approved | 🔧 | Copy `B/purchase/PurchaseOrderApproval.java` (it implements `ProcessSubjectHandler`) | `T/purchase/BcApprovalTest.java` |
 | What a job may do | ⚙ | Screen `/roles` | `T/security/RoleMatrixTest.java`, `T/security/AccessMatrixTest.java` |

@@ -37,13 +37,13 @@ Older notes from November 2026, useful for detail; **the code and the documents 
 Who may act on a running request (T52, `ApprovalPersonTest`): **stop** it = its author, the gérant or an admin of the chantier; **give a step** to someone else = the gérant or an admin of the chantier.
 
 ## 5. State and next step
-Split `ProcessService` in small steps (T14): the approval models are out, in `process/template/`; the running requests come next. Classes: `TemplateReads`, `TemplateWriter`, `TemplateSteps`, `TemplateConditions`, `TemplateSentence`, `ProjectTemplates`; `ProcessAccess` says who may use them. `ApprovalLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
+Split `ProcessService` in small steps (T14): the approval models are out, in `process/template/`; the requests come out in `process/run/`. Classes: `TemplateReads`, `TemplateWriter`, `TemplateSteps`, `TemplateConditions`, `TemplateSentence`, `ProjectTemplates`; `ProcessAccess` says who may use them. In `run/`: `RoleAssignees` (who approves on a chantier), `RolesNeeded`, `StepAssignee` (which person receives a step), `StepRights` (who may act), `StepReassign`. `ApprovalLifeTest` (T46) holds today's behaviour through the page addresses: it stays unchanged during the split.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
 
 | File | Lines |
 |---|---|
-| `ProcessService.java` | 2303 |
+| `ProcessService.java` | 1738 |
 | `process-builder.component.ts` | 643 |
 | `approval-desk.component.ts` | 444 |
 | `ProcessController.java` | 423 |
