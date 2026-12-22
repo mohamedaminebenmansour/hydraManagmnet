@@ -64,7 +64,7 @@ class DeliveryGroupsTest {
 
     private DeliveryGroups.Part part(UUID party, String amount, String... keys) {
         return new DeliveryGroups.Part(UUID.randomUUID(), "OP-1", day, true, new BigDecimal(amount), party, "FRN-1", null, null,
-                List.of(keys).stream().map(k -> "BL " + k).toList(), List.of(keys));
+                List.of(keys).stream().map(k -> "BL " + k).toList(), List.of(keys), null);
     }
 
     private DeliveryGroups.Invoice invoice(UUID party, String key, String net) {

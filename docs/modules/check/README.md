@@ -1,6 +1,6 @@
 # Module « Deux preuves » (`check`)
 
-> Start page of the module. S1 is built: page, engine, `ST_PAID` and `DOUBLE_PAY`.
+> Start page of the module. S1 and S2 are built: page, four controls, decisions, settings, home line.
 
 ## 1. What it does
 Puts two independent records of the same fact side by side (paid against due, delivery against payments), says the gap, and keeps the decision of the person who settles it.
@@ -8,7 +8,8 @@ Puts two independent records of the same fact side by side (paid against due, de
 | | |
 |---|---|
 | Page | `/deux-preuves` (« Argent », « Plus ») |
-| Back | `backend/src/main/java/tn/hydra/check/`: `Check` (a control = one class), `CheckQuery` (filters, pages, Excel), `PaidAboveWorkCheck`, `DoublePaymentCheck`, `DeliveryGroups` (pure) |
+| Back | `backend/src/main/java/tn/hydra/check/`: `Check` (a control = one class), `CheckQuery` (filters, pages, Excel), `PaidAboveWorkCheck`, `DoublePaymentCheck`, `DeliveryGroups` (pure), `TwoPersonsCheck`, `AdvanceCapCheck`, `CheckRules` (settings), `CheckDecisions` (« Accepté ») |
+| Tables | V95: `check_setting`, `check_decision` (trigger `hydra_check_decision_guard`: never edited, never deleted) |
 | Front | `frontend/src/app/features/check/` |
 | Tests | `DeliveryGroupsTest` (no database), `CheckTest`, `checks.spec.ts` |
 
@@ -24,4 +25,4 @@ Add a control: one class that implements `Check`, with `@Order`; the page, the c
 - Not the module `controle` (Excel archive): different code, tables and address.
 
 ## 4. Next step
-S2, branch `feature/checks-decisions`: decisions, settings, home card, `TWO_PERSONS`, `ADVANCE_CAP`.
+S3, branch `feature/checks-month`: warning in « Valider le mois » and the picture of the month.

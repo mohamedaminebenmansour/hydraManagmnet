@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model, output, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { CheckDecisionComponent } from './check-decision.component';
 import { CheckApi, CheckDetail, CheckLine, CheckProof, checkLook } from './check.api';
 
 /** `2026-12-22` → `22/12/2026`. */
@@ -13,11 +14,11 @@ const frDay = (d: string | null): string => d ? d.split('-').reverse().join('/')
 /** One line of a control: the two proofs side by side, each paper with its date, its amount and its page (spec §8.3). */
 @Component({
   selector: 'app-check-panel',
-  imports: [ErrorComponent, MoneyComponent, PanelComponent, RouterLink],
+  imports: [CheckDecisionComponent, ErrorComponent, MoneyComponent, PanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel title="Les deux preuves" [(open)]="open">
-      @if (line(); as l) {
+    <hydra-panel title="Les deux preuves" [(open)]="open" [dirty]="writing()">
+      @if (shown(); as l) {
         <div class="all">
           <div><h3>{{ l.label }}</h3><p class="soft">{{ l.who }}@if (l.projectName) { · {{ l.projectName }} }</p></div>
           <p class="result" [style.--c]="look(l.state).color" [style.--s]="look(l.state).soft">
@@ -43,6 +44,7 @@ const frDay = (d: string | null): string => d ? d.split('-').reverse().join('/')
               </section>
             }
             <p class="soft">Règle : {{ d.rule }}</p>
+            <app-check-decision [code]="code" [detail]="d" (done)="open.set(false); changed.emit()" />
           } @else { <p class="soft" role="status">Lecture des preuves…</p> }
         </div>
       }
@@ -67,12 +69,17 @@ const frDay = (d: string | null): string => d ? d.split('-').reverse().join('/')
 })
 export class CheckPanelComponent {
   readonly open = model(false);
+  readonly changed = output<void>();
   private readonly api = inject(CheckApi);
   private readonly seesInvoices = inject(AuthService).can(PERM.INVOICE_READ);
   protected readonly look = checkLook;
   protected readonly day = frDay;
   protected readonly line = signal<CheckLine | null>(null);
   protected readonly detail = signal<CheckDetail | null>(null);
+  /** The panel reads the line again: its state may have changed since the list was read. */
+  protected readonly shown = computed(() => this.detail()?.line ?? this.line());
+  private readonly decision = viewChild(CheckDecisionComponent);
+  protected readonly writing = computed(() => !!this.decision()?.reason().trim());
   protected readonly failed = signal(false);
   protected code = '';
 

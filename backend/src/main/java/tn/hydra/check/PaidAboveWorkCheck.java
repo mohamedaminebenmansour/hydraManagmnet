@@ -42,16 +42,16 @@ class PaidAboveWorkCheck implements Check {
     @Override public String permission() { return SubcontractAccess.READ; }
 
     @Override
-    public List<Line> lines(AppUser me) {
+    public List<Line> lines(AppUser me, BigDecimal limit) {
         return accounts.standings(me).stream().map(s -> {
             BigDecimal a = s.account().due().add(s.account().advanceCap()), b = s.account().paid().add(s.account().inCircuit());
             return new Line(s.head().id().toString(), s.head().reference() + " — " + s.head().title(), s.head().partyName(), List.of(s.head().projectId()),
-                    s.head().projectName(), a, b, Check.gap(a, b), Check.state(a, b), s.lastPaid());
+                    s.head().projectName(), a, b, s.lastPaid(), a.toPlainString() + "|" + b.toPlainString(), s.payers());
         }).toList();
     }
 
     @Override
-    public Proofs proofs(AppUser me, String key) {
+    public Proofs proofs(AppUser me, String key, BigDecimal limit) {
         ContractDetail.Detail d = contracts.read(me, id(key));
         Account.Lines a = d.account();
         String page = "/sous-traitants/" + d.contract().id();

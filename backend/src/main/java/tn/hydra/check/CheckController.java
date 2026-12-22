@@ -2,16 +2,23 @@ package tn.hydra.check;
 
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -20,10 +27,27 @@ import java.util.UUID;
 @RequestMapping("/api/checks")
 public class CheckController {
 
-    private final CheckQuery query;
+    /** gap: the gap the person read; another one now is refused. */
+    public record Accept(String key, BigDecimal gap, String reason) {}
 
-    public CheckController(CheckQuery query) {
+    private final CheckQuery query;
+    private final CheckRules rules;
+
+    CheckController(CheckQuery query, CheckRules rules) {
         this.query = query;
+        this.rules = rules;
+    }
+
+    @GetMapping("/settings")
+    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
+    public List<CheckRules.Rule> settings(Authentication auth) {
+        return rules.read(query.me(auth).getOrgId());
+    }
+
+    @PutMapping("/settings")
+    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
+    public List<CheckRules.Rule> change(@RequestBody List<CheckRules.Rule> body, Authentication auth) {
+        return rules.change(query.me(auth), body);
     }
 
     @GetMapping
@@ -53,6 +77,21 @@ public class CheckController {
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("deux-preuves.xlsx").build().toString())
                 .body(query.export(query.me(auth), code, filter(status, projectId, q, period)));
+    }
+
+    @PostMapping("/{code}/decisions")
+    @PreAuthorize("hasAuthority('PERM_CASH_READ')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void accept(@PathVariable String code, @RequestBody Accept body, Authentication auth) {
+        query.accept(query.me(auth), code, body.key(), body.gap(), body.reason());
+    }
+
+    /** The decision is cancelled, never deleted. */
+    @DeleteMapping("/{code}/decisions/{id}")
+    @PreAuthorize("hasAuthority('PERM_CASH_READ')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancel(@PathVariable String code, @PathVariable UUID id, Authentication auth) {
+        query.cancel(query.me(auth), code, id);
     }
 
     private static CheckQuery.Filter filter(String status, UUID projectId, String q, String period) {

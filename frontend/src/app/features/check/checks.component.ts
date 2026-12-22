@@ -3,26 +3,31 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Subscription, catchError, of } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { CheckApi, CheckLine, CheckPage, CheckSummary, checkLook } from './check.api';
 import { CheckPanelComponent } from './check-panel.component';
+import { CheckRulesComponent } from './check-rules.component';
 
 const KEYS = ['status', 'projectId', 'period'];
 
 /** « Deux preuves » (T38, D174): one question per control, two independent records side by side, and the gap. */
 @Component({
   selector: 'app-checks',
-  imports: [CheckPanelComponent, ErrorComponent, FilterBarComponent, GridComponent, MoneyComponent, PageComponent],
+  imports: [ButtonComponent, CheckPanelComponent, CheckRulesComponent, ErrorComponent, FilterBarComponent, GridComponent, MoneyComponent, PageComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Deux preuves" sub="Deux documents différents disent-ils la même chose ?">
+      @if (canSettle) { <hydra-button action icon="settings" label="Régler les contrôles" (press)="rules.show()" /> }
       <div class="stack">
         @if (broken()) { <hydra-error text="Les contrôles ne peuvent pas être lus." (retry)="count()" /> }
         <div class="checks">
@@ -33,22 +38,25 @@ const KEYS = ['status', 'projectId', 'period'];
               @else if (s.checked === s.noProof && s.checked > 0) { <strong class="wait"><i class="pi pi-question-circle" aria-hidden="true"></i> Pas de preuve</strong> }
               @else if (s.checked > 0) { <strong class="ok"><i class="pi pi-check-circle" aria-hidden="true"></i> D'accord</strong> }
               @else { <strong class="none">Rien à contrôler</strong> }
-              <small>{{ s.checked }} {{ s.checked > 1 ? 'lignes regardées' : 'ligne regardée' }}@if (s.noProof > 0) {, {{ s.noProof }} sans preuve }</small>
+              <small>{{ s.checked }} {{ s.checked > 1 ? 'lignes regardées' : 'ligne regardée' }}@if (s.noProof > 0) {, {{ s.noProof }} sans preuve}@if (s.accepted > 0) {, {{ s.accepted }} {{ s.accepted > 1 ? 'acceptées' : 'acceptée' }} }</small>
               @if (s.olderGaps > 0) { <small class="bad">{{ s.olderGaps }} {{ s.olderGaps > 1 ? 'écarts plus anciens' : 'écart plus ancien' }} : choisissez « Tout l'historique ».</small> }
             </button>
           }
         </div>
+        @if (ready() && !current()) { <p class="soft">Aucun contrôle n'est actif.</p> }
         @if (current(); as s) {
           <hydra-filter-bar listKey="checks" [query]="query()" [filters]="filters()" [counts]="counts()" [total]="page()?.total ?? 0"
                             searchPlaceholder="Livraison, contrat, tiers ou chantier…" [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" />
           <hydra-grid [columns]="columns()" [rows]="rows()" [total]="page()?.total ?? 0" [page]="query().page" [size]="query().size" [loading]="loading()" [error]="error()"
                       [statusVisual]="look" [totals]="totals()" [emptyText]="emptyText()" (rowClick)="open($event)" (pageChange)="go({ ...query(), page: $event })" (retry)="load()" />
           <p class="soft">Règle : {{ s.rule }}</p>
+          @if (s.followedBy) { <p class="soft">Suivi par {{ s.followedBy }}.</p> }
           @if (s.leftOut) { <p class="soft">{{ s.leftOut }}</p> }
         }
       </div>
     </hydra-page>
-    <app-check-panel />
+    <app-check-panel (changed)="count()" />
+    <app-check-rules #rules (saved)="count()" />
   `,
   styles: `
     .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }
@@ -74,8 +82,10 @@ export class ChecksComponent {
   private readonly msgs = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly canSettle = inject(AuthService).can(PERM.ORG_SETTINGS);
   protected readonly look = checkLook;
   protected readonly summaries = signal<CheckSummary[]>([]);
+  protected readonly ready = signal(false);
   protected readonly broken = signal(false);
   private readonly asked = signal<string | null>(null);
   /** The control of the address, else the first one with a gap, else the first one. */
@@ -92,7 +102,7 @@ export class ChecksComponent {
 
   private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly filters = computed<FilterDef[]>(() => [
-    { key: 'status', label: 'État', icon: 'pi-tag', kind: 'select', options: (['GAP', 'NO_PROOF', 'OK'] as const).map(c => ({ value: c, label: checkLook(c).label })) },
+    { key: 'status', label: 'État', icon: 'pi-tag', kind: 'select', options: (['GAP', 'NO_PROOF', 'ACCEPTED', 'OK'] as const).map(c => ({ value: c, label: checkLook(c).label })) },
     { key: 'projectId', label: 'Chantier', icon: 'pi-building', kind: 'select', options: this.sites().map(p => ({ value: p.id, label: p.name })) },
     { key: 'period', label: 'Ce mois-ci', icon: 'pi-calendar', kind: 'select', options: [{ value: 'ALL', label: "Tout l'historique" }] },
   ]);
@@ -101,7 +111,7 @@ export class ChecksComponent {
   private readonly all = computed(() => this.query().f['period']?.[0] === 'ALL');
   protected readonly page = signal<CheckPage | null>(null);
   protected readonly rows = computed(() => (this.page()?.items ?? []) as unknown as Record<string, unknown>[]);
-  protected readonly counts = computed(() => ({ status: { GAP: this.page()?.gaps ?? 0, NO_PROOF: this.page()?.noProof ?? 0, OK: this.page()?.ok ?? 0 } }));
+  protected readonly counts = computed(() => ({ status: { GAP: this.page()?.gaps ?? 0, NO_PROOF: this.page()?.noProof ?? 0, ACCEPTED: this.page()?.accepted ?? 0, OK: this.page()?.ok ?? 0 } }));
   protected readonly totals = computed(() => this.page()?.gapTotal ? { gap: this.page()!.gapTotal } : null);
   protected readonly emptyText = computed(() => this.all() ? 'Aucune ligne.' : "Aucune ligne ce mois-ci. Choisissez « Tout l'historique » pour voir avant.");
   protected readonly loading = signal(true);
@@ -133,7 +143,7 @@ export class ChecksComponent {
     const all = this.all();
     this.broken.set(false);
     this.api.summaries(all).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: s => { if (all === this.all()) { this.counted = all; this.summaries.set(s); this.load(); } },
+      next: s => { if (all === this.all()) { this.counted = all; this.ready.set(true); this.summaries.set(s); this.load(); } },
       error: () => this.broken.set(true),
     });
   }

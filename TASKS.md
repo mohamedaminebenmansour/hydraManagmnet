@@ -127,7 +127,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   `sous-traitant-T24c/`. Left (T24d): RS on the bon, alert « Avance ST au-dessus du plafond », ST portal.
 
 - **T38 S1 « Deux preuves » (account2, 2026-12-22)** — branch `feature/checks-base`, no migration. Page, two controls, Excel. `AccountQuery.standings` is the one source of the
-  subcontractor list and of `ST_PAID`. Left: S2 (decisions, settings, two controls), S3 (month close).
+  subcontractor list and of `ST_PAID`. S2 on `feature/checks-decisions` (V95): accept a gap with a reason, settings,
+  two more controls, home line. Left: S3 (month close); owner to confirm 5 000 TND (two persons) and 1 000 TND (advances per person).
 - **T38 spec of the controls engine (account2, 2026-12-22)** — branch `feature/controls-engine`, docs only: `docs/modules/check/spec.md`, D174. Next: S1 `feature/checks-base` (no migration), after V94 (T37 A4) is merged.
 - **T24b (claude, 2026-12-21)** — branch `claude/project-thread-9tuxvw`, V89 (**V88 = T25, PR 130: merge it first**, else Flyway refuses V88 after V89), next V90, D165.
   Avenant: `AmendmentService` (`POST /api/subcontracts/{id}/amendments`, `SUBCONTRACT_VALIDATE`), tables `sub_amendment`, `sub_amendment_line`, column

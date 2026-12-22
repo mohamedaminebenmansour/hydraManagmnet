@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.cash.alert.AlertQuery;
 import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.voucher.VoucherQuery;
+import tn.hydra.check.CheckQuery;
 import tn.hydra.period.PeriodCloseService;
 import tn.hydra.process.MyActionsService;
 import tn.hydra.market.MarketQuery;
@@ -51,7 +52,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "MARKET_CHECK", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "MARKET_CHECK", "CHECK_GAP", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -68,10 +69,12 @@ public class HomeQuery {
     private final AlertQuery alerts;
     private final SubcontractHome subcontracts;
     private final MarketQuery markets;
+    private final CheckQuery checks;
 
     public HomeQuery(JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
-                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets) {
+                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, CheckQuery checks) {
+        this.checks = checks;
         this.markets = markets;
         this.subcontracts = subcontracts;
         this.jdbc = jdbc;
@@ -105,6 +108,7 @@ public class HomeQuery {
             List<UUID> check = markets.toCheck(me);
             add(lines, "MARKET_CHECK", check.size(), 0, null, check.size() == 1 ? text(check.getFirst()) : null);
         }
+        if (can(auth, "CASH_READ")) add(lines, "CHECK_GAP", checks.toSettle(me), 0, null, null);       // T38: two proofs that disagree
         if (can(auth, "PERIOD_CLOSE") && can(auth, "CASH_READ")) lastMonth(auth, me, lines);
         if (can(auth, "CASH_SUBMIT") && can(auth, "CASH_READ")) incompleteVouchers(me, lines);
         lines.sort(Comparator.comparing((Line l) -> l.late() == 0).thenComparing(l -> rank(l.code())));

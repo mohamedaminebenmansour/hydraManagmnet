@@ -1,7 +1,7 @@
 # Module « Deux preuves » (`check`) — the controls engine (T38)
 
 > Study: `docs/plan-metier/53-ROLES-PROBLEMES-ALERTES-VALIDATION.md` §5 and §7. Decision **D174** (`39` §9.3). Written on the owner's words of 22/12/2026 (« make the
-> 6 steps automatically and always take best action as expert »): each choice is the recommended option, written here so the owner can change it. **S1 built** (`feature/checks-base`), S2 and S3 not yet.
+> 6 steps automatically and always take best action as expert »): each choice is the recommended option, written here so the owner can change it. **S1 and S2 built** (`feature/checks-base`, `feature/checks-decisions`), S3 not yet.
 
 ## 1. Purpose
 Say, for one fact, what two different records of HYDRA say, side by side, and who must settle the difference. The owner already works this way in Excel (« Preuve 1 / Preuve 2 »).
@@ -26,7 +26,8 @@ A control is worth building only if its two sides are **typed by different perso
 
 ## 4. Permissions
 No new right. A control names the right its proofs already ask for; a person without it does not see the control, not even its count. Settings: `ORG_SETTINGS`.
-A decision: the responsible person or the gérant, **never the person who made the operation in question**.
+A decision: the gérant, the responsible person of the control or, when none is chosen, who validates payments (`CASH_POST`); **never the person who made the
+operation in question**, except when nobody else in the company could decide. Without this exception a company of one person could never close a line, and would learn to ignore the page.
 
 ## 5. Records
 - `check_setting` (org, code, active, limit, responsible user): only what a company changed, as `money_alert_setting`.
@@ -42,6 +43,7 @@ Every table: `org_id`, row security, change history. Money `numeric(18,3)`.
 - **DC3 Exact.** Amounts to the millime, no approximate match of texts. The rule is printed under the result (D160).
 - **DC4 One source.** A side reads the query of the module that owns the figure (`Account.of`, `AdvanceQuery`, `money_flow`…). Never a second SQL for a figure already on a page.
 - **DC5 Decision.** « Accepté » with a reason hides the line from the home page and keeps it on the page. It comes back when the gap grows **or when a proof changes** (fingerprint).
+  Before it is written the server reads the line again: if the gap is not the one the person read, the decision is refused.
 - **DC6 Not a second alarm.** A fact is said in one place: what T29 already says stays an alert and is not a control.
 - **DC7 Month.** « Valider le mois » (`MonthChecks`) lists the open red lines of the month as a **warning**; a company may make a control blocking. The picture is stored at the close.
 - **DC8 Quiet at the start.** A new control starts from the first day of the current month, except in « Tout l'historique ». Hundreds of old lines on the first day would teach people to ignore the page.
@@ -53,7 +55,7 @@ Every table: `org_id`, row security, change history. Money `numeric(18,3)`.
 |---|---|---|---|---|---|
 | `ST_PAID` (W-10) | Avons-nous payé un sous-traitant plus que son travail ? | Due on validated attachments + advance cap of the contract | Paid + in circuit | A ≥ B | red, 0 |
 | `DOUBLE_PAY` (W-13) | La même livraison est-elle payée deux fois ? | The delivery or its invoice, amount | Living payments that name it (`hydra_bl_key`) | A ≥ B | red, 0 |
-| `TWO_PERSONS` (W-14) | Un gros paiement a-t-il été vu par deux personnes ? | Who asked and who validated | 2 different persons above the limit | A ≥ B | red, 5 000 TND |
+| `TWO_PERSONS` (W-14) | Un gros paiement a-t-il été vu par deux personnes ? | Amount the persons cover: the limit for one person, any amount for two | Amount paid | A ≥ B | red, 5 000 TND |
 | `ADVANCE_CAP` (W-16) | Une personne garde-t-elle trop d'avances ? | Ceiling per person | Open advances (`AdvanceQuery`) | A ≥ B | orange, 1 000 TND |
 
 Details that decide if they are right:
@@ -63,9 +65,11 @@ Details that decide if they are right:
   Deliveries and payments that touch each other are **one group**: one payment of 900 for two deliveries of 400 and 500 is compared with 900, not twice with 900 (`DeliveryGroups`).
   Payments of material or machine days without any number are counted below the list, not shown as doubles. Known limit: a supplier who starts his numbers again each year may put two
   deliveries in one group; the two papers and their dates are shown, and the gap will be accepted with a reason (S2).
-- **TWO_PERSONS** counts different persons among the author, `process_step_instance.completed_by` and `process_step_approval`. It looks **after** the payment; the visa rules stay what stops
-  it before. A company whose gérant works alone switches it off in one click: a control nobody can pass is noise.
-- **ADVANCE_CAP**: a subcontractor is not counted here, his cap is in his contract (ST10).
+- **TWO_PERSONS** counts different persons among the author, who validated, `process_step_instance.completed_by` and `process_step_approval`. Both sides are money, so the gap (what one
+  person paid above the limit) can be added up. It looks **after** the payment, only at payments above the limit; the visa rules stay what stops it before. A company whose gérant works
+  alone switches it off in one click: a control nobody can pass is noise.
+- **ADVANCE_CAP**: a subcontractor is not counted here, his cap is in his contract (ST10). An open advance is today's situation: it has no month and stays until it is justified.
+- One responsible person per **control**, not per line: the filter « Pour moi » would hide or show everything, so the page says « Suivi par … » and the home line goes to that person.
 
 Example `ST_PAID`: due 42 000,000, cap 5 000,000, so A = 47 000,000. Paid 44 000,000, in circuit 4 500,000, so B = 48 500,000. Gap 1 500,000, red.
 Example `DOUBLE_PAY`: invoice of delivery BL-0045, 800,000. Payments 800,000 (12/12) and 350,000 (20/12), so B = 1 150,000. Gap 350,000, red.

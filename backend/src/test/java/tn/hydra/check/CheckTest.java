@@ -21,8 +21,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** T38 S1 (docs/modules/check/spec.md): « Deux preuves », ST_PAID and DOUBLE_PAY through the real server. Fake data only. */
+/** T38 S1 and S2 (docs/modules/check/spec.md): « Deux preuves », the four controls and the decisions through the real server. Fake data only. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext // closes this server and its database connections after the class
 class CheckTest {
@@ -137,12 +138,109 @@ class CheckTest {
         assertThat(get(other, API + "/NOTHING").statusCode()).isEqualTo(404);
     }
 
+    /** DC5: accepted with a reason, quiet; one more payment and it is back. */
+    @Test
+    void anAcceptedGap_isQuiet_andComesBackWhenAPaymentIsAdded() {
+        invoice("BL-0045", "FA-45", "800");
+        named("800", "BL 45");
+        named("350", "45");
+        String key = JsonPath.read(ok(get(owner, API + "/DOUBLE_PAY")), "$.items[0].key");
+        assertThat(homeGaps(owner)).isEqualTo(1);
+        assertThat(accept(owner, key, "350", "x").statusCode()).isEqualTo(400);                           // no real reason
+        assertThat(accept(owner, key, "349", "Transport ajouté").statusCode()).isEqualTo(409);            // not the gap that was read
+        // The gérant made these payments and nobody else could decide: he is not blocked.
+        assertThat(accept(owner, key, "350", "Transport ajouté").statusCode()).isEqualTo(204);
+
+        String s = summary("DOUBLE_PAY");
+        assertThat(num(s, "$.gaps")).isEqualByComparingTo("0");
+        assertThat(num(s, "$.accepted")).isEqualByComparingTo("1");
+        assertThat(num(s, "$.gapTotal")).isEqualByComparingTo("0");
+        assertThat(homeGaps(owner)).isZero();
+        String line = ok(get(owner, API + "/DOUBLE_PAY/line?key=" + key));
+        assertThat(JsonPath.<String>read(line, "$.line.state")).isEqualTo("ACCEPTED");
+        assertThat(JsonPath.<String>read(line, "$.decision.reason")).isEqualTo("Transport ajouté");
+
+        named("0.001", "BL-45");
+        assertThat(num(summary("DOUBLE_PAY"), "$.gaps")).isEqualByComparingTo("1");
+        assertThat(JsonPath.<Boolean>read(ok(get(owner, API + "/DOUBLE_PAY/line?key=" + key)), "$.decisionHolds")).isFalse();
+        // The history of a decision is never rewritten.
+        assertThatThrownBy(() -> jdbc.update("update check_decision set reason = 'Autre' where org_id = ?", org)).hasMessageContaining("CHECK_DECISION_LOCKED");
+        assertThatThrownBy(() -> jdbc.update("delete from check_decision where org_id = ?", org)).hasMessageContaining("CHECK_DECISION_LOCKED");
+    }
+
+    @Test
+    void theAuthorDoesNotAcceptHisOwnGap_whenAnotherPersonCan() {
+        String finance = signIn(user("FINANCE", false));
+        invoice("BL-0045", "FA-45", "800");
+        named("900", "BL 45");
+        String key = JsonPath.read(ok(get(owner, API + "/DOUBLE_PAY")), "$.items[0].key");
+        assertThat(JsonPath.<Boolean>read(ok(get(owner, API + "/DOUBLE_PAY/line?key=" + key)), "$.mayDecide")).isFalse();
+        assertThat(accept(owner, key, "100", "Transport ajouté").body()).contains("une autre personne");
+        assertThat(accept(signIn(user("QA", false)), key, "100", "Transport ajouté").statusCode()).isIn(403, 404);
+        assertThat(accept(finance, key, "100", "Transport ajouté").statusCode()).isEqualTo(204);
+
+        String id = JsonPath.read(ok(get(finance, API + "/DOUBLE_PAY/line?key=" + key)), "$.decision.id");
+        assertThat(write(finance, API + "/DOUBLE_PAY/decisions/" + id, "DELETE", null).statusCode()).isEqualTo(204);
+        assertThat(num(summary("DOUBLE_PAY"), "$.gaps")).isEqualByComparingTo("1");
+    }
+
+    /** One person covers 5 000; above, two persons are needed. */
+    @Test
+    void aBigPaymentSeenByOnePerson_isAGap_andTheLimitIsASetting() {
+        UUID second = user("FINANCE", false);
+        pay(supplier, "5000", "À la limite");
+        pay(supplier, "6000", "Une seule personne");
+        id("""
+                insert into cash_movement (org_id, movement_type, amount, movement_date, from_pot_id, project_id, party_id, money_kind, label, status, created_by, posted_by, posted_at)
+                values (?, 'OUT', 9000, current_date, ?, ?, ?, 'REAL', 'Deux personnes', 'POSTED', ?, ?, now()) returning id
+                """, org, bank, site, supplier, gerant, second);
+        String s = summary("TWO_PERSONS");
+        assertThat(num(s, "$.checked")).isEqualByComparingTo("2");
+        assertThat(num(s, "$.gaps")).isEqualByComparingTo("1");
+        assertThat(num(s, "$.gapTotal")).isEqualByComparingTo("1000");
+        String key = JsonPath.read(ok(get(owner, API + "/TWO_PERSONS?status=GAP")), "$.items[0].key");
+        assertThat(sum(ok(get(owner, API + "/TWO_PERSONS/line?key=" + key)), "$.proofsB[*].amount")).isEqualByComparingTo("6000");
+
+        String set = "[{\"code\":\"TWO_PERSONS\",\"active\":true,\"limit\":7000,\"userId\":null},{\"code\":\"ST_PAID\",\"active\":false,\"userId\":\"" + second + "\"}]";
+        assertThat(write(signIn(second), API + "/settings", "PUT", set).statusCode()).isEqualTo(403);
+        assertThat(write(owner, API + "/settings", "PUT", set).statusCode()).isEqualTo(200);
+        assertThat(num(summary("TWO_PERSONS"), "$.gaps")).isEqualByComparingTo("0");
+        assertThat(get(owner, API + "/ST_PAID").statusCode()).isEqualTo(404);
+        assertThat(write(owner, API + "/settings", "PUT", "[{\"code\":\"TWO_PERSONS\",\"active\":true,\"limit\":0}]").statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void aPersonWithTooManyAdvances_isAGap_andASubcontractorIsNotHere() {
+        advance(supplier, "1500");
+        advance(st1, "8000");
+        String page = ok(get(owner, API + "/ADVANCE_CAP"));
+        assertThat(num(page, "$.total")).isEqualByComparingTo("1");
+        assertThat(num(page, "$.items[0].gap")).isEqualByComparingTo("500");
+        assertThat(sum(ok(get(owner, API + "/ADVANCE_CAP/line?key=" + supplier)), "$.proofsB[*].amount")).isEqualByComparingTo("1500");
+    }
+
     // ── data ──────────────────────────────────────────────────────────────────
 
     /** The counts of one control. */
     private String summary(String code) {
         List<Object> found = JsonPath.read(ok(get(owner, API)), "$[?(@.code == '" + code + "')]");
         return JsonPath.parse(found.getFirst()).jsonString();
+    }
+
+    private int homeGaps(String session) {
+        List<Integer> n = JsonPath.read(ok(get(session, "/api/home")), "$.lines[?(@.code == 'CHECK_GAP')].count");
+        return n.isEmpty() ? 0 : n.getFirst();
+    }
+
+    private HttpResponse<String> accept(String session, String key, String gap, String reason) {
+        return post(session, API + "/DOUBLE_PAY/decisions", "{\"key\":\"" + key + "\",\"gap\":" + gap + ",\"reason\":\"" + reason + "\"}");
+    }
+
+    private void advance(UUID party, String amount) {
+        id("""
+                insert into cash_movement (org_id, movement_type, amount, movement_date, from_pot_id, project_id, party_id, money_kind, label, status, created_by)
+                values (?, 'OUT', ?::numeric, current_date, ?, ?, ?, 'ADVANCE', 'Avance', 'POSTED', ?) returning id
+                """, org, amount, bank, site, party, gerant);
     }
 
     private static BigDecimal sum(String json, String path) {
