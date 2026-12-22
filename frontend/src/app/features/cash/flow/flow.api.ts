@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { SourceCode } from '../source/source.api';
 
 /** T28 (docs/modules/cash/ou-va-argent.md): mirrors tn.hydra.cash.insight. Reads only. */
 export interface FlowNode { key: string; label: string; amount: number; proven: number; operations: number; todo: number; children: FlowNode[] }
@@ -20,6 +21,8 @@ export type Todo = 'PROOF' | 'NATURE' | 'PARTY' | 'PROJECT';
 export interface FlowLine {
   movementId: string; number: string | null; date: string; branch: 'IN' | 'OUT' | 'TRANSFER'; label: string | null; partyName: string | null;
   projectName: string | null; nature: string | null; fromName: string | null; toName: string | null; amount: number; shared: boolean; proof: Proof; todo: Todo[];
+  /** T57: what this part of a payment pays; null or absent when nothing has to be justified. */
+  source?: SourceCode | null; reason?: string | null;
 }
 
 export interface LinePage { items: FlowLine[]; total: number; in: number; out: number; transfers: number; page: number; size: number }

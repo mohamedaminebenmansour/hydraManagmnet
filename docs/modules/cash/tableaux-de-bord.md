@@ -48,6 +48,8 @@ A finance person who sees only some chantiers reads the company figures **of tho
   entered, make it look better than it is. The page says so; it never says « bénéfice ».
 - **TB11 with a starting position (T55, D190)**: works and costs are both counted **from the day after it**, and the page says « Du … au … ». No margin before the first
   décompte issued in HYDRA: the costs before the day are not known.
+- **TB12 — Paid with a document (T57, D191)**: one line under the figures, « Argent payé avec un document ce mois : 70 % (64 % le mois d'avant). 3 paiements n'ont ni document ni raison », and the same share under « Payé ce mois » in the Monday PDF.
+  Read from `SiteMoney.sources`, the same lines as « Payé ce mois » (PS7 of `source-du-paiement.md`). A line, not a seventh figure.
 - **TB1, exception (T43)**: the chantier page has a second block of three figures, « Avec le client », only when the chantier has a client market.
 
 Example (TB11, `DashboardTest.theClientOwes_andTheMargin_onTheSameDays`). Décompte n°1 to 12/12: 9 000 HT, net 8 150,850, nothing received. Costs 3 500 on 12/12, 700

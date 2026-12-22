@@ -24,6 +24,12 @@
         <app-dash-figure label="Point bas sur 13 semaines" icon="forecast" [value]="b.low?.amount" [words]="b.money.countFirst ? 'Comptez d\'abord' : null"
                          [note]="lowText()" link="/tresorerie/prevision" />
       </section>
+      @if (b.sources; as x) {
+        @if (x.percent != null) {
+          <p class="hint owed" data-sources><hydra-icon name="ok" /><span>Argent payé avec un document ce mois&nbsp;: <strong>{{ x.percent }}&nbsp;%</strong>@if (x.before != null) { ({{ x.before }}&nbsp;% le mois d'avant)}.
+            @if (x.count) { <a [routerLink]="sourceLink().link" [queryParams]="sourceLink().params"><strong>{{ left(x) }}</strong></a>&nbsp;: {{ tnd(x.missing) }}. } @else { {{ left(x) }} }</span></p>
+        }
+      }
       <p class="hint owed"><hydra-icon name="document" />
         @if (b.owed; as o) {
           <span>On nous doit : <a routerLink="/marches"><strong>{{ tnd(o.amount) }}</strong></a>

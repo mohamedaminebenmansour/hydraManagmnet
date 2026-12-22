@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { PaidSources } from '../source/source-words';
 import { ForecastLow, ForecastWeek } from '../forecast/forecast.api';
 
 /** T30 (docs/modules/cash/tableaux-de-bord.md): mirrors tn.hydra.cash.dashboard. A figure the person may not read is null, never 0. */
@@ -41,6 +42,8 @@ export interface CompanyBoard {
   low: ForecastLow | null; weeks: ForecastWeek[];
   /** T43: null or absent without a client market. */
   owed?: { amount: number; markets: number } | null;
+  /** T57: the part of the money paid this month that a document explains. */
+  sources?: PaidSources;
 }
 
 export interface MonthRow { month: string; in: number; out: number; net: number; running: number }

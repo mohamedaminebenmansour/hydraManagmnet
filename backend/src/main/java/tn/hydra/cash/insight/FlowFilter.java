@@ -14,12 +14,13 @@ import java.util.UUID;
 
 /**
  * The one filter of « Où va l'argent » (MT2): the same for the tree, the flat list, the totals and the Excel file.
- * todo: « true » = only the lines that still need someone (no proof, no nature, no third party, no chantier); « paper » = cash without a paper.
+ * todo: « true » = only the lines that still need someone (no proof, no nature, no third party, no chantier); « paper » = cash without a paper;
+ * « source » = payments without a source nor a reason, « unsourced » = the same with those that only have a reason (T57).
  */
 public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from, @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                          String branch, UUID projectId, UUID potId, String todo, String q) {
 
-    public static final String NO_PAPER = "paper";
+    public static final String NO_PAPER = "paper", NO_SOURCE = "source", UNSOURCED = "unsourced";
     private static final Set<String> BRANCHES = Set.of("IN", "OUT", "TRANSFER");
 
     /** The names used by every condition below. */
@@ -81,6 +82,8 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
             switch (todo) {
                 case "true" -> w.and("cardinality(f.todo) > 0");
                 case NO_PAPER -> w.and("f.proof = 'NONE' and f.grp <> 'INTERNAL' and 'BANK' not in (coalesce(a.type, ''), coalesce(b.type, ''))");
+                case NO_SOURCE -> w.and("f.source = 'NONE'");
+                case UNSOURCED -> w.and("f.source in ('NONE', 'REASON')");
                 default -> throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + todo);
             }
         }

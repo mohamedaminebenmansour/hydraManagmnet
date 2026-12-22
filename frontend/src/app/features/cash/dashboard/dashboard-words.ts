@@ -43,6 +43,11 @@ export function flowLink(from: string | null, to: string, branch?: 'IN' | 'OUT',
     view: 'PROJECT', period: 'DATES', ...(from ? { from } : {}), to, ...(branch ? { branch } : {}), ...(projectId ? { projectId } : {}) } };
 }
 
+/** T57: the payments of the month without a document nor a reason, as a list. */
+export function sourceLink(from: string, to: string): Target {
+  return { link: '/tresorerie/ou-va-argent', params: { view: 'LINES', period: 'DATES', from, to, todo: 'source' } };
+}
+
 /** A decision opens like its line in « Mes actions ». */
 export function decisionLink(d: Decision): Target {
   const a = { subjectType: d.type, stepInstanceId: d.stepInstanceId ?? '', instanceId: d.instanceId ?? '', subjectId: d.subjectId ?? '' };

@@ -16,6 +16,7 @@ import tn.hydra.cash.rib.PartyRibRules;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.process.ApprovalRuleService;
 import tn.hydra.process.RuleMatcher;
+import tn.hydra.cash.source.PaymentSources;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -33,22 +34,24 @@ import java.util.UUID;
 /**
  * « Ce qui va se passer »: who approves, what stays on the account, what will be refused, before anything is sent. Nothing is
  * written and nothing is decided here: each rule is asked to the class that applies it when the money moves, so the answer
- * cannot differ. Five warnings never block: a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney), the same amount for the same payee
+ * cannot differ. Six warnings never block: no document linked (PaymentSources, T57), a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney), the same amount for the same payee
  * within 7 days when the delivery notes cannot tell, and a request already waiting on the same invoice.
  */
 @Service
 public class OperationPreview {
 
+    private static final String NO_INVOICE = "Fournisseur payé sans facture";
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public record Ask(String kind, BigDecimal amount, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId,
-                      String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId, String deliveryRefs, String moneyKind) {}
+                      String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId, String deliveryRefs, String moneyKind,
+                      boolean order, boolean paper, boolean explained) {}
 
     /** level: INFO, WARN or BLOCK (it will be refused). icon: a meaning of the screen's icon list. */
     public record Line(String level, String icon, String text) {}
 
-    /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. */
-    public record Preview(List<Line> lines, boolean canSend, boolean canPost) {}
+    /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. noSource: a payment no document explains (T57). */
+    public record Preview(List<Line> lines, boolean canSend, boolean canPost, boolean noSource) {}
 
     private final HeldMoney held;
     private final JdbcTemplate jdbc;
@@ -63,10 +66,12 @@ public class OperationPreview {
     private final DeliveryRefs deliveries;
     private final OpenAdvance advances;
     private final CurrentAccounts currents;
+    private final PaymentSources sources;
 
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
-                            DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents) {
+                            DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources) {
+        this.sources = sources;
         this.currents = currents;
         this.advances = advances;
         this.jdbc = jdbc;
@@ -92,6 +97,7 @@ public class OperationPreview {
                 me.getOrgId(), a.projectId(), a.fromPotId(), a.toPotId(), a.date()))) {
             out.add(new Line("BLOCK", "month", "Le mois du " + a.date().format(DAY) + " est clôturé : choisissez une date dans un mois ouvert."));
         }
+        boolean noSource = false;
         boolean mayPost = has(auth, "PERM_CASH_POST");
         if ("OUT".equals(kind)) {
             if (amount) {
@@ -104,6 +110,16 @@ public class OperationPreview {
             advances.before(me, a.partyId(), amount ? a.amount() : null, "ADVANCE".equals(a.moneyKind())).ifPresent(w -> out.add(new Line("WARN", "money", w)));
             held.beforePaying(me, a.partyId()).ifPresent(w -> out.add(new Line("WARN", "count", w)));
             rib(me, a).ifPresent(out::addAll);
+            if (!"ADVANCE".equals(a.moneyKind())) {
+                Optional<String> source = sources.before(me, a.projectId(), a.fromPotId(), a.partyId(), a.forPartyId(), a.factureId() != null,
+                        !DeliveryRefs.read(a.deliveryRefs()).isEmpty(), a.order(), a.paper());
+                noSource = source.isEmpty();
+                // PS5: a supplier without an invoice is already told above; nobody is told twice.
+                if (noSource && !a.explained() && out.stream().noneMatch(l -> l.text().startsWith(NO_INVOICE))) {
+                    out.add(new Line("WARN", "document", "Aucun document lié : ajoutez le justificatif, ou choisissez la raison. Le paiement part quand même."));
+                }
+                if (source.filter("SUBCONTRACT"::equals).isPresent()) out.add(new Line("INFO", "document", "Sera compté sur le compte du sous-traitant."));
+            }
             // ST16: said before sending, so nobody is surprised to find it on the subcontractor's account.
             if (a.forPartyId() != null && !a.forPartyId().equals(a.partyId())) {
                 jdbc.queryForList("select name from party where id = ? and org_id = ?", String.class, a.forPartyId(), me.getOrgId()).stream().findFirst()
@@ -121,7 +137,7 @@ public class OperationPreview {
         if ("TRANSFER".equals(kind) && a.toPotId() != null) out.addAll(arrival(me, a));
         if (!"IN".equals(kind)) after(auth, me, a.fromPotId(), amount ? a.amount().negate() : null).ifPresent(out::add);
         if (!"OUT".equals(kind)) after(auth, me, a.toPotId(), amount ? a.amount() : null).ifPresent(out::add);
-        return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost);
+        return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource);
     }
 
     /** The steps of the rule that will be chosen when the request is sent, each with who may approve it. */
@@ -191,7 +207,7 @@ public class OperationPreview {
             }
         } else if (a.partyId() != null && Boolean.TRUE.equals(jdbc.queryForObject(
                 "select exists (select 1 from party where id = ? and org_id = ? and type = 'SUPPLIER')", Boolean.class, a.partyId(), me.getOrgId()))) {
-            out.add(new Line("WARN", "document", "Fournisseur payé sans facture : le paiement reste dans « Sans facture » jusqu'à ce qu'elle soit liée."));
+            out.add(new Line("WARN", "document", NO_INVOICE + " : le paiement reste dans « Sans facture » jusqu'à ce qu'elle soit liée."));
         }
         return out;
     }

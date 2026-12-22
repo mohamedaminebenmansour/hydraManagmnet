@@ -52,6 +52,9 @@ public class CompanyDashboardQuery {
     /** Late invoices and invoices due within 7 days; absent without the right to pay. */
     public record ToPay(BigDecimal amount, long invoices, long late) {}
 
+    /** T57 (PS7): the part of the money paid this month that a document explains. percent: null when nothing was paid; before: the same days of the month before. */
+    public record Sources(Integer percent, Integer before, BigDecimal sourced, BigDecimal explained, BigDecimal missing, long count) {}
+
     public record Watch(int red, int orange) {}
 
     /** TB7. One action waiting for me; the ids open it like a line of « Mes actions ». */
@@ -72,7 +75,7 @@ public class CompanyDashboardQuery {
      */
     public record Company(LocalDate today, List<String> sentence, boolean part, Money money, Month month, ToPay toPay, Watch watch,
                           List<Decision> decisions, int decisionCount, List<Site> sites, BigDecimal siteLimit, boolean seesCost,
-                          ForecastQuery.Low low, List<ForecastQuery.Week> weeks, Owed owed) {}
+                          ForecastQuery.Low low, List<ForecastQuery.Week> weeks, Owed owed, Sources sources) {}
 
     static final List<String> DECISIONS = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP");
     static final int DECISIONS_SHOWN = 5;
@@ -116,6 +119,8 @@ public class CompanyDashboardQuery {
         Money m = money(auth, me, today);
         SiteMoney.Sums now = money.total(me, p.from(), p.to()), before = money.total(me, p.beforeFrom(), p.beforeTo());
         Month month = new Month(p.from(), p.to(), p.beforeFrom(), p.beforeTo(), now.in(), before.in(), now.out(), before.out());
+        SiteMoney.Sources paid = money.sources(me, p.from(), p.to());
+        Sources sources = new Sources(paid.percent(), money.sources(me, p.beforeFrom(), p.beforeTo()).percent(), paid.sourced(), paid.explained(), paid.missing(), paid.count());
         ToPay toPay = can(auth, "CASH_SUBMIT") ? toPay(me) : null;
         List<AlertQuery.Alert> all = alerts.state(auth).alerts();
         List<AlertQuery.Alert> awake = all.stream().filter(a -> !a.snoozed()).toList();
@@ -143,7 +148,7 @@ public class CompanyDashboardQuery {
             sentence.add(DashboardWords.owed(owed.amount(), owed.markets()));
         }
         return new Company(today, sentence, !flows.seesAll(me), m, month, toPay, watch, decisions, waiting.size(), sites, rules.siteLimit(me.getOrgId()), seesCost,
-                plan.low(), plan.weeks(), owed);
+                plan.low(), plan.weeks(), owed, sources);
     }
 
     /** The chantiers as Excel: the same lines and the same total as the page (TB1). */
