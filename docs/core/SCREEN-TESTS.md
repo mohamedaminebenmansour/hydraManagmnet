@@ -3,7 +3,7 @@
 A robot opens every page of the menu, as several people, on a computer (1280 × 900) and on a phone (375 × 812),
 against the **real server** and a real PostgreSQL with the invented « HYDRA Démo » company (`docs/DEMO.md`),
 with its invented money (`HYDRA_DEMO_MONEY=true`, T33): the money pages are photographed full.
-GitHub runs it on every pull request: job `screens` in `.github/workflows/ci.yml`.
+GitHub runs it on every pull request that can change a page (`docs/core/CHECKS.md`): job `screens` in `.github/workflows/ci.yml`.
 
 ## What a page must do to pass
 - show a title (`h1`);

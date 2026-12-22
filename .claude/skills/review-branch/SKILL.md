@@ -28,7 +28,7 @@ report; check the diff.
      FE, DS): paginated lists, no N+1, no SQL in a controller (BE-03), `org_id` first in indexes, OnPush,
      click budget of the page in `docs/plan-metier/25-PAGES.md`.
 5. Tests: if GitHub Actions ran on the branch, use its result
-   (`gh run list --branch <branch> --limit 1`). Otherwise run only the test
+   (`gh run list --branch <branch> --limit 1`; only a branch with a pull request is checked, `docs/core/CHECKS.md`). Otherwise run only the test
    classes the diff touches.
 6. Answer in this format, short:
 

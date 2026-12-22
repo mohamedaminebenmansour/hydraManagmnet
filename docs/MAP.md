@@ -228,6 +228,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/FIELD-LESSONS.md` — lessons from real records, invented names: A cash and subcontractors, B invoices issued, C public tenders (bordereau in Word); each linked to its task
 - `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
 - `core/FRONT-V2.md` — plan of the new front: menu in 6 places, look, Angular architecture, performance, order of the steps (D151)
+- `core/CHECKS.md` — which checks GitHub runs, when, and what to do when `main` is red
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role
 - `core/ACCESS-MATRIX.md` — who sees what (menu, pages, data, folders), session rules, the test that proves it
@@ -252,6 +253,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 ## Tools — `tools/size/`, `tools/colors/`, `tools/impact/`
 - `size/size.py` — file-size guard run by GitHub (T13): no file passes 800 lines, a bigger one never grows; `size/test_size.py` its tests
 - `colors/colors.py` — colour guard run by GitHub (T18, FV-06): the number of colours written in `features/` may only go down; `colors/test_colors.py` its tests
+- `checks/checks.py` — which GitHub checks a change needs (`docs/core/CHECKS.md`)
 - `impact/impact.py` — who reads and writes each table (`IMPACT-MAP.md`)
 
 ## Tools — `tools/controle/`
