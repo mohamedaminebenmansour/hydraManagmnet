@@ -237,7 +237,7 @@ a.hstat { text-decoration: none; }
 
 .proc-card-band {
   height: 6px;
-  background: var(--proc-color, #0ea5e9);
+  background: var(--proc-color, var(--hy-brand));
 }
 
 .proc-card-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
@@ -249,8 +249,8 @@ a.hstat { text-decoration: none; }
   .proc-icon-wrap {
     width: 40px; height: 40px;
     border-radius: 10px;
-    background: color-mix(in srgb, var(--proc-color, #0ea5e9) 12%, white);
-    color: var(--proc-color, #0ea5e9);
+    background: color-mix(in srgb, var(--proc-color, var(--hy-brand)) 12%, white);
+    color: var(--proc-color, var(--hy-brand));
     display: grid; place-items: center;
     font-size: 20px;
   }
@@ -345,7 +345,7 @@ a.hstat { text-decoration: none; }
 .proc-cta {
   text-align: right;
   font-size: 12px;
-  color: #0ea5e9;
+  color: var(--hy-brand);
   font-weight: 700;
   display: flex; justify-content: flex-end; align-items: center; gap: 4px;
 }
@@ -405,9 +405,9 @@ a.hstat { text-decoration: none; }
 .dlg-subtitle {
   font-size: 12px; color: #475569; margin: 0 0 12px;
   display: flex; align-items: center; gap: 6px;
-  background: #f0f9ff; border: 1px solid #bae6fd;
+  background: var(--hy-brand-soft); border: 1px solid var(--hy-brand-200);
   padding: 8px 12px; border-radius: 8px;
-  i { color: #0ea5e9; }
+  i { color: var(--hy-brand); }
 }
 .role-btns { display: flex; gap: .4rem; flex-wrap: wrap; }
 
@@ -427,7 +427,7 @@ a.hstat { text-decoration: none; }
     border-radius: 8px;
     font-size: 13px;
     font-family: inherit;
-    &:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18); }
+    &:focus { outline: none; border-color: var(--hy-brand); box-shadow: 0 0 0 3px var(--hy-brand-soft); }
   }
 }
 
@@ -453,9 +453,9 @@ a.hstat { text-decoration: none; }
 
   &:hover { background: #f8fafc; border-color: #e2e8f0; }
   &.selected {
-    background: #f0f9ff;
-    border-color: #0ea5e9;
-    border-left: 4px solid var(--role-color, #0ea5e9);
+    background: var(--hy-brand-soft);
+    border-color: var(--hy-brand);
+    border-left: 4px solid var(--role-color, var(--hy-brand));
     padding-left: 6px;
   }
 

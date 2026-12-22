@@ -3,11 +3,12 @@ import Aura from '@primeuix/themes/aura';
 
 /**
  * PrimeNG dressed once with the HYDRA tokens (src/styles/_tokens.scss). Only semantic tokens: no component is styled here.
- * The main colour is the brand, because green means « validé » (DESIGN-RULES.md §4).
+ * The main colour is the brand, because green means « validé » (DESIGN-RULES.md §4). No colour number here: it is written once, in the tokens (T49).
  */
 const BRAND = {
-  50: '#f1f8fc', 100: '#e3f1f9', 200: '#bfe1f3', 300: '#8ccbe9', 400: '#4badd9', 500: '#1a8ec4',
-  600: '#0a7ab0', 700: '#0369a1', 800: '#075985', 900: '#0b4a6e', 950: '#082f49',
+  50: 'var(--hy-brand-50)', 100: 'var(--hy-brand-100)', 200: 'var(--hy-brand-200)', 300: 'var(--hy-brand-300)', 400: 'var(--hy-brand-400)',
+  500: 'var(--hy-brand-500)', 600: 'var(--hy-brand-600)', 700: 'var(--hy-brand)', 800: 'var(--hy-brand-800)', 900: 'var(--hy-brand-900)',
+  950: 'var(--hy-brand-950)',
 };
 
 export const HydraPreset = definePreset(Aura, {
@@ -17,7 +18,7 @@ export const HydraPreset = definePreset(Aura, {
     colorScheme: {
       light: {
         primary: {
-          color: '{primary.700}', contrastColor: '#ffffff', hoverColor: '{primary.800}', activeColor: '{primary.900}',
+          color: '{primary.700}', contrastColor: 'var(--hy-on-brand)', hoverColor: '{primary.800}', activeColor: '{primary.900}',
         },
       },
     },

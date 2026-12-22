@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ChoiceComponent } from '@app/shared/forms/choice.component';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent } from '@app/shared/forms/pick.component';
 import { TreeGridComponent, TreeRow } from '@app/shared/list/tree-grid.component';
+import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -16,6 +18,7 @@ import { NextComponent, NextLine } from '@app/shared/ui/next.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { TabsComponent } from '@app/shared/ui/tabs.component';
 
 /**
  * « Modèles »: every shared component in each of its states, with invented data (FV-08). Address /modeles.
@@ -23,12 +26,25 @@ import { StatusComponent } from '@app/shared/ui/status.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [ButtonComponent, ChoiceComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
-    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TreeGridComponent],
+  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
+    MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Modèles" sub="Les pièces de HYDRA, dans tous leurs états.">
       <hydra-button action kind="main" icon="add" label="Ouvrir le panneau" (press)="open.set(true)" />
+
+      <h2>Couleur principale</h2>
+      <div class="line">@for (s of steps; track s) { <span class="swatch" [style.background]="'var(--hy-brand' + s + ')'"></span> }</div>
+
+      <h2>Onglets</h2>
+      <hydra-tabs label="Exemple" current="/modeles" [tabs]="[{ label: 'Opérations', link: '/modeles' }, { label: 'Factures', link: '/' }]" [more]="[{ label: 'Contrôle', link: '/controle' }]" />
+
+      <h2>Petites fenêtres</h2>
+      <div class="line">
+        <hydra-button label="Ouvrir une fenêtre" (press)="window.set(true)" />
+        <hydra-button label="Poser une question" (press)="question()" />
+        @if (answer()) { <span role="status">Réponse : {{ answer() }}</span> }
+      </div>
 
       <h2>Boutons</h2>
       <div class="line">
@@ -65,6 +81,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
         <hydra-field label="Montant" for="m-b" error="Saisissez le montant."><hydra-money-input inputId="m-b" [invalid]="true" /></hydra-field>
         <hydra-field label="Chantier" for="m-c" origin="Chantier de cette caisse">
           <hydra-pick inputId="m-c" [options]="sites" [chosen]="site()" (picked)="site.set($event?.label ?? '')" /></hydra-field>
+        <hydra-field label="Date" for="m-e"><hydra-date-input inputId="m-e" value="2026-02-03" /></hydra-field>
         <hydra-field label="Désignation" for="m-d" [optional]="true" help="Ce qui sera écrit sur le bon."><input id="m-d" class="hy-input" /></hydra-field>
         <hydra-field label="Justificatif" for="m-f" [optional]="true"><hydra-file-input inputId="m-f" /></hydra-field>
         <hydra-next [lines]="next" /><hydra-next [lines]="[]" />
@@ -82,6 +99,12 @@ import { StatusComponent } from '@app/shared/ui/status.component';
       <p>Fermez-le : il demande avant de perdre la saisie.</p>
       <hydra-button foot kind="main" label="Enregistrer" (press)="open.set(false)" />
     </hydra-panel>
+
+    <hydra-panel kind="window" title="Petite fenêtre" [(open)]="window">
+      <hydra-field label="Nom court" for="m-w"><input id="m-w" class="hy-input" /></hydra-field>
+      <hydra-button foot kind="quiet" label="Annuler" (press)="window.set(false)" />
+      <hydra-button foot kind="main" icon="add" label="Ajouter" (press)="window.set(false)" />
+    </hydra-panel>
   `,
   styles: `
     :host { display: block; padding: var(--hy-5); }
@@ -89,6 +112,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
     .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); }
     .card { margin-bottom: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     .form { display: grid; gap: var(--hy-4); max-width: 560px; }
+    .swatch { width: 56px; height: 40px; border-radius: var(--hy-r-s); border: 1px solid var(--hy-line); }
     .icon { display: inline-flex; align-items: center; gap: var(--hy-2); min-width: 120px; }
   `,
 })
@@ -100,7 +124,11 @@ export class ModelesComponent {
     { key: 'd', level: 3, kind: 'more', label: 'Voir plus (2 restants)' }, { key: 'e', level: 3, kind: 'failed', label: 'Impossible de charger. Réessayer' },
     { key: 'f', level: 2, kind: 'node', label: 'PRJ-B', amount: 4, share: .4, proven: 100, count: 1, todo: 0, open: true, busy: true },
   ];
+  private readonly asker = inject(AskService);
+  protected readonly steps = ['-50', '-100', '-200', '-300', '-400', '-500', '-600', '', '-800', '-900', '-950'];
   protected readonly open = signal(false);
+  protected readonly window = signal(false);
+  protected readonly answer = signal('');
   protected readonly type = signal('OUT');
   protected readonly types = [{ value: 'OUT', label: 'Payer', icon: 'pay' as const }, { value: 'IN', label: 'Encaisser', icon: 'receive' as const }];
   protected readonly site = signal('PRJ-A');
@@ -108,4 +136,9 @@ export class ModelesComponent {
   protected readonly next: NextLine[] = [{ level: 'INFO', icon: 'approve', text: 'À approuver par : Visa finance (MO-A).' },
     { level: 'WARN', icon: 'late', text: 'Même montant il y a 4 jours.' }, { level: 'BLOCK', icon: 'month', text: 'Le mois est clôturé.' }];
   protected readonly icons = Object.keys(ICONS) as IconName[];
+
+  protected async question(): Promise<void> {
+    const yes = await this.asker.ask({ title: 'Archiver PRJ-A ?', text: 'Il quitte les listes et reste dans l\'historique.', yes: 'Oui, archiver', danger: true });
+    this.answer.set(yes ? 'oui' : 'non');
+  }
 }

@@ -174,7 +174,7 @@ import { userStatusVisual } from './user-status';
     .tabs { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
     .tab { padding: 10px 12px; border: none; background: none; cursor: pointer; font-size: 13px; font-weight: 600;
       color: #64748b; white-space: nowrap; border-bottom: 2px solid transparent; }
-    .tab.active { color: #0ea5e9; border-bottom-color: #0ea5e9; }
+    .tab.active { color: var(--hy-brand); border-bottom-color: var(--hy-brand); }
     .tab-content { padding: 16px; overflow-y: auto; }
     .fields { display: flex; flex-direction: column; gap: 12px; }
     .field { display: flex; flex-direction: column; gap: 4px; }

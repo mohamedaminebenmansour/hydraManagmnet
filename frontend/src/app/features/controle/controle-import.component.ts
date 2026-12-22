@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
+import { AskService } from '@app/shared/ui/ask.service';
 import { ControleService, ImportResult, CtlImport } from '@app/core/services/controle.service';
 import { ControleStore } from './controle.store';
 
@@ -8,7 +9,7 @@ import { ControleStore } from './controle.store';
  * ControleImportComponent — CTL_IMPORT only (route guard handles permission).
  *
  * Explanation, plain native file input (accept .xlsx and .json), « Importer » button with
- * window.confirm, result display, errors, last 10 imports, store.reload() after success.
+ * a question first, result display, errors, last 10 imports, store.reload() after success.
  */
 @Component({
     selector: 'app-controle-import',
@@ -155,6 +156,7 @@ export class ControleImportComponent implements OnInit, OnDestroy {
   private api = inject(ControleService);
   private store = inject(ControleStore);
   private msgs = inject(MessageService);
+  private asker = inject(AskService);
 
   protected selectedFile = signal<File | null>(null);
   protected importing = signal(false);
@@ -212,11 +214,11 @@ export class ControleImportComponent implements OnInit, OnDestroy {
     this.errorProblems.set([]);
   }
 
-  confirmImport(): void {
+  async confirmImport(): Promise<void> {
     const file = this.selectedFile();
     if (!file) return;
     console.log('[CTL-IMPORT] confirm shown');
-    const ok = window.confirm('Remplacer les lignes actuelles par ce fichier ? Les justificatifs sont gardés.');
+    const ok = await this.asker.ask({ title: 'Remplacer les lignes ?', text: 'Les lignes actuelles sont remplacées par ce fichier. Les justificatifs sont gardés.', yes: 'Remplacer' });
     console.log('[CTL-IMPORT] confirm result', ok);
     if (ok) {
       console.log('[CTL-IMPORT] confirm accepted');

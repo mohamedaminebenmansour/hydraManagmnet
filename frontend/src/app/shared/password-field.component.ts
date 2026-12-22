@@ -69,7 +69,7 @@ import { AccountService } from '@app/core/services/account.service';
       width: 100%; font-size: 16px; padding: 10px 40px 10px 12px;
       border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box;
     }
-    .input-row input:focus { outline: none; border-color: #0ea5e9; }
+    .input-row input:focus { outline: none; border-color: var(--hy-brand); }
     .eye-btn {
       position: absolute; right: 6px; background: none; border: none; cursor: pointer;
       color: #64748b; padding: 4px; display: flex; align-items: center;

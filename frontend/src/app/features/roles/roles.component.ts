@@ -188,7 +188,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
     .type-tag.system { background: #f1f5f9; color: #475569; }
     .type-tag.custom { background: #ecfeff; color: #0891b2; }
 
-    .count-link { color: #0ea5e9; font-weight: 700; text-decoration: none; }
+    .count-link { color: var(--hy-brand); font-weight: 700; text-decoration: none; }
     .count-link:hover { text-decoration: underline; }
     .count-link.zero { color: #94a3b8; font-weight: 600; }
 

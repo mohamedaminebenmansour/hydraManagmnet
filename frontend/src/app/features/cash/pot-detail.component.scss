@@ -11,14 +11,14 @@
   display: flex; align-items: center; gap: 6px;
   font-size: 13px; color: #64748b;
   margin-bottom: 14px;
-  a { color: #0ea5e9; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+  a { color: var(--hy-brand); text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
     &:hover { text-decoration: underline; } }
   i.pi-angle-right { font-size: 11px; color: #cbd5e1; }
 }
 
 .pd-loading {
   text-align: center; padding: 50px;
-  i { font-size: 30px; color: #0ea5e9; }
+  i { font-size: 30px; color: var(--hy-brand); }
 }
 
 /* HERO */
@@ -78,7 +78,7 @@
     display: flex; justify-content: space-between; align-items: center;
     margin-bottom: 12px;
     h2 { margin: 0; font-size: 17px; font-weight: 700; display: flex; gap: 8px; align-items: center;
-      i { color: #0ea5e9; } }
+      i { color: var(--hy-brand); } }
     .pdm-count { font-size: 12px; color: #94a3b8; font-weight: 600; }
   }
 }

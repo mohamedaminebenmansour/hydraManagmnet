@@ -49,7 +49,7 @@
 ## 4. The look, without touching a service
 | I want to change | Where | Works today |
 |---|---|---|
-| Main colour, colours of the states, text sizes, spaces, corners | `S/_tokens.scss`, and the same blue in `F/core/theme.ts` | New screens: yes. Old screens: only partly (`docs/core/EASY-TO-CHANGE.md` §3) |
+| Main colour, colours of the states, text sizes, spaces, corners | `S/_tokens.scss` (main colour = the line `$brand`) | New screens: yes. Old screens: only partly (`docs/core/EASY-TO-CHANGE.md` §3) |
 | Font | `S/_fonts.scss` and `--hy-font` | Yes |
 | Shape of every button, panel, state, amount | `F/shared/ui` | Screens that use the `hydra-…` pieces |
 | Shape of every field | `F/shared/forms`, `S/_forms.scss` | same |
