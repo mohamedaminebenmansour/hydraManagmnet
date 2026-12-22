@@ -5,15 +5,15 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (22/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
-**Next, in this order**: T46 safety tests → T14 split the two big classes → T47 guards → T48 trial change → V0 with one real site.
+**Next, in this order**: T52 small corrections → T53 lighter GitHub checks → T14 split the two big classes → T47 guards → T48 trial change → V0 with one real site.
 
 ## Road (what we build, and when; the detail is in each task)
 
 | Stage | What | Finished when | Tasks |
 |---|---|---|---|
-| 1 Easy to change | Tests of today's behaviour, two big classes split, guards | A real workflow change touches 5 files or fewer | T46, T14, T47, T48 |
-| 2 V0, one real site | Repository private, backup restored once, agreement signed; one month of real payments beside the Excel | The month gives the same totals as the Excel | O5, O6, O9 |
-| 3 One look (beside stage 2) | One theme, old screens place by place | Changing the look touches `styles` and `shared` only | T49, T22, T50, T51 |
+| 1 Easy to change | Tests of today's behaviour, two big classes split, guards | A real workflow change touches 5 files or fewer | T46, T52, T14, T47, T48 |
+| 2 V0, one real site | Repository private, backup restored once, agreement signed; one month of real payments beside the Excel | The month gives the same totals as the Excel | O5, O6, O9 to O12, T53 to T57 |
+| 3 One look (beside stage 2) | One theme, old screens place by place | Changing the look touches `styles` and `shared` only | T49, T22, T50, T51, T58 |
 | 4 What the month teaches | Only what real users asked for, the most frequent first. Likely: material and fuel, contract gate | Each item comes from a real case, written with numbers | T41, T42, T24d, T26 |
 | 5 Sell and bid | Invoices issued (after the accountant), then tenders | One real invoice and one real tender checked by a person | T35, T36, T39 |
 
@@ -36,6 +36,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | O7 | Frankfurt server: copy the 8 secrets to `hydra-api-fra`, or decide to stay on Oregon | todo | Does not block F1 |
 | O8 | Decide keep / finish / close: `feature/approval-rules`, `feature/bordereau`, `feature/ouvrages`, `chore/cleanup` | blocked | Waits for T1 |
 | O9 | Make the GitHub repository private, after checking that Render and Vercel still deploy | todo | Before any real data (with O6) |
+| O10 | GitHub Pro **before** the repository becomes private (else the protection of `main` stops), and a small monthly limit for Actions | todo | After T53 |
+| O11 | Send the message to the two Tunisian providers (D185, planning document 3); ask the price for 4 processors and 16 GB beside the 8 / 32 GB | todo | Nothing is ordered before the written answers |
+| O12 | Ask a lawyer: declaration to the INPDP, and the agreement with SOC-A (with O6) | todo | Can take weeks: start now |
 
 ## Work tasks
 
@@ -94,12 +97,27 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | review | `chore/money-workflow-safety-tests` | D184 |
+| T46 | **Easy to change, safety net**: tests of what money and workflow do today, before any move (`docs/core/EASY-TO-CHANGE.md` §4) | account2 | done (PR #161) | `chore/money-workflow-safety-tests` | D184 |
+| T52 | **Small corrections found by T46**: clear message when a step is given to someone else, and small points of the approval code (the owner has the list) | — | todo | — | — |
 | T47 | **Easy to change, guards**: module links, SQL in controllers, direct PrimeNG and fixed sizes may only go down | — | todo | — | T14 |
 | T48 | **Easy to change, trial**: one real workflow change of the owner, files counted | — | todo | — | T14 |
 | T49 | **One theme**: the blue in one place, last PrimeNG pieces wrapped, `/modeles` complete | — | todo | — | D184 |
 | T50 | **Look apart from logic** for screens over 300 lines, with T22 | — | todo | — | T22, T49 |
 | T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | — | todo | — | T22 |
+
+**Before one real site** (from the planning of 22/12/2026, `docs/product/planning-2026-12-22/`, PR #162; checked against the code)
+
+| # | Task | Owner | Status | Branch / PR | After |
+|---|---|---|---|---|---|
+| T53 | **Lighter GitHub checks**: each push runs everything twice (`push` and `pull_request`), about 24 minutes; documents alone run the screen tests too. Needed before the repository is private, where minutes are counted | — | todo | — | before O9 |
+| T54 | **Real environment**: own address and secrets, updates by hand, memory setting that works (`JAVA_OPTS` is not read by `backend/Dockerfile`), nightly encrypted backup of database **and** files, one restore tested, alert when the server stops | — | todo | — | O11 |
+| T55 | **Starting position** of a subcontractor and of a client market already running (only banks and boxes have one today). Spec first | — | todo | — | T14 |
+| T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count | — | todo | — | T14 |
+| T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | — | todo | — | T14 |
+| T58 | **Prévision with a picture** (weeks as bars, the lowest in red) and **Argent menu in three groups** (Chaque jour, Contrôler, Décider). With T22 for Argent; dragging comes later | — | todo | — | T49 |
+| T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first | — | todo | — | the trial |
+
+Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
 Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
 
@@ -121,6 +139,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
+- **Planning of 22/12 organised (account2, 2026-12-22)** — branch `chore/planning-tasks`, `TASKS.md` only. Ideas of PR #162 checked and turned into T52–T59 and O10–O12. The split (T14) stays **before** real data: D184 was accepted by the merge of PR #160. Corrected point: the payment form already refuses a double send (its key, `OperationTest.aDoubleClick_paysOnce`).
 - **Easy to change: plan, « where », « also » (account2, 2026-12-22)** — PR #160, no app code. `docs/core/EASY-TO-CHANGE.md`, `WHERE-TO-CHANGE.md`, `tools/where/`, `tools/hydra/` (`now`, `also`, `check`; written links in `links.json`), road above, stale statuses of T35, T37, T38 corrected. Database tests can run on the owner's PC again (Docker works; port 5432 is taken, use another). Next: T46.
 - **T37 A6 a corrected bon (account2, 2026-12-22)** — branch `feature/voucher-paid-difference`, V96, D178. `cash/voucher/VoucherReplace`, « Refaire ce paiement ». Database tests on GitHub. Left of T37: A11, A12.
 - **T40 client quantity checks (account2, 2026-12-22)** — no migration. `MarketChecks` (pure), `MarketQuery.site` (joins site and market keys), home line `MARKET_CHECK`,
