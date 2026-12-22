@@ -284,6 +284,10 @@ Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 after 2 days, a refused payment or order after 7 days, in « Mes actions » too; (c) for work given by a right, a colleague is asked before the gérant; (d) it names facts, never
 a score. Rules QB1 to QB8: `docs/modules/process/qui-bloque.md`.
 
+**D195 (22/12/2026, recommended option taken, T56)**: (a) the holder of a box reads on the home page what is still to justify, which is the balance of the box, without
+the right `CASH_READ` and for that box only; (b) it stays hidden while the holder must count it (D154); (c) an advance given to a person without a box is not shown there: a
+name is not a sure link between a third party and an account. Rules MA1 to MA6: `docs/modules/field/mes-tickets.md`.
+
 **D178 (22/12/2026, recommended option taken, as the owner asked; T37 A6)**: a corrected « bon pour paiement » is a new bon that names the old one, its amount and why
 (`docs/modules/cash/bon-remplace.md`). Not a « version 2 » of the same number: two papers with one number would both look valid. The reason is never typed again: it is the one of
 the refusal or of the « contre-passation ».

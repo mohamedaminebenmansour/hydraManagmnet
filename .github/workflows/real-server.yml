@@ -1,0 +1,32 @@
+name: Real server
+
+# T54, docs/REAL-SERVER.md: installs the real server's containers with invented data, saves, loses the server, gives
+# everything back and opens a stored photo. Only when the server's files or the database structure change.
+on:
+  pull_request:
+    paths:
+      - deploy/**
+      - backend/Dockerfile
+      - backend/src/main/resources/db/migration/**
+      - .github/workflows/real-server.yml
+  workflow_dispatch:
+
+concurrency:
+  group: real-server-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install restic
+        run: sudo apt-get update -q && sudo apt-get install -y -q restic
+      - name: The scripts are well written
+        run: shellcheck deploy/real/hydra deploy/real/db/10-app-role.sh deploy/real/test/prove-restore.sh
+      - name: Install, save, lose, give back
+        run: sudo deploy/real/test/prove-restore.sh

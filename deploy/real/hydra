@@ -1,0 +1,284 @@
+#!/usr/bin/env bash
+# The one command of the REAL server (T54, D187). Guide: docs/REAL-SERVER.md.
+#
+#   hydra setup             first install: folders, passwords, timers (run it twice, see the guide)
+#   hydra update <commit>   install a version of `main`, after a backup. Also the way back to an older version
+#   hydra backup            database + files, encrypted, to the second building (every night and every noon by itself)
+#   hydra proof [--keep]    rebuild HYDRA from the last backup, beside the real one, and compare (every 3 months by itself)
+#   hydra restore [id]      rebuild HYDRA on a NEW server; refuses if there is already data
+#   hydra watch             is everything well? then tell the alert service (every 5 minutes by itself)
+#   hydra status            version, last backup, last proof, disk
+#
+# It never deletes a backup and never writes over existing data.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)
+ENV_FILE=${HYDRA_ENV_FILE:-/etc/hydra/hydra.env}
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'STOP: %s\n' "$*" >&2; exit 1; }
+
+load_env() {
+  [ -r "$ENV_FILE" ] || die "$ENV_FILE is missing or not readable. Run: sudo hydra setup"
+  if grep -qE '^[A-Z_]+=(TO-FILL|TO-MAKE)' "$ENV_FILE"; then die "a line of $ENV_FILE still says TO-FILL or TO-MAKE"; fi
+  set -a
+  # shellcheck disable=SC1090
+  . "$ENV_FILE"
+  set +a
+  case "${HYDRA_DATA:-}" in /?*) ;; *) die "HYDRA_DATA must be a full path" ;; esac
+  export COMPOSE_FILE=${COMPOSE_FILE:-$HERE/compose.yml}
+  export RESTIC_CACHE_DIR=${RESTIC_CACHE_DIR:-/var/cache/restic}
+  REAL=$HYDRA_DATA
+  STATE=$REAL/state
+  PROJECT=${HYDRA_PROJECT:-hydra}
+  HYDRA_VERSION=${HYDRA_VERSION:-$(cat "$STATE/version" 2>/dev/null || echo none)}
+  export HYDRA_VERSION
+}
+
+dc() { docker compose -p "$PROJECT" "$@"; }
+sql() { dc exec -T db psql -X -v ON_ERROR_STOP=1 -U postgres -d hydra "$@" < /dev/null; }
+
+make_folders() { # <folder>
+  mkdir -p "$1"/{db,files,work,caddy,state}
+  chmod 700 "$1/work" "$1/state"
+  chown 10001:10001 "$1/files" # the user of the application in its container
+}
+
+# One backup, proof, restore or update at a time.
+lock() { mkdir -p "$STATE"; exec 9> "$STATE/lock"; flock -n 9 || die "another backup, proof or update is running"; }
+
+wait_api() {
+  for _ in $(seq 1 120); do
+    if dc exec -T api wget -q -O /dev/null http://127.0.0.1:8080/health < /dev/null > /dev/null 2>&1; then return 0; fi
+    # It stopped and was started again: it will not get better by waiting.
+    if [ "$(docker inspect -f '{{.RestartCount}}' "$(dc ps -aq api)" 2> /dev/null || echo 0)" -gt 0 ]; then break; fi
+    sleep 2
+  done
+  dc logs --tail 40 api >&2
+  return 1
+}
+
+# One line per table: name, number of rows, fingerprint of all their contents. Two equal lists = the same data.
+FINGERPRINT="select c.relname, (xpath('/row/n/text()', d))[1], (xpath('/row/h/text()', d))[1]
+  from pg_class c cross join lateral query_to_xml(format(
+    'select count(*) n, coalesce(sum(hashtextextended(t::text, 0)), 0) h from public.%I t', c.relname), false, true, '') d
+  where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' order by c.relname collate \"C\""
+
+# ---------------------------------------------------------------- backup
+clean_work() { rm -f "${REAL:?}"/work/{db.dump,dump.ok,tables.tsv}; }
+
+cmd_backup() {
+  local work=$REAL/work start id
+  start=$(date +%s)
+  trap clean_work EXIT
+  clean_work
+
+  # The list of the tables and the copy read the same frozen instant, even if somebody is working.
+  say "1/3 database"
+  dc exec -T db psql -X -q -At -F $'\t' -v ON_ERROR_STOP=1 -U postgres -d hydra > /dev/null <<SQL
+begin isolation level repeatable read;
+select pg_export_snapshot() as snap \gset
+\setenv SNAP :snap
+\o /work/tables.tsv
+$FINGERPRINT;
+\o
+\! pg_dump -U postgres -d hydra --snapshot="\$SNAP" -Fc -Z0 -f /work/db.dump && touch /work/dump.ok
+commit;
+SQL
+  if ! [ -e "$work/dump.ok" ] || ! [ -s "$work/tables.tsv" ]; then die "the database could not be copied"; fi
+
+  # After the database: every file it names is already on the disk. Only what is new travels.
+  say "2/3 encrypted copy to the second building"
+  (cd "$REAL" && restic backup --quiet --host hydra --tag "version-$HYDRA_VERSION" work/db.dump work/tables.tsv files)
+
+  say "3/3 check of the copy"
+  restic check --quiet
+  id=$(restic snapshots --host hydra --latest 1 --json | grep -oE '"short_id":"[0-9a-f]+"' | tail -1 | cut -d'"' -f4)
+  date +%s > "$STATE/last-backup"
+  say "Backup $id done in $(($(date +%s) - start)) s."
+}
+
+# ---------------------------------------------------------------- restore
+# Rebuilds the database and the files of a backup in the folder HYDRA_DATA, for the project PROJECT, then checks them.
+rebuild() { # <backup id>
+  local target=$HYDRA_DATA bad=0 key
+  say "1/5 read the backup $1"
+  restic restore --quiet "$1" --host hydra --target "$target"
+  [ -s "$target/work/db.dump" ] || die "this backup holds no database"
+  make_folders "$target"
+
+  say "2/5 rebuild the database"
+  dc up -d --wait db
+  dc exec -T db pg_restore -U postgres -d hydra --exit-on-error /work/db.dump < /dev/null
+
+  say "3/5 compare every table with the list made at the moment of the backup"
+  sql -q -At -F $'\t' -c "$FINGERPRINT" > "$target/work/restored.tsv"
+  diff "$target/work/tables.tsv" "$target/work/restored.tsv" || die "the rebuilt database is different"
+  say "    $(wc -l < "$target/work/restored.tsv") tables, $(awk -F'\t' '{n+=$2} END {print n}' "$target/work/restored.tsv") rows, all the same"
+
+  say "4/5 compare every file with the fingerprint written in the database"
+  sql -q -At -c "select checksum_sha256 || '  ' || storage_key from document_revision
+      where storage_key is not null and checksum_sha256 is not null" > "$target/work/files.sha256"
+  if [ -s "$target/work/files.sha256" ]; then
+    (cd "$target/files" && sha256sum --quiet --strict -c "$target/work/files.sha256") || die "a file is missing or different"
+  fi
+  sql -q -At -c "select storage_key from document_revision where storage_key is not null and checksum_sha256 is null
+      union select logo_key from company_profile where logo_key is not null" > "$target/work/files.txt"
+  while IFS= read -r key; do [ -f "$target/files/$key" ] || { say "    missing: $key"; bad=1; }; done < "$target/work/files.txt"
+  [ "$bad" = 0 ] || die "a file is missing"
+  say "    $(cat "$target"/work/files.{sha256,txt} | wc -l) files, all there"
+
+  say "5/5 start HYDRA on it"
+  dc up -d --no-build api
+  wait_api || die "HYDRA does not start on the rebuilt data"
+  rm -f "${target:?}"/work/{db.dump,tables.tsv,restored.tsv,files.sha256,files.txt}
+}
+
+clean_proof() {
+  dc down --volumes --remove-orphans > /dev/null 2>&1 || true
+  rm -rf "${REAL:?}/proof"
+}
+
+cmd_proof() {
+  local keep=${1:-} start need free
+  start=$(date +%s)
+  PROJECT=$PROJECT-proof
+  if [ "$keep" != --keep ]; then trap clean_proof EXIT; fi
+  clean_proof
+  need=$(restic stats latest --host hydra --mode restore-size --json | grep -oE '"total_size":[0-9]+' | cut -d: -f2)
+  free=$(df -B1 --output=avail "$REAL" | tail -1)
+  [ "$free" -gt $((need * 2 + 1000000000)) ] || die "not enough disk space for a proof"
+  mkdir -p "$REAL/proof"; chmod 700 "$REAL/proof"
+  # A copy must send no e-mail, and nobody opens it from outside.
+  export HYDRA_DATA=$REAL/proof HYDRA_MAIL_HOST='' HYDRA_API_MEMORY=2g
+  if [ "$keep" = --keep ]; then
+    export HYDRA_URL=http://localhost:${HYDRA_PROOF_PORT:-8088} HYDRA_SITE_ADDRESS=:80
+    export HYDRA_HTTP_BIND=127.0.0.1:${HYDRA_PROOF_PORT:-8088} HYDRA_HTTPS_BIND=127.0.0.1:0
+  fi
+  rebuild latest
+  date +%s > "$STATE/last-proof"
+  say "PROVED in $(($(date +%s) - start)) s: the last backup gives HYDRA back, complete."
+  if [ "$keep" = --keep ]; then
+    dc up -d --no-build web
+    say "The copy is open on this server only: $HYDRA_URL. When you have looked, run: hydra proof-end"
+  fi
+}
+
+cmd_restore() {
+  local f
+  for f in db files; do
+    if [ -n "$(ls -A "$REAL/$f" 2> /dev/null)" ]; then
+      die "$REAL/$f is not empty. A restore never writes over data: use a new server, or move this folder away yourself"
+    fi
+  done
+  if [ "$HYDRA_VERSION" = none ]; then # new server: the version of the program that is here
+    HYDRA_VERSION=$(git -C "$HERE" rev-parse --short=12 HEAD)
+    dc build
+  fi
+  make_folders "$REAL"
+  rebuild "${1:-latest}"
+  dc up -d --no-build web
+  echo "$HYDRA_VERSION" > "$STATE/version"
+  say "HYDRA is back. Check it at $HYDRA_URL, then run: hydra backup"
+}
+
+# ---------------------------------------------------------------- versions
+cmd_update() {
+  local commit
+  [ -n "${1:-}" ] || die "say which version: hydra update <commit>"
+  cd "$HERE/../.."
+  git fetch --quiet origin main
+  commit=$(git rev-parse --verify --quiet "$1^{commit}") || die "unknown version $1"
+  git merge-base --is-ancestor "$commit" origin/main || die "$1 is not in main"
+  [ -z "$(git status --porcelain)" ] || die "files were changed on this server: see git status"
+  git checkout --quiet --detach "$commit"
+  # The rest is done by the command of the new version (the lock stays held).
+  exec "$HERE/hydra" _install "$(git rev-parse --short=12 HEAD)"
+}
+
+cmd_install() {
+  local new=$1 old=$HYDRA_VERSION
+  say "Prepare version $new (now: $old)"
+  HYDRA_VERSION=$new dc build --pull
+  make_folders "$REAL"
+  if [ -n "$(ls -A "$REAL/db")" ]; then
+    dc up -d --wait --no-recreate db
+    cmd_backup
+  fi
+  dc pull --quiet db # security corrections of PostgreSQL 16, now that the backup is made
+  export HYDRA_VERSION=$new
+  dc up -d --no-build
+  wait_api || die "version $new does not start. To go back: hydra update $old. If the old one refuses the database, use the backup just made (guide §7)"
+  echo "$new" > "$STATE/version"
+  say "Version $new is running."
+}
+
+# ---------------------------------------------------------------- watch
+hours_since() { local t; t=$(cat "$1" 2> /dev/null || echo 0); echo $((($(date +%s) - t) / 3600)); }
+
+cmd_watch() {
+  local problems='' used
+  curl -fsS -m 20 -o /dev/null "$HYDRA_URL/health" 2> /dev/null || problems+='HYDRA does not answer. '
+  [ "$(hours_since "$STATE/last-backup")" -lt 15 ] || problems+='No backup for 15 hours. '
+  used=$(df --output=pcent "$REAL" | tail -1 | tr -dc 0-9)
+  [ "$used" -lt "${HYDRA_DISK_MAX:-85}" ] || problems+="Disk $used % full. "
+  # Nothing about the company leaves the server: only « well », or one of the sentences above.
+  if [ -z "$problems" ]; then
+    curl -fsS -m 20 --retry 3 -o /dev/null "$HYDRA_HEARTBEAT_URL" || die "the alert service cannot be reached"
+    say "All is well."
+  else
+    curl -fsS -m 20 --retry 3 -o /dev/null --data-raw "$problems" "$HYDRA_HEARTBEAT_URL/fail" || true
+    die "$problems"
+  fi
+}
+
+cmd_status() {
+  say "Version:      $HYDRA_VERSION"
+  if [ -e "$STATE/last-backup" ]; then say "Last backup:  $(hours_since "$STATE/last-backup") h ago"; else say "Last backup:  NEVER"; fi
+  if [ -e "$STATE/last-proof" ]; then say "Last proof:   $(($(hours_since "$STATE/last-proof") / 24)) days ago"; else say "Last proof:   NEVER"; fi
+  say "Disk used:   $(df --output=pcent "$REAL" | tail -1)"
+  dc ps --format 'table {{.Service}}\t{{.Status}}'
+}
+
+# ---------------------------------------------------------------- first install
+cmd_setup() {
+  local line name
+  for name in docker restic curl git openssl flock; do command -v "$name" > /dev/null || die "install $name first (guide §3)"; done
+  if [ ! -e "$ENV_FILE" ]; then
+    mkdir -p "$(dirname "$ENV_FILE")"
+    (umask 077; while IFS= read -r line; do
+      case $line in *=TO-MAKE) printf '%s=%s\n' "${line%%=*}" "$(openssl rand -hex 24)" ;; *) printf '%s\n' "$line" ;; esac
+    done < "$HERE/hydra.env.example" > "$ENV_FILE")
+    say "Passwords made in $ENV_FILE. Fill in the lines TO-FILL, then run again: hydra setup"
+    return
+  fi
+  load_env
+  case $HYDRA_URL in https://*) ;; *) die "HYDRA_URL must start with https://" ;; esac
+  case $RESTIC_REPOSITORY in *:*) ;; *) die "RESTIC_REPOSITORY is a folder of this server: a backup lives in another building" ;; esac
+  make_folders "$REAL"
+  restic cat config > /dev/null 2>&1 || restic init
+  ln -sfn "$HERE/hydra" /usr/local/bin/hydra
+  cp "$HERE"/systemd/hydra-*.{service,timer} /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl enable --now hydra-backup.timer hydra-proof.timer hydra-watch.timer
+  say "Ready. Write RESTIC_PASSWORD on paper, away from this server. Next: hydra update <commit>"
+}
+
+main() {
+  local cmd=${1:-help}
+  [ $# -eq 0 ] || shift
+  case $cmd in
+    setup) cmd_setup ;;
+    update) load_env; lock; cmd_update "$@" ;;
+    _install) load_env; cmd_install "$@" ;;
+    backup) load_env; lock; cmd_backup ;;
+    proof) load_env; lock; cmd_proof "$@" ;;
+    proof-end) load_env; lock; PROJECT=$PROJECT-proof; export HYDRA_DATA=$REAL/proof; clean_proof; say "The copy is removed." ;;
+    restore) load_env; lock; cmd_restore "$@" ;;
+    watch) load_env; cmd_watch ;;
+    status) load_env; cmd_status ;;
+    *) sed -n '2,12p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
+  esac
+}
+main "$@"
+exit

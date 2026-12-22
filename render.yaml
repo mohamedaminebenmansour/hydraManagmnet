@@ -37,5 +37,5 @@ services:
         sync: false
       - key: AWS_SECRET_ACCESS_KEY
         sync: false
-      - key: JAVA_OPTS
-        value: "-Xmx512m -Xss256k"
+      # No memory setting: Java takes a quarter of the server by itself. JAVA_OPTS, once written here, was read by nobody (T54).
+      # To change it: JAVA_TOOL_OPTIONS, read by Java itself (example: -XX:MaxRAMPercentage=40).

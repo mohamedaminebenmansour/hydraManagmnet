@@ -11,6 +11,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | 4 | [4-MARKET-COMPARISON.md](4-MARKET-COMPARISON.md) | HYDRA against other construction software; drag and drop, animation, menu |
 | 5 | [5-IDEAS-FROM-VIDEOS.md](5-IDEAS-FROM-VIDEOS.md) | What videos of other software and construction courses teach; content of the daily site sheet (T59) |
 | 6 | [6-QUI-BLOQUE-QUOI.md](6-QUI-BLOQUE-QUOI.md) | Specification: who must act, on what, since when (T60) |
+| 7 | [7-ROLE-REVIEW.md](7-ROLE-REVIEW.md) | Role by role: ten problems, clicks, time, figures, who decides; ten ideas to work on and ten bad ones |
 
 ## The short version
 
@@ -32,6 +33,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | Steps and dates of document 2, site sheet, « my tickets », design proposals | **Proposals**, not approved |
 | Split of `CashService` and `ProcessService` before or after the trial | **Decided: before real data** (D184, accepted by the merge of PR #160). These studies said after |
 | Documents 5 and 6 (T60 to T65): the order of the ideas, and the three choices at the end of document 6 | **Proposals**, not approved, except T60: built (D196) |
+| Document 7: the ten ideas and the ten bad ones | **Opinion**, not approved |
 
 `TASKS.md` remains the work order. Do not start a proposal from this folder before it is a task there.
 
