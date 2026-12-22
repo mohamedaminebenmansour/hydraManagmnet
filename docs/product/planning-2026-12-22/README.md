@@ -1,6 +1,6 @@
 # Planning of 22/12/2026 — start here
 
-Four studies made in one day for the owner, written so that another account can continue without the conversation.
+Studies made in one day for the owner, written so that another account can continue without the conversation.
 Documents only: **no application code, no migration**. SOC-A is the pilot company (`AGENTS.md` §3).
 
 | # | Document | Answers |
@@ -9,6 +9,8 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | 2 | [2-TO-ONE-REAL-SITE.md](2-TO-ONE-REAL-SITE.md) | The steps from a private repository to one real site, and the gate before real data |
 | 3 | [3-HOSTING-TUNISIA.md](3-HOSTING-TUNISIA.md) | Which server, which size, which Tunisian provider (D185) |
 | 4 | [4-MARKET-COMPARISON.md](4-MARKET-COMPARISON.md) | HYDRA against other construction software; drag and drop, animation, menu |
+| 5 | [5-IDEAS-FROM-VIDEOS.md](5-IDEAS-FROM-VIDEOS.md) | What videos of other software and construction courses teach; content of the daily site sheet (T59) |
+| 6 | [6-QUI-BLOQUE-QUOI.md](6-QUI-BLOQUE-QUOI.md) | Specification: who must act, on what, since when (T60) |
 
 ## The short version
 
@@ -28,7 +30,8 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | Provider order (D185) | Chosen at the owner's request; nothing ordered. The owner contacts the providers |
 | Size: up to 50 users, 4 or 5 active sites, many papers and progress photos | Numbers from the owner |
 | Steps and dates of document 2, site sheet, « my tickets », design proposals | **Proposals**, not approved |
-| Split of `CashService` and `ProcessService` before or after the trial | Open: these studies said after; PR #160 (D184) proposes before. The owner decides by merging it or not |
+| Split of `CashService` and `ProcessService` before or after the trial | **Decided: before real data** (D184, accepted by the merge of PR #160). These studies said after |
+| Documents 5 and 6 (T60 to T65): the order of the ideas, and the three choices at the end of document 6 | **Proposals**, not approved |
 
 `TASKS.md` remains the work order. Do not start a proposal from this folder before it is a task there.
 
