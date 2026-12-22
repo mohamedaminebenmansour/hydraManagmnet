@@ -1,25 +1,25 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
-import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
-import { PageComponent } from '@app/shared/ui/page.component';
 import { DashboardApi, SiteBoard } from './dashboard.api';
 import { compareText, day, flowLink, monthName } from './dashboard-words';
 import { DashFigureComponent } from './figure.component';
+import { SiteStateComponent } from './site-state.component';
 
 /**
  * T30 dashboard of one chantier (docs/modules/cash/tableaux-de-bord.md §4.2). Each half of the figures needs its own right; the server
- * sends null for what the person may not read, and the page does not show it. T43: the client's account and the margin, HT with HT, on the same days (TB11).
+ * sends null for what the person may not read, and the page does not show it. T72: the first tab of the page of the chantier, which draws the title; what is
+ * between its tags goes with the money. T43: the client's account and the margin, HT with HT, on the same days (TB11).
  */
 @Component({
   selector: 'app-site-dashboard',
-  imports: [ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, GridComponent, IconComponent, PageComponent],
+  imports: [DashFigureComponent, EmptyComponent, ErrorComponent, GridComponent, IconComponent, SiteStateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './site.component.html',
   styles: `
@@ -40,6 +40,8 @@ export class SiteDashboardComponent {
   private readonly api = inject(DashboardApi);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** May this person fill the amount of the market? */
+  readonly editable = input(false);
   protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   protected readonly columns: GridColumn[] = [
     { key: 'label', label: 'Mois' }, { key: 'in', label: 'Encaissé TTC', kind: 'money' }, { key: 'out', label: 'Payé TTC', kind: 'money' },
@@ -48,10 +50,6 @@ export class SiteDashboardComponent {
   protected readonly board = signal<SiteBoard | null>(null);
   protected readonly failed = signal<string | null>(null);
 
-  protected readonly sub = computed(() => {
-    const b = this.board();
-    return b ? [b.client, `chiffres du ${day(b.today)}`].filter(Boolean).join(' · ') : '';
-  });
   /** The newest month first: it is the one read every week. */
   protected readonly monthRows = computed(() => [...(this.board()?.months ?? [])].reverse().map(m => ({ ...m, label: monthName(m.month) })));
   protected readonly inLink = computed(() => flowLink(null, this.board()!.today, 'IN', this.id));

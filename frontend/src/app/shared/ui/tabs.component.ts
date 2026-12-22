@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from './icon.component';
 
@@ -6,6 +6,8 @@ export interface Tab {
   label: string;
   link: string;
   params?: Record<string, string>;
+  /** For tabs of one page, which share an address and differ by a parameter: `current` compares it instead of the link. */
+  key?: string;
 }
 
 /** Pages of one place. The rare ones wait under « Plus ». Links, so the address, « retour » and a new tab work. */
@@ -17,16 +19,16 @@ export interface Tab {
   template: `
     <nav [attr.aria-label]="label()">
       <div class="line">
-        @for (t of tabs(); track t.link) {
-          <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="t.link === current()" [attr.aria-current]="t.link === current() ? 'page' : null">{{ t.label }}</a>
+        @for (t of tabs(); track t.key ?? t.link) {
+          <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null">{{ t.label }}</a>
         }
       </div>
       @if (more().length) {
         <details>
-          <summary>Plus <hydra-icon name="more" /></summary>
+          <summary [class.on]="inMore()">Plus <hydra-icon name="more" /></summary>
           <div class="list">
-            @for (t of more(); track t.link) {
-              <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="t.link === current()" [attr.aria-current]="t.link === current() ? 'page' : null"
+            @for (t of more(); track t.key ?? t.link) {
+              <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null"
                  (click)="close()">{{ t.label }}</a>
             }
           </div>
@@ -57,8 +59,10 @@ export class TabsComponent {
   readonly label = input.required<string>();
   readonly tabs = input.required<Tab[]>();
   readonly more = input<Tab[]>([]);
-  /** Link of the open tab. Given by the page, because one tab may cover several addresses. */
+  /** Link (or key) of the open tab. Given by the page, because one tab may cover several addresses. */
   readonly current = input('');
+  /** « Plus » is marked when the open page is inside it. */
+  protected readonly inMore = computed(() => this.more().some(t => (t.key ?? t.link) === this.current()));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected close(focus = false): void {

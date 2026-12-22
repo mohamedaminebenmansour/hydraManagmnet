@@ -105,7 +105,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_line` | V87 | subcontract | — |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | — |  |
-| `ticket` | V1 | config, process, ticket | user | ⚠ |
+| `ticket` | V1 | config, process, ticket | cash, user | ⚠ |
 | `ticket_attachment` | V49 | ticket | — |  |
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |

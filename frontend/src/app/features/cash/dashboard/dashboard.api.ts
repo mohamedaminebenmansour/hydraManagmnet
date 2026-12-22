@@ -46,6 +46,15 @@ export interface CompanyBoard {
   sources?: PaidSources;
 }
 
+/** T72 (docs/modules/project/page-du-chantier.md). What the person may not read is null, and its code is not in `looked`. */
+export interface SiteProgress {
+  start: string | null; end: string | null; timePercent: number | null; daysLate: number; worksPercent: number | null; worksAsOf: string | null;
+  articles: number | null; started: number | null; lastWork: string | null;
+}
+export type ProblemCode = 'DELAY' | 'MONEY' | 'OVER' | 'TICKETS' | 'ENTRIES';
+export interface SiteProblem { code: ProblemCode; count: number; late: number; since: string | null; names: string[] }
+export interface SiteState { progress: SiteProgress; problems: SiteProblem[]; looked: ProblemCode[] }
+
 export interface MonthRow { month: string; in: number; out: number; net: number; running: number }
 
 export interface SiteBoard {
@@ -53,7 +62,7 @@ export interface SiteBoard {
   market: number | null; committed: number | null; committedPercent: number | null; cost: number | null;
   in: number | null; out: number | null; advanced: number | null; balance: number | null;
   from: string; beforeFrom: string; beforeTo: string; inMonth: number | null; inBefore: number | null; outMonth: number | null; outBefore: number | null;
-  months: MonthRow[]; alert: boolean; siteLimit: number | null; account?: ClientAccount | null;
+  months: MonthRow[]; alert: boolean; siteLimit: number | null; account?: ClientAccount | null; state?: SiteState;
 }
 
 const API = '/api/cash/insight/dashboard';

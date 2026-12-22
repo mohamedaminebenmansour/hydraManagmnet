@@ -103,6 +103,8 @@ The menu is built from **permissions**, never from role names. A person with two
 
 **The money form is a panel above any page (T71)**, with « Où c'est allé » after sending, and the chain on an order, an invoice, an operation: `docs/modules/cash/chaine.md`.
 
+**The page of a chantier (T72)** opens on progress, problems and money; the folders are a tab: `docs/modules/project/page-du-chantier.md`.
+
 **One line of filters, cards of four lines (T70)**: in `shared/list/` only, so every shared list follows (`FRONT-COMPONENTS.md`).
 
 A screen shows **one** main button. Anything used less than weekly goes under « Plus d'options » or in the « ⋯ » menu, with a word.

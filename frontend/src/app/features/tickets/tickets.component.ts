@@ -115,6 +115,7 @@ export class TicketsComponent implements OnInit {
     if (tab === 'mine' || tab === 'all' || tab === 'overdue') { this.activeTab.set(tab); }
     const type = qp.get('type');
     if (type) { this.selectedType.set(type); }
+    if (qp.get('projectId')) { this.fProject.set(qp.get('projectId')); }
     this.loadOptions();
     this.loadSummary();
     this.runSearch('reset');

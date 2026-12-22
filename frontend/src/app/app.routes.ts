@@ -32,9 +32,10 @@ export const routes: Routes = [
       { path: 'projects', canActivate: [permGuard(PERM.PROJECT_READ)],
         loadComponent: () => import('./features/projects/projects.component').then(m => m.ProjectsComponent) },
       { path: 'projects/:id', canActivate: [permGuard(PERM.PROJECT_READ)],
-        loadComponent: () => import('./features/projects/project-detail.component').then(m => m.ProjectDetailComponent) },
+        loadComponent: () => import('./features/projects/site-page.component').then(m => m.SitePageComponent) },
+      // T72: the dashboard is the first tab of the page of the chantier. The old address opens the same page.
       { path: 'projects/:id/tableau', canActivate: [permGuard(PERM.PROJECT_READ)],
-        loadComponent: () => import('./features/cash/dashboard/site.component').then(m => m.SiteDashboardComponent) },
+        loadComponent: () => import('./features/projects/site-page.component').then(m => m.SitePageComponent) },
       { path: 'projects/:projectId/folders/:folderId', canActivate: [permGuard(PERM.DOCUMENT_READ)],
         loadComponent: () => import('./features/document/documents.component').then(m => m.DocumentsComponent) },
       { path: 'projects/:id/register', canActivate: [permGuard(PERM.DOCUMENT_READ)],
