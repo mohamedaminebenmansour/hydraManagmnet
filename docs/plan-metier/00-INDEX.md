@@ -70,6 +70,7 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 37 | `37-TERRAIN-HORS-LIGNE.md` | Terrain hors ligne et synchronisation | plus tard (mobile) |
 | 38 | `38-MOBILE-IDEES-ET-VERDICTS.md` | Idées pour le mobile et verdicts | plus tard (mobile) |
 | 39 | `39-ARGENT-LECONS.md` | Règles de l'argent R1–R16 et décisions D137 et suivantes (§9.3) | **en vigueur, avant tout travail sur l'argent** |
+| 40–42 | `40-42-VERDICT.md` | Quand construire chaque partie de 40, 41, 42 (T10) | **à lire d'abord** |
 | 40 | `40-BORDEREAU-VERS-ESTIMATION-PAR-ARTICLE.md` | Du bordereau à l'estimation par article | plus tard |
 | 41 | `41-LOT2-ANALYSE-EXPERT-CHANTIER.md` | Analyse d'un lot réel par un expert chantier | plus tard |
 | 42 | `42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` | Stock réutilisable, rôles, simulation probabiliste | plus tard |
