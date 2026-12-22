@@ -1,13 +1,30 @@
 name: CI
 
+# T53, docs/core/CHECKS.md: each change is checked once, in its pull request (GitHub tests it together with `main`).
+# After a merge `main` is checked again: two pull requests, each green alone, can be wrong together.
+# A branch without a pull request: `gh workflow run ci.yml --ref <branch>`, or the button « Run workflow ».
 on:
   pull_request:
   push:
-    branches-ignore: [main]
+    branches: [main]
+  workflow_dispatch:
+
+# A new push stops the checks of the push before it. Never on `main`: each merge keeps its own result.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
 
 jobs:
+  # `needs.impact-map.outputs.…` says what the change needs (tools/checks/checks.py). Written « is not false » on purpose:
+  # if that job fails or answers nothing, everything runs. A job that is not needed is « skipped », and GitHub accepts it.
   backend:
+    needs: impact-map
+    if: ${{ !cancelled() && needs.impact-map.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16
@@ -69,7 +86,10 @@ jobs:
           fi
 
   frontend:
+    needs: impact-map
+    if: ${{ !cancelled() && needs.impact-map.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -99,12 +119,30 @@ jobs:
         working-directory: frontend
         run: npx ng test --watch=false --browsers=ChromeHeadless
 
+  # Always runs, about 10 seconds: the pages of the documents, then the choice of the other checks.
   impact-map:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.needed.outputs.code }}
+      screens: ${{ steps.needed.outputs.screens }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # First, so that the answer exists even when a check below fails.
+      - name: Which checks this change needs
+        id: needed
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.base_ref }}
+        run: |
+          python3 tools/checks/test_checks.py
+          case "$EVENT" in
+            pull_request) python3 tools/checks/checks.py "origin/$BASE" | tee -a "$GITHUB_OUTPUT" ;;
+            push) printf 'code=true\nscreens=false\n' | tee -a "$GITHUB_OUTPUT" ;; # main: the pages were opened in the pull request
+            *) printf 'code=true\nscreens=true\n' | tee -a "$GITHUB_OUTPUT" ;;
+          esac
       - name: Impact map is up to date
         run: |
           python3 tools/impact/impact.py map > /tmp/IMPACT-MAP.md
@@ -126,6 +164,8 @@ jobs:
   # and a robot that opens every page of the menu for three people, on a computer and on a phone.
   # The pictures are kept with the run (« Artifacts », 14 days).
   screens:
+    needs: impact-map
+    if: ${{ !cancelled() && needs.impact-map.outputs.screens != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:

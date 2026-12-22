@@ -1,0 +1,19 @@
+# Checks on GitHub (T53)
+
+One file: `.github/workflows/ci.yml`. One choice: `tools/checks/checks.py` (tested by `test_checks.py`).
+
+| When | `impact-map` | `backend`, `frontend` | `screens` |
+|---|---|---|---|
+| Pull request, documents only (`*.md`, `docs/`) | yes | skipped | skipped |
+| Pull request, only tests or `tools/` | yes | yes | skipped |
+| Pull request, anything else | yes | yes | yes |
+| After each merge, on `main` | yes | yes | no: opened in the pull request |
+| By hand: `gh workflow run ci.yml --ref <branch>` | yes | yes | yes |
+
+- **A push without a pull request runs nothing.** Open the pull request, or start the checks by hand.
+- `backend` and `frontend` are required to merge. « Skipped » counts as accepted.
+- A new push stops the checks of the push before it: read the result of the last one.
+- In doubt, everything runs: an unknown file, an empty comparison, or a failure of `impact-map`.
+- **`main` is red?** Two pull requests, each green alone, are wrong together (it happened on 22/12/2026, #154 and #156).
+  Correct it first, on a small branch from `main`: every open pull request is red until then.
+- A new test that reads a document: change `is_document` in `checks.py` in the same pull request.

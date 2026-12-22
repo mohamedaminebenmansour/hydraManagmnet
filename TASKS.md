@@ -5,7 +5,7 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (22/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
-**Next, in this order**: T52 small corrections → T53 lighter GitHub checks → T14 split the two big classes → T47 guards → T48 trial change → V0 with one real site.
+**Next, in this order**: T14 split the two big classes → T47 guards → T48 trial change → V0 with one real site.
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -109,7 +109,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T53 | **Lighter GitHub checks**: each push runs everything twice (`push` and `pull_request`), about 24 minutes; documents alone run the screen tests too. Needed before the repository is private, where minutes are counted | — | todo | — | before O9 |
+| T53 | **Lighter GitHub checks**: each change checked once, in its pull request; documents alone skip the heavy checks; `main` checked after each merge (`docs/core/CHECKS.md`) | account2 | review | `chore/lighter-checks` | before O9 |
 | T54 | **Real environment**: own address and secrets, updates by hand, memory setting that works (`JAVA_OPTS` is not read by `backend/Dockerfile`), nightly encrypted backup of database **and** files, one restore tested, alert when the server stops | — | todo | — | O11 |
 | T55 | **Starting position** of a subcontractor and of a client market already running (only banks and boxes have one today). Spec first | — | todo | — | T14 |
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count | — | todo | — | T14 |
@@ -139,6 +139,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **T46 safety tests (account2, 2026-12-22)** — branch `chore/money-workflow-safety-tests` (after PR #160), tests only. `cash/PaymentLifeTest` (10), `process/ApprovalLifeTest` (7), shared helper `support/TestCompany` (one invented company + client of the page addresses: use it for new tests). Checked: three rules broken on purpose, three tests failed. Found, not corrected: giving a step to someone else answers « erreur technique » (500) when the caller is not a member of the chantier; a stopped request leaves its number on the payment (the author can still give it up). Next: T14, `CashService` first, one part = one pull request.
+- **T53 lighter checks (account2, 2026-12-22)** — branch `chore/lighter-checks`, no app code. `.github/workflows/ci.yml`, `tools/checks/` (choice + test), `docs/core/CHECKS.md`. A push **without** a pull request runs nothing now: open the pull request first. Next: T14, `CashService` first.
 - **Journal words (account2, 2026-12-22)** — branch `fix/journal-words`: `main` failed `AuditWordsTest` after #154 and #156 were merged together; French words added for `CASH_CURRENT_CREATED` and `USER_LEFT_WITH_MONEY`. Nothing left.
 - **Planning of 22/12 organised (account2, 2026-12-22)** — branch `chore/planning-tasks`, `TASKS.md` only. Ideas of PR #162 checked and turned into T52–T59 and O10–O12. The split (T14) stays **before** real data: D184 was accepted by the merge of PR #160. Corrected point: the payment form already refuses a double send (its key, `OperationTest.aDoubleClick_paysOnce`).
 - **Easy to change: plan, « where », « also » (account2, 2026-12-22)** — PR #160, no app code. `docs/core/EASY-TO-CHANGE.md`, `WHERE-TO-CHANGE.md`, `tools/where/`, `tools/hydra/` (`now`, `also`, `check`; written links in `links.json`), road above, stale statuses of T35, T37, T38 corrected. Database tests can run on the owner's PC again (Docker works; port 5432 is taken, use another). Next: T46.
