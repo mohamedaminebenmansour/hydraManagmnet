@@ -1,10 +1,10 @@
-package tn.hydra.cash.voucher;
+package tn.hydra.common;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** An amount in French words, dinars and millimes, as written on a « bon pour paiement ». */
-final class AmountInWords {
+/** An amount in French words, dinars and millimes, as written on a « bon pour paiement » and on an invoice. The only one in HYDRA (D170). */
+public final class AmountInWords {
 
     private static final String[] SMALL = {"zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf",
             "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize"};
@@ -13,7 +13,7 @@ final class AmountInWords {
 
     private AmountInWords() {}
 
-    static String of(BigDecimal amount) {
+    public static String of(BigDecimal amount) {
         BigDecimal a = amount.setScale(3, RoundingMode.HALF_UP);
         long dinars = a.longValue();
         int millimes = a.remainder(BigDecimal.ONE).movePointRight(3).intValue();

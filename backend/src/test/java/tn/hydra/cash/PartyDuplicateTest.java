@@ -126,6 +126,21 @@ class PartyDuplicateTest {
                 .satisfies(e -> assertThat(code(e)).isEqualTo("PARTY_TAX_ID_USED"));
     }
 
+    /** T35 S1: the kept record takes the whole address of the merged one, never a street of one and a city of the other. */
+    @Test
+    void merge_keepsOneWholeAddress() {
+        Company c = company("Address", true);
+        UUID empty = create(c, "Hydro Nord", null, null), full = create(c, "Tuyaux du Lac", null, null);
+        UUID cityOnly = create(c, "Forage Plus", null, null), other = create(c, "Beton Est", null, null);
+        owner.update("update party set address = '1 rue A', city = 'Ville A', rne = 'R-1' where id in (?, ?)", full, other);
+        owner.update("update party set city = 'Ville B' where id = ?", cityOnly);
+        TenantContext.runAs(c.org(), c.user(), () -> duplicates.merge(auth(c), empty, new PartyDuplicateService.MergeRequest(List.of(full), "test")));
+        TenantContext.runAs(c.org(), c.user(), () -> duplicates.merge(auth(c), cityOnly, new PartyDuplicateService.MergeRequest(List.of(other), "test")));
+        String read = "select concat_ws('|', address, city, rne) from party where id = ?";
+        assertThat(owner.queryForObject(read, String.class, empty)).isEqualTo("1 rue A|Ville A|R-1");
+        assertThat(owner.queryForObject(read, String.class, cityOnly)).isEqualTo("Ville B|R-1");
+    }
+
     @Test
     void merge_movesEveryReference_andDeletesNothing() {
         Company c = company("Merge", true);

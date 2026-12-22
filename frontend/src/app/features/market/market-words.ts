@@ -1,7 +1,7 @@
 import { StatusLook } from '@app/shared/list/grid.component';
 import { Tone } from '@app/shared/ui/status.component';
 import { IconName } from '@app/shared/ui/icons';
-import { Check, Figures, MarketRequest, MarketState } from './market.api';
+import { Check, Figures, MarketRequest, MarketState, Missing } from './market.api';
 
 /** T27: the words of the screens, the same as tn.hydra.market.MarketWords (Excel). Colour + icon + word, always (DS-02). */
 export const STATES: Record<MarketState, { label: string; tone: Tone; look: StatusLook }> = {
@@ -71,4 +71,16 @@ export function marketErrors(r: MarketRequest): Record<string, string> {
   rate('advanceRecoveryRate', 100, 'Le remboursement de l\'avance');
   if (r.advanceAmount != null && (Number.isNaN(r.advanceAmount) || r.advanceAmount < 0)) e['advanceAmount'] = 'L\'avance est un montant positif.';
   return e;
+}
+
+/** T35 S1 (IF7): one sentence for the client, one for the company; the link only for who may complete it. */
+export function missingLines(missing: Missing[], partyId: string, mayClient: boolean, mayCompany: boolean) {
+  const names = (w: Missing['where']) => missing.filter(m => m.where === w).map(m => m.label).join(', ');
+  const client = names('CLIENT'), company = names('COMPANY');
+  return [
+    ...(client ? [{ where: 'CLIENT', text: `Pour facturer, il manque sur la fiche du client : ${client}.`, action: 'Compléter la fiche',
+      link: mayClient ? '/tresorerie/parties/' + partyId : null }] : []),
+    ...(company ? [{ where: 'COMPANY', text: `Pour facturer, il manque sur la fiche de votre société : ${company}.`, action: 'Compléter la société',
+      link: mayCompany ? '/entreprise' : null }] : []),
+  ];
 }

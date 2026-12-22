@@ -134,6 +134,8 @@ back `cash/dashboard/` (`CompanyDashboardQuery`, `SiteDashboardQuery`, `Dashboar
 (`/tableau-de-bord`, `/projects/:id/tableau`); spec `docs/modules/cash/tableaux-de-bord.md`; test `cash/dashboard/DashboardTest`).
 V86 cash_forecast (D162: tables `cash_forecast_item` (lines typed by a person) and `tax_calendar_item` (the tax dates of a company); alert codes `FORECAST_LOW`, `TAX_DUE`;
 13-week forecast T31: back `cash/forecast/`, front `features/cash/forecast/` (`/tresorerie/prevision`); spec `docs/modules/cash/prevision-13-semaines.md`; test `cash/forecast/ForecastTest`).
+V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
+front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:
 back `market/`, front `features/market/` (`/marches`); spec `docs/modules/market/spec.md`; tests `market/DecompteTest`, `market/MarketTest`; quantity checks T40 `MarketChecks`, `MarketChecksTest`, demo `config/demo/DemoMarcheScenario`, D168).
 V90 subcontract_pay_for (D166: column `cash_movement.for_party_id` (« Pour qui ? », frozen once validated, moved by the party merge), columns
@@ -202,7 +204,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `controle/prototype.html`, `controle/sample.json` — Contrôle UI prototype and FAKE import sample
 - `core/PLAN-CORE.md` — HYDRA core plan: invariants, soft controls, layers, wave 1/2 steps
 - `core/UX-RULES.md` — UX rules for every screen (icons + words, grids, side panel, alerts)
-- `modules/sales/spec.md` — invoices issued and avoirs (T35, D170): spec only, no code; waits for the accountant (`52` K-07 to K-14)
+- `modules/sales/spec.md` — invoices issued and avoirs (T35, D170): S1 built (V92); the invoice itself waits for the accountant (`52` K-07 to K-14)
 - `core/FIELD-LESSONS.md` — lessons from real records, invented names: A cash and subcontractors, B invoices issued, C public tenders (bordereau in Word); each linked to its task
 - `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
 - `core/FRONT-V2.md` — plan of the new front: menu in 6 places, look, Angular architecture, performance, order of the steps (D151)

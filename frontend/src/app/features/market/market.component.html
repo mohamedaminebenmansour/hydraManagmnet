@@ -60,6 +60,9 @@
               <p class="notice"><hydra-icon name="info" /> Un décompte est en brouillon : il ne compte pas tant qu'il n'est pas émis.
                 @if (d.rights.write) { <button type="button" class="link" (click)="openDecompte()">Le reprendre</button> }</p>
             }
+            @for (m of missing(); track m.where) {
+              <p class="notice"><hydra-icon name="info" /> {{ m.text }} @if (m.link) { <a class="link" [routerLink]="m.link">{{ m.action }}</a> }</p>
+            }
             <p class="hint">Chaque montant vient d'un document : décompte émis, entrée d'argent du client sur ce chantier. Les taux des retenues fiscales sont à confirmer par votre comptable.</p>
           </section>
         }
