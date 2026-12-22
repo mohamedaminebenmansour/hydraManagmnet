@@ -42,6 +42,15 @@ jobs:
           echo "HYDRA_APP_TEST_PASSWORD=$APP_PW" >> "$GITHUB_ENV"
           psql -h 127.0.0.1 -U postgres -d hydra_test -v ON_ERROR_STOP=1 -c \
             "create role hydra_app login password '$APP_PW' nosuperuser nobypassrls nocreatedb nocreaterole noinherit"
+      # The Maven site sometimes refuses the download: try 5 times, then fail. Only the download is retried, never a test.
+      - name: Download Maven
+        working-directory: backend
+        run: |
+          for try in 1 2 3 4 5; do
+            if ./mvnw -v; then exit 0; fi
+            if [ "$try" -lt 5 ]; then echo "Maven download failed ($try/5), next try in $((try * 10)) s"; sleep $((try * 10)); fi
+          done
+          echo "::error::Maven could not be downloaded after 5 tries"; exit 1
       - name: Test
         working-directory: backend
         run: ./mvnw -B test
@@ -131,6 +140,15 @@ jobs:
           for v in OWNER_PASSWORD HYDRA_DEMO_PASSWORD; do
             P="Ci-$(openssl rand -hex 16)"; echo "::add-mask::$P"; echo "$v=$P" >> "$GITHUB_ENV"
           done
+      # The Maven site sometimes refuses the download: try 5 times, then fail. Only the download is retried, never a test.
+      - name: Download Maven
+        working-directory: backend
+        run: |
+          for try in 1 2 3 4 5; do
+            if ./mvnw -v; then exit 0; fi
+            if [ "$try" -lt 5 ]; then echo "Maven download failed ($try/5), next try in $((try * 10)) s"; sleep $((try * 10)); fi
+          done
+          echo "::error::Maven could not be downloaded after 5 tries"; exit 1
       - name: Build the server
         working-directory: backend
         run: ./mvnw -B -q -DskipTests package
