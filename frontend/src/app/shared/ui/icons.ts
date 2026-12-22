@@ -11,7 +11,7 @@ export const ICONS = {
   ok: 'pi-check-circle', waiting: 'pi-clock', late: 'pi-exclamation-triangle', refused: 'pi-times-circle', info: 'pi-info-circle',
   // actions
   add: 'pi-plus', approve: 'pi-check', search: 'pi-search', retry: 'pi-refresh', send: 'pi-send', close: 'pi-times', open: 'pi-chevron-right',
-  redo: 'pi-replay', count: 'pi-calculator', sign: 'pi-pencil',
+  filter: 'pi-sliders-h', redo: 'pi-replay', count: 'pi-calculator', sign: 'pi-pencil',
   more: 'pi-chevron-down', menu: 'pi-bars', signIn: 'pi-sign-in', signOut: 'pi-power-off', export: 'pi-file-excel',
   narrow: 'pi-angle-double-left', widen: 'pi-angle-double-right',
   // things

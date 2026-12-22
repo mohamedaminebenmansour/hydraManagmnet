@@ -58,7 +58,7 @@ export class BankUnseenComponent {
     { key: 'number', label: 'N°', kind: 'mono' },
     { key: 'potName', label: 'Compte' },
     { key: 'partyName', label: 'Tiers' },
-    { key: 'label', label: 'Libellé' },
+    { key: 'label', label: 'Libellé', card: 'title' },
     { key: 'amount', label: 'Montant', kind: 'money' },
     { key: 'age', label: 'Depuis' },
   ];

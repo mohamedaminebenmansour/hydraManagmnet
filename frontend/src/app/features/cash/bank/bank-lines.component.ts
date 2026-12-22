@@ -170,7 +170,7 @@ export class BankLinesComponent {
   readonly columns: GridColumn[] = [
     { key: 'opDate', label: 'Date', kind: 'date' },
     { key: 'potName', label: 'Compte' },
-    { key: 'label', label: 'Libellé' },
+    { key: 'label', label: 'Libellé', card: 'title' },
     { key: 'amount', label: 'Montant', kind: 'money' },
     { key: 'state', label: 'État', kind: 'status' },
     { key: 'movementNumber', label: 'Opération', kind: 'mono' },

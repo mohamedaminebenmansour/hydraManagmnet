@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 
+export type CardPlace = 'title' | 'amount' | 'state' | 'date' | 'place';
+
 /** How a cell is shown. 'status' uses the list's statusVisual (colour + icon + word, DESIGN-RULES §4). */
 export interface GridColumn {
   key: string;
@@ -8,6 +10,8 @@ export interface GridColumn {
   kind?: 'text' | 'mono' | 'date' | 'num' | 'money' | 'status';
   /** Text columns: a second value, small, under the first one. Two facts that belong together use one column. */
   sub?: string;
+  /** T70, phone: the place of this column in the card, when the usual one is wrong (see `cardOf`). */
+  card?: CardPlace;
   /** Sort key sent to the server (must be in the server allow-list, FB-07). No key = not sortable. */
   sortKey?: string;
 }
@@ -17,6 +21,25 @@ const MONEY = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 3, maximum
 /** A money cell: always 3 decimals; « — » when there is no value (never 0, which would be a lie). */
 export function moneyCell(v: unknown): string {
   return typeof v === 'number' && !isNaN(v) ? MONEY.format(v) : '—';
+}
+
+/**
+ * T70: what a phone shows of a row, four lines at most: the name and the amount, the state and the date, the site. The rest waits under « Tout voir ».
+ * The name is the first text that is not a site; the amount is the last one of the list (what is left), else the first number.
+ */
+export function cardOf(columns: GridColumn[]): Record<string, CardPlace> {
+  const out: Record<string, CardPlace> = {};
+  const take = (place: CardPlace, ...choices: (GridColumn | undefined)[]) => {
+    const c = columns.find(x => x.card === place) ?? choices.find(x => x && !x.card && !out[x.key]);
+    if (c) out[c.key] = place;
+  };
+  const text = (c: GridColumn) => !c.kind || c.kind === 'text';
+  take('state', columns.find(c => c.kind === 'status'));
+  take('amount', columns.filter(c => c.kind === 'money').at(-1), columns.find(c => c.kind === 'num'));
+  take('date', columns.find(c => c.kind === 'date'));
+  take('title', columns.find(c => text(c) && c.key !== 'projectName'), columns.find(c => c.kind === 'mono'), columns.find(text));
+  take('place', columns.find(c => c.key === 'projectName'), columns.find(c => text(c) && !out[c.key]), columns.find(c => c.kind === 'mono' && !out[c.key]));
+  return out;
 }
 
 export interface StatusLook { label: string; icon: string; color: string; soft: string }
@@ -31,7 +54,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     imports: [ButtonModule],
     template: `
     @if (error()) {
-      <div class="state error" role="alert">
+      <div class="blank error" role="alert">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
         <p>Impossible de charger la liste.</p>
         <button pButton type="button" label="Réessayer" icon="pi pi-refresh" size="small" (click)="retry.emit()"></button>
@@ -42,7 +65,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
         @for (i of [1, 2, 3, 4, 5]; track i) { <div class="bar"><span></span><span></span><span></span></div> }
       </div>
     } @else if (rows().length === 0) {
-      <div class="state">
+      <div class="blank">
         <i class="pi pi-inbox" aria-hidden="true"></i>
         <p>{{ emptyText() }}</p>
         @if (filtered()) {
@@ -78,7 +101,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
           </thead>
           <tbody>
             @for (r of rows(); track $index; let i = $index) {
-              <tr tabindex="0" [class.on]="picked().has(i)" (click)="rowClick.emit(r)" (keydown.enter)="rowClick.emit(r)">
+              <tr tabindex="0" [class.on]="picked().has(i)" [class.full]="full().has(i)" (click)="rowClick.emit(r)" (keydown.enter)="rowClick.emit(r)">
                 @if (selectable()) {
                   <td class="pick" (click)="$event.stopPropagation()"><input type="checkbox" [attr.aria-label]="'Choisir la ligne ' + (i + 1)"
                       [checked]="picked().has(i)" (change)="pick(i, $any($event.target).checked)" /></td>
@@ -86,7 +109,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                 @for (c of columns(); track c.key) {
                   @switch (c.kind) {
                     @case ('status') {
-                      <td class="state-cell">
+                      <td class="state-cell" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="card()[c.key] ? null : c.label">
                         @if (look(r[c.key]); as s) {
                           <span class="chip" [style.--c]="s.color" [style.--s]="s.soft">
                             <i class="pi" [class]="s.icon" aria-hidden="true"></i> {{ s.label }}
@@ -94,12 +117,16 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                         }
                       </td>
                     }
-                    @case ('date') { <td [attr.data-label]="c.label">{{ frDate(r[c.key]) }}</td> }
-                    @case ('money') { <td class="num" [attr.data-label]="c.label">{{ money(r[c.key]) }}</td> }
-                    @case ('num') { <td class="num" [attr.data-label]="c.label">{{ r[c.key] ?? 0 }}</td> }
-                    @case ('mono') { <td class="mono" [attr.data-label]="c.label">{{ r[c.key] || '—' }}</td> }
-                    @default { <td [class.two]="c.sub" [attr.data-label]="c.label"><span>{{ r[c.key] || '—' }}@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
+                    @case ('date') { <td [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ frDate(r[c.key]) }}</td> }
+                    @case ('money') { <td class="num" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ money(r[c.key]) }}</td> }
+                    @case ('num') { <td class="num" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ r[c.key] ?? 0 }}</td> }
+                    @case ('mono') { <td class="mono" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ r[c.key] || '—' }}</td> }
+                    @default { <td [class]="card()[c.key] ?? 'rest'" [class.two]="c.sub" [attr.data-label]="c.label"><span>{{ r[c.key] || '—' }}@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
                   }
+                }
+                @if (columns().length > cardSize()) {
+                  <td class="see" (click)="$event.stopPropagation()" (keydown.enter)="$event.stopPropagation()">
+                    <button type="button" [attr.aria-expanded]="full().has(i)" (click)="unfold(i)">{{ full().has(i) ? 'Voir moins' : 'Tout voir' }}</button></td>
                 }
               </tr>
             }
@@ -160,38 +187,52 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
     .pick { width: 40px; text-align: center; }
     .pick input { width: 18px; height: 18px; cursor: pointer; }
     tfoot th, tfoot td { padding: 10px var(--hy-4); border-top: 1px solid var(--hy-line); font-weight: 700; text-align: start; }
+    tfoot th { white-space: normal; } /* on one line it widened the first column and pushed the last amount out */
     tfoot td.num { text-align: end; }
     tfoot .chosen th, tfoot .chosen td { background: var(--hy-brand-soft); }
     .sort { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
     .chip { display: inline-flex; white-space: nowrap; align-items: center; gap: 6px; padding: 3px var(--hy-2); border-radius: var(--hy-r-s);
             font-size: var(--hy-text-s); font-weight: 600; background: var(--s); color: var(--c); }
-    .state { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-6) var(--hy-4); text-align: center;
+    .blank { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-6) var(--hy-4); text-align: center;
              color: var(--hy-ink-2); display: flex; flex-direction: column; align-items: center; gap: var(--hy-3); }
-    .state i { font-size: var(--hy-title-l); }
-    .state.error i { color: var(--hy-bad); }
+    .blank i { font-size: var(--hy-title-l); }
+    .blank.error i { color: var(--hy-bad); }
     .skeleton { display: grid; gap: 0; }
     .bar { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: var(--hy-4); padding: 14px var(--hy-4); border-bottom: 1px solid var(--hy-line); }
     .bar:last-child { border-bottom: 0; }
     .bar span { height: 12px; border-radius: var(--hy-r-s); background: var(--hy-ground); animation: pulse 1.2s ease-in-out infinite alternate; }
     @keyframes pulse { from { opacity: 1; } to { opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { .bar span { animation: none; } }
-    .state p { margin: 0; }
-    .state .outside { font-weight: 600; color: var(--hy-ink); }
+    .blank p { margin: 0; }
+    .blank .outside { font-weight: 600; color: var(--hy-ink); }
     .pager { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--hy-2); margin-top: var(--hy-2); font-size: var(--hy-text-s); color: var(--hy-ink-2); }
-    /* On a phone each row is a card: its state first, then label and value. Nothing is hidden on the right. */
+    .see { display: none; }
+    /* On a phone each row is a card of four lines at most (T70): name and amount, state and date, site and « Tout voir », which opens the rest. */
     @media (max-width: 640px) {
       thead { display: none; }
       table, tbody, tfoot { display: block; }
       tfoot tr { display: grid; gap: 2px; padding: var(--hy-3) var(--hy-4); border-top: 1px solid var(--hy-line); }
       tfoot th, tfoot td { border: 0; padding: 2px 0; }
       tfoot td:empty { display: none; }
-      td.pick { justify-content: flex-start; width: auto; }
-      tbody tr { display: grid; gap: 2px; padding: var(--hy-3) var(--hy-4); border-bottom: 1px solid var(--hy-line); }
+      tfoot td, .rest { display: flex; justify-content: space-between; gap: var(--hy-4); text-align: end; overflow-wrap: anywhere; }
+      tfoot td[data-label]::before, .rest[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--hy-ink-2); text-align: start; font-weight: 400; white-space: normal; }
+      tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; row-gap: 2px; padding: var(--hy-3) var(--hy-4); border-bottom: 1px solid var(--hy-line); }
       tbody tr:last-child { border-bottom: 0; }
       tbody tr:hover td { background: none; }
-      td { display: flex; justify-content: space-between; gap: var(--hy-4); padding: 2px 0; border: 0; text-align: end; overflow-wrap: anywhere; }
-      td[data-label]::before { content: attr(data-label); flex: none; max-width: 45%; color: var(--hy-ink-2); text-align: start; font-weight: 400; white-space: normal; }
-      td.state-cell { order: -1; padding-bottom: var(--hy-2); }
+      tbody td { padding: 0; border: 0; }
+      tbody td.pick { grid-area: 1 / 1 / 3 / 2; width: auto; padding-inline-end: var(--hy-3); }
+      td.title { grid-area: 1 / 2; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+      td.title small { font-weight: 400; }
+      tbody td.amount { grid-area: 1 / 3; padding-inline-start: var(--hy-3); align-self: start; font-weight: 700; }
+      td.amount::before { content: attr(data-label); display: block; font-size: var(--hy-text-s); font-weight: 400; color: var(--hy-ink-2); }
+      td.state { grid-area: 2 / 2; }
+      td.date { grid-area: 2 / 3; text-align: end; color: var(--hy-ink-2); }
+      td.place { grid-area: 3 / 2; min-width: 0; color: var(--hy-ink-2); overflow-wrap: anywhere; }
+      tbody td.see { display: block; grid-area: 3 / 3; padding-inline-start: var(--hy-3); text-align: end; }
+      .see button { min-height: var(--hy-touch); margin: calc(-1 * var(--hy-2)) 0; padding: 0; border: 0; background: none; color: var(--hy-brand); font: 600 var(--hy-text-s)/1.2 var(--hy-font); }
+      .see button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
+      tbody .rest { display: none; }
+      tbody .full .rest { display: flex; grid-column: 1 / -1; }
       .two { min-width: 0; }
       .pager { justify-content: center; }
     }
@@ -240,8 +281,17 @@ export class GridComponent {
     return sums;
   });
 
+  readonly card = computed(() => cardOf(this.columns()));
+  readonly cardSize = computed(() => Object.keys(this.card()).length);
+  /** Phone: the cards opened with « Tout voir ». */
+  readonly full = signal<ReadonlySet<number>>(new Set());
+
   constructor() {
-    effect(() => { this.rows(); untracked(() => this.picked.set(new Set())); });
+    effect(() => { this.rows(); untracked(() => { this.picked.set(new Set()); this.full.set(new Set()); }); });
+  }
+
+  unfold(i: number): void {
+    this.full.update(now => { const next = new Set(now); if (!next.delete(i)) next.add(i); return next; });
   }
 
   pick(i: number, on: boolean): void {

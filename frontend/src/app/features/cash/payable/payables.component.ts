@@ -73,8 +73,7 @@ export class PayablesComponent {
   readonly columns: GridColumn[] = [
     { key: 'dueDate', label: 'Échéance', kind: 'date' },
     { key: 'dueBand', label: 'Délai', kind: 'status' },
-    { key: 'supplierName', label: 'Fournisseur' },
-    { key: 'reference', label: 'N° facture', kind: 'mono' },
+    { key: 'supplierName', label: 'Fournisseur, facture', sub: 'reference' },
     { key: 'projectName', label: 'Chantier' },
     { key: 'netToPay', label: 'Net à payer', kind: 'money' },
     { key: 'paid', label: 'Payé', kind: 'money' },
