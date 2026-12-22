@@ -16,7 +16,7 @@ export const ACTIONS: Record<string, string> = {
   PASSWORD_CHANGED: 'Mot de passe changé', PASSWORD_RESET: 'Mot de passe réinitialisé', PASSWORD_RESET_BY_TOKEN: 'Mot de passe réinitialisé par lien',
   ACCOUNT_ACTIVATED: 'Compte activé', PROFILE_UPDATED: 'Profil modifié',
   USER_CREATED: 'Utilisateur créé', USER_UPDATED: 'Utilisateur modifié', USER_ROLES_UPDATED: 'Rôles modifiés', USER_ABSENCE_SET: 'Absence enregistrée',
-  USER_DEACTIVATED: 'Utilisateur désactivé', USER_REACTIVATED: 'Utilisateur réactivé', TOXIC_PAIR_OVERRIDDEN: 'Cumul de droits accepté',
+  USER_DEACTIVATED: 'Utilisateur désactivé', USER_REACTIVATED: 'Utilisateur réactivé', USER_LEFT_WITH_MONEY: "Personne partie avec de l'argent à rendre", TOXIC_PAIR_OVERRIDDEN: 'Cumul de droits accepté',
   ROLE_CREATED: 'Rôle créé', ROLE_DUPLICATED: 'Rôle copié', ROLE_UPDATED: 'Rôle modifié',
   // entreprise
   ORG_BOOTSTRAPPED: 'Entreprise ouverte dans HYDRA', COMPANY_PROFILE_UPDATED: "Fiche de l'entreprise modifiée",
@@ -47,7 +47,7 @@ export const ACTIONS: Record<string, string> = {
   PROCESS_STEP_REASSIGNED: 'Étape confiée à une autre personne', STEP_STARTED: 'Étape commencée', STEP_COMPLETED: 'Étape validée', STEP_REJECTED: 'Étape refusée',
   STEP_PARTIAL_APPROVAL: "Un des visas de l'étape donné", STEP_COMPLETED_BY_SUBSTITUTE: 'Étape validée par le remplaçant', STEP_OWNER_OVERRIDE: 'Étape validée par le gérant à la place',
   // argent
-  CASH_POT_CREATED: 'Caisse créée', CASH_BANK_POT_CREATED: 'Compte bancaire créé', CASH_POT_HOLDER_SET: 'Responsable de caisse désigné', CASH_BOX_SETTINGS: 'Réglages de la caisse modifiés',
+  CASH_POT_CREATED: 'Caisse créée', CASH_BANK_POT_CREATED: 'Compte bancaire créé', CASH_CURRENT_CREATED: 'Compte courant créé', CASH_POT_HOLDER_SET: 'Responsable de caisse désigné', CASH_BOX_SETTINGS: 'Réglages de la caisse modifiés',
   CASH_SETTINGS_CHANGED: 'Réglages de la trésorerie modifiés', PAYMENT_SETTINGS_SAVED: 'Réglages des paiements modifiés',
   CASH_MOVEMENT_CREATED: 'Opération créée', CASH_MOVEMENT_SUBMITTED: 'Opération envoyée au visa', CASH_MOVEMENT_POSTED: 'Opération comptabilisée',
   CASH_MOVEMENT_REJECTED: 'Opération refusée', CASH_MOVEMENT_REVERSED: 'Opération contre-passée', CASH_MOVEMENT_VOIDED: 'Opération annulée',
