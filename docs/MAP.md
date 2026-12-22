@@ -196,7 +196,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 | `features/stock/` | `move-form` (~720), `stock-list`, `stock-moves`, BC / BL / facture list-form-detail, `match-overview`, `invoice/` (form, lines, comparison, rule) | Stock and achats |
 | `features/periods/` | F8 `periods.component` (« Clôtures », `/clotures`: 12 months, company or chantier, Clôturer / Rouvrir with reason), V1.6 `month-review.component` (`/clotures/:month`) | Month closing |
 | `features/process/` | `process-builder` (~640: 4-screen rule builder Quoi/Quand/Qui/Aperçu), `process-hub` ("Modèles prêts"), `my-actions` (F7 « Mes actions », `/mes-actions`, the bell opens it), `my-tasks` (old, unused), `approval-desk`, `process-timeline`, `start-process` | Rules and approvals |
-| `features/home/` | `home.component`, `home-lines` (line → words, icon, page), `home-acts` (main button, shortcuts by right), `money-card`, `shortcuts`, `home.api` | « À faire aujourd'hui » (T19) |
+| `features/home/` | `home.component`, `home-lines` (line → words, icon, page), `home-acts` (main button, shortcuts by right), `money-card`, `tickets-card` (T56), `shortcuts`, `home.api` | « À faire aujourd'hui » (T19) |
 | `features/events/` | `events.component` | "Journal des événements" (owner only, `/evenements`) |
 | `features/shell/` | `shell.component`, `side-nav`, `bottom-bar` (phone), `page-finder` (« Ctrl K »), `account-menu` | Frame of every page: places, tabs of the place, search, account |
 | `features/login/` | `login.component` | Sign-in page |

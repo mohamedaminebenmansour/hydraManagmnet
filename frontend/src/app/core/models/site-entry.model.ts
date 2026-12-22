@@ -98,6 +98,13 @@ export const ENTRY_STATUSES: { value: EntryStatus; label: string }[] = [
   { value: 'REFUSED', label: 'Refusée' },
 ];
 
+/** The filter of the list: the states, and the two questions of the home page (T56). */
+export const STATUS_FILTER: { value: string; label: string }[] = [
+  ...ENTRY_STATUSES,
+  { value: 'TO_FIX', label: 'Refusée, à corriger' },
+  { value: 'ACCEPTED_MONTH', label: 'Acceptée ce mois-ci' },
+];
+
 const LOOKS: Record<EntryStatus, StatusLook> = {
   PENDING: { label: 'À vérifier', icon: 'pi-hourglass', color: '#b45309', soft: '#fffbeb' },
   ACCEPTED: { label: 'Acceptée', icon: 'pi-check-circle', color: '#15803d', soft: '#f0fdf4' },
