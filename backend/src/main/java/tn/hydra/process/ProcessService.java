@@ -13,6 +13,7 @@ import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.process.run.ApprovalDesk;
 import tn.hydra.process.run.MyTasks;
 import tn.hydra.process.run.RequestReads;
+import tn.hydra.process.run.RequestStart;
 import tn.hydra.process.run.RoleAssignees;
 import tn.hydra.process.run.RolesNeeded;
 import tn.hydra.process.run.StepAssignee;
@@ -29,7 +30,6 @@ import tn.hydra.user.AppUser;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -410,7 +410,6 @@ public class ProcessService {
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
     private final tn.hydra.cash.CashService cashService;  // for auto-post on COMPLETED + handle on REJECTED
-    private final ApprovalRuleService approvalRuleService; // for the /test endpoint
 
     private final DomainEventService domainEvents;
     private final ProcessAccess processAccess;
@@ -427,6 +426,7 @@ public class ProcessService {
     private final ApprovalDesk approvalDesk;
     private final MyTasks myTasks;
     private final RequestReads requestReads;
+    private final RequestStart requestStart;
     /** F7 (D135): what happens to the document when its visa ends (BC, later BL / facture). Looked up lazily:
      *  a handler (e.g. the BC module) itself starts processes through this service. */
     private final org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers;
@@ -434,17 +434,15 @@ public class ProcessService {
     /** F7: steps that prepare or execute a request (not a visa): its author may complete them. */
     static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST");
 
-    public ProcessService(JdbcTemplate jdbc, EventLogService audit, tn.hydra.cash.CashService cashService,
-                          ApprovalRuleService approvalRuleService, DomainEventService domainEvents, ProcessAccess processAccess,
-                          ProjectTemplates projectTemplates, TemplateReads templateReads, TemplateSentence templateSentence,
-                          TemplateSteps templateSteps, TemplateWriter templateWriter, RoleAssignees roleAssignees, RolesNeeded rolesNeeded,
-                          StepAssignee stepAssignee, StepReassign stepReassign, StepRights stepRights, ApprovalDesk approvalDesk,
-                          MyTasks myTasks, RequestReads requestReads,
-                          org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers) {
+    public ProcessService(JdbcTemplate jdbc, EventLogService audit, tn.hydra.cash.CashService cashService, DomainEventService domainEvents,
+                          ProcessAccess processAccess, ProjectTemplates projectTemplates, TemplateReads templateReads,
+                          TemplateSentence templateSentence, TemplateSteps templateSteps, TemplateWriter templateWriter,
+                          RoleAssignees roleAssignees, RolesNeeded rolesNeeded, StepAssignee stepAssignee, StepReassign stepReassign,
+                          StepRights stepRights, ApprovalDesk approvalDesk, MyTasks myTasks, RequestReads requestReads,
+                          RequestStart requestStart, org.springframework.beans.factory.ObjectProvider<ProcessSubjectHandler> subjectHandlers) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.cashService = cashService;
-        this.approvalRuleService = approvalRuleService;
         this.domainEvents = domainEvents;
         this.processAccess = processAccess;
         this.projectTemplates = projectTemplates;
@@ -460,6 +458,7 @@ public class ProcessService {
         this.approvalDesk = approvalDesk;
         this.myTasks = myTasks;
         this.requestReads = requestReads;
+        this.requestStart = requestStart;
         this.subjectHandlers = subjectHandlers;
     }
 
@@ -473,175 +472,14 @@ public class ProcessService {
         return subjectHandlers.orderedStream().filter(h -> subjectType.equals(h.subjectType())).findFirst().orElse(null);
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // 3.4  START PROCESS
-    // ═══════════════════════════════════════════════════════════════
-
-    @Transactional
-    public StartProcessResponse start(Authentication auth, StartProcessCommand cmd) {
-        AppUser me = processAccess.currentUser(auth);
-        UUID orgId = me.getOrgId();
-        if (orgId == null) throw new IllegalStateException("User has no org");
-
-        // Resolve active template by key — prefer org-scoped, fall back to system.
-        // Then delegate to startByTemplateId so the enablement / RUNNING / insert
-        // logic lives in exactly one place (no duplication).
-        List<Map<String, Object>> tmplRows = jdbc.queryForList(
-                """
-                select id from process_template
-                where key = ? and active = true
-                  and (org_id = ? or org_id is null)
-                order by (org_id = ?) desc nulls last
-                limit 1
-                """,
-                cmd.templateKey(), orgId, orgId);
-        if (tmplRows.isEmpty()) {
-            throw new BadRequestException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable ou inactif: " + cmd.templateKey());
-        }
-        UUID templateId = (UUID) tmplRows.get(0).get("id");
-        return startByTemplateId(auth, cmd.projectId(), templateId, cmd.subjectType(), cmd.subjectId());
+    // RequestStart: start and stop a request
+    public StartProcessResponse start(Authentication auth, StartProcessCommand cmd) { return requestStart.start(auth, cmd); }
+    public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId, String subjectType, UUID subjectId) {
+        return requestStart.startByTemplateId(auth, projectId, templateId, subjectType, subjectId);
     }
-
-    /**
-     * Start a process from an already-resolved template id. Performs the SAME
-     * checks as {@link #start}: project membership, template active + visible to
-     * the org, per-chantier enablement whitelist (no rows => all active; any row
-     * => only templates with an enabled = true row), one-RUNNING-per-subject
-     * guard, then inserts the instance + first PENDING step.
-     *
-     * Used by PaymentFacade.submitPayment, which resolves the template via
-     * ApprovalRuleService.findRule and starts by id (no key lookup needed).
-     */
-    @Transactional
-    public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId,
-                                                   UUID templateId, String subjectType, UUID subjectId) {
-        return startByTemplateId(auth, projectId, templateId, subjectType, subjectId, "PROJECT_READ");
-    }
-
-    /**
-     * F7: a module starts the visa of its document; {@code visibilityPermission} is the permission of that
-     * module's tool used for the chantier check (F5 rule), e.g. STOCK_VIEW for a BC.
-     */
-    public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId,
-                                                   String subjectType, UUID subjectId, String visibilityPermission) {
-        AppUser me = processAccess.currentUser(auth);
-        UUID orgId = me.getOrgId();
-        if (orgId == null) throw new IllegalStateException("User has no org");
-
-        // (1) Project membership
-        processAccess.requireProjectAccess(me, projectId, visibilityPermission);
-
-        // (2) Load template by id (confirm active + visible to the org) + fetch
-        //     key for the response/audit.
-        List<Map<String, Object>> tmplRows = jdbc.queryForList(
-                """
-                select id, key from process_template
-                where id = ? and active = true
-                  and (org_id = ? or org_id is null)
-                """,
-                templateId, orgId);
-        if (tmplRows.isEmpty()) {
-            throw new BadRequestException("TEMPLATE_NOT_FOUND",
-                    "Template introuvable ou inactif: " + templateId);
-        }
-        String templateKey = (String) tmplRows.get(0).get("key");
-
-        // (3) Project enablement check — opt-out: a template is enabled on the
-        //     chantier unless a project_process_template row says enabled = false.
-        //     Same rule as ApprovalRuleService.findRule, via the shared
-        //     isTemplateEnabledForProject helper (one meaning for the chantier switch).
-        if (!approvalRuleService.isTemplateEnabledForProject(projectId, templateId)) {
-            throw new BusinessRuleException("TEMPLATE_NOT_ENABLED_ON_PROJECT",
-                    "Ce template n'est pas activé sur ce projet");
-        }
-
-        // (4) Guard: only one RUNNING instance per (org, subjectType, subjectId)
-        Integer running = jdbc.queryForObject(
-                """
-                select count(*) from process_instance
-                where org_id = ? and subject_type = ? and subject_id = ? and status = 'RUNNING'
-                """,
-                Integer.class, orgId, subjectType, subjectId);
-        if (running != null && running > 0) {
-            throw new BusinessRuleException("PROCESS_ALREADY_RUNNING",
-                    "Une instance RUNNING existe déjà pour ce sujet");
-        }
-
-        // (5) Insert process_instance
-        UUID instanceId = UUID.randomUUID();
-        jdbc.update(
-                """
-                insert into process_instance (id, org_id, project_id, template_id,
-                                             subject_type, subject_id, status,
-                                             current_step_order, created_by, created_at, updated_at)
-                values (?, ?, ?, ?, ?, ?, 'RUNNING', 1, ?, now(), now())
-                """,
-                instanceId, orgId, projectId, templateId,
-                subjectType, subjectId, me.getId());
-
-        // (6) Load ALL template steps up front — collect warnings for any role
-        //     that doesn't resolve to a concrete user (the process still starts;
-        //     the role-based fallback keeps it alive).
-        List<Map<String, Object>> allSteps = jdbc.queryForList(
-                """
-                select step_order, step_key, name, assignee_role, requires_attachment
-                from process_template_step
-                where template_id = ?
-                order by step_order asc
-                """,
-                templateId);
-
-        List<String> warnings = new ArrayList<>();
-        for (Map<String, Object> s : allSteps) {
-            String role = (String) s.get("assignee_role");
-            if (role == null || role.isBlank()) continue;
-            UUID resolved = stepAssignee.resolveAssigneeByRole(projectId, role);
-            if (resolved == null && !stepRights.anyoneHoldsRole(projectId, role)) {
-                warnings.add("Aucun utilisateur pour le rôle " + role.toUpperCase()
-                        + " sur ce projet — étape '" + s.get("name") + "' (rôle seul).");
-            }
-        }
-
-        // (7) Insert first PENDING step_instance (only the first step is created
-        //     at start; subsequent steps are created by completeStep).
-        if (!allSteps.isEmpty()) {
-            Map<String, Object> first = allSteps.get(0);
-            int stepOrder = ((Number) first.get("step_order")).intValue();
-            String stepKey = (String) first.get("step_key");
-            String stepName = (String) first.get("name");
-            String assigneeRole = (String) first.get("assignee_role");
-            boolean requiresAttachment = Boolean.TRUE.equals(first.get("requires_attachment"));
-
-            // Resolve assignee — null is OK; any user with role may still act
-            UUID assigneeUserId = stepAssignee.resolveAssigneeByRole(projectId, assigneeRole);
-
-            jdbc.update(
-                    """
-                    insert into process_step_instance
-                      (id, instance_id, step_order, step_key, name,
-                       status, assignee_role, assignee_user_id, requires_attachment,
-                       started_at, created_at)
-                    values (?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, now(), now())
-                    """,
-                    UUID.randomUUID(), instanceId, stepOrder, stepKey, stepName,
-                    assigneeRole, assigneeUserId, requiresAttachment);
-
-            audit.log("STEP_STARTED", "process_step_instance", instanceId,
-                    "{\"instanceId\":\"" + instanceId + "\",\"stepKey\":\"" + jsonEscape(stepKey) +
-                    "\",\"stepOrder\":" + stepOrder + "}");
-        }
-
-        // (9) Audit
-        audit.log("PROCESS_STARTED", "process_instance", instanceId,
-                "{\"templateKey\":\"" + jsonEscape(templateKey) +
-                "\",\"subjectType\":\"" + jsonEscape(subjectType) +
-                "\",\"subjectId\":\"" + subjectId +
-                "\",\"projectId\":\"" + projectId + "\"}");
-
-        // Return warnings so the caller can surface them (soft guardrail).
-        return new StartProcessResponse(instanceId, "RUNNING", projectId,
-                templateKey, subjectType, subjectId, warnings);
+    public StartProcessResponse startByTemplateId(Authentication auth, UUID projectId, UUID templateId, String subjectType,
+            UUID subjectId, String visibilityPermission) {
+        return requestStart.startByTemplateId(auth, projectId, templateId, subjectType, subjectId, visibilityPermission);
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -1106,56 +944,8 @@ public class ProcessService {
         return new StepResult(stepInstanceId, "REJECTED");
     }
 
-    // ═══════════════════════════════════════════════════════════════
-    // 3.7  CANCEL INSTANCE
-    // ═══════════════════════════════════════════════════════════════
-
-    @Transactional
-    public void cancelInstance(Authentication auth, UUID instanceId, CancelRequest req) {
-        AppUser me = processAccess.currentUser(auth);
-
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                """
-                select pi.status, pi.project_id, pi.created_by
-                from process_instance pi
-                where pi.id = ? and pi.org_id = ?
-                """,
-                instanceId, me.getOrgId());
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("INSTANCE_NOT_FOUND",
-                    "Instance de processus introuvable");
-        }
-        Map<String, Object> inst = rows.get(0);
-
-        UUID projectId = (UUID) inst.get("project_id");
-        processAccess.requireProjectAccess(me, projectId);
-        if (!me.getId().equals(inst.get("created_by"))) processAccess.requireProjectAdminOrOwner(me, projectId); // T52
-
-        // Only RUNNING can be cancelled
-        if (!"RUNNING".equals(inst.get("status"))) {
-            throw new BusinessRuleException("INSTANCE_NOT_RUNNING",
-                    "Seule une instance RUNNING peut être annulée");
-        }
-
-        // Set open PENDING steps → SKIPPED
-        jdbc.update(
-                """
-                update process_step_instance
-                set status = 'SKIPPED', completed_at = now(), completed_by = ?,
-                    comment = 'Instance annulée'
-                where instance_id = ? and status = 'PENDING'
-                """,
-                me.getId(), instanceId);
-
-        // Set instance → CANCELLED
-        jdbc.update(
-                "update process_instance set status = 'CANCELLED', updated_at = now() where id = ?",
-                instanceId);
-
-        audit.log("PROCESS_CANCELLED", "process_instance", instanceId,
-                "{\"cancelledBy\":\"" + me.getId() +
-                "\",\"reason\":\"" + jsonEscape(req != null ? req.reason() : null) + "\"}");
-    }
+    // RequestStart: start and stop a request
+    public void cancelInstance(Authentication auth, UUID instanceId, CancelRequest req) { requestStart.cancelInstance(auth, instanceId, req); }
 
     // RequestReads: requests, read only
     public ProcessTimeline getTimeline(Authentication auth, UUID instanceId) { return requestReads.getTimeline(auth, instanceId); }
