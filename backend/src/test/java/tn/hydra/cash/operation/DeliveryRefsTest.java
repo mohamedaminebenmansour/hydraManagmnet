@@ -128,6 +128,42 @@ class DeliveryRefsTest {
         assertThat(get(signIn(user(null, true)), "/api/cash/movements/" + paid + "/deliveries").statusCode()).isEqualTo(404);
     }
 
+    /** T37 A2 (AP1, AP2): the advance the payee still holds is said to who asks and to who approves, and never blocks. */
+    @Test
+    void anOpenAdvance_isSaidBeforeTheNextPayment_untilItComesBack() {
+        String s = signIn(finance);
+        advance(supplier, "OUT", "300");
+        String asked = check(s, ask("1000", "BL-1"));
+        assertThat(texts(asked)).anyMatch(t -> t.contains("garde une avance ouverte de 300,000 TND") && t.contains("il reste 700,000 TND"));
+        assertThat(JsonPath.<Boolean>read(asked, "$.canSend")).isTrue();
+        assertThat(texts(check(s, ask("200", "") + "&moneyKind=ADVANCE"))).anyMatch(t -> t.endsWith("Avec celle-ci : 500,000 TND."));
+
+        UUID payment = uuid(ok(post(s, API, material("1000", "BL-1", null))));
+        String approver = signIn(gerant), path = "/api/cash/movements/" + payment + "/deliveries";
+        assertThat(JsonPath.<List<String>>read(ok(get(approver, path)), "$.warnings")).anyMatch(w -> w.contains("garde une avance ouverte de 300,000 TND"));
+
+        advance(supplier, "IN", "300");
+        assertThat(texts(check(s, ask("1000", "BL-1")))).noneMatch(t -> t.contains("avance ouverte"));
+        assertThat(JsonPath.<List<String>>read(ok(get(approver, path)), "$.warnings")).noneMatch(w -> w.contains("avance ouverte"));
+    }
+
+    /** AP4: every payment of a subcontractor already comes off his account. */
+    @Test
+    void aSubcontractor_andAnotherPayee_areNotWarned() {
+        String s = signIn(finance);
+        UUID sub = id("insert into party (org_id, type, name) values (?, 'SUB', 'ST-2') returning id", org);
+        advance(sub, "OUT", "300");
+        assertThat(texts(check(s, ask("1000", "").replace(supplier.toString(), sub.toString())))).noneMatch(t -> t.contains("avance ouverte"));
+        assertThat(texts(check(s, ask("1000", "")))).noneMatch(t -> t.contains("avance ouverte"));
+    }
+
+    private void advance(UUID party, String way, String amount) {
+        id("""
+                insert into cash_movement (org_id, movement_type, amount, movement_date, from_pot_id, to_pot_id, project_id, party_id, money_kind, label, status, created_by)
+                values (?, ?, ?::numeric, current_date, ?, ?, ?, ?, 'ADVANCE', 'Avance', 'POSTED', ?) returning id
+                """, org, way, amount, "OUT".equals(way) ? bank : null, "IN".equals(way) ? bank : null, site, party, gerant);
+    }
+
     private String material(String amount, String refs, String why) {
         return payment(UUID.randomUUID(), amount, null).replace(",\"noInvoiceReason\":\"Avance\"", ",\"nature\":\"MATERIEL\""
                 + (why == null ? "" : ",\"noInvoiceReason\":\"" + why + "\"") + (refs == null ? "" : ",\"deliveryRefs\":\"" + refs + "\""));
