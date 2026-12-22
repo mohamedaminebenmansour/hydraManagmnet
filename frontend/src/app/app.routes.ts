@@ -144,7 +144,7 @@ export const routes: Routes = [
       { path: 'tresorerie/operations/:id/edit', canActivate: [permGuard(PERM.CASH_DRAFT)], canDeactivate: [leaveGuard],
         loadComponent: () => import('./features/cash/operation/operation-page.component').then(m => m.OperationPageComponent) },
       { path: 'tresorerie/parties', canActivate: [permGuard(PERM.CASH_READ)],
-        loadComponent: () => import('./features/cash/party-list.component').then(m => m.PartyListComponent) },
+        loadComponent: () => import('./features/cash/party/parties.component').then(m => m.PartiesComponent) },
       { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party-detail.component').then(m => m.PartyDetailComponent) },
       // Saisies de terrain (V76)

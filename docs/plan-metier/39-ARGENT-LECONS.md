@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D205 (22/12/2026, recommended option taken, T75)**: « Tiers » shows « Factures à payer » for each party, the largest first, the same amount as « À payer »; without the right of « À payer »
+the column is absent. Rules TI1 to TI4: `docs/modules/cash/tiers.md`.
+
 **D204 (22/12/2026, recommended option taken, T74)**: « Réceptions » begins with the orders that should have arrived, one press to receive; the list has the shared filters and Excel, without
 any price. Rules RC1 to RC4: `docs/modules/purchase/receptions.md`.
 
