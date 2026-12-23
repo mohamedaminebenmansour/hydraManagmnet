@@ -1,9 +1,10 @@
 # General lessons for HYDRA from real records (no real names, no real amounts)
 
-Three private studies were run on the owner's PC, outside this repository, on the real records of one company:
+Six private studies were run on the owner's PC, outside this repository, on the real records of one company:
 **A** the cash book, payment vouchers and site daily report of one hydraulic-works site;
 **B** the invoices that company issued over two years;
-**C** one public tender (Word cahier des charges) priced in Excel.
+**C** one public tender (Word cahier des charges) priced in Excel;
+**D** six records of one subcontracted site; **E** the whole file of one public contract; **F** one finished site, each payment against its paper.
 The records stay private. This file keeps only general rules. Every company, person and project here is **invented**
 (SOC-A = the company doing the work, SOC-B = the main contractor, ST-1/ST-2 = subcontractors, FRN-1 = a supplier, PRJ-1 = a site,
 MO-A = a public client). Amounts are invented. Rule for editing this file: no real name, no real amount, no file name from the studies.
@@ -209,6 +210,11 @@ Plan: T36; `52` M-09.
 → **The opening record (PV) feeds a price library per article for the next tender.**
 Plan: T36, later step.
 
+### C11 — The estimator wants very few inputs, and one margin per article
+A build-up with many cost columns (labour, transport, accessories) was refused by its user. What he uses: weight × price per kg, **or** a supplier's price; one coefficient for all the rest; one margin for the whole offer.
+Then he asked for another margin on some articles. He also refused a locked sheet.
+→ **Three inputs per line, a general margin, and an optional margin on the article that wins over it. Show which of the two is used. Checks turn red; nothing is locked.** Plan: T36.
+
 ## Part D — One subcontracted project, six records compared (study D)
 
 Details, alert codes and gates: `plan-metier/53`.
@@ -271,3 +277,50 @@ Unsigned sub-contract, two price bases about 13 % apart, never declared to the b
 About 4 % of the marché billed as tests with no PV; avance and actualisation never asked.
 → **Test-gated billing; claim reminders from the contract card.** Plan: R-54-05, R-54-12.
 
+## Part F — One finished site, each payment against its paper (study F)
+
+About 200 vouchers, four cash boxes, invoices, photos of receipts and bank statements, compared line by line.
+
+### F1 — « Missing » was often « filed somewhere else »
+A first list said that all the invoices of one supplier were missing. They were on the same computer, in another folder.
+→ **One inbox of papers per company; before HYDRA says « missing », it searches by number and by amount, and says where it searched.** Plan: new, with T37.
+
+### F2 — Two boxes of one company, two levels of proof
+In one box most of the expenses had a paper, in another almost none. One average hides it.
+→ **Share of proved money per box and per holder, not only per company.** Plan: T57, F-11 of `52`.
+
+### F3 — One voucher written in two boxes
+The two books looked right alone. The bank showed one payment.
+→ **A voucher number is paid once in the company, whatever the box.** Plan: A4; to check with a test in the trial.
+
+### F4 — Money that only the partner's list shows
+Some payments were in the partner's list and in no box of the company.
+→ **Compare the partner's list with ours each month, in both directions.** Plan: T26, A13.
+
+### F5 — Goods given back, credit forgotten
+A return note existed. No later invoice took it off.
+→ **A return to a supplier opens « avoir à recevoir », red until an invoice or a refund closes it.** Plan: new.
+
+### F6 — Money sent to a site needs two sides
+A transfer left the office and was never written by the site; another was written on the wrong site.
+→ **Sent, then received, by two persons, with an alert after some days.** Built for boxes (T99); the wrong site is still possible.
+
+### F7 — One site pays for another
+A box paid for another site, and nobody gave the money back.
+→ **An expense paid for another site makes a debt between the two sites.** Plan: M-03 of `52`.
+
+### F8 — One invoice, two sites
+The parts written on each site did not add up to the invoice.
+→ **Split by line; the parts must equal the total.** Cost keys do it by percent; the total is guaranteed there.
+
+### F9 — A round amount proves little
+Several transfers of the same round amount in one week: each can be matched with any of them.
+→ **HYDRA proposes, with its reason; cheque number first. A round amount without a name is never matched alone. A month without a statement is « no statement », never « not paid ».** Plan: bank module, to check in the trial.
+
+### F10 — Half a paper
+Page 1 of 2 only; figures and words that differ; one receipt that fits two sites.
+→ **Ask for the missing page, and warn when the same receipt is used twice.** No reading by AI (D160): a person answers. Plan: new.
+
+### F11 — A list of what is missing is useful only with a name
+The list became useful when each line said whom to ask and the sentence to send.
+→ **Each missing paper has a person, a message ready to copy, and a date.** Plan: T37, T60.
