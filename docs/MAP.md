@@ -282,7 +282,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role
 - `core/ACCESS-MATRIX.md` — who sees what (menu, pages, data, folders), session rules, the test that proves it
-- `product/design-study-2026-12/` — design study (README = start): each component, each role in taps, every page with its type, where each fact is typed once. Proposals, not approved
+- `product/design-study-2026-12/` — design study (README = start): each component, each role in taps, every page with its type, where each fact is typed once. Proposals, not approved. `5-FOUNDATION.md`: messages, details on hover, warning lights by role (T107)
 - `core/maquette/v2.html` — clickable mock-up of the new front, per role (invented data)
 - `core/maquette/etude-2026-12.html` — clickable model of the design study: approval in the line, list with panel, narrow menu, site manager's phone (invented data)
 - `core/maquette/argent.html` — clickable mock-up of the money tree, dashboards and bank state (`plan-metier/50`, invented data)
@@ -301,7 +301,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
 - `modules/line/` — « Tracés », **specification only** (T84): the place of the work, and how phone, article, attachement, décompte and forecast work together
-- `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60), review role by role with the ten best and ten worst ideas (7), the owner's vision reviewed (8), roadmap base → money → map with gates and who does what (9), how the parts work together and the corrected order (10), what a real site file teaches and the plan from today to the map (11). Proposals, not a work order
+- `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60), review role by role with the ten best and ten worst ideas (7), the owner's vision reviewed (8), roadmap base → money → map with gates and who does what (9), how the parts work together and the corrected order (10), what a real site file teaches and the plan from today to the map (11). Proposals, not a work order **State of 23/12/2026, evening, for every account: document 12**
 
 ## Real server — `deploy/real/` (T54, guide `docs/REAL-SERVER.md`)
 - `hydra` — the one command: setup, update, backup, proof, restore, watch, status; `compose.yml` the three containers; `web/` screens and HTTPS; `db/` the application's role; `systemd/` the timers; `hydra.env.example` the settings

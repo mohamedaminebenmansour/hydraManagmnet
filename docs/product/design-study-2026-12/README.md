@@ -9,7 +9,8 @@
 | 2 | [2-ROLES.md](2-ROLES.md) | What each role sees first, touches, and in how many taps |
 | 3 | [3-PAGES.md](3-PAGES.md) | Every page: its type, its first value, what changes, when |
 | 4 | [4-ONE-TRUTH.md](4-ONE-TRUTH.md) | Where each fact is typed once, and where it is read; money from one place |
-| 5 | [Model to try](../../core/maquette/etude-2026-12.html) | Three roles, to press, in French |
+| 5 | [5-FOUNDATION.md](5-FOUNDATION.md) | Alerts, mistakes, details on hover, warning lights by role, order of work |
+| 6 | [Model to try](../../core/maquette/etude-2026-12.html) | Three roles, to press, in French |
 
 ## In short
 

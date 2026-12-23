@@ -305,10 +305,10 @@ Questions du plan `docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.m
 | U-10 | Sur le chantier, dit-on « du point 1 au point 35 » ou « de R3 à R4 » ? | CC, I | Les points du profil en long | M0 et le téléphone (F2) | Petit : deux noms pour la même place |
 | U-11 | Fourniture du tuyau : facturée après le PV de constat ? Qui doit le signer ? | G, I | Oui, avec un PV signé par le client | N3 | Petit |
 | U-12 | Reste de tuyau (livré − posé − compté) : à partir de quel écart faut-il une alerte ? | G, I | L'écart est montré, sans alerte | N3 | Petit : un réglage |
-| U-13 | Essai de pression ou de béton absent : HYDRA bloque-t-il le décompte ? | G | Non, il avertit | N4 | Petit : un réglage |
+| U-13 | Essai de pression ou de béton absent : HYDRA bloque-t-il le décompte ? | G | Non, il avertit (fait, T96) | Aucun arrêt | Petit : « Entreprise », « Contrôles » |
 | U-14 | Quel chantier et quel chef d'équipe pour l'essai sur papier (M0) ? Le dessinateur peut-il donner les profils en Excel ? | G | Celui du mois d'essai ; sinon saisie depuis le PDF | M0, N1 | Petit |
 
-Accords demandés, sans rapport avec ces réponses : T87 (une identité par article), T79, T88, T85 et T89. L'état est dans `TASKS.md`.
+Fait depuis : T87, T79, T88, T85, T65. Accords encore demandés : T89 (corriger la spécification des tracés), T106 étape 1 (une demande garde son circuit). L'état est dans `TASKS.md`.
 
 ## V. Délai du marché, arrêts, courriers et argent à réclamer (23/12/2026)
 

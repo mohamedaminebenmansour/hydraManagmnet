@@ -16,6 +16,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | 9 | [9-ROADMAP-BASE-MONEY-MAP.md](9-ROADMAP-BASE-MONEY-MAP.md) | **What to do next**: base, money, map; three gates; who does what |
 | 10 | [10-HOW-IT-WORKS-TOGETHER.md](10-HOW-IT-WORKS-TOGETHER.md) | How all the parts work together, a fault found in the client bill, and the order corrected (step zero: one identity for the article) |
 | 11 | [11-REAL-SITE-FILE-AND-PLAN.md](11-REAL-SITE-FILE-AND-PLAN.md) | What the papers of a real network teach, ten corrections for the specification of the line, and the plan from today to the map |
+| 12 | [12-STATE-2026-12-23.md](12-STATE-2026-12-23.md) | **Start here on 24/12/2026.** What was merged, what every session did, what was checked, two points to correct, the order from here |
 
 ## The short version
 
