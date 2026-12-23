@@ -147,7 +147,7 @@ export class CostPartsComponent {
 
   open(row: Record<string, unknown>): void {
     const r = row as unknown as CostPart;
-    if (!this.canAssign) {
+    if (!this.canAssign || r.kind === 'SUBCONTRACT') {      // its lot is the article chosen on the line of the contract
       void this.router.navigateByUrl(costDocLink(r.kind, r.id));
       return;
     }

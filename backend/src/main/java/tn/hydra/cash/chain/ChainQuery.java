@@ -68,7 +68,10 @@ public class ChainQuery {
         AppUser me = me(auth);
         requireSeen(me, "select project_id from purchase_order where id = ? and org_id = ?", id, "PURCHASE_READ");
         Set<UUID> invoices = ids("select id from facture where bc_id = ? and org_id = ? and status <> 'CANCELLED'", id, me.getOrgId());
-        Set<UUID> payments = ids("select id from cash_movement where bc_id = ? and org_id = ? and status <> 'VOID' and reverses_id is null", id, me.getOrgId());
+        Set<UUID> payments = ids("""
+                select m.id from cash_movement m where m.bc_id = ? and m.org_id = ? and m.status <> 'VOID' and m.reverses_id is null
+                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
+                """, id, me.getOrgId());
         if (!invoices.isEmpty()) {
             payments.addAll(jdbc.queryForList("select distinct movement_id from payment_allocation_state where org_id = ? and state <> 'NONE' and facture_id = any (?)",
                     UUID.class, me.getOrgId(), invoices.toArray(UUID[]::new)));
