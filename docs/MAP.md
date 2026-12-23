@@ -185,7 +185,7 @@ V124 money_to_claim (T104, D234: tables `mkt_claim_setting`, `mkt_interest_rate`
 page `/a-reclamer`; spec `docs/modules/market/argent-a-reclamer.md`; tests `market/claim/*Test`).
 V125 every_job_can_work (T110 to T113, D236 to D239: rights `CLIENT_PRICE_READ`, `QUALITY_WRITE`, roles `MAGASIN`, `METREUR`; back `project/ClientPrices`, `ticket/TicketFilter`; front `features/market/tests-page.component.ts`,
 route `/essais`; test `security/JobRightsTest`).
-V126 site_day (T59, T114, T115, D240 to D242: tables `site_day`, `site_day_line`, `site_resource`, columns `site_entry.asked_article_id`, `contract_id`, right `SITE_DAY_READ`; back `field/SiteDay*`, `field/SiteResourceService`,
+V126 site_day (T59, T114, T115, D240 to D242: tables `site_day`, `site_day_line`, `site_resource`, `site_resource_rate`, columns `site_entry.asked_article_id`, `contract_id`, right `SITE_DAY_READ`; back `field/SiteDay*`, `field/SiteResourceService`,
 `subcontract/SiteWorkQuery`, `article/ArticlePageQuery`; front `features/field/day*`, `features/projects/article-page.component.ts`, routes `/fiches`, `/fiches/:projectId/:day`, `/projects/:id/articles/:articleId`; test `field/SiteDayTest`).
 V116 withholding (T100 to T102, D226 to D228: `purchase_tax` kind `WITHHOLDING` with `from_amount`/`below_amount`, rule on `party`, tables `payment_withholding`, `withholding_settlement`, `withholding_certificate`, view `payment_withholding_state`;
 back `withholding/` (`Withholding` = the calculation, `PaymentWithholding` writes it on a payment, `WithholdingQuery` reads debt and certificates, `/api/withholdings`), `market/ClientCertificates` (`/api/market-certificates`);

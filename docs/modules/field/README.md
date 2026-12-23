@@ -12,7 +12,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 | Screens | `frontend/src/app/features/field/` |
 | Pages | `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
 | API | `/api/field-entries`, `/api/site-days`, `/api/my-cash-boxes` |
-| Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource` (V126) |
+| Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126) |
 | Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `SITE_DAY_READ` |
 | Tests | `backend/src/test/java/tn/hydra/field/` |
 

@@ -612,8 +612,12 @@ article_id = Article | ref:project_article
 [site_resource] Métier ou engin (title = name)
 kind = Type | PEOPLE:Personnes, MACHINE:Engin
 name = Nom
-hour_cost = Coût d'une heure | money | @COST_READ
 archived_at = Retiré de la liste le | time
+
+[site_resource_rate] Coût d'une heure
+resource_id = Métier ou engin | ref:site_resource
+starts_on = À partir du | date
+hour_cost = Coût d'une heure | money | @COST_READ
 
 [site_media] Photo
 entry_id = -

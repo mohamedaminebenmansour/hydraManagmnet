@@ -50,7 +50,7 @@ export class SiteDayApi {
   start(projectId: string, day: string): Observable<DayStart> { return this.http.get<DayStart>(`${this.base}/start`, { params: { projectId, day } }); }
   story(projectId: string, day: string): Observable<DayStory> { return this.http.get<DayStory>(`${this.base}/day`, { params: { projectId, day } }); }
   resources(): Observable<SiteResource[]> { return this.http.get<SiteResource[]>(`${this.base}/resources`); }
-  changeResource(id: string, body: { name: string; hourCost: number | null; archived: boolean }): Observable<void> { return this.http.put<void>(`${this.base}/resources/${id}`, body); }
+  changeResource(id: string, body: { name: string; hourCost: number | null; from: string; archived: boolean }): Observable<void> { return this.http.put<void>(`${this.base}/resources/${id}`, body); }
 
   save(sheet: NewDay, files: File[]): Observable<{ sheet: DaySheet; said: string[] }> {
     const form = new FormData();

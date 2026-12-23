@@ -173,6 +173,12 @@ class SiteDayTest extends ServerTest {
         ok(post(owner, "/api/field-entries/" + work + "/accept", "{\"work\":{\"articleKey\":\"" + pipe + "\",\"quantity\":100,\"contractId\":\"" + contract + "\"}}"));
         String mason = JsonPath.<List<String>>read(ok(get(owner, "/api/site-days/resources")), "$[?(@.name == 'Maçon')].id").getFirst();
         ok(put(owner, "/api/site-days/resources/" + mason, "{\"name\":\"Maçon\",\"hourCost\":7.5,\"archived\":false}"));
+        // A new cost from tomorrow is refused; a cost of the past does not change the hours after the next one.
+        refused(put(owner, "/api/site-days/resources/" + mason, "{\"name\":\"Maçon\",\"hourCost\":9,\"from\":\"" + today.plusDays(1) + "\",\"archived\":false}"), 400, "RESOURCE_COST_DAY");
+        ok(put(owner, "/api/site-days/resources/" + mason, "{\"name\":\"Maçon\",\"hourCost\":5,\"from\":\"" + today.minusDays(30) + "\",\"archived\":false}"));
+        assertThat(JsonPath.<List<Double>>read(ok(get(owner, "/api/site-days/resources")), "$[?(@.name == 'Maçon')].hourCost")).containsExactly(7.5);
+        assertThat(jdbc.queryForObject("select hydra_hour_cost(?, ?::uuid, ?) = 5 and hydra_hour_cost(?, ?::uuid, ?) = 5", Boolean.class,
+                org, mason, java.sql.Date.valueOf(today.minusDays(1)), org, mason, java.sql.Date.valueOf(today.minusDays(90)))).isTrue();
         UUID attachment = id("insert into sub_attachment (org_id, contract_id, number, period_end, created_by) values (?, ?, 1, ?, ?) returning id",
                 org, contract, today, gerant);
         jdbc.update("insert into sub_attachment_line (org_id, attachment_id, contract_line_id, quantity) select ?, ?, id, 100 from sub_contract_line where contract_id = ?", org, attachment, contract);

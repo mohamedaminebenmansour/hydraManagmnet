@@ -1,23 +1,28 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { serverMessage } from '@app/core/services/bank.service';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { FieldComponent } from '@app/shared/forms/field.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { SiteDayApi, SiteResource } from './site-day.api';
+import { todayInTunis } from './site-day-words';
 
 /** T59 (FJ8) « Métiers et engins »: what one hour costs. Only for who sees the costs; the sheet itself never shows an amount. */
 @Component({
   selector: 'app-site-resources',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, MoneyInputComponent, PanelComponent],
+  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Métiers et engins" [(open)]="open">
       <div class="stack">
         <p class="hint">Coût d'une heure pour l'entreprise, en TND. Laissez vide si vous ne le savez pas : les heures sont comptées, aucun montant n'est inventé.
           Ce montant sert de repère sur la page d'un article. Il ne s'ajoute pas aux dépenses, car les salaires et les locations passent déjà par les paiements.</p>
+        <hydra-field label="Ces coûts comptent à partir du" for="res-from" help="Les heures d'avant gardent leur coût. Le tout premier coût compte aussi pour les jours d'avant.">
+          <hydra-date-input inputId="res-from" [value]="from()" (valueChange)="from.set($event)" /></hydra-field>
         @if (failed()) { <hydra-error text="Impossible de lire la liste." (retry)="load()" /> }
         @for (r of list(); track r.id) {
           <div class="row">
@@ -48,10 +53,11 @@ export class SiteResourcesComponent {
   protected readonly list = signal<SiteResource[]>([]);
   protected readonly changed = signal<ReadonlyMap<string, SiteResource>>(new Map());
   protected readonly failed = signal(false);
+  protected readonly from = signal(todayInTunis());
   protected readonly busy = signal(false);
   protected readonly error = signal('');
 
-  show(): void { this.changed.set(new Map()); this.error.set(''); this.open.set(true); this.load(); }
+  show(): void { this.changed.set(new Map()); this.error.set(''); this.from.set(todayInTunis()); this.open.set(true); this.load(); }
 
   protected load(): void {
     this.failed.set(false);
@@ -71,7 +77,7 @@ export class SiteResourcesComponent {
 
   private send(r: SiteResource, archived: boolean, then: () => void): void {
     this.error.set('');
-    this.api.changeResource(r.id, { name: r.name, hourCost: r.hourCost, archived }).pipe(takeUntilDestroyed(this.gone)).subscribe({
+    this.api.changeResource(r.id, { name: r.name, hourCost: r.hourCost, from: this.from(), archived }).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: then,
       error: e => { this.busy.set(false); this.error.set(serverMessage(e, 'Rien n\'est changé. Réessayez.')); },
     });

@@ -1,6 +1,6 @@
 -- V126 — T114 and T59 (docs/modules/field/feuille-du-jour.md): the quantity accepted on site is typed once, and the one-minute sheet of the day.
 --   1. site_entry: the article said on site, and the subcontractor who did the work (said by the person who accepts);
---   2. site_resource: the trades and the machines of the company, with the cost of one hour when it is known;
+--   2. site_resource: the trades and the machines of the company; site_resource_rate: the cost of one hour, from a day;
 --   3. site_day and site_day_line: who and what worked that day, on which article;
 --   4. project_article_use: an article named in a sheet is used.
 
@@ -42,15 +42,30 @@ create table site_resource (
   org_id       uuid not null references organization(id),
   kind         text not null check (kind in ('PEOPLE', 'MACHINE')),
   name         text not null check (length(trim(name)) between 2 and 60),
-  hour_cost    numeric(18,3) check (hour_cost >= 0),
   archived_at  timestamptz,
   created_by   uuid not null references app_user(id),
   created_at   timestamptz not null default now(),
   updated_by   uuid references app_user(id),
   updated_at   timestamptz
 );
-comment on column site_resource.hour_cost is 'What one hour costs the company, for one person or one machine. Empty = not known: hours are counted, no amount is said.';
 create unique index uq_site_resource_name on site_resource (org_id, kind, lower(name)) where archived_at is null;
+
+-- What one hour costs, from a day: a new rate never changes the hours of last month (same idea as T85). Before the first rate, the first rate counts.
+create table site_resource_rate (
+  id           uuid primary key default gen_random_uuid(),
+  org_id       uuid not null references organization(id),
+  resource_id  uuid not null references site_resource(id),
+  starts_on    date not null,
+  hour_cost    numeric(18,3) check (hour_cost >= 0),
+  created_by   uuid not null references app_user(id),
+  created_at   timestamptz not null default now(),
+  constraint uq_site_resource_rate unique (org_id, resource_id, starts_on)
+);
+comment on column site_resource_rate.hour_cost is 'What one hour costs the company, for one person or one machine. Empty = not known from this day: hours are counted, no amount is said.';
+create or replace function hydra_hour_cost(p_org uuid, p_resource uuid, p_day date) returns numeric language sql stable as $$
+  select r.hour_cost from site_resource_rate r where r.org_id = p_org and r.resource_id = p_resource
+   order by (r.starts_on <= p_day) desc, case when r.starts_on <= p_day then r.starts_on end desc, r.starts_on limit 1
+$$;
 
 -- 3. The sheet of the day -----------------------------------------------------------------------------------------------
 create table site_day (
@@ -88,15 +103,16 @@ create index ix_site_day_line_article on site_day_line (org_id, article_id) wher
 do $$
 declare t text;
 begin
-  foreach t in array array['site_resource', 'site_day', 'site_day_line'] loop
+  foreach t in array array['site_resource', 'site_resource_rate', 'site_day', 'site_day_line'] loop
     execute format('alter table %I enable row level security', t);
     execute format('alter table %I force row level security', t);
     execute format('create policy tenant_isolation on %I for all using (org_id = (select hydra_current_org())) with check (org_id = (select hydra_current_org()))', t);
   end loop;
 end $$;
-grant select, insert, update on site_resource, site_day to hydra_app;
+grant select, insert, update on site_resource, site_resource_rate, site_day to hydra_app;
 grant select, insert, delete on site_day_line to hydra_app;
 select hydra_enable_history('site_resource');
+select hydra_enable_history('site_resource_rate', 'resource_id');
 select hydra_enable_history('site_day');
 select hydra_enable_history('site_day_line', 'day_id');
 
