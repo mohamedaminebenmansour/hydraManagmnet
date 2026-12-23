@@ -43,6 +43,13 @@ public class TransitService {
 
     @Transactional
     public MovementResponse confirm(Authentication auth, UUID movementId, ConfirmRequest req) {
+        receive(auth, movementId, req);
+        return cash.getMovement(auth, movementId);
+    }
+
+    /** The same without the operation in the answer: the holder of a box may receive it without the right to read operations (D224). */
+    @Transactional
+    public void receive(Authentication auth, UUID movementId, ConfirmRequest req) {
         AppUser me = users.findByEmail(auth.getName())
                 .orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
         List<Map<String, Object>> rows = jdbc.queryForList("""
@@ -85,7 +92,6 @@ public class TransitService {
                 "{\"received\":" + received + ",\"gap\":" + gap
                         + (owner && !me.getId().equals(holder) ? ",\"ownerForHolder\":true" : "")
                         + (note == null || note.isEmpty() ? "" : ",\"note\":" + json(note)) + "}");
-        return cash.getMovement(auth, movementId);
     }
 
     private static String json(String s) {

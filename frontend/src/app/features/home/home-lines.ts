@@ -1,5 +1,5 @@
 import { PERM } from '@app/core/permissions';
-import { actionLink, actionQuery } from '@app/core/services/my-actions.service';
+import { actionTarget } from '@app/core/services/my-actions.service';
 import { IconName } from '@app/shared/ui/icons';
 import { HomeLine } from './home.api';
 
@@ -98,10 +98,11 @@ export function waitText(iso: string, today = new Date()): string {
 }
 
 /** One action: the action itself. Several: « À faire » with only this kind, so the number is the number of rows. */
-function action(l: HomeLine): Target {
+function action(l: HomeLine, can: Can): Target {
   if (l.count > 1) return ['/mes-actions', { type: l.code }];
   const a = { subjectType: l.code, stepInstanceId: l.stepInstanceId ?? '', instanceId: l.instanceId ?? '', subjectId: l.target ?? '' };
-  return [actionLink(a).join('/'), actionQuery(a)];
+  const [link, params] = actionTarget(a, can);
+  return [link.join('/'), params];
 }
 
 function detailOf(l: HomeLine, k: Kind, today: Date): string {
@@ -116,7 +117,7 @@ function detailOf(l: HomeLine, k: Kind, today: Date): string {
 
 export function lineView(l: HomeLine, can: Can, today = new Date()): LineView {
   const k = KINDS[l.code] ?? OTHER;
-  const [link, params = {}] = k.opens ? k.opens(l, can) : action(l);
+  const [link, params = {}] = k.opens ? k.opens(l, can) : action(l, can);
   return {
     code: l.code, icon: k.icon, title: l.count > 1 ? k.many : k.one, detail: detailOf(l, k, today), count: l.count, link, params,
     late: l.late <= 0 ? '' : l.late === l.count ? 'En retard' : `${l.late} en retard`,

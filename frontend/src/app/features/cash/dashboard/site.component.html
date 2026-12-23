@@ -52,7 +52,7 @@
       </section>
     }
     @if (b.seesCost || b.seesMoney) {
-      <p class="hint"><hydra-icon name="info" /> {{ b.account ? 'La marge compte les coûts enregistrés : factures validées et dépenses. Une livraison sans facture ou des salaires non saisis la rendent trop belle.' : 'La marge demande un marché client avec un décompte émis.' }} Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
+      <p class="hint"><hydra-icon name="info" /> {{ b.account ? 'La marge compte les coûts enregistrés : factures validées, travaux acceptés des sous-traitants et dépenses. Une livraison sans facture ou des salaires non saisis la rendent trop belle.' : 'La marge demande un marché client avec un décompte émis.' }} Engagé et coût sont hors taxes, l'argent est TTC : on ne les soustrait pas.</p>
     } @else { <p class="hint"><hydra-icon name="info" /> Les coûts et l'argent de ce chantier ne sont pas dans vos droits.</p> }
   </div>
 } @else { <p role="status">Chargement…</p> }

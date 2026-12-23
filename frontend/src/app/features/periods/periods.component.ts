@@ -13,9 +13,10 @@ import { MonthState, PeriodService } from '@app/core/services/period.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 
 /** What the gérant / Direction may do on a month. Pure: tested in periods.component.spec.ts. */
-export function monthAction(m: Pick<MonthState, 'month' | 'closed' | 'scope'>, today: Date, onChantier: boolean,
+export function monthAction(m: Pick<MonthState, 'month' | 'closed' | 'scope' | 'closedWith'>, today: Date, onChantier: boolean,
                             canReopen: boolean): 'CLOSE' | 'REOPEN' | 'NONE' {
   const current = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+  if (m.closedWith) return 'NONE';
   if (!m.closed) return m.month <= current ? 'CLOSE' : 'NONE';
   // On a chantier page, a company-wide close is re-opened from the company view.
   if (onChantier && m.scope === 'COMPANY') return 'NONE';
@@ -31,7 +32,7 @@ function apiMessage(err: unknown, fallback: string): string {
 /** The close was refused for a reason the gérant may override (`47` M5, D140). */
 export function canForceClose(err: unknown, isOwner: boolean): boolean {
   const code = (err as { error?: { code?: string } } | null)?.error?.code;
-  return isOwner && ['TRANSIT_OPEN', 'BANK_UNEXPLAINED', 'GAP_OPEN', 'BOX_NOT_COUNTED'].includes(code ?? '');
+  return isOwner && ['TRANSIT_OPEN', 'BANK_UNEXPLAINED', 'GAP_OPEN', 'BOX_NOT_COUNTED', 'PREVIOUS_BLOCKED'].includes(code ?? '');
 }
 
 /**
@@ -46,7 +47,7 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
     <section class="periods">
       <header class="head">
         <h1><i class="pi pi-lock" aria-hidden="true"></i> Clôtures</h1>
-        <p>Un mois clôturé est figé : plus aucune opération, facture ou commande datée de ce mois ne peut être créée, validée ou modifiée.</p>
+        <p>Un mois clôturé est figé, avec tous les mois d'avant : plus aucune opération ou commande datée jusqu'à ce mois ne peut être créée, validée ou modifiée.</p>
       </header>
 
       <div class="bar">
@@ -71,12 +72,15 @@ export function canForceClose(err: unknown, isOwner: boolean): boolean {
       } @else {
         <div class="grid">
           @for (m of months(); track m.month) {
-            <article class="month" [class.closed]="m.closed">
+            <article class="month" [class.closed]="m.closed || m.closedWith">
               <h2>{{ m.label }}</h2>
               @if (m.closed) {
                 <p class="state closed"><i class="pi pi-lock" aria-hidden="true"></i> Clôturé
                   @if (m.scope === 'COMPANY' && projectId()) { <span>(toute la société)</span> }</p>
                 <p class="who">Par {{ m.closedBy }} le {{ day(m.closedAt) }}</p>
+              } @else if (m.closedWith) {
+                <p class="state closed"><i class="pi pi-lock" aria-hidden="true"></i> Fermé</p>
+                <p class="who">Par la clôture de {{ m.closedWith }}</p>
               } @else {
                 <p class="state open"><i class="pi pi-lock-open" aria-hidden="true"></i> Ouvert</p>
                 @if (m.reopenedAt) {

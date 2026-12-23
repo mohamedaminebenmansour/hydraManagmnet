@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MessageService } from 'primeng/api';
 import { CostKeyDialogComponent } from './cost-key-dialog.component';
-import { DraftShare, keyProblem, marketLook, placeLabel, splitEqually, sumPercent, toDraft, toRequest } from '@app/core/models/cost.model';
+import { COST_KINDS, DraftShare, costDocLink, keyProblem, marketLook, placeLabel, splitEqually, sumPercent, toDraft, toRequest } from '@app/core/models/cost.model';
 
 const line = (x: Partial<DraftShare>): DraftShare => ({ projectId: 'p1', where: 'SITE', articleKey: null, nature: 'DIVERS', percent: 100, ...x });
 const siege = (id: string) => id === 'office';
@@ -21,6 +21,11 @@ describe('« Coûts par lot » (V1.7)', () => {
     expect(keyProblem([line({ where: null })], siege)).toContain('lot');
     expect(keyProblem([line({ nature: null })], siege)).toContain('nature');
     expect(keyProblem([line({ percent: 60 }), line({ percent: 30 })], siege)).toContain('90 %');
+  });
+
+  it('opens the contract for the work of a subcontractor (D221)', () => {
+    expect(costDocLink('SUBCONTRACT', 'c1')).toBe('/sous-traitants/c1');
+    expect(COST_KINDS.map(k => k.value)).toContain('SUBCONTRACT');
   });
 
   it('never asks a lot for an office cost', () => {

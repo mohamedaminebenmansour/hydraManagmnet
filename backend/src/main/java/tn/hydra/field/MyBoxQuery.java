@@ -64,12 +64,17 @@ public class MyBoxQuery {
         }, me.getOrgId(), me.getId(), me.getId());
     }
 
-    /** What came in and out, newest first. Nothing before the count: the lines added up would give the balance. */
-    @Transactional(readOnly = true)
-    public LinePage lines(Authentication auth, AppUser me, UUID box, int page) {
+    /** 404 for a box the person does not hold, whatever their rights. */
+    void requireMine(AppUser me, UUID box) {
         if (jdbc.queryForList("select 1 from cash_pot p where p.id = ? and" + MINE, box, me.getOrgId(), me.getId(), me.getId()).isEmpty()) {
             throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
         }
+    }
+
+    /** What came in and out, newest first. Nothing before the count: the lines added up would give the balance. */
+    @Transactional(readOnly = true)
+    public LinePage lines(Authentication auth, AppUser me, UUID box, int page) {
+        requireMine(me, box);
         int p = Math.max(page, 0);
         if (visibility.hidden(auth, box)) return new LinePage(List.of(), 0, p, SIZE, true);
         List<Line> items = jdbc.query("""

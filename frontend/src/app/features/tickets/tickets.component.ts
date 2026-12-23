@@ -10,9 +10,7 @@ import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { ProjectService } from '@app/core/services/project.service';
-import { UserService } from '@app/core/services/user.service';
 import { TicketService } from '@app/core/services/ticket.service';
-import { SelectOption } from '@app/core/models/select-option';
 import { Project } from '@app/core/models/project.model';
 import { Ticket, TicketCatalogType, TicketSummary } from '@app/core/models/ticket.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
@@ -33,7 +31,6 @@ type Tab = 'mine' | 'all' | 'overdue';
 export class TicketsComponent implements OnInit {
   private ticketService = inject(TicketService);
   private projectService = inject(ProjectService);
-  private userService = inject(UserService);
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -50,7 +47,6 @@ export class TicketsComponent implements OnInit {
   loadError = signal(false);
 
   projects = signal<Project[]>([]);
-  userOptions = signal<SelectOption[]>([]);
   optionsError = signal(false);
 
   // ── filters ───────────────────────────────────────────────────────────
@@ -128,16 +124,12 @@ export class TicketsComponent implements OnInit {
     });
   }
 
-  /** Chantiers + users for the filters and the form. */
+  /** The chantiers of the filter. */
   loadOptions(): void {
     this.optionsError.set(false);
     this.projectService.list().subscribe({
       next: list => { this.projects.set(list ?? []); },
       error: () => { this.projects.set([]); this.optionsError.set(true); }
-    });
-    this.userService.options().subscribe({
-      next: users => this.userOptions.set((users ?? []).map(u => ({ label: u.fullName, value: u.id }))),
-      error: () => { this.userOptions.set([]); this.optionsError.set(true); }
     });
   }
 

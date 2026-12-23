@@ -3,6 +3,12 @@ import { canForceClose, monthAction } from './periods.component';
 describe('Clôtures (F8)', () => {
   const today = new Date(2026, 11, 17); // 17/12/2026
 
+  it('offers nothing on a month frozen by a later close (D220)', () => {
+    expect(monthAction({ month: '2026-08', closed: false, scope: null, closedWith: 'novembre 2026' }, new Date(2026, 11, 23), false, true)).toBe('NONE');
+    expect(canForceClose({ error: { code: 'PREVIOUS_BLOCKED' } }, true)).toBeTrue();
+    expect(canForceClose({ error: { code: 'PREVIOUS_BLOCKED' } }, false)).toBeFalse();
+  });
+
   it('offers to close a past or current month, never a future one', () => {
     expect(monthAction({ month: '2026-11', closed: false, scope: null }, today, false, false)).toBe('CLOSE');
     expect(monthAction({ month: '2026-12', closed: false, scope: null }, today, false, false)).toBe('CLOSE');

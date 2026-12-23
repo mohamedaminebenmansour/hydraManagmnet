@@ -1,13 +1,15 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { CountDialogComponent } from '@app/features/cash/count/count-dialog.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { MyBox, MyBoxApi, MyBoxLine, MyBoxLines } from './my-box.api';
+import { MyBoxTodoComponent } from './my-box-todo.component';
 
 /** The words of one line: who was paid, else what for. Another account is never named. */
 export function lineWords(l: MyBoxLine): { title: string; detail: string } {
@@ -16,10 +18,10 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
   return { title, detail: l.label && l.label !== title ? l.label : '' };
 }
 
-/** One box I hold, with its lines, twenty at a time. */
+/** One box I hold: what waits for me, the count, and the lines, twenty at a time. */
 @Component({
   selector: 'app-my-box-card',
-  imports: [DatePipe, RouterLink, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, StatusComponent],
+  imports: [DatePipe, RouterLink, ButtonComponent, CountDialogComponent, ErrorComponent, IconComponent, MoneyComponent, MyBoxTodoComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [attr.aria-label]="box().name">
@@ -29,8 +31,7 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
       </header>
       @if (box().countFirst) {
         <div class="sum"><hydra-status tone="wait" icon="count" label="À compter d'abord" />
-          <p class="soft">{{ canCount() ? '' : 'Demandez au bureau de compter avec vous. ' }}Le reste et les lignes s'affichent après le comptage.</p>
-          @if (canCount()) { <p><hydra-button icon="count" label="Compter ma caisse" [link]="'/tresorerie/caisses/' + box().id" [params]="{ compter: '1' }" /></p> }</div>
+          <p class="soft">Le reste et les lignes s'affichent après le comptage.</p></div>
       } @else {
         <div class="sum">
           <span class="soft">Reste à justifier</span>
@@ -39,7 +40,12 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
           @if (box().toReceive) { <p><hydra-icon name="receive" /> <hydra-money [value]="box().toReceive" [unit]="true" /> en route vers votre caisse</p> }
         </div>
       }
-      <p class="count soft">{{ box().lastCountAt ? 'Dernier comptage : ' + (box().lastCountAt | date: 'dd/MM/yyyy') : 'Caisse jamais comptée' }}</p>
+      <div class="count">
+        <span class="soft">{{ box().lastCountAt ? 'Dernier comptage : ' + (box().lastCountAt | date: 'dd/MM/yyyy') : 'Caisse jamais comptée' }}</span>
+        @if (cashPages()) { <hydra-button icon="count" label="Compter ma caisse" [link]="'/tresorerie/caisses/' + box().id" [params]="{ compter: '1' }" /> }
+        @else { <hydra-button icon="count" label="Compter ma caisse" (press)="counting.set(true)" /> }
+      </div>
+      <app-my-box-todo [box]="box()" (changed)="changed.emit()" />
       @if (!box().countFirst) {
         <h3>Entrées et sorties</h3>
         @if (error()) { <hydra-error text="Impossible de charger les lignes." (retry)="load(page())" /> }
@@ -64,6 +70,7 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
         }
       }
     </section>
+    @if (!cashPages()) { <app-count-dialog [potId]="box().id" [mine]="true" [(visible)]="counting" (counted)="changed.emit()" /> }
   `,
   styles: `
     section { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
@@ -76,7 +83,7 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
     .sum { padding: var(--hy-3) var(--hy-4); }
     .sum strong { display: block; font-size: var(--hy-title-l); line-height: 1.2; }
     .sum p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-1) var(--hy-2); }
-    .count { margin: 0; padding: 0 var(--hy-4) var(--hy-4); font-size: var(--hy-text-s); }
+    .count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hy-2); padding: 0 var(--hy-4) var(--hy-4); font-size: var(--hy-text-s); }
     ul { margin: 0; padding: 0; list-style: none; }
     ul[aria-busy='true'] { opacity: .5; }
     li { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-3); padding: var(--hy-3) var(--hy-4); border-top: 1px solid var(--hy-line); }
@@ -88,10 +95,12 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
     nav span { flex: 1; }
   `,
 })
-export class MyBoxCardComponent implements OnInit {
+export class MyBoxCardComponent {
   readonly box = input.required<MyBox>();
-  /** The counting page asks for the right to read the cash boxes; without it, the office counts with the holder. */
-  readonly canCount = input(false);
+  /** Who may read the cash pages counts there, with the whole history of the box; the others count here (T99). */
+  readonly cashPages = input(false);
+  readonly changed = output<void>();
+  protected readonly counting = signal(false);
   private readonly api = inject(MyBoxApi);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly text = moneyText;
@@ -101,7 +110,12 @@ export class MyBoxCardComponent implements OnInit {
   protected readonly error = signal(false);
   protected readonly rows = computed(() => (this.lines()?.items ?? []).map(l => ({ ...l, ...lineWords(l) })));
 
-  ngOnInit(): void { if (!this.box().countFirst) this.load(0); }
+  constructor() {
+    effect(() => {
+      const first = this.box().countFirst;
+      untracked(() => { if (!first) this.load(0); });
+    });
+  }
 
   protected load(page: number): void {
     this.page.set(page);

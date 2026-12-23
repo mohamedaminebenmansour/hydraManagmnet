@@ -13,6 +13,8 @@ export interface MonthState {
   reopenedAt: string | null;
   reopenedBy: string | null;
   reopenReason: string | null;
+  /** D220: not closed itself, but frozen by the close of this later month (label). */
+  closedWith?: string | null;
 }
 
 /** V1.6: one control of the month. */

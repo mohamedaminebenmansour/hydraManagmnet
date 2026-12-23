@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -138,9 +139,23 @@ public class AccountQuery {
                 "Dû", "Payé ou en circuit", "Reste à payer", "État"}, out);
     }
 
+    /**
+     * The account before a new payment, for whoever may read it: empty without a contract with this person on this chantier. replaces: the request it takes
+     * the place of, not counted twice.
+     */
+    @Transactional(readOnly = true)
+    public Optional<Account.Lines> beforePaying(AppUser me, UUID partyId, UUID projectId, UUID replaces) {
+        if (partyId == null || projectId == null) return Optional.empty();
+        return access.headers(me, SubcontractAccess.READ).stream().filter(h -> h.partyId().equals(partyId) && h.projectId().equals(projectId)).findFirst()
+                .map(h -> account(me, h, payments(me, h).stream().filter(p -> p.id() == null || !p.id().equals(replaces)).toList()));
+    }
+
     /** The account of one contract (ST1) and its parts. */
     Account.Lines account(AppUser me, Header h) {
-        List<Payment> pays = payments(me, h);
+        return account(me, h, payments(me, h));
+    }
+
+    private Account.Lines account(AppUser me, Header h, List<Payment> pays) {
         Opening start = openings.of(me, h.id());
         List<Account.Charge> charges = new ArrayList<>(start == null ? List.of() : start.charges());
         charges(me, h.id()).stream().filter(c -> !c.cancelled()).forEach(c -> charges.add(new Account.Charge(c.source(), c.decision(), c.amount())));
