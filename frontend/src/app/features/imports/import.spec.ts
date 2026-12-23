@@ -11,7 +11,7 @@ import { ImportRow, ListKind, ignoredText, shownState } from './import-words';
 /** T82: a list from Excel. Invented names only. */
 describe('Liste depuis Excel (T82)', () => {
   let fixture: ComponentFixture<ImportPageComponent>;
-  let http: HttpTestingController;
+  let http: HttpTestingController | undefined;
   const row = (line: number, name: string, state: ImportRow['state'], note: string | null = null): ImportRow => ({ line, values: { name, type: 'SUPPLIER' }, state, note });
   const rows = [row(2, 'Beta', 'NEW'), row(3, 'Alpha', 'SIMILAR', 'Ressemble à « Alpha Sud ».'), row(4, 'Gamma', 'EXISTS', 'Déjà.'), row(5, '', 'ERROR', 'Le nom est vide.')];
 
@@ -30,7 +30,7 @@ describe('Liste depuis Excel (T82)', () => {
   const text = () => el().textContent!.replace(/\s+/g, ' ');
   const button = (label: string) => Array.from(el().querySelectorAll('button')).find(b => b.textContent!.trim().startsWith(label))!;
   const press = (label: string) => { button(label).click(); fixture.detectChanges(); };
-  afterEach(() => http.verify());
+  afterEach(() => http?.verify());
 
   it('shows every line, waits for the answers, then creates', () => {
     start();
