@@ -608,10 +608,24 @@ quantity = Nombre | number
 hours = Heures chacun | number
 idle_reason = Arrêt | BREAKDOWN:En panne, WAITING:En attente, RAIN:Pluie
 article_id = Article | ref:project_article
+fuel_litres = Gasoil (litres) | number
+contract_id = Équipe de | ref:sub_contract
+
+[site_day_condition] Condition (title = condition_id)
+day_id = -
+condition_id = Condition | ref:site_condition
+
+[site_condition] Condition du chantier (title = label)
+family = Type | GROUND:Sol, WATER:Eau, DEPTH:Profondeur, ACCESS:Accès, WEATHER:Météo
+label = Nom
+sort_order = -
+archived_at = Retirée de la liste le | time
 
 [site_resource] Métier ou engin (title = name)
 kind = Type | PEOPLE:Personnes, MACHINE:Engin
 name = Nom
+origin = À qui | OWN:À nous, HIRED:En location
+supplier_id = Loué chez | ref:party
 archived_at = Retiré de la liste le | time
 
 [site_resource_rate] Coût d'une heure
