@@ -307,6 +307,9 @@ A date more than two months ahead or more than a year old is said too.
 **D224 (23/12/2026, recommended option, T95; it gives a right, so the owner says yes by merging)**: the holder of a cash box does his part without the right to read the cash pages: he receives,
 counts, signs and explains, for the boxes he holds now and nothing else. Without it a site manager was asked to confirm money he could not open. Rules MC7 to MC10: `docs/modules/field/ma-caisse.md`.
 
+**D225 (23/12/2026, recommended option taken, T93)**: (a) the taxes of a purchase are a list of the company, with a first day and a reason for each value; (b) an invoice takes the value of its own date and keeps a copy; (c) the normal TVA is the one of
+the company, typed once; (d) proposed, never imposed: the amount of the paper wins and a gap with the calculation is only said; (e) FODEC enters the base of the TVA, not yet the cost of the chantier (accountant, `52` K-18). `docs/modules/purchase/taxes-achat.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

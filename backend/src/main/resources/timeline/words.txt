@@ -91,6 +91,17 @@ match_reason = Raison de l'écart accepté
 match_accepted_by = Écart accepté par | ref:app_user
 match_accepted_at = Écart accepté le | time
 
+[facture_tax] Taxe
+facture_id = -
+purchase_tax_id = -
+name = Nom
+family = -
+mode = -
+value = Valeur | number
+base = Base | money
+amount = Montant | money
+sort_order = -
+
 [facture_line] Ligne (title = item_id)
 facture_id = -
 bc_line_id = -
@@ -563,6 +574,24 @@ footer = Bas de page
 paper = Papier | A5:A5, A4:A4
 hidden = Parties masquées | changed
 fields = Champs | changed
+
+[purchase_tax] Taxe sur les achats
+name = Nom
+family = Sorte | VAT:TVA, OTHER:Autre taxe
+mode = Valeur en | PERCENT:Pourcentage, AMOUNT:Montant en TND
+in_vat_base = Entre dans la base de la TVA | bool
+follows_vat = Suit la TVA de la société | bool
+sort_order = -
+stopped_from = Arrêtée à partir du | date
+stopped_by = Arrêtée par | ref:app_user
+
+[purchase_tax_value] Valeur d'une taxe sur les achats
+purchase_tax_id = Taxe | ref:purchase_tax
+value = Valeur | number
+valid_from = À partir du | date
+reason = Texte
+cancelled_by = Annulée par | ref:app_user
+cancelled_at = Annulée le | time
 
 [tax_rate] Taux légal (title = kind)
 kind = Taux | VAT:TVA, CLIENT_RS:Retenue à la source, CLIENT_VAT:Retenue de TVA

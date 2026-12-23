@@ -15,7 +15,7 @@ export interface RateTarget { id: string; market: boolean; label: string; projec
 export interface RateRequest { kind: RateKind; rate: number; from: string; general: boolean; reason: string; records: string[] }
 
 export const RATE_LABELS: Record<RateKind, { label: string; help: string; max: number }> = {
-  VAT: { label: 'TVA', help: 'Sur les décomptes, et sur les contrats de sous-traitance à prix HT.', max: 30 },
+  VAT: { label: 'TVA', help: 'Sur les décomptes, les contrats de sous-traitance à prix HT, et proposée sur les factures d\'achat.', max: 30 },
   CLIENT_RS: { label: 'Retenue à la source', help: 'Gardée par le client sur le TTC de chaque décompte.', max: 15 },
   CLIENT_VAT: { label: 'Retenue de TVA', help: 'Part de la TVA gardée par le client public.', max: 100 },
 };

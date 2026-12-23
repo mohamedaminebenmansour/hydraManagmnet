@@ -12,6 +12,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.match.InvoiceMatch;
+import tn.hydra.purchase.tax.InvoiceTaxes;
 import tn.hydra.purchase.domain.BonLivraison;
 import tn.hydra.purchase.domain.Facture;
 import tn.hydra.purchase.domain.FactureLine;
@@ -72,12 +73,14 @@ public class FactureService {
     private final FactureRules rules;
     private final FactureQuery query;
     private final InvoiceMatch match;
+    private final InvoiceTaxes taxes;
 
     public FactureService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                           FactureRepository factures, FactureLineRepository facLines,
                           PurchaseOrderRepository pos, BonLivraisonRepository bls,
                           StockItemRepository items,
-            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match) {
+            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match, InvoiceTaxes taxes) {
+        this.taxes = taxes;
         this.match = match;
         this.rules = rules;
         this.query = query;
@@ -110,7 +113,7 @@ public class FactureService {
                                    UUID createdBy, Instant createdAt, Instant updatedAt,
                                    Integer lineCount, List<FactureLineResponse> lines,
                                    BigDecimal withheldAmount, FactureQuery.Balance balance,
-                                   List<FactureQuery.Payment> payments) {}
+                                   List<FactureQuery.Payment> payments, List<InvoiceTaxes.Line> taxes) {}
 
     public record CreateFactureLineRequest(UUID itemId, UUID bcLineId, UUID blLineId,
                                             String description, BigDecimal qty, String uom,
@@ -120,9 +123,18 @@ public class FactureService {
                                         String reference, LocalDate invoiceDate, LocalDate dueDate,
                                         BigDecimal amountHt, BigDecimal amountTva, BigDecimal amountTtc,
                                         UUID documentId, String notes,
-                                        List<CreateFactureLineRequest> lines, BigDecimal withheldAmount) {
+                                        List<CreateFactureLineRequest> lines, BigDecimal withheldAmount, List<InvoiceTaxes.Asked> taxes) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public CreateFactureRequest {}
+
+        /** Without the detail of the taxes (before T93). */
+        public CreateFactureRequest(UUID projectId, UUID supplierPartyId, UUID bcId, UUID blId, String reference,
+                                    LocalDate invoiceDate, LocalDate dueDate, BigDecimal amountHt, BigDecimal amountTva,
+                                    BigDecimal amountTtc, UUID documentId, String notes,
+                                    List<CreateFactureLineRequest> lines, BigDecimal withheldAmount) {
+            this(projectId, supplierPartyId, bcId, blId, reference, invoiceDate, dueDate, amountHt, amountTva,
+                    amountTtc, documentId, notes, lines, withheldAmount, null);
+        }
 
         /** Before V1.3 (no withheld amount). */
         public CreateFactureRequest(UUID projectId, UUID supplierPartyId, UUID bcId, UUID blId, String reference,
@@ -137,7 +149,7 @@ public class FactureService {
     public record UpdateFactureRequest(String reference, UUID supplierPartyId, LocalDate invoiceDate,
                                         LocalDate dueDate, BigDecimal amountHt, BigDecimal amountTva,
                                         BigDecimal amountTtc, UUID documentId, String notes,
-                                        BigDecimal withheldAmount) {}
+                                        BigDecimal withheldAmount, List<InvoiceTaxes.Asked> taxes) {}
 
     public record UpdateFactureLineRequest(BigDecimal qty, String uom, BigDecimal unitPrice,
                                             BigDecimal lineHt, String notes) {}
@@ -227,8 +239,10 @@ public class FactureService {
         f.setCreatedBy(me.getId());
         f.setCreatedAt(now);
         f.setUpdatedAt(now);
+        List<InvoiceTaxes.Line> detail = taxes.prepare(f, req.taxes(), req.amountTtc());   // T93: TVA and TTC are the sums of the taxes
         rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
         factures.saveAndFlush(f);
+        taxes.store(f, detail, me.getId());
 
         List<FactureLineResponse> lineResps = new ArrayList<>();
         if (req.lines() != null) {
@@ -314,8 +328,10 @@ public class FactureService {
             f.setDocumentId(req.documentId());
         }
         f.setUpdatedAt(Instant.now());
+        List<InvoiceTaxes.Line> detail = taxes.prepare(f, req.taxes(), req.amountTtc());   // T93: TVA and TTC are the sums of the taxes
         rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
         factures.saveAndFlush(f);
+        taxes.store(f, detail, me.getId());
 
         audit.log("STOCK_FACTURE_UPDATED", "facture", f.getId(),
                 "{\"reference\":" + jsonOrNull(f.getReference()) + "}");
@@ -653,7 +669,8 @@ public class FactureService {
                 f.getDocumentId(), f.getNotes(),
                 f.getCreatedBy(), f.getCreatedAt(), f.getUpdatedAt(),
                 lineCount, lineList,
-                f.getWithheldAmount(), query.balance(f.getOrgId(), f.getId()), query.payments(f.getOrgId(), f.getId()));
+                f.getWithheldAmount(), query.balance(f.getOrgId(), f.getId()), query.payments(f.getOrgId(), f.getId()),
+                taxes.of(f.getOrgId(), f.getId()));
     }
 
     private static BigDecimal withheld(BigDecimal amount) {

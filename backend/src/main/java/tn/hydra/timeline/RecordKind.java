@@ -15,7 +15,7 @@ public enum RecordKind {
     DOCUMENT(Set.of("DOCUMENT_READ"), "document", "document_revision"),
     ORDER(Set.of("PURCHASE_READ"), "purchase_order", "purchase_order_line"),
     RECEIPT(Set.of("STOCK_VIEW"), "bon_livraison", "bon_livraison_line"),
-    INVOICE(Set.of("INVOICE_READ"), "facture", "facture_line"),
+    INVOICE(Set.of("INVOICE_READ"), "facture", "facture_line", "facture_tax"),
     OPERATION(Set.of("CASH_READ"), "cash_movement", "cash_movement_document", "payment_allocation", "payment_voucher", "cost_key"),
     PARTY(Set.of("CASH_READ", "PURCHASE_WRITE", "INVOICE_WRITE"), "party", "party_rib"),
     BOX(Set.of("CASH_READ"), "cash_pot"),
@@ -29,7 +29,7 @@ public enum RecordKind {
     USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
     ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
     /** The company has one row per table and no id: its tables are read whole. */
-    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate");
+    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value");
 
     /** A table read through the lines of another one. */
     record Deep(String table, String middle) { }

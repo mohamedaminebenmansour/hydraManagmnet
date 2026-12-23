@@ -54,17 +54,7 @@
         <hydra-field label="Total HT" for="f-ht" [error]="errors().ht">
           <hydra-money-input inputId="f-ht" [(value)]="ht" [invalid]="!!errors().ht" (unreadable)="readable('ht', $event)" />
         </hydra-field>
-        <hydra-field label="TVA" for="f-tva" [optional]="true" [error]="errors().tva">
-          <hydra-money-input inputId="f-tva" [(value)]="tva" [invalid]="!!errors().tva" (unreadable)="readable('tva', $event)" />
-          @if (ht()) {
-            <div class="rates" role="group" aria-label="Calculer la TVA">
-              @for (r of rates(); track r) { <button type="button" (click)="rate(r)">{{ percent(r) }} %</button> }
-            </div>
-          }
-        </hydra-field>
-        <hydra-field label="Timbre, autres taxes" for="f-stamp" [optional]="true" [error]="errors().stamp">
-          <hydra-money-input inputId="f-stamp" [(value)]="stamp" [invalid]="!!errors().stamp" (unreadable)="readable('stamp', $event)" />
-        </hydra-field>
+        <app-invoice-taxes [ht]="ht()" [date]="date()" [usual]="usualTva()" [error]="errors().taxes" [drafts]="taxes()" (draftsChange)="taxes.set($event); dirty.set(true)" />
         <hydra-field label="Retenue" for="f-kept" [optional]="true" help="À la source ou de garantie : elle n'est pas payée au fournisseur." [error]="errors().withheld">
           <hydra-money-input inputId="f-kept" [(value)]="withheld" [invalid]="!!errors().withheld" (unreadable)="readable('withheld', $event)" />
         </hydra-field>
@@ -79,6 +69,10 @@
     <div class="total" aria-live="polite">
       <h2>À comparer avec le papier</h2>
       <dl>
+        @if (written().length) {
+          <dt>Total HT</dt><dd>{{ money(ht()) }}</dd>
+          @for (t of written(); track t.key) { <dt>{{ t.name || 'Autre taxe' }}</dt><dd>{{ money(t.amount) }}</dd> }
+        }
         <dt>Total TTC</dt><dd class="big">{{ ttc() ? money(ttc()) : '—' }}</dd>
         @if (withheld()) { <dt>Net à payer</dt><dd>{{ money(net()) }}</dd> }
         @if (filled().length) { <dt>Somme des lignes HT</dt><dd>{{ money(sum()) }}</dd> }

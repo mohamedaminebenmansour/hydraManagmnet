@@ -22,7 +22,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_batch_line` | V88 | cash | field |  |
 | `cash_count` | V71 | cash | field, process |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
-| `cash_gap` | V71 | cash | period, process |  |
+| `cash_gap` | V71 | cash | field, period, process |  |
 | `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
@@ -52,6 +52,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `event_log` | V1 | audit | cash, period, user |  |
 | `facture` | V34 | purchase | cash, check, cost, period |  |
 | `facture_line` | V34 | — | cost, purchase |  |
+| `facture_tax` | V114 | purchase | — |  |
 | `folder_access` | V15 | security | — |  |
 | `groupement` | V54 | organization | config |  |
 | `groupement_member` | V54 | organization | — |  |
@@ -71,7 +72,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_refusal` | V103 | notice | — |  |
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
-| `organization` | V1 | config | cash, organization, subcontract, tax, user |  |
+| `organization` | V1 | config | cash, organization, purchase, subcontract, tax, user |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | check, cost, field, market, period, process, purchase, subcontract, tax, ticket |  |
 | `party_rib` | V72 | cash | process |  |
@@ -97,6 +98,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, cost, field, period, process, subcontract |  |
 | `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
+| `purchase_tax` | V114 | purchase | — |  |
+| `purchase_tax_value` | V114 | purchase | — |  |
 | `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `site_entry` | V76 | field | cash, period, process |  |

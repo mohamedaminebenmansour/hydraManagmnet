@@ -10,7 +10,9 @@
         <dl>
           <div><dt>Total TTC</dt><dd class="big"><hydra-money [value]="f.amountTtc" [unit]="true" /></dd></div>
           <div><dt>Total HT</dt><dd><hydra-money [value]="f.amountHt" /></dd></div>
-          <div><dt>TVA</dt><dd><hydra-money [value]="f.amountTva" /></dd></div>
+          @for (t of taxes(); track $index) {
+            <div><dt>{{ t.name }}{{ t.rate }}</dt><dd><hydra-money [value]="t.amount" /> @if (t.calculated != null) { <small>calcul : <hydra-money [value]="t.calculated" /></small> }</dd></div>
+          }
           @if (f.withheldAmount) { <div><dt>Retenue</dt><dd><hydra-money [value]="f.withheldAmount" /></dd></div> }
           <div><dt>Date</dt><dd>{{ (f.invoiceDate | date: 'dd/MM/yyyy') || '—' }}</dd></div>
           <div><dt>Échéance</dt><dd>{{ (f.dueDate | date: 'dd/MM/yyyy') || 'Non indiquée' }}</dd></div>
