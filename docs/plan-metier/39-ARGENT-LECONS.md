@@ -334,6 +334,9 @@ market excluding tax unless the card says another amount. Rules DA1 to DA10: `do
 **D233 (23/12/2026, recommended option taken, T95)**: (a) one register for the letters of the company, a series per year for ours and one for those received; (b) the number is taken when the letter is ready and its text is then frozen; (c) a letter is proven only by the copy with
 the stamp, and the delay to answer starts on the date of the stamp; (d) numbers, delays, signatory and model texts are settings; (e) the stamped letter of a stop or of reserves writes itself on the stop or the service order. `docs/modules/letter/spec.md`.
 
+**D234 (23/12/2026, recommended option taken, T104)**: (a) HYDRA proposes what can be claimed and a person decides; (b) interest is simple, by day, at the dated rate the company typed, on accepted bills only; (c) HYDRA gives no rate and no price formula; (d) 120 days, 365 days, 100 TND
+and 30 days for the answer are settings; (e) a claim writes no money. `docs/modules/market/argent-a-reclamer.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

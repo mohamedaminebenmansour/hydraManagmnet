@@ -13,6 +13,7 @@ export interface Card {
   saved: boolean; delayValue: number | null; delayUnit: 'DAY' | 'MONTH'; startRule: StartRule; penaltyRate: number; penaltyCap: number; penaltyAmount: number | null;
   requestDays: number; answerDays: number; reserveDays: number; rainMm: number | null; windKmh: number | null; journalRequired: boolean; subApproval: boolean;
   guaranteePercent: number | null; guaranteeDays: number | null; notifiedOn: string | null; finishedOn: string | null; billPapers: string | null; note: string | null; version: number;
+  offerOn: string | null; advancePercent: number | null;
 }
 export interface Clock {
   state: ClockState; start: string | null; firstEnd: string | null; end: string | null; stoppedDays: number; addedDays: number; stoppedSince: string | null; daysLeft: number | null; lateDays: number;

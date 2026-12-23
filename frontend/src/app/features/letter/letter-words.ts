@@ -42,4 +42,4 @@ export function typedDays(t: string): number | null {
 export const holes = (t: string): number => (t.match(/\[à compléter : [^\]]*\]/g) ?? []).length;
 
 /** The words a model may use between braces. */
-export const PLACES = ['{chantier}', '{marché}', '{marché signé le}', '{client}', '{société}', '{date}', '{cause}', '{premier jour}', '{dernier jour}', '{période}', '{jours}', '{lieu}', '{mesure}', '{ordre}', '{ordre reçu le}'];
+export const PLACES = ['{chantier}', '{marché}', '{marché signé le}', '{client}', '{société}', '{date}', '{cause}', '{premier jour}', '{dernier jour}', '{période}', '{jours}', '{lieu}', '{mesure}', '{ordre}', '{ordre reçu le}', '{montant}', '{motif}', '{détail}'];

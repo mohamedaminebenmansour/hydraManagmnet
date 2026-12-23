@@ -102,6 +102,9 @@ export const ACTIONS: Record<string, string> = {
   STOP_DECLARED: 'Arrêt de chantier déclaré', STOP_CHANGED: 'Arrêt de chantier modifié', STOP_ENDED: 'Fin d\'un arrêt de chantier', STOP_CANCELLED: 'Arrêt de chantier annulé',
   STOP_FILE_ADDED: 'Fichier ajouté à un arrêt', STOP_FILE_REMOVED: 'Fichier retiré d\'un arrêt', STOP_REQUESTED: 'Arrêt demandé au client', STOP_REFUSED: 'Arrêt refusé par le client',
   STOP_STEP_UNDONE: 'Étape d\'un arrêt annulée',
+  CLAIM_CREATED: 'Réclamation décidée', CLAIM_DROPPED: 'Réclamation abandonnée', CLAIM_CHANGED: 'Réclamation modifiée', CLAIM_ASKED: 'Réclamation demandée au client', CLAIM_ACCEPTED: 'Réclamation acceptée par le client',
+  CLAIM_REFUSED: 'Réclamation refusée par le client', CLAIM_STEP_CANCELLED: 'Étape d\'une réclamation annulée', CLAIM_CANCELLED: 'Réclamation annulée', CLAIM_SETTINGS_CHANGED: 'Règles des réclamations changées',
+  INTEREST_RATE_ADDED: 'Taux d\'intérêt ajouté', INTEREST_RATE_REMOVED: 'Taux d\'intérêt retiré',
   LETTER_DRAFTED: 'Courrier écrit', LETTER_RECEIVED: 'Courrier reçu enregistré', LETTER_CHANGED: 'Courrier modifié', LETTER_ISSUED: 'Courrier numéroté', LETTER_STAMPED: 'Cachet joint à un courrier',
   LETTER_FILE_ADDED: 'Fichier ajouté à un courrier', LETTER_FILE_REMOVED: 'Fichier retiré d\'un courrier', LETTER_CLOSED: 'Courrier terminé', LETTER_REOPENED: 'Courrier rouvert', LETTER_CANCELLED: 'Courrier annulé',
   LETTER_MODEL_SAVED: 'Modèle de courrier enregistré', LETTER_SETTINGS_CHANGED: 'Règles des courriers changées',
@@ -154,6 +157,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   mkt_signed: { icon: 'pi-file', label: 'Attachement signé' }, quality_test: { icon: 'pi-check-circle', label: 'PV d\'essai' }, item_need: { icon: 'pi-list', label: 'Besoin du chantier' },
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
+  mkt_claim: { icon: 'pi-wallet', label: 'Réclamation' }, mkt_claim_setting: { icon: 'pi-cog', label: 'Règles des réclamations' }, mkt_interest_rate: { icon: 'pi-percentage', label: 'Taux d\'intérêt de retard' },
   mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
   ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },
 };

@@ -181,6 +181,8 @@ V122 contract_delay (T94, D232: tables `mkt_delay_setting`, `mkt_stop_cause`, `m
 `/api/markets/{id}/delay`), `document/service/PaperFiles` (attach a file to any record); front `features/market/delay/`; spec `docs/modules/market/delai-et-arrets.md`; tests `market/delay/*Test`, base of server tests `support/ServerTest`).
 V123 letter_register (T95, D233: tables `let_setting`, `let_model`, `let_letter`, `let_file`, trigger `hydra_letter_guard`, rights `LETTER_READ`, `LETTER_WRITE`; back `letter/`, `/api/letters`, `common/PdfFonts`; front `features/letter/`;
 start page `docs/modules/letter/README.md`; tests `letter/*Test`).
+V124 money_to_claim (T104, D234: tables `mkt_claim_setting`, `mkt_interest_rate`, `mkt_claim`, columns `mkt_contract_card.offer_on`, `advance_percent`, `let_letter.claim_id`; back `market/claim/`, `/api/claims`; front `features/market/claim/`,
+page `/a-reclamer`; spec `docs/modules/market/argent-a-reclamer.md`; tests `market/claim/*Test`).
 V116 withholding (T100 to T102, D226 to D228: `purchase_tax` kind `WITHHOLDING` with `from_amount`/`below_amount`, rule on `party`, tables `payment_withholding`, `withholding_settlement`, `withholding_certificate`, view `payment_withholding_state`;
 back `withholding/` (`Withholding` = the calculation, `PaymentWithholding` writes it on a payment, `WithholdingQuery` reads debt and certificates, `/api/withholdings`), `market/ClientCertificates` (`/api/market-certificates`);
 front `features/cash/withholding/` (page `/tresorerie/retenues`), `features/cash/operation/operation-withholding.component.ts`; spec `docs/modules/cash/retenue-a-la-source.md`; tests `withholding/WithholdingTest`, `market/ClientCertificateTest`).

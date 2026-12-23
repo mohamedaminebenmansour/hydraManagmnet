@@ -121,6 +121,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/market/market.component').then(m => m.MarketComponent) },
       { path: 'arrets', canActivate: [permGuard(PERM.STOP_DECLARE)],
         loadComponent: () => import('./features/market/delay/stops.component').then(m => m.StopsComponent) },
+      { path: 'a-reclamer', canActivate: [permGuard(PERM.MARKET_READ)],
+        loadComponent: () => import('./features/market/claim/claims.component').then(m => m.ClaimsComponent) },
       { path: 'courriers', canActivate: [permGuard(PERM.LETTER_READ)],
         loadComponent: () => import('./features/letter/letters.component').then(m => m.LettersComponent) },
       { path: 'tresorerie/prevision', canActivate: [permGuard(PERM.BANK_READ)],

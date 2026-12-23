@@ -17,6 +17,7 @@ import tn.hydra.process.MyActionsService;
 import tn.hydra.letter.LetterHome;
 import tn.hydra.letter.LetterQuery;
 import tn.hydra.market.MarketQuery;
+import tn.hydra.market.claim.ClaimHome;
 import tn.hydra.market.delay.DelayHome;
 import tn.hydra.subcontract.SubcontractHome;
 import tn.hydra.purchase.FactureQuery;
@@ -62,7 +63,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "CONTRACT_DELAY", "STOP_TODO", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -82,6 +83,7 @@ public class HomeQuery {
     private final MarketQuery markets;
     private final DelayHome delays;
     private final LetterHome letters;
+    private final ClaimHome claims;
     private final CheckQuery checks;
     private final HeldMoney held;
     private final BlockersQuery blockers;
@@ -90,7 +92,7 @@ public class HomeQuery {
 
     public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
-                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, CheckQuery checks, HeldMoney held,
+                     HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, CheckQuery checks, HeldMoney held,
                      BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash) {
         this.blockers = blockers;
         this.costs = costs;
@@ -100,6 +102,7 @@ public class HomeQuery {
         this.markets = markets;
         this.delays = delays;
         this.letters = letters;
+        this.claims = claims;
         this.subcontracts = subcontracts;
         this.jdbc = jdbc;
         this.users = users;
@@ -139,6 +142,10 @@ public class HomeQuery {
             List<UUID> check = markets.toCheck(me);
             add(lines, "MARKET_CHECK", check.size(), 0, null, check.size() == 1 ? text(check.getFirst()) : null);
             for (DelayHome.Todo t : delays.todo(me)) add(lines, t.code(), t.count(), t.late(), t.oldest(), text(t.target()));    // T94
+        }
+        if (can(auth, "MARKET_READ") && (can(auth, "MARKET_WRITE") || can(auth, "CASH_DRAFT"))) {     // R-54-12
+            ClaimHome.Todo t = claims.todo(me);
+            add(lines, "MONEY_TO_CLAIM", t.count(), t.late(), null, text(t.target()));
         }
         if (can(auth, LetterQuery.READ) && can(auth, LetterQuery.WRITE)) {
             for (LetterHome.Todo t : letters.todo(me)) add(lines, t.code(), t.count(), t.late(), t.oldest(), text(t.target()));           // T95

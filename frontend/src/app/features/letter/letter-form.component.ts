@@ -93,14 +93,14 @@ export class LetterFormComponent {
   protected readonly days = signal('');
   protected readonly warning = signal<string | null>(null);
   protected readonly file = signal<File | null>(null);
-  private readonly about = signal<Pick<Ask, 'stopId' | 'orderId'>>({});
+  private readonly about = signal<Pick<Ask, 'stopId' | 'orderId' | 'claimId'>>({});
   /** The same until the server answers: a retry never makes two letters (BE-08). */
   private id = '';
   /** What the model wrote: a text changed by hand is never replaced without asking. */
   private written = '';
 
   protected readonly out = computed(() => this.direction() === 'OUT');
-  protected readonly linked = computed(() => !!(this.about().stopId || this.about().orderId));
+  protected readonly linked = computed(() => !!(this.about().stopId || this.about().orderId || this.about().claimId));
   protected readonly models = computed(() => (this.options()?.models ?? []).filter(m => m.active));
   protected readonly title = computed(() => (this.letter() ? 'Modifier le courrier' : this.replyTo() ? 'Répondre' : this.out() ? 'Écrire un courrier' : 'Enregistrer un courrier reçu'));
   protected readonly gaps = computed(() => holes(this.subject() + this.body()));
@@ -118,7 +118,7 @@ export class LetterFormComponent {
     this.direction.set(letter?.direction ?? (replyTo ? (replyTo.direction === 'IN' ? 'OUT' : 'IN') : direction));
     this.project.set(letter?.projectId ?? replyTo?.projectId ?? ask?.projectId ?? (options.projects.length === 1 ? options.projects[0].id : ''));
     this.model.set(ask?.code ? options.models.find(m => m.code === ask.code)?.id ?? '' : '');
-    this.about.set({ stopId: letter?.stopId ?? ask?.stopId ?? undefined, orderId: letter?.orderId ?? ask?.orderId ?? undefined });
+    this.about.set({ stopId: letter?.stopId ?? ask?.stopId ?? undefined, orderId: letter?.orderId ?? ask?.orderId ?? undefined, claimId: letter?.claimId ?? ask?.claimId ?? undefined });
     this.party.set(letter?.partyName ?? replyTo?.partyName ?? '');
     this.partyId.set(letter?.partyId ?? replyTo?.partyId ?? null);
     this.address.set(letter?.partyAddress ?? replyTo?.partyAddress ?? '');
@@ -170,7 +170,7 @@ export class LetterFormComponent {
     const r = {
       id: this.id, projectId: this.project(), direction: this.direction() as Direction, datedOn: this.dated(), partyId: this.partyId(), partyName: this.party().trim(), partyAddress: text(this.address()),
       subject: this.subject().trim(), body: out ? text(this.body()) : old?.body ?? null, theirRef: text(this.ref()), channel: this.channel(), receivedOn: out ? null : this.received(), answerDays: typedDays(this.days()),
-      replyToId: old?.replyToId ?? this.replyTo()?.id ?? null, modelId: this.model() || null, stopId: this.about().stopId ?? null, orderId: this.about().orderId ?? null, version: old?.version ?? 0,
+      replyToId: old?.replyToId ?? this.replyTo()?.id ?? null, modelId: this.model() || null, stopId: this.about().stopId ?? null, orderId: this.about().orderId ?? null, claimId: this.about().claimId ?? null, version: old?.version ?? 0,
     };
     (old ? this.api.change(r) : this.api.create(r, this.file() ? [this.file()!] : [])).subscribe({
       next: l => {

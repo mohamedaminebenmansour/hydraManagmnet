@@ -74,6 +74,8 @@ export const KINDS: Record<string, Kind> = {
     detail: () => 'Voir la date de fin et la pénalité', opens: l => l.target ? ['/marches/' + l.target, { onglet: 'delai' }] : ['/marches'] },
   STOP_TODO: { icon: 'send', one: 'Arrêt de chantier à faire suivre au client', many: 'Arrêts de chantier à faire suivre au client',
     date: 'Le plus ancien :', opens: (l, can) => can(PERM.STOP_DECLARE) ? ['/arrets', (l.target ? { arret: l.target } : { state: 'TO_REQUEST,WAITING' }) as Record<string, string>] : ['/marches'] },
+  MONEY_TO_CLAIM: { icon: 'money', one: 'Argent à réclamer à un client', many: 'Sommes à réclamer aux clients',
+    detail: () => 'Avance, prix, intérêts ou indemnité', opens: l => ['/a-reclamer', (l.target ? { reclamation: l.target } : { state: 'FOUND,TO_ASK,LATE' }) as Record<string, string>] },
   LETTER_ANSWER: { icon: 'send', one: 'Courrier reçu, à répondre', many: 'Courriers reçus, à répondre',
     date: 'Le plus ancien :', opens: l => ['/courriers', (l.target ? { courrier: l.target } : { state: 'TO_ANSWER' }) as Record<string, string>] },
   LETTER_CHASE: { icon: 'document', one: 'Courrier envoyé, sans cachet ou sans réponse', many: 'Courriers envoyés, sans cachet ou sans réponse',

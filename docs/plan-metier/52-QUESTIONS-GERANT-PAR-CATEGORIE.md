@@ -324,6 +324,11 @@ Accords demandés, sans rapport avec ces réponses : T87 (une identité par arti
 | V-06 | Comment écrivez-vous vos numéros de courrier, et quel est le dernier numéro de cette année ? Une série par société ou par chantier ? | G | `COU-2026-0001`, une série par société et par année | « Courriers » → « Règles ». Une série par chantier demande du code |
 | V-07 | Qui signe les courriers, et qui rapporte la copie avec le cachet ? Sous combien de jours ? | G | « Le Gérant » ; 3 jours | « Règles » |
 | V-08 | Pouvez-vous donner vos lettres habituelles (sans vrais noms) pour remplacer nos modèles ? Certaines sont-elles en arabe ? | G | Sept modèles en français, à relire ; l'arabe s'imprime de droite à gauche | « Règles », « Modèles de courrier » |
+| V-09 | Quel taux d'intérêt de retard utilisez-vous, à partir de quelles dates, et sur 360 ou 365 jours ? | G + comptable | Aucun taux dans HYDRA ; 365 jours, intérêts simples | « À réclamer » → « Règles et taux » |
+| V-10 | Demandez-vous l'avance d'habitude ? Se calcule-t-elle sur le montant HT ou TTC ? | G | Proposée si la fiche contrat dit un pourcentage ; estimée sur le HT, montant modifiable | Fiche contrat |
+| V-11 | Quelle formule d'actualisation des prix écrivent vos marchés, et avec quels indices ? | G + études | Après 120 jours, HYDRA propose ; le montant est saisi par une personne | « Règles et taux » pour les jours ; la formule demande du code |
+| V-12 | Qui suit ces réclamations : le chef de projet ou la finance ? | G | Les deux peuvent décider | Rôles |
+| V-13 | Réclamez-vous vraiment les intérêts à un client public, ou seulement à partir d'un certain montant ? | G | Proposés à partir de 100 TND ; « Ne pas réclamer » garde la raison | « Règles et taux » |
 
 ## W. Contrôles avant d'agir (T96, T97, T103)
 

@@ -30,7 +30,7 @@ public class LetterQuery {
 
     /** link: what the letter is about (a stop, a service order), in words. replies: the numbers of the letters that answer it. */
     public record Row(UUID id, UUID projectId, String projectName, String direction, String number, LocalDate datedOn, UUID partyId, String partyName, String partyAddress, String subject, String body,
-                      String theirRef, String channel, LocalDate receivedOn, Integer answerDays, UUID replyToId, String replyTo, String replies, UUID stopId, UUID orderId, String link, String closeNote,
+                      String theirRef, String channel, LocalDate receivedOn, Integer answerDays, UUID replyToId, String replyTo, String replies, UUID stopId, UUID orderId, UUID claimId, String link, String closeNote,
                       State state, boolean proven, LocalDate due, boolean late, List<LetterFile> files, String by, String cancelReason, int version, boolean canWrite) {}
 
     public record Filter(List<String> project, List<String> state, List<String> direction, String q) {}
@@ -113,11 +113,12 @@ public class LetterQuery {
                        l.reply_to_id, coalesce(a.number, a.subject), (select string_agg(b.number, ', ' order by b.dated_on, b.number) from let_letter b
                           where b.reply_to_id = l.id and b.number is not null and b.cancelled_at is null),
                        l.stop_id, l.order_id, coalesce('Arrêt du ' || to_char(s.started_on, 'DD/MM/YYYY') || ' : ' || c.label,
-                          'Ordre de service ' || coalesce('n°' || o.number || ' ', '') || 'du ' || to_char(o.dated_on, 'DD/MM/YYYY')),
+                          'Ordre de service ' || coalesce('n°' || o.number || ' ', '') || 'du ' || to_char(o.dated_on, 'DD/MM/YYYY'),
+                          case q.kind when 'ADVANCE' then 'Avance' when 'PRICE_UPDATE' then 'Actualisation des prix' when 'LATE_INTEREST' then 'Intérêts de retard' when 'INDEMNITY' then 'Indemnité d''arrêt' end),
                        l.close_note, l.closed_on is not null, l.issued_at is not null, coalesce(u.full_name, u.email), l.cancel_reason, l.version,
-                       (? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(l.project_id, ?, 'LETTER_WRITE')))
+                       (? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(l.project_id, ?, 'LETTER_WRITE'))), l.claim_id
                   from let_letter l join project p on p.id = l.project_id left join let_letter a on a.id = l.reply_to_id left join mkt_stop s on s.id = l.stop_id left join mkt_stop_cause c on c.id = s.cause_id
-                  left join mkt_service_order o on o.id = l.order_id left join app_user u on u.id = l.created_by
+                  left join mkt_service_order o on o.id = l.order_id left join mkt_claim q on q.id = l.claim_id left join app_user u on u.id = l.created_by
                  where l.org_id = ? and (?::uuid is null or l.id = ?) and (? or hydra_sees_project(l.project_id, ?, 'LETTER_READ'))
                  order by (l.number is null) desc, l.dated_on desc, l.created_at desc
                 """, (rs, n) -> {
@@ -130,7 +131,7 @@ public class LetterQuery {
             LetterRules.Read r = LetterRules.read(new LetterRules.Facts(out, rs.getBoolean(24), dated, mine.stream().anyMatch(f -> "STAMPED".equals(f.kind())), received, answerDays, replies != null,
                     dead || rs.getBoolean(23)), stampDays, today);
             return new Row(letter, rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5), dated, rs.getObject(7, UUID.class), rs.getString(8), rs.getString(9), rs.getString(10),
-                    rs.getString(11), rs.getString(12), rs.getString(13), received, answerDays, rs.getObject(16, UUID.class), rs.getString(17), replies, rs.getObject(19, UUID.class), rs.getObject(20, UUID.class),
+                    rs.getString(11), rs.getString(12), rs.getString(13), received, answerDays, rs.getObject(16, UUID.class), rs.getString(17), replies, rs.getObject(19, UUID.class), rs.getObject(20, UUID.class), rs.getObject(29, UUID.class),
                     rs.getString(21), rs.getString(22), r.state(), r.proven(), r.due(), r.late(), mine, rs.getString(25), rs.getString(26), rs.getInt(27), rs.getBoolean(28));
         }, owner(me), me.getId(), me.getId(), me.getOrgId(), id, id, owner(me), me.getId());
     }

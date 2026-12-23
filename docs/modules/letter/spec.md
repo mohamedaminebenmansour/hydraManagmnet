@@ -16,7 +16,7 @@ is already filled, it takes its number, and **the register says each morning whi
 - **LR7 — What HYDRA does not know stays visible**: « [à compléter : lieu] ». A letter with such a hole takes no number.
 - **LR8 — One action, both places.** The stamped letter of a stop says « asked to the client » on the stop, with the same paper, date and number. The stamped letter of reserves writes the date on the service order. A company that blocks a
   request without proof also blocks the number of its letter.
-  **Cancelling the stamped letter undoes it**: the stop goes back to « à demander », the date of the reserves leaves the service order. If another stamped letter asks the same thing, its date and number take the place. A stop the client has already answered keeps its story.
+  **Cancelling the stamped letter undoes it**: the stop goes back to « à demander », the claim too, the date of the reserves leaves the service order. If another stamped letter asks the same thing, its date and number take the place. A stop the client has already answered keeps its story.
 - **LR9 — Settings**: prefixes, writing of the number (`COU-2026-0021` or `021/2026`), next number (to follow a paper register; it only goes up), days for the stamp, usual days for an answer, signatory.
 - **LR10 — Rights.** Reading: `LETTER_READ` on one's chantiers. Writing: `LETTER_WRITE`. Settings and models: `ORG_SETTINGS`. A letter about a stop or an order also needs `MARKET_WRITE`.
 

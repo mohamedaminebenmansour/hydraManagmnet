@@ -67,7 +67,7 @@ public class DemoMarcheSuiviScenario implements DemoScenario {
         AppUser me = access.me(auth);
         LocalDate today = ctx.today();
         delay.saveCard(me, market, new DelayQuery.Card(true, 180, "DAY", "DAY_AFTER", BigDecimal.ONE, new BigDecimal("5"), null, 15, 10, 15, new BigDecimal("10"), new BigDecimal("60"), true, true,
-                new BigDecimal("3"), 20, today.minusDays(170), null, "Attachement signé, attestation fiscale, attestation CNSS", null, 0));
+                new BigDecimal("3"), 20, today.minusDays(170), null, "Attachement signé, attestation fiscale, attestation CNSS", null, 0, today.minusDays(310), new BigDecimal("10")));
         order(auth, me, market, "START", "01", today.minusDays(160), null, null);
         UUID rain = stop(auth, me, ctx.projectId(), "Pluie", today.minusDays(100), today.minusDays(95), "Tranchée, PK 0+400", new BigDecimal("32"));
         stops.request(auth, me, rain, new StopService.AnswerRequest(today.minusDays(98), "012/2026", 0), null);

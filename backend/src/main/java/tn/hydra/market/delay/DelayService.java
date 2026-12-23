@@ -62,6 +62,8 @@ public class DelayService {
         amount(c.rainMm(), 1, new BigDecimal("1000"), "Le seuil de pluie");
         amount(c.windKmh(), 1, new BigDecimal("1000"), "Le seuil de vent");
         amount(c.guaranteePercent(), 2, new BigDecimal("100"), "Le cautionnement");
+        amount(c.advancePercent(), 2, new BigDecimal("100"), "L'avance");
+        if (c.offerOn() != null) StopService.day(c.offerOn(), "l'offre");
         if (c.notifiedOn() != null) StopService.day(c.notifiedOn(), "la notification du marché");
         if (c.finishedOn() != null) StopService.day(c.finishedOn(), "la réception provisoire");
         String papersText = StopService.text(c.billPapers(), 1000, "Les pièces du décompte"), note = StopService.text(c.note(), 1000, "La note");
@@ -71,10 +73,10 @@ public class DelayService {
                 """, me.getOrgId(), h.id(), c.startRule(), c.penaltyRate(), c.penaltyCap(), c.requestDays(), c.answerDays(), c.reserveDays(), me.getId());
         int done = jdbc.update("""
                 update mkt_contract_card set delay_value = ?, delay_unit = ?, start_rule = ?, penalty_rate = ?, penalty_cap = ?, penalty_amount = ?, request_days = ?, answer_days = ?, reserve_days = ?,
-                       rain_mm = ?, wind_kmh = ?, journal_required = ?, sub_approval = ?, guarantee_percent = ?, guarantee_days = ?, notified_on = ?, finished_on = ?, bill_papers = ?, note = ?,
+                       rain_mm = ?, wind_kmh = ?, journal_required = ?, sub_approval = ?, guarantee_percent = ?, guarantee_days = ?, notified_on = ?, finished_on = ?, bill_papers = ?, note = ?, offer_on = ?, advance_percent = ?,
                        version = version + 1, updated_by = ?, updated_at = now() where org_id = ? and market_id = ? and version = ?
                 """, c.delayValue(), c.delayUnit(), c.startRule(), c.penaltyRate(), c.penaltyCap(), c.penaltyAmount(), c.requestDays(), c.answerDays(), c.reserveDays(), c.rainMm(), c.windKmh(),
-                c.journalRequired(), c.subApproval(), c.guaranteePercent(), c.guaranteeDays(), c.notifiedOn(), c.finishedOn(), papersText, note, me.getId(), me.getOrgId(), h.id(), c.version());
+                c.journalRequired(), c.subApproval(), c.guaranteePercent(), c.guaranteeDays(), c.notifiedOn(), c.finishedOn(), papersText, note, c.offerOn(), c.advancePercent(), me.getId(), me.getOrgId(), h.id(), c.version());
         if (done == 0) throw new BusinessRuleException("CARD_CHANGED", "Une autre personne vient de changer cette fiche. Rechargez la page, puis recommencez.");
         audit.log("CONTRACT_CARD_SAVED", "mkt_market", h.id(), "{}");
     }

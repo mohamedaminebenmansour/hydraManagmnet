@@ -8,7 +8,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { Card, DelayApi } from './delay.api';
 import { shown, typed } from './delay-words';
 
-type Num = 'delayValue' | 'penaltyRate' | 'penaltyCap' | 'penaltyAmount' | 'requestDays' | 'answerDays' | 'reserveDays' | 'rainMm' | 'windKmh' | 'guaranteePercent' | 'guaranteeDays';
+type Num = 'delayValue' | 'penaltyRate' | 'penaltyCap' | 'penaltyAmount' | 'requestDays' | 'answerDays' | 'reserveDays' | 'rainMm' | 'windKmh' | 'guaranteePercent' | 'guaranteeDays' | 'advancePercent';
 interface NumField { key: Num; label: string; max: number; decimals?: number; needed?: boolean; help?: string }
 
 /** T94 (DA1): « Fiche contrat », filled once from the CCAP. Only the delay is needed to start; the usual values of the company fill the rest. */
@@ -51,6 +51,14 @@ interface NumField { key: Num; label: string; max: number; decimals?: number; ne
         <label class="tick"><input type="checkbox" [checked]="journal()" (change)="journal.set(!journal()); dirty.set(true)" /> Le journal de chantier est la preuve demandée</label>
         <label class="tick"><input type="checkbox" [checked]="sub()" (change)="sub.set(!sub()); dirty.set(true)" />
           <span>Le client doit accepter chaque sous-traitant<small>C'est la règle des marchés publics (décret 2014-1039, art. 88).</small></span></label>
+
+        <h3>Argent à demander au client</h3>
+        <div class="two">
+          <hydra-field label="Offre remise le" for="cc-offer" [optional]="true" help="Si l'ordre de commencer vient trop tard, HYDRA propose l'actualisation des prix.">
+            <hydra-date-input inputId="cc-offer" [value]="offer()" (valueChange)="offer.set($event); dirty.set(true)" /></hydra-field>
+          <hydra-field [label]="advance.label" for="cc-advancePercent" [optional]="true" [help]="advance.help!" [error]="tried() ? error(advance) : ''">
+            <input #ad id="cc-advancePercent" class="hy-input num" inputmode="decimal" [value]="text().advancePercent" (input)="put('advancePercent', ad.value)" /></hydra-field>
+        </div>
 
         <h3>Dates et papiers</h3>
         <div class="two">
@@ -97,6 +105,8 @@ export class CardFormComponent {
     { key: 'rainMm', label: 'Seuil de pluie (mm par jour)', max: 1000, decimals: 1 }, { key: 'windKmh', label: 'Seuil de vent (km/h)', max: 1000, decimals: 1 },
     { key: 'guaranteePercent', label: 'Cautionnement définitif (%)', max: 100, decimals: 2 }, { key: 'guaranteeDays', label: 'Jours pour le remettre', max: 365 },
   ];
+  protected readonly advance: NumField = { key: 'advancePercent', label: 'Avance prévue (%)', max: 100, decimals: 2, help: 'Vide : le marché n\'en prévoit pas.' };
+  protected readonly offer = signal('');
   protected readonly open = signal(false);
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
@@ -110,7 +120,7 @@ export class CardFormComponent {
   protected readonly finished = signal('');
   protected readonly papers = signal('');
   protected readonly note = signal('');
-  private readonly all = [this.field.delayValue, ...this.penalties, ...this.waits];
+  private readonly all = [this.field.delayValue, ...this.penalties, ...this.waits, this.advance];
   private readonly bad = computed(() => this.all.some(f => this.error(f)));
 
   show(market: string, c: Card): void {
@@ -122,6 +132,7 @@ export class CardFormComponent {
     this.journal.set(c.journalRequired);
     this.sub.set(c.subApproval);
     this.notified.set(c.notifiedOn ?? '');
+    this.offer.set(c.offerOn ?? '');
     this.finished.set(c.finishedOn ?? '');
     this.papers.set(c.billPapers ?? '');
     this.note.set(c.note ?? '');
@@ -137,7 +148,7 @@ export class CardFormComponent {
     const v = typed(this.text()[f.key] ?? '', f.key === 'delayValue' && this.unit() === 'MONTH' ? 120 : f.max, f.decimals);
     if (v === null) return f.needed ? 'Écrivez un nombre.' : '';
     if (Number.isNaN(v)) return f.max > 5000 ? 'Écrivez un montant comme 1 500,500.' : `Un nombre jusqu'à ${f.key === 'delayValue' && this.unit() === 'MONTH' ? 120 : f.max}.`;
-    return v === 0 && ['delayValue', 'penaltyAmount', 'rainMm', 'windKmh', 'guaranteePercent'].includes(f.key) ? 'Plus que zéro, ou laissez vide.' : '';
+    return v === 0 && ['delayValue', 'penaltyAmount', 'rainMm', 'windKmh', 'guaranteePercent', 'advancePercent'].includes(f.key) ? 'Plus que zéro, ou laissez vide.' : '';
   }
 
   protected save(): void {
@@ -149,7 +160,7 @@ export class CardFormComponent {
       saved: true, delayValue: n('delayValue'), delayUnit: this.unit(), startRule: this.rule(), penaltyRate: n('penaltyRate')!, penaltyCap: n('penaltyCap')!, penaltyAmount: n('penaltyAmount'),
       requestDays: n('requestDays')!, answerDays: n('answerDays')!, reserveDays: n('reserveDays')!, rainMm: n('rainMm'), windKmh: n('windKmh'), journalRequired: this.journal(), subApproval: this.sub(),
       guaranteePercent: n('guaranteePercent'), guaranteeDays: n('guaranteeDays'), notifiedOn: this.notified() || null, finishedOn: this.finished() || null, billPapers: this.papers().trim() || null,
-      note: this.note().trim() || null, version: this.version,
+      note: this.note().trim() || null, version: this.version, offerOn: this.offer() || null, advancePercent: n('advancePercent'),
     }).subscribe({
       next: () => { this.busy.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: 'Fiche contrat enregistrée' }); this.saved.emit(); },
       error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Fiche non enregistrée', detail: serverMessage(e, 'Réessayez dans un instant.') }); },
