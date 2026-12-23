@@ -52,10 +52,10 @@ import { StatusComponent } from '@app/shared/ui/status.component';
     } @else { <p role="status">Chargement…</p> }
   `,
   styles: `
-    :host { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--hy-6, 32px); align-items: start; }
+    :host { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--hy-5); align-items: start; }
     section { display: grid; gap: var(--hy-3); min-width: 0; }
     .title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); }
-    h2 { margin: 0; font-size: var(--hy-title-s, 18px); }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
     p { margin: 0; color: var(--hy-ink-2); }
     .warn { padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r); background: var(--hy-wait-soft); color: var(--hy-wait); }
     .on { display: flex; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch); cursor: pointer; }

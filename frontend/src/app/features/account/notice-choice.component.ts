@@ -18,7 +18,7 @@ import { MyNotices, NoticeService, hour } from '@app/core/services/notice.servic
   styles: `
     :host { display: grid; gap: var(--hy-3); }
     :host:empty { display: none; }
-    h2 { margin: 0; font-size: 16px; }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
     label { display: flex; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch); font-weight: 600; cursor: pointer; }
     input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--hy-brand); }
     p { margin: 0; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
