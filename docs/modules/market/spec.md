@@ -78,6 +78,14 @@ No balance is stored except the figures of an issued décompte, which is a docum
   list, and as one line « Marché client : quantités à vérifier » on the home page of who may write the market (gérant, chef de projet, conducteur). « À savoir »
   is not counted. They disappear when the figures agree (an avenant activated, an entry accepted, a décompte corrected). The Excel of a décompte goes to
   the client: it never shows a check or a site quantity.
+- **MK11 — A new bordereau version never changes work already billed (T86).**
+  - Each billed quantity keeps the price of the day its décompte was issued. The new price counts for what follows, and it is **said** (« À savoir »).
+  - An article already billed that is no longer in the active bordereau (deleted, or renamed) stays in the cumul, last in the list, « Plus dans le bordereau »,
+    and it is **said** (« À vérifier »). HYDRA does not guess that two names are one article: that is T87.
+  - A negative quantity takes back the work at today's price first, then the latest work.
+  - A draft is issued at the prices of the day it is issued. A corrected starting position keeps its price; to change it, withdraw the position and type it again.
+  - The Excel of an old décompte keeps its names, quantities and prices: one row per price, and the rows add up to line A.
+  - Not covered: an avenant that also changes the price of work already billed. Example: 600 at 20 billed, then the price becomes 25 and 100 more: A = 14 500.
 - **MK7 — No invoice from a payment** (B1): a décompte comes only from quantities. The invoice issued from a décompte is T35.
 
 ## 6. Controls (soft)
@@ -114,6 +122,7 @@ No balance is stored except the figures of an issued décompte, which is a docum
 |---|---|---|---|
 | T27 | `feature/c5-client-decompte` | This spec: market, décomptes, account, list, Excel | V91 |
 | T40 | `feature/t40-client-quantity-controls` | MK8–MK10: client cumul against the market and the site, home line, demo market (D168) | — |
+| T86 | `fix/client-bill-articles` | MK11: work already billed keeps its article and its price | — |
 | T35 | later | The invoice issued from an issued décompte, El Fatoora | — |
 | later | — | Release of the retention at réception; PDF of the décompte in the client's layout; advance repayment threshold of the decree | — |
 

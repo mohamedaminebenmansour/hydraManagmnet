@@ -2,6 +2,7 @@ package tn.hydra.market;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -14,7 +15,7 @@ public final class MarketChecks {
     /** TODO: someone must act. URGENT: act before going on. INFO: nothing can be compared, said so that it is not read as « all right ». */
     public enum Level { URGENT, TODO, INFO }
 
-    /** code: MARKET_ARTICLE, MARKET_TOTAL, SITE, SITE_NONE. key: the article, null when the check is about several. */
+    /** code: MARKET_ARTICLE, MARKET_TOTAL, SITE, SITE_NONE, ARTICLE_GONE, PRICE_CHANGED. key: the article, null when the check is about several. */
     public record Check(String code, Level level, String key, String text) {}
 
     /** One article: its market quantity and the client's cumul. */
@@ -59,6 +60,38 @@ public final class MarketChecks {
         }
         urgent.addAll(todo);
         return urgent;
+    }
+
+    /** T86 (MK11): what a new version of the bordereau changed for work already billed. The amounts are right; the change is never silent. */
+    static List<Check> versions(List<MarketQuery.Line> lines) {
+        List<Check> out = new ArrayList<>();
+        for (MarketQuery.Line l : lines) {
+            if (l.gone()) {
+                if (l.done().signum() != 0) {
+                    out.add(new Check("ARTICLE_GONE", Level.TODO, l.key(), "« " + l.designation() + " » n'est plus dans le bordereau : " + MarketWords.qty(l.done())
+                            + " " + l.unit() + " déjà décomptés restent comptés. S'il a seulement changé de nom, remettez l'ancien nom dans une nouvelle version du bordereau."));
+                } else {
+                    out.add(new Check("ARTICLE_GONE", Level.TODO, l.key(), "« " + l.designation() + " » n'est plus dans le bordereau, mais le brouillon le compte : "
+                            + MarketWords.qty(l.draft()) + " " + l.unit() + ". Effacez cette quantité, ou saisissez-la sur le nouvel article."));
+                }
+                continue;
+            }
+            List<WorkDone.Part> old = l.parts().stream().filter(p -> p.price().compareTo(l.unitPrice()) != 0).toList();
+            if (!old.isEmpty()) {
+                out.add(new Check("PRICE_CHANGED", Level.INFO, l.key(), "« " + l.designation() + " » : le prix est maintenant " + MarketWords.money(l.unitPrice()) + ". Déjà décompté, au prix d'avant : "
+                        + String.join(", ", old.stream().map(p -> MarketWords.qty(p.quantity()) + " " + l.unit() + " à " + MarketWords.money(p.price())).toList())
+                        + ". Vérifiez dans l'avenant que le nouveau prix ne vaut que pour la suite."));
+            }
+        }
+        return out;
+    }
+
+    /** Both lists, the most urgent first. */
+    static List<Check> with(List<Check> a, List<Check> b) {
+        List<Check> out = new ArrayList<>(a);
+        out.addAll(b);
+        out.sort(Comparator.comparing(Check::level));
+        return out;
     }
 
     /** What someone must act on; INFO only says what could not be compared. */

@@ -81,15 +81,22 @@ public class MarketDetail {
         if (d.opening()) {
             throw new ResourceNotFoundException("MKT_OPENING_NO_EXCEL", "La situation de départ ne s'exporte pas : le client a déjà le décompte n°" + d.number() + " sur papier.");
         }
-        Map<String, BigDecimal> before = new HashMap<>();
-        for (DecompteRow x : all) {
-            if (x.figures() != null && x.number() < d.number()) query.quantities(x.id()).forEach((k, q) -> before.merge(k, q, BigDecimal::add));
-        }
-        Map<String, BigDecimal> period = query.quantities(decompteId);
+        // MK11: the paper as it was that day: the bordereau version it was made with, and only the décomptes up to it. One row per price.
+        List<MarketQuery.Billed> upTo = query.billed(me, h.id()).stream().filter(b -> b.issued() && b.number() <= d.number()).toList();
+        Integer version = upTo.stream().filter(b -> b.number() == d.number()).map(MarketQuery.Billed::version).max(Integer::compare).orElse(null);
+        Map<String, List<WorkDone.Part>> before = new HashMap<>();
+        for (Line l : query.lines(me, h, version, upTo.stream().filter(b -> b.number() < d.number()).toList())) before.put(l.key(), l.parts());
         List<Object[]> rows = new ArrayList<>();
-        for (Line l : query.lines(me, h)) {
-            BigDecimal b = before.getOrDefault(l.key(), BigDecimal.ZERO), p = period.getOrDefault(l.key(), BigDecimal.ZERO), after = b.add(p);
-            rows.add(new Object[] {l.articleNo(), l.designation(), l.unit(), l.quantity(), l.unitPrice(), b, p, after, Decompte.money(after.multiply(l.unitPrice()))});
+        for (Line l : query.lines(me, h, version, upTo)) {
+            List<WorkDone.Part> was = before.getOrDefault(l.key(), List.of());
+            List<BigDecimal> prices = new ArrayList<>(was.stream().map(WorkDone.Part::price).toList());
+            l.parts().stream().map(WorkDone.Part::price).filter(p -> WorkDone.indexOf(was, p) < 0).forEach(prices::add);
+            if (prices.isEmpty()) prices.add(l.unitPrice());
+            for (BigDecimal price : prices) {
+                BigDecimal b = WorkDone.at(was, price), after = WorkDone.at(l.parts(), price);
+                rows.add(new Object[] {l.articleNo(), l.designation(), l.unit(), l.gone() ? null : l.quantity(), price, b, after.subtract(b), after,
+                        Decompte.money(after.multiply(price))});
+            }
         }
         Decompte.Figures f = d.figures();
         List<Object[]> sums = new ArrayList<>();

@@ -147,6 +147,23 @@ describe('Marchés clients pages (T27)', () => {
     expect(cells[1]).toContain('—');
   });
 
+  it('keeps an article that left the bordereau, and the price of the work already billed (T86)', () => {
+    setup(MarketComponent, { id: 'm1' });
+    const f = TestBed.createComponent(MarketComponent);
+    f.detectChanges();
+    const line = detail().lines[0];
+    TestBed.inject(HttpTestingController).expectOne('/api/markets/m1').flush(detail({ lines: [
+      { ...line, unitPrice: 25, done: 700, doneAmount: 14500, parts: [{ price: 20, quantity: 600 }, { price: 25, quantity: 100 }] },
+      { ...line, key: '3|tube', designation: 'Tube', quantity: 0, amount: 0, done: 40, doneAmount: 800, parts: [{ price: 20, quantity: 40 }], gone: true }] }));
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    Array.from(el.querySelectorAll<HTMLElement>('[role=tab]')).find(t => t.textContent!.includes('Travaux'))!.click();
+    f.detectChanges();
+    const rows = Array.from(el.querySelectorAll('hydra-grid tbody tr')).map(r => flat(r.textContent!));
+    expect(rows[0]).toContain('70 % · 600 à 20,000');
+    expect(rows[1]).toContain('Plus dans le bordereau');
+  });
+
   it('who may only read sees no button to write', () => {
     setup(MarketComponent, { id: 'm1' });
     const f = TestBed.createComponent(MarketComponent);

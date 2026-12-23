@@ -17,7 +17,7 @@ import { DecompteFormComponent } from './decompte-form.component';
 import { MarketFormComponent } from './market-form.component';
 import { DecompteRow, Detail, MarketApi } from './market.api';
 import { MarketOpeningFormComponent } from './opening-form.component';
-import { CHECK_LOOK, STATES, figureLines, missingLines, qtyText, rateText } from './market-words';
+import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
 
 type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements';
 
@@ -113,9 +113,9 @@ export class MarketComponent {
     { key: 'unitPrice', label: 'Prix unitaire HT', kind: 'money' }, { key: 'amount', label: 'Montant HT', kind: 'money' },
     { key: 'doneText', label: 'Cumul décompté', sub: 'percent' }, { key: 'siteText', label: 'Accepté sur chantier' }, { key: 'doneAmount', label: 'Travaux HT', kind: 'money' },
   ];
-  protected readonly lineRows = computed(() => (this.data()?.lines ?? []).map(l => ({ ...l, quantityText: qtyText(l.quantity), doneText: qtyText(l.done),
+  protected readonly lineRows = computed(() => (this.data()?.lines ?? []).map(l => ({ ...l, quantityText: l.gone ? 'Plus dans le bordereau' : qtyText(l.quantity), doneText: qtyText(l.done),
     siteText: qtyText(this.data()!.site[l.key]),
-    percent: l.quantity ? `${String(Math.round((l.done / l.quantity) * 1000) / 10).replace('.', ',')} %` + (l.draft ? ` · ${qtyText(l.draft)} en brouillon` : '') : '' })));
+    percent: doneText(l) })));
   protected readonly lineTotals = computed(() => {
     const ls = this.data()?.lines ?? [];
     return { amount: ls.reduce((n, l) => n + l.amount, 0), doneAmount: ls.reduce((n, l) => n + l.doneAmount, 0) };

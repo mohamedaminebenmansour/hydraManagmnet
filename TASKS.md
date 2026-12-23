@@ -73,6 +73,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T25 | **C3** Cash tickets checked as one batch, refill of the same amount, open advance per person (`docs/modules/cash/caisse-chantier.md`, D164) | claude | done | `claude/project-thread-0y9bl5` | T17, T21 |
 | T26 | **C4** Account with the main contractor (a second kind of client market). **Spec written**: `docs/modules/market/titulaire.md`, D177; accountant answers K-15, K-16 before S1 | — | todo | `feature/c4-lead-account` | T24 |
 | T27 | **C5** Client market and décompte: lines A–J, account « Reste à encaisser », Excel of the décompte (`docs/modules/market/spec.md`, D167, V91). Quantity checks W-04/W-05 are T40 (PR #135) | account2 | done | `feature/c5-client-decompte` | T24 |
+| T86 | **The client bill keeps work already billed** when the bordereau changes: a renamed or deleted article stays counted, a new price counts only for what follows, both are said (MK11, `docs/modules/market/spec.md`). No migration | account2 | review | `fix/client-bill-articles` | T27 |
 | T28 | **M1** Money tree « Où va l'argent »: four views, same lines as Excel, path of one payment (`docs/plan-metier/50-VOIR-L-ARGENT-ARBRE-TABLEAUX-ALERTES.md` §2, §9). D153 approved. Spec first. Fix 20/12: rights checked once per chantier (V84) | account2 | done | `feature/m1-money-tree` | T17, T18 |
 | T29 | **M2** State of each bank and box, alerts with one person and one action, thresholds per company. Fix 20/12: the gérant home counts the alerts followed by the team | account2 | done | `feature/m2-accounts-alerts` | T19, T28 |
 | T30 | **M3** Company and chantier dashboards, Monday summary as PDF. No « profit » before T27 (`docs/modules/cash/tableaux-de-bord.md`, D161) | claude | done | `claude/project-thread-ipcqs4` | T29 |
@@ -165,6 +166,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 - **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
   like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.
+- **T86 the client bill (account2, 2026-12-23)** — branch `fix/client-bill-articles`, no migration, no new right. New `market/WorkDone`; `MarketQuery.Line` has `parts` and `gone`; tests `WorkDoneTest`, `MarketVersionTest`.
+  Left: two names are never joined by HYDRA (T87); an avenant that also reprices old work cannot be typed; the row number T86 comes from planning document 10 (branch `docs/system-order`).
 - **T1 the four old branches (account2, 2026-12-22)** — compared on GitHub with `main`. `feature/approval-rules` (PR #1, #2), `feature/ouvrages`, `chore/cleanup` (PR #3): no commit that `main` does not have, **close**.
   `feature/bordereau`: four commits that were never merged as they are, but its 15 files are all in `main` in a later version (PR #13 to #16), with every method and every test, **close**. O8 can delete the four.
 - **T10 and T52 put in order (account2, 2026-12-22)** — branch `chore/review-docs-40-42`, documents only, after #200. Verdict in `docs/plan-metier/40-42-VERDICT.md`. T52 was already merged: only its line was old.

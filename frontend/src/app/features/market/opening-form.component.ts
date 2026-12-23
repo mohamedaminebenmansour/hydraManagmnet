@@ -46,7 +46,7 @@ const text = (v: number) => (v ? String(v).replace('.', ',') : '');
         <ol class="lines">
           @for (l of detail()?.lines ?? []; track l.key) {
             <li>
-              <span class="what">{{ l.articleNo }} {{ l.designation }} <small>Marché : {{ qty(l.quantity) }} {{ l.unit }} à {{ money(l.unitPrice) }}</small></span>
+              <span class="what">{{ l.articleNo }} {{ l.designation }} <small>{{ l.gone ? 'Plus dans le bordereau' : 'Marché : ' + qty(l.quantity) + ' ' + l.unit + ' à ' + money(l.unitPrice) }}</small></span>
               <label class="qty">
                 <span class="sr">Cumul, {{ l.designation }}</span>
                 <input class="hy-input num" inputmode="decimal" placeholder="0" [value]="cumul()[l.key] ?? ''" [disabled]="locked()" (input)="type(l.key, $any($event.target).value)" />
