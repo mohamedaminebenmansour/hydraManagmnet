@@ -5,8 +5,8 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (23/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
-**Next** (order said by the owner on 22/12/2026: base, then money, then map): **T108**, then T106 step 1, then one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V125** (never V113, V117, V118), next decision **D236**, next task **T110**.
+**Next** (order said by the owner on 22/12/2026: base, then money, then map): the seven steps before the trial (T108, T110 to T115, T59; owner's go of 23/12/2026, in review), then T106 step 1, then one real month (T12). No new module before the month.
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V127** (never V113, V117, V118), next decision **D243**, next task **T116**.
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -131,7 +131,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count (`docs/modules/field/mes-tickets.md`, D195) | claude | done (PR #183) | `claude/project-thread-5vkpco` | T14 |
 | T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | claude | done | `claude/project-thread-oyqge9` (V101, D191) | T14 |
 | T58 | **Prévision with a picture**: done in T66 (PR #176). **Argent menu in three groups** (Chaque jour, Contrôler, Décider): `docs/core/FRONT-V2.md` §3, D197 | claude | done (PR #188) | `feature/argent-menu` | T49 |
-| T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first; content proposed in `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md` | — | todo | — | the trial |
+| T59 | **Sheet of the day**: people, machines, hours, reason of a stop, quantity, photos; the whole day of a chantier on one page (`docs/modules/field/feuille-du-jour.md`, V126, D241). Asked by the owner before the trial | claude | review | `claude/project-thread-qxx5pe` | T114 |
 
 **Ideas waiting for the owner's yes** (stage 4; `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md`). Proposed, **not approved**: do not start one before the owner says so
 
@@ -177,8 +177,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T105 | **« Plan » page**: map of the company, article in the centre, live counts. Specification in PR 224, which says T98 (taken): give it this number and put it up to date with `main` | — | todo | `feature/plan-page-spec` | owner's yes, the trial |
 | T106 | **Circuits each company sets by itself**, with versions (`docs/modules/process/circuits-configurables.md`). Step 1, before the trial: a request keeps the circuit it started with, a test first | — | blocked | — | owner's yes, T108 |
 | T107 | **Design foundation**: one alert, one detail on hover, warning lights by role (`docs/product/design-study-2026-12/5-FOUNDATION.md`) | — | blocked | — | owner's seven decisions |
-| T108 | **« Total payé » of a third party**: a cancelled payment is not counted, the tax withheld is shown apart (`PartyMoneyQuery.cashSummary`; planning document 12 §4). A test first | — | todo | — | T101 |
-| T109 | **No real name in the repository**: names of the old cash Excel in a private file, invented names elsewhere (`docs/controle/NOMS-PRIVES.md`, D235). No migration | claude | review | `claude/project-thread-uz71a5` | — |
+| T108 | **« Total payé » of a third party**: a cancelled payment is not counted, the tax withheld is shown apart (`PartyMoneyQuery.cashSummary`; planning document 12 §4). A test first | claude | review | `claude/project-thread-qxx5pe` | T101 |
+| T109 | **No real name in the repository**: names of the old cash Excel in a private file, invented names elsewhere (`docs/controle/NOMS-PRIVES.md`, D235). No migration | claude | done (PR #231) | `claude/project-thread-uz71a5` | — |
+| T110 | **Prices of the client follow a right** (`docs/core/ACCESS-MATRIX.md` §3, V125, D236) | claude | review | `claude/project-thread-qxx5pe` | — |
+| T111 | **Who sees a problem says it**: chef de chantier, quality, safety (V125, D237) | claude | review | `claude/project-thread-qxx5pe` | — |
+| T112 | **Roles Magasinier and Métreur**, finance reads « Contrôle caisse » (V125, D238) | claude | review | `claude/project-thread-qxx5pe` | T110 |
+| T113 | **Page « Essais de qualité »** for who has no access to the market (V125, D239) | claude | review | `claude/project-thread-qxx5pe` | T96 |
+| T114 | **Quantities typed once**: accepted on site, proposed in the décompte and the attachement (`docs/modules/field/feuille-du-jour.md` §3, V126, D240) | claude | review | `claude/project-thread-qxx5pe` | T87 |
+| T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | review | `claude/project-thread-qxx5pe` | T59, T114 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -200,6 +206,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **Every role before the trial (claude, 2026-12-24)** — T108, T110 to T115, T59, branch `claude/project-thread-qxx5pe`, migrations **V125, V126**, D236 to D242. Everybody signs in again after the merge.
+  A price of the client leaves the server only through `ClientPrices`. The accepted quantity of the site is proposed by a button, never written by itself. Hours are a guide, never an expense.
+  Left: cost of an hour of each trade (owner, `52` X-03), stock exits with an article, planned cost per article.
 
 - **First conversation of the owner reviewed (account2, 2026-12-24)** — branch `docs/ideas-first-conversation`, on top of `docs/state-2026-12-23` (PR 230 first). Documents only: planning document 13, opinions, no new task. Left: the owner chooses; idea 3 (proven or deduced) goes into T89, idea 1 (the day of a site) is decided with T59.
 

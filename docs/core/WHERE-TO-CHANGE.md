@@ -52,6 +52,11 @@
 | Where a letter is, what is late; the words a model may use | 🔧 | `B/letter/LetterRules.java`, `B/letter/LetterDraft.java` | `T/letter/LetterRulesTest.java` |
 | Interest rate for late payment, 360 or 365 days, days before a price update, minimum proposed | ⚙ | `/a-reclamer`, « Règles et taux » | `T/market/claim/ClaimTest.java` |
 | What can be claimed from a client, and how late interest is counted | 🔧 | `B/market/claim/ClaimQuery.java`, `B/market/claim/LateInterest.java` | `T/market/claim/ClaimRulesTest.java` |
+| Cost of one hour of a trade or a machine; names of the list | ⚙ | `/fiches`, « Métiers et engins » | `T/field/SiteDayTest.java` |
+| What the sheet of the day asks and refuses | 🔧 | `B/field/SiteDayService.java`, `F/features/field/day-form.component.ts` | `T/field/SiteDayTest.java` |
+| Which site quantities are proposed to bill or to pay a subcontractor | 🔧 | `MarketQuery.site`, `B/subcontract/SiteWorkQuery.java` | `T/field/SiteDayTest.java` |
+| What the page of an article shows | 🔧 | `B/article/ArticlePageQuery.java` | `T/field/SiteDayTest.java` |
+| Who sees the prices of the client | ⚙ | « Rôles », « Voir les prix du client » | `T/security/JobRightsTest.java` |
 | Account of a subcontractor | 🔧 | `B/subcontract/Account.java` | `T/subcontract/SubcontractTest.java` |
 | Points before closing a month | 🔧 | `B/period/MonthChecks.java` | `T/period/MonthReviewTest.java` |
 
@@ -65,7 +70,7 @@
 | Every list: filters, table, cards on a phone | `F/shared/list` | same |
 | An icon | `F/shared/ui/icons.ts` | same |
 | Menu: places, groups of « Argent », order, names | `F/core/modules/places.ts`, then the `….manifest.ts` of the feature | Yes |
-| Menu of who works on site (six pages) | `F/core/modules/site-menu.ts` | |
+| Menu of who works on site (seven pages at most) | `F/core/modules/site-menu.ts` | |
 | Lines of the home page: words, icon | `F/features/home/home-lines.ts` | Yes |
 | Which lines are on the home page | `B/home/HomeQuery.java` (server), test `T/home/HomeTest.java` | Yes |
 | See all the pieces on one page | `/modeles` (`F/features/modeles/modeles.component.ts`) | On a developer's PC only |

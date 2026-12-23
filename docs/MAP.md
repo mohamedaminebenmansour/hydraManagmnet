@@ -183,6 +183,10 @@ V123 letter_register (T95, D233: tables `let_setting`, `let_model`, `let_letter`
 start page `docs/modules/letter/README.md`; tests `letter/*Test`).
 V124 money_to_claim (T104, D234: tables `mkt_claim_setting`, `mkt_interest_rate`, `mkt_claim`, columns `mkt_contract_card.offer_on`, `advance_percent`, `let_letter.claim_id`; back `market/claim/`, `/api/claims`; front `features/market/claim/`,
 page `/a-reclamer`; spec `docs/modules/market/argent-a-reclamer.md`; tests `market/claim/*Test`).
+V125 every_job_can_work (T110 to T113, D236 to D239: rights `CLIENT_PRICE_READ`, `QUALITY_WRITE`, roles `MAGASIN`, `METREUR`; back `project/ClientPrices`, `ticket/TicketFilter`; front `features/market/tests-page.component.ts`,
+route `/essais`; test `security/JobRightsTest`).
+V126 site_day (T59, T114, T115, D240 to D242: tables `site_day`, `site_day_line`, `site_resource`, columns `site_entry.asked_article_id`, `contract_id`, right `SITE_DAY_READ`; back `field/SiteDay*`, `field/SiteResourceService`,
+`subcontract/SiteWorkQuery`, `article/ArticlePageQuery`; front `features/field/day*`, `features/projects/article-page.component.ts`, routes `/fiches`, `/fiches/:projectId/:day`, `/projects/:id/articles/:articleId`; test `field/SiteDayTest`).
 V116 withholding (T100 to T102, D226 to D228: `purchase_tax` kind `WITHHOLDING` with `from_amount`/`below_amount`, rule on `party`, tables `payment_withholding`, `withholding_settlement`, `withholding_certificate`, view `payment_withholding_state`;
 back `withholding/` (`Withholding` = the calculation, `PaymentWithholding` writes it on a payment, `WithholdingQuery` reads debt and certificates, `/api/withholdings`), `market/ClientCertificates` (`/api/market-certificates`);
 front `features/cash/withholding/` (page `/tresorerie/retenues`), `features/cash/operation/operation-withholding.component.ts`; spec `docs/modules/cash/retenue-a-la-source.md`; tests `withholding/WithholdingTest`, `market/ClientCertificateTest`).

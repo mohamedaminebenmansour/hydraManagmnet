@@ -339,6 +339,15 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D235 (23/12/2026, owner's request, T109)**: no real name of a company, project, partner, subcontractor or bank account in the repository, tests and documents included. What the program needs to read the company's old Excel is in a private file (`docs/controle/NOMS-PRIVES.md`); examples use invented names (SOC-A, Alpha, « Ali Exemple »).
 
+**D236 (23/12/2026, owner's go, T110)**: the prices of the client follow a right, `CLIENT_PRICE_READ`, given to the jobs that make or read the contract. The other jobs see articles and quantities.
+**D237 (23/12/2026, owner's go, T111)**: who sees a problem on a chantier may say it: chef de chantier, QA, HSE.
+**D238 (23/12/2026, owner's go, T112)**: two default roles, Magasinier and Métreur. The métreur prepares a décompte and never issues it. Finance opens « Contrôle caisse » to read.
+**D239 (23/12/2026, owner's go, T113)**: tests of quality have their own right and page; quality does not need the market.
+**T108 (23/12/2026)**: « Total payé » does not count a cancelled payment and shows the tax withheld apart (`PartyMoneyQuery`).
+**D240 (23/12/2026, owner's go, T114)**: a quantity accepted on site is proposed in the décompte and in the attachement; a person confirms. The signed paper of the client stays the master. Who did the work is said at the check.
+**D241 (23/12/2026, owner's go, T59)**: sheet of the day by trade and machine, not by person; hours × cost of an hour is a guide, never added to the expenses. `docs/modules/field/feuille-du-jour.md`.
+**D242 (23/12/2026, owner's go, T115)**: one page per article, which only reads; each part follows the right of its own page. `docs/modules/project/page-article.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

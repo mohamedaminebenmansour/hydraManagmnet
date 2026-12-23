@@ -142,6 +142,8 @@ building each module. Periods: Daily · Weekly · Monthly · Quarterly (3 mois) 
 | Monthly | Quality report, open non-conformities | 🏠 « Réserves ouvertes » by age |
 | At réception | Liste des réserves, levée | Ticket list per project |
 
+> Built (T113, 23/12/2026): page « Essais de qualité », « Signaler un problème », sheets of the day.
+
 ## HSE
 | Period | Work | System support |
 |---|---|---|
@@ -149,7 +151,11 @@ building each module. Periods: Daily · Weekly · Monthly · Quarterly (3 mois) 
 | Weekly | Toolbox talk, incidents | ⚡ incident not closed |
 | Monthly / Yearly | Statistics, training plan, PPE stock | Report, ⚡ training expiry |
 
+> Built (T112): « Signaler un problème », « Arrêts », sheets of the day (who was on site, photos).
+
 ## Magasinier / parc matériel
+> Role ready since V125 (T112): « Accueil », « Chantiers », « Stock ». Idle machines are said on the sheet of the day (T59).
+
 | Period | Work | System support |
 |---|---|---|
 | Daily | BL in, sorties to sites, returns | 🏠 quick « Entrée / Sortie » |
@@ -158,6 +164,8 @@ building each module. Periods: Daily · Weekly · Monthly · Quarterly (3 mois) 
 | Quarterly / Yearly | Full inventory, vehicle insurance / visite technique | ⚡ expiry dates |
 
 ## RH / pointage
+> « Fiches du jour » (T59) gives hours per trade and per chantier, with Excel. Not per person.
+
 | Period | Work | System support |
 |---|---|---|
 | Daily | Attendance per site (from journals) | Pre-filled from journal |

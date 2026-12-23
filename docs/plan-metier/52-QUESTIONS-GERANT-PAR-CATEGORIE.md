@@ -348,6 +348,17 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | W-10 | Quel numéro voulez-vous sur vos bons de commande ? | G, A | BC-2026-0001 | « Contrôles » |
 | W-11 | Quelle perte acceptez-vous sur le tuyau et le béton (2 %, 5 %) ? À partir de quand une commande est-elle « en double » ? | I, A | 0 % de dépassement ; 30 jours | « Contrôles » |
 
+## X. Rôles, fiche du jour et page d'un article (T59, T110 à T115, 23/12/2026)
+
+| # | Question | Qui | Par défaut | Où le changer |
+|---|---|---|---|---|
+| X-01 | L'acheteur et l'ingénieur doivent-ils voir les prix du client ? | G | Non | Rôles, « Voir les prix du client » |
+| X-02 | Le métreur peut-il accepter les saisies du chantier ? | G | Oui, sur ses chantiers | Rôles, « Vérifier les saisies de terrain » |
+| X-03 | Combien coûte une heure de chaque métier et de chaque engin pour l'entreprise ? | G, F | Vide : heures comptées, aucun montant | « Fiches du jour », « Métiers et engins » |
+| X-04 | Faut-il le nom de chaque ouvrier (pointage, paie) ? | G | Non : un nombre par métier | Étape RH |
+| X-05 | Qui a fait le travail : le chef de chantier peut-il le dire lui-même ? | G | Non : la personne qui vérifie | Code (petit) |
+| X-06 | Une fiche peut-elle être changée après le mois clôturé ? | G | Oui, avec son historique : elle ne porte aucun montant | Code (petit) |
+
 ## Z. Déjà répondu ou mis de côté
 
 | Question | Réponse | Source |

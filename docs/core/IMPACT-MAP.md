@@ -14,10 +14,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
-| `bon_livraison` | V33 | — | cash, field, purchase |  |
-| `bon_livraison_line` | V33 | purchase | field |  |
-| `bordereau_line` | V37 | config, project | market, quality, subcontract, timeline |  |
-| `bordereau_version` | V37 | project | config, cost, market, quality, subcontract |  |
+| `bon_livraison` | V33 | — | article, cash, field, purchase |  |
+| `bon_livraison_line` | V33 | purchase | article, field |  |
+| `bordereau_line` | V37 | config, project | article, field, market, quality, subcontract, timeline |  |
+| `bordereau_version` | V37 | project | article, config, cost, field, market, quality, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -62,7 +62,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | imports, stock |  |
-| `item_need` | V121 | purchase | — |  |
+| `item_need` | V121 | purchase | article |  |
 | `let_file` | V123 | letter | — |  |
 | `let_letter` | V123 | letter | market |  |
 | `let_model` | V123 | letter | — |  |
@@ -83,8 +83,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_service_order` | V122 | market | letter |  |
 | `mkt_signed` | V119 | market | — |  |
 | `mkt_signed_line` | V119 | market | — |  |
-| `mkt_stop` | V122 | market | letter |  |
-| `mkt_stop_cause` | V122 | market | letter |  |
+| `mkt_stop` | V122 | market | field, letter |  |
+| `mkt_stop_cause` | V122 | market | field, letter |  |
 | `mkt_stop_file` | V122 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
@@ -95,7 +95,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `number_format` | V121 | common | — |  |
 | `organization` | V1 | config | cash, letter, market, organization, purchase, subcontract, tax, user, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config, withholding | check, cost, field, letter, market, period, process, purchase, subcontract, tax, ticket | ⚠ |
+| `party` | V20 | cash, config, withholding | article, check, cost, field, letter, market, period, process, purchase, subcontract, tax, ticket, timeline | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | check, period, withholding |  |
@@ -112,8 +112,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config, project |  |
 | `process_template_step` | V17 | process | cash, project |  |
-| `project` | V5 | config, project | cash, check, common, cost, document, event, field, guard, home, letter, market, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
-| `project_article` | V105 | project | purchase, quality, subcontract |  |
+| `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
+| `project_article` | V105 | project | article, purchase, quality, subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
@@ -125,23 +125,26 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `quality_test` | V119 | quality | — |  |
 | `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
-| `site_entry` | V76 | field | cash, period, process |  |
+| `site_day` | V126 | field | article |  |
+| `site_day_line` | V126 | field | article |  |
+| `site_entry` | V76 | field | article, cash, period, process |  |
 | `site_media` | V76 | field | cash |  |
+| `site_resource` | V126 | field | article |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
-| `stock_item` | V30 | — | field, imports, purchase, stock, subcontract, timeline |  |
+| `stock_item` | V30 | — | article, field, imports, purchase, stock, subcontract, timeline |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
-| `sub_amendment_line` | V89 | subcontract | — |  |
-| `sub_attachment` | V87 | subcontract | project, tax |  |
-| `sub_attachment_line` | V87 | subcontract | tax |  |
+| `sub_amendment_line` | V89 | subcontract | article |  |
+| `sub_attachment` | V87 | subcontract | article, project, tax |  |
+| `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | project, tax |  |
+| `sub_contract` | V87 | subcontract | article, field, project, tax |  |
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
-| `sub_contract_line` | V87 | subcontract | tax |  |
+| `sub_contract_line` | V87 | subcontract | article, field, tax |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |

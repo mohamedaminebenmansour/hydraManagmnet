@@ -22,6 +22,8 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
   « what is left on this bill » or « how long this client takes » is asked; never sum receipts again. Rules CB1–CB10: `vie-du-decompte.md`.
 - (T96, V119, D229) Proofs before a bill: `BillingProofs` (what is missing), `SignedAttachment` (the paper of the client, the reference), `quality/` (tests asked per article, PV). Spec `preuves-avant-facturation.md` (PF1–PF5).
 - (T102, V116, D228) `ClientCertificates`: the withholding certificate the client owes for each décompte paid. Shown in « Argent → Retenues à la source ».
+- (T114, D240) `PreviewLine.onSite`: the cumul accepted on site at the end of the period, proposed by a button. Rules QT1–QT4: `docs/modules/field/feuille-du-jour.md`.
+- (T113, D239) Page « Essais de qualité » (`/essais`, `QUALITY_WRITE`): the same tests as the tab of the market, for who has no access to the market.
 - (T91, D218) `Line.provisional`: a price the client has not signed; its `amount` is zero, so it is outside the market. Spec `docs/modules/project/articles-a-la-main.md`.
 - (T94, V122, D232) `delay/`: `DelayClock` (pure: end, days left, penalty), `StopRules` (pure: where a stop is), `DelayClocks` (the clock of every market). Ask « when does it end » only there; it is never stored. Spec `delai-et-arrets.md`.
 - Front `frontend/src/app/features/market/`.
