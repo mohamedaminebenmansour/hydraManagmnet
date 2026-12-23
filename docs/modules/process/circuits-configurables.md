@@ -1,6 +1,6 @@
 # Spec — Configurable circuits, company strategy, journal, person
 
-> 23/12/2026, at the owner's request. **Proposal, not approved. No code.** Task **T106**. Take a decision number before starting.
+> 23/12/2026, at the owner's request. **Step 1 (§2) is approved and built (V128, D244). The rest is a proposal, not approved, no code.** Task **T106**.
 > It extends the engine of this module (D21: one engine) and the « Contrôles » (T96, D229, merged). It never adds a second engine or a second list of controls.
 > Older source: `docs/plan-metier/11` §4 (sequence, parallel, visual editor, versions), D98.
 
@@ -9,7 +9,15 @@ Each company works in its own way. The gérant chooses how strict HYDRA is, buil
 
 ## 2. First: a request keeps its circuit
 `docs/plan-metier/11` §4.4 asks that a running request keeps the version of the circuit it started with, to its end, whatever is changed in the settings meanwhile.
-It is not built: a request keeps `template_id` only. First step of the work (T106): a test on a circuit changed while a request runs, then CV1.
+Built (T106 step 1, V128, D244), without any new gesture for the user:
+- `process_version` and `process_version_step` hold the steps of a circuit as they were. Same steps = same version. The application can add one, never change or delete one.
+- `process_instance.version_id` is written by a trigger when the request starts, whoever starts it, and never changes (`REQUEST_CIRCUIT_FROZEN`).
+- Everything about a **running request** reads the version (`RequestStart`, `StepApproval`, `RequestReads`, `MyTasks`, `MyActionsSql`, `DecisionQuery`, `VoucherService`). Everything about **the next request** reads the settings
+  (`TemplateReads`, `OperationPreview`, `RolesNeeded`). A new reader must choose the right one.
+- The page of a circuit says how many running requests keep the circuit as it was.
+- Who holds a role is still read on the day: a new finance person approves an old request. Only the steps are kept.
+- Requests started before V128 took the steps of the day of V128: nobody had kept the older ones.
+- Deleting a step or stopping a circuit while a request runs is still refused, as before.
 
 ## 3. Rules
 - **CV1 — Versions.** Publishing makes a new version. A request keeps the version it started with, to its end. A published version is never changed.
@@ -47,7 +55,7 @@ It is not built: a request keeps `template_id` only. First step of the work (T10
 ## 7. Steps
 | Step | Content | Waits for |
 |---|---|---|
-| 1 | CV1, with the test of §2 | — |
+| 1 (done, V128) | CV1 without the page of versions, with the test of §2 | — |
 | 2 | `hydra-person`, card, then photo | INPDP for the photo only |
 | 3 | Builder in sequence, for payments and orders, test, publish | 1 |
 | 4 | Controls in the circuit (CV4, CV10) | — (T96 is merged) |

@@ -12,11 +12,12 @@ One approval engine for every document: rules, steps, who approves, absences. «
 | Screens | `frontend/src/app/features/process/` |
 | Pages | `/mes-actions`, `/qui-bloque` (gérant), `/processus` |
 | API | `/api/my-actions`, `/api/blockers`, `/api/process`, `/api/processes`, `/api/projects/{projectId}/pending-approvals`, `/api/projects/{projectId}/process-role-assignees`, `/api/projects/{projectId}/process-roles-needed`, `/api/projects/{projectId}/process-templates`, `/api/projects/{projectId}/processes` |
-| Tables | `process_template`, `process_template_step`, `process_instance`, `process_step_instance`, `process_step_approval`, `process_step_document`, `project_process_template`, `project_role_assignee` |
+| Tables | `process_template`, `process_template_step`, `process_instance`, `process_step_instance`, `process_step_approval`, `process_step_document`, `project_process_template`, `project_role_assignee`, `process_version`, `process_version_step` (V128) |
 | Permissions | `PROCESS_ADMIN` |
 | Tests | `backend/src/test/java/tn/hydra/process/` |
 
 ## 3. Rules not to break
+- A running request reads its own steps (`process_version_step`, by `process_instance.version_id`), never `process_template_step`, which is for the next request (D244, `RequestCircuitTest`).
 - Never write a second approval engine: implement `ProcessSubjectHandler` in your module.
 - Whoever starts a visa cannot approve it; the gérant may, and it is recorded (D135). Written in `StepRights.ownRequest` (the approval and the page) and in `MyActionsSql` (the lists): change both.
 - Who may act on a step = SQL `hydra_holds_role`.
@@ -30,7 +31,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 3. `docs/modules/process/reprendre-une-demande.md` — take back a request, one lock for every decision: rules RD1–RD8
 3. `docs/modules/process/qui-bloque.md` — « Qui bloque quoi », rules QB1–QB8, D196
 4. `docs/modules/process/decider-dans-la-ligne.md` — deciding in the line, several at once, rules DL1–DL8, D199
-5. `docs/modules/process/circuits-configurables.md` — proposal: versions, blocks, strategy, person. Task T106; first step: a request keeps the circuit it started with
+5. `docs/modules/process/circuits-configurables.md` — T106. Built: a request keeps the circuit it started with (§2, V128). Proposal: blocks, strategy, person
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/docs/process-engine.md`
