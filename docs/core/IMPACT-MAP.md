@@ -26,7 +26,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, home, period, process, purchase, timeline |  |
+| `cash_pot` | V20 | cash, config | field, home, period, process, project, purchase, timeline |  |
 | `change_log` | V61 | — | history, timeline |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
@@ -58,9 +58,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | stock |  |
 | `mkt_bill_step` | V107 | market | — |  |
-| `mkt_decompte` | V91 | market | — |  |
+| `mkt_decompte` | V91 | market | project |  |
 | `mkt_decompte_line` | V91 | market | — |  |
-| `mkt_market` | V91 | market | config |  |
+| `mkt_market` | V91 | market | config, project |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
@@ -84,13 +84,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
-| `process_template` | V17 | process | config |  |
-| `process_template_step` | V17 | process | cash |  |
+| `process_template` | V17 | process | config, project |  |
+| `process_template_step` | V17 | process | cash, project |  |
 | `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, timeline, user |  |
 | `project_article` | V105 | project | subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
-| `project_process_template` | V18 | process | — |  |
-| `project_role_assignee` | V27 | process | — |  |
+| `project_process_template` | V18 | process | project |  |
+| `project_role_assignee` | V27 | process | project |  |
+| `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, cost, field, period, process, subcontract |  |
 | `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
 | `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
@@ -105,10 +106,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | — |  |
-| `sub_attachment` | V87 | subcontract | — |  |
+| `sub_attachment` | V87 | subcontract | project |  |
 | `sub_attachment_line` | V87 | subcontract | — |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | — |  |
+| `sub_contract` | V87 | subcontract | project |  |
 | `sub_contract_line` | V87 | subcontract | — |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | — |  |
