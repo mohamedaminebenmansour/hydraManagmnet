@@ -56,7 +56,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement` | V54 | organization | config |  |
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
-| `item_alias` | V30 | — | stock |  |
+| `item_alias` | V30 | — | imports, stock |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_decompte` | V91 | market | project |  |
 | `mkt_decompte_line` | V91 | market | — |  |
@@ -100,7 +100,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_media` | V76 | field | cash |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
-| `stock_item` | V30 | — | field, purchase, stock, subcontract, timeline |  |
+| `stock_item` | V30 | — | field, imports, purchase, stock, subcontract, timeline |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |

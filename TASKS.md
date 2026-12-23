@@ -152,7 +152,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | review | `feature/changed-by-other` (D212) | T83 merged first |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, off until the gérant turns it on (`docs/modules/platform/mail-du-matin.md`, V103, D208). The Monday report is T61 | claude | review | `claude/project-thread-3ahuvx` | — |
-| T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
+| T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm (`docs/modules/platform/import-excel.md`, D215) | claude | review | `feature/excel-suppliers-articles` | T62 merged first |
 | T83 | **« Historique » on every page**: who changed what, one entry per save, with the rights of the page (`docs/modules/platform/historique.md`, V106, D211) | claude | review | `feature/history-everywhere` | T61, T87 merged first (migration order) |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; corrections in T89, questions in `52` part U | account1 | done (PR #205) | `claude/project-thread-y2qf50` | — |
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | claude | todo | — | owner's yes, T79 |
@@ -183,6 +183,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T82 lists from Excel (claude, 2026-12-23)** — branch `feature/excel-suppliers-articles`, contains T81, T61, T87, T83, T79, T62, no migration, D215. Package `imports/`: a new kind of list is one class that implements `ListImport`. It only creates. Reading Excel or CSV is now `common/SheetRows`, comparing two names `common/WordMatch`. Not done: stock quantities, prices, filling an existing record.
 - **T62 « Dossier de départ » (claude, 2026-12-23)** — branch `feature/site-start-file`, contains T81, T61, T87, T83, T79. Migration V108 (V107 is T88's), D214. `project/start/`: a new thing to ask of a chantier is one `StartItem`, its query and its line in `site-start-words.ts`. Not done: a mark on the list of chantiers.
 - **Life of a client bill (claude, 2026-12-23)** — T88, branch `feature/client-bill-life`, contains T79 and before. Migration **V107**, D213. T65 reads `MarketBills` (what is left on each bill, the real delay of the client).
   Left for the owner: type the filing dates of the last five bills already paid (`52` U-04, J-04), so that the delay is known.
