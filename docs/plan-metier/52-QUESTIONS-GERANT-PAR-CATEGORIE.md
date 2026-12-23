@@ -321,6 +321,9 @@ Accords demandés, sans rapport avec ces réponses : T87 (une identité par arti
 | V-03 | La pénalité de retard se compte-t-elle sur le montant HT ou TTC, initial ou après avenants ? | G, C | Montant HT du marché actuel | Fiche contrat, « Montant de base » |
 | V-04 | Un ordre de service seul suffit-il chez vos clients pour ajouter des jours, ou faut-il toujours un avenant ? (décret 2014-1039, art. 83 : avenant) | G | HYDRA accepte les deux papiers et garde lequel | Rien à changer |
 | V-05 | Une demande sans preuve doit-elle être bloquée ? | G | Non, HYDRA avertit | « Règles », « Demande sans preuve » |
+| V-06 | Comment écrivez-vous vos numéros de courrier, et quel est le dernier numéro de cette année ? Une série par société ou par chantier ? | G | `COU-2026-0001`, une série par société et par année | « Courriers » → « Règles ». Une série par chantier demande du code |
+| V-07 | Qui signe les courriers, et qui rapporte la copie avec le cachet ? Sous combien de jours ? | G | « Le Gérant » ; 3 jours | « Règles » |
+| V-08 | Pouvez-vous donner vos lettres habituelles (sans vrais noms) pour remplacer nos modèles ? Certaines sont-elles en arabe ? | G | Sept modèles en français, à relire ; l'arabe s'imprime de droite à gauche | « Règles », « Modèles de courrier » |
 
 ## W. Contrôles avant d'agir (T96, T97, T103)
 

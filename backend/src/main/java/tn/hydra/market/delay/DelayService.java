@@ -131,6 +131,18 @@ public class DelayService {
         audit.log("SERVICE_ORDER_RESERVES", "mkt_market", h.id(), "{}");
     }
 
+    /** T95 (LR8): the stamped letter of reserves. The right on the order was checked when the letter was linked. */
+    @Transactional
+    public void reservedByLetter(AppUser me, UUID orderId, LocalDate on) {
+        jdbc.update("update mkt_service_order set reserved_on = ?, updated_by = ?, updated_at = now() where id = ? and org_id = ? and cancelled_at is null and reserved_on is null", on, me.getId(), orderId, me.getOrgId());
+    }
+
+    /** T95 (LR8): that letter of reserves is cancelled: the reserves are to send again. */
+    @Transactional
+    public void reservesCancelled(AppUser me, UUID orderId, LocalDate on) {
+        jdbc.update("update mkt_service_order set reserved_on = null, updated_by = ?, updated_at = now() where id = ? and org_id = ? and cancelled_at is null and reserved_on = ?", me.getId(), orderId, me.getOrgId(), on);
+    }
+
     /** One change at a time on the papers of a market. */
     private Header locked(AppUser me, UUID marketId) {
         Header h = access.header(me, marketId, MarketAccess.WRITE);

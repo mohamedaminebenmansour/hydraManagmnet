@@ -67,6 +67,7 @@
     }
   }
   <hydra-button foot label="Fermer" (press)="window.set(false)" />
+  @if (letters && asking()?.what === 'reserves' && !asking()?.order?.reservedOn) { <hydra-button foot icon="document" label="Préparer la lettre" link="/courriers" [params]="{ modele: 'RESERVES', ordre: asking()!.order.id }" /> }
   @if (asking()?.what === 'cancel') { <hydra-button foot kind="danger" icon="remove" label="Annuler l'ordre" [disabled]="text().trim().length < 3" [busy]="busy()" (press)="answer()" /> }
   @if (asking()?.what === 'reserves' && asking()?.order?.reservedOn) { <hydra-button foot label="Pas de réserves" [busy]="busy()" (press)="answer(true)" /> }
   @if (asking()?.what === 'reserves') { <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!on()" [busy]="busy()" (press)="answer()" /> }

@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { Observable } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -81,7 +83,10 @@ type Step = '' | 'request' | 'refuse' | 'cancel' | 'file';
       }
       @if (!step() && stop(); as s) {
         <div foot class="acts">
-          @if (s.canWrite && s.state === 'TO_REQUEST') { <hydra-button kind="main" icon="send" label="Demande faite au client" (press)="start('request')" /> }
+          @if (s.canWrite && s.state === 'TO_REQUEST') {
+            @if (letters) { <hydra-button kind="main" icon="document" label="Préparer la lettre" link="/courriers" [params]="{ modele: 'STOP', arret: s.id }" /> }
+            <hydra-button [kind]="letters ? 'plain' : 'main'" icon="send" label="Demande faite au client" (press)="start('request')" />
+          }
           @if (s.canWrite && (s.state === 'WAITING' || s.state === 'TO_REQUEST' || s.state === 'REFUSED') && s.marketId) { <hydra-button [kind]="s.state === 'WAITING' ? 'main' : 'plain'" icon="ok" label="Accepté par un ordre" (press)="accept(s)" /> }
           @if (s.canWrite && s.state === 'WAITING') { <hydra-button icon="refused" label="Refusé" (press)="start('refuse')" /> }
           @if (s.canWrite && s.requestedOn && s.state !== 'ACCEPTED') { <hydra-button kind="quiet" icon="redo" label="Annuler la dernière étape" [busy]="busy()" (press)="run(api.undo(s.id, s.version), 'Étape annulée')" /> }
@@ -122,6 +127,8 @@ export class StopPanelComponent {
   readonly accepted = output<Stop>();
   protected readonly api = inject(DelayApi);
   private readonly msgs = inject(MessageService);
+  /** T95: the letter of the request takes its number in the register, and its stamp says the request here by itself. */
+  protected readonly letters = inject(AuthService).can(PERM.LETTER_WRITE);
   protected readonly states = STOP_STATES;
   protected readonly kinds = FILE_KINDS;
   protected readonly kindList = Object.entries(FILE_KINDS);

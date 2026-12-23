@@ -9,6 +9,7 @@ import tn.hydra.cash.batch.BatchQuery;
 import tn.hydra.document.service.DocumentService;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.SiteEntryQuery;
+import tn.hydra.letter.LetterQuery;
 import tn.hydra.market.MarketAccess;
 import tn.hydra.market.delay.StopQuery;
 import tn.hydra.project.ProjectService;
@@ -43,11 +44,12 @@ public class RecordGate {
     private final SubcontractAccess contracts;
     private final MarketAccess markets;
     private final StopQuery stops;
+    private final LetterQuery letters;
     private final SiteEntryQuery entries;
 
     RecordGate(JdbcTemplate jdbc, AppUserRepository users, ProjectService projects, TicketService tickets, DocumentService documents,
                PurchaseOrderService orders, BonLivraisonService receipts, FactureService invoices, CashService cash, PartyService parties,
-               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, StopQuery stops, SiteEntryQuery entries) {
+               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, StopQuery stops, LetterQuery letters, SiteEntryQuery entries) {
         this.jdbc = jdbc;
         this.users = users;
         this.projects = projects;
@@ -62,6 +64,7 @@ public class RecordGate {
         this.contracts = contracts;
         this.markets = markets;
         this.stops = stops;
+        this.letters = letters;
         this.entries = entries;
     }
 
@@ -87,6 +90,7 @@ public class RecordGate {
             case CONTRACT -> contracts.header(me, id, SubcontractAccess.READ) != null;
             case MARKET -> markets.header(me, id, MarketAccess.READ) != null;
             case STOP -> stops.one(me, id) != null;
+            case LETTER -> letters.one(me, id) != null;
             case SITE_ENTRY -> entries.detail(me, id) != null;
             case BOX -> exists("select 1 from cash_pot t where t.id = ? and t.org_id = ? and hydra_sees_pot(t.id, ?)", id, me.getOrgId(), me.getId());
             case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());

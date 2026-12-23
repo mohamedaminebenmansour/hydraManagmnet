@@ -44,6 +44,13 @@ public class DocumentNumbering {
         return n;
     }
 
+    /** T95: the next count of a series whose prefix and writing belong to the company (letters). Same rules: inside the transaction that numbers the paper. */
+    public int take(UUID orgId, String docType, int year, String prefix) {
+        Integer n = jdbc.queryForObject("select hydra_next_number(?, ?, ?, ?)", Integer.class, orgId, docType, year, prefix);
+        if (n == null) throw new IllegalStateException("No number for " + docType);
+        return n;
+    }
+
     /** {@code BC-2026-0001}; past 9999 the counter simply gets longer. */
     public static String format(String prefix, int year, int n) {
         return prefix + "-" + year + "-" + String.format("%04d", n);

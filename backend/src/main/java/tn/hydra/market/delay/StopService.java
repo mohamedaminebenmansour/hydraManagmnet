@@ -112,14 +112,48 @@ public class StopService {
         if (s.state() == StopRules.State.OURS) throw new BusinessRuleException("STOP_NOT_CLAIMABLE", "Cette cause est à la charge de l'entreprise : il n'y a pas de jours à demander.");
         LocalDate on = day(r.on(), "la demande");
         if (on.isBefore(s.startedOn())) throw new BadRequestException("STOP_REQUEST_BEFORE", "L'arrêt commence le " + Words.day(s.startedOn()) + " : la demande ne peut pas être avant.");
-        boolean proven = s.files().stream().anyMatch(f -> "PROOF".equals(f.kind())) && (!s.weather() || s.rainMm() != null || s.windKmh() != null);
-        if (!proven && "BLOCK".equals(settings.of(me.getOrgId()).proofMode())) {
-            throw new BusinessRuleException("STOP_NO_PROOF", "Votre société demande une preuve avant l'envoi : ajoutez une photo ou le journal" + (s.weather() ? ", et le chiffre de pluie ou de vent." : "."));
-        }
+        boolean proven = proven(s);
+        proof(me, s);
         saved(jdbc.update("update mkt_stop set requested_on = ?, request_ref = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ? and cancelled_at is null",
                 on, text(r.text(), 60, "Le numéro"), me.getId(), id, me.getOrgId(), r.version()));
         if (paper != null && !paper.isEmpty()) file(auth, me, id, s.projectId(), "REQUEST", paper);
         audit.log("STOP_REQUESTED", "mkt_stop", id, "{\"on\":\"" + on + "\",\"proven\":" + proven + "}");
+    }
+
+    /** DA10: a request without proof leaves, or not, as the company chose. Also asked before the letter of the request takes its number (T95). */
+    public void proof(AppUser me, StopQuery.Row s) {
+        if (!proven(s) && "BLOCK".equals(settings.of(me.getOrgId()).proofMode())) {
+            throw new BusinessRuleException("STOP_NO_PROOF", "Votre société demande une preuve avant l'envoi : ajoutez à l'arrêt une photo ou le journal" + (s.weather() ? ", et le chiffre de pluie ou de vent." : "."));
+        }
+    }
+
+    private static boolean proven(StopQuery.Row s) {
+        return s.files().stream().anyMatch(f -> "PROOF".equals(f.kind())) && (!s.weather() || s.rainMm() != null || s.windKmh() != null);
+    }
+
+    /** T95 (LR8): the stamped letter asked for this stop. The right on the stop was checked when the letter was linked. A stop already asked or answered keeps what was said. */
+    @Transactional
+    public void askedByLetter(AppUser me, UUID id, LocalDate on, String number, UUID documentId) {
+        int done = jdbc.update("""
+                update mkt_stop set requested_on = greatest(started_on, ?), request_ref = left(?, 60), version = version + 1, updated_by = ?, updated_at = now()
+                 where id = ? and org_id = ? and cancelled_at is null and requested_on is null
+                """, on, number, me.getId(), id, me.getOrgId());
+        if (done == 0) return;
+        jdbc.update("insert into mkt_stop_file (org_id, stop_id, document_id, kind, created_by) values (?, ?, ?, 'REQUEST', ?)", me.getOrgId(), id, documentId, me.getId());
+        audit.log("STOP_REQUESTED", "mkt_stop", id, "{\"on\":\"" + on + "\"}");
+    }
+
+    /** T95 (LR8): that letter is cancelled: the stop is to ask again, unless the client has already answered. */
+    @Transactional
+    public void letterCancelled(AppUser me, UUID id, String number, List<UUID> copies) {
+        int done = jdbc.update("""
+                update mkt_stop s set requested_on = null, request_ref = null, version = version + 1, updated_by = ?, updated_at = now()
+                 where id = ? and org_id = ? and cancelled_at is null and request_ref = left(?, 60) and refused_on is null
+                   and not exists (select 1 from mkt_service_order o where o.stop_id = s.id and o.cancelled_at is null)
+                """, me.getId(), id, me.getOrgId(), number);
+        if (done == 0) return;
+        for (UUID copy : copies) jdbc.update("update mkt_stop_file set removed_at = now(), removed_by = ? where stop_id = ? and org_id = ? and document_id = ? and removed_at is null", me.getId(), id, me.getOrgId(), copy);
+        audit.log("STOP_STEP_UNDONE", "mkt_stop", id, "{}");
     }
 
     @Transactional

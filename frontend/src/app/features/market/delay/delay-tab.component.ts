@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { MessageService } from 'primeng/api';
+import { PERM } from '@app/core/permissions';
+import { AuthService } from '@app/core/auth.service';
 import { serverMessage } from '@app/core/services/bank.service';
 import { dateText } from '@app/shared/forms/date-text';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
@@ -31,6 +33,7 @@ export class DelayTabComponent {
   readonly changed = output<void>();
   protected readonly api = inject(DelayApi);
   private readonly msgs = inject(MessageService);
+  protected readonly letters = inject(AuthService).can(PERM.LETTER_WRITE);
   protected readonly card = viewChild.required(CardFormComponent);
   protected readonly order = viewChild.required(OrderFormComponent);
   protected readonly stopForm = viewChild.required(StopFormComponent);
