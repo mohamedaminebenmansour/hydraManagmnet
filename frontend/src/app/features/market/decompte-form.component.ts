@@ -41,7 +41,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
                 <input class="hy-input num" inputmode="decimal" [value]="typed()[l.key] ?? ''" placeholder="0" (input)="type(l.key, $any($event.target).value)" />
                 <span class="unit">{{ l.unit }}</span>
               </label>
-              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> sur {{ qty(l.marketQuantity) }}</span>
+              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> {{ l.gone ? '(plus dans le bordereau)' : 'sur ' + qty(l.marketQuantity) }}</span>
               <span class="amount">{{ money(l.periodAmount) }}</span>
             </li>
           }
@@ -123,7 +123,7 @@ export class DecompteFormComponent {
   /** The server's lines, or the market lines before its first answer. */
   protected readonly lines = computed(() => this.preview()?.lines ?? (this.detail()?.lines ?? []).map(l => ({
     key: l.key, articleNo: l.articleNo, designation: l.designation, unit: l.unit, unitPrice: l.unitPrice, marketQuantity: l.quantity, before: l.done, period: 0,
-    after: l.done, periodAmount: 0, afterAmount: l.doneAmount, over: false })));
+    after: l.done, periodAmount: 0, afterAmount: l.doneAmount, over: false, gone: l.gone })));
   private readonly request = computed<Qty[]>(() => Object.entries(this.typed()).map(([key, t]) => ({ key, quantity: readNumber(t ?? '') ?? 0 }))
     .filter(q => q.quantity !== 0 && !Number.isNaN(q.quantity)));
 

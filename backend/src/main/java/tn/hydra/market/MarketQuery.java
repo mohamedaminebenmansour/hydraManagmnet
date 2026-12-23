@@ -23,9 +23,12 @@ import java.util.UUID;
 @Service
 public class MarketQuery {
 
-    /** An article of the market: the active bordereau line, its validated cumul (issued décomptes) and the quantity of the open draft. */
+    /**
+     * An article of the market: the active bordereau line, its validated cumul (issued décomptes) and the quantity of the open draft.
+     * parts: the cumul by price (MK11). gone: already billed, but no longer in the active bordereau (deleted or renamed).
+     */
     public record Line(UUID bordereauLineId, String key, String articleNo, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice,
-                       BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft) {}
+                       BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, List<WorkDone.Part> parts, boolean gone) {}
 
     /** A décompte; figures is null for a draft (calculated by the preview). opening: the starting position (T55). */
     public record DecompteRow(UUID id, int number, String clientRef, LocalDate periodEnd, String status, String note, Decompte.Figures figures,
@@ -97,8 +100,8 @@ public class MarketQuery {
 
     /** T40 (MK8, MK9): the checks on what is already issued. */
     List<MarketChecks.Check> checks(AppUser me, Header h, List<Line> lines, Decompte.Account a) {
-        return MarketChecks.of(lines.stream().map(l -> new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), l.done())).toList(),
-                site(me, h), a.marketHt(), a.worksHt());
+        return MarketChecks.with(MarketChecks.of(lines.stream().filter(l -> !l.gone()).map(l -> new MarketChecks.Cumul(l.key(), l.designation(), l.unit(),
+                l.quantity(), l.done())).toList(), site(me, h), a.marketHt(), a.worksHt()), MarketChecks.versions(lines));
     }
 
     /** T40, home page: the markets this person may write and where a check asks for something. */
@@ -137,32 +140,70 @@ public class MarketQuery {
         return out;
     }
 
+    /** One stored quantity of a décompte, with the bordereau line that gave its price that day. */
+    record Billed(int number, boolean issued, String key, BigDecimal quantity, UUID line, int version, String articleNo, String designation, String unit, BigDecimal price) {}
+
+    /** Every quantity of the décomptes of a market, the oldest first. */
+    List<Billed> billed(AppUser me, UUID marketId) {
+        return jdbc.query("""
+                select d.number, d.status = 'ISSUED', l.article_key, l.quantity, bl.id, v.version_no, bl.article_no, bl.designation, coalesce(bl.unit, bl.unit_raw, ''),
+                       bl.unit_price
+                  from mkt_decompte_line l join mkt_decompte d on d.id = l.decompte_id and d.archived_at is null
+                  join bordereau_line bl on bl.id = l.bordereau_line_id join bordereau_version v on v.id = bl.version_id
+                 where l.org_id = ? and d.market_id = ? order by d.number, bl.sort_order, bl.id
+                """, (rs, n) -> new Billed(rs.getInt(1), rs.getBoolean(2), rs.getString(3), rs.getBigDecimal(4), rs.getObject(5, UUID.class), rs.getInt(6),
+                rs.getString(7), rs.getString(8), rs.getString(9), rs.getBigDecimal(10)), me.getOrgId(), marketId);
+    }
+
     /** The articles of the active bordereau of the chantier, one per key, with the cumul of the issued décomptes and the open draft. */
     List<Line> lines(AppUser me, Header h) {
-        Map<String, BigDecimal[]> done = new HashMap<>();
-        jdbc.query("""
-                select l.article_key, coalesce(sum(l.quantity) filter (where d.status = 'ISSUED'), 0), coalesce(sum(l.quantity) filter (where d.status = 'DRAFT'), 0)
-                  from mkt_decompte_line l join mkt_decompte d on d.id = l.decompte_id and d.archived_at is null
-                 where l.org_id = ? and d.market_id = ? group by l.article_key
-                """, rs -> { done.put(rs.getString(1), new BigDecimal[] {rs.getBigDecimal(2), rs.getBigDecimal(3)}); }, me.getOrgId(), h.id());
+        return lines(me, h, null, billed(me, h.id()));
+    }
+
+    /**
+     * The same for one version of the bordereau (null = the active one) and the quantities given. MK11: an article already billed that is not in this version
+     * comes last, « gone », without a market quantity: a bill never forgets it.
+     */
+    List<Line> lines(AppUser me, Header h, Integer version, List<Billed> billed) {
+        Map<String, List<WorkDone.Part>> done = new HashMap<>();
+        Map<String, BigDecimal> draft = new HashMap<>();
+        Map<String, Billed> last = new LinkedHashMap<>();
+        for (Billed b : billed) {
+            last.put(b.key(), b);
+            if (b.issued()) done.put(b.key(), WorkDone.add(done.getOrDefault(b.key(), List.of()), b.line(), b.price(), b.quantity()));
+            else draft.merge(b.key(), b.quantity(), BigDecimal::add);
+        }
         Map<String, Line> byKey = new LinkedHashMap<>();
         jdbc.query("""
                 select bl.id, """ + KEY_SQL + """
                        , bl.article_no, bl.designation, coalesce(bl.unit, bl.unit_raw, ''), bl.quantity, bl.unit_price
-                  from bordereau_line bl join bordereau_version v on v.id = bl.version_id and v.status = 'ACTIVE'
-                 where v.org_id = ? and v.project_id = ? and bl.quantity is not null and bl.unit_price is not null
+                  from bordereau_line bl join bordereau_version v on v.id = bl.version_id
+                 where v.org_id = ? and v.project_id = ? and case when ?::int is null then v.status = 'ACTIVE' else v.version_no = ?::int end
+                   and bl.quantity is not null and bl.unit_price is not null
                  order by bl.sort_order, bl.id
                 """, rs -> {
             String key = rs.getString(2);
             BigDecimal q = rs.getBigDecimal(6), price = rs.getBigDecimal(7);
             Line before = byKey.get(key);
             if (before != null) q = q.add(before.quantity());   // the same article twice: one line, quantities added, first price kept
-            BigDecimal[] d = done.getOrDefault(key, new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
             BigDecimal p = before != null ? before.unitPrice() : price;
-            byKey.put(key, new Line(before != null ? before.bordereauLineId() : rs.getObject(1, UUID.class), key, rs.getString(3), rs.getString(4),
-                    rs.getString(5), q, p, Decompte.money(q.multiply(p)), d[0], Decompte.money(d[0].multiply(p)), d[1]));
-        }, me.getOrgId(), h.projectId());
-        return new ArrayList<>(byKey.values());
+            byKey.put(key, line(before != null ? before.bordereauLineId() : rs.getObject(1, UUID.class), key, rs.getString(3), rs.getString(4),
+                    rs.getString(5), q, p, done.getOrDefault(key, List.of()), draft.get(key), false));
+        }, me.getOrgId(), h.projectId(), version, version);
+        List<Line> out = new ArrayList<>(byKey.values());
+        last.forEach((key, b) -> {
+            List<WorkDone.Part> parts = done.getOrDefault(key, List.of());
+            if (!byKey.containsKey(key) && (!parts.isEmpty() || draft.containsKey(key))) {
+                out.add(line(b.line(), key, b.articleNo(), b.designation(), b.unit(), BigDecimal.ZERO, b.price(), parts, draft.get(key), true));
+            }
+        });
+        return out;
+    }
+
+    private static Line line(UUID id, String key, String articleNo, String designation, String unit, BigDecimal quantity, BigDecimal price,
+                             List<WorkDone.Part> parts, BigDecimal draft, boolean gone) {
+        return new Line(id, key, articleNo, designation, unit, quantity, price, Decompte.money(quantity.multiply(price)), WorkDone.quantity(parts),
+                WorkDone.amount(parts), draft == null ? BigDecimal.ZERO : draft, parts, gone);
     }
 
     /** The décomptes of a market, in order; an issued one carries its frozen figures. */

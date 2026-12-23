@@ -34,7 +34,8 @@ public class DecompteService {
 
     /** One line of the preview; over = cumul above the market quantity (W-05). */
     public record PreviewLine(String key, String articleNo, String designation, String unit, BigDecimal unitPrice, BigDecimal marketQuantity,
-                              BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over) {}
+                              BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
+                              boolean gone) {}
 
     public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors) {}
 
@@ -74,16 +75,19 @@ public class DecompteService {
         List<PreviewLine> out = new ArrayList<>();
         List<Decompte.Work> works = new ArrayList<>();
         List<MarketChecks.Cumul> moved = new ArrayList<>();     // T40: only the articles of this period are said again here
+        List<Line> touched = new ArrayList<>();
         List<String> errors = new ArrayList<>();
         for (Line l : lines) {
             BigDecimal p = period.getOrDefault(l.key(), BigDecimal.ZERO), after = l.done().add(p);
-            BigDecimal afterAmount = Decompte.money(after.multiply(l.unitPrice()));
+            List<WorkDone.Part> parts = WorkDone.add(l.parts(), l.bordereauLineId(), l.unitPrice(), p);   // MK11: old work keeps its price
+            BigDecimal afterAmount = WorkDone.amount(parts);
             boolean over = after.compareTo(l.quantity()) > 0;
             if (after.signum() < 0) errors.add("Le cumul de « " + l.designation() + " » deviendrait négatif (" + MarketWords.qty(after) + "). Corrigez la quantité de la période.");
-            if (p.signum() > 0) moved.add(new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), after));
+            if (p.signum() != 0 || l.gone()) touched.add(l);
+            if (p.signum() > 0 && !l.gone()) moved.add(new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), after));
             out.add(new PreviewLine(l.key(), l.articleNo(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after,
-                    afterAmount.subtract(l.doneAmount()), afterAmount, over));
-            works.add(new Decompte.Work(after, l.unitPrice()));
+                    afterAmount.subtract(l.doneAmount()), afterAmount, over, l.gone()));
+            parts.forEach(x -> works.add(new Decompte.Work(x.quantity(), x.price())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
         List<DecompteRow> issued = query.decomptes(me, h.id()).stream().filter(d -> d.figures() != null).toList();
@@ -91,8 +95,8 @@ public class DecompteService {
         BigDecimal repaid = issued.stream().map(d -> d.figures().advanceRepaid()).reduce(BigDecimal.ZERO, BigDecimal::add);
         Decompte.Figures figures = Decompte.of(h.terms(), works, previous, repaid);
         BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
-        List<String> warnings = moved.isEmpty() ? List.of()
-                : MarketChecks.of(moved, query.site(me, h), market, figures.worksHt()).stream().map(MarketChecks.Check::text).toList();
+        List<String> warnings = MarketChecks.with(moved.isEmpty() ? List.of() : MarketChecks.of(moved, query.site(me, h), market, figures.worksHt()),
+                MarketChecks.versions(touched)).stream().map(MarketChecks.Check::text).toList();
         return new Preview(out, figures, warnings, errors);
     }
 
@@ -123,7 +127,6 @@ public class DecompteService {
         check(me, h, r);
         jdbc.update("update mkt_decompte set period_end = ?, client_ref = ?, note = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ?",
                 Date.valueOf(r.periodEnd()), ref(r.clientRef()), MarketService.note(r.note()), me.getId(), id);
-        jdbc.update("delete from mkt_decompte_line where decompte_id = ?", id);
         writeLines(me, h, id, r.lines());
         audit.log("MARKET_DECOMPTE_CHANGED", "mkt_decompte", id, "{}");
     }
@@ -140,6 +143,8 @@ public class DecompteService {
         if (!p.errors().isEmpty()) throw new BusinessRuleException("MKT_DECOMPTE_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
         Decompte.Figures f = p.figures();
+        // MK11: the bordereau may have changed since the draft; the lines point to the prices just used, before they are frozen.
+        writeLines(me, h, id, stored);
         jdbc.update("""
                 update mkt_decompte set status = 'ISSUED', works_ht = ?, previous_ht = ?, period_ht = ?, vat = ?, retention = ?, advance_repaid = ?, rs = ?,
                        vat_withheld = ?, net = ?, issued_by = ?, issued_at = now(), version = version + 1, updated_by = ?, updated_at = now()
@@ -189,9 +194,11 @@ public class DecompteService {
         }
     }
 
+    /** Replaces the lines of a draft. The articles are read before the old lines go: one that left the bordereau may only be known by them. */
     private void writeLines(AppUser me, Header h, UUID id, List<Qty> lines) {
         Map<String, UUID> lineOf = new HashMap<>();
         for (Line l : query.lines(me, h)) lineOf.put(l.key(), l.bordereauLineId());
+        jdbc.update("delete from mkt_decompte_line where decompte_id = ?", id);
         Map<String, BigDecimal> period = new HashMap<>();
         for (Qty q : lines == null ? List.<Qty>of() : lines) if (q.key() != null && q.quantity() != null) period.merge(q.key(), q.quantity(), BigDecimal::add);
         period.forEach((key, q) -> {

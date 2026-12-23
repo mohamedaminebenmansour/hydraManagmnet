@@ -75,10 +75,10 @@ public class MarketOpeningService {
         for (Line l : lines) {
             BigDecimal q = cumul.getOrDefault(l.key(), BigDecimal.ZERO);
             if (q.signum() < 0) errors.add("Le cumul de « " + l.designation() + " » ne peut pas être négatif.");
-            if (q.compareTo(l.quantity()) > 0) {
+            if (q.compareTo(l.quantity()) > 0 && !l.gone()) {
                 warnings.add("« " + l.designation() + " » dépasse le marché de " + MarketWords.qty(q.subtract(l.quantity())) + " " + l.unit() + ". Vérifiez l'attachement.");
             }
-            works.add(new Decompte.Work(q, l.unitPrice()));
+            works.add(new Decompte.Work(q, l.parts().isEmpty() ? l.unitPrice() : l.parts().getFirst().price()));   // MK11: a correction keeps the price
         }
         Decompte.Figures proposed = Decompte.of(h.terms(), works, BigDecimal.ZERO, BigDecimal.ZERO);
         List<DecompteRow> issued = query.decomptes(me, h.id()).stream().filter(d -> d.figures() != null).toList();
@@ -143,12 +143,12 @@ public class MarketOpeningService {
             receivedOnly(me, now, r, p.figures(), reason);
             return;
         }
+        Map<String, UUID> lineOf = new HashMap<>();      // read before the old position goes: it holds the prices kept
+        for (Line l : query.lines(me, h)) lineOf.put(l.key(), l.parts().isEmpty() ? l.bordereauLineId() : l.parts().getFirst().line());
         if (now != null) withdraw(me, now);
         UUID id = jdbc.queryForObject("""
                 insert into mkt_decompte (org_id, market_id, number, period_end, note, created_by) values (?, ?, ?, ?, ?, ?) returning id
                 """, UUID.class, me.getOrgId(), marketId, r.number(), Date.valueOf(r.asOf()), MarketService.note(r.note()), me.getId());
-        Map<String, UUID> lineOf = new HashMap<>();
-        for (Line l : query.lines(me, h)) lineOf.put(l.key(), l.bordereauLineId());
         cumul(r.lines()).forEach((key, q) -> {
             if (q.signum() != 0) {
                 jdbc.update("insert into mkt_decompte_line (org_id, decompte_id, bordereau_line_id, article_key, quantity) values (?, ?, ?, ?, ?)",

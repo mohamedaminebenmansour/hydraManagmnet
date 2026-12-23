@@ -1,7 +1,8 @@
 import { StatusLook } from '@app/shared/list/grid.component';
 import { Tone } from '@app/shared/ui/status.component';
 import { IconName } from '@app/shared/ui/icons';
-import { Check, Figures, MarketRequest, MarketState, Missing } from './market.api';
+import { moneyText } from '@app/shared/ui/money.component';
+import { Check, Figures, Line, MarketRequest, MarketState, Missing } from './market.api';
 
 /** T27: the words of the screens, the same as tn.hydra.market.MarketWords (Excel). Colour + icon + word, always (DS-02). */
 export const STATES: Record<MarketState, { label: string; tone: Tone; look: StatusLook }> = {
@@ -40,6 +41,13 @@ export function figureLines(f: Figures): FigureLine[] {
 /** A quantity in French: « 1 500 », « 2,5 ». */
 export function qtyText(v: number | null | undefined): string {
   return v == null ? '—' : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(v);
+}
+
+/** Under a cumul: its share of the market, the draft, and what was billed at an older price (T86, MK11). */
+export function doneText(l: Line): string {
+  const old = (l.parts ?? []).filter(p => p.price !== l.unitPrice);
+  return [l.quantity ? `${String(Math.round((l.done / l.quantity) * 1000) / 10).replace('.', ',')} %` : '', l.draft ? `${qtyText(l.draft)} en brouillon` : '',
+    ...old.map(p => `${qtyText(p.quantity)} à ${moneyText(p.price)}`)].filter(Boolean).join(' · ');
 }
 
 /** A rate: « 19 % ». */

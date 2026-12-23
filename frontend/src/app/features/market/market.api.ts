@@ -33,6 +33,8 @@ export interface Account {
 export interface Line {
   bordereauLineId: string; key: string; articleNo: string | null; designation: string; unit: string; quantity: number; unitPrice: number; amount: number;
   done: number; doneAmount: number; draft: number;
+  /** T86 (MK11): the cumul by price; gone = already billed, no longer in the bordereau. */
+  parts?: { price: number; quantity: number }[]; gone?: boolean;
 }
 
 export interface DecompteRow {
@@ -71,11 +73,11 @@ export interface Detail {
 
 export interface Missing { where: 'COMPANY' | 'CLIENT'; label: string }
 
-export interface Check { code: 'MARKET_ARTICLE' | 'MARKET_TOTAL' | 'SITE' | 'SITE_NONE'; level: 'URGENT' | 'TODO' | 'INFO'; key: string | null; text: string }
+export interface Check { code: 'MARKET_ARTICLE' | 'MARKET_TOTAL' | 'SITE' | 'SITE_NONE' | 'ARTICLE_GONE' | 'PRICE_CHANGED'; level: 'URGENT' | 'TODO' | 'INFO'; key: string | null; text: string }
 
 export interface PreviewLine {
   key: string; articleNo: string | null; designation: string; unit: string; unitPrice: number; marketQuantity: number; before: number; period: number;
-  after: number; periodAmount: number; afterAmount: number; over: boolean;
+  after: number; periodAmount: number; afterAmount: number; over: boolean; gone?: boolean;
 }
 
 export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[] }
