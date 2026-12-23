@@ -168,9 +168,9 @@ export const routes: Routes = [
       { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE)],
         loadComponent: () => import('./features/field/field-detail.component').then(m => m.FieldDetailComponent) },
       // T59: the sheet of the day, and one day of one chantier.
-      { path: 'fiches', canActivate: [permGuard(PERM.FIELD_CREATE)],
+      { path: 'fiches', canActivate: [permGuard(PERM.SITE_DAY_READ)],
         loadComponent: () => import('./features/field/days.component').then(m => m.DaysComponent) },
-      { path: 'fiches/:projectId/:day', canActivate: [permGuard(PERM.FIELD_CREATE)],
+      { path: 'fiches/:projectId/:day', canActivate: [permGuard(PERM.SITE_DAY_READ)],
         loadComponent: () => import('./features/field/day-page.component').then(m => m.DayPageComponent) },
       // T68: the boxes this person holds, and nothing about another one.
       { path: 'ma-caisse', canActivate: [permGuard(PERM.FIELD_CREATE)],

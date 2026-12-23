@@ -31,7 +31,7 @@ const KEYS = ['projectId', 'from', 'to'];
     <hydra-page title="Fiches du jour" sub="Qui a travaillé, avec quels engins, et sur quel article.">
       <div action class="acts">
         @if (costs) { <hydra-button icon="settings" label="Métiers et engins" (press)="resources().show()" /> }
-        @if (sites().length) { <hydra-button kind="main" icon="add" label="Fiche du jour" (press)="form().show(sites())" /> }
+        @if (writes && sites().length) { <hydra-button kind="main" icon="add" label="Fiche du jour" (press)="form().show(sites())" /> }
       </div>
       <section class="stack">
         @if (kept(); as k) {
@@ -66,6 +66,7 @@ export class DaysComponent {
   private readonly gone = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   private request: Subscription | null = null;
+  protected readonly writes = this.auth.can(PERM.FIELD_CREATE);
   protected readonly costs = this.auth.can(PERM.COST_READ) && this.auth.can(PERM.COST_ASSIGN);
   protected readonly form = viewChild.required(DayFormComponent);
   protected readonly resources = viewChild.required(SiteResourcesComponent);
@@ -85,7 +86,7 @@ export class DaysComponent {
   protected readonly date = dateText;
   protected readonly num = qty;
   protected readonly filtered = computed(() => isFiltered(this.query()));
-  protected readonly rows = computed(() => (this.page()?.items ?? []).map(d => ({ ...d, who: qty(d.people), machinesText: qty(d.machines),
+  protected readonly rows = computed(() => (this.page()?.items ?? []).map(d => ({ ...d, who: d.people === 1 ? '1 personne' : `${qty(d.people)} personnes`, machinesText: qty(d.machines),
     idleText: d.idle ? `${d.idle} à l'arrêt` : '', articles: d.articles ?? '—' }) as unknown as Record<string, unknown>));
   protected readonly filters = computed<FilterDef[]>(() => {
     const known = new Map([...this.sites().map(s => [s.id, s.label] as const), ...(this.page()?.items ?? []).map(d => [d.projectId, d.projectName] as const)]);
@@ -98,7 +99,7 @@ export class DaysComponent {
   constructor() {
     this.api.readKept();
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => { this.query.set(fromParams(p, KEYS)); this.load(); });
-    this.api.projects().pipe(takeUntilDestroyed()).subscribe({
+    if (this.writes) this.api.projects().pipe(takeUntilDestroyed()).subscribe({
       next: list => {
         this.sites.set(list);
         const p = this.route.snapshot.queryParamMap;

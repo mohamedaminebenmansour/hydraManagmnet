@@ -1,5 +1,7 @@
 package tn.hydra.field;
 
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.document.service.DownloadFile;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -26,6 +29,7 @@ import java.util.UUID;
  *   GET  /api/site-days(/export)?projectId&from&to&q the sheets of the chantiers I see; total of the hours
  *   GET  /api/site-days/start?projectId&day          the form: today's sheet, the one before, names, articles; FIELD_CREATE
  *   GET  /api/site-days/day?projectId&day            everything of one day of one chantier, sheet or not
+ *   GET  /api/site-days/photos/{id}                  a photo of a day
  *   GET  /api/site-days/{id}                         one sheet, with the quantities said that day
  *   POST /api/site-days                              multipart: sheet (JSON) + files; new, or changed with its version; FIELD_CREATE
  *   GET  /api/site-days/resources, PUT /{id}         trades and machines with the cost of an hour; COST_READ and COST_ASSIGN
@@ -34,7 +38,7 @@ import java.util.UUID;
 @RequestMapping("/api/site-days")
 public class SiteDayController {
 
-    private static final String READ = "hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_FIELD_CHECK')";
+    private static final String READ = "hasAuthority('PERM_SITE_DAY_READ')";
     private static final String WRITE = "hasAuthority('PERM_FIELD_CREATE')";
     private static final String COSTS = "hasAuthority('PERM_COST_READ') and hasAuthority('PERM_COST_ASSIGN')";
 
@@ -101,6 +105,13 @@ public class SiteDayController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void change(@PathVariable UUID id, @RequestBody SiteResourceService.Change body, Authentication auth) {
         resources.change(people.me(auth), id, body);
+    }
+
+    @GetMapping("/photos/{id}")
+    @PreAuthorize(READ)
+    public ResponseEntity<Resource> photo(@PathVariable UUID id, Authentication auth) {
+        DownloadFile f = story.photo(people.me(auth), id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(f.contentType())).cacheControl(CacheControl.noStore()).header("Content-Disposition", "inline").body(f.resource());
     }
 
     @GetMapping("/{id}")

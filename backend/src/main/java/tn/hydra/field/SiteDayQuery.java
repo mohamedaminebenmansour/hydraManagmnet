@@ -152,7 +152,7 @@ public class SiteDayQuery {
     private static BigDecimal zero(BigDecimal v) { return v == null ? BigDecimal.ZERO : v; }
 
     private static String where(AppUser me, Filter f, List<Object> args) {
-        StringBuilder w = new StringBuilder(" where d.org_id = ? and hydra_sees_project(d.project_id, ?, 'FIELD_CHECK')");
+        StringBuilder w = new StringBuilder(" where d.org_id = ? and hydra_sees_project(d.project_id, ?, 'SITE_DAY_READ')");
         args.add(me.getOrgId());
         args.add(me.getId());
         if (f.projectId() != null) { w.append(" and d.project_id = ?"); args.add(f.projectId()); }

@@ -83,6 +83,14 @@ class SiteDayTest extends ServerTest {
         assertThat(JsonPath.<Integer>read(seen, "$.photos.length()")).isEqualTo(1);
         assertThat(get(chef, JsonPath.read(seen, "$.photos[0].url")).statusCode()).isEqualTo(200);
         assertThat(JsonPath.<List<Object>>read(seen, "$.deliveries")).isEmpty();
+        // Reading is its own right: safety reads the day of its chantier and its photos, and writes no sheet; a subcontractor reads nothing.
+        String safety = member("HSE", site), subcontractor = member("SOUS_TRAITANT", site);
+        assertThat(JsonPath.<Integer>read(ok(get(safety, day + today)), "$.photos.length()")).isEqualTo(1);
+        assertThat(JsonPath.<Object>read(ok(get(safety, day + today)), "$.deliveries")).isNull();
+        assertThat(get(safety, JsonPath.read(seen, "$.photos[0].url")).statusCode()).isEqualTo(200);
+        assertThat(get(safety, "/api/site-days/start?projectId=" + site + "&day=" + today).statusCode()).isEqualTo(403);
+        assertThat(get(subcontractor, day + today).statusCode()).isEqualTo(403);
+        refused(get(member("HSE", project("PRJ-C", gerant)), JsonPath.read(seen, "$.photos[0].url")), 404, "PHOTO_NOT_FOUND");
         assertThat(JsonPath.<Object>read(ok(get(chef, day + today.minusDays(1))), "$.sheet")).isNull();
         refused(get(member("CHEF_CHANTIER", project("PRJ-B", gerant)), day + today), 404, "PROJECT_NOT_FOUND");
 

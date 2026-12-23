@@ -16,6 +16,8 @@ import { DayStart, NewDay, SiteDayApi } from './site-day.api';
 import { DraftRow, DraftWork, linesOf, mainArticle, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
 
 const MAX_FILES = 5;
+/** On this phone: the chantier of the last sheet is proposed first. */
+const LAST_SITE = 'hydra.fiche.chantier';
 
 /**
  * T59 « Fiche du jour » (docs/modules/field/feuille-du-jour.md): one minute on a phone. The article of the day once, then who worked, which machines, what was done.
@@ -165,7 +167,8 @@ export class DayFormComponent {
 
   show(sites: readonly Choice[], site = '', day = todayInTunis()): void {
     this.sites.set(sites);
-    this.site.set(site || (sites.length === 1 ? sites[0].id : ''));
+    const last = localStorage.getItem(LAST_SITE);
+    this.site.set(site || (sites.length === 1 ? sites[0].id : sites.some(s => s.id === last) ? last! : ''));
     this.day.set(day);
     this.files.set([]);
     this.said.set(null);
@@ -252,7 +255,7 @@ export class DayFormComponent {
     this.problem.set('');
     this.busy.set(true);
     this.api.save(body, this.files()).pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: r => { this.busy.set(false); this.dirty.set(false); this.said.set(r.said); this.saved.emit(); },
+      next: r => { this.busy.set(false); this.dirty.set(false); this.said.set(r.said); localStorage.setItem(LAST_SITE, body.projectId); this.saved.emit(); },
       error: (e: unknown) => {
         this.busy.set(false);
         if (e instanceof HttpErrorResponse && e.status === 0) {

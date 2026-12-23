@@ -28,13 +28,14 @@ import { DraftRow, hoursOf, newRow, num, qty } from './site-day-words';
           </span>
           <label class="hours"><input class="hy-input" inputmode="decimal" aria-label="Heures de chacun" [value]="r.hours" (input)="patch(i, { hours: $any($event.target).value })" /> h</label>
           <button type="button" class="drop" [attr.aria-label]="'Retirer ' + (r.name || 'la ligne')" (click)="drop(i)"><hydra-icon name="close" /></button>
-          @if (machine() || none(r) || r.idle) {
+          @if (!opened(r)) { <button type="button" class="more" (click)="patch(i, { more: true })">{{ articles().length > 1 ? 'Arrêt, autre article' : 'Arrêt' }}</button> }
+          @else {
             <select class="hy-input" aria-label="Arrêt" [value]="r.idle" (change)="patch(i, { idle: $any($event.target).value })">
               <option value="">{{ none(r) ? 'Pourquoi aucune heure ?' : 'Pas d\\'arrêt' }}</option>
               @for (x of idles; track x.value) { <option [value]="x.value" [selected]="r.idle === x.value">{{ x.label }}</option> }
             </select>
           }
-          @if (articles().length > 1) {
+          @if (opened(r) && articles().length > 1) {
             <select class="hy-input" aria-label="Article de cette ligne" [value]="r.article" (change)="patch(i, { article: $any($event.target).value })">
               <option value="">{{ main() ? 'Article du jour' : 'Tout le chantier' }}</option>
               @if (main()) { <option value="NONE" [selected]="r.article === 'NONE'">Tout le chantier</option> }
@@ -61,10 +62,11 @@ import { DraftRow, hoursOf, newRow, num, qty } from './site-day-words';
     .count button:first-child { border-radius: var(--hy-r) 0 0 var(--hy-r); border-inline-end: 0; }
     .count button:last-child { border-radius: 0 var(--hy-r) var(--hy-r) 0; border-inline-start: 0; }
     .drop { border: 0; color: var(--hy-ink-2); }
+    .more { grid-column: 1 / -1; justify-self: start; min-height: var(--hy-touch); padding: 0 var(--hy-1); border: 0; background: none; color: var(--hy-brand); font: 600 var(--hy-text-s)/1.2 var(--hy-font); cursor: pointer; }
     button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
     .hours { display: flex; align-items: center; gap: var(--hy-1); }
     .hours input { width: 64px; text-align: end; }
-    @media (max-width: 520px) { .row { grid-template-columns: auto minmax(0, 1fr) var(--hy-touch); } .name { grid-column: 1 / 3; grid-row: 1; } .drop { grid-column: 3; grid-row: 1; } .hours { justify-self: end; } }
+    @media (max-width: 520px) { .row { grid-template-columns: auto auto minmax(0, 1fr); } .name { grid-column: 1 / 3; grid-row: 1; } .drop { grid-column: 3; grid-row: 1; justify-self: end; } .more { grid-column: 3; text-align: start; } }
   `,
 })
 export class DayRowsComponent {
@@ -79,6 +81,8 @@ export class DayRowsComponent {
   protected readonly total = computed(() => qty(hoursOf(this.rows())));
 
   protected none(r: DraftRow): boolean { return num(r.hours) === 0; }
+  /** The usual row stays on two lines of a phone; the exception shows its two choices. */
+  protected opened(r: DraftRow): boolean { return !!(r.more || r.idle || r.article) || this.none(r); }
   protected add(): void { this.rows.update(all => [...all, newRow()]); }
   protected drop(i: number): void { this.rows.update(all => all.filter((_, x) => x !== i)); }
   protected all8(): void { this.rows.update(all => all.map(r => r.idle ? r : { ...r, hours: '8' })); }

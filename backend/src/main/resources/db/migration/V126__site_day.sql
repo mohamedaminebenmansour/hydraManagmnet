@@ -100,6 +100,15 @@ select hydra_enable_history('site_resource');
 select hydra_enable_history('site_day');
 select hydra_enable_history('site_day_line', 'day_id');
 
+-- Reading the sheets is its own right (FJ9): who writes or checks on site has it, and who follows the sites without writing on them.
+insert into permission (id, description) values ('SITE_DAY_READ', 'Voir les fiches du jour de ses chantiers : personnes, engins, heures') on conflict (id) do nothing;
+insert into role_permission (role_id, permission_id)
+select distinct r.id, 'SITE_DAY_READ' from role r
+ where exists (select 1 from role_permission rp where rp.role_id = r.id and rp.permission_id in ('FIELD_CREATE', 'FIELD_CHECK'))
+    or (r.org_id is null and r.code in ('DIRECTION', 'HSE', 'QA')) or r.code = 'OWNER'
+on conflict (role_id, permission_id) do nothing;
+delete from spring_session;
+
 -- 4. An article named in a sheet, or on site, is used -------------------------------------------------------------------
 create or replace view project_article_use with (security_invoker = true) as
 select a.org_id, a.project_id, a.id as article_id,

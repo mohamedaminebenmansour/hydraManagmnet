@@ -24,7 +24,7 @@ import { qtyText } from './article-hand.api';
     @if (failed()) { <hydra-page title="Article"><hydra-error text="Impossible de lire cet article." (retry)="load()" /></hydra-page> }
     @else if (page(); as p) {
       <hydra-page [title]="(p.head.articleNo ? p.head.articleNo + ' — ' : '') + p.head.designation" [sub]="p.head.projectName + (p.head.lot ? ' · ' + p.head.lot : '')">
-        <hydra-button action icon="site" label="Le bordereau du chantier" [link]="'/projects/' + p.head.projectId" [params]="{ tab: 'bordereau' }" />
+        <hydra-button action icon="site" label="Le bordereau du chantier" [link]="'/projects/' + p.head.projectId" [params]="{ onglet: 'bordereau' }" />
         <div class="page">
           @if (p.head.stoppedOn) { <p class="note"><hydra-icon name="refused" /> Article arrêté le {{ date(p.head.stoppedOn) }}.</p> }
           @if (!p.head.inBordereau) { <p class="note"><hydra-icon name="info" /> Cet article n'est plus dans le bordereau actif.</p> }
@@ -41,12 +41,13 @@ import { qtyText } from './article-hand.api';
                 @if (toBill() > 0) { <p class="wait">{{ qty(toBill()) }} {{ p.head.unit }} faits, pas encore facturés</p> }</div>
             }
             @if (p.cost; as c) {
-              <div><dt>Dépensé</dt><dd><hydra-money [value]="c.cost" /> <small>TND HT</small></dd>
+              <div><dt>Dépensé</dt><dd><hydra-money [value]="c.cost" />&nbsp;<small>TND HT</small></dd>
                 @if (c.perUnit != null) { <p>{{ money(c.perUnit) }} pour 1 {{ p.head.unit }} fait</p> }
                 <p>{{ money(c.paid) }} déjà payés</p></div>
             }
           </dl>
-          @if (p.result; as r) {
+          @if (p.result && !p.result.billed) { <p class="note"><hydra-icon name="info" /> Rien n'est encore facturé au client sur cet article : le résultat viendra avec le premier décompte.</p> }
+          @else if (p.result; as r) {
             <p class="result" [class.bad]="r.margin < 0"><hydra-icon [name]="r.margin < 0 ? 'late' : 'ok'" />
               <span>Facturé {{ money(r.billed) }} − dépensé {{ money(r.cost) }} = <strong>{{ money(r.margin) }} TND HT</strong>.
                 {{ p.billed!.quantity === p.laid.quantity ? '' : 'À lire avec prudence : les quantités faites et facturées ne sont pas égales.' }}</span></p>
@@ -57,7 +58,7 @@ import { qtyText } from './article-hand.api';
                 <h2>Dépenses par nature</h2>
                 @if (c.natures.length) {
                   <table><thead><tr><th>Nature</th><th>Réalisé</th><th>Payé</th></tr></thead><tbody>
-                    @for (n of c.natures; track n.nature) { <tr><td>{{ n.label }}</td><td>{{ money(n.cost) }}</td><td>{{ money(n.paid) }}</td></tr> }
+                    @for (n of c.natures; track n.label) { <tr><td>{{ n.label }}</td><td>{{ money(n.cost) }}</td><td>{{ money(n.paid) }}</td></tr> }
                   </tbody></table>
                 } @else { <p class="none">Aucune dépense n'est placée sur cet article. On la place dans « Coûts par lot » ou sur la facture.</p> }
               </section>

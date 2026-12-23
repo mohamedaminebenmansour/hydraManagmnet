@@ -22,7 +22,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
   template: `
     <hydra-page [title]="story()?.projectName ?? 'Journée du chantier'" [sub]="title()">
       <div action class="acts">
-        <hydra-button icon="export" label="Imprimer" (press)="print()" />
+        <hydra-button icon="document" label="Imprimer" (press)="print()" />
         @if (mayWrite()) { <hydra-button kind="main" [icon]="story()?.sheet ? 'work' : 'add'" [label]="story()?.sheet ? 'Changer la fiche' : 'Écrire la fiche'" link="/fiches" [params]="write()" /> }
       </div>
       <nav aria-label="Changer de jour">
@@ -39,7 +39,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
           <section>
             <h2>Travail fait</h2>
             @for (w of s.works; track w.entryId) {
-              <p class="line"><a [routerLink]="['/terrain', w.entryId]">{{ w.article ?? 'Travaux' }}</a><strong>{{ w.quantity == null ? 'photo ou note' : num(w.quantity) + ' ' + (w.uom ?? '') }}</strong>
+              <p class="line">@if (writes) { <a [routerLink]="['/terrain', w.entryId]">{{ w.article ?? 'Travaux' }}</a> } @else { <span>{{ w.article ?? 'Travaux' }}</span> }<strong>{{ w.quantity == null ? 'photo ou note' : num(w.quantity) + ' ' + (w.uom ?? '') }}</strong>
                 <hydra-status [tone]="look(w).tone" [label]="look(w).label" /></p>
             } @empty { <p class="none">Aucune quantité ce jour.</p> }
           </section>
@@ -96,7 +96,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
 export class DayPageComponent {
   private readonly api = inject(SiteDayApi);
   private readonly gone = inject(DestroyRef);
-  private readonly writes = inject(AuthService).can(PERM.FIELD_CREATE);
+  protected readonly writes = inject(AuthService).can(PERM.FIELD_CREATE);
   private request: Subscription | null = null;
   protected readonly today = todayInTunis();
   protected readonly site = signal('');

@@ -1,7 +1,7 @@
 import { DayKind, DayLine, DaySheet, IDLES, Idle, NewDay } from './site-day.api';
 
-/** One row being typed. article: '' = the article of the day. */
-export interface DraftRow { name: string; quantity: string; hours: string; idle: Idle | ''; article: string }
+/** One row being typed. article: '' = the article of the day. more: the person asked to say a stop or another article. */
+export interface DraftRow { name: string; quantity: string; hours: string; idle: Idle | ''; article: string; more?: boolean }
 export interface DraftWork { id: string; article: string; quantity: string }
 
 const NUM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
