@@ -200,6 +200,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **First conversation of the owner reviewed (account2, 2026-12-24)** — branch `docs/ideas-first-conversation`, on top of `docs/state-2026-12-23` (PR 230 first). Documents only: planning document 13, opinions, no new task. Left: the owner chooses; idea 3 (proven or deduced) goes into T89, idea 1 (the day of a site) is decided with T59.
+
 - **State of all sessions (account2, 2026-12-23, evening)** — branch `docs/state-2026-12-23`, documents only: planning document 12, `FIELD-LESSONS` C11 and part F, tasks T105 to T108, the specifications of T106 and T107 brought from a local branch (`docs/ui-foundation`: its content is all here).
   Merged tasks said « review »: corrected. Left: the owner's yes for T106 step 1 and T89; T108 is free, one account on the money code.
 
