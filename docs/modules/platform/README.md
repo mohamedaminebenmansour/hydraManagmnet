@@ -8,17 +8,17 @@ What every module uses: company isolation, history of every change, events, numb
 ## 2. Where the code is
 | What | Where |
 |---|---|
-| Backend | `backend/src/main/java/tn/hydra/tenant/`, `backend/src/main/java/tn/hydra/history/`, `backend/src/main/java/tn/hydra/audit/`, `backend/src/main/java/tn/hydra/event/`, `backend/src/main/java/tn/hydra/mail/`, `backend/src/main/java/tn/hydra/notice/`, `backend/src/main/java/tn/hydra/config/`, `backend/src/main/java/tn/hydra/common/`, `backend/src/main/java/tn/hydra/exception/`, `backend/src/main/java/tn/hydra/health/` |
+| Backend | `backend/src/main/java/tn/hydra/tenant/`, `backend/src/main/java/tn/hydra/history/`, `backend/src/main/java/tn/hydra/timeline/`, `backend/src/main/java/tn/hydra/audit/`, `backend/src/main/java/tn/hydra/event/`, `backend/src/main/java/tn/hydra/mail/`, `backend/src/main/java/tn/hydra/notice/`, `backend/src/main/java/tn/hydra/config/`, `backend/src/main/java/tn/hydra/common/`, `backend/src/main/java/tn/hydra/exception/`, `backend/src/main/java/tn/hydra/health/` |
 | Screens | `frontend/src/app/features/audit/`, `frontend/src/app/features/events/`, `frontend/src/app/features/shell/`, `frontend/src/app/features/home/` |
 | Pages | `/`, `/audit`, `/evenements` |
 | API | `/api/audit`, `/api/events`, `/api/history`, `/api/notices` |
 | Tables | `organization`, `change_log`, `event_log`, `domain_event`, `doc_number_series`, `notice_setting`, `notice_refusal`, `notice_sent`, `notice_reader`, `spring_session`, `spring_session_attributes` |
 | Permissions | `AUDIT_VIEW`, `USER_UPDATE` |
-| Tests | `backend/src/test/java/tn/hydra/tenant/`, `backend/src/test/java/tn/hydra/history/`, `backend/src/test/java/tn/hydra/audit/`, `backend/src/test/java/tn/hydra/event/`, `backend/src/test/java/tn/hydra/config/`, `backend/src/test/java/tn/hydra/notice/`, `backend/src/test/java/tn/hydra/common/` |
+| Tests | `backend/src/test/java/tn/hydra/tenant/`, `backend/src/test/java/tn/hydra/history/`, `backend/src/test/java/tn/hydra/timeline/`, `backend/src/test/java/tn/hydra/audit/`, `backend/src/test/java/tn/hydra/event/`, `backend/src/test/java/tn/hydra/config/`, `backend/src/test/java/tn/hydra/notice/`, `backend/src/test/java/tn/hydra/common/` |
 
 ## 3. Rules not to break
 - Every new table has `org_id`, a row-level-security policy and `select hydra_enable_history('t');`.
-- A line table gives its parent (`hydra_enable_history('t', 'parent_id')`), and every column of a record has its French word, or « - », in `resources/history/words.txt` (T83, `historique.md`). A page of a record ends with `<hydra-history>`.
+- A line table gives its parent (`hydra_enable_history('t', 'parent_id')`), and every column of a record has its French word, or « - », in `resources/timeline/words.txt` (T83, `historique.md`). A page of a record ends with `<hydra-history>`.
 - A legal number comes from `common/numbering/DocumentNumbering`, inside the validation transaction.
 - A list screen uses `shared/list/` (`hydra-filter-bar` + `hydra-grid`), never its own table.
 - Every code written in `event_log` has French words in `features/audit/audit-words.ts` (T45); `AuditWordsTest` fails when a new one has none.

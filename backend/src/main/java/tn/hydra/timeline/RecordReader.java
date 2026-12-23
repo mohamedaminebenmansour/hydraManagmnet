@@ -1,4 +1,4 @@
-package tn.hydra.history;
+package tn.hydra.timeline;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;

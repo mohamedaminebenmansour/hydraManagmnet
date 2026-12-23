@@ -1,4 +1,4 @@
-package tn.hydra.history;
+package tn.hydra.timeline;
 
 import org.springframework.stereotype.Component;
 
@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** T83 (HI4): the French words of the history, read once from {@code history/words.txt}. The format is described at the top of that file. */
+/** T83 (HI4): the French words of the history, read once from {@code timeline/words.txt}. The format is described at the top of that file. */
 @Component
 public class HistoryWords {
 
@@ -36,19 +36,19 @@ public class HistoryWords {
     private final Map<String, Table> tables = new HashMap<>();
 
     public HistoryWords() {
-        try (var in = HistoryWords.class.getResourceAsStream("/history/words.txt");
+        try (var in = HistoryWords.class.getResourceAsStream("/timeline/words.txt");
              var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             Table current = null;
             for (String line = reader.readLine(); line != null; line = reader.readLine()) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 if (line.startsWith("[")) {
                     Matcher m = SECTION.matcher(line.trim());
-                    if (!m.matches()) throw new IllegalStateException("history/words.txt: " + line);
+                    if (!m.matches()) throw new IllegalStateException("timeline/words.txt: " + line);
                     current = new Table(m.group(2), m.group(3), m.group(4), new LinkedHashMap<>());
                     tables.put(m.group(1), current);
                 } else {
                     String[] sides = line.split(" = ", 2);
-                    if (current == null || sides.length != 2) throw new IllegalStateException("history/words.txt: " + line);
+                    if (current == null || sides.length != 2) throw new IllegalStateException("timeline/words.txt: " + line);
                     current.columns().put(sides[0].trim(), word(sides[1].trim()));
                 }
             }
@@ -74,7 +74,7 @@ public class HistoryWords {
                 kind = "code";
                 Matcher m = CODES.matcher(part);
                 while (m.find()) codes.put(m.group(1), m.group(2));
-                if (codes.isEmpty()) throw new IllegalStateException("history/words.txt: " + text);
+                if (codes.isEmpty()) throw new IllegalStateException("timeline/words.txt: " + text);
             }
         }
         return new Word(parts[0].trim(), kind, detail, codes, permission);
@@ -107,7 +107,7 @@ public class HistoryWords {
 
     private Table known(String table) {
         Table t = tables.get(table);
-        if (t == null) throw new IllegalArgumentException("history/words.txt has no section for " + table);
+        if (t == null) throw new IllegalArgumentException("timeline/words.txt has no section for " + table);
         return t;
     }
 }

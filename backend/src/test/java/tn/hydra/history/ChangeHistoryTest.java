@@ -15,6 +15,9 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.tenant.TenantContext;
+import tn.hydra.timeline.ChangeHistoryService;
+import tn.hydra.timeline.RecordKind;
+import tn.hydra.timeline.RecordReader;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -24,6 +27,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -151,7 +155,7 @@ class ChangeHistoryTest {
         // The BC history shows them in French, newest first.
         List<ChangeHistoryService.Save> shown = TenantContext.callAs(c.org(), c.user(), () -> {
             purchaseOrders.requireReadable(auth(c), c.po());
-            return history.read(RecordReader.of(c.org(), auth(c)), RecordKind.ORDER, c.po().toString(), 0).saves();
+            return history.read(new RecordReader(c.org(), Set.of()), RecordKind.ORDER, c.po().toString(), 0).saves();
         });
         List<ChangeHistoryService.Save> updates = shown.stream().filter(e -> e.items().getFirst().action().equals("Modification")).toList();
         assertThat(updates).extracting(ChangeHistoryService.Save::origin).containsExactly("SQL direct", "Import", "Écran");

@@ -1,4 +1,4 @@
-package tn.hydra.history;
+package tn.hydra.timeline;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;

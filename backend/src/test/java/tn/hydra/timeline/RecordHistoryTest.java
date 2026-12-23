@@ -1,4 +1,4 @@
-package tn.hydra.history;
+package tn.hydra.timeline;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;

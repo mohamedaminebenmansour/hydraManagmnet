@@ -1,4 +1,4 @@
-package tn.hydra.history;
+package tn.hydra.timeline;
 
 import java.util.Arrays;
 import java.util.List;

@@ -1,4 +1,4 @@
-package tn.hydra.history;
+package tn.hydra.timeline;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +16,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * T83 (HI4): compares {@code history/words.txt} with the real database. A new column, a new code of a {@code check} or a new right without its
+ * T83 (HI4): compares {@code timeline/words.txt} with the real database. A new column, a new code of a {@code check} or a new right without its
  * French word makes this test fail, and says which one. « column = - » hides a column on purpose.
  */
 @SpringBootTest
@@ -70,7 +70,7 @@ class HistoryWordsTest {
         }
         var rights = words.column("role_permission", "permission_id").codes();
         jdbc.queryForList("select id from permission", String.class).stream().filter(p -> !rights.containsKey(p)).forEach(p -> problems.add("right " + p));
-        assertThat(problems).as("codes without a French word in history/words.txt").isEmpty();
+        assertThat(problems).as("codes without a French word in timeline/words.txt").isEmpty();
     }
 
     /** A line without its parent would never be shown on the page of its record. */
