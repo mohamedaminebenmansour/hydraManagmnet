@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { toObservable, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap } from 'rxjs';
-import { PurchaseTaxService, TaxInForce, taxValueText } from '@app/core/services/purchase-tax.service';
+import { PurchaseTaxService, TaxInForce, taxLimitsText, taxValueText } from '@app/core/services/purchase-tax.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
-import { TAX_GAP, TaxDraft, baseOf, byHand, calculate, emptyVat, expectedOf, fromList, onAnotherDay } from './invoice-taxes';
+import { TAX_GAP, TaxDraft, baseOf, byHand, calculate, emptyVat, expectedOf, fromList, onAnotherDay, totalTaxes } from './invoice-taxes';
 
 /**
  * T93: the taxes of an invoice. One tap takes a tax of the company's list, with its amount calculated; the amount of the paper can be written instead.
@@ -53,6 +53,7 @@ import { TAX_GAP, TaxDraft, baseOf, byHand, calculate, emptyVat, expectedOf, fro
       </div>
       @if (failed()) { <p class="wait"><hydra-icon name="late" /><span>La liste des taxes n'a pas pu être chargée : recopiez les montants, ou <button type="button" class="link" (click)="again.update(up)">réessayez</button>.</span></p> }
       @if (gone().length) { <p class="wait"><hydra-icon name="info" /><span>{{ gone().join(', ') }} : pas en vigueur à cette date dans votre liste. Le montant écrit est gardé.</span></p> }
+      @for (o of outside(); track o) { <p class="wait"><hydra-icon name="info" /><span>{{ o }}</span></p> }
     </div>
     @for (t of others(); track t.key) {
       <div class="line">
@@ -115,6 +116,12 @@ export class InvoiceTaxesComponent {
   protected readonly extraVats = computed(() => this.drafts().slice(1).filter(t => t.family === 'VAT'));
   protected readonly others = computed(() => this.drafts().filter(t => t.family === 'OTHER'));
   protected readonly otherList = computed(() => this.list().filter(t => t.family === 'OTHER'));
+  /** T100: a tax kept on a total outside its limits is said, never removed. */
+  protected readonly outside = computed(() => {
+    const ht = this.ht(), total = (ht ?? 0) + totalTaxes(this.drafts());
+    return ht == null ? [] : this.list().filter(t => this.has(t) && ((t.from != null && total < t.from) || (t.below != null && total >= t.below)))
+      .map(t => `${t.name} ${taxValueText(t.mode, t.value)} : prévue ${taxLimitsText(t.from, t.below)}. Cette facture fait ${moneyText(total)}.`);
+  });
   /** The usual rate of the supplier comes first, also when it is not in the list of the company. */
   protected readonly vatList = computed(() => {
     const all = this.list().filter(t => t.family === 'VAT'), usual = this.usual();

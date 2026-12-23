@@ -19,6 +19,7 @@ A contract already running starts with its « situation de départ » (T55, D190
   Trigger `hydra_sub_attachment_guard`: a validated attachement is frozen; a line used by one keeps its price and quantity.
 - (T55, V100) `OpeningService`, `OpeningQuery`: the starting position is `sub_attachment.opening`, already validated, with the money before HYDRA. `hydra_sub_covered(contract, day, known)`
   says which payments and stock exits are inside it: use it (`AccountQuery.COVERED_SQL`) in every new sum of payments of a contract.
+- (T97, V120, D230) `ContractProofs` (what the contract lacks), `ContractProofService` (sign, approval, clauses, payee), tables `sub_contract_check`, `sub_contract_clause`. Signed = lines frozen (`hydra_sub_signed_guard`). Spec `contrat-signe.md` (SG1–SG5).
 - Front `frontend/src/app/features/subcontract/`; « Situation de départ »: `opening-form.component.ts`.
 - Rights `SUBCONTRACT_READ`, `SUBCONTRACT_WRITE`, `SUBCONTRACT_VALIDATE`; paying needs the money right (`CASH_DRAFT`).
 

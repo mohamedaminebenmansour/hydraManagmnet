@@ -129,7 +129,7 @@ public class DemoMarcheScenario implements DemoScenario {
                 if (q.signum() != 0) lines.add(new DecompteService.Qty(keys.get(i), q));
             }
             UUID did = decomptes.open(me, id, new DecompteService.DecompteRequest(today.minusDays(n == 0 ? 28 : 3), null, null, lines, null));
-            decomptes.issue(me, did, 0);
+            decomptes.issue(me, did, 0, null);
         }
     }
 

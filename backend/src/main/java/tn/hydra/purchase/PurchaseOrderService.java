@@ -453,7 +453,7 @@ public class PurchaseOrderService {
         }
         po.setStatus(PurchaseOrderStatus.CONFIRMED);
         // F8 (D136): the legal number is taken inside this transaction (no gap, no duplicate).
-        po.setNumber(numbering.next(me.getOrgId(), "BC", po.getOrderedAt().getYear()));
+        po.setNumber(numbering.nextOrder(me.getOrgId(), po.getProjectId(), po.getOrderedAt().getYear()));
         po.setUpdatedAt(Instant.now());
         pos.save(po);
         audit.log("STOCK_BC_CONFIRMED", "purchase_order", po.getId(),

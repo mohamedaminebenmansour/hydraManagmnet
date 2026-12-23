@@ -166,12 +166,22 @@ V111 articles_by_hand (T91, D218: columns `bordereau_line.provisional`, `add_rea
 `ArticlePaste`, `ArticleNumbers`, `project/BordereauLineWriter`; front `features/projects/bordereau-hand.component.ts`, `article-add`, `article-card`, `article-hand.api.ts`; spec `docs/modules/project/articles-a-la-main.md`; tests `ArticleHandTest`, `ArticlePasteTest`).
 V112 supplier_profile (T92, D219: roles, terms and blocking on `party`, `company_profile.buyers_create_party`; back `cash/PartyTerms*`, `PartyCreationRight`, `PartyMoneyQuery`, `purchase/OrderSupplier`; front `shared/party/supplier-pick.component.ts`,
 `features/cash/party/party-terms-card.component.ts`; spec `docs/modules/cash/fournisseur-rapide.md`; test `cash/QuickSupplierTest`).
+V119 controls_and_billing_proofs (T96, D229: tables `control_rule`, `control_pass`, `company_list_item`, `article_test_need`, `quality_test`, `mkt_signed`, `mkt_signed_line`; back `guard/` (`Control` = the list, `ControlGate`, `/api/controls`), `quality/`
+(`/api/quality`), `market/BillingProofs`, `SignedAttachment`; front `features/entreprise/controls.component.ts`, `shared/control-points.component.ts`, `features/market/tests*`, `signed-paper*`, `proofs.api.ts`; specs `docs/modules/platform/controles.md`,
+`docs/modules/market/preuves-avant-facturation.md`; test `guard/BillingProofTest`).
+V120 subcontract_checks (T97, D230: tables `sub_contract_check`, `sub_contract_clause`; back `subcontract/ContractProofs`, `ContractProofService`; front `features/subcontract/contract-proofs.component.ts`; spec `docs/modules/subcontract/contrat-signe.md`;
+test `guard/SignedContractTest`).
+V121 order_checks (T103, D231: tables `number_format`, `item_need`; back `purchase/OrderChecks`, `ItemNeeds`, `common/numbering/NumberFormats`; front `features/stock/order/order-checks*`, `item-needs*`; spec `docs/modules/purchase/controles-commande.md`;
+test `guard/OrderCheckTest`).
 V115 closed_months_and_subcontract_cost (T98, D220, D221: function `hydra_month_closed` covers the older months; views `cost_document`, `cost_part` rewritten, new view `sub_cost`, function `hydra_sub_vat`; back
 `purchase/DeliveryRules` (D222), `cash/operation/SubcontractorDue` (D223), `period/MonthChecks`; test `scenario/ScenarioFaultsTest`).
 V114 purchase_taxes (T93, D225: tables `purchase_tax`, `purchase_tax_value`, `facture_tax`; back `purchase/tax/` (`PurchaseTaxes` reads the list of a day, `PurchaseTaxService` changes it, `InvoiceTaxes` = taxes of one invoice, `/api/purchase-taxes`);
 front `features/entreprise/purchase-taxes.component.ts` + `purchase-tax-form.component.ts`, `features/stock/invoice/invoice-taxes*.ts`, `core/services/purchase-tax.service.ts`; spec `docs/modules/purchase/taxes-achat.md`; test `purchase/tax/InvoiceTaxTest`).
 V122 contract_delay (T94, D232: tables `mkt_delay_setting`, `mkt_stop_cause`, `mkt_contract_card`, `mkt_stop`, `mkt_stop_file`, `mkt_service_order`, right `STOP_DECLARE`; back `market/delay/` (`DelayClock`, `StopRules` pure; `/api/stops`,
 `/api/markets/{id}/delay`), `document/service/PaperFiles` (attach a file to any record); front `features/market/delay/`; spec `docs/modules/market/delai-et-arrets.md`; tests `market/delay/*Test`, base of server tests `support/ServerTest`).
+V116 withholding (T100 to T102, D226 to D228: `purchase_tax` kind `WITHHOLDING` with `from_amount`/`below_amount`, rule on `party`, tables `payment_withholding`, `withholding_settlement`, `withholding_certificate`, view `payment_withholding_state`;
+back `withholding/` (`Withholding` = the calculation, `PaymentWithholding` writes it on a payment, `WithholdingQuery` reads debt and certificates, `/api/withholdings`), `market/ClientCertificates` (`/api/market-certificates`);
+front `features/cash/withholding/` (page `/tresorerie/retenues`), `features/cash/operation/operation-withholding.component.ts`; spec `docs/modules/cash/retenue-a-la-source.md`; tests `withholding/WithholdingTest`, `market/ClientCertificateTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

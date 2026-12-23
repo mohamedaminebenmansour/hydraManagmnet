@@ -9,6 +9,7 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { MessageService } from 'primeng/api';
 import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/company.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ControlsComponent } from './controls.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
 import { TaxRatesComponent } from './tax-rates.component';
@@ -21,7 +22,7 @@ import {
     selector: 'app-entreprise',
     imports: [
         HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, TaxRatesComponent
+        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, TaxRatesComponent, ControlsComponent
     ],
     template: `
     <div class="page">
@@ -121,9 +122,11 @@ import {
           <button class="tab" [class.active]="tab() === 'groupements'" (click)="tab.set('groupements')">Groupements</button>
           <button class="tab" [class.active]="tab() === 'taux'" (click)="tab.set('taux')">Taux</button>
           <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails</button>
+          <button class="tab" [class.active]="tab() === 'controles'" (click)="tab.set('controles')">Contrôles</button>
         </div>
 
         @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
+        @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
         @if (tab() === 'emails') { <div class="tab-content"><app-notice-settings /></div> }
 
         <!-- Identité tab -->

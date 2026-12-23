@@ -8,6 +8,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
+import tn.hydra.withholding.PaymentWithholding;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -38,14 +39,16 @@ public class OperationQuery {
                            String paymentMode, Invoice invoice, List<Invoice> openInvoices) {}
 
     /** refusal: the words of the person who refused it; null when nobody did. canCancel: its author or the gérant.
-     *  canTakeBack: it is being judged and nobody approved it yet. */
+     *  canTakeBack: it is being judged and nobody approved it yet. withheld: the tax taken off it (T101), null when there is none. */
     public record Draft(UUID factureId, UUID bcId, String noInvoiceReason, String refusal, boolean canCancel, UUID forPartyId, String deliveryRefs,
-                        boolean canTakeBack) {}
+                        boolean canTakeBack, PaymentWithholding.Kept withheld) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
+    private final PaymentWithholding withholdings;
 
-    public OperationQuery(JdbcTemplate jdbc, AppUserRepository users) {
+    public OperationQuery(JdbcTemplate jdbc, AppUserRepository users, PaymentWithholding withholdings) {
+        this.withholdings = withholdings;
         this.jdbc = jdbc;
         this.users = users;
     }
@@ -138,7 +141,7 @@ public class OperationQuery {
                   from cash_movement m
                  where m.id = ? and m.org_id = ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                 """, (rs, i) -> new Draft(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBoolean(5),
-                        rs.getObject(6, UUID.class), rs.getString(7), rs.getBoolean(8)),
+                        rs.getObject(6, UUID.class), rs.getString(7), rs.getBoolean(8), withholdings.kept(me.getOrgId(), id)),
                 me.getId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), Boolean.TRUE.equals(me.getIsOwner()), id, me.getOrgId(), me.getId()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Opération introuvable"));
     }

@@ -30,6 +30,8 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-money-input` | Accepts `1250,5` and `1 250,500`; shows 3 decimals; a 4th decimal is refused, never rounded |
 | `hydra-pick` | One choice in a list with search: accents ignored, keyboard, finger. Same piece for third party (`remote`: search on the server), chantier and account |
 | `hydra-choice` | Two to four choices side by side, icon + word |
+| `hydra-control-points` | What the company's checks say before an action, with the reason when one is asked; `mayGoOn(points, reason)` tells if the button may be pressed (`docs/modules/platform/controles.md`) |
+| `hydra-reason-button` | An action that takes something back and needs a written reason |
 | `hydra-file-input` | Photo on a phone, drop on a PC; reduces photos; 50 Mo |
 | `leaveGuard` | A page with typing not sent asks before leaving |
 | Native `date`, `select`, text with class `hy-input` (`styles/_forms.scss`) | The phone shows its own calendar, list and keyboard |

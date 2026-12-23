@@ -70,7 +70,8 @@ public class MarketController {
 
     public record Warnings(List<String> warnings) {}
 
-    public record VersionBody(Integer version) {}
+    /** reason: when a control of the company asks for one. */
+    public record IssueBody(Integer version, String reason) {}
 
     @GetMapping
     @PreAuthorize(READ)
@@ -154,8 +155,8 @@ public class MarketController {
 
     @PostMapping("/decomptes/{did}/issue")
     @PreAuthorize(ISSUE)
-    public Warnings issue(@PathVariable UUID did, @RequestBody VersionBody body, Authentication auth) {
-        return new Warnings(decomptes.issue(access.me(auth), did, body == null ? null : body.version()));
+    public Warnings issue(@PathVariable UUID did, @RequestBody IssueBody body, Authentication auth) {
+        return new Warnings(decomptes.issue(access.me(auth), did, body == null ? null : body.version(), body == null ? null : body.reason()));
     }
 
     @DeleteMapping("/decomptes/{did}")

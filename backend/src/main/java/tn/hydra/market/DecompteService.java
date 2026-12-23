@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketQuery.DecompteRow;
 import tn.hydra.market.MarketQuery.Line;
@@ -38,7 +39,8 @@ public class DecompteService {
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
                               boolean gone) {}
 
-    public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors) {}
+    /** points: what is not proved yet, with what the company does about it (T96). */
+    public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors, List<ControlGate.Point> points) {}
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -47,8 +49,12 @@ public class DecompteService {
     private final MarketQuery query;
     private final EventLogService audit;
     private final TaxRates rates;
+    private final BillingProofs proofs;
+    private final ControlGate gate;
 
-    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit, TaxRates rates) {
+    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit, TaxRates rates, BillingProofs proofs, ControlGate gate) {
+        this.proofs = proofs;
+        this.gate = gate;
         this.rates = rates;
         this.jdbc = jdbc;
         this.access = access;
@@ -103,7 +109,7 @@ public class DecompteService {
                 MarketChecks.versions(touched)).stream().map(MarketChecks.Check::text).toList();
         warnings = new ArrayList<>(warnings);
         warnings.addAll(rateWarnings(h, changes, issued, end, period.values().stream().anyMatch(v -> v.signum() < 0)));
-        return new Preview(out, figures, warnings, errors);
+        return new Preview(out, figures, warnings, errors, gate.points(me.getOrgId(), proofs.of(me, h, lines, period, figures.net())));
     }
 
     /** TX5: a rate that starts inside the period, and works taken back that were billed at another rate. */
@@ -153,9 +159,9 @@ public class DecompteService {
         audit.log("MARKET_DECOMPTE_CHANGED", "mkt_decompte", id, "{}");
     }
 
-    /** MK5: issued = frozen. Calculated again here on the stored quantities, then the figures A–J are written once. Returns the warnings, said once. */
+    /** MK5: issued = frozen. Calculated again here on the stored quantities, then the figures A–J are written once. reason: asked by a control of the company (CT3). Returns the warnings, said once. */
     @Transactional
-    public List<String> issue(AppUser me, UUID id, Integer version) {
+    public List<String> issue(AppUser me, UUID id, Integer version, String reason) {
         Header h = access.headerOfDecompte(me, id, MarketAccess.ISSUE);
         jdbc.queryForObject("select id from mkt_market where id = ? for update", UUID.class, h.id());
         draft(me, id, version);
@@ -165,6 +171,7 @@ public class DecompteService {
         if (!p.errors().isEmpty()) throw new BusinessRuleException("MKT_DECOMPTE_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
         Decompte.Figures f = p.figures();
+        gate.pass(me, "mkt_decompte", id, h.projectId(), proofs.of(me, h, query.lines(me, h), query.quantities(id), f.net()), reason);
         // MK11: the bordereau may have changed since the draft; the lines point to the prices just used, before they are frozen.
         writeLines(me, h, id, stored);
         jdbc.update("""

@@ -47,9 +47,9 @@ public class FactureQuery {
 
     public record Balance(BigDecimal netToPay, BigDecimal paid, BigDecimal inProgress, BigDecimal leftToPay) {}
 
-    /** state: PAID, IN_PROGRESS or NONE (draft, refused, cancelled or reversed). */
+    /** state: PAID, IN_PROGRESS or NONE (draft, refused, cancelled or reversed). withheld: the tax kept on it, settled too (T101). */
     public record Payment(UUID movementId, String number, LocalDate date, String paymentMode, BigDecimal amount,
-                          String state, boolean byBank, LocalDate seenOn) {}
+                          String state, boolean byBank, LocalDate seenOn, BigDecimal withheld) {}
 
     private static final String SELECT = """
             select f.id, f.project_id, p.name as project_name, f.supplier_party_id, s.name as supplier_name,
@@ -108,14 +108,15 @@ public class FactureQuery {
 
     public List<Payment> payments(UUID orgId, UUID factureId) {
         return jdbc.query("""
-                select a.movement_id, m.number, m.movement_date, m.payment_mode, a.amount, a.state, p.type = 'BANK', b.seen_on
+                select a.movement_id, m.number, m.movement_date, m.payment_mode, a.amount, a.state, p.type = 'BANK', b.seen_on, coalesce(w.amount, 0)
                   from payment_allocation_state a join cash_movement m on m.id = a.movement_id
+                  left join payment_withholding w on w.movement_id = a.movement_id and w.facture_id = a.facture_id
                   left join cash_pot p on p.id = m.from_pot_id
                   left join bank_seen b on b.movement_id = m.id and b.pot_id = p.id
                  where a.facture_id = ? and a.org_id = ? order by m.movement_date, m.created_at
                 """, (rs, i) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(),
                 rs.getString(4), rs.getBigDecimal(5), rs.getString(6), rs.getBoolean(7),
-                rs.getDate(8) == null ? null : rs.getDate(8).toLocalDate()), factureId, orgId);
+                rs.getDate(8) == null ? null : rs.getDate(8).toLocalDate(), rs.getBigDecimal(9)), factureId, orgId);
     }
 
     private static String order(Filter f) {

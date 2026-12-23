@@ -11,6 +11,7 @@ import { MessageService } from 'primeng/api';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
 import { VoucherCardComponent } from './voucher/voucher-card.component';
 import { PaymentSourceComponent } from './source/payment-source.component';
+import { PaymentWithholdingComponent } from './withholding/payment-withholding.component';
 import { BankSeenComponent } from './bank/bank-seen.component';
 import { CashService } from '@app/core/services/cash.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
@@ -44,7 +45,7 @@ import {
 @Component({
     selector: 'app-movement-detail',
     imports: [HistoryComponent, RecordChainComponent, BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
-        DocumentFileActionsComponent, PaymentRibComponent, PaymentSourceComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
+        DocumentFileActionsComponent, PaymentRibComponent, PaymentSourceComponent, PaymentWithholdingComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     template: `
     <section class="mv-detail">
@@ -86,6 +87,7 @@ import {
         }
         <app-record-chain style="margin-bottom: var(--hy-4)" kind="payments" [id]="m.id" [version]="m" />
         @if (!m.reversedById) { <app-bank-seen [movementId]="m.id" /> }
+        @if (m.movementType === 'OUT') { <app-payment-withholding [movementId]="m.id" /> }
         @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" />
           @if (m.status === 'POSTED') { <app-payment-source [movementId]="m.id" /> } }
         @if (m.paymentMode === 'VIREMENT' && m.partyId) { <app-payment-rib [movementId]="m.id" /> }

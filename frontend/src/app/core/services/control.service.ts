@@ -1,0 +1,40 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+/** docs/modules/platform/controles.md: mirrors tn.hydra.guard. What the company does when a check has something to say. */
+export type ControlMode = 'OFF' | 'WARN' | 'REASON' | 'BLOCK';
+
+export interface ControlPoint { code: string; mode: ControlMode; label: string; text: string }
+
+export interface ControlSetting {
+  code: string; group: 'BILL' | 'SUB' | 'ORDER'; label: string; help: string; mode: ControlMode; fromAmount: number; limitLabel: string | null; limitUnit: string | null;
+  limit: number | null; changed: boolean;
+}
+
+export type ListKind = 'TEST' | 'CLAUSE';
+
+export interface ListItem { id: string; label: string; words: string | null; stopped: boolean }
+
+export interface NumberLook { pattern: string; example: string; choices: string[] }
+
+export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; orderNumber: NumberLook }
+
+export interface ControlPass { id: string; code: string | null; label: string; message: string; reason: string | null; by: string; at: string; project: string | null }
+
+@Injectable({ providedIn: 'root' })
+export class ControlService {
+  private readonly http = inject(HttpClient);
+  private readonly base = '/api/controls';
+
+  page(): Observable<ControlPage> { return this.http.get<ControlPage>(this.base); }
+  change(code: string, body: { mode: ControlMode; fromAmount: number; limit: number | null }): Observable<void> { return this.http.put<void>(`${this.base}/${code}`, body); }
+  addItem(list: ListKind, label: string, words: string | null): Observable<void> { return this.http.post<void>(`${this.base}/lists/${list}`, { label, words, stopped: false }); }
+  changeItem(list: ListKind, item: ListItem): Observable<void> {
+    return this.http.put<void>(`${this.base}/lists/${list}/${item.id}`, { label: item.label, words: item.words, stopped: item.stopped });
+  }
+  orderNumber(pattern: string): Observable<NumberLook> { return this.http.put<NumberLook>(`${this.base}/order-number`, { pattern }); }
+  passes(page: number, size: number): Observable<{ items: ControlPass[]; total: number }> {
+    return this.http.get<{ items: ControlPass[]; total: number }>(`${this.base}/passes`, { params: { page, size } });
+  }
+}

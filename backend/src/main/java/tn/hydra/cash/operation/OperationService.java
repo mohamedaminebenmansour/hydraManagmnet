@@ -17,6 +17,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
+import tn.hydra.withholding.PaymentWithholding;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,13 +35,13 @@ public class OperationService {
     /**
      * send: false keeps a draft. replaces: the draft being corrected; a payment sent again is a new request, and the old one
      * is given up in the same transaction (what a visa judged is never changed afterwards). redoes: the cancelled or reversed
-     * payment that this one does again (D178).
+     * payment that this one does again (D178). amount: what the third party is settled for; withholding: the tax taken off it (T101), null = the rule of the third party.
      */
     public record Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date,
                           UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
                           String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason,
                           String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
-                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes) {
+                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding) {
 
         /** Without « Pour qui ? » (for us) and without a delivery note. */
         public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId,
@@ -48,7 +49,7 @@ public class OperationService {
                        String varianceReason, String noInvoiceReason, String nature, String moneyKind, String invoiceRef, String voucherNo,
                        String paymentMode, String paymentRef, PaymentModes.Choice mode) {
             this(key, kind, send, replaces, amount, date, fromPotId, toPotId, projectId, partyId, factureId, bcId, label, note, claimedAmount,
-                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null, null, null);
+                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null, null, null, null);
         }
     }
 
@@ -65,9 +66,12 @@ public class OperationService {
     private final EventLogService audit;
     private final DeliveryRefs deliveries;
     private final VoucherReplace replaced;
+    private final PaymentWithholding withholdings;
 
     public OperationService(JdbcTemplate jdbc, AppUserRepository users, CashService cash, PaymentFacade payments,
-                            AllocationService allocations, EventLogService audit, DeliveryRefs deliveries, VoucherReplace replaced) {
+                            AllocationService allocations, EventLogService audit, DeliveryRefs deliveries, VoucherReplace replaced,
+                            PaymentWithholding withholdings) {
+        this.withholdings = withholdings;
         this.replaced = replaced;
         this.jdbc = jdbc;
         this.users = users;
@@ -113,10 +117,12 @@ public class OperationService {
             bc = bc == null ? (UUID) f.get("bc_id") : bc;
             invoiceRef = (String) f.get("reference");
         }
+        PaymentWithholding.Proposal tax = tax(me, r, party);
+        BigDecimal net = tax == null ? r.amount() : tax.net();
         PaymentFacade.SubmitPaymentResponse sent = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(
-                r.fromPotId(), r.amount(), day(r), project, party, r.label(), r.note(),
-                r.claimedAmount() == null ? r.amount() : r.claimedAmount(), r.amount(), r.varianceReason(),
-                r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()));
+                r.fromPotId(), net, day(r), project, party, r.label(), r.note(), claimed(r, net), net, r.varianceReason(),
+                r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()),
+                id -> withhold(me, id, r, tax));
         if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
         if (r.redoes() != null) replaced.write(me, sent.movement().id(), r.redoes(), true);
         else if (r.replaces() != null) replaced.write(me, sent.movement().id(), r.replaces(), false);
@@ -128,20 +134,23 @@ public class OperationService {
     private Result write(Authentication auth, AppUser me, String kind, Request r) {
         if (!can(auth, "PERM_CASH_DRAFT")) throw new AccessDeniedException("CASH_DRAFT");
         boolean out = "OUT".equals(kind);
-        BigDecimal assessed = out ? r.amount() : null;
-        BigDecimal claimed = out ? r.claimedAmount() == null ? r.amount() : r.claimedAmount() : null;
+        PaymentWithholding.Proposal tax = out ? tax(me, r, r.partyId()) : null;
+        BigDecimal net = tax == null ? r.amount() : tax.net();
+        BigDecimal assessed = out ? net : null;
+        BigDecimal claimed = out ? claimed(r, net) : null;
         String mode = r.paymentMode();
         MovementResponse m;
         if (r.replaces() != null) {
-            m = cash.updateMovement(auth, r.replaces(), new CashService.UpdateMovementRequest(kind, r.amount(), day(r), r.fromPotId(),
+            m = cash.updateMovement(auth, r.replaces(), new CashService.UpdateMovementRequest(kind, net, day(r), r.fromPotId(),
                     r.toPotId(), r.projectId(), r.partyId(), r.label(), r.note(), mode, r.paymentRef(), r.voucherNo(),
                     r.nature(), r.invoiceRef(), claimed, assessed, r.varianceReason(), r.moneyKind()));
         } else {
-            m = cash.createMovement(auth, new CashService.CreateMovementRequest(kind, r.amount(), day(r), r.fromPotId(), r.toPotId(),
+            m = cash.createMovement(auth, new CashService.CreateMovementRequest(kind, net, day(r), r.fromPotId(), r.toPotId(),
                     r.projectId(), r.partyId(), r.label(), r.note(), null, claimed, assessed, r.varianceReason(), mode, r.paymentRef(),
                     r.voucherNo(), r.nature(), r.invoiceRef(), r.bcId(), r.factureId(), r.moneyKind()));
         }
         if (out) {
+            withhold(me, m.id(), r, tax);
             payFor(me, m.id(), r.forPartyId());
             reason(me, m.id(), r.noInvoiceReason());
         }
@@ -150,6 +159,26 @@ public class OperationService {
         if (!can(auth, "PERM_CASH_POST")) throw new AccessDeniedException("CASH_POST");
         String status = cash.postMovement(auth, m.id(), false).status();
         return new Result(m.id(), "IN_TRANSIT".equals(status) ? "IN_TRANSIT" : "DONE", List.of());
+    }
+
+    /** RS4: what the same form showed before sending. An advance settles nothing yet, so nothing is withheld on it. */
+    private PaymentWithholding.Proposal tax(AppUser me, Request r, UUID party) {
+        return "ADVANCE".equals(r.moneyKind()) ? null : withholdings.propose(me.getOrgId(), party, r.factureId(), r.amount(), day(r), r.withholding());
+    }
+
+    private void withhold(AppUser me, UUID movementId, Request r, PaymentWithholding.Proposal tax) {
+        withholdings.write(me, movementId, factureOf(me, movementId), tax, r.withholding());
+        if (tax != null && tax.applies()) allocations.checkAtPosting(me.getOrgId(), movementId);
+    }
+
+    /** A draft corrected keeps the invoice it was made for. */
+    private UUID factureOf(AppUser me, UUID movementId) {
+        return jdbc.queryForList("select facture_id from payment_allocation where movement_id = ? and org_id = ? limit 1", UUID.class, movementId, me.getOrgId()).stream().findFirst().orElse(null);
+    }
+
+    /** « Demandé » and « réglé » are both before the tax: their difference must not move with it. */
+    private static BigDecimal claimed(Request r, BigDecimal net) {
+        return r.claimedAmount() == null ? net : r.claimedAmount().subtract(r.amount().subtract(net));
     }
 
     /** ST16 « Pour qui ? »: a payment only, to another third party than the one paid, of this company. */
