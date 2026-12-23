@@ -92,6 +92,21 @@ class WithholdingTest {
         assertThat(withheld(pay("1000", null, null))).isEqualTo("10");
     }
 
+    /** RS5: 1 190 + 1 190 + 1 191 of an invoice of 3 571 with a stamp of 1, at 1 %: 35,700 in all, not 35,701. */
+    @Test
+    void theLastPartTakesTheRest() {
+        rule(GOODS);
+        String f = invoice("3000", "570", "1");
+        assertThat(withheld(pay("1190", f, null))).isEqualTo("11.897");
+        UUID again = pay("1190", f, null);
+        ok(co.post(owner, "/api/cash/movements/" + again + "/reverse", "{\"reason\":\"Mauvais compte\"}"));                // a cancelled part does not count
+        assertThat(withheld(pay("1190", f, null))).isEqualTo("11.897");
+        UUID last = pay("1191", f, null);
+        assertThat(withheld(last)).isEqualTo("11.906");
+        assertThat(num(register(), "$.left")).isEqualByComparingTo("35.7");
+        assertThat(jdbc.queryForObject("select sum(base) from payment_withholding_state where facture_id = ?::uuid and state = 'PAID'", BigDecimal.class, f)).isEqualByComparingTo("3570");
+    }
+
     /** RS1, RS2: the law changes: a new minimum and a new rate from today, what is paid stays. */
     @Test
     void aNewRuleTouchesOnlyWhatFollows() {
@@ -187,6 +202,25 @@ class WithholdingTest {
         refused(co.post(owner, REGISTER + "/certificates", body.replace(today.toString(), today.plusDays(1).toString())), 400, "CERTIFICATE_DATE");
         ok(co.post(owner, REGISTER + "/certificates", body));
         assertThat(co.get(owner, REGISTER + "/export?month=" + month + "&state=DONE").statusCode()).isEqualTo(200);
+    }
+
+    /** RS11: a payment cancelled after its certificate: the paper is wrong, and HYDRA says it until it is cancelled. */
+    @Test
+    void aCertificateIsWrong_whenItsPaymentIsCancelled() {
+        rule(GOODS);
+        UUID first = pay("2000", null, null), other = pay("3000", null, null);
+        List<String> lines = JsonPath.read(register(), "$.lines[*].id");
+        String id = JsonPath.read(ok(co.post(owner, REGISTER + "/certificates", "{\"lines\":[\"" + String.join("\",\"", lines) + "\"],\"number\":\"TEJ-1\",\"issuedOn\":\"" + today + "\"}")), "$.id");
+        assertThat(JsonPath.<List<Object>>read(register(), "$.wrong")).isEmpty();
+        ok(co.post(owner, "/api/cash/movements/" + first + "/reverse", "{\"reason\":\"Mauvais compte\"}"));
+        assertThat(num(register(), "$.wrong[0].written")).isEqualByComparingTo("50");
+        assertThat(num(register(), "$.wrong[0].now")).isEqualByComparingTo("30");
+        ok(co.post(owner, "/api/cash/movements/" + other + "/reverse", "{\"reason\":\"Mauvais compte\"}"));
+        assertThat(num(register(), "$.wrong[0].now")).as("still said with no payment left").isEqualByComparingTo("0");
+        assertThat(JsonPath.<String>read(register(), "$.wrong[0].month")).isEqualTo(month);
+        assertThat(co.get(owner, REGISTER + "/export?state=WRONG").statusCode()).isEqualTo(200);
+        assertThat(co.post(owner, REGISTER + "/certificates/" + id + "/cancel", "{\"reason\":\"Paiements annulés\"}").statusCode()).isEqualTo(204);
+        assertThat(JsonPath.<List<Object>>read(register(), "$.wrong")).isEmpty();
     }
 
     /** RS7: a payment made before its invoice, linked to it later. */

@@ -255,7 +255,7 @@ public class PaymentFacade {
             // But if the user passed a COMPANY pot without projectId, we can't start a process.
             throw new tn.hydra.common.BusinessRuleException(
                     "PROJECT_REQUIRED_FOR_PAYMENT",
-                    "Un paiement doit être rattaché à un projet (projectId manquant)");
+                    "Choisissez le chantier de ce paiement, ou « Siège » pour un frais de bureau ou un impôt : c'est lui qui dit qui valide.");
         }
 
         // (b) Resolve the approval rule that governs this payment and start it.

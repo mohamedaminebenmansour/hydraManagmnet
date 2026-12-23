@@ -114,7 +114,7 @@ export class OperationState {
     if (kind !== 'IN' && !this.from()) p.from = kind === 'OUT' ? 'Choisissez le compte qui paie.' : 'Choisissez le compte de départ.';
     if (kind !== 'OUT' && !this.to()) p.to = 'Choisissez le compte qui reçoit.';
     else if (kind === 'TRANSFER' && this.from() === this.to()) p.to = 'Choisissez un autre compte que celui de départ.';
-    if (kind === 'OUT' && !this.project()) p.project = 'Choisissez le chantier, ou « Siège » pour un frais de bureau.';
+    if (kind === 'OUT' && !this.project()) p.project = 'Choisissez le chantier, ou « Siège » pour un frais de bureau ou un impôt.';
     if (!this.date()) p.date = 'Indiquez la date.';
     if (kind === 'OUT' && this.hasVariance() && !this.variance().trim()) p.variance = "Expliquez l'écart avec le montant demandé.";
     if (this.needsReason() && !this.noInvoice().trim()) p.noInvoice = this.noDelivery()

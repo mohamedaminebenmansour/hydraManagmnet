@@ -32,7 +32,7 @@ const PAGE = '/tresorerie/retenues';
         @else if (tab() === 'recevoir') {
           @if (clients(); as c) { <app-received-certificates [board]="c" [query]="query()" [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" (changed)="load()" /> }
         } @else if (register(); as r) {
-          @if (tab() === 'donner') { <app-given-certificates [lines]="r.lines" [query]="query()" [canWrite]="canWrite" [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" (changed)="load()" /> }
+          @if (tab() === 'donner') { <app-given-certificates [lines]="r.lines" [wrong]="r.wrong" [query]="query()" [canWrite]="canWrite" [exporting]="exporting()" (queryChange)="go($event)" (exportClick)="exportExcel()" (changed)="load()" /> }
           @else { <app-state-debt [months]="r.months" [canWrite]="canWrite" (changed)="load()" /> }
         } @else { <p role="status">Chargement…</p> }
       </div>
@@ -62,7 +62,7 @@ export class WithholdingsComponent {
   protected readonly query = signal<ListQuery>(emptyQuery());
 
   protected readonly tabs = computed(() => {
-    const give = this.register()?.toCertify ?? 0, claim = (this.clients()?.rows ?? []).filter(r => r.state === 'TO_CLAIM' || r.state === 'GAP').length;
+    const give = (this.register()?.toCertify ?? 0) + (this.register()?.wrong.length ?? 0), claim = (this.clients()?.rows ?? []).filter(r => r.state === 'TO_CLAIM' || r.state === 'GAP').length;
     const count = (label: string, n: number) => (n ? `${label} (${n})` : label);
     return [
       { key: 'verser', label: "À verser à l'État", link: PAGE },
@@ -78,6 +78,7 @@ export class WithholdingsComponent {
     const next = [...r.months].reverse().find(m => m.left > 0);
     return [
       next ? `${moneyText(next.left)} TND à verser pour ${monthText(next.month)}, ${next.state === 'LATE' ? 'en retard depuis le' : 'avant le'} ${dayText(next.dueOn)}.` : "Rien à verser à l'État.",
+      ...(r.wrong.length ? [`${r.wrong.length} attestation${r.wrong.length > 1 ? 's' : ''} à refaire : un paiement a été annulé après.`] : []),
       ...(r.toCertify ? [`${r.toCertify} paiement${r.toCertify > 1 ? 's attendent' : ' attend'} une attestation.`] : []),
       ...(missing > 0 ? [`${moneyText(missing)} TND gardés par vos clients sans attestation : réclamez-la, sinon cet impôt est perdu.`] : []),
     ];
