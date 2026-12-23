@@ -31,6 +31,7 @@ class RecordNames {
             Map.entry("bon_livraison", "coalesce(t.reference, 'Réception sans numéro')"),
             Map.entry("facture", "coalesce(t.reference, 'Facture sans numéro')"),
             Map.entry("cash_movement", "coalesce(t.number, t.label, 'Opération sans numéro')"),
+            Map.entry("mkt_decompte", "'n°' || t.number"),
             Map.entry("payment_voucher", "t.number"),
             Map.entry("party_rib", "concat_ws(' ', '•••• ' || right(t.rib, 4), t.bank_name)"),
             Map.entry("sub_amendment", "'Avenant n° ' || t.number"),

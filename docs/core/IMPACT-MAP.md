@@ -57,9 +57,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | stock |  |
+| `mkt_bill_step` | V107 | market | — |  |
 | `mkt_decompte` | V91 | market | — |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_market` | V91 | market | config |  |
+| `mkt_receipt_place` | V107 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `notice_reader` | V104 | notice | — |  |

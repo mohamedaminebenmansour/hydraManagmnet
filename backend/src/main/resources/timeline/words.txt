@@ -324,6 +324,8 @@ rs_rate = Retenue à la source | percent
 vat_withholding_rate = Retenue sur la TVA | percent
 advance_amount = Avance | money
 advance_recovery_rate = Remboursement de l'avance | percent
+accept_days = Délai de réponse du client (jours) | number
+pay_days = Délai de paiement du client (jours) | number
 
 [mkt_decompte] Décompte (title = number)
 market_id = -
@@ -349,6 +351,19 @@ opening_reason = Raison
 decompte_id = -
 bordereau_line_id = Ligne du bordereau | ref:bordereau_line
 quantity = Quantité cumulée | number
+
+[mkt_bill_step] Étape du décompte (title = decompte_id)
+decompte_id = Décompte | ref:mkt_decompte
+kind = Étape | FILED:Déposé, RETURNED:Renvoyé, ACCEPTED:Accepté, SENT:Envoyé au paiement
+on_date = Date | date
+cancelled_by = Annulée par | ref:app_user
+cancelled_at = Annulée le | time
+
+[mkt_receipt_place] Encaissement placé (title = movement_id)
+market_id = -
+movement_id = Encaissement | ref:cash_movement
+decompte_id = Décompte | ref:mkt_decompte
+amount = Montant placé | money
 
 [site_entry] Saisie de terrain
 kind = Type | RECEPTION:Réception, WORK:Travaux faits, CASH:Ticket de caisse

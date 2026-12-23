@@ -38,6 +38,7 @@ import java.util.UUID;
  *   POST   /api/markets/decomptes/{did}/issue   issue it (frozen)
  *   DELETE /api/markets/decomptes/{did}?version= abandon a draft
  *   GET    /api/markets/decomptes/{did}/excel   « Exporter le décompte »
+ *   T88 (vie-du-decompte.md): see MarketLifeController
  */
 @RestController
 @RequestMapping("/api/markets")
