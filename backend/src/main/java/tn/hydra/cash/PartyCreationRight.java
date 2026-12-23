@@ -10,7 +10,7 @@ import java.util.Set;
 
 /**
  * T92 (docs/modules/cash/fournisseur-rapide.md FR2): who may create a supplier while ordering or entering an invoice. PARTY_MANAGE always; PURCHASE_WRITE and
- * INVOICE_WRITE only when the company said yes (company_profile.buyers_create_party, OFF at the start). It never opens the RIB: proposing and approving one keep their own rights.
+ * INVOICE_WRITE unless the company said no (company_profile.buyers_create_party, ON at the start). It never opens the RIB: proposing and approving one keep their own rights.
  */
 @Component
 public class PartyCreationRight {
@@ -26,7 +26,7 @@ public class PartyCreationRight {
     public boolean allowed(Authentication auth, AppUser me) {
         if (Boolean.TRUE.equals(me.getIsOwner()) || has(auth, "PERM_PARTY_MANAGE")) return true;
         return BUYERS.stream().anyMatch(p -> has(auth, p)) && Boolean.TRUE.equals(jdbc.queryForObject(
-                "select exists (select 1 from company_profile where org_id = ? and buyers_create_party)", Boolean.class, me.getOrgId()));
+                "select not exists (select 1 from company_profile where org_id = ? and not buyers_create_party)", Boolean.class, me.getOrgId()));
     }
 
     public void require(Authentication auth, AppUser me) {

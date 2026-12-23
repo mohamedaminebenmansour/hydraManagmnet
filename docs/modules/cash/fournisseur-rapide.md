@@ -8,7 +8,7 @@ A supplier not in the list stopped the order: another page, another person, ever
 ## 2. Rules
 - **FR1 — The name is enough.** The last line of the supplier list offers « Nouveau fournisseur : « … » » with the words typed. The new supplier is chosen at once and the form behind keeps everything. The same company is looked for first (CEN-05):
   « Choisir celui-ci » is one click, creating anyway needs a reason, the same tax id is refused.
-- **FR2 — Who may.** `PARTY_MANAGE`, as before. `PURCHASE_WRITE` and `INVOICE_WRITE` only when the company says yes: « Les achats peuvent créer un fournisseur » in « Règles de la trésorerie », **OFF at the start, the gérant decides**. They create
+- **FR2 — Who may.** `PARTY_MANAGE`, as before. `PURCHASE_WRITE` and `INVOICE_WRITE` too: the owner said yes on 23/12/2026. « Les achats peuvent créer un fournisseur » in « Règles de la trésorerie » is **ON at the start** and the gérant can switch it off. They create
   a supplier and add what is missing; they never change a record, block one, or touch a RIB.
 - **FR3 — One record, several roles.** Supplier, subcontractor, or both; none = client or other. Lists and choices use the roles. `party.type` stays the main role: it alone decides if a payment without an invoice is a warning.
 - **FR4 — « À compléter ».** Tax id, phone, and an approved RIB only when the company refuses transfers without one. A filter and a column of « Tiers ». The invoice asks the tax id written on it: a note, never a refusal. What is written is not overwritten from there.

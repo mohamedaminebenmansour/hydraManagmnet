@@ -81,7 +81,7 @@ export class CashSettingsCardComponent implements OnInit {
   control: BankCreateControl = 'REVIEW';
   tolerance: number | null = 1;
   requireRib = false;
-  buyersCreateParty = false;
+  buyersCreateParty = true;
 
   ngOnInit(): void {
     if (!this.can) return;

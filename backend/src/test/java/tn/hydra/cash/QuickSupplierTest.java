@@ -41,14 +41,12 @@ class QuickSupplierTest {
         buyer = co.signIn(co.member("ACHAT"));
     }
 
-    /** FR2: OFF at the start; ON opens the creation of a supplier and nothing else. */
+    /** FR2: ON at the start, the gérant can switch it off; it opens the creation of a supplier and nothing else. */
     @Test
-    void aBuyerCreates_onlyWhenTheCompanySaysYes() {
-        assertThat(JsonPath.<Boolean>read(ok(co.get(buyer, PARTIES + "/rights")), "$.creates")).as("OFF until the gérant says yes").isFalse();
-        assertThat(co.post(buyer, PARTIES, "{\"name\":\"ST-7\"}").statusCode()).isEqualTo(403);
-
-        buyersMay(true);
-        assertThat(JsonPath.<Boolean>read(ok(co.get(buyer, PARTIES + "/rights")), "$.creates")).isTrue();
+    void aBuyerCreates_untilTheCompanySaysNo() {
+        assertThat(JsonPath.<Boolean>read(ok(co.get(buyer, PARTIES + "/rights")), "$.creates")).as("ON at the start").isTrue();
+        TestCompany bare = new TestCompany(jdbc, encoder, port);                     // no company page filled yet: the same answer
+        assertThat(JsonPath.<Boolean>read(ok(bare.get(bare.signIn(bare.member("ACHAT")), PARTIES + "/rights")), "$.creates")).isTrue();
         String made = ok(co.post(buyer, PARTIES, "{\"name\":\"ST-7\",\"type\":\"SUB\"}"));
         assertThat(JsonPath.<String>read(made, "$.type")).as("an order names a supplier, nothing else").isEqualTo("SUPPLIER");
         String id = JsonPath.read(made, "$.id");
@@ -60,6 +58,7 @@ class QuickSupplierTest {
         assertThat(co.post(buyer, PARTIES + "/" + id + "/rib", "{\"rib\":\"01234567890123456789\"}").statusCode()).as("the bank account keeps its own right").isEqualTo(403);
 
         buyersMay(false);
+        assertThat(JsonPath.<Boolean>read(ok(co.get(buyer, PARTIES + "/rights")), "$.creates")).isFalse();
         assertThat(co.post(buyer, PARTIES, "{\"name\":\"ST-9\"}").statusCode()).isEqualTo(403);
         String site = co.signIn(co.member("CHEF_CHANTIER"));
         assertThat(co.post(site, PARTIES, "{\"name\":\"ST-9\"}").statusCode()).isEqualTo(403);
@@ -68,7 +67,6 @@ class QuickSupplierTest {
     /** FR4: the tax id is written when the first invoice arrives, only where there is none. */
     @Test
     void whatIsMissing_isSaid_andAddedOnce() {
-        buyersMay(true);
         String id = JsonPath.read(ok(co.post(buyer, PARTIES, "{\"name\":\"ST-7\"}")), "$.id");
         assertThat(missing()).contains("ST-7 : Matricule fiscal, Téléphone");
         ok(co.post(buyer, PARTIES + "/" + id + "/complete", "{\"taxId\":\"" + TAX + "\"}"));

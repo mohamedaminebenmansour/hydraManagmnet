@@ -58,7 +58,7 @@ public class CashSettingsService {
         return new CashSettings(rules.selfPostLimit(me.getOrgId()), rules.bankCreateControl(me.getOrgId()),
                 rules.gapTolerance(me.getOrgId()), jdbc.queryForObject(
                         "select exists (select 1 from company_profile where org_id = ? and require_rib)", Boolean.class, me.getOrgId()),
-                jdbc.queryForObject("select exists (select 1 from company_profile where org_id = ? and buyers_create_party)", Boolean.class, me.getOrgId()));
+                jdbc.queryForObject("select not exists (select 1 from company_profile where org_id = ? and not buyers_create_party)", Boolean.class, me.getOrgId()));
     }
 
     @Transactional

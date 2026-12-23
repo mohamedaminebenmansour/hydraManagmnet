@@ -17,7 +17,7 @@ import java.util.UUID;
  * Permission model (seeded in V22__cash_permissions.sql):
  *   PERM_CASH_READ    — list + get parties (parties are part of the cash domain)
  *   PERM_PARTY_MANAGE — create / update / delete parties
- *   PURCHASE_WRITE or INVOICE_WRITE — create a supplier, only when the company allows it (D219)
+ *   PURCHASE_WRITE or INVOICE_WRITE — create a supplier, unless the company switched it off (D219)
  *
  * Base path: /api/parties
  */
@@ -99,7 +99,7 @@ public class PartyController {
         return ResponseEntity.ok(money.cashSummary(auth, id, projectId));
     }
 
-    /** POST /api/parties — body: { name, type, phone }. Without PARTY_MANAGE: only when the company allows it (PartyCreationRight). */
+    /** POST /api/parties — body: { name, type, phone }. Without PARTY_MANAGE: unless the company switched it off (PartyCreationRight). */
     @PostMapping
     @PreAuthorize("hasAnyAuthority('PERM_PARTY_MANAGE', 'PERM_PURCHASE_WRITE', 'PERM_INVOICE_WRITE')")
     public ResponseEntity<PartyService.PartyResponse> create(

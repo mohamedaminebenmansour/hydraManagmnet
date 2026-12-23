@@ -1,6 +1,6 @@
 -- V112 — T92: a supplier in a few seconds, completed later (docs/modules/cash/fournisseur-rapide.md, D219).
 --   1. party: several roles, usual terms, who to call, blocked with a reason.
---   2. company_profile.buyers_create_party: may the people who order or enter invoices create a supplier? OFF until the gérant says yes.
+--   2. company_profile.buyers_create_party: may the people who order or enter invoices create a supplier? ON (owner's yes of 23/12/2026); the gérant can switch it off.
 
 alter table party add column if not exists is_supplier          boolean not null default false;
 alter table party add column if not exists is_sub               boolean not null default false;
@@ -28,4 +28,4 @@ drop trigger if exists party_roles on party;
 create trigger party_roles before insert or update of type, is_supplier, is_sub on party
   for each row execute function hydra_party_roles();
 
-alter table company_profile add column if not exists buyers_create_party boolean not null default false;
+alter table company_profile add column if not exists buyers_create_party boolean not null default true;
