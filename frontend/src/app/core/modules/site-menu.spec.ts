@@ -5,7 +5,7 @@ import { navAt, navOf, phoneBar, worksOnSite } from './site-menu';
 
 /** T76 (D206): the short menu of who works on site. The two tests of places.spec.ts on the six places are unchanged. */
 describe('The pages of the site manager (T76)', () => {
-  const SITE = 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE';
+  const SITE = 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE SITE_DAY_READ';
   const can = (perms: string) => (p: string) => perms.split(' ').includes(p);
   const places = (perms: string, box = true) => buildPlaces(MODULES, (e: MenuEntry) => !e.ownerOnly && (!e.boxHolderOnly || box) && (!e.perm || can(perms)(e.perm))).filter(p => p.code !== 'compte');
   const words = (perms: string, box = true) => navOf(places(perms, box), can(perms)).map(i => i.label);
@@ -27,7 +27,7 @@ describe('The pages of the site manager (T76)', () => {
       expect(worksOnSite(can(`${SITE} ${more}`))).withContext(more).toBeFalse();
       expect(words(`${SITE} ${more}`)).withContext(more).toContain('Stock');
     }
-    for (const less of SITE.split(' ').filter(p => p !== 'STOCK_VIEW')) expect(worksOnSite(can(SITE.replace(less, '')))).withContext(less).toBeFalse();
+    for (const less of SITE.split(' ').filter(p => p !== 'STOCK_VIEW' && p !== 'SITE_DAY_READ')) expect(worksOnSite(can(SITE.replace(less, '')))).withContext(less).toBeFalse();
   });
 
   it('hides, never removes: « Ctrl K » still finds the pages of Stock', () => {
