@@ -11,7 +11,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
-import { DayStory, DayWork, SiteDayApi } from './site-day.api';
+import { DayStory, DayWork, SiteCondition, SiteDayApi } from './site-day.api';
 import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-day-words';
 
 /** T59 (FJ10) « La journée d'un chantier »: the sheet, the quantities, the photos, the deliveries and the stops of one day. Read only, no amount. */
@@ -46,14 +46,15 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
           @if (s.sheet; as f) {
             <section>
               <h2>Personnes <small>{{ num(f.day.peopleHours) }} h</small></h2>
-              @for (l of people(); track $index) { <p class="line"><span>{{ l.name }}@if (l.article) { <em>{{ l.article }}</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @for (l of people(); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Personne n'est écrit sur la fiche.</p> }
             </section>
             <section>
               <h2>Engins <small>{{ num(f.day.machineHours) }} h</small></h2>
-              @for (l of machines(); track $index) { <p class="line"><span>{{ l.name }}@if (l.article) { <em>{{ l.article }}</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @for (l of machines(); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Aucun engin ce jour.</p> }
             </section>
+            @if (f.conditions?.length) { <section><h2>Conditions</h2><p>{{ said(f.conditions!) }}</p></section> }
             @if (f.day.note) { <section><h2>Note</h2><p>{{ f.day.note }}</p></section> }
           } @else { <section><h2>Personnes et engins</h2><p class="none"><hydra-icon name="info" /> Pas de fiche ce jour.</p></section> }
           @if (s.deliveries; as d) {
@@ -97,6 +98,7 @@ export class DayPageComponent {
   private readonly api = inject(SiteDayApi);
   private readonly gone = inject(DestroyRef);
   protected readonly writes = inject(AuthService).can(PERM.FIELD_CREATE);
+  protected said(list: readonly SiteCondition[]): string { return list.map(c => c.label).join(', ') + '.'; }
   private request: Subscription | null = null;
   protected readonly today = todayInTunis();
   protected readonly site = signal('');

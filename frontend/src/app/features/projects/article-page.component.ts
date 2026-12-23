@@ -67,9 +67,11 @@ import { qtyText } from './article-hand.api';
               <h2>Temps passé</h2>
               @if (p.time.works.length) {
                 <p><strong>{{ qty(p.time.peopleHours) }} h</strong> de personnes et <strong>{{ qty(p.time.machineHours) }} h</strong> d'engins, sur {{ p.time.days }} {{ p.time.days > 1 ? 'jours' : 'jour' }}.</p>
+                @if (p.time.teamHours) { <p>Dont {{ qty(p.time.teamHours) }} h par des sous-traitants. Leurs heures n'ont pas de repère en TND : elles sont payées par leur contrat.</p> }
+                @if (p.time.fuel) { <p>{{ qty(p.time.fuel) }} litres de gasoil mis dans les engins.</p> }
                 @if (p.time.perUnit != null) { <p>{{ qty(p.time.perUnit) }} h de personnes pour 1 {{ p.head.unit }} fait.</p> }
                 <table><thead><tr><th>Métier ou engin</th><th>Heures</th>@if (p.cost) { <th>Repère TND</th> }</tr></thead><tbody>
-                  @for (w of p.time.works; track w.kind + w.name) { <tr><td>{{ w.name }}</td><td>{{ qty(w.hours) }}</td>@if (p.cost) { <td>{{ money(w.amount) }}</td> }</tr> }
+                  @for (w of p.time.works; track $index) { <tr><td>{{ w.name }}{{ w.team ? ' (' + w.team + ')' : '' }}</td><td>{{ qty(w.hours) }}</td>@if (p.cost) { <td>{{ money(w.amount) }}</td> }</tr> }
                 </tbody></table>
                 @if (p.time.amount != null) { <p class="none">{{ money(p.time.amount) }} TND d'après le coût d'une heure. C'est un repère : il n'est pas ajouté aux dépenses, car les salaires et les locations passent déjà par les paiements.</p> }
                 @if (p.time.withoutCost) { <p class="none">{{ p.time.withoutCost }} {{ p.time.withoutCost > 1 ? 'lignes' : 'ligne' }} sans coût d'une heure (« Fiches du jour », « Métiers et engins »).</p> }

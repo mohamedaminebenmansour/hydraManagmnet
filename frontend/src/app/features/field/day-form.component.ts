@@ -11,9 +11,10 @@ import { compressImage } from '@app/shared/image-compress';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { DayConditionsComponent } from './day-conditions.component';
 import { DayRowsComponent } from './day-rows.component';
 import { DayStart, NewDay, SiteDayApi } from './site-day.api';
-import { DraftRow, DraftWork, linesOf, mainArticle, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
+import { DraftRow, DraftWork, copiedConditions, linesOf, mainArticle, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
 
 const MAX_FILES = 5;
 /** On this phone: the chantier of the last sheet is proposed first. */
@@ -25,7 +26,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
  */
 @Component({
   selector: 'app-day-form',
-  imports: [ButtonComponent, DateInputComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Fiche du jour" [(open)]="open" [dirty]="dirty() && !said()">
@@ -62,8 +63,9 @@ const LAST_SITE = 'hydra.fiche.chantier';
                   </select>
                 </hydra-field>
               }
-              <app-day-rows id="day-people" [names]="names('PEOPLE')" [articles]="s.articles" [main]="main()" [(rows)]="people" />
-              <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [main]="main()" [(rows)]="machines" />
+              <app-day-rows id="day-people" [names]="names('PEOPLE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="people" />
+              <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="machines" />
+              @if (s.conditions?.length) { <app-day-conditions [offered]="s.conditions!" [(chosen)]="conditions" (chosenChange)="dirty.set(true)" /> }
               @if (s.articles.length) {
                 <section>
                   <h3>Quantité faite</h3>
@@ -153,6 +155,7 @@ export class DayFormComponent {
   protected readonly people = signal<DraftRow[]>([]);
   protected readonly machines = signal<DraftRow[]>([]);
   protected readonly works = signal<DraftWork[]>([]);
+  protected readonly conditions = signal<readonly string[]>([]);
   protected readonly note = signal('');
   protected readonly files = signal<File[]>([]);
   protected readonly dirty = signal(false);
@@ -192,11 +195,12 @@ export class DayFormComponent {
   }
 
   private fill(s: DayStart): void {
-    const offered = new Set(s.articles.map(a => a.key));
+    const offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
     this.sheetId = s.today?.day.id ?? crypto.randomUUID();
     this.main.set(mainArticle(s.today ?? s.before, offered));
-    this.people.set(s.today ? rowsOf(s.today, 'PEOPLE', this.main(), offered) : []);
-    this.machines.set(s.today ? rowsOf(s.today, 'MACHINE', this.main(), offered) : []);
+    this.people.set(s.today ? rowsOf(s.today, 'PEOPLE', this.main(), offered, teams) : []);
+    this.machines.set(s.today ? rowsOf(s.today, 'MACHINE', this.main(), offered, teams) : []);
+    this.conditions.set((s.today?.conditions ?? []).map(c => c.id));
     this.note.set(s.today?.day.note ?? '');
     this.works.set([]);
     if (!s.today?.works.length) this.addWork('');
@@ -206,9 +210,10 @@ export class DayFormComponent {
 
   /** FJ3: people and machines of the last sheet. The person changes only what is different today. */
   protected copy(): void {
-    const s = this.start()!, offered = new Set(s.articles.map(a => a.key));
-    this.people.set(rowsOf(s.before!, 'PEOPLE', this.main(), offered));
-    this.machines.set(rowsOf(s.before!, 'MACHINE', this.main(), offered).map(r => ({ ...r, idle: '', hours: num(r.hours) === 0 ? '8' : r.hours })));
+    const s = this.start()!, offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
+    this.people.set(rowsOf(s.before!, 'PEOPLE', this.main(), offered, teams));
+    this.machines.set(rowsOf(s.before!, 'MACHINE', this.main(), offered, teams).map(r => ({ ...r, idle: '', fuel: '', hours: num(r.hours) === 0 ? '8' : r.hours })));
+    this.conditions.set(copiedConditions(s.before!, new Set((s.conditions ?? []).map(c => c.id))));
     this.dirty.set(true);
   }
 
@@ -245,7 +250,7 @@ export class DayFormComponent {
     const lines = [...linesOf(this.people(), 'PEOPLE', this.main()), ...linesOf(this.machines(), 'MACHINE', this.main())];
     if (!lines.length && !done.length && !this.note().trim() && !this.files().length) return 'Ajoutez au moins une équipe, un engin, une quantité, une photo ou une note.';
     const today = this.start()?.today;
-    return { id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines,
+    return { id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines, conditions: [...this.conditions()],
       works: done.map(w => ({ id: w.id, articleId: this.articleOf(w), quantity: num(w.quantity)!, uom: this.unit(this.articleOf(w)) || null })) };
   }
 

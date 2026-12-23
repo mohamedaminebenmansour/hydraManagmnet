@@ -23,6 +23,13 @@ Click budget (DS-03): 1 to open the sheet from the home page, 2 to send the same
 - **FJ10 — The whole day of a chantier** on one page: sheet, quantities, photos, deliveries, stops, day before and day after, print. Nothing is typed for it. Deliveries need the right to see the stock;
   the photo of a delivery note needs the right to check it.
 - **FJ11 — Without network** the sheet (not its photos) stays on the phone, with a button to send it.
+- **FJ12 — A machine is ours or hired** (T116, V127), and hired from a supplier of the company. Empty = not said. A machine or a trade may be written in « Métiers et engins » before any sheet.
+- **FJ13 — Litres of a machine**, on its line, optional, 5 000 at most. A quantity, not an expense: the fuel is paid by its own invoice. « Reprendre » never copies the litres.
+- **FJ14 — Whose people.** A line is ours, or a subcontractor's with a contract on this chantier. Its hours are counted on the page of the article and shown apart; our cost of an hour never applies to them,
+  because the contract pays them. The form shows the name of the subcontractor, never an amount.
+- **FJ15 — Conditions of the day**: ground, water, depth, access, weather, by touch, optional. The words are a list of the company (`site_condition`); a retired word stays on the sheets that carry it.
+  « Reprendre » copies them except the weather. They explain later why one metre cost more than another; nothing is calculated from them today.
+- **FJ16 — A phone that does not know the conditions erases none** (`conditions` null = leave them).
 
 ## 3. Quantities typed once
 - **QT1 — Décompte.** Each line shows the cumul accepted on site until the last day of the period. « Prendre les quantités du chantier » writes, for the articles where the site has more than what
@@ -35,10 +42,10 @@ Click budget (DS-03): 1 to open the sheet from the home page, 2 to send the same
 Example: the client was billed 100 ml. The site accepted 225 ml until 30/11. The button writes 125; the cumul becomes 225.
 
 ## 4. Where
-Back `field/`: `SiteDayService` (writes), `SiteDayQuery` (list, form, Excel), `SiteDayStory` (one day), `SiteResourceService`, `SiteDayController` (`/api/site-days`); `subcontract/SiteWorkQuery`, `MarketQuery.site`.
-Tables (V126): `site_day`, `site_day_line`, `site_resource`, `site_resource_rate`; `site_entry.asked_article_id`, `site_entry.contract_id`.
-Front `features/field/`: `days`, `day-form`, `day-rows`, `day-page`, `site-resources`, pages `/fiches` and `/fiches/:projectId/:day`.
-Tests: `field/SiteDayTest`, `site-day.spec.ts`, « the quantities of the site (T114) » in `market.spec.ts` and `subcontract.spec.ts`.
+Back `field/`: `SiteDayService` (writes), `SiteDayQuery` (list, form, Excel), `SiteDayStory` (one day), `SiteResourceService`, `SiteConditionService`, `SiteDayController` (`/api/site-days`); `subcontract/SiteWorkQuery`, `MarketQuery.site`.
+Tables (V126): `site_day`, `site_day_line`, `site_resource`, `site_resource_rate`; `site_entry.asked_article_id`, `site_entry.contract_id`. V127: `site_condition`, `site_day_condition`, `site_resource.origin` and `supplier_id`, `site_day_line.fuel_litres` and `contract_id`.
+Front `features/field/`: `days`, `day-form`, `day-rows`, `day-conditions`, `day-page`, `site-resources`, pages `/fiches` and `/fiches/:projectId/:day`.
+Tests: `field/SiteDayTest`, `field/MachinesAndConditionsTest`, `site-day.spec.ts`, `day-conditions.spec.ts`, « the quantities of the site (T114) » in `market.spec.ts` and `subcontract.spec.ts`.
 
 ## 5. Not in this step
-Names of workers and their pay (`RH`), own or hired machine with its supplier, hours of the people of a subcontractor, fuel, weather, PDF of the day, photos kept without network, equal split of one line between two articles.
+Names of workers and their pay (`RH`), the hire contract of a machine and its price, the stock of fuel, PDF of the day, photos kept without network, equal split of one line between two articles.

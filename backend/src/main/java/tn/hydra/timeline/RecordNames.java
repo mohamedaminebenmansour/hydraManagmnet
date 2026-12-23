@@ -47,6 +47,7 @@ class RecordNames {
             Map.entry("sub_amendment", "'Avenant n° ' || t.number"),
             Map.entry("sub_contract", "(select p.name from party p where p.id = t.party_id)"),
             Map.entry("site_resource", "t.name"),
+            Map.entry("site_condition", "t.label"),
             Map.entry("sub_contract_line", "concat_ws(' ', t.code, t.designation)"),
             Map.entry("bordereau_line", "concat_ws(' ', t.article_no, t.designation)"));
 

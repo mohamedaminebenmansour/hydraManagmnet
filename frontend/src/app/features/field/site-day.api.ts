@@ -8,15 +8,20 @@ import { Choice, EntryArticle } from '@app/core/models/site-entry.model';
 export type DayKind = 'PEOPLE' | 'MACHINE';
 export type Idle = 'BREAKDOWN' | 'WAITING' | 'RAIN';
 
-export interface DayLine { kind: DayKind; resourceId: string; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; article: string | null }
+export interface DayLine { kind: DayKind; resourceId: string; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; article: string | null;
+  /** Litres put in this machine. team: the subcontractor whose people or machine it was, null = ours. */
+  fuel: number | null; contractId: string | null; team: string | null }
+export type ConditionFamily = 'GROUND' | 'WATER' | 'DEPTH' | 'ACCESS' | 'WEATHER';
+export interface SiteCondition { id: string; family: ConditionFamily; label: string }
 export interface DayWork { entryId: string; article: string | null; quantity: number | null; uom: string | null; status: 'PENDING' | 'ACCEPTED' | 'REFUSED' }
 export interface DayRow {
   id: string; projectId: string; projectName: string; day: string; authorName: string; note: string | null; version: number; people: number; peopleHours: number;
   machines: number; machineHours: number; idle: number; articles: string | null; canChange: boolean;
 }
 export interface DayPage { items: DayRow[]; total: number; page: number; size: number; peopleHours: number; machineHours: number }
-export interface DaySheet { day: DayRow; lines: DayLine[]; works: DayWork[] }
-export interface DayStart { today: DaySheet | null; before: DaySheet | null; resources: { id: string; kind: DayKind; name: string }[]; articles: EntryArticle[] }
+export interface DaySheet { day: DayRow; lines: DayLine[]; works: DayWork[]; conditions?: SiteCondition[] }
+export interface DayStart { today: DaySheet | null; before: DaySheet | null; resources: { id: string; kind: DayKind; name: string }[]; articles: EntryArticle[];
+  teams?: { id: string; label: string }[]; conditions?: SiteCondition[] }
 export interface DayStory {
   projectId: string; projectName: string; day: string; sheet: DaySheet | null; works: DayWork[]; photos: { url: string; title: string }[];
   /** null: this person does not see the stock. */
@@ -25,15 +30,19 @@ export interface DayStory {
 }
 export interface NewDay {
   id: string; projectId: string; day: string; note: string | null; version: number | null;
-  lines: { kind: DayKind; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null }[];
+  lines: { kind: DayKind; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; fuel: number | null; contractId: string | null }[];
   works: { id: string; articleId: string | null; quantity: number; uom: string | null }[];
+  conditions: string[];
 }
-export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number }
+/** origin: a machine is ours or hired, null = not said yet. */
+export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number; origin: 'OWN' | 'HIRED' | null; supplierId: string | null; supplier: string | null }
 
 /** A sheet written without network, kept on this phone until it is sent. */
 export interface Kept { projectName: string; sheet: NewDay }
 
 export const IDLES: { value: Idle; label: string }[] = [{ value: 'BREAKDOWN', label: 'En panne' }, { value: 'WAITING', label: 'En attente' }, { value: 'RAIN', label: 'Pluie' }];
+export const FAMILIES: { value: ConditionFamily; label: string }[] = [{ value: 'GROUND', label: 'Sol' }, { value: 'WATER', label: 'Eau' }, { value: 'DEPTH', label: 'Profondeur' },
+  { value: 'ACCESS', label: 'Accès' }, { value: 'WEATHER', label: 'Météo' }];
 
 @Injectable({ providedIn: 'root' })
 export class SiteDayApi {
@@ -50,7 +59,11 @@ export class SiteDayApi {
   start(projectId: string, day: string): Observable<DayStart> { return this.http.get<DayStart>(`${this.base}/start`, { params: { projectId, day } }); }
   story(projectId: string, day: string): Observable<DayStory> { return this.http.get<DayStory>(`${this.base}/day`, { params: { projectId, day } }); }
   resources(): Observable<SiteResource[]> { return this.http.get<SiteResource[]>(`${this.base}/resources`); }
-  changeResource(id: string, body: { name: string; hourCost: number | null; from: string; archived: boolean }): Observable<void> { return this.http.put<void>(`${this.base}/resources/${id}`, body); }
+  changeResource(id: string, body: { name: string; hourCost: number | null; from: string; archived: boolean; origin: SiteResource['origin']; supplierId: string | null }): Observable<void> { return this.http.put<void>(`${this.base}/resources/${id}`, body); }
+  addResource(kind: DayKind, name: string): Observable<void> { return this.http.post<void>(`${this.base}/resources`, { kind, name }); }
+  conditions(): Observable<SiteCondition[]> { return this.http.get<SiteCondition[]>(`${this.base}/conditions`); }
+  addCondition(family: ConditionFamily, label: string): Observable<SiteCondition> { return this.http.post<SiteCondition>(`${this.base}/conditions`, { family, label }); }
+  archiveCondition(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/conditions/${id}`); }
 
   save(sheet: NewDay, files: File[]): Observable<{ sheet: DaySheet; said: string[] }> {
     const form = new FormData();

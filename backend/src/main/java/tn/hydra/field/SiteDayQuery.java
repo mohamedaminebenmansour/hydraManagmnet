@@ -26,8 +26,9 @@ public class SiteDayQuery {
 
     public record Filter(UUID projectId, LocalDate from, LocalDate to, String q) {}
 
-    /** Hours of the line = quantity × hours. */
-    public record Line(String kind, UUID resourceId, String name, BigDecimal quantity, BigDecimal hours, String idleReason, UUID articleId, String article) {}
+    /** Hours of the line = quantity × hours. team null = our people or our machine. */
+    public record Line(String kind, UUID resourceId, String name, BigDecimal quantity, BigDecimal hours, String idleReason, UUID articleId, String article,
+                       BigDecimal fuel, UUID contractId, String team) {}
 
     /** A quantity said the same day on the same chantier, with its state in « Saisies de terrain ». */
     public record Work(UUID entryId, String article, BigDecimal quantity, String uom, String status) {}
@@ -37,17 +38,23 @@ public class SiteDayQuery {
 
     public record Page(List<Row> items, long total, int page, int size, BigDecimal peopleHours, BigDecimal machineHours) {}
 
-    public record Sheet(Row day, List<Line> lines, List<Work> works) {}
+    public record Sheet(Row day, List<Line> lines, List<Work> works, List<SiteConditionService.Condition> conditions) {}
+
+    /** A subcontract of the chantier: the name only, never an amount. */
+    public record Team(UUID id, String label) {}
 
     public record Resource(UUID id, String kind, String name) {}
 
-    /** What the form needs: the sheet already written for this day, the one before (« Copier »), the names used, the articles. */
-    public record Start(Sheet today, Sheet before, List<Resource> resources, List<SiteEntryQuery.Article> articles) {}
+    /** What the form needs: the sheet already written for this day, the one before (« Copier »), the names used, the articles, the subcontractors, the conditions. */
+    public record Start(Sheet today, Sheet before, List<Resource> resources, List<SiteEntryQuery.Article> articles, List<Team> teams,
+                        List<SiteConditionService.Condition> conditions) {}
 
     private final JdbcTemplate jdbc;
     private final SiteEntryQuery entries;
+    private final SiteConditionService conditions;
 
-    public SiteDayQuery(JdbcTemplate jdbc, SiteEntryQuery entries) {
+    public SiteDayQuery(JdbcTemplate jdbc, SiteEntryQuery entries, SiteConditionService conditions) {
+        this.conditions = conditions;
         this.jdbc = jdbc;
         this.entries = entries;
     }
@@ -64,13 +71,13 @@ public class SiteDayQuery {
     public byte[] export(AppUser me, Filter f) {
         List<Object> args = new ArrayList<>();
         String where = where(me, f, args);
-        List<Object[]> rows = jdbc.query("select d.day, p.name, r.kind, r.name, l.quantity, l.hours, l.quantity * l.hours, l.idle_reason, " + ARTICLE + ", a.full_name, d.note"
+        List<Object[]> rows = jdbc.query("select d.day, p.name, r.kind, r.name, l.quantity, l.hours, l.quantity * l.hours, l.idle_reason, " + ARTICLE + ", l.fuel_litres, " + TEAM + ", " + SAID + ", a.full_name, d.note"
                 + FROM + " join site_day_line l on l.day_id = d.id join site_resource r on r.id = l.resource_id" + where + ORDER + ", l.position limit 20000",
                 (rs, i) -> new Object[] {rs.getDate(1).toLocalDate(), rs.getString(2), "PEOPLE".equals(rs.getString(3)) ? "Personnes" : "Engin", rs.getString(4),
                         rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBigDecimal(7), rs.getString(8) == null ? null : IDLE.get(rs.getString(8)), rs.getString(9),
-                        rs.getString(10), rs.getString(11)}, args.toArray());
+                        rs.getBigDecimal(10), rs.getString(11), rs.getString(12), rs.getString(13), rs.getString(14)}, args.toArray());
         return ExcelTable.write("Fiches du jour", new String[] {"Jour", "Chantier", "Type", "Métier ou engin", "Nombre", "Heures chacun", "Total heures",
-                "Arrêt", "Article", "Écrite par", "Note"}, rows);
+                "Arrêt", "Article", "Gasoil (litres)", "Équipe d'un sous-traitant", "Conditions", "Écrite par", "Note"}, rows);
     }
 
     public Sheet sheet(AppUser me, UUID id) {
@@ -78,11 +85,11 @@ public class SiteDayQuery {
         String where = where(me, new Filter(null, null, null, null), args) + " and d.id = ?";
         args.add(id);
         Row day = read(me, where, args).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("DAY_NOT_FOUND", "Fiche introuvable."));
-        List<Line> lines = jdbc.query("select r.kind, r.id, r.name, l.quantity, l.hours, l.idle_reason, l.article_id, " + ARTICLE + """
+        List<Line> lines = jdbc.query("select r.kind, r.id, r.name, l.quantity, l.hours, l.idle_reason, l.article_id, " + ARTICLE + ", l.fuel_litres, l.contract_id, " + TEAM + """
                   from site_day_line l join site_resource r on r.id = l.resource_id where l.org_id = ? and l.day_id = ? order by l.position
                 """, (rs, i) -> new Line(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getString(6),
-                rs.getObject(7, UUID.class), rs.getString(8)), me.getOrgId(), id);
-        return new Sheet(day, lines, works(me, day.projectId(), day.day()));
+                rs.getObject(7, UUID.class), rs.getString(8), rs.getBigDecimal(9), rs.getObject(10, UUID.class), rs.getString(11)), me.getOrgId(), id);
+        return new Sheet(day, lines, works(me, day.projectId(), day.day()), conditions.of(me.getOrgId(), id));
     }
 
     /** The quantities said that day, a corrected one replaced by its correction. */
@@ -105,7 +112,15 @@ public class SiteDayQuery {
                 select r.id, r.kind, r.name from site_resource r where r.org_id = ? and r.archived_at is null
                  order by exists (select 1 from site_day_line l join site_day d on d.id = l.day_id where l.org_id = r.org_id and l.resource_id = r.id and d.project_id = ?) desc, r.name
                 """, (rs, i) -> new Resource(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), me.getOrgId(), projectId);
-        return new Start(near(me, projectId, day, "="), near(me, projectId, day, "<"), resources, entries.articles(me.getOrgId(), projectId));
+        return new Start(near(me, projectId, day, "="), near(me, projectId, day, "<"), resources, entries.articles(me.getOrgId(), projectId),
+                teams(me, projectId), conditions.offered(me.getOrgId()));
+    }
+
+    private List<Team> teams(AppUser me, UUID projectId) {
+        return jdbc.query("""
+                select c.id, t.name || case when count(*) over (partition by t.id) > 1 then ' · ' || c.reference else '' end
+                  from sub_contract c join party t on t.id = c.party_id where c.org_id = ? and c.project_id = ? and c.archived_at is null order by t.name, c.reference
+                """, (rs, i) -> new Team(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), projectId);
     }
 
     /** The sheet of this day, or null. */
@@ -123,6 +138,8 @@ public class SiteDayQuery {
     private static final String ARTICLE = """
             (select concat_ws(' — ', nullif(trim(b.article_no), ''), b.designation) from bordereau_line b join bordereau_version v on v.id = b.version_id
               where b.org_id = l.org_id and b.article_id = l.article_id order by v.status = 'ACTIVE' desc, v.version_no desc limit 1)""" + " ";
+    private static final String TEAM = "(select t.name from sub_contract c join party t on t.id = c.party_id where c.id = l.contract_id) ";
+    private static final String SAID = "(select string_agg(c.label, ', ' order by c.sort_order) from site_day_condition y join site_condition c on c.id = y.condition_id where y.day_id = d.id)";
     private static final String FROM = """
              from site_day d join project p on p.id = d.project_id join app_user a on a.id = d.created_by
              left join lateral (
