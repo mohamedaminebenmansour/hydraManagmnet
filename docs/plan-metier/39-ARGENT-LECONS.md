@@ -283,12 +283,12 @@ Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 **D215 (23/12/2026, recommended option taken, T82)**: suppliers and articles come from an Excel file that is shown before anything is written. An import only creates: it never changes nor merges a record, so the
 same file twice creates nothing. A similar name waits for a person; other figures are another article; a RIB never comes from a file. `docs/modules/platform/import-excel.md`.
 
+**D216 (23/12/2026, recommended option taken, T85)**: (a) the first rate stays on the market or contract and is locked as before; a new legal rate is a dated line of the company, applied to the records a person ticked; (b) the last day of the period decides the rate of a décompte or attachement, so a change starts the day after the last paper already made; (c) a mixed period is not cut by HYDRA: it is said, and the person makes two papers; (d) only TVA, client RS and client retenue de TVA are dated; RG, advance and caution come from each contract. Spec `docs/modules/platform/taux-dates.md`. The accountant confirms the rates and whether RS follows the day of the payment (`52` H-15).
+
 **D214 (23/12/2026, recommended option taken, T62)**: the page of a chantier says what is still missing for right figures (fiche, responsable, visas, bordereau, marché, situations de départ, caisse), only to who may
 complete it. Read from the records, never ticked by hand; « pas nécessaire » needs a name and a reason; nothing is blocked. `docs/modules/project/dossier-de-depart.md`.
 
 **D213 (23/12/2026, recommended option taken, T88)**: (a) an issued décompte gets dates (filed, sent back, accepted, sent for payment), which change no amount; (b) the money of the client goes to the oldest
-
-**D216 (23/12/2026, recommended option taken, T85)**: (a) the first rate stays on the market or contract and is locked as before; a new legal rate is a dated line of the company, applied to the records a person ticked; (b) the last day of the period decides the rate of a décompte or attachement, so a change starts the day after the last paper already made; (c) a mixed period is not cut by HYDRA: it is said, and the person makes two papers; (d) only TVA, client RS and client retenue de TVA are dated; RG, advance and caution come from each contract. Spec `docs/modules/platform/taux-dates.md`. The accountant confirms the rates and whether RS follows the day of the payment (`52` H-15).
 debt first, advance included, calculated each time and stored nowhere; a person may say which bill a receipt pays, and that comes first; (c) the real delay of a client is the median of his last five paid
 bills, from the last filing to the full payment; without a dated paid bill it is « inconnu », never guessed (default of `52` U-04); (d) late is said, never blocking, by two delays per market (8 and 45 days
 of the décret 2014-1039 by default). Rules CB1 to CB10: `docs/modules/market/vie-du-decompte.md`.
