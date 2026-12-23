@@ -7,6 +7,7 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { PurchaseTaxesComponent } from './purchase-taxes.component';
 import { RateFormComponent } from './rate-form.component';
 
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' });
@@ -14,13 +15,13 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
 /** T85: « Taux » of the page Entreprise: the legal rates in force, those that come, and who typed them. */
 @Component({
   selector: 'app-tax-rates',
-  imports: [ButtonComponent, ErrorComponent, RateFormComponent, StatusComponent],
+  imports: [ButtonComponent, ErrorComponent, PurchaseTaxesComponent, RateFormComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire les taux." (retry)="load()" /> }
     @else if (data(); as d) {
       <section>
-        <div class="title"><h2>Taux en vigueur</h2><hydra-button kind="main" icon="taxes" label="Changer un taux" (press)="form().show()" /></div>
+        <div class="title"><h2>Marchés et contrats</h2><hydra-button kind="main" icon="taxes" label="Changer un taux" (press)="form().show()" /></div>
         <dl>
           @for (n of d.now; track n.kind) { <div><dt>{{ n.label }}</dt><dd>{{ percent(n.rate) }}</dd><small>{{ words[n.kind].help }}</small></div> }
         </dl>
@@ -40,7 +41,8 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
         </ul>
       </section>
     } @else { <p role="status">Chargement…</p> }
-    <app-rate-form (saved)="load()" />
+    <app-purchase-taxes [version]="version()" (changeVat)="form().show()" />
+    <app-rate-form (saved)="load(); version.update(up)" />
   `,
   styles: `
     section { display: grid; gap: var(--hy-4); max-width: 860px; }
@@ -68,6 +70,9 @@ export class TaxRatesComponent {
   protected readonly data = signal<{ now: RateNow[]; rows: RateRow[] } | null>(null);
   protected readonly failed = signal(false);
   protected readonly busy = signal('');
+  /** The TVA of the company changed: the purchase list follows it (PX5). */
+  protected readonly version = signal(0);
+  protected readonly up = (n: number) => n + 1;
   protected readonly now = today();
   protected readonly day = dateText;
   protected readonly percent = (v: number) => String(v).replace('.', ',') + '\u00a0%';
@@ -84,7 +89,7 @@ export class TaxRatesComponent {
     if (!(await this.asker.ask({ title: 'Annuler ce taux', text, yes: 'Oui, annuler ce taux', no: 'Non, le garder' }))) return;
     this.busy.set(r.id);
     this.api.cancel(r.id).subscribe({
-      next: () => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: 'Taux annulé' }); this.load(); },
+      next: () => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: 'Taux annulé' }); this.load(); this.version.update(this.up); },
       error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Non annulé', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); this.load(); },
     });
   }

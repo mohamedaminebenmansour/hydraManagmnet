@@ -21,13 +21,5 @@ dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabul
 .refused:focus { outline: none; } /* brought here by the page, not a control */
 .refused a, .refused button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 
-.rates { display: flex; gap: var(--hy-2); }
-.rates button {
-  min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface);
-  color: var(--hy-brand-strong); font: 500 var(--hy-text)/1 var(--hy-font); cursor: pointer;
-}
-.rates button:hover { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
-.rates button:focus-visible { outline: 3px solid var(--hy-focus); }
-
 @media (max-width: 1080px) { form { grid-template-columns: minmax(0, 1fr); } aside { position: static; } }
 @media (max-width: 640px) { .two { grid-template-columns: minmax(0, 1fr); } }

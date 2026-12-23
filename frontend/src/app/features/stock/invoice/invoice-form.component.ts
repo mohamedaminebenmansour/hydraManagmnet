@@ -21,10 +21,12 @@ import { moneyText } from '@app/shared/ui/money.component';
 import { LineDraft, ROUNDING, factureMissing, isFilled, linesOf, sumOf } from './invoice-line';
 import { InvoiceLinesComponent } from './invoice-lines.component';
 import { InvoicePaper } from './invoice-paper';
+import { emptyVat, isWritten, taxProblem, toSend, totalTaxes, TaxDraft } from './invoice-taxes';
+import { InvoiceTaxesComponent } from './invoice-taxes.component';
 import { MatchApi } from './match.api';
 
 interface Named { id: string; name: string }
-type Field = 'project' | 'supplier' | 'reference' | 'ht' | 'tva' | 'stamp' | 'withheld' | 'lines';
+type Field = 'project' | 'supplier' | 'reference' | 'ht' | 'taxes' | 'withheld' | 'lines';
 /** Each thing that can be missing: its field, and what to do. */
 const MISSING: Record<string, [Field, string]> = {
   'le projet': ['project', 'Choisissez le chantier.'], 'le fournisseur': ['supplier', 'Choisissez le fournisseur.'],
@@ -39,7 +41,7 @@ const UNREADABLE = 'Montant illisible. Exemple : 1 250,500.';
  */
 @Component({
   selector: 'app-invoice-form',
-  imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, MoneyInputComponent, PickComponent, SupplierPickComponent],
+  imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, InvoiceTaxesComponent, MoneyInputComponent, PickComponent, SupplierPickComponent],
   providers: [InvoicePaper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'dirty.set(true)' },
@@ -69,8 +71,8 @@ export class InvoiceFormComponent {
   protected readonly date = signal(localDay(new Date()));
   protected readonly due = signal('');
   protected readonly ht = signal<number | null>(null);
-  protected readonly tva = signal<number | null>(null);
-  protected readonly stamp = signal<number | null>(null);
+  /** T93: the TVA first, then what the person adds from the list of the company. */
+  protected readonly taxes = signal<TaxDraft[]>([emptyVat(0)]);
   protected readonly withheld = signal<number | null>(null);
   protected readonly unreadable = signal<Partial<Record<Field, boolean>>>({});
   protected readonly notes = signal('');
@@ -90,8 +92,7 @@ export class InvoiceFormComponent {
   /** T92: the usual terms of the supplier are proposed, never imposed. */
   private readonly party = computed(() => this.parties.parties().find(p => p.id === this.supplier()?.id));
   protected readonly usualDue = computed(() => dueDay(this.date(), this.party()));
-  protected readonly rates = computed(() => [...new Set([...(this.party()?.usualTva == null ? [] : [this.party()!.usualTva!]), 19, 13, 7])]);
-  protected readonly percent = (r: number) => String(r).replace('.', ',');
+  protected readonly usualTva = computed(() => this.party()?.usualTva);
 
   private readonly orderText = new Subject<string>();
   private orders: BcRow[] = [];
@@ -99,7 +100,8 @@ export class InvoiceFormComponent {
   protected readonly orderOptions = signal<PickOption[]>([]);
 
   protected readonly money = moneyText;
-  protected readonly ttc = computed(() => round((this.ht() ?? 0) + (this.tva() ?? 0) + (this.stamp() ?? 0)));
+  protected readonly ttc = computed(() => round((this.ht() ?? 0) + totalTaxes(this.taxes())));
+  protected readonly written = computed(() => this.taxes().filter(isWritten));
   protected readonly net = computed(() => round(this.ttc() - (this.withheld() ?? 0)));
   protected readonly filled = computed(() => this.lines().filter(isFilled));
   protected readonly sum = computed(() => sumOf(this.lines()));
@@ -116,7 +118,10 @@ export class InvoiceFormComponent {
     const half = this.lines().find(l => !l.from && !isFilled(l) && (l.description.trim() || l.qty || l.unitPrice));
     if (half) p.lines = half.description.trim() ? `Indiquez la quantité de « ${half.description.trim()} », ou retirez la ligne.` : 'Une ligne n\'a pas de désignation : écrivez-la, ou retirez la ligne.';
     if (this.ttc() > 0 && this.net() <= 0) p.withheld = 'La retenue doit être plus petite que le total TTC.';
-    for (const f of ['ht', 'tva', 'stamp', 'withheld'] as const) if (bad[f]) p[f] = UNREADABLE;
+    if (this.ht() == null && this.ttc() > 0) p.ht = MISSING['le montant'][1];
+    const tax = taxProblem(this.ht(), this.taxes());
+    if (tax) p.taxes = tax;
+    for (const f of ['ht', 'withheld'] as const) if (bad[f]) p[f] = UNREADABLE;
     return p;
   });
   protected readonly errors = computed(() => this.tried() ? this.problems() : {} as Partial<Record<Field, string>>);
@@ -189,12 +194,6 @@ export class InvoiceFormComponent {
 
   protected readable(field: Field, bad: boolean): void { this.unreadable.update(u => ({ ...u, [field]: bad })); }
 
-  protected rate(percent: number): void {
-    this.tva.set(round(this.ht()! * percent / 100));
-    this.readable('tva', false);
-    this.dirty.set(true);
-  }
-
   protected async submit(): Promise<void> {
     if (this.busy()) return;
     this.tried.set(true);
@@ -207,7 +206,7 @@ export class InvoiceFormComponent {
     const lines = this.filled();
     this.purchase.createFactureOrFail({
       projectId: this.projectId(), bcId: this.order()?.id ?? null, supplierPartyId: this.supplier()?.id ?? null, reference: this.reference().trim(),
-      invoiceDate: this.date() || null, dueDate: this.due() || null, amountHt: this.ht(), amountTva: this.tva(), amountTtc: this.ttc(),
+      invoiceDate: this.date() || null, dueDate: this.due() || null, amountHt: this.ht(), amountTtc: this.ttc(), taxes: toSend(this.ht(), this.taxes()),
       withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId,
       lines: lines.length
         ? lines.map(l => ({ bcLineId: l.from?.bcLineId ?? null, description: l.description.trim(), qty: l.qty, uom: l.uom.trim() || 'unité', unitPrice: l.unitPrice }))
