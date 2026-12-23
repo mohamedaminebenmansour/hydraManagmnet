@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
+import { PERM } from '@app/core/permissions';
 
 /** F7 « Mes actions »: one line = one visa waiting for me (or one I gave). */
 export interface MyAction {
@@ -79,6 +80,12 @@ export function actionQuery(a: Pick<MyAction, 'subjectType'>): Record<string, st
     case 'CASH_GAP': return { state: 'OPEN' };
     default: return {};
   }
+}
+
+/** The page and its filter. T99 (D224): the holder of a box who may not read the cash pages does his part on « Ma caisse ». */
+export function actionTarget(a: Parameters<typeof actionLink>[0], can: (perm: string) => boolean): [link: string[], params: Record<string, string>] {
+  const mine = ['CASH_TRANSIT', 'CASH_COUNT', 'CASH_SIGN'].includes(a.subjectType) && !can(PERM.CASH_READ);
+  return mine ? [['/ma-caisse'], {}] : [actionLink(a), actionQuery(a)];
 }
 
 @Injectable({ providedIn: 'root' })
