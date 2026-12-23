@@ -40,6 +40,7 @@ export const ACTIONS: Record<string, string> = {
   BORDEREAU_LIMIT_CHANGED: 'Alerte avenant changée',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
   STOCK_EXIT_CREATED: 'Sortie de matériel écrite', SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
+  SITE_RESOURCE_ADDED: 'Métier ou engin ajouté', SITE_CONDITION_ADDED: 'Condition de chantier ajoutée', SITE_CONDITION_ARCHIVED: 'Condition de chantier retirée',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents
   DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_UPDATED: 'Document modifié',
@@ -140,7 +141,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   notice_setting: { icon: 'pi-envelope', label: 'E-mail du matin' }, company_profile: { icon: 'pi-building', label: "Fiche de l'entreprise" }, groupement: { icon: 'pi-users', label: 'Groupement' }, period_close: { icon: 'pi-calendar', label: 'Clôture' },
   project: { icon: 'pi-briefcase', label: 'Chantier' }, project_role_assignee: { icon: 'pi-users', label: "Rôle dans l'équipe" }, project_process_template: { icon: 'pi-sitemap', label: 'Circuit du chantier' },
   project_article: { icon: 'pi-list', label: 'Article' }, ouvrage: { icon: 'pi-box', label: 'Ouvrage' }, bordereau_version: { icon: 'pi-list', label: 'Bordereau' }, bordereau_line: { icon: 'pi-list', label: 'Ligne du bordereau' },
-  site_entry: { icon: 'pi-camera', label: 'Saisie de terrain' }, site_day: { icon: 'pi-calendar', label: 'Fiche du jour' }, site_resource: { icon: 'pi-truck', label: 'Métier ou engin' }, document: { icon: 'pi-file', label: 'Document' }, doc_folder: { icon: 'pi-folder', label: 'Dossier' },
+  site_entry: { icon: 'pi-camera', label: 'Saisie de terrain' }, site_day: { icon: 'pi-calendar', label: 'Fiche du jour' }, site_resource: { icon: 'pi-truck', label: 'Métier ou engin' }, site_condition: { icon: 'pi-calendar', label: 'Condition de chantier' }, document: { icon: 'pi-file', label: 'Document' }, doc_folder: { icon: 'pi-folder', label: 'Dossier' },
   tag: { icon: 'pi-tag', label: 'Étiquette' }, ticket: { icon: 'pi-megaphone', label: 'Signalement' },
   process_template: { icon: 'pi-sitemap', label: 'Modèle de circuit' }, process_template_step: { icon: 'pi-sitemap', label: 'Étape du modèle' },
   process_instance: { icon: 'pi-sitemap', label: 'Circuit' }, process_step_instance: { icon: 'pi-sitemap', label: 'Étape du circuit' },
