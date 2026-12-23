@@ -9,6 +9,7 @@ import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketQuery.DecompteRow;
 import tn.hydra.market.MarketQuery.Line;
 import tn.hydra.market.MarketQuery.Receipt;
+import tn.hydra.tax.TaxRates;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -28,11 +29,13 @@ public class MarketDetail {
     /** draft: the quantities of the open draft (to edit it), null when there is none. site: the quantities accepted on site, by article (T40).
      * missing: what an invoice to this client would still need (T35 S1).
      * opening: the starting position (T55), null when none, with its cumul in openingLines; openingNotices: what to check about it; canOpen: this person may type it now (SD1).
-     * life: where each bill is, what is left on it, the delay of the client (T88). */
+     * life: where each bill is, what is left on it, the delay of the client (T88).
+     * rates: the legal rates that changed since the start of the market, with their first day (T85). */
     public record Detail(Header market, Decompte.Account account, List<Line> lines, List<DecompteRow> decomptes, List<Receipt> receipts, Rights rights,
                          UUID draftId, List<DecompteService.Qty> draft, List<MarketChecks.Check> checks, Map<String, BigDecimal> site,
                          List<InvoiceMentions.Missing> missing, MarketOpeningQuery.Opening opening, List<DecompteService.Qty> openingLines,
-                         List<String> openingNotices, boolean canOpen, MarketBills.Life life) {}
+                         List<String> openingNotices, boolean canOpen, MarketBills.Life life,
+                         List<TaxRates.Change> rates) {}
 
     private final JdbcTemplate jdbc;
     private final MarketAccess access;
@@ -40,8 +43,10 @@ public class MarketDetail {
     private final InvoiceMentions mentions;
     private final MarketOpeningQuery openings;
     private final MarketBills bills;
+    private final TaxRates rates;
 
-    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, InvoiceMentions mentions, MarketOpeningQuery openings, MarketBills bills) {
+    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, InvoiceMentions mentions, MarketOpeningQuery openings, MarketBills bills, TaxRates rates) {
+        this.rates = rates;
         this.bills = bills;
         this.openings = openings;
         this.jdbc = jdbc;
@@ -66,7 +71,7 @@ public class MarketDetail {
                 draft == null ? null : draft.id(), draftLines, query.checks(me, h, lines, account), query.site(me, h),
                 mentions.read(me.getOrgId(), h.partyId()), opening, opening == null ? List.of() : quantities(opening.id()),
                 opening == null ? List.of() : openings.notices(me, h, opening, receipts),
-                issues && decomptes.isEmpty(), bills.life(me, h));
+                issues && decomptes.isEmpty(), bills.life(me, h), rates.of(me.getOrgId(), h.id()));
     }
 
     private List<DecompteService.Qty> quantities(UUID decompteId) {

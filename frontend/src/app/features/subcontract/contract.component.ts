@@ -93,14 +93,18 @@ export class ContractComponent {
   protected readonly sub = computed(() => { const c = this.data()?.contract; return c ? `${c.projectName} — ${c.title}` : ''; });
   protected readonly terms = computed(() => {
     const c = this.data()!.contract;
-    return [c.priceBasis === 'HT' ? `Prix HT, TVA ${rateText(c.vatRate)}` : 'Prix TTC', `retenue de garantie ${rateText(c.retentionRate)}`,
+    return [c.priceBasis === 'HT' ? `Prix HT, TVA ${this.vatText(this.data()!)}` : 'Prix TTC', `retenue de garantie ${rateText(c.retentionRate)}`,
       `avance au plus ${rateText(c.advanceCapRate)} du contrat`, c.signedOn ? `signé le ${dateText(c.signedOn)}` : 'date de signature non saisie'].join(' · ');
   });
+  /** T85 (TX6): « 19 %, puis 20 % à partir du 01/01/2027 »: each attachement keeps the rate of its last day. */
+  private vatText(d: Detail): string {
+    return [rateText(d.contract.vatRate), ...(d.rates ?? []).filter(r => r.kind === 'VAT').map(r => `${rateText(r.rate)} à partir du ${dateText(r.from)}`)].join(', puis ');
+  }
   protected readonly rows = computed<AccountRow[]>(() => {
     const d = this.data()!, a = d.account, c = d.contract, ht = c.priceBasis === 'HT';
     const out: AccountRow[] = [{ label: 'Travaux validés' + (ht ? ' HT' : ''), amount: a.works, tab: 'travaux', note: this.worksNote(d) }];
     const before = (v: number | undefined) => (v ? `dont ${this.money(v)} avant HYDRA` : undefined);
-    if (ht) out.push({ label: `TVA ${rateText(c.vatRate)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
+    if (ht) out.push({ label: `TVA ${this.vatText(d)}`, amount: a.vat }, { label: 'Travaux TTC', amount: a.worksTtc, strong: true });
     out.push(
       { label: c.receivedOn ? `Retenue de garantie ${releasedText(c.receivedOn, c.releaseBasis, c.releaseRef, dateText)}` : `Retenue de garantie ${rateText(c.retentionRate)}`,
         amount: a.retention, minus: true },

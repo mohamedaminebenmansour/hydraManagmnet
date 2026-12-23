@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
+import { RateKind, TaxRateService } from '@app/core/services/tax-rate.service';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -43,7 +44,7 @@ import { marketErrors, readNumber } from './market-words';
         </div>
 
         <h3>Taux du marché</h3>
-        @if (locked()) { <p class="note">Un décompte est émis : le client, les taux et l'avance ne changent plus.</p> }
+        @if (locked()) { <p class="note">Un décompte est émis : le client, les taux et l'avance ne changent plus. Une loi change un taux ? Réglages, Entreprise, Taux.</p> }
         <div class="three">
           @for (f of rates; track f.key) {
             <hydra-field [label]="f.label" [for]="'mk-' + f.key" [error]="shown(f.key)" [help]="f.help">
@@ -76,6 +77,7 @@ export class MarketFormComponent {
   readonly saved = output<string>();
   private readonly api = inject(MarketApi);
   private readonly msgs = inject(MessageService);
+  private readonly taxes = inject(TaxRateService);
 
   protected readonly bases: ChoiceOption[] = [{ value: 'TTC', label: 'Retenue de garantie sur le TTC', icon: 'money' }, { value: 'HT', label: 'Retenue de garantie sur le HT', icon: 'taxes' }];
   protected readonly rates = [
@@ -123,6 +125,7 @@ export class MarketFormComponent {
     this.signedOn.set(m?.signedOn ?? '');
     this.base.set(m?.retentionBase ?? 'TTC');
     this.note.set(m?.note ?? '');
+    if (!d) this.start();
     this.values.set({ vatRate: text(m?.vatRate, '19'), retentionRate: text(m?.retentionRate, '10'), rsRate: text(m?.rsRate, '1,5'),
       vatWithholdingRate: text(m?.vatWithholdingRate, '25'), advanceAmount: text(m?.advanceAmount, '0'), advanceRecoveryRate: text(m?.advanceRecoveryRate, '0') });
     this.tried.set(false);
@@ -132,6 +135,18 @@ export class MarketFormComponent {
       error: () => this.msgs.add({ severity: 'error', summary: 'Listes indisponibles', detail: 'Réessayez dans un instant.' }),
     });
     this.open.set(true);
+  }
+
+  /** T85 (TX4): a new market starts with the rates of the company today, unless the person already typed. */
+  private start(): void {
+    this.taxes.current().subscribe({
+      next: now => {
+        if (this.dirty() || this.detail()) return;
+        const at = (k: RateKind) => String(now.find(n => n.kind === k)?.rate ?? '').replace('.', ',');
+        this.values.update(v => ({ ...v, vatRate: at('VAT') || v['vatRate'], rsRate: at('CLIENT_RS') || v['rsRate'], vatWithholdingRate: at('CLIENT_VAT') || v['vatWithholdingRate'] }));
+      },
+      error: () => undefined,      // the usual rates stay in the fields
+    });
   }
 
   protected shown(key: string): string | null { return this.tried() ? this.errors()[key] ?? null : null; }

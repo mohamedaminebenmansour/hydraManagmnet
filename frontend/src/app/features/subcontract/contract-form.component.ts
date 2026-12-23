@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
+import { TaxRateService } from '@app/core/services/tax-rate.service';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -26,6 +27,7 @@ export class ContractFormComponent {
   readonly saved = output<string>();
   private readonly api = inject(SubcontractApi);
   private readonly msgs = inject(MessageService);
+  private readonly taxes = inject(TaxRateService);
 
   protected readonly bases: ChoiceOption[] = [{ value: 'TTC', label: 'Prix TTC', icon: 'money' }, { value: 'HT', label: 'Prix HT + TVA', icon: 'taxes' }];
   protected readonly rules = SUPPLY_RULES;
@@ -75,6 +77,7 @@ export class ContractFormComponent {
     this.signedOn.set(c?.signedOn ?? '');
     this.basis.set(c?.priceBasis ?? 'TTC');
     this.vat.set(String(c?.vatRate ?? 19).replace('.', ','));
+    if (!d) this.taxes.current().subscribe({ next: now => { const v = now.find(n => n.kind === 'VAT'); if (v && !this.dirty() && !this.detail()) this.vat.set(String(v.rate).replace('.', ',')); }, error: () => undefined });
     this.retention.set(String(c?.retentionRate ?? 5).replace('.', ','));
     this.cap.set(String(c?.advanceCapRate ?? 10).replace('.', ','));
     this.rule.set(c?.supplyRule ?? 'ASK');

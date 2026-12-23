@@ -23,17 +23,19 @@ export function stateLook(s: string): StatusLook {
 /** One line of the calculation MK1: letter, words, amount, and whether it is taken off. */
 export interface FigureLine { letter: string; label: string; amount: number; minus?: boolean; strong?: boolean }
 
-export function figureLines(f: Figures): FigureLine[] {
+/** rates (T85): those of the last day of the period, written beside the line. */
+export function figureLines(f: Figures, rates?: { vat: number; rs: number; vatWithheld: number }): FigureLine[] {
+  const at = (v: number | undefined) => (v == null ? '' : ` ${rateText(v)}`);
   return [
     { letter: 'A', label: 'Travaux cumulés HT', amount: f.worksHt },
     { letter: 'B', label: 'Déjà décompté HT', amount: f.previousHt, minus: true },
     { letter: 'C', label: 'Travaux de la période HT', amount: f.periodHt, strong: true },
-    { letter: 'D', label: 'TVA', amount: f.vat },
+    { letter: 'D', label: 'TVA' + at(rates?.vat), amount: f.vat },
     { letter: 'E', label: 'TTC de la période', amount: f.periodTtc, strong: true },
     { letter: 'F', label: 'Retenue de garantie', amount: f.retention, minus: true },
     { letter: 'G', label: 'Remboursement de l\'avance', amount: f.advanceRepaid, minus: true },
-    { letter: 'H', label: 'Retenue à la source', amount: f.rs, minus: true },
-    { letter: 'I', label: 'Retenue de TVA', amount: f.vatWithheld, minus: true },
+    { letter: 'H', label: 'Retenue à la source' + at(rates?.rs), amount: f.rs, minus: true },
+    { letter: 'I', label: 'Retenue de TVA' + at(rates?.vatWithheld), amount: f.vatWithheld, minus: true },
     { letter: 'J', label: 'Net à payer', amount: f.net, strong: true },
   ];
 }

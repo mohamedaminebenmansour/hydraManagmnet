@@ -19,6 +19,7 @@
         <div class="sentence">
           <p>{{ sentence() }}</p>
           <p class="terms">Marché {{ money(d.account.marketHt) }} HT · {{ terms() }}</p>
+          @if (changes()) { <p class="terms">{{ changes() }}</p> }
         </div>
       </section>
 

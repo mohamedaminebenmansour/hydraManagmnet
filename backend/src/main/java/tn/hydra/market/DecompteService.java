@@ -10,6 +10,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketQuery.DecompteRow;
 import tn.hydra.market.MarketQuery.Line;
+import tn.hydra.tax.TaxRates;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -45,8 +46,10 @@ public class DecompteService {
     private final MarketAccess access;
     private final MarketQuery query;
     private final EventLogService audit;
+    private final TaxRates rates;
 
-    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit) {
+    public DecompteService(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, EventLogService audit, TaxRates rates) {
+        this.rates = rates;
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
@@ -54,12 +57,12 @@ public class DecompteService {
     }
 
     @Transactional(readOnly = true)
-    public Preview preview(AppUser me, UUID marketId, List<Qty> typed) {
-        return preview(me, access.header(me, marketId, MarketAccess.WRITE), typed);
+    public Preview preview(AppUser me, UUID marketId, List<Qty> typed, LocalDate end) {
+        return preview(me, access.header(me, marketId, MarketAccess.WRITE), typed, end == null ? LocalDate.now(MarketAccess.TUNIS) : end);
     }
 
-    /** « Before » is the cumul of the issued décomptes: the quantities of a draft are replaced, never added. */
-    Preview preview(AppUser me, Header h, List<Qty> typed) {
+    /** « Before » is the cumul of the issued décomptes: the quantities of a draft are replaced, never added. end: the last day of the period, whose rates count (TX5). */
+    Preview preview(AppUser me, Header h, List<Qty> typed, LocalDate end) {
         Map<String, BigDecimal> period = new HashMap<>();
         for (Qty q : typed == null ? List.<Qty>of() : typed) {
             if (q.key() == null || q.quantity() == null) continue;
@@ -93,11 +96,30 @@ public class DecompteService {
         List<DecompteRow> issued = query.decomptes(me, h.id()).stream().filter(d -> d.figures() != null).toList();
         BigDecimal previous = issued.isEmpty() ? BigDecimal.ZERO : issued.get(issued.size() - 1).figures().worksHt();
         BigDecimal repaid = issued.stream().map(d -> d.figures().advanceRepaid()).reduce(BigDecimal.ZERO, BigDecimal::add);
-        Decompte.Figures figures = Decompte.of(h.terms(), works, previous, repaid);
+        List<TaxRates.Change> changes = rates.of(me.getOrgId(), h.id());
+        Decompte.Figures figures = Decompte.of(h.terms(changes, end), works, previous, repaid);
         BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<String> warnings = MarketChecks.with(moved.isEmpty() ? List.of() : MarketChecks.of(moved, query.site(me, h), market, figures.worksHt()),
                 MarketChecks.versions(touched)).stream().map(MarketChecks.Check::text).toList();
+        warnings = new ArrayList<>(warnings);
+        warnings.addAll(rateWarnings(h, changes, issued, end, period.values().stream().anyMatch(v -> v.signum() < 0)));
         return new Preview(out, figures, warnings, errors);
+    }
+
+    /** TX5: a rate that starts inside the period, and works taken back that were billed at another rate. */
+    private static List<String> rateWarnings(Header h, List<TaxRates.Change> changes, List<DecompteRow> issued, LocalDate end, boolean takesBack) {
+        LocalDate before = issued.isEmpty() ? h.signedOn() : issued.getLast().periodEnd();
+        List<String> out = new ArrayList<>();
+        for (LocalDate from : changes.stream().map(TaxRates.Change::from).distinct().toList()) {
+            if (from.isAfter(end) || h.terms(changes, from.minusDays(1)).equals(h.terms(changes, from))) continue;
+            if (before == null || from.isAfter(before.plusDays(1))) {
+                out.add("Un taux change le " + MarketWords.day(from) + ", pendant cette période : faites un décompte jusqu'au " + MarketWords.day(from.minusDays(1))
+                        + ", puis un autre pour la suite. Sinon tout est calculé au nouveau taux.");
+            } else if (takesBack) {
+                out.add("Ce décompte reprend des travaux, et un taux a changé le " + MarketWords.day(from) + " : la reprise est calculée au nouveau taux. Vérifiez avec votre comptable.");
+            }
+        }
+        return out;
     }
 
     @Transactional
@@ -139,7 +161,7 @@ public class DecompteService {
         draft(me, id, version);
         List<Qty> stored = query.quantities(id).entrySet().stream().map(e -> new Qty(e.getKey(), e.getValue())).toList();
         LocalDate end = jdbc.queryForObject("select period_end from mkt_decompte where id = ?", LocalDate.class, id);
-        Preview p = preview(me, h, stored);
+        Preview p = preview(me, h, stored, end);
         if (!p.errors().isEmpty()) throw new BusinessRuleException("MKT_DECOMPTE_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
         Decompte.Figures f = p.figures();
@@ -181,7 +203,7 @@ public class DecompteService {
         if (r.note() != null && r.note().length() > 1000) throw new BadRequestException("MKT_NOTE_TOO_LONG", "La note a 1 000 caractères au plus.");
         if (r.clientRef() != null && r.clientRef().trim().length() > 40) throw new BadRequestException("MKT_CLIENT_REF_TOO_LONG", "Le n° du client a 40 caractères au plus.");
         dateAfterLast(h.id(), r.periodEnd());
-        Preview p = preview(me, h, r.lines());
+        Preview p = preview(me, h, r.lines(), r.periodEnd());
         if (!p.errors().isEmpty()) throw new BadRequestException("MKT_DECOMPTE_INVALID", String.join(" ", p.errors()));
     }
 

@@ -32,7 +32,7 @@ import java.util.UUID;
  *   POST   /api/markets/{id}/opening/preview    the account a starting position gives, before saving (T55)
  *   PUT    /api/markets/{id}/opening            record or correct it
  *   DELETE /api/markets/{id}/opening?version=   take it back
- *   POST   /api/markets/{id}/decomptes/preview  figures of a décompte before saving
+ *   POST   /api/markets/{id}/decomptes/preview?end=  figures of a décompte before saving, at the rates of its last day
  *   POST   /api/markets/{id}/decomptes          new décompte (draft)
  *   PUT    /api/markets/decomptes/{did}         change a draft
  *   POST   /api/markets/decomptes/{did}/issue   issue it (frozen)
@@ -134,8 +134,9 @@ public class MarketController {
 
     @PostMapping("/{id}/decomptes/preview")
     @PreAuthorize(WRITE)
-    public DecompteService.Preview preview(@PathVariable UUID id, @RequestBody List<DecompteService.Qty> body, Authentication auth) {
-        return decomptes.preview(access.me(auth), id, body);
+    public DecompteService.Preview preview(@PathVariable UUID id, @RequestBody List<DecompteService.Qty> body, @RequestParam(required = false) LocalDate end,
+                                           Authentication auth) {
+        return decomptes.preview(access.me(auth), id, body, end);
     }
 
     @PostMapping("/{id}/decomptes")

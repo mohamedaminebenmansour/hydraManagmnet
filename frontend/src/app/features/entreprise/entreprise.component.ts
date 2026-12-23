@@ -11,6 +11,7 @@ import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/c
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
+import { TaxRatesComponent } from './tax-rates.component';
 import {
   normalizeMf, validateMf, formatMf,
   normalizeRib, validateRib, formatRib, ibanFromRib, formatIban
@@ -20,7 +21,7 @@ import {
     selector: 'app-entreprise',
     imports: [
         HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent
+        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, TaxRatesComponent
     ],
     template: `
     <div class="page">
@@ -118,9 +119,11 @@ import {
           <button class="tab" [class.active]="tab() === 'banque'" (click)="tab.set('banque')">Banque</button>
           <button class="tab" [class.active]="tab() === 'logo'" (click)="tab.set('logo')">Logo</button>
           <button class="tab" [class.active]="tab() === 'groupements'" (click)="tab.set('groupements')">Groupements</button>
+          <button class="tab" [class.active]="tab() === 'taux'" (click)="tab.set('taux')">Taux</button>
           <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails</button>
         </div>
 
+        @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
         @if (tab() === 'emails') { <div class="tab-content"><app-notice-settings /></div> }
 
         <!-- Identité tab -->

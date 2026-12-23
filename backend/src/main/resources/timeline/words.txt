@@ -526,3 +526,12 @@ footer = Bas de page
 paper = Papier | A5:A5, A4:A4
 hidden = Parties masquées | changed
 fields = Champs | changed
+
+[tax_rate] Taux légal (title = kind)
+kind = Taux | VAT:TVA, CLIENT_RS:Retenue à la source, CLIENT_VAT:Retenue de TVA
+rate = Valeur | percent
+valid_from = À partir du | date
+general = Pour toute la société | bool
+reason = Texte
+cancelled_by = Annulé par | ref:app_user
+cancelled_at = Annulé le | time

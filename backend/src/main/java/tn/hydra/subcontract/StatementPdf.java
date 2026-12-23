@@ -110,7 +110,7 @@ final class StatementPdf {
         PdfPTable t = table(new float[] {70, 30});
         row(t, "Travaux validés" + (ht ? " HT" : ""), a.works(), false, false);
         if (ht) {
-            row(t, "TVA " + rate(d.contract().vatRate()) + " %", a.vat(), false, false);
+            row(t, "TVA " + vat(d), a.vat(), false, false);
             row(t, "Travaux TTC", a.worksTtc(), true, false);
         }
         row(t, d.contract().receivedOn() == null ? "− Retenue de garantie " + rate(d.contract().retentionRate()) + " %"
@@ -125,6 +125,13 @@ final class StatementPdf {
             t.addCell(span("Non déduit, à décider : " + Money.text(a.toDecide()) + " (" + a.toDecideCount() + (a.toDecideCount() == 1 ? " ligne)." : " lignes)."), 2));
         }
         return t;
+    }
+
+    /** « 19 % », then each rate that came later (T85): « 19 %, 20 % dès le 01/01/2027 ». */
+    private static String vat(Detail d) {
+        StringBuilder out = new StringBuilder(rate(d.contract().vatRate()) + " %");
+        d.rates().forEach(c -> out.append(", ").append(rate(c.rate())).append(" % dès le ").append(DAY.format(c.from())));
+        return out.toString();
     }
 
     private static PdfPTable works(List<Line> lines) {
