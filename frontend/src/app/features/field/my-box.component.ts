@@ -20,7 +20,7 @@ import { MyBoxCardComponent } from './my-box-card.component';
       @if (error()) {
         <hydra-error text="Impossible de charger votre caisse." (retry)="load()" />
       } @else if (boxes(); as list) {
-        @for (b of list; track b.id) { <app-my-box-card [box]="b" [canCount]="canCount" /> }
+        @for (b of list; track b.id) { <app-my-box-card [box]="b" [cashPages]="cashPages" (changed)="load()" /> }
         @empty { <hydra-empty icon="money" text="Aucune caisse n'est à votre nom. Le bureau peut vous en confier une." /> }
       } @else {
         <p role="status">Chargement…</p>
@@ -35,7 +35,7 @@ import { MyBoxCardComponent } from './my-box-card.component';
 })
 export class MyBoxComponent {
   private readonly api = inject(MyBoxApi);
-  protected readonly canCount = inject(AuthService).can(PERM.CASH_READ);
+  protected readonly cashPages = inject(AuthService).can(PERM.CASH_READ);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly boxes = signal<MyBox[] | null>(null);
   protected readonly error = signal(false);

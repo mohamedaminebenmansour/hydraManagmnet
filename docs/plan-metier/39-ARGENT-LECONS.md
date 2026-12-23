@@ -304,6 +304,9 @@ the other half of the delivery: allowed.
 **D223 (23/12/2026, recommended option taken, T98)**: before a payment to a subcontractor, HYDRA says what is due to him, and what would become an advance. It warns, it never blocks.
 A date more than two months ahead or more than a year old is said too.
 
+**D224 (23/12/2026, recommended option, T99; it gives a right, so the owner says yes by merging)**: the holder of a cash box does his part without the right to read the cash pages: he receives,
+counts, signs and explains, for the boxes he holds now and nothing else. Without it a site manager was asked to confirm money he could not open. Rules MC7 to MC10: `docs/modules/field/ma-caisse.md`.
+
 **D229 (23/12/2026, recommended option taken, V119, T96)**: (a) one gate for all the checks before an action: the module finds the facts, the company chooses « ne rien dire, prévenir, demander un motif, bloquer » and from which amount; (b) on the first day
 everything warns, default of `52` U-13, except the person paid who certifies his own work, blocked; (c) who went on is kept with the reason; (d) a test proposed by HYDRA counts only once a person says yes; (e) the signed cumul is the reference, an issued
 décompte stays frozen. `docs/modules/platform/controles.md`, `docs/modules/market/preuves-avant-facturation.md`.

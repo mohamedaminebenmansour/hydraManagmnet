@@ -1,5 +1,5 @@
 import { countState, countTotal, decisionNeedsNote, decisionsFor } from '@app/core/models/cash-count.model';
-import { actionLink, actionQuery } from './my-actions.service';
+import { actionLink, actionQuery, actionTarget } from './my-actions.service';
 
 describe('cash count (V1.4)', () => {
   it('adds notes and coins without rounding errors', () => {
@@ -28,5 +28,15 @@ describe('cash count (V1.4)', () => {
     expect(actionQuery({ subjectType: 'CASH_COUNT' })).toEqual({ compter: '1' });
     expect(actionLink({ ...base, subjectType: 'CASH_GAP' })).toEqual(['/tresorerie/ecarts']);
     expect(actionQuery({ subjectType: 'CASH_SIGN' })).toEqual({ state: 'TO_SIGN' });
+  });
+});
+
+describe('actionTarget (T99, D224)', () => {
+  const a = (subjectType: string) => ({ subjectType, stepInstanceId: 's', instanceId: 'i', subjectId: 'x' });
+
+  it('sends the holder without the right to read the cash pages to « Ma caisse »', () => {
+    for (const t of ['CASH_TRANSIT', 'CASH_COUNT', 'CASH_SIGN']) expect(actionTarget(a(t), () => false)).toEqual([['/ma-caisse'], {}]);
+    expect(actionTarget(a('CASH_COUNT'), () => true)).toEqual([['/tresorerie/caisses', 'x'], { compter: '1' }]);
+    expect(actionTarget(a('SITE_ENTRY'), () => false)).toEqual([['/terrain', 'x'], {}]);
   });
 });
