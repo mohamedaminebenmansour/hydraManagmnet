@@ -14,7 +14,7 @@ const clock = (o: Partial<Clock> = {}): Clock => ({ state: 'SOON', start: '2026-
   penalty: 0, penaltyPerDay: 100, penaltyMax: 5000, capOn: '2026-08-13', hoped: null, ...o });
 const stop = (o: Partial<Stop> = {}): Stop => ({ id: 's1', projectId: 'p', projectName: 'PRJ-A', causeId: 'c1', cause: 'Pluie', weather: true, byClient: false, startedOn: '2026-04-01', endedOn: '2026-04-05', days: 5,
   place: null, note: null, rainMm: 18.5, windKmh: null, requestedOn: null, requestRef: null, refusedOn: null, refuseNote: null, state: 'TO_REQUEST', open: false, due: '2026-04-16', late: false, proof: null, askedLate: false,
-  answer: null, files: [], by: 'Chef', version: 0, canDeclare: true, canWrite: true, marketId: 'm1', ...o });
+  answer: null, files: [], by: 'Chef', version: 0, canDeclare: true, canWrite: true, marketId: 'm1', overlap: null, ...o });
 const order = (o: Partial<OrderRow> = {}): OrderRow => ({ id: 'o1', kind: 'START', paper: 'OS', number: '1', datedOn: '2026-03-01', receivedOn: '2026-03-01', effectiveOn: '2026-03-01', days: null, stopId: null, stop: null,
   subject: null, file: true, reservedOn: null, reserveDue: null, by: 'MO-A', cancelReason: null, ...o });
 const delay = (o: Partial<Delay> = {}): Delay => ({ card: { saved: true, delayValue: 100, delayUnit: 'DAY', startRule: 'DAY_AFTER', penaltyRate: 1, penaltyCap: 5, penaltyAmount: null, requestDays: 15, answerDays: 10,
