@@ -168,6 +168,8 @@ V112 supplier_profile (T92, D219: roles, terms and blocking on `party`, `company
 `features/cash/party/party-terms-card.component.ts`; spec `docs/modules/cash/fournisseur-rapide.md`; test `cash/QuickSupplierTest`).
 V114 purchase_taxes (T93, D225: tables `purchase_tax`, `purchase_tax_value`, `facture_tax`; back `purchase/tax/` (`PurchaseTaxes` reads the list of a day, `PurchaseTaxService` changes it, `InvoiceTaxes` = taxes of one invoice, `/api/purchase-taxes`);
 front `features/entreprise/purchase-taxes.component.ts` + `purchase-tax-form.component.ts`, `features/stock/invoice/invoice-taxes*.ts`, `core/services/purchase-tax.service.ts`; spec `docs/modules/purchase/taxes-achat.md`; test `purchase/tax/InvoiceTaxTest`).
+V122 contract_delay (T94, D232: tables `mkt_delay_setting`, `mkt_stop_cause`, `mkt_contract_card`, `mkt_stop`, `mkt_stop_file`, `mkt_service_order`, right `STOP_DECLARE`; back `market/delay/` (`DelayClock`, `StopRules` pure; `/api/stops`,
+`/api/markets/{id}/delay`), `document/service/PaperFiles` (attach a file to any record); front `features/market/delay/`; spec `docs/modules/market/delai-et-arrets.md`; tests `market/delay/*Test`, base of server tests `support/ServerTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

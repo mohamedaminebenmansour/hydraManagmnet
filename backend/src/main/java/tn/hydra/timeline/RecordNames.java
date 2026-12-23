@@ -33,6 +33,8 @@ class RecordNames {
             Map.entry("facture", "coalesce(t.reference, 'Facture sans numéro')"),
             Map.entry("cash_movement", "coalesce(t.number, t.label, 'Opération sans numéro')"),
             Map.entry("mkt_decompte", "'n°' || t.number"),
+            Map.entry("mkt_stop_cause", "t.label"),
+            Map.entry("mkt_stop", "'Arrêt du ' || to_char(t.started_on, 'DD/MM/YYYY')"),
             Map.entry("payment_voucher", "t.number"),
             Map.entry("party_rib", "concat_ws(' ', '•••• ' || right(t.rib, 4), t.bank_name)"),
             Map.entry("sub_amendment", "'Avenant n° ' || t.number"),

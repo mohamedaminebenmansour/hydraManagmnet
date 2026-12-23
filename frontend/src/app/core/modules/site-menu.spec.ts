@@ -15,6 +15,12 @@ describe('The five pages of the site manager (T76)', () => {
     expect(words(SITE, false)).toEqual(['Accueil', 'Mes saisies', 'Problèmes', 'Chantier']);
   });
 
+  it('« Arrêts » comes with its right, and stays out of the bar of a phone (T94)', () => {
+    const stops = SITE + ' STOP_DECLARE';
+    expect(words(stops)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Problèmes', 'Arrêts', 'Chantier']);
+    expect(phoneBar(navOf(places(stops), can(stops))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Chantier']);
+  });
+
   it('a storekeeper keeps « Stock », and one right of the office gives the whole menu back', () => {
     expect(words('STOCK_VIEW STOCK_MOVE')).toEqual(['Accueil', 'Stock']);
     for (const more of ['STOCK_ADMIN', 'PURCHASE_READ', 'CASH_READ', 'COST_READ', 'FIELD_CHECK', 'INVOICE_READ', 'CASH_DRAFT', 'BANK_READ', 'PURCHASE_WRITE']) {

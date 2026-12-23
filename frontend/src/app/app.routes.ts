@@ -119,6 +119,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/market/markets.component').then(m => m.MarketsComponent) },
       { path: 'marches/:id', canActivate: [permGuard(PERM.MARKET_READ)],
         loadComponent: () => import('./features/market/market.component').then(m => m.MarketComponent) },
+      { path: 'arrets', canActivate: [permGuard(PERM.STOP_DECLARE)],
+        loadComponent: () => import('./features/market/delay/stops.component').then(m => m.StopsComponent) },
       { path: 'tresorerie/prevision', canActivate: [permGuard(PERM.BANK_READ)],
         loadComponent: () => import('./features/cash/forecast/forecast.component').then(m => m.ForecastComponent) },
       { path: 'tresorerie/etat-comptes', canActivate: [permGuard(PERM.CASH_READ)],

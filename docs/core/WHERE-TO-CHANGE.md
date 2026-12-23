@@ -43,6 +43,8 @@
 | Limits of « Deux preuves », who follows them, block the month | ⚙ | `/deux-preuves`, « Régler » | `T/check/CheckTest.java`, `T/check/CheckMonthTest.java` |
 | A new control | 🔧 | Copy `B/check/AdvanceCapCheck.java`: one class per control | `T/check/CheckTest.java` |
 | Calculation of the client décompte | 🔧 | `B/market/Decompte.java` (pure calculation) | `T/market/DecompteTest.java` |
+| Delays to ask a stop, alerts before the end, usual penalty, causes, proof: warn or block | ⚙ | `/arrets`, « Règles » | `T/market/delay/DelayTest.java` |
+| How the end of a contract and its penalty are calculated | 🔧 | `B/market/delay/DelayClock.java` (pure calculation) | `T/market/delay/DelayClockTest.java` |
 | Account of a subcontractor | 🔧 | `B/subcontract/Account.java` | `T/subcontract/SubcontractTest.java` |
 | Points before closing a month | 🔧 | `B/period/MonthChecks.java` | `T/period/MonthReviewTest.java` |
 
@@ -56,7 +58,7 @@
 | Every list: filters, table, cards on a phone | `F/shared/list` | same |
 | An icon | `F/shared/ui/icons.ts` | same |
 | Menu: places, groups of « Argent », order, names | `F/core/modules/places.ts`, then the `….manifest.ts` of the feature | Yes |
-| Menu of who works on site (five pages) | `F/core/modules/site-menu.ts` | |
+| Menu of who works on site (six pages) | `F/core/modules/site-menu.ts` | |
 | Lines of the home page: words, icon | `F/features/home/home-lines.ts` | Yes |
 | Which lines are on the home page | `B/home/HomeQuery.java` (server), test `T/home/HomeTest.java` | Yes |
 | See all the pieces on one page | `/modeles` (`F/features/modeles/modeles.component.ts`) | On a developer's PC only |

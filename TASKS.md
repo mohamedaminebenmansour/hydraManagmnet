@@ -164,7 +164,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | done | `claude/project-thread-2c0cxn` | T87 |
 | T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting, ON at the start (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | done | after T91 | T91 |
 | T93 | **Taxes of a purchase**: a list the company changes (TVA, FODEC, stamp, others), each value with its first day, kept by the invoice (`docs/modules/purchase/taxes-achat.md`, V114, D225) | claude | review | `claude/project-thread-2c0cxn` | T85, T92 |
-| T94 | **Contract card, délai clock, suspension workflow** (`plan-metier/54` R-54-01, R-54-02). Spec first | — | todo | — | — |
+| T94 | **Contract card, délai clock, stops with proof** (`plan-metier/54` R-54-01, R-54-02; `docs/modules/market/delai-et-arrets.md`, V122, D232) | claude | review | `claude/project-thread-2zh6p5` | — |
 | T95 | **Letter register** with generated number and stamped scan (`54` R-54-03) | — | todo | — | — |
 | T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06) | — | todo | — | — |
 | T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08) | — | todo | — | — |
@@ -190,6 +190,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Contract delay and stops (claude, 2026-12-23)** — T94, branch `claude/project-thread-2zh6p5`, migration **V122**, D232 (V116 to V121 and D226 to D231 belong to two other branches: merge them first). Ask « when does this contract end » with `DelayClocks`, never from a
+  stored date. « Must the buyer approve each subcontractor » = `mkt_contract_card.sub_approval` (no card = yes). New server tests can extend `support/ServerTest`. Questions with their defaults: `52` part V.
 - **Taxes of a purchase (claude, 2026-12-23)** — T93, branch `claude/project-thread-2c0cxn`, migration **V114**, D225 (V113, D220 to D224, T94, T95 belong to the corrections of the scenario test). Read the taxes of a day with `PurchaseTaxes.on`; TVA and TTC of an
   invoice are written by `InvoiceTaxes` when the caller sends `taxes`. Not done: withholding of suppliers and FODEC in the cost, both wait for the accountant (`52` K-05, K-18).
 - **Quick supplier (claude, 2026-12-23)** — T92, migration **V112**, D219, on top of T91. Ask « is it a supplier / a subcontractor » with `party.is_supplier` / `is_sub`, never `type`; `type` is the main role and decides « Sans facture ». Choose a supplier with

@@ -13,6 +13,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { MarketFormComponent } from './market-form.component';
 import { MarketApi, MarketRow } from './market.api';
+import { clockText } from './delay/delay-words';
 import { STATES, stateLook } from './market-words';
 
 const KEYS = ['project', 'party', 'state'];
@@ -64,7 +65,7 @@ export class MarketsComponent {
   protected readonly look = stateLook;
 
   protected readonly columns: GridColumn[] = [
-    { key: 'state', label: 'État', kind: 'status' }, { key: 'projectName', label: 'Chantier', sub: 'reference' }, { key: 'partyName', label: 'Client' },
+    { key: 'state', label: 'État', kind: 'status' }, { key: 'projectName', label: 'Chantier', sub: 'reference' }, { key: 'partyName', label: 'Client' }, { key: 'delayText', label: 'Délai' },
     { key: 'marketHt', label: 'Marché HT', kind: 'money' }, { key: 'worksHt', label: 'Travaux cumulés HT', kind: 'money' },
     { key: 'due', label: 'Dû par le client', kind: 'money' }, { key: 'received', label: 'Encaissé', kind: 'money' },
     { key: 'left', label: 'Reste à encaisser', kind: 'money' },
@@ -88,7 +89,7 @@ export class MarketsComponent {
   protected readonly page = computed(() => {
     const { page, size } = this.query();
     return this.found().slice(page * size, (page + 1) * size)
-      .map(r => ({ ...r, reference: r.reference + (r.draft ? ' · décompte en brouillon' : '')
+      .map(r => ({ ...r, delayText: r.delay ? clockText(r.delay.state, r.delay.daysLeft) : '—', reference: r.reference + (r.draft ? ' · décompte en brouillon' : '')
         + (r.toCheck ? ` · ${r.toCheck} ${r.toCheck === 1 ? 'point' : 'points'} à vérifier` : '') }) as Record<string, unknown>);
   });
   /** Total of the filtered rows (FE-04), never of the page only. */

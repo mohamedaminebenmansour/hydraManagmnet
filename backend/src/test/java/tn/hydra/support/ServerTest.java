@@ -1,0 +1,127 @@
+package tn.hydra.support;
+
+import com.jayway.jsonpath.JsonPath;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.annotation.DirtiesContext;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** For a test through the real server: a company, its people, and the calls of a browser. Fake data only. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DirtiesContext
+public abstract class ServerTest {
+
+    /** The smallest PNG: one pixel. */
+    protected static final byte[] PHOTO = java.util.Base64.getDecoder().decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==");
+
+    @Value("${local.server.port}") private int port;
+    @Autowired protected JdbcTemplate jdbc;
+    @Autowired private PasswordEncoder encoder;
+
+    private final HttpClient http = HttpClient.newHttpClient();
+    private final String secret = UUID.randomUUID().toString();
+
+    /** The company the next records and people belong to. */
+    protected UUID org;
+
+    protected UUID company(String name) {
+        org = id("insert into organization (name) values (?) returning id", name + " " + UUID.randomUUID());
+        return user(null, true);
+    }
+
+    protected UUID user(String role, boolean isOwner) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                insert into app_user (id, org_id, email, password_hash, full_name, is_owner, is_active, must_change_password) values (?, ?, ?, ?, ?, ?, true, false)
+                """, id, org, id + "@hydra.test", encoder.encode(secret), role == null ? "MO-A" : role, isOwner);
+        if (role != null) jdbc.update("insert into user_role (user_id, role_id) select ?, id from role where org_id is null and code = ?", id, role);
+        return id;
+    }
+
+    /** A person with this role, on this chantier, signed in. */
+    protected String member(String role, UUID project) {
+        UUID who = user(role, false);
+        jdbc.update("insert into project_member (project_id, user_id) values (?, ?)", project, who);
+        return signIn(who);
+    }
+
+    protected UUID project(String name, UUID by) {
+        return id("insert into project (org_id, name, created_by) values (?, ?, ?) returning id", org, name, by);
+    }
+
+    protected UUID id(String sql, Object... args) { return jdbc.queryForObject(sql, UUID.class, args); }
+
+    protected static String ok(HttpResponse<String> r) {
+        assertThat(r.statusCode()).as(r.body()).isBetween(200, 204);
+        return r.body();
+    }
+
+    protected static void refused(HttpResponse<String> r, int status, String code) {
+        assertThat(r.statusCode()).as(r.body()).isEqualTo(status);
+        assertThat(r.body()).contains(code);
+    }
+
+    protected static <T> T at(HttpResponse<String> r, String path) { return JsonPath.read(ok(r), path); }
+
+    protected String signIn(UUID user) {
+        String csrf = UUID.randomUUID().toString();
+        HttpResponse<String> r = send(HttpRequest.newBuilder(uri("/api/auth/login")).header("Content-Type", "application/json").header("X-XSRF-TOKEN", csrf)
+                .header("Cookie", "XSRF-TOKEN=" + csrf).POST(HttpRequest.BodyPublishers.ofString("{\"email\":\"" + user + "@hydra.test\",\"password\":\"" + secret + "\"}")));
+        assertThat(r.statusCode()).as("login " + r.body()).isEqualTo(200);
+        return r.headers().allValues("set-cookie").stream().filter(c -> !c.startsWith("XSRF-TOKEN=")).map(c -> c.substring(0, c.indexOf(';'))).findFirst().orElseThrow();
+    }
+
+    protected HttpResponse<String> get(String session, String path) {
+        return send(HttpRequest.newBuilder(uri(path)).header("Cookie", session).GET());
+    }
+
+    protected HttpResponse<String> put(String session, String path, String body) { return write(session, path, "PUT", body); }
+
+    protected HttpResponse<String> post(String session, String path, String body) { return write(session, path, "POST", body); }
+
+    protected HttpResponse<String> delete(String session, String path) { return write(session, path, "DELETE", null); }
+
+    private HttpResponse<String> write(String session, String path, String method, String body) {
+        return send(request(session, path, "application/json").method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
+    }
+
+    /** A form with one JSON part and photos. type: the content type said for the files. */
+    protected HttpResponse<String> form(String session, String path, String name, String json, String fileName, String type, int files) {
+        String b = "b" + UUID.randomUUID();
+        List<byte[]> parts = new java.util.ArrayList<>();
+        if (json != null) parts.add(("--" + b + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\nContent-Type: application/json\r\n\r\n" + json + "\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        for (int i = 0; i < files; i++) {
+            parts.add(("--" + b + "\r\nContent-Disposition: form-data; name=\"" + fileName + "\"; filename=\"p" + i + ".png\"\r\nContent-Type: " + type + "\r\n\r\n").getBytes());
+            parts.add(PHOTO);
+            parts.add("\r\n".getBytes());
+        }
+        parts.add(("--" + b + "--\r\n").getBytes());
+        return send(request(session, path, "multipart/form-data; boundary=" + b).POST(HttpRequest.BodyPublishers.ofByteArrays(parts)));
+    }
+
+    private HttpRequest.Builder request(String session, String path, String type) {
+        String csrf = UUID.randomUUID().toString();
+        return HttpRequest.newBuilder(uri(path)).header("Content-Type", type).header("X-XSRF-TOKEN", csrf).header("Cookie", "XSRF-TOKEN=" + csrf + "; " + session);
+    }
+
+    private URI uri(String path) { return URI.create("http://127.0.0.1:" + port + path); }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) {
+        try {
+            return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

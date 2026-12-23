@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.market.MarketAccess.Header;
+import tn.hydra.market.delay.DelayClocks;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -41,9 +42,9 @@ public class MarketQuery {
      */
     public record Receipt(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
 
-    /** A row of the list « Marchés clients ». toCheck: the checks someone must act on (T40). */
+    /** A row of the list « Marchés clients ». toCheck: the checks someone must act on (T40). delay: null without a contract card (T94). */
     public record Row(UUID id, String reference, UUID projectId, String projectName, UUID partyId, String partyName, BigDecimal marketHt,
-                      BigDecimal worksHt, BigDecimal due, BigDecimal received, BigDecimal left, String state, boolean draft, int toCheck) {}
+                      BigDecimal worksHt, BigDecimal due, BigDecimal received, BigDecimal left, String state, boolean draft, int toCheck, DelayClocks.Line delay) {}
 
     /** The article key: its identity (T87, D210), so a new bordereau version (avenant) keeps the cumul of an article, even renamed. */
     static final String KEY_SQL = "bl.article_id::text";
@@ -57,21 +58,24 @@ public class MarketQuery {
     private final JdbcTemplate jdbc;
     private final MarketAccess access;
     private final MarketOpeningQuery openings;
+    private final DelayClocks delays;
 
-    public MarketQuery(JdbcTemplate jdbc, MarketAccess access, MarketOpeningQuery openings) {
+    public MarketQuery(JdbcTemplate jdbc, MarketAccess access, MarketOpeningQuery openings, DelayClocks delays) {
         this.jdbc = jdbc;
         this.access = access;
         this.openings = openings;
+        this.delays = delays;
     }
 
     @Transactional(readOnly = true)
     public List<Row> list(AppUser me) {
+        Map<UUID, DelayClocks.Line> delay = delays.of(me.getOrgId(), LocalDate.now(MarketAccess.TUNIS));
         return access.headers(me, MarketAccess.READ).stream().map(h -> {
             List<Line> lines = lines(me, h);
             Decompte.Account a = account(me, h, lines);
             boolean draft = decomptes(me, h.id()).stream().anyMatch(d -> "DRAFT".equals(d.status()));
             return new Row(h.id(), h.reference(), h.projectId(), h.projectName(), h.partyId(), h.partyName(), a.marketHt(), a.worksHt(), a.due(),
-                    a.received(), a.left(), a.state(), draft, MarketChecks.toDo(checks(me, h, lines, a)));
+                    a.received(), a.left(), a.state(), draft, MarketChecks.toDo(checks(me, h, lines, a)), delay.get(h.id()));
         }).toList();
     }
 
@@ -84,11 +88,16 @@ public class MarketQuery {
                 .filter(r -> parties.isEmpty() || parties.contains(r.partyName())).filter(r -> states.isEmpty() || states.contains(r.state()))
                 .filter(r -> words.stream().allMatch(w -> plain(r.reference() + " " + r.partyName() + " " + r.projectName()).contains(w))).toList();
         List<Object[]> out = new ArrayList<>(rows.stream().map(r -> new Object[] {r.reference(), r.projectName(), r.partyName(), r.marketHt(), r.worksHt(),
-                r.due(), r.received(), r.left(), MarketWords.state(r.state())}).toList());
+                r.due(), r.received(), r.left(), MarketWords.state(r.state()), r.delay() == null ? null : r.delay().text()}).toList());
         out.add(new Object[] {"Total", null, null, total(rows, Row::marketHt), total(rows, Row::worksHt), total(rows, Row::due), total(rows, Row::received),
-                total(rows, Row::left), null});
+                total(rows, Row::left), null, null});
         return ExcelTable.write("Marchés clients", new String[] {"Marché", "Chantier", "Client", "Marché HT", "Travaux cumulés HT", "Dû par le client",
-                "Encaissé", "Reste à encaisser", "État"}, out);
+                "Encaissé", "Reste à encaisser", "État", "Délai"}, out);
+    }
+
+    /** T94: the amount HT of the market, read by the delay and the money to claim. */
+    public BigDecimal amountHt(AppUser me, Header h) {
+        return lines(me, h).stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     /** MK3: the account of one market. */

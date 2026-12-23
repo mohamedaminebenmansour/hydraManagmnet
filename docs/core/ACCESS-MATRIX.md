@@ -68,6 +68,9 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 | QA | theirs | no | no | no | no | no | same, − cash |
 | Sous-traitant | shared documents | no | no | no | no | no | — |
 
+`STOP_DECLARE` (V122, T94): say that the site is stopped, with a photo, and see the stops of one's chantiers, without any amount. Gérant, chef de projet, conducteur, chef de chantier, ingénieur. Proof: column « stops » of
+`AccessMatrixTest`. Asking the client and recording the answer need `MARKET_WRITE`.
+
 - « Own box »: the rule exists (`hydra_sees_pot`), but the cash pages still ask for `CASH_READ`. The holder reads the own
   box, and only that one, on « Ma caisse » (T68, `/api/my-cash-boxes`, right `FIELD_CREATE`). A conducteur or chef de projet who holds the central box already sees it.
 - « No price »: the server leaves the price fields of the order out of its answer for a person without `PURCHASE_READ`.

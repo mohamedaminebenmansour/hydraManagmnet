@@ -78,22 +78,22 @@ class AccessMatrixTest {
 
     @Test
     void eachRole_opensItsPlaces_andNothingElse() {
-        // Columns: orders, invoices, stock, cash boxes, bank account, company money, site money, other chantier
+        // Columns: orders, invoices, stock, cash boxes, bank account, company money, site money, other chantier, stops
         Map<String, String> expected = new LinkedHashMap<>();
-        expected.put("OWNER",         "yes yes yes yes yes yes yes yes");
-        expected.put("DIRECTION",     "yes yes yes yes yes yes yes yes");
-        expected.put("FINANCE",       "yes yes no  yes yes yes yes yes");
-        expected.put("COMPTABLE_EXT", "yes yes no  yes yes yes yes yes");
-        expected.put("ACHAT",         "yes yes yes no  no  no  no  yes");
-        expected.put("CHEF_PROJET",   "yes yes yes yes no  no  yes no ");
-        expected.put("CONDUCTEUR",    "yes no  yes yes no  no  yes no ");
-        expected.put("BUREAU",        "yes no  no  no  no  no  no  yes");
-        expected.put("CHEF_CHANTIER", "no  no  yes no  no  no  no  no ");
-        expected.put("INGENIEUR",     "no  no  no  no  no  no  no  no ");
-        expected.put("HSE",           "no  no  no  no  no  no  no  no ");
-        expected.put("QA",            "no  no  no  no  no  no  no  no ");
-        expected.put("DOC_CTRL",      "no  no  no  no  no  no  no  no ");
-        expected.put("SOUS_TRAITANT", "no  no  no  no  no  no  no  no ");
+        expected.put("OWNER",         "yes yes yes yes yes yes yes yes yes");
+        expected.put("DIRECTION",     "yes yes yes yes yes yes yes yes yes");
+        expected.put("FINANCE",       "yes yes no  yes yes yes yes yes yes");
+        expected.put("COMPTABLE_EXT", "yes yes no  yes yes yes yes yes yes");
+        expected.put("ACHAT",         "yes yes yes no  no  no  no  yes no ");
+        expected.put("CHEF_PROJET",   "yes yes yes yes no  no  yes no  yes");
+        expected.put("CONDUCTEUR",    "yes no  yes yes no  no  yes no  yes");
+        expected.put("BUREAU",        "yes no  no  no  no  no  no  yes no ");
+        expected.put("CHEF_CHANTIER", "no  no  yes no  no  no  no  no  yes");
+        expected.put("INGENIEUR",     "no  no  no  no  no  no  no  no  yes");
+        expected.put("HSE",           "no  no  no  no  no  no  no  no  no ");
+        expected.put("QA",            "no  no  no  no  no  no  no  no  no ");
+        expected.put("DOC_CTRL",      "no  no  no  no  no  no  no  no  no ");
+        expected.put("SOUS_TRAITANT", "no  no  no  no  no  no  no  no  no ");
 
         Map<String, String> found = new LinkedHashMap<>();
         for (String role : expected.keySet()) {
@@ -102,7 +102,7 @@ class AccessMatrixTest {
                     opens(s, "/api/purchase-orders/search"), opens(s, "/api/factures"), opens(s, "/api/stock/balances"),
                     opens(s, "/api/cash/pots"), opens(s, "/api/cash/pots/" + bank + "/balance"),
                     opens(s, "/api/cash/movements/" + companyMoney), opens(s, "/api/cash/movements/" + siteMoney),
-                    opens(s, "/api/projects/" + other)));
+                    opens(s, "/api/projects/" + other), opens(s, "/api/stops")));
         }
         assertThat(found).isEqualTo(expected);
     }

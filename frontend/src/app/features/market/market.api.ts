@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import type { ClockState } from './delay/delay.api';
 import { RateChange } from '@app/core/services/tax-rate.service';
 
 /** T27 (docs/modules/market/spec.md): mirrors tn.hydra.market. Amounts in TND, 3 decimals; dates are ISO days. */
@@ -11,6 +12,8 @@ export interface MarketRow {
   due: number; received: number; left: number; state: MarketState; draft: boolean;
   /** T40: how many checks ask for something. */
   toCheck: number;
+  /** T94: null without a contract card. */
+  delay?: { state: ClockState; end: string | null; daysLeft: number | null } | null;
 }
 
 export interface Market {
