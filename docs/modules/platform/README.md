@@ -36,6 +36,8 @@ What every module uses: company isolation, history of every change, events, numb
 4. `docs/core/FRONT-FOUNDATION.md`
 5. `docs/REAL-SERVER.md` (real environment: install, backup, restore, alert)
 
+Spec not yet accepted: `plan.md` (page « Plan », tab of Accueil).
+
 ## 5. State and next step
 Angular and PrimeNG are on 21 since T11 (versions and licences: `docs/core/FRONT-V2.md` §6). File size is checked by GitHub (`tools/size/size.py`, T13); module boundaries are not yet.
 The menu in six places, the shared components and the login are done (T18), the home page too (T19: `GET /api/home`, `backend/src/main/java/tn/hydra/home/`, tests `HomeTest` and `home.spec.ts`; rules in `docs/core/FRONT-V2.md` §4). Next: one form for all money (T21).

@@ -168,6 +168,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T95 | **Letter register** with generated number and stamped scan (`54` R-54-03) | — | todo | — | — |
 | T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06) | — | todo | — | — |
 | T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08) | — | todo | — | — |
+| T98 | **« Plan » page**: the company map, article at the centre, live counts per module, flows that play, and a second level per module (records, states, validations with their real mode). Spec: `docs/modules/platform/plan.md` (P1–P4). Waits for the owner's yes | — | todo | — | T87 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
