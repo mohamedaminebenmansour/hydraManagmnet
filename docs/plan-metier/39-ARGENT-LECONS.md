@@ -304,6 +304,9 @@ the other half of the delivery: allowed.
 **D223 (23/12/2026, recommended option taken, T98)**: before a payment to a subcontractor, HYDRA says what is due to him, and what would become an advance. It warns, it never blocks.
 A date more than two months ahead or more than a year old is said too.
 
+**D224 (23/12/2026, recommended option, T99; it gives a right, so the owner says yes by merging)**: the holder of a cash box does his part without the right to read the cash pages: he receives,
+counts, signs and explains, for the boxes he holds now and nothing else. Without it a site manager was asked to confirm money he could not open. Rules MC7 to MC10: `docs/modules/field/ma-caisse.md`.
+
 **D225 (23/12/2026, recommended option taken, T93)**: (a) the taxes of a purchase are a list of the company, with a first day and a reason for each value; (b) an invoice takes the value of its own date and keeps a copy; (c) the normal TVA is the one of
 the company, typed once; (d) proposed, never imposed: the amount of the paper wins and a gap with the calculation is only said; (e) FODEC enters the base of the TVA, not yet the cost of the chantier (accountant, `52` K-18). `docs/modules/purchase/taxes-achat.md`.
 
