@@ -290,7 +290,7 @@ Questions du plan `docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.m
 | U-02 | Quand un avenant change un prix, le travail déjà facturé garde-t-il l'ancien prix ? | G, I | Oui ; le nouveau prix compte seulement pour la suite (fait, T86) | Le premier avenant réel | Grand après des décomptes réels |
 | U-03 | Vos marchés ont-ils une révision de prix ? Avec quelle formule ? | G, I | Non : HYDRA ne la calcule pas | Le mois d'essai, si oui | Moyen : une ligne de plus au décompte |
 | U-04 | Dates de dépôt et de paiement des cinq derniers décomptes clients ? (complète J-04) | G, F | Aucun délai inventé : la prévision dit « date inconnue » | T65 | Petit |
-| U-05 | Si deux articles ont presque le même nom, qui dit que c'est le même ? | I | HYDRA propose, l'ingénieur confirme ; jamais de fusion automatique | Aucun arrêt ; à lire dans la spécification de T87 | Grand après une mauvaise fusion : d'où la confirmation |
+| U-05 | Si deux articles ont presque le même nom, qui dit que c'est le même ? | I | HYDRA propose, l'ingénieur confirme ; jamais de fusion automatique | Aucun arrêt ; fait ainsi (T87, D210) | Grand après une mauvaise fusion : d'où la confirmation |
 | U-06 | Qui signe la mesure finale avec l'ingénieur du client ? (complète J-08) | G, I | Le métreur, sinon le chef de projet | N2 | Petit : un droit à donner |
 | U-07 | Tranchée : profondeur mesurée, ou profondeur du marché ? | I | Celle du marché | N2 | Moyen |
 | U-08 | Le client signe 390 m sur 400 m posés : que deviennent les 10 m ? | G, I | Ils restent « à facturer » et reviennent au décompte suivant | N2 | Petit |

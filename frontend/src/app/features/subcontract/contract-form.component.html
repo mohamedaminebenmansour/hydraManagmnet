@@ -19,7 +19,7 @@
       </select>
     </hydra-field>
     <hydra-field label="Chantier" for="sc-site" [error]="shown('projectId')">
-      <select #s id="sc-site" class="hy-input" [disabled]="locked()" (change)="projectId.set(s.value); dirty.set(true)">
+      <select #s id="sc-site" class="hy-input" [disabled]="locked()" (change)="setProject(s.value)">
         <option value="">Choisir</option>
         @for (o of projects(); track o.id) { <option [value]="o.id" [selected]="o.id === projectId()">{{ o.label }}</option> }
       </select>
@@ -53,7 +53,7 @@
       <p class="note">Un attachement est validé : les lignes changent par un avenant (onglet Travaux, « Avenant »), qui garde la trace de chaque changement.</p>
     } @else {
     @if (shown('lines'); as e) { <p class="error" role="alert">{{ e }}</p> }
-    <app-lines-editor [rows]="rows()" (rowsChange)="setRows($event)" [errors]="lineErrorsShown()" />
+    <app-lines-editor [rows]="rows()" (rowsChange)="setRows($event)" [errors]="lineErrorsShown()" [articles]="articles()" />
     <p class="sum"><strong>Montant du contrat : {{ totalText() }}</strong></p>
     }
 

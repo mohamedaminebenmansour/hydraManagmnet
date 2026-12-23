@@ -29,6 +29,7 @@ export const ACTIONS: Record<string, string> = {
   PROJECT_ROLE_ASSIGNED: 'Rôle du circuit attribué', PROJECT_ROLE_UNASSIGNED: 'Rôle du circuit retiré',
   OUVRAGE_CREATED: 'Ouvrage créé', OUVRAGE_UPDATED: 'Ouvrage modifié', OUVRAGE_DELETED: 'Ouvrage supprimé',
   BORDEREAU_IMPORTED: 'Bordereau importé', BORDEREAU_VERSION_CREATED: 'Version du bordereau créée', BORDEREAU_VERSION_ACTIVATED: 'Version du bordereau activée',
+  BORDEREAU_ARTICLES_ANSWERED: 'Articles du bordereau confirmés',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents
@@ -100,7 +101,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   app_user: { icon: 'pi-user', label: 'Utilisateur' }, role: { icon: 'pi-id-card', label: 'Rôle' }, organization: { icon: 'pi-building', label: 'Entreprise' },
   company_profile: { icon: 'pi-building', label: "Fiche de l'entreprise" }, groupement: { icon: 'pi-users', label: 'Groupement' }, period_close: { icon: 'pi-calendar', label: 'Clôture' },
   project: { icon: 'pi-briefcase', label: 'Chantier' }, project_role_assignee: { icon: 'pi-users', label: "Rôle dans l'équipe" }, project_process_template: { icon: 'pi-sitemap', label: 'Circuit du chantier' },
-  ouvrage: { icon: 'pi-box', label: 'Ouvrage' }, bordereau_version: { icon: 'pi-list', label: 'Bordereau' }, bordereau_line: { icon: 'pi-list', label: 'Ligne du bordereau' },
+  project_article: { icon: 'pi-list', label: 'Article' }, ouvrage: { icon: 'pi-box', label: 'Ouvrage' }, bordereau_version: { icon: 'pi-list', label: 'Bordereau' }, bordereau_line: { icon: 'pi-list', label: 'Ligne du bordereau' },
   site_entry: { icon: 'pi-camera', label: 'Saisie de terrain' }, document: { icon: 'pi-file', label: 'Document' }, doc_folder: { icon: 'pi-folder', label: 'Dossier' },
   tag: { icon: 'pi-tag', label: 'Étiquette' }, ticket: { icon: 'pi-megaphone', label: 'Signalement' },
   process_template: { icon: 'pi-sitemap', label: 'Modèle de circuit' }, process_template_step: { icon: 'pi-sitemap', label: 'Étape du modèle' },

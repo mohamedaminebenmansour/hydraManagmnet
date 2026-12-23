@@ -28,11 +28,12 @@ public class AccountQuery {
 
     /**
      * One contract line with its validated cumul (ST4). quantity = the line + its avenants (ST13); amended = the sum moved by avenants;
-     * addedBy = the number of the avenant that added the line (null: the contract itself).
+     * addedBy = the number of the avenant that added the line (null: the contract itself). articleId, article: its article of the bordereau (T87), with its
+     * name of today.
      */
     public record Line(UUID id, int position, String code, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice,
                        BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, boolean used, UUID contractId,
-                       BigDecimal amended, Integer addedBy) {}
+                       BigDecimal amended, Integer addedBy, UUID articleId, String article) {}
 
     /**
      * A payment to the subcontractor: PAID (posted, not cancelled), IN_PROGRESS (in its approval circuit), COVERED (inside the starting position, not
@@ -168,7 +169,9 @@ public class AccountQuery {
                 select l.id, l.position, l.code, l.designation, l.unit, l.quantity + coalesce(am.delta, 0), l.unit_price,
                        coalesce(sum(a.quantity) filter (where t.status = 'VALIDATED'), 0),
                        coalesce(sum(a.quantity) filter (where t.status = 'DRAFT'), 0),
-                       bool_or(t.status = 'VALIDATED'), l.contract_id, coalesce(am.delta, 0), sa.number
+                       bool_or(t.status = 'VALIDATED'), l.contract_id, coalesce(am.delta, 0), sa.number, l.article_id,
+                       (select concat_ws(' — ', nullif(trim(b.article_no), ''), b.designation) from bordereau_line b join bordereau_version v on v.id = b.version_id
+                         where b.org_id = l.org_id and b.article_id = l.article_id order by v.status = 'ACTIVE' desc, v.version_no desc limit 1)
                   from sub_contract_line l
                   left join sub_attachment_line a on a.contract_line_id = l.id
                   left join sub_attachment t on t.id = a.attachment_id and t.archived_at is null
@@ -180,7 +183,7 @@ public class AccountQuery {
             BigDecimal q = rs.getBigDecimal(6), price = rs.getBigDecimal(7), done = rs.getBigDecimal(8);
             return new Line(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3), rs.getString(4), rs.getString(5), q, price,
                     Account.money(q.multiply(price)), done, Account.money(done.multiply(price)), rs.getBigDecimal(9), rs.getBoolean(10),
-                    rs.getObject(11, UUID.class), rs.getBigDecimal(12), (Integer) rs.getObject(13));
+                    rs.getObject(11, UUID.class), rs.getBigDecimal(12), (Integer) rs.getObject(13), rs.getObject(14, UUID.class), rs.getString(15));
         }, me.getOrgId(), contractId, contractId);
     }
 

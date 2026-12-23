@@ -130,7 +130,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T54 | **Real environment** (`docs/REAL-SERVER.md`, D187 to D189): one command `hydra` to install, update by hand, save database **and** files encrypted, restore, alert. Restore proved with invented data | claude | review; the server itself waits for O11 | `claude/project-thread-zz716a` | O11 |
 | T55 | **Starting position** of a subcontractor and of a client market already running (only banks and boxes have one today). Spec first | claude | done | `claude/project-thread-oyqge9` (V100, D190) | T14 |
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count (`docs/modules/field/mes-tickets.md`, D195) | claude | review | `claude/project-thread-5vkpco` | T14 |
-| T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | claude | review | `claude/project-thread-oyqge9` (V101, D191) | T14 |
+| T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | claude | done | `claude/project-thread-oyqge9` (V101, D191) | T14 |
 | T58 | **Prévision with a picture**: done in T66 (PR #176). **Argent menu in three groups** (Chaque jour, Contrôler, Décider): `docs/core/FRONT-V2.md` §3, D197 | claude | review | `feature/argent-menu` | T49 |
 | T59 | **Daily site sheet** (machines, workers, work done), one minute. Only if the site manager of the trial says it is useful after two weeks. Spec first; content proposed in `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md` | — | todo | — | the trial |
 
@@ -149,16 +149,16 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | account2 | blocked | — | owner's yes |
+| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | todo | — | owner's yes |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, then the Monday report (T61). Spec first | account1 | blocked | — | owner's yes |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
 | T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; corrections in T89, questions in `52` part U | account1 | done (PR #205) | `claude/project-thread-y2qf50` | — |
-| T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | account2 | blocked | — | owner's yes, T79 |
+| T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | claude | todo | — | owner's yes, T79 |
 | T86 | **The client bill keeps work already billed** when the bordereau changes: a renamed or deleted article stays counted, a new price counts only for what follows, both are said (MK11, `docs/modules/market/spec.md`). No migration | account2 | done (PR #206) | `fix/client-bill-articles` | T27 |
-| T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first. Unanswered points: `52` U-05 | — | blocked | — | owner's yes, in the account that will code it |
-| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | — | blocked | — | owner's yes, T87 |
+| T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first. Unanswered points: `52` U-05 | claude | review | `claude/project-thread-blotnx` (V105, D210) | T86 |
+| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | claude | todo | — | owner's yes, T87 |
 | T89 | **Correct the specification of the line** with the ten points of planning document 11 §4 (supply apart, points inside a section, nodes, versions, partial use, negative shown). Documents only, before any code of `line` | — | blocked | — | owner's yes |
 | T90 | **Network without map or phone**, steps N1 to N5 of document 11 §6: register of sections, measure by segment, pipe balance, tests, coloured plan of the attachement. One branch each. Defaults: `52` part U | — | blocked | — | T12, T87, T89 |
 
@@ -183,12 +183,15 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **One identity for the article (claude, 2026-12-23)** — T87, branch `claude/project-thread-blotnx`, migration **V105**, D210, after PR 208 (V103) and PR 209 (V104). `project_article` + `article_id`; panel « Articles à confirmer »; a subcontract line may say its article.
+  Read `docs/modules/project/identite-article.md` before joining anything on an article. Owner's go of 23/12/2026 covers T87, T79, T88, T85, T65, in this order (claude), and T81, T61, T83, T62, T82 (another thread).
+
 - **Real site file and plan (account2, 2026-12-23)** — branch `docs/site-dossier-plan`, documents only: planning documents 10 and 11, tasks T89 and T90, 14 owner questions with defaults (`52` part U, O13). It replaces the branch `docs/system-order`.
   **For the other account:** the owner said on 23/12/2026 that the other account does the next work; account2 does not touch the money code meanwhile. The plan may change: read document 11 §10 first (what can start without an answer, and how to use a default). T87 is free, nobody has started it. Left for account2: nothing.
 - **How it works together (account2, 2026-12-22)** — branch `docs/system-order`, contains PR #205, documents only: planning document 10, tasks T86 to T88. Left: the owner's yes for T86, then T87.
 - **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. T84 is written in `docs/modules/line/spec.md` (how phone, line, article and money work together, tables, rules LN1 to LN12). Left: the owner's yes for T79, T85 and T65 before the trial, and for the specification.
 - **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
-  like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.
+  like the list; test `SubAdvanceAlertTest`. 
 - **T86 the client bill (account2, 2026-12-23)** — branch `fix/client-bill-articles`, no migration, no new right. New `market/WorkDone`; `MarketQuery.Line` has `parts` and `gone`; tests `WorkDoneTest`, `MarketVersionTest`.
   Left: two names are never joined by HYDRA (T87); an avenant that also reprices old work cannot be typed; the row number T86 comes from planning document 10 (branch `docs/system-order`).
 - **T1 the four old branches (account2, 2026-12-22)** — compared on GitHub with `main`. `feature/approval-rules` (PR #1, #2), `feature/ouvrages`, `chore/cleanup` (PR #3): no commit that `main` does not have, **close**.

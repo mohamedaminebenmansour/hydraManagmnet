@@ -69,7 +69,7 @@ public final class MarketChecks {
             if (l.gone()) {
                 if (l.done().signum() != 0) {
                     out.add(new Check("ARTICLE_GONE", Level.TODO, l.key(), "« " + l.designation() + " » n'est plus dans le bordereau : " + MarketWords.qty(l.done())
-                            + " " + l.unit() + " déjà décomptés restent comptés. S'il a seulement changé de nom, remettez l'ancien nom dans une nouvelle version du bordereau."));
+                            + " " + l.unit() + " déjà décomptés restent comptés. S'il a seulement changé de nom, reliez-le : Chantier, onglet Bordereau, « Articles à confirmer »."));
                 } else {
                     out.add(new Check("ARTICLE_GONE", Level.TODO, l.key(), "« " + l.designation() + " » n'est plus dans le bordereau, mais le brouillon le compte : "
                             + MarketWords.qty(l.draft()) + " " + l.unit() + ". Effacez cette quantité, ou saisissez-la sur le nouvel article."));

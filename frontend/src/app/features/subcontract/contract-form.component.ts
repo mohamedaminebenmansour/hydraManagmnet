@@ -8,7 +8,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { LineRow, LinesEditorComponent, blankLine, lineRequests } from './lines-editor.component';
-import { Basis, ContractRequest, Decision, Detail, Option, SubcontractApi } from './subcontract.api';
+import { Article, Basis, ContractRequest, Decision, Detail, Option, SubcontractApi } from './subcontract.api';
 import { SUPPLY_RULES, contractErrors, qtyText, readNumber } from './subcontract-words';
 
 /**
@@ -45,6 +45,7 @@ export class ContractFormComponent {
   protected readonly rule = signal<Decision>('ASK');
   protected readonly note = signal('');
   protected readonly rows = signal<LineRow[]>([]);
+  protected readonly articles = signal<Article[]>([]);
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
   private readonly tried = signal(false);
@@ -78,8 +79,9 @@ export class ContractFormComponent {
     this.cap.set(String(c?.advanceCapRate ?? 10).replace('.', ','));
     this.rule.set(c?.supplyRule ?? 'ASK');
     this.note.set(c?.note ?? '');
-    this.rows.set(d ? d.lines.map(l => ({ id: l.id, code: l.code, designation: l.designation, unit: l.unit, quantity: l.quantity, unitPrice: l.unitPrice,
+    this.rows.set(d ? d.lines.map(l => ({ id: l.id, code: l.code, designation: l.designation, unit: l.unit, quantity: l.quantity, unitPrice: l.unitPrice, articleId: l.articleId ?? null,
       used: l.used, qtyText: qtyText(l.quantity), priceText: String(l.unitPrice).replace('.', ',') })) : [blankLine()]);
+    this.loadArticles();
     this.tried.set(false);
     this.dirty.set(false);
     this.api.options().subscribe({
@@ -90,6 +92,20 @@ export class ContractFormComponent {
   }
 
   protected shown(key: string): string | null { return this.tried() ? this.errors()[key] ?? null : null; }
+
+  /** Another chantier, another bordereau: the articles chosen before mean nothing there. */
+  protected setProject(id: string): void {
+    this.projectId.set(id);
+    this.dirty.set(true);
+    this.rows.update(rows => rows.map(r => ({ ...r, articleId: null })));
+    this.loadArticles();
+  }
+
+  private loadArticles(): void {
+    const id = this.projectId();
+    this.articles.set([]);
+    if (id) this.api.articles(id).subscribe({ next: a => { if (id === this.projectId()) this.articles.set(a ?? []); }, error: () => undefined });   // optional: the form works without
+  }
 
   protected setRows(rows: LineRow[]): void { this.rows.set(rows); this.dirty.set(true); }
 

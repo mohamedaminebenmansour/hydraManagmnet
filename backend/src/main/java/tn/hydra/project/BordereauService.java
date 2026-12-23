@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.project.article.ArticleMatchQuery;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -47,11 +48,13 @@ public class BordereauService {
     private final EventLogService audit;
 
     private final DomainEventService domainEvents;
+    private final ArticleMatchQuery articles;
 
     public BordereauService(JdbcTemplate jdbc, AppUserRepository users,
                             ProjectService projects, EventLogService audit,
-            DomainEventService domainEvents) {
+            DomainEventService domainEvents, ArticleMatchQuery articles) {
         this.domainEvents = domainEvents;
+        this.articles = articles;
         this.jdbc = jdbc; this.users = users; this.projects = projects; this.audit = audit;
     }
 
@@ -87,6 +90,20 @@ public class BordereauService {
                                     String unit, BigDecimal quantity, BigDecimal unitPrice,
                                     UUID ouvrageId, String workNature, UUID pairedLineId,
                                     Map<String, Object> specs, String[] importWarnings) {}
+
+    /** The company of a person who may read the bordereau of this chantier; refused otherwise. */
+    public UUID reader(Authentication auth, UUID projectId) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        projects.requireReadableForOuvrage(auth, me, projectId);
+        return me.getOrgId();
+    }
+
+    /** The company of a person who may change it; refused otherwise. */
+    public UUID writer(Authentication auth, UUID projectId) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        projects.requireManageableForOuvrage(auth, me, projectId);
+        return me.getOrgId();
+    }
 
     // ═══════════════════════════════════════════════════════════════
     // 1. LIST VERSIONS
@@ -175,7 +192,7 @@ public class BordereauService {
     private void copyLines(UUID sourceVersionId, UUID targetVersionId, UUID orgId) {
         List<Map<String, Object>> lines = jdbc.queryForList("""
                 select section_path, article_no, sort_order, designation, unit_raw, unit,
-                       quantity, unit_price, ouvrage_id, work_nature, specs, import_warnings
+                       quantity, unit_price, ouvrage_id, work_nature, specs, import_warnings, article_id
                 from bordereau_line
                 where org_id = ? and version_id = ?
                 order by sort_order
@@ -185,8 +202,8 @@ public class BordereauService {
             jdbc.update("""
                     insert into bordereau_line (org_id, version_id, section_path, article_no,
                         sort_order, designation, unit_raw, unit, quantity, unit_price,
-                        ouvrage_id, work_nature, specs, import_warnings)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?)
+                        ouvrage_id, work_nature, specs, import_warnings, article_id, article_rule)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?)
                     """,
                     orgId, targetVersionId,
                     line.get("section_path"), line.get("article_no"),
@@ -195,7 +212,8 @@ public class BordereauService {
                     line.get("quantity"), line.get("unit_price"),
                     line.get("ouvrage_id"), line.get("work_nature"),
                     line.get("specs") != null ? line.get("specs").toString() : "{}",
-                    line.get("import_warnings"));
+                    line.get("import_warnings"),
+                    line.get("article_id"), line.get("article_id") == null ? null : "COPIED"); // T87: renamed later, still the same article
         }
     }
 
@@ -214,6 +232,8 @@ public class BordereauService {
         if (!"DRAFT".equals(status))
             throw new BusinessRuleException("VERSION_NOT_DRAFT",
                     "Seule une version en brouillon peut être activée.");
+
+        articles.requireAnswered(me.getOrgId(), projectId, versionId);
 
         // Archive the current ACTIVE version (if any).
         jdbc.update("""
@@ -452,9 +472,10 @@ public class BordereauService {
      *   <li><b>REMOVED</b> — line exists in the old version but not in the new.</li>
      *   <li><b>QUANTITY_CHANGED</b> — quantity differs (old + new values).</li>
      *   <li><b>PRICE_CHANGED</b> — unit_price differs (old + new values).</li>
+     *   <li><b>RENAMED</b> — same article, other number or name (T87).</li>
      * </ul>
-     * Lines are matched by article_no within the same section_path. If a line
-     * has no article_no, it's matched by sort_order + designation.
+     * Lines are matched by their article (T87); a line whose article is not in both versions, by article_no,
+     * or by sort_order + designation without one.
      */
     public List<Map<String, Object>> compareVersions(Authentication auth, UUID projectId,
                                                       UUID oldVersionId, UUID newVersionId) {
@@ -464,8 +485,8 @@ public class BordereauService {
         assertVersionInProject(newVersionId, projectId, me.getOrgId());
 
         // Load both versions' lines.
-        Map<String, Map<String, Object>> oldLines = loadLinesByKey(oldVersionId, me.getOrgId());
-        Map<String, Map<String, Object>> newLines = loadLinesByKey(newVersionId, me.getOrgId());
+        Map<String, Map<String, Object>> oldLines = loadLinesByKey(oldVersionId, newVersionId, me.getOrgId());
+        Map<String, Map<String, Object>> newLines = loadLinesByKey(newVersionId, oldVersionId, me.getOrgId());
 
         List<Map<String, Object>> diffs = new ArrayList<>();
 
@@ -485,6 +506,15 @@ public class BordereauService {
                 diff.put("newUnitPrice", newLine.get("unit_price"));
                 diffs.add(diff);
             } else {
+                String was = nameOf(oldLine);
+                if (Boolean.TRUE.equals(newLine.get("shared")) && !was.equals(nameOf(newLine))) {
+                    Map<String, Object> diff = new LinkedHashMap<>();
+                    diff.put("articleNo", newLine.get("article_no"));
+                    diff.put("designation", newLine.get("designation"));
+                    diff.put("change", "RENAMED");
+                    diff.put("oldName", was);
+                    diffs.add(diff);
+                }
                 // Check quantity change.
                 BigDecimal oldQty = toBd(oldLine.get("quantity"));
                 BigDecimal newQty = toBd(newLine.get("quantity"));
@@ -529,17 +559,25 @@ public class BordereauService {
         return diffs;
     }
 
-    /** Load all lines of a version, keyed by a match key (article_no or sort_order+designation). */
-    private Map<String, Map<String, Object>> loadLinesByKey(UUID versionId, UUID orgId) {
+    private static String nameOf(Map<String, Object> line) {
+        String no = (String) line.get("article_no");
+        return (no == null || no.isBlank() ? "" : no.trim() + " — ") + line.get("designation");
+    }
+
+    /** Load all lines of a version, keyed by the article when the other version has it too, else by article_no or sort_order+designation. */
+    private Map<String, Map<String, Object>> loadLinesByKey(UUID versionId, UUID otherVersionId, UUID orgId) {
         Map<String, Map<String, Object>> map = new LinkedHashMap<>();
         for (Map<String, Object> row : jdbc.queryForList("""
-                select article_no, sort_order, designation, quantity, unit_price
-                from bordereau_line
-                where org_id = ? and version_id = ?
-                """, orgId, versionId)) {
+                select l.article_no, l.sort_order, l.designation, l.quantity, l.unit_price, l.article_id,
+                       exists (select 1 from bordereau_line o where o.version_id = ? and o.article_id = l.article_id) as shared
+                from bordereau_line l
+                where l.org_id = ? and l.version_id = ? order by l.sort_order
+                """, otherVersionId, orgId, versionId)) {
             String articleNo = (String) row.get("article_no");
             String key;
-            if (articleNo != null && !articleNo.isBlank()) {
+            if (Boolean.TRUE.equals(row.get("shared"))) {
+                key = "article:" + row.get("article_id");
+            } else if (articleNo != null && !articleNo.isBlank()) {
                 key = articleNo.trim();
             } else {
                 // Fallback: sort_order + designation.

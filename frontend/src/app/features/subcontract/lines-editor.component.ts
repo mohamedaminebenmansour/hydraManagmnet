@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { moneyText } from '@app/shared/ui/money.component';
-import { LineRequest } from './subcontract.api';
+import { Article, LineRequest } from './subcontract.api';
 import { readNumber } from './subcontract-words';
 
 /** A priced line as typed: the numbers stay text until saved, so « 1 500,5 » is never rewritten under the fingers. */
@@ -12,7 +12,7 @@ export function blankLine(): LineRow {
 }
 
 export function lineRequests(rows: LineRow[]): LineRequest[] {
-  return rows.map(r => ({ id: r.id, code: r.code?.trim() || null, designation: r.designation, unit: r.unit, quantity: readNumber(r.qtyText), unitPrice: readNumber(r.priceText) }));
+  return rows.map(r => ({ id: r.id, code: r.code?.trim() || null, designation: r.designation, unit: r.unit, quantity: readNumber(r.qtyText), unitPrice: readNumber(r.priceText), articleId: r.articleId ?? null }));
 }
 
 /**
@@ -33,6 +33,13 @@ export function lineRequests(rows: LineRow[]): LineRequest[] {
             <input class="hy-input" [attr.aria-label]="'Désignation, ligne ' + (i + first())" placeholder="Désignation" maxlength="300" [value]="l.designation"
                    [attr.aria-invalid]="!!error(i, 'designation') || null" (input)="set(i, { designation: $any($event.target).value })" />
           </div>
+          @if (articles().length) {
+            <select #a class="hy-input" [attr.aria-label]="'Article du bordereau, ligne ' + (i + first())" (change)="pick(i, a.value)">
+              <option value="" [selected]="!l.articleId">Article du bordereau : à dire plus tard</option>
+              @for (o of articles(); track o.id) { <option [value]="o.id" [selected]="o.id === l.articleId">{{ o.articleNo ? o.articleNo + ' — ' : '' }}{{ o.designation }}{{ o.unit ? ' (' + o.unit + ')' : '' }}</option> }
+              @if (l.articleId && !known(l.articleId)) { <option [value]="l.articleId" selected>Article d'une ancienne version</option> }
+            </select>
+          }
           <div class="bottom">
             <input class="hy-input unit" [attr.aria-label]="'Unité, ligne ' + (i + first())" placeholder="Unité" maxlength="12" [value]="l.unit" [disabled]="l.used"
                    [attr.aria-invalid]="!!error(i, 'unit') || null" (input)="set(i, { unit: $any($event.target).value })" />
@@ -71,12 +78,22 @@ export class LinesEditorComponent {
   /** Lines that must stay: 1 for a contract, 0 for an avenant. */
   readonly min = input(1);
   readonly addLabel = input('Ajouter une ligne');
+  /** T87: the articles of the chantier's bordereau; empty = nothing to choose from. */
+  readonly articles = input<readonly Article[]>([]);
 
   protected error(i: number, field: string): string | undefined { return this.errors()[`line-${i}-${field}`]; }
 
   protected set(i: number, change: Partial<LineRow>): void {
     this.rows.update(rows => rows.map((r, n) => (n === i ? { ...r, ...change } : r)));
   }
+
+  /** The article fills what is still empty; it never changes what the person wrote. */
+  protected pick(i: number, id: string): void {
+    const a = this.articles().find(x => x.id === id), r = this.rows()[i];
+    this.set(i, { articleId: id || null, ...(a ? { code: r.code || a.articleNo?.slice(0, 20) || '', designation: r.designation || a.designation.slice(0, 300), unit: r.unit || a.unit?.slice(0, 12) || '' } : {}) });
+  }
+
+  protected known(id: string): boolean { return this.articles().some(a => a.id === id); }
 
   protected add(): void { this.rows.update(r => [...r, blankLine()]); }
 

@@ -30,8 +30,8 @@ Both are limited to the chantiers the person sees (`hydra_sees_project`). The «
 
 ## 5. Records
 `cost_key`: one row per share of a document. Document = order, invoice or payment without invoice (exactly one);
-chantier; place `LOT` / `SITE` (frais de chantier) / `OUT` (hors bordereau) / `COMPANY` (Siège); lot; article (optional, stable
-key); nature (10 values); percent. RLS, history. Views: `bordereau_article`, `cost_document`, `cost_part`.
+chantier; place `LOT` / `SITE` (frais de chantier) / `OUT` (hors bordereau) / `COMPANY` (Siège); lot; article (optional, id of
+the article, T87); nature (10 values); percent. RLS, history. Views: `bordereau_article`, `cost_document`, `cost_part`.
 
 ## 6. Business rules
 - **R1** — Four segments: who bears it, where, what nature, how much (%). The shares make exactly 100 %.

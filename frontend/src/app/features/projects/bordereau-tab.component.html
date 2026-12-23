@@ -35,6 +35,12 @@
   <input #fileInput type="file" accept=".xls,.xlsx" style="display:none"
          (change)="onInputChange($event)" />
 
+  @if (selectedVersion(); as sv) {
+    @if (sv.status !== 'ARCHIVED') {
+      <app-bordereau-articles [projectId]="projectId" [versionId]="sv.id" [stamp]="lines()" [canWrite]="canWrite()" />
+    }
+  }
+
   @if (ouvragesError()) {
     <div class="bt-load-error" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -313,6 +319,7 @@
             <span class="bt-diff-change" [style.color]="diffColor(d.change)">{{ diffLabel(d.change) }}</span>
             <span class="bt-diff-art">{{ d.articleNo ?? '—' }}</span>
             <span class="bt-diff-desig">{{ d.designation }}</span>
+            @if (d.change === 'RENAMED') { <span class="bt-diff-val">avant : {{ d.oldName }}</span> }
             @if (d.change === 'QUANTITY_CHANGED') {
               <span class="bt-diff-val">{{ fmt(d.oldQuantity) }} → {{ fmt(d.newQuantity) }}</span>
             }
