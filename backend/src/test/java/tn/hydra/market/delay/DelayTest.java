@@ -106,6 +106,18 @@ class DelayTest extends ServerTest {
         refused(card(100, 0), 409, "CARD_CHANGED");
     }
 
+    /** DA7: two stops on the same days are accepted, and said on both. */
+    @Test
+    void twoStopsOnTheSameDays() {
+        String a = UUID.randomUUID().toString(), b = UUID.randomUUID().toString(), c = UUID.randomUUID().toString();
+        assertThat(JsonPath.<Object>read(ok(declare(owner, a, cause("Pluie"), today.minusDays(9), today.minusDays(6), "18.5", 0)), "$.overlap")).isNull();
+        assertThat(JsonPath.<Object>read(ok(declare(owner, b, cause("Pluie"), today.minusDays(5), today.minusDays(4), "18.5", 0)), "$.overlap")).as("the day after").isNull();
+        assertThat(JsonPath.<String>read(ok(declare(owner, c, cause("Ordre du client"), today.minusDays(4), null, null, 0)), "$.overlap")).startsWith("Pluie, du ").doesNotContain(";");
+        assertThat(JsonPath.<String>read(ok(get(owner, STOPS + "/" + b)), "$.overlap")).startsWith("Ordre du client, du ").endsWith("encore arrêté");
+        ok(post(owner, STOPS + "/" + c + "/cancel", "{\"reason\":\"Doublon\",\"version\":0}"));
+        assertThat(JsonPath.<Object>read(ok(get(owner, STOPS + "/" + b)), "$.overlap")).isNull();
+    }
+
     /** DA7 to DA9: sent twice from a phone it is one stop; wrong dates and files are refused; an answer is undone step by step. */
     @Test
     void theStops() {

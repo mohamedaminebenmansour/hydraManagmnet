@@ -28,6 +28,7 @@ type Step = '' | 'request' | 'refuse' | 'cancel' | 'file';
           <p class="next" [class.late]="s.late"><hydra-icon [name]="s.late ? 'late' : 'info'" /> {{ next(s) }}</p>
           @if (s.askedLate && s.state !== 'ACCEPTED') { <p class="next late"><hydra-icon name="late" /> Demandé après le délai du contrat : le client peut refuser pour cette raison.</p> }
           @if (s.proof) { <p class="next late"><hydra-icon name="photo" /> {{ s.proof }}.</p> }
+          @if (s.overlap) { <p class="next late"><hydra-icon name="info" /> Un autre arrêt couvre les mêmes jours : {{ s.overlap }}. Vérifiez que ce n'est pas un doublon.</p> }
           <dl>
             @if (s.rainMm !== null) { <div><dt>Pluie</dt><dd>{{ num(s.rainMm) }} mm</dd></div> }
             @if (s.windKmh !== null) { <div><dt>Vent</dt><dd>{{ num(s.windKmh) }} km/h</dd></div> }

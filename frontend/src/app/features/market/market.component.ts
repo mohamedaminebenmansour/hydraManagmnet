@@ -96,7 +96,7 @@ export class MarketComponent {
     const on = this.ratesOn(this.today);
     return [`TVA ${rateText(on.vat)}`, `retenue de garantie ${rateText(m.retentionRate)} du ${m.retentionBase}`, `retenue à la source ${rateText(on.rs)}`,
       `retenue de TVA ${rateText(on.vatWithheld)}`,
-      m.advanceAmount ? `avance ${this.money(m.advanceAmount)} remboursée à ${rateText(m.advanceRecoveryRate)}` : 'pas d\'avance',
+      m.advanceAmount ? `avance ${this.money(m.advanceAmount)} remboursée à ${rateText(m.advanceRecoveryRate)}` : 'aucune avance reçue',
       m.signedOn ? `signé le ${dateText(m.signedOn)}` : 'date de signature non saisie'].join(' · ');
   });
   /** T85: « TVA 20 % à partir du 01/01/2027 »: each change, past or to come. */

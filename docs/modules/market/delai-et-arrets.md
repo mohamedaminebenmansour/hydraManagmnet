@@ -15,6 +15,7 @@ which lost days did we forget to ask for**. The site says « stopped » in one m
 - **DA5 — The penalty** = days late × rate (‰ per day) × amount, never above the cap (%). Amount = the one typed on the card, else the market excluding tax. Without an amount no penalty is shown. The day the cap is reached is shown: from there the client may terminate.
 - **DA6 — Réception provisoire** stops the clock and the penalty.
 - **DA7 — Declaring a stop**: site, cause, first day, and if known the last day, the place, the rain or wind figure, a photo. Sent twice from a bad network, it is saved once (the phone gives the id).
+  Two stops of one chantier on the same days are accepted (two places, two causes) and said on both: « Vérifiez que ce n'est pas un doublon ». The clock counts each day once (DA4).
 - **DA8 — Then the office**: request made to the client (date, letter number, stamped paper), then accepted by a paper, or refused with the reason. The last step can be undone. A cause that gives no day (« à notre charge ») is kept, but nothing is asked.
 - **DA9 — What is late.** To ask before: first day + n days. Answer awaited: request + n days. Both on the home page, with the missing proof: photo or journal, figure of the weather, stamped request.
 - **DA10 — Nothing fixed in the code.** Days to ask, to answer, for reservations, the two alerts, the usual penalty and cap, the usual start, the causes and « a request without proof: warn or block » are settings of the company. They fill a new card.

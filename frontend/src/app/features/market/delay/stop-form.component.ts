@@ -129,6 +129,7 @@ export class StopFormComponent {
         this.busy.set(false);
         this.open.set(false);
         this.msgs.add({ severity: 'success', summary: old ? 'Arrêt enregistré' : 'Arrêt déclaré', detail: old ? '' : s.state === 'OURS' ? 'Il reste dans l\'histoire du chantier.' : 'Le responsable du marché le voit : il fait la demande au client.' });
+        if (s.overlap) this.msgs.add({ severity: 'warn', summary: 'Un autre arrêt couvre les mêmes jours', detail: s.overlap + '. Vérifiez que ce n\'est pas un doublon.', life: 9000 });
         this.saved.emit(s);
       },
       error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Arrêt non enregistré', detail: serverMessage(e, 'Réessayez : rien n\'est perdu.') }); },
