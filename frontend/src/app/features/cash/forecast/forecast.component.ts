@@ -72,6 +72,14 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
             <app-forecast-chart [plan]="plan()" [real]="f.plan" [busy]="trying()" (move)="tryMove($event)" (week)="openWeek({ n: $event })" />
           </section>
 
+          @if (plan().undated?.length) {
+            <section aria-labelledby="pv-u">
+              <h2 id="pv-u">Argent attendu, sans date</h2>
+              <p class="hint">Pas compté dans les semaines. Touchez une ligne pour ouvrir le marché et donner une date dans « À recevoir ».</p>
+              <hydra-grid [columns]="undatedColumns" [rows]="undatedRows()" [total]="undatedRows().length" [size]="500" [totals]="undatedTotals()" emptyText="" (rowClick)="openMarket($event)" />
+            </section>
+          }
+
           <section aria-labelledby="pv-w">
             <h2 id="pv-w">Les 13 semaines</h2>
             <p class="hint">Fin de semaine = aujourd'hui + entrées − sorties. Un clic sur une semaine montre ses lignes.</p>
@@ -145,6 +153,12 @@ export class ForecastComponent {
     { key: 'date', label: 'Date', kind: 'date' }, { key: 'sourceText', label: 'Source', sub: 'weekText' }, { key: 'label', label: 'Libellé', sub: 'who' },
     { key: 'in', label: 'Entrée', kind: 'money' }, { key: 'out', label: 'Sortie', kind: 'money' }, { key: 'note', label: 'Note' },
   ];
+
+  protected readonly undatedColumns: GridColumn[] = [
+    { key: 'label', label: 'Argent attendu', sub: 'who' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'why', label: 'Pourquoi' },
+  ];
+  protected readonly undatedRows = computed(() => (this.plan().undated ?? []).map((u, i) => ({ ...u, id: String(i) } as Record<string, unknown>)));
+  protected readonly undatedTotals = computed(() => ({ amount: (this.plan().undated ?? []).reduce((n, u) => n + u.amount, 0) }));
 
   /** What the page shows: the trial when there is one, else the forecast. */
   protected readonly plan = computed(() => this.trial()?.plan ?? this.data()!.plan);
@@ -222,6 +236,8 @@ export class ForecastComponent {
     this.go({ ...this.query(), page: 0, f: { ...this.query().f, week: [String(r['n'])] } });
     setTimeout(() => document.getElementById('pv-l')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
+
+  protected openMarket(r: Record<string, unknown>): void { void this.router.navigate(['/marches', r['marketId']]); }
 
   protected openLine(r: Record<string, unknown>): void {
     const l = r as unknown as ForecastLine, f = this.data()!;

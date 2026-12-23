@@ -119,6 +119,7 @@
             <p class="hint">Un encaissement se saisit dans Trésorerie (entrée d'argent), avec ce client comme tiers et ce chantier. HYDRA ne fait jamais de facture à partir d'un paiement.</p>
           </section>
         }
+        @case ('attendu') { <section aria-label="À recevoir"><app-money-to-come [market]="d.market.id" [mark]="d" /></section> }
       }
     </div>
     <hydra-history kind="MARKET" [id]="d.market.id" [mark]="d" />

@@ -330,6 +330,8 @@ vat_withholding_rate = Retenue sur la TVA | percent
 advance_amount = Avance | money
 advance_recovery_rate = Remboursement de l'avance | percent
 accept_days = Délai de réponse du client (jours) | number
+final_acceptance_on = Réception définitive | date
+retention_on = Retenue de garantie attendue le | date
 pay_days = Délai de paiement du client (jours) | number
 
 [mkt_decompte] Décompte (title = number)
@@ -369,6 +371,28 @@ market_id = -
 movement_id = Encaissement | ref:cash_movement
 decompte_id = Décompte | ref:mkt_decompte
 amount = Montant placé | money
+
+[mkt_expected_date] Date d'encaissement attendue (title = expected_on)
+market_id = -
+decompte_id = Décompte | ref:mkt_decompte
+expected_on = Attendu le | date
+cancelled_by = -
+cancelled_at = Remplacée le | time
+
+[mkt_retention_back] Retenue de garantie récupérée (title = movement_id)
+market_id = -
+movement_id = Encaissement | ref:cash_movement
+
+[mkt_caution] Caution (title = kind)
+market_id = -
+kind = Type | BID:Provisoire, FINAL:Définitive, ADVANCE:Avance, RETENTION:Retenue de garantie, OTHER:Autre
+bank = Banque
+amount = Montant | money
+blocked = Argent bloqué | money
+issued_on = Émise le | date
+expected_on = À récupérer le | date
+released_on = Récupérée le | date
+archived_at = Retirée le | time
 
 [site_entry] Saisie de terrain
 kind = Type | RECEPTION:Réception, WORK:Travaux faits, CASH:Ticket de caisse

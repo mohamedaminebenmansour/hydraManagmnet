@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 /** T31 (docs/modules/cash/prevision-13-semaines.md): mirrors tn.hydra.cash.forecast. Dates are ISO days (Tunis). */
-export type Source = 'FACTURE' | 'CIRCUIT' | 'DATED' | 'TAX' | 'TYPED';
+export type Source = 'FACTURE' | 'CIRCUIT' | 'DATED' | 'CLIENT' | 'GUARANTEE' | 'TAX' | 'TYPED';
 export type LowState = 'OK' | 'NEAR' | 'BELOW';
 
 export interface ForecastLine {
@@ -11,7 +11,12 @@ export interface ForecastLine {
   late: boolean; assumed: boolean; noAmount: boolean; refId: string | null;
   /** PV11: names the line in a trial; movable: another date may be tried; movedFrom: its real date, in a trial only. */
   key: string; movable: boolean; movedFrom: string | null;
+  /** T65: how the date of client money was found. */
+  rule?: string | null;
 }
+
+/** T65 (AA4): client money still to come without a date, and why. In no week. */
+export interface Undated { marketId: string; label: string; who: string; amount: number; why: string }
 
 /** end: null without a start (a box to count first). */
 export interface ForecastWeek { n: number; from: string; to: string; in: number; out: number; end: number | null }
@@ -21,6 +26,7 @@ export interface ForecastLow { amount: number; week: number; from: string; state
 export interface ForecastPlan {
   today: string; start: number | null; countFirst: boolean; oldestBank: string | null; oldestStatement: string | null; minimum: number;
   weeks: ForecastWeek[]; lines: ForecastLine[]; low: ForecastLow | null; taxesWithoutAmount: number; assumed: number; late: number; pastTyped: number; anyIn: boolean;
+  undated?: Undated[]; twice?: number; noMarkets?: boolean;
 }
 
 export interface ForecastItem {

@@ -143,7 +143,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T62 | **« Dossier de départ »**: what is still missing on a new site (`docs/modules/project/dossier-de-depart.md`, V108, D214) | claude | review | `feature/site-start-file` | T79 merged first |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
 | T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
-| T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | — | blocked | — | owner's yes, the trial |
+| T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | claude | review | `feature/client-bills-forecast` (V110, D217) | T85 merged first |
 
 **Base, money, map** (`docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`; T61, T63, T64 and T65 above belong to it). Proposed, **not approved**: no code before the owner says so
 
@@ -185,6 +185,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 - **T82 lists from Excel (claude, 2026-12-23)** — branch `feature/excel-suppliers-articles`, contains T81, T61, T87, T83, T79, T62, no migration, D215. Package `imports/`: a new kind of list is one class that implements `ListImport`. It only creates. Reading Excel or CSV is now `common/SheetRows`, comparing two names `common/WordMatch`. Not done: stock quantities, prices, filling an existing record.
 - **T62 « Dossier de départ » (claude, 2026-12-23)** — branch `feature/site-start-file`, contains T81, T61, T87, T83, T79. Migration V108 (V107 is T88's), D214. `project/start/`: a new thing to ask of a chantier is one `StartItem`, its query and its line in `site-start-words.ts`. Not done: a mark on the list of chantiers.
+- **Client money in the forecast (claude, 2026-12-23)** — T65, branch `feature/client-bills-forecast`, contains T85 and before. Migration **V110**, D217. A new kind of money to come is one `ExpectedMoney.Kind` in `MarketComing.all`. Left for the owner: the filing dates of the last bills (`52` U-04), or the forecast says « date inconnue ».
 - **Rates with a start date (claude, 2026-12-23)** — T85, branch `feature/dated-rates`, contains T88 and T62. Migration **V109**, D216. A rate of the law is read with `TaxRates.on(changes, kind, day, start)`, never from `mkt_market.vat_rate` alone. Not done: rates of supplier invoices (typed on each invoice).
 - **Life of a client bill (claude, 2026-12-23)** — T88, branch `feature/client-bill-life`, contains T79 and before. Migration **V107**, D213. T65 reads `MarketBills` (what is left on each bill, the real delay of the client).
   Left for the owner: type the filing dates of the last five bills already paid (`52` U-04, J-04), so that the delay is known.

@@ -30,6 +30,17 @@ final class MarketWords {
         return f.format(v.setScale(4, RoundingMode.HALF_UP)).replace('\u202f', ' ').replace('\u00a0', ' ');
     }
 
+    /** T65: the same words as `coming-words.ts`. */
+    static String caution(String kind) {
+        return switch (kind) {
+            case "BID" -> "Caution provisoire";
+            case "FINAL" -> "Caution définitive";
+            case "ADVANCE" -> "Caution d'avance";
+            case "RETENTION" -> "Caution de retenue de garantie";
+            default -> "Autre caution";
+        };
+    }
+
     static String state(String code) {
         return switch (code == null ? "" : code) {
             case "TO_COLLECT" -> "À encaisser";

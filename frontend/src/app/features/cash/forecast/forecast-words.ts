@@ -5,7 +5,7 @@ import { ForecastLine, ForecastLow, ForecastPlan, LowState, Move, Source } from 
 
 /** T31: the words of « Prévision ». Pure; tested in forecast.spec.ts. */
 export const SOURCES: Record<Source, string> = {
-  FACTURE: 'Facture', CIRCUIT: 'Paiement en circuit', DATED: 'Déjà saisi, daté plus tard', TAX: 'Impôts et CNSS', TYPED: 'Prévu à la main',
+  FACTURE: 'Facture', CIRCUIT: 'Paiement en circuit', DATED: 'Déjà saisi, daté plus tard', CLIENT: 'Décompte client', GUARANTEE: 'Retenue ou caution', TAX: 'Impôts et CNSS', TYPED: 'Prévu à la main',
 };
 
 /** Short names that stay distinct (juin ≠ juil.). */
@@ -43,6 +43,7 @@ export function lineNote(l: ForecastLine): string {
   if (l.late) n.push(l.source === 'TYPED' ? 'date passée : à mettre à jour' : l.source === 'CIRCUIT' ? 'en attente du visa' : 'en retard');
   if (l.assumed) n.push('échéance supposée');
   if (l.noAmount) n.push('montant à saisir');
+  if (l.rule) n.push(l.rule);
   if (l.movedFrom) n.push(`essai : date réelle ${day(l.movedFrom)}`);
   return n.join(', ');
 }
@@ -51,6 +52,7 @@ export function lineNote(l: ForecastLine): string {
 export function lineLink(l: ForecastLine): { link: string; params?: Record<string, string> } | null {
   if (!l.refId) return null;
   if (l.source === 'FACTURE') return { link: '/stock/factures/' + l.refId };
+  if (l.source === 'CLIENT' || l.source === 'GUARANTEE') return { link: '/marches/' + l.refId };
   if (l.source === 'CIRCUIT' || l.source === 'DATED') return { link: '/tresorerie/operations/' + l.refId };
   return null;
 }

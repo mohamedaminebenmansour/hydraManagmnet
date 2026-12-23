@@ -60,16 +60,25 @@ public class MarketBills {
 
     /** CB8: the bills of this client on every market this person sees. */
     BillLife.Delay delayOf(AppUser me, UUID partyId) {
+        List<Bill> all = new ArrayList<>();
+        for (Header h : access.headers(me, MarketAccess.READ)) if (h.partyId().equals(partyId)) all.addAll(billsOf(me, h));
+        return delay(all);
+    }
+
+    /** CB8, for the bills of one client. */
+    static BillLife.Delay delay(List<Bill> bills) {
         List<BillLife.Paid> paid = new ArrayList<>();
-        for (Header h : access.headers(me, MarketAccess.READ)) {
-            if (!h.partyId().equals(partyId)) continue;
-            for (Bill b : bills(me, h, placed(me, h, receipts(me, h)), days(h.id()))) {
-                if (b.id() == null || b.opening() || b.paidOn() == null || b.amount().signum() <= 0) continue;
-                List<BillLife.Step> steps = steps(b.steps());
-                paid.add(new BillLife.Paid(BillLife.dayOf(steps, Kind.FILED), BillLife.dayOf(steps, Kind.ACCEPTED), b.paidOn()));
-            }
+        for (Bill b : bills) {
+            if (b.id() == null || b.opening() || b.paidOn() == null || b.amount().signum() <= 0) continue;
+            List<BillLife.Step> steps = steps(b.steps());
+            paid.add(new BillLife.Paid(BillLife.dayOf(steps, Kind.FILED), BillLife.dayOf(steps, Kind.ACCEPTED), b.paidOn()));
         }
         return BillLife.delay(paid);
+    }
+
+    /** The advance and the issued décomptes of one market, with what is left on each. */
+    List<Bill> billsOf(AppUser me, Header h) {
+        return bills(me, h, placed(me, h, receipts(me, h)), days(h.id()));
     }
 
     /** CB10: this right, or the finance person who follows the payment, on this chantier. */
@@ -79,7 +88,7 @@ public class MarketBills {
 
     /** The money that counts (not what the starting position already holds). */
     List<MarketQuery.Receipt> receipts(AppUser me, Header h) {
-        return query.receipts(me, h).stream().filter(r -> !"COVERED".equals(r.state())).toList();
+        return query.receipts(me, h).stream().filter(MarketQuery::counts).toList();
     }
 
     BillLife.Placed placed(AppUser me, Header h, List<MarketQuery.Receipt> receipts) {
@@ -140,7 +149,7 @@ public class MarketBills {
         return out;
     }
 
-    private static List<BillLife.Step> steps(List<StepRow> rows) {
+    static List<BillLife.Step> steps(List<StepRow> rows) {
         return rows.stream().map(s -> new BillLife.Step(s.kind(), s.day())).toList();
     }
 
