@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D214 (23/12/2026, recommended option taken, T62)**: the page of a chantier says what is still missing for right figures (fiche, responsable, visas, bordereau, marché, situations de départ, caisse), only to who may
+complete it. Read from the records, never ticked by hand; « pas nécessaire » needs a name and a reason; nothing is blocked. `docs/modules/project/dossier-de-depart.md`.
+
 **D213 (23/12/2026, recommended option taken, T88)**: (a) an issued décompte gets dates (filed, sent back, accepted, sent for payment), which change no amount; (b) the money of the client goes to the oldest
 debt first, advance included, calculated each time and stored nowhere; a person may say which bill a receipt pays, and that comes first; (c) the real delay of a client is the median of his last five paid
 bills, from the last filing to the full payment; without a dated paid bill it is « inconnu », never guessed (default of `52` U-04); (d) late is said, never blocking, by two delays per market (8 and 45 days

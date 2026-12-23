@@ -155,6 +155,8 @@ V104 monday_mail (T61, D209: column `notice_setting.monday_on`, table `notice_re
 V107 client_bill_life (T88, D213: tables `mkt_bill_step`, `mkt_receipt_place`, columns `mkt_market.accept_days`, `pay_days`; back `market/BillLife` (pure), `MarketBills`, `MarketLifeService`, `MarketLifeController`;
 front `features/market/bill-life`, `receipt-places`, `client-delays`; spec `docs/modules/market/vie-du-decompte.md`; tests `market/BillLifeTest`, `MarketLifeTest`, `bill-life.spec.ts`).
 V106 history_everywhere (T83, D211: no table; `hydra_record_change` names a member of a chantier, the lines of 18 tables learn their parent record, also in the changes already recorded; back `timeline/`).
+V108 site_start_file (T62, D214: `project_start_skip`, what a person said is not needed; back `project/start/`, front `features/projects/site-start.component.ts` + `site-start-words.ts`; spec
+`docs/modules/project/dossier-de-depart.md`; test `project/start/SiteStartTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

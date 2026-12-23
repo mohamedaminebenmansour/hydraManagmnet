@@ -33,8 +33,10 @@ describe('Page of a chantier (T72)', () => {
   it('opens on the dashboard, and reads neither the folders nor the team', async () => {
     await open('/projects/p1', []);
     http.expectOne('/api/cash/insight/dashboard/projects/p1').flush(CompanyComponentHarness.site());
+    http.expectOne('/api/projects/p1/start').flush({ missing: [], skipped: [], done: ['TEAM'] });
     see();
     expect(harness.routeNativeElement!.querySelector('h1')!.textContent).toBe('PRJ-A');
+    expect(text()).withContext('nothing missing: nothing said').not.toContain('Dossier de départ');
     expect(text()).toContain('Engagé : 20 % du marché.');
     expect(buttons()).withContext('no money action without the right to prepare one').not.toContain('Payer');
     http.verify();

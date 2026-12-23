@@ -24,6 +24,7 @@ Chantiers and their team, the price schedule (bordereau) imported from Excel, th
 ## 4. Read next, in this order
 0. `page-du-chantier.md` — what the page of a chantier shows, and to whom (T72)
 0b. `identite-article.md` — one identity for the article, who says two names are the same (T87)
+0c. `dossier-de-depart.md` — what is still missing on a new chantier, for who may complete it (T62)
 1. `docs/BORDEREAU-ANALYSIS.md` — structure and import rules
 2. `docs/plan-metier/40-BORDEREAU-VERS-ESTIMATION-PAR-ARTICLE.md` — later phase
 
