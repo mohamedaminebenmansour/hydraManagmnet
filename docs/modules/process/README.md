@@ -30,6 +30,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 3. `docs/modules/process/reprendre-une-demande.md` — take back a request, one lock for every decision: rules RD1–RD8
 3. `docs/modules/process/qui-bloque.md` — « Qui bloque quoi », rules QB1–QB8, D196
 4. `docs/modules/process/decider-dans-la-ligne.md` — deciding in the line, several at once, rules DL1–DL8, D199
+5. `docs/modules/process/circuits-configurables.md` — proposal: versions, blocks, strategy, person. Task T106; first step: a request keeps the circuit it started with
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/docs/process-engine.md`

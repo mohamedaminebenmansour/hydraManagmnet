@@ -143,7 +143,7 @@ export class ControleCompteComponent implements OnInit {
   leadText = computed(() => {
     const scope = this.store.scopeName();
     if (this.isVirtual()) {
-      return `Ce n'est pas un vrai compte : c'est la feuille qui réunit UIB SIGAT, UIB OMAR, UIB NGNET et la caisse SIGAT. Toutes les entrées et sorties de ce compte pour ${scope}.`;
+      return `Ce n'est pas un vrai compte : c'est la feuille qui réunit les banques et la caisse du bureau. Toutes les entrées et sorties de ce compte pour ${scope}.`;
     }
     const a = this.store.acctById().get(this.id());
     const note = a?.note ? a.note + ' ' : '';

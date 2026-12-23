@@ -1,6 +1,6 @@
 # What each role does — daily to yearly (drives the home page « Mes actions »)
 
-Sources: SIGAT pilot (three finance roles validated with the owner), Tunisian obligations
+Sources: SOC-A pilot (three finance roles validated with the owner), Tunisian obligations
 (monthly tax declaration, CNSS, corporate tax instalments, public-contract deadlines).
 Exact dates and rates are **settings**, to confirm with the company's accountant.
 

@@ -13,7 +13,7 @@ garde tout le contenu de `15`, `16`, `18`, `19`, `20`, `12`.
    et *quoi* (nature : matériaux, main-d'œuvre, matériel, sous-traitance, frais).
 3. Pour chaque article, HYDRA suit **cinq quantités** : prévu, engagé, réalisé, facturé,
    payé. Le danger se voit dans l'écart entre elles, avant qu'il arrive (§3).
-4. **V1 = une tranche fine de bout en bout utilisée par SIGAT chaque mois**, pas 36 branches de
+4. **V1 = une tranche fine de bout en bout utilisée par SOC-A chaque mois**, pas 36 branches de
    socle avant le premier usage (§4). Le socle se construit **en même temps** que le flux d'argent,
    juste ce qu'il lui faut.
 5. Après chaque travail : une **fiche de flux** (`docs/core/FLOWS.md`) dit ce qui est écrit,
@@ -36,7 +36,7 @@ reste (écrans, workflow configurable, rapports) peut venir tard et changer souv
 **Business B2B.** Un client paie pour **ne pas perdre d'argent** et pour **savoir avant**.
 « Sécurité, traçabilité, notifications » sont attendues mais ne font pas vendre. Ce qui vend :
 « voici les 5 articles où vous perdez de l'argent ce mois-ci » et « votre trésorerie dans 90
-jours ». La V1 doit déjà montrer un morceau de cela sur les vrais chiffres de SIGAT.
+jours ». La V1 doit déjà montrer un morceau de cela sur les vrais chiffres de SOC-A.
 
 ## 2. L'article comme fil
 
@@ -106,9 +106,9 @@ l'exécuté. Ce sont des **règles configurables** (seuils par société), pas d
 
 ## 4. Les trois versions
 
-### V1 — « L'argent juste, sur un vrai chantier de SIGAT »
+### V1 — « L'argent juste, sur un vrai chantier de SOC-A »
 
-But : SIGAT tient **un mois réel d'un projet** dans HYDRA, en double avec l'Excel, et les chiffres
+But : SOC-A tient **un mois réel d'un projet** dans HYDRA, en double avec l'Excel, et les chiffres
 sont identiques (`tools/controle/analyse.py` reste la référence).
 
 | Bloc | Contenu minimal | Référence |
@@ -144,7 +144,7 @@ autre société ne voit rien (test d'isolation), chaque flux a sa fiche.
 | Stock | Quantités, inventaires, écart théorique / réel |
 | Modules | Activation par société (`MODULE-RULES.md` X4) |
 
-**Porte V2** : SIGAT ferme ses mois sans Excel sur tous ses projets ; une deuxième société
+**Porte V2** : SOC-A ferme ses mois sans Excel sur tous ses projets ; une deuxième société
 pilote utilise la V1.
 
 ### V3 — « Simuler et vendre »
@@ -177,18 +177,18 @@ pilote utilise la V1.
 | Bordereau et estimation en phase F (à la fin) | **Bordereau et clé d'imputation en V1** ; sous-détail en V3 | Une dépense non imputée ne se rattrape jamais |
 | Workflow (A') en parallèle du socle | Machines à états simples en V1, moteur en V2 | Le moteur se conçoit mieux après avoir vu 3 circuits réels |
 
-## 7. SIGAT comme laboratoire : bien, avec trois conditions
+## 7. SOC-A comme laboratoire : bien, avec trois conditions
 
-1. **Accord écrit** avec SIGAT avant d'aller plus loin : à qui appartient le logiciel, droit
+1. **Accord écrit** avec SOC-A avant d'aller plus loin : à qui appartient le logiciel, droit
    d'utiliser ses données pour le mettre au point, confidentialité, droit de le vendre à
    d'autres. Sans cela, le jour où HYDRA vaut quelque chose, la question de la propriété peut
    tout bloquer. (Conseil d'un juriste tunisien ; ce document n'en tient pas lieu.)
-2. **Rien de propre à SIGAT dans le code** : tout ce qui est « comme chez SIGAT » devient un
+2. **Rien de propre à SOC-A dans le code** : tout ce qui est « comme chez SOC-A » devient un
    paramètre (MOD-07). Test : une deuxième société doit pouvoir démarrer sans changer de code.
 3. **Données anonymisées dans le dépôt** (déjà la règle) ; données réelles seulement dans la base,
    jamais dans Git.
 
-Mesures du succès de la V1 chez SIGAT : jours pour clôturer le mois ; écarts trouvés que l'Excel
+Mesures du succès de la V1 chez SOC-A : jours pour clôturer le mois ; écarts trouvés que l'Excel
 ne voyait pas ; nombre de feuilles Excel arrêtées.
 
 ## 8. Décisions
@@ -197,17 +197,17 @@ ne voyait pas ; nombre de feuilles Excel arrêtées.
 |---|---|
 | D95 | L'article du bordereau et la clé d'imputation (ART-01…05) entrent en V1 |
 | D96 | Cinq quantités par article : prévu, engagé, réalisé, facturé, payé |
-| D97 | V1 = tranche fine de bout en bout sur un projet réel SIGAT ; porte V1 §4 |
+| D97 | V1 = tranche fine de bout en bout sur un projet réel SOC-A ; porte V1 §4 |
 | D98 | Workflow configurable en V2 ; V1 avec machines à états simples remplaçables |
 | D99 | Chaque flux livré a sa fiche dans `docs/core/FLOWS.md` |
-| D100 | Accord écrit SIGAT (propriété, données, confidentialité) avant la V2 |
+| D100 | Accord écrit SOC-A (propriété, données, confidentialité) avant la V2 |
 
 ## 9. Questions
 
 | # | Français | العربية | English |
 |---|---|---|---|
 | Q31 | Quand vous commandez du gravier, savez-vous pour quel lot ou quel article il est ? | كي تطلبو الحصى، تعرفو لأي لوت ولا أي فصل؟ | When you order gravel, do you know which lot or item it is for? |
-| Q32 | Quel projet SIGAT pour le premier mois en double (petit, en cours, avec un sous-traitant) ? | أي مشروع متاع SIGAT للشهر الأول بالتوازي (صغير، جاري، فيه مقاول فرعي)؟ | Which SIGAT project for the first parallel month (small, ongoing, with a subcontractor)? |
+| Q32 | Quel projet SOC-A pour le premier mois en double (petit, en cours, avec un sous-traitant) ? | أي مشروع متاع SOC-A للشهر الأول بالتوازي (صغير، جاري، فيه مقاول فرعي)؟ | Which SOC-A project for the first parallel month (small, ongoing, with a subcontractor)? |
 | Q33 | La DAF regarde-t-elle la marge par article aujourd'hui ? Comment ? | المدير المالي يتبّع الربح حسب كل فصل اليوم؟ كيفاش؟ | Does finance track margin per item today? How? |
 
 ## 10. Repartir de zéro ? Mobile en même temps ? (13/12/2026)
@@ -219,14 +219,14 @@ ne voyait pas ; nombre de feuilles Excel arrêtées.
 | Mobile `hydra_v0` | **Garder les écrans** (rapport, réception, carte, photos, hors ligne) ; **refaire la couche de données** | Aujourd'hui les écrans lisent et écrivent directement une table `reports` d'un projet Supabase séparé, sans connexion ni isolation ; le mobile doit passer par l'API HYDRA (mêmes droits, même journal, une seule vérité) |
 | Mobile en même temps que le web | **Non** : web d'abord (V1), mobile reconnecté en V2 | Un seul développeur ; le mobile dépend de contrats d'API qui n'existent pas encore (OpenAPI A3, idempotence, synchronisation) ; deux clients sur une API qui bouge = double travail |
 | En attendant | Saisies terrain de la V1 (bon de caisse avec photo, réception) en **web adapté au téléphone** (mode Terrain, `DESIGN-RULES.md`) ; l'API est conçue prête pour le mobile dès maintenant (`22` BE-08, PERF-08, PERF-11) ; `hydra_v0` gelé, sans nouvelle fonction | Rien n'est perdu, rien n'est fait deux fois |
-| Exception | Si les chantiers SIGAT n'ont pas de réseau la plupart du temps, le mobile hors ligne avance, limité à **un** flux (réception ou bon de caisse) | Le web ne marche pas sans réseau |
+| Exception | Si les chantiers SOC-A n'ont pas de réseau la plupart du temps, le mobile hors ligne avance, limité à **un** flux (réception ou bon de caisse) | Le web ne marche pas sans réseau |
 
 | # | Décision |
 |---|---|
 | D107 | Pas de réécriture complète ; reconstruction module par module derrière les mêmes écrans |
 | D108 | Mobile : écrans gardés, couche de données refaite sur l'API HYDRA, en V2 sauf exception réseau |
 
-**Mise à jour 13/12/2026** : les chantiers SIGAT n'ont presque jamais de réseau → **l'exception s'applique**. Le mobile hors ligne entre en V1, limité aux saisies de terrain : voir `37-TERRAIN-HORS-LIGNE.md` (D109–D113).
+**Mise à jour 13/12/2026** : les chantiers SOC-A n'ont presque jamais de réseau → **l'exception s'applique**. Le mobile hors ligne entre en V1, limité aux saisies de terrain : voir `37-TERRAIN-HORS-LIGNE.md` (D109–D113).
 
 **Seconde mise à jour 13/12/2026** : remplacée par §11 (le bureau d'abord, avec la boîte des saisies de terrain ; le mobile ensuite).
 
@@ -254,7 +254,7 @@ commune → flux d'argent V1 avec la boîte des saisies → M0 API de synchronis
 
 | # | Garde-fou |
 |---|---|
-| G-1 | Montrer la maquette à 3 personnes de SIGAT (DAF, acheteur, chef de chantier) avant de coder les écrans ; observer sans expliquer |
+| G-1 | Montrer la maquette à 3 personnes de SOC-A (DAF, acheteur, chef de chantier) avant de coder les écrans ; observer sans expliquer |
 | G-2 | Poser Q40–Q43 (`38` §12) ; les réponses décident du contenu de la V1 |
 | G-3 | Observer ce que le chef de chantier envoie déjà par WhatsApp et à quelle fréquence : c'est le test d'adoption gratuit du futur mobile |
 | G-4 | **Limite de temps** : 3 mois de travail bureau, puis le mobile démarre, même si le bureau n'est pas parfait |
@@ -266,7 +266,7 @@ commune → flux d'argent V1 avec la boîte des saisies → M0 API de synchronis
 |---|---|
 | D123 | Le bureau d'abord ; le mobile après le flux d'argent V1. Remplace D109 |
 | D124 | Les saisies de terrain sont un objet à part, vérifié au bureau, alimenté d'abord par le web puis par le mobile (SAI-01…06) |
-| D125 | Limite de 3 mois avant de démarrer le mobile ; maquette vue par 3 utilisateurs SIGAT avant de coder les écrans |
+| D125 | Limite de 3 mois avant de démarrer le mobile ; maquette vue par 3 utilisateurs SOC-A avant de coder les écrans |
 
 ## 12. Le socle avant toute nouvelle logique métier (décision du 13/12/2026)
 

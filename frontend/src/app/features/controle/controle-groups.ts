@@ -1,4 +1,5 @@
-import { CtlLine } from '@app/core/services/controle.service';
+import { CtlAccount, CtlLine, CtlRecap } from '@app/core/services/controle.service';
+import { slug } from './controle-format';
 
 /**
  * Constants of the « Synthèse » page: groupements, account sources, facture
@@ -7,64 +8,56 @@ import { CtlLine } from '@app/core/services/controle.service';
 
 // ── Groupements ──────────────────────────────────────────────────────────────
 
-export type GroupementKey = 'ngnet' | 'hb' | 'sigat';
-
+/** A partner and the projects done with them, or the projects done without a partner. */
 export interface Groupement {
-  key: GroupementKey;
+  key: string;
   label: string;
+  /** null = projects without a partner. */
+  partner: string | null;
   /** null = every project that is in no other groupement. */
   projects: string[] | null;
 }
 
-export const GROUPEMENTS: Groupement[] = [
-  { key: 'ngnet', label: 'SIGAT + NGNET', projects: ['Hajeb', 'Hammed', 'Ouled Khalfallah'] },
-  { key: 'hb', label: 'SIGAT + Hani Barkia', projects: ['Zaghdoud'] },
-  { key: 'sigat', label: 'SIGAT seule', projects: null },
-];
-
-export const DEFAULT_GROUPEMENT: GroupementKey = 'ngnet';
-
-const NAMED_PROJECTS = new Set(GROUPEMENTS.flatMap(g => g.projects ?? []));
-
-export function groupementOf(key: string | null | undefined): Groupement {
-  return GROUPEMENTS.find(g => g.key === key) ?? GROUPEMENTS[0];
+/** From the boxes of the partners in the imported file: the partner with the most projects first. */
+export function groupementsOf(accounts: CtlAccount[]): Groupement[] {
+  const byOwner = new Map<string, string[]>();
+  for (const a of accounts) {
+    if (a.kind !== 'partenaire' || !a.owner || !a.project) continue;
+    const projects = byOwner.get(a.owner) ?? [];
+    if (!projects.includes(a.project)) projects.push(a.project);
+    byOwner.set(a.owner, projects);
+  }
+  const partners = [...byOwner.entries()]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'fr'))
+    .map(([partner, projects]) => ({ key: slug(partner), label: 'Avec ' + partner, partner, projects }));
+  return [...partners, { key: 'sans-partenaire', label: 'Sans partenaire', partner: null, projects: null }];
 }
 
-/** Whether a project belongs to a groupement. */
-export function inGroupement(key: GroupementKey, proj: string): boolean {
-  const g = groupementOf(key);
-  return g.projects ? g.projects.includes(proj) : !NAMED_PROJECTS.has(proj);
-}
-
-/** Projects of a groupement, in its own order (« SIGAT seule »: alphabetical among {@code allProjects}). */
-export function projectsOf(key: GroupementKey, allProjects: Iterable<string>): string[] {
-  const g = groupementOf(key);
+/** Projects of a groupement, in its own order (without a partner: alphabetical among {@code allProjects}). */
+export function projectsOf(g: Groupement, all: Groupement[], allProjects: Iterable<string>): string[] {
   if (g.projects) return [...g.projects];
-  return [...new Set(allProjects)].filter(p => p && !NAMED_PROJECTS.has(p))
-    .sort((a, b) => a.localeCompare(b, 'fr'));
+  const named = new Set(all.flatMap(x => x.projects ?? []));
+  return [...new Set(allProjects)].filter(p => p && !named.has(p)).sort((a, b) => a.localeCompare(b, 'fr'));
 }
 
 // ── Account sources ──────────────────────────────────────────────────────────
 
-/** Source titles, in display order. */
-export const SOURCES = [
-  'Banques (Caisse Central)',
-  'Caisse bureau SIGAT',
-  'Caisses NGNET (Banque Zitouna, à confirmer)',
-  'Société Hani Barkia',
-  'Caisses chantier',
-  'Paiements à échéance',
-  'Autres comptes',
-] as const;
+export function sourceOf(a: CtlAccount): string {
+  switch (a.kind) {
+    case 'banque': return 'Banques (Caisse Central)';
+    case 'especes': return 'Caisse du bureau';
+    case 'partenaire': return 'Caisses ' + a.owner;
+    case 'chantier': return 'Caisses chantier';
+    case 'echeance': return 'Paiements à échéance';
+    default: return 'Autres comptes';
+  }
+}
 
-export function sourceOf(acctId: string): string {
-  if (acctId === 'uib-sigat' || acctId === 'uib-omar' || acctId === 'uib-ngnet') return SOURCES[0];
-  if (acctId === 'caisse-sigat') return SOURCES[1];
-  if (acctId.startsWith('ngnet-')) return SOURCES[2];
-  if (acctId.startsWith('hb-')) return SOURCES[3];
-  if (acctId.startsWith('chantier-')) return SOURCES[4];
-  if (acctId === 'caisse-echeance') return SOURCES[5];
-  return SOURCES[6];
+/** Source titles, in display order. */
+export function sourcesOf(groupements: Groupement[]): string[] {
+  return ['Banques (Caisse Central)', 'Caisse du bureau',
+    ...groupements.filter(g => g.partner).map(g => 'Caisses ' + g.partner),
+    'Caisses chantier', 'Paiements à échéance', 'Autres comptes'];
 }
 
 // ── Facture level ────────────────────────────────────────────────────────────
@@ -89,15 +82,18 @@ export function isFacturee(level: FactureLevel): boolean {
 
 // ── Recap rubriques and familles ─────────────────────────────────────────────
 
-/** The 27 headers of the Excel « Récap des dépenses par projet », in the Excel order (= ControleRubriques). */
-export const RECAP_RUBRIQUES = [
+const RECAP_WORKS = [
   'Abri Forage', 'Charge sur marché', 'Conduite en PEHD', 'Conduite en Fonte',
   'Piéces spéciales', 'piéces des niches', 'RSP', 'Clôture', 'BC', 'Local GDA',
-  'RSE 500', 'RSE 150 D', 'RSE 100 M', 'Station de Surpresseur', 'Travaux GC',
-  'Travaux Divers', 'ST Abd Moula', 'ST Med Hedi El Abed', 'ST Ahmed Houimli',
-  'ST Aymen Amri', 'ST Hamza Msalmi', 'ST Ismaiil Mansouri', 'MO RSP', 'MO RSE 500',
-  'MO RSE 150', 'MO RSE 100', 'ST Haider Methneni',
+  'RSE 500', 'RSE 150 D', 'RSE 100 M', 'Station de Surpresseur', 'Travaux GC', 'Travaux Divers',
 ];
+const RECAP_LABOUR = ['MO RSP', 'MO RSE 500', 'MO RSE 150', 'MO RSE 100'];
+
+/** Headers of the Excel « Récap des dépenses par projet »: works, subcontractors of the file, labour. */
+export function recapRubriques(recap: CtlRecap[]): string[] {
+  const st = new Set(recap.map(r => r.rubrique).filter(r => r.startsWith('ST ')));
+  return [...RECAP_WORKS, ...[...st].sort((a, b) => a.localeCompare(b, 'fr')), ...RECAP_LABOUR];
+}
 
 export const MOUVEMENTS_INTERNES = 'Mouvements internes';
 

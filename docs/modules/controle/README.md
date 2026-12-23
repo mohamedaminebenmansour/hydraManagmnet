@@ -19,6 +19,7 @@ Archive and check of the company's old cash Excel. Separate from the real treasu
 ## 3. Rules not to break
 - Never touches `cash_pot`, `cash_movement` or `/tresorerie`.
 - Numbers must equal `tools/controle/analyse.py` on the same file.
+- No real name in the code, the tests or the documents: they are in a private file (`docs/controle/NOMS-PRIVES.md`, D235).
 - Line ids stay identical to `convert.py`: justifications and validations use them.
 
 ## 4. Read next, in this order
@@ -33,8 +34,8 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 
 | File | Lines |
 |---|---|
-| `ControleExcelReader.java` | 865 |
-| `controle-synthese.component.ts` | 646 |
+| `ControleExcelReader.java` | 826 |
+| `controle-synthese.component.ts` | 643 |
 | `ControleImportService.java` | 521 |
 | `line-drawer.component.ts` | 487 |
 | `lines-table.component.ts` | 444 |

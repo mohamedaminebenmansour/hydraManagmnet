@@ -21,16 +21,18 @@ import { dfmt } from './controle-format';
             <small>{{ metaLine() }}</small>
           }
         </div>
+        @if (store.partner(); as partner) {
         <div class="ctl-seg" role="group" aria-label="Projets affichés">
           <button type="button" [attr.aria-pressed]="store.scope() === 'grp'"
                   (click)="store.setScope('grp')">
-            Groupement NGNET · 3 projets
+            Avec {{ partner }} · {{ store.partnerProjects().length }} projet(s)
           </button>
           <button type="button" [attr.aria-pressed]="store.scope() === 'all'"
                   (click)="store.setScope('all')">
             Tous les projets
           </button>
         </div>
+        }
       </header>
 
       <!-- Tabs -->
@@ -40,7 +42,9 @@ import { dfmt } from './controle-format';
         <a routerLink="comptes" routerLinkActive="active">Comptes</a>
         <a routerLink="projets" routerLinkActive="active">Projets</a>
         <a routerLink="sous-traitants" routerLinkActive="active">Sous-traitants</a>
-        <a routerLink="ngnet" routerLinkActive="active">Réunion NGNET</a>
+        @if (store.partner(); as partner) {
+          <a routerLink="partenaire" routerLinkActive="active">Réunion {{ partner }}</a>
+        }
         <a routerLink="justificatifs" routerLinkActive="active">Justificatifs</a>
         @if (auth.can('CTL_JUSTIFY')) {
           <a routerLink="articles-regroupement" routerLinkActive="active">Regroupement des articles</a>

@@ -6,6 +6,8 @@ is the specification of the line (T84, `docs/modules/line/spec.md`) correct, and
 I compared the specification with the complete paper file of one water network, almost finished: map, plans, long profiles, factory tests, delivery notes, reports,
 measures, pressure and concrete tests, planning. The file is private. **Only general lessons are here; every figure of an example is invented.** Counts of points and files are real.
 
+> **State of 23/12/2026, evening:** stage 1 is finished (T87, T79, T88, T85, T65) and a part of N4 is built (T96). See [12-STATE-2026-12-23.md](12-STATE-2026-12-23.md) §6.
+
 ## 1. The answer in seven lines
 
 1. The idea of the line is **right**: site, measure, bill and money are one chain, and the real papers follow the same chain.

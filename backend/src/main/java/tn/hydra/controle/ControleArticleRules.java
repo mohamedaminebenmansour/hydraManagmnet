@@ -1,6 +1,7 @@
 package tn.hydra.controle;
 
 import java.text.Normalizer;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -34,11 +35,14 @@ public final class ControleArticleRules {
         return strip(SPACES.matcher(noMarks).replaceAll(" "));
     }
 
-    /** Normalized article (poste of the marché) from the Excel 'Destination / ST' column. */
-    public static String article(String cat, String party) {
+    /**
+     * Normalized article (poste of the marché) from the Excel 'Destination / ST' column.
+     * {@code notAnArticle}: company names that say nothing about the article ({@link ControleNames}).
+     */
+    public static String article(String cat, String party, List<String> notAnArticle) {
         String raw = cat == null ? "" : cat;
         String p = plain(raw);
-        if (p.isEmpty() || p.equals("-") || p.equals("ngnet") || p.equals("sigat")) {
+        if (p.isEmpty() || p.equals("-") || notAnArticle.contains(p)) {
             return "Non classé";
         }
         if (p.startsWith("st ") || p.startsWith("s.t") || p.contains("sous tra")) {
@@ -47,7 +51,9 @@ public final class ControleArticleRules {
                     : strip(raw.length() > 3 ? raw.substring(3) : "");
             return "ST " + strip(who);
         }
-        if (p.contains("charge sur ngnet")) return "Charge sur marché";
+        for (String name : notAnArticle) {
+            if (p.contains("charge sur " + name)) return "Charge sur marché";
+        }
         if (p.contains("charge") && p.contains("march")) return "Charge sur marché";
         Matcher m = MO.matcher(p);
         if (m.lookingAt()) {

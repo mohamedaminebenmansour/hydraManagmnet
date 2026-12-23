@@ -58,6 +58,7 @@ services:
       HYDRA_MAIL_PASSWORD: ${HYDRA_MAIL_PASSWORD:-}
       HYDRA_MAIL_FROM: ${HYDRA_MAIL_FROM:-}
       HYDRA_JOBS: ${HYDRA_JOBS:-true}
+      HYDRA_CONTROLE_NAMES_FILE: /files/private/controle-noms.json # optional: docs/controle/NOMS-PRIVES.md
     volumes:
       - ${HYDRA_DATA:?}/files:/files
     healthcheck: # /health also asks the database

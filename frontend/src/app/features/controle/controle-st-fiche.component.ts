@@ -314,7 +314,7 @@ export class ControleStFicheComponent implements OnInit {
   soldeSentence(sol: number): string {
     if (Math.abs(sol) < 0.0005) return 'Compte soldé : travaux = paiements.';
     return sol > 0
-      ? `SIGAT lui doit encore ${money(sol)} TND.`
+      ? `Nous lui devons encore ${money(sol)} TND.`
       : `Il a reçu ${money(-sol)} TND de plus que ses travaux enregistrés.`;
   }
 

@@ -252,8 +252,8 @@ export class ControleImportComponent implements OnInit, OnDestroy {
         if (code === 'IMPORT_INVALID') {
           this.errorMsg.set(err?.error?.message ?? 'Le fichier contient des erreurs.');
           this.errorProblems.set(err?.error?.problems ?? []);
-        } else if (code === 'IMPORT_FORMAT') {
-          // the server names the missing sheet for an .xlsx
+        } else if (code === 'IMPORT_FORMAT' || code === 'IMPORT_NAMES') {
+          // for an .xlsx, the server names the missing sheet or the missing names file
           this.errorMsg.set(err?.error?.message ?? "Le fichier n'est pas un export valide de convert.py.");
           this.errorProblems.set([]);
         } else if (code === 'IMPORT_TOO_LARGE') {

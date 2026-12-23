@@ -11,8 +11,8 @@
 - **No composition rules** (no required uppercase/digit/symbol).
 - **Common-password blocklist**: the 10k most common passwords from SecLists
   (`security/common-passwords.txt`, MIT licence). Case-insensitive.
-- **Forbidden words** (case-insensitive, checked as substrings): hydra, sigat,
-  ngnet, chantier, tunisie, password, motdepasse, azerty, qwerty, the user's
+- **Forbidden words** (case-insensitive, checked as substrings): hydra,
+  chantier, tunisie, password, motdepasse, azerty, qwerty, the user's
   email local part, any word of the user's full name of 4+ letters.
 - **Different from the old password** (when known).
 

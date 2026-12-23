@@ -99,12 +99,12 @@ left) works later without rewriting.
 ## 7. Clickable mock-up
 
 The shell and the five page types, with anonymised data (13/12/2026): private Claude page
-"HYDRA — maquettes du socle" (owner's account). Show it to one SIGAT user per role before coding;
+"HYDRA — maquettes du socle" (owner's account). Show it to one SOC-A user per role before coding;
 write what they say in `docs/modules/<module>/spec.md`.
 
 ## 8. Before coding a screen
 
 1. Pick the page type (§2) and the default view per role.
 2. Draw it on top of the shell (a clickable mock-up is enough).
-3. Show it to one real user at SIGAT; note what they look for first.
+3. Show it to one real user at SOC-A; note what they look for first.
 4. Then code it with the shared components only.

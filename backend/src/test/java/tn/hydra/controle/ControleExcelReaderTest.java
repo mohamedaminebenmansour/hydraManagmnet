@@ -8,10 +8,12 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tn.hydra.common.BusinessRuleException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -35,7 +37,7 @@ class ControleExcelReaderTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 6);
     private static final LocalDateTime NOW = LocalDateTime.of(2026, 11, 6, 9, 30, 41);
 
-    private final ControleExcelReader reader = new ControleExcelReader();
+    private final ControleExcelReader reader = new ControleExcelReader(ControleNamesFixture.names());
     private ControleImportFile.ImportFile file;
 
     @BeforeEach
@@ -46,7 +48,7 @@ class ControleExcelReaderTest {
     // ── CX-01 — counts, rows, accounts ─────────────────────────────────────
     @Test
     void cx01_countsRowsAndAccounts() {
-        // Caisse Central 9 (row 6 is empty), Caisse Chantier Hajeb 2, STE NGNET Hajeb 2
+        // Caisse Central 9 (row 6 is empty), Caisse Chantier Alpha 2, STE SOC-B Alpha 2
         assertThat(file.lines()).hasSize(13);
         assertThat(file.stLines()).hasSize(3);
         assertThat(file.meta().lines()).isEqualTo(13);
@@ -56,17 +58,17 @@ class ControleExcelReaderTest {
 
         assertThat(file.lines().stream().filter(l -> l.sheet().equals("Caisse Central")).map(l -> l.row()))
                 .containsExactly(4, 5, 7, 8, 9, 10, 11, 12, 606);
-        assertThat(file.lines().stream().filter(l -> l.sheet().equals("STE NGNET Hajeb")).map(l -> l.row()))
+        assertThat(file.lines().stream().filter(l -> l.sheet().equals("STE SOC-B Alpha")).map(l -> l.row()))
                 .containsExactly(3, 4);
 
-        assertThat(file.accounts()).hasSize(12);
-        assertThat(file.accounts().get(1).note()).contains("OMAR");
-        assertThat(file.stAccounts()).hasSize(29);
-        assertThat(file.stAccounts().get(0).id()).isEqualTo("st-st-ismail-hajeb");
-        var aqua = file.stAccounts().get(28);
-        assertThat(aqua.id()).isEqualTo("st-st-aqua-r-seau");
-        assertThat(aqua.supplier()).isTrue();
-        assertThat(file.stLines()).allMatch(s -> s.st().equals("st-st-ismail-hajeb"));
+        assertThat(file.accounts()).hasSize(8);
+        assertThat(file.accounts().get(1).note()).contains("exemple");
+        assertThat(file.stAccounts()).hasSize(3);
+        assertThat(file.stAccounts().get(0).id()).isEqualTo("st-st-ali-alpha");
+        var supplier = file.stAccounts().get(2);
+        assertThat(supplier.id()).isEqualTo("st-st-r-seau-exemple");
+        assertThat(supplier.supplier()).isTrue();
+        assertThat(file.stLines()).allMatch(s -> s.st().equals("st-st-ali-alpha"));
     }
 
     // ── CX-02 — ids are sha1(sheet|date|e|d|designation)[:10], -1 for duplicates
@@ -79,9 +81,9 @@ class ControleExcelReaderTest {
                 .isEqualTo(sha10("Caisse Central|2024-03-01|100000.000|0.000|solde de départ"));
         assertThat(line("Caisse Central", 9).id())
                 .isEqualTo(sha10("Caisse Central|2024-03-08|0.000|5000.001|location pelle"));
-        assertThat(line("STE NGNET Hajeb", 4).id())
-                .isEqualTo(sha10("STE NGNET Hajeb|2024-03-16|0.000|7000.000|achat conduites"));
-        assertThat(stLine(7).id()).isEqualTo(sha10("ST Ismail Hajeb|2024-04-01|0.000|1200.000|paiement"));
+        assertThat(line("STE SOC-B Alpha", 4).id())
+                .isEqualTo(sha10("STE SOC-B Alpha|2024-03-16|0.000|7000.000|achat conduites"));
+        assertThat(stLine(7).id()).isEqualTo(sha10("ST Ali Alpha|2024-04-01|0.000|1200.000|paiement"));
     }
 
     // ── CX-03 — formula cached value, dates, numbers as text, whitespace ───
@@ -89,7 +91,7 @@ class ControleExcelReaderTest {
     void cx03_cellValuesReadLikeOpenpyxl() {
         var internal = line("Caisse Central", 606);
         assertThat(internal.d()).isEqualTo(3000.0);   // =B606*2, cached value
-        assertThat(internal.id()).isEqualTo(sha10("Caisse Central|2024-05-02|0.000|3000.000|virement interne uib"));
+        assertThat(internal.id()).isEqualTo(sha10("Caisse Central|2024-05-02|0.000|3000.000|virement interne banque"));
 
         var gasoil = line("Caisse Central", 5);
         assertThat(gasoil.date()).isEqualTo("2024-03-05");
@@ -97,7 +99,7 @@ class ControleExcelReaderTest {
         assertThat(gasoil.fct()).isEqualTo("F-01");
         assertThat(gasoil.desig()).isEqualTo("Achat gasoil"); // no-break space + double space + trailing space
         assertThat(gasoil.mode()).isEqualTo("Espèces");
-        assertThat(gasoil.acct()).isEqualTo("caisse-sigat");
+        assertThat(gasoil.acct()).isEqualTo("caisse-soc-a");
         assertThat(gasoil.poste()).isEqualTo("Carburant");
         assertThat(gasoil.kind()).isEqualTo("sortie");
 
@@ -107,21 +109,21 @@ class ControleExcelReaderTest {
         assertThat(start.e()).isEqualTo(100000.0);
     }
 
-    // ── CX-04 — NGNET box: Bon N°, Facture N°, Observation in another order
+    // ── CX-04 — partner box: Bon N°, Facture N°, Observation in another order
     @Test
     void cx04_partnerBoxReadsBonFactureObservation() {
-        var buy = line("STE NGNET Hajeb", 4);
+        var buy = line("STE SOC-B Alpha", 4);
         assertThat(buy.bon()).isEqualTo("B-77");
         assertThat(buy.fct()).isEqualTo("F-2024-9");
         assertThat(buy.obs()).isEqualTo("livré");
         assertThat(buy.mode()).isEqualTo("Chèque");
         assertThat(buy.kind()).isEqualTo("partenaire");
-        assertThat(buy.acct()).isEqualTo("ngnet-hajeb");
-        assertThat(buy.proj()).isEqualTo("Hajeb");
+        assertThat(buy.acct()).isEqualTo("soc-b-alpha");
+        assertThat(buy.proj()).isEqualTo("Alpha");
         assertThat(buy.d()).isEqualTo(7000.0);
 
-        var funding = line("STE NGNET Hajeb", 3);
-        assertThat(funding.poste()).isEqualTo("Financement NGNET");
+        var funding = line("STE SOC-B Alpha", 3);
+        assertThat(funding.poste()).isEqualTo("Financement SOC-B");
         assertThat(funding.kind()).isEqualTo("partenaire");
         assertThat(funding.obs()).isEqualTo("reçu banque");
     }
@@ -138,14 +140,14 @@ class ControleExcelReaderTest {
         assertThat(feed.poste()).isEqualTo("Alimentation caisse chantier");
         assertThat(feed.flags()).doesNotContain("interne");
 
-        var received = line("Caisse Chantier Hajeb", 4);
+        var received = line("Caisse Chantier Alpha", 4);
         assertThat(received.kind()).isEqualTo("transfert");
         assertThat(received.poste()).isEqualTo("Alimentation reçue");
-        assertThat(received.acct()).isEqualTo("chantier-hajeb");
+        assertThat(received.acct()).isEqualTo("chantier-alpha");
 
-        var otherProject = line("Caisse Chantier Hajeb", 5);
+        var otherProject = line("Caisse Chantier Alpha", 5);
         assertThat(otherProject.kind()).isEqualTo("sortie");
-        assertThat(otherProject.proj()).isEqualTo("Hammed");
+        assertThat(otherProject.proj()).isEqualTo("Beta");
         assertThat(otherProject.poste()).isEqualTo("Dépensé pour un autre projet");
     }
 
@@ -168,7 +170,7 @@ class ControleExcelReaderTest {
         var cash = line("Caisse Central", 11); // 1 200 on 2024-04-11 (10 days)
         assertThat(paid.link()).isEqualTo(cash.id());
         assertThat(cash.stLink()).isEqualTo(paid.id());
-        assertThat(cash.party()).isEqualTo("Ismaiil Mansouri");
+        assertThat(cash.party()).isEqualTo("Ali Exemple");
         assertThat(cash.poste()).isEqualTo("Sous-traitants");
         assertThat(cash.flags()).doesNotContain("hors-compte");
         assertThat(paid.flags()).isEmpty();
@@ -189,10 +191,10 @@ class ControleExcelReaderTest {
     // ── CX-08 — missing sheet / unreadable file → IMPORT_FORMAT ────────────
     @Test
     void cx08_missingSheetAndBadFile() throws Exception {
-        byte[] missing = fixture(Set.of("Caisse Chantier Zaghdoud"));
+        byte[] missing = fixture(Set.of("Caisse Chantier Beta"));
         assertThatThrownBy(() -> read(missing))
                 .isInstanceOf(BusinessRuleException.class)
-                .hasMessageContaining("Caisse Chantier Zaghdoud")
+                .hasMessageContaining("Caisse Chantier Beta")
                 .extracting(e -> ((BusinessRuleException) e).getCode()).isEqualTo("IMPORT_FORMAT");
 
         byte[] junk = "ceci n'est pas un classeur".getBytes(StandardCharsets.UTF_8);
@@ -200,6 +202,27 @@ class ControleExcelReaderTest {
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessageContaining("ne peut pas être lu")
                 .extracting(e -> ((BusinessRuleException) e).getCode()).isEqualTo("IMPORT_FORMAT");
+    }
+
+    // ── CX-09 — the names come from the private file, never from the code ──
+    @Test
+    void cx09_withoutNamesFile_aClearMessage() throws Exception {
+        var without = new ControleExcelReader(ControleNames.NONE);
+        byte[] xlsx = fixture(Set.of());
+        assertThatThrownBy(() -> without.read(new ByteArrayInputStream(xlsx), "x.xlsx", TODAY, NOW))
+                .isInstanceOf(BusinessRuleException.class)
+                .extracting(e -> ((BusinessRuleException) e).getCode()).isEqualTo("IMPORT_NAMES");
+        assertThat(ControleNamesConfig.load(Path.of("absent.json"), JsonMapper.shared()).missing()).isTrue();
+    }
+
+    @Test
+    void cx10_wordsOfTheFile() {
+        assertThat(reader.modeOf("caisse SOC-B")).isEqualTo("Caisse SOC-B");
+        assertThat(reader.kw("Versement Direction mars")).isEqualTo("Versements direction (à préciser)");
+        assertThat(reader.natureIn("Contrat Exemple n°2", "")).isEqualTo("Contrat Exemple");
+        assertThat(reader.natureIn("Bénéfice projet", "")).isEqualTo("Bénéfice SOC-A");
+        assertThat(reader.projOf("ALPHA")).isEqualTo("Alpha");
+        assertThat(reader.projOf("autre lieu")).isEqualTo("Autre Lieu");
     }
 
     // ════════════════════════════════════════════════════════════════════════
@@ -240,48 +263,48 @@ class ControleExcelReaderTest {
             Sheet cc = wb.createSheet("Caisse Central");
             w.row(cc, 3, 3, "Date", "Bon", "Facture", "Catégorie", "Destination", "Désignation",
                     "Mode", "Compte", "Crédit", "Débit");
-            w.cc(cc, 4, "2024-03-01", null, null, "Alimentation", "Hajeb", "Solde de départ", "Virement", "UIB SIGAT", 100000.0, null);
-            w.cc(cc, 5, "2024-03-05", 123.0, "F-01", "Carburant", "Hajeb", "Achat  gasoil ", "Espèces", "Caisse SIGAT", null, 1250.5);
+            w.cc(cc, 4, "2024-03-01", null, null, "Alimentation", "Alpha", "Solde de départ", "Virement", "Banque 1", 100000.0, null);
+            w.cc(cc, 5, "2024-03-05", 123.0, "F-01", "Carburant", "Alpha", "Achat  gasoil ", "Espèces", "Caisse SOC-A", null, 1250.5);
             // row 6 left empty
-            w.cc(cc, 7, "2024-03-05", 123.0, "F-01", "Carburant", "Hajeb", "Achat  gasoil ", "Espèces", "Caisse SIGAT", null, 1250.5);
-            w.cc(cc, 8, "2024-03-07", null, null, "Location", "Hajeb", "Location camion", "Espèces", "Caisse SIGAT", null, 5000.0);
-            w.cc(cc, 9, "2024-03-08", null, null, "Location", "Hajeb", "Location pelle", "Espèces", "Caisse SIGAT", null, 5000.001);
-            w.cc(cc, 10, "2024-03-09", null, null, "Caisse chantier", "Hajeb", "Alimentation caisse Hajeb", "Espèces", "Caisse SIGAT", null, 9000.0);
-            w.cc(cc, 11, "2024-04-11", null, null, "ST Ismail", "Hajeb", "Paiement Ismail", "Chèque", "UIB SIGAT", null, 1200.0);
-            w.cc(cc, 12, "2024-04-20", null, null, "ST Ismail", "Hajeb", "Paiement Ismail bis", "Chèque", "UIB SIGAT", null, 800.0);
-            w.cc(cc, 606, "2024-05-02", null, null, "Virement", "", "Virement interne UIB", "Virement", "UIB SIGAT", null, null);
+            w.cc(cc, 7, "2024-03-05", 123.0, "F-01", "Carburant", "Alpha", "Achat  gasoil ", "Espèces", "Caisse SOC-A", null, 1250.5);
+            w.cc(cc, 8, "2024-03-07", null, null, "Location", "Alpha", "Location camion", "Espèces", "Caisse SOC-A", null, 5000.0);
+            w.cc(cc, 9, "2024-03-08", null, null, "Location", "Alpha", "Location pelle", "Espèces", "Caisse SOC-A", null, 5000.001);
+            w.cc(cc, 10, "2024-03-09", null, null, "Caisse chantier", "Alpha", "Alimentation caisse Alpha", "Espèces", "Caisse SOC-A", null, 9000.0);
+            w.cc(cc, 11, "2024-04-11", null, null, "ST Ali", "Alpha", "Paiement Ali", "Chèque", "Banque 1", null, 1200.0);
+            w.cc(cc, 12, "2024-04-20", null, null, "ST Ali", "Alpha", "Paiement Ali bis", "Chèque", "Banque 1", null, 800.0);
+            w.cc(cc, 606, "2024-05-02", null, null, "Virement", "", "Virement interne banque", "Virement", "Banque 1", null, null);
             cc.getRow(605).createCell(1).setCellValue(1500.0);                 // B606
             cc.getRow(605).createCell(11).setCellFormula("B606*2");            // L606 = débit
             wb.getCreationHelper().createFormulaEvaluator().evaluateAll();     // cache the result, like Excel
 
             // Caisses chantier: header on row 3
-            for (String sh : ControleExcelReader.SITE.keySet()) {
+            for (String sh : ControleNamesFixture.sites()) {
                 if (skip.contains(sh)) continue;
                 Sheet s = wb.createSheet(sh);
                 w.row(s, 3, 1, "Date", "Désignation", "Mode", "Crédit", "Débit", "Destination", "Bon N°", "Observation");
-                if (sh.equals("Caisse Chantier Hajeb")) {
+                if (sh.equals("Caisse Chantier Alpha")) {
                     w.row(s, 4, 1, LocalDate.of(2024, 3, 10), "Alimentation caisse", "Virement", 9000.0);
-                    w.row(s, 5, 1, LocalDate.of(2024, 3, 12), "Achat ciment", "Espèces", null, 300.0, "Projet Hammed");
+                    w.row(s, 5, 1, LocalDate.of(2024, 3, 12), "Achat ciment", "Espèces", null, 300.0, "Projet Beta");
                 }
             }
 
             // Caisses partenaires: header on row 2, columns in another order
-            for (String sh : ControleExcelReader.PARTNER.keySet()) {
+            for (String sh : ControleNamesFixture.partners()) {
                 if (skip.contains(sh)) continue;
                 Sheet s = wb.createSheet(sh);
                 w.row(s, 2, 1, "Observation", "Facture N°", "Date", "Désignation", "Bon N°",
                         "Encaissement", "Décaissement", "Mode");
-                if (sh.equals("STE NGNET Hajeb")) {
-                    w.row(s, 3, 1, "reçu banque", null, LocalDate.of(2024, 3, 15), "Financement NGNET", null, 20000.0, null, "Virement");
+                if (sh.equals("STE SOC-B Alpha")) {
+                    w.row(s, 3, 1, "reçu banque", null, LocalDate.of(2024, 3, 15), "Financement SOC-B", null, 20000.0, null, "Virement");
                     w.row(s, 4, 1, "livré", "F-2024-9", LocalDate.of(2024, 3, 16), "Achat conduites", "B-77", null, 7000.0, "Chèque");
                 }
             }
 
-            // Comptes sous-traitants: only « ST Ismail Hajeb » has a header and lines
-            for (String sh : ControleExcelReader.ST_SHEETS.keySet()) {
+            // Comptes sous-traitants: only « ST Ali Alpha » has a header and lines
+            for (String sh : ControleNamesFixture.subcontractors()) {
                 if (skip.contains(sh)) continue;
                 Sheet s = wb.createSheet(sh);
-                if (sh.equals("ST Ismail Hajeb")) {
+                if (sh.equals("ST Ali Alpha")) {
                     w.row(s, 5, 1, "Date", "Désignation", "Crédit", "Débit", "Mode");
                     w.row(s, 6, 1, LocalDate.of(2024, 3, 20), "Travaux tranche 1", 5000.0, null, null);
                     w.row(s, 7, 1, LocalDate.of(2024, 4, 1), "Paiement", null, 1200.0, "Chèque");

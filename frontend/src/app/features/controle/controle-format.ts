@@ -6,9 +6,6 @@
  * Dates are dd/MM/yyyy. Slug strips accents.
  */
 
-// The three projects of the SIGAT – NGNET groupement.
-export const GRP = ['Hajeb', 'Hammed', 'Ouled Khalfallah'];
-
 // Justification status: [code, French label]
 export const STATUS: [string, string][] = [
   ['none', 'Non vérifié'],
@@ -95,7 +92,7 @@ export function csvAmount(v: number | null | undefined): string {
 
 /**
  * Download a CSV that opens correctly in French Excel: UTF-8 with BOM, « ; » separator,
- * file name SIGAT_<page>_<yyyy-mm-dd>.csv. (Phase 3 replaces it with a real .xlsx export.)
+ * file name HYDRA_<page>_<yyyy-mm-dd>.csv. (Phase 3 replaces it with a real .xlsx export.)
  */
 export function downloadCsv(page: string, head: string[], rows: unknown[][]): void {
   const q = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -106,7 +103,7 @@ export function downloadCsv(page: string, head: string[], rows: unknown[][]): vo
     + String(now.getDate()).padStart(2, '0');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'SIGAT_' + slug(page) + '_' + day + '.csv';
+  a.download = 'HYDRA_' + slug(page) + '_' + day + '.csv';
   document.body.append(a);
   a.click();
   a.remove();
