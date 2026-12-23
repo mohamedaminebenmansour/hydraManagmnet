@@ -39,7 +39,7 @@ export const ACTIONS: Record<string, string> = {
   BORDEREAU_ARTICLE_RESUMED: 'Article repris',
   BORDEREAU_LIMIT_CHANGED: 'Alerte avenant changée',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
-  SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
+  STOCK_EXIT_CREATED: 'Sortie de matériel écrite', SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents
   DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_UPDATED: 'Document modifié',
@@ -151,7 +151,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   purchase_order: { icon: 'pi-shopping-cart', label: 'Commande' }, purchase_order_line: { icon: 'pi-shopping-cart', label: 'Ligne de commande' },
   bon_livraison: { icon: 'pi-truck', label: 'Réception' }, bon_livraison_line: { icon: 'pi-truck', label: 'Ligne de réception' },
   facture: { icon: 'pi-file', label: 'Facture' }, facture_line: { icon: 'pi-file', label: 'Ligne de facture' },
-  stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' },
+  stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' }, stock_exit: { icon: 'pi-box', label: 'Sortie de matériel' },
   mkt_caution: { icon: 'pi-shield', label: 'Caution' },
   let_letter: { icon: 'pi-envelope', label: 'Courrier' }, let_model: { icon: 'pi-envelope', label: 'Modèle de courrier' }, let_setting: { icon: 'pi-cog', label: 'Règles des courriers' },
   cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, withholding_certificate: { icon: 'pi-file', label: 'Attestation de retenue' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
