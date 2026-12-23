@@ -24,6 +24,11 @@ final class NoticeRules {
         return LocalDate.ofInstant(now, TUNIS);
     }
 
+    /** MR1: the report leaves on Monday, at the same hour and with the same limit. */
+    static boolean due(NoticeKind kind, LocalTime at, Instant now) {
+        return dailyDue(at, now) && (kind == NoticeKind.DAILY || now.atZone(TUNIS).getDayOfWeek() == DayOfWeek.MONDAY);
+    }
+
     /** MM6, MM8: every day but Sunday, from the chosen hour until four hours later, Tunis time. */
     static boolean dailyDue(LocalTime at, Instant now) {
         ZonedDateTime here = now.atZone(TUNIS);

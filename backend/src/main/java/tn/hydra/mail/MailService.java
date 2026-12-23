@@ -30,6 +30,11 @@ public interface MailService {
 
     /** Like {@link #send}, and says if the e-mail service took it. For a job, which tries again (T81). */
     default boolean deliver(String to, String subject, String html) {
+        return deliver(to, subject, html, null);
+    }
+
+    /** With one file joined, or null (T61). */
+    default boolean deliver(String to, String subject, String html, MailFile file) {
         if (!isEnabled()) return false;
         send(to, subject, html);
         return true;

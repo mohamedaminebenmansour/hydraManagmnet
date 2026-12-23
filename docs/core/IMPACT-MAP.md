@@ -62,6 +62,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_market` | V91 | market | config |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
+| `notice_reader` | V104 | notice | — |  |
 | `notice_refusal` | V103 | notice | — |  |
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
