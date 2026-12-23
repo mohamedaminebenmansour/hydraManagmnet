@@ -67,7 +67,7 @@ import {
                 [style.--mv-soft]="tv(m.movementType).soft">
           <div class="md-icon"><i class="pi" [class]="tv(m.movementType).icon"></i></div>
           <div class="md-text">
-            <div class="md-title">{{ m.label || tv(m.movementType).label }}</div>
+            <h1 class="md-title">{{ m.label || tv(m.movementType).label }}</h1>
             <div class="md-sub">{{ tv(m.movementType).label }} · {{ formatDate(m.movementDate) }}</div>
           </div>
           <div class="md-right">

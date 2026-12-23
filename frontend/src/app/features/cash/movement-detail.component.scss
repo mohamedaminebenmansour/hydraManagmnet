@@ -41,7 +41,7 @@
     display: grid; place-items: center;
     font-size: 26px;
   }
-  .md-title { font-size: 20px; font-weight: 800; }
+  .md-title { margin: 0; font-size: 20px; font-weight: 800; }
   .md-sub { font-size: 13px; color: #64748b; margin-top: 2px; }
   .md-right { text-align: right; }
   .md-amount {

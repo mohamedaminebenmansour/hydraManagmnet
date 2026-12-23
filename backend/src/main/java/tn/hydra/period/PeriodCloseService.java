@@ -35,8 +35,9 @@ public class PeriodCloseService {
     private static final String[] MONTHS = {"janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
             "septembre", "octobre", "novembre", "décembre"};
 
+    /** closedWith (D220): the month was never closed itself, but a later close covers it; the label of the first later one. */
     public record MonthState(String month, String label, boolean closed, String scope, Instant closedAt,
-                             String closedBy, Instant reopenedAt, String reopenedBy, String reopenReason) {}
+                             String closedBy, Instant reopenedAt, String reopenedBy, String reopenReason, String closedWith) {}
 
     /** forceReason (V1.2, D140): the gérant closes a company month that still has bank lines « à expliquer ». */
     public record CloseRequest(String month, UUID projectId, String forceReason) {
@@ -99,6 +100,7 @@ public class PeriodCloseService {
                 lastReopened.put(m, r);
             }
         }
+        List<LocalDate> closes = closesFrom(me.getOrgId(), LocalDate.of(year, 1, 1), projectId);
         List<MonthState> out = new ArrayList<>();
         for (int i = 1; i <= 12; i++) {
             LocalDate m = LocalDate.of(year, i, 1);
@@ -108,9 +110,18 @@ public class PeriodCloseService {
                     a == null ? null : (a.get("project_id") == null ? "COMPANY" : "PROJECT"),
                     a == null ? null : instant(a.get("closed_at")), a == null ? null : (String) a.get("closed_by"),
                     ro == null ? null : instant(ro.get("reopened_at")), ro == null ? null : (String) ro.get("reopened_by"),
-                    ro == null ? null : (String) ro.get("reopen_reason")));
+                    ro == null ? null : (String) ro.get("reopen_reason"),
+                    a != null ? null : closes.stream().filter(c -> c.isAfter(m)).findFirst().map(PeriodCloseService::monthLabel).orElse(null)));
         }
         return out;
+    }
+
+    /** The months closed for this scope since a day, the oldest first. A company close covers every chantier. */
+    private List<LocalDate> closesFrom(UUID orgId, LocalDate from, UUID projectId) {
+        return jdbc.query("""
+                select distinct month from period_close where org_id = ? and month >= ? and reopened_at is null
+                   and (project_id is null or project_id = ?::uuid) order by month
+                """, (rs, i) -> rs.getDate(1).toLocalDate(), orgId, from, projectId);
     }
 
     @Transactional
@@ -129,6 +140,9 @@ public class PeriodCloseService {
         if (already != null && already > 0) {
             throw new BusinessRuleException("ALREADY_CLOSED", "Le mois de " + monthLabel(month) + " est déjà clôturé.");
         }
+        closesFrom(me.getOrgId(), month.plusMonths(1), projectId).stream().findFirst().ifPresent(later -> {
+            throw new BusinessRuleException("ALREADY_CLOSED", "Le mois de " + monthLabel(month) + " est déjà fermé par la clôture de " + monthLabel(later) + ".");
+        });
         // V1.6 (D146): the same list as the page « Valider le mois ». Only the gérant goes on, with a reason.
         String force = req.forceReason() == null ? "" : req.forceReason().trim();
         List<MonthChecks.Check> blocks = checks.blocking(me, month, projectId);
@@ -158,6 +172,12 @@ public class PeriodCloseService {
         }
         UUID projectId = req.projectId();
         if (projectId != null) requireProjectVisible(me, projectId);
+        // D220: a later close would keep this month frozen, and its closing balances depend on this one.
+        List<LocalDate> later = closesFrom(me.getOrgId(), month.plusMonths(1), projectId);
+        if (!later.isEmpty()) {
+            throw new BusinessRuleException("LATER_MONTH_CLOSED", "Le mois de " + monthLabel(later.getLast()) + " est clôturé et ses soldes dépendent de "
+                    + monthLabel(month) + ". Rouvrez d'abord le mois le plus récent.");
+        }
         List<UUID> ids = jdbc.queryForList("""
                 update period_close set reopened_by = ?, reopened_at = now(), reopen_reason = ?
                  where org_id = ? and month = ? and reopened_at is null and project_id is not distinct from ?

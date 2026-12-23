@@ -48,6 +48,9 @@ the article, T87); nature (10 values); percent. RLS, history. Views: `bordereau_
 - **R8** — HYDRA proposes the last key used for the same supplier on this chantier. It never applies it alone.
 - **R9** — A key may be corrected at any time, even in a closed month: no money moves. Every change is in the history.
 - **R10** — Amounts are without VAT. A payment without invoice counts in full: its VAT is not known (said on the page).
+- **R11 (D221)** — A subcontractor with a contract on the chantier costs the work of his validated attachements, without VAT, dated at the end of each period; the starting position (T55) is one of them. His payments, and his invoices without
+  order nor delivery, are not a cost. A supply or a payment made for him and taken off his account comes off the cost, in « Frais de chantier ». `Payé` = the share of the work that his payments cover. The lot is the one of the
+  article chosen on the line of the contract; without it the work is « À imputer », and the expense opens the contract. The key of his payments still serves « Où va l'argent ».
 
 ## 7. Controls
 | Control | Where | Mode |

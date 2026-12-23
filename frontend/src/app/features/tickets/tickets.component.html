@@ -14,7 +14,7 @@
             placeholder="Tous les chantiers" [showClear]="true"
             optionLabel="label" optionValue="value" styleClass="f-item" />
   @if (optionsError()) {
-    <app-load-error message="Impossible de charger les chantiers ou les utilisateurs." (retry)="loadOptions()" />
+    <app-load-error message="Impossible de charger les chantiers." (retry)="loadOptions()" />
   }
 </div>
 
