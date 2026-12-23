@@ -65,12 +65,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `item_need` | V121 | purchase | — |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_caution` | V110 | market | — |  |
-| `mkt_contract_card` | V122 | market | config |  |
+| `mkt_contract_card` | V122 | market | config, subcontract |  |
 | `mkt_decompte` | V91 | market | project, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
-| `mkt_market` | V91 | market | config, project, tax |  |
+| `mkt_market` | V91 | market | config, project, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | — |  |
