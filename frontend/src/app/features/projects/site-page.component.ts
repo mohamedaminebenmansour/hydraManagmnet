@@ -23,6 +23,7 @@ import { SiteCashComponent } from './site-cash.component';
 import { SiteFoldersComponent } from './site-folders.component';
 import { SiteFormComponent } from './site-form.component';
 import { SiteProcessesComponent } from './site-processes.component';
+import { SiteStartComponent } from './site-start.component';
 import { SiteTeamComponent } from './site-team.component';
 
 /** `onglet` of the address → name of the tab. « equipe » is used by « Qui bloque »: do not rename. */
@@ -37,7 +38,7 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
 @Component({
   selector: 'app-site-page',
   imports: [HistoryComponent, BordereauTabComponent, ButtonComponent, ErrorComponent, IconComponent, OuvragesTabComponent, PageComponent, ProjectRulesTabComponent, SiteCashComponent,
-    SiteDashboardComponent, SiteFoldersComponent, SiteFormComponent, SiteProcessesComponent, SiteTeamComponent, StatusComponent, TabsComponent],
+    SiteDashboardComponent, SiteFoldersComponent, SiteFormComponent, SiteProcessesComponent, SiteStartComponent, SiteTeamComponent, StatusComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page [title]="site()?.name ?? 'Chantier'" [sub]="sub()">
@@ -61,7 +62,10 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
               @case ('equipe') { <app-site-team [siteId]="one" /> }
               @case ('processus') { <app-site-processes [siteId]="one" /> }
               @case ('regles') { <div class="wide"><app-project-rules-tab [projectId]="one" /></div> }
-              @default { <app-site-dashboard [editable]="canWrite()"><app-site-cash [siteId]="one" /></app-site-dashboard> }
+              @default {
+                @if (site(); as s) { <app-site-start [site]="s" (edit)="edit()" /> }
+                <app-site-dashboard [editable]="canWrite()"><app-site-cash [siteId]="one" /></app-site-dashboard>
+              }
             }
           }
         </div>

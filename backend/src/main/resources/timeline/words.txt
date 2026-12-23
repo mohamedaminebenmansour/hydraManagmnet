@@ -127,6 +127,11 @@ role_code = Rôle | ref:role_code
 user_id = Personne | ref:app_user
 substitute_user_id = Remplaçant | ref:app_user
 
+[project_start_skip] Dossier de départ, pas nécessaire (title = item)
+project_id = -
+item = Ligne | IDENTITY:Fiche du chantier, TEAM:Responsable, VISAS:Visas, BORDEREAU:Bordereau, MARKET:Marché client, OPENING_MARKET:Situation de départ du marché, OPENING_SUB:Situation de départ des sous-traitants, CASH:Détenteur de la caisse
+reason = Raison
+
 [document] Document
 folder_id = Dossier | ref:doc_folder
 ticket_id = Signalement | ref:ticket

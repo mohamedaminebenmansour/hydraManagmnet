@@ -10,7 +10,7 @@ import java.util.Set;
  */
 public enum RecordKind {
 
-    PROJECT(Set.of("PROJECT_READ"), "project", "project_member", "project_role_assignee"),
+    PROJECT(Set.of("PROJECT_READ"), "project", "project_member", "project_role_assignee", "project_start_skip"),
     TICKET(Set.of("TICKET_READ"), "ticket", "ticket_attachment"),
     DOCUMENT(Set.of("DOCUMENT_READ"), "document", "document_revision"),
     ORDER(Set.of("PURCHASE_READ"), "purchase_order", "purchase_order_line"),

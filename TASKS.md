@@ -140,7 +140,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 |---|---|---|---|---|---|
 | T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
 | T61 | **Monday report sent by e-mail by itself**, only to the persons the gérant names (`docs/modules/platform/mail-du-matin.md` §4, V104, D209) | claude | review | `feature/monday-report` | T81 |
-| T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
+| T62 | **« Dossier de départ »**: what is still missing on a new site (`docs/modules/project/dossier-de-depart.md`, V108, D214) | claude | review | `feature/site-start-file` | T79 merged first |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
 | T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
 | T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | — | blocked | — | owner's yes, the trial |
@@ -183,6 +183,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T62 « Dossier de départ » (claude, 2026-12-23)** — branch `feature/site-start-file`, contains T81, T61, T87, T83, T79. Migration V108 (V107 is T88's), D214. `project/start/`: a new thing to ask of a chantier is one `StartItem`, its query and its line in `site-start-words.ts`. Not done: a mark on the list of chantiers.
 - **« Someone else changed this » (claude, 2026-12-23)** — T79, branch `feature/changed-by-other` contains T81, T61, T87, T83, no migration, D212. `history/Editions`; to protect one more record: `docs/core/CHANGED-BY-OTHER.md` §4.
 - **T83 « Historique » on every page (claude, 2026-12-23)** — branch `feature/history-everywhere`, contains T81 and T61. Migration V106, D211: merge T87 (V105) first. A new column or table of a record needs its French word in
   `backend/src/main/resources/timeline/words.txt`: `HistoryWordsTest` says which one is missing. Left: the bordereau, which has its own versions.

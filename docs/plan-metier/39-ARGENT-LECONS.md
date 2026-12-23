@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D214 (23/12/2026, recommended option taken, T62)**: the page of a chantier says what is still missing for right figures (fiche, responsable, visas, bordereau, marché, situations de départ, caisse), only to who may
+complete it. Read from the records, never ticked by hand; « pas nécessaire » needs a name and a reason; nothing is blocked. `docs/modules/project/dossier-de-depart.md`.
+
 **D212 (23/12/2026, recommended option taken, T79)**: orders, invoices, third parties, chantiers and users are saved only over the state the person read, taken from the history of the database (no new
 column); a refusal says who, when and what; deciding (confirm, validate) counts as saving; no « save anyway ». Rules CO1 to CO7: `docs/core/CHANGED-BY-OTHER.md`.
 
