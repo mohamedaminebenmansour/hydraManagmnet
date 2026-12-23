@@ -54,7 +54,7 @@ import { HistoryComponent } from '@app/shared/history/history.component';
                 [style.--pot-soft]="pv(p.type).soft">
           <div class="pd-icon"><i class="pi" [class]="pv(p.type).icon"></i></div>
           <div class="pd-text">
-            <div class="pd-name">{{ p.name }}</div>
+            <h1 class="pd-name">{{ p.name }}</h1>
             <div class="pd-meta">
               <span class="pd-chip">{{ pv(p.type).label }}</span>
               @if (p.currency) { <span class="pd-cur">{{ p.currency }}</span> }

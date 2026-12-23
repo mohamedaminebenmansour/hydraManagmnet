@@ -26,7 +26,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
     case 'FIELD_TODO': return { path: '/terrain', query: { status: 'PENDING' }, label: 'Vérifier les saisies' };
     case 'COST_TODO': return { path: '/couts/depenses', query: { place: 'TODO' }, label: 'Imputer les dépenses' };
     case 'PROOFS_OPEN': case 'PROOFS_BLOCK': return { path: '/deux-preuves', query: { status: 'GAP', period: 'ALL' }, label: 'Voir les écarts' };
-    case 'PREVIOUS_OPEN': return { path: '/clotures', query: {}, label: 'Voir les mois' };
+    case 'PREVIOUS_OPEN': case 'PREVIOUS_BLOCKED': return { path: '/clotures', query: {}, label: 'Voir les mois' };
     default: return null;
   }
 }
@@ -51,6 +51,10 @@ export function checkLink(code: string): { path: string; query: Record<string, s
         @if (projectId) { <p class="muted">Un seul chantier. La banque et les dérogations se regardent pour toute la société.</p> }
         @if (r.state.closed) {
           <p class="box ok"><i class="pi pi-lock" aria-hidden="true"></i> Clôturé par {{ r.state.closedBy }} le {{ date(r.state.closedAt) }}.</p>
+        }
+
+        @if (r.state.closedWith) {
+          <p class="box ok"><i class="pi pi-lock" aria-hidden="true"></i> Fermé par la clôture de {{ r.state.closedWith }}.</p>
         }
 
         <h2>Contrôles</h2>
@@ -96,7 +100,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
           @if (r.overrideCount > r.overrides.length) { <p class="muted">Les {{ r.overrides.length }} dernières. La liste complète est dans l'Excel.</p> }
         }
 
-        @if (!r.state.closed && started(r)) {
+        @if (!r.state.closed && !r.state.closedWith && started(r)) {
           <div class="close">
             @if (r.blocks.length && r.canForce) {
               <label for="mr-why">Clôturer quand même : motif (obligatoire, enregistré dans les dérogations)</label>
@@ -105,7 +109,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
             @if (r.blocks.length && !r.canForce) {
               <p class="muted">Réglez les points bloquants. Seul le gérant peut clôturer malgré eux.</p>
             }
-            <p class="muted">Après la clôture, plus rien ne change à ces dates. Une erreur se corrige par « Contre-passer » dans un mois ouvert.</p>
+            <p class="muted">Après la clôture, plus rien ne change jusqu'à la fin de ce mois, mois d'avant compris. Une erreur se corrige par « Contre-passer » dans un mois ouvert.</p>
             <button pButton [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer le mois'" icon="pi pi-lock"
                     [severity]="r.blocks.length ? 'warn' : 'success'" [loading]="busy()"
                     [disabled]="r.blocks.length > 0 && (!r.canForce || !reason().trim())" (click)="close(r)"></button>

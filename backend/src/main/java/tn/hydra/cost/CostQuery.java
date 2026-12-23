@@ -25,7 +25,7 @@ import java.util.UUID;
 public class CostQuery {
 
     private static final Set<String> PLACES = Set.of("LOT", "SITE", "OUT", "COMPANY", "TODO");
-    private static final Set<String> KINDS = Set.of("BC", "FACTURE", "MOVEMENT");
+    private static final Set<String> KINDS = Set.of("BC", "FACTURE", "SUBCONTRACT", "MOVEMENT");
 
     /** market: selling price of the lot in the active bordereau (null = not in it); it is not a cost budget. */
     public record LotRow(String place, String lot, BigDecimal market, BigDecimal committed, BigDecimal cost, BigDecimal paid,
@@ -206,6 +206,7 @@ public class CostQuery {
         return switch (kind) {
             case "BC" -> "Bon de commande";
             case "FACTURE" -> "Facture";
+            case "SUBCONTRACT" -> "Travaux d'un sous-traitant";
             default -> "Paiement sans facture";
         };
     }

@@ -19,6 +19,7 @@ Says where each expense belongs (lot, chantier, hors bordereau, Siège) and show
 ## 3. Rules not to break
 - It only classifies: no amount, status or balance changes.
 - Each expense counts once (R4).
+- A subcontractor costs his accepted work without VAT, never his payments (R11, D221). His rows open the contract: they have no `cost_key`.
 - « Marché » is the selling price, never called a budget (R5).
 
 ## 4. Read next, in this order

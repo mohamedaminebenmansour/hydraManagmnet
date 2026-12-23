@@ -23,6 +23,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 ## 3. Rules not to break
 - The price a supplier gave has one source: `KnownPriceQuery.PRICES`, with its order « in force on a day » (D183). Never a second query.
 - Another price of the same supplier is said, never applied alone and never blocking (PF3).
+- The same delivery note is not received twice: same supplier, same number, an article in common (`DeliveryRules`, D222).
 - A BC gets its number when it is confirmed, then it is frozen; correct with « Corriger » (D136).
 - A BC needs a visa from 5 000 TND, counted per supplier and chantier over 30 days (D135, D138).
 - An invoice is compared with the delivery before validation (D157). One definition of the state of a line: the view `purchase_line_state`. Never compute it again in a query or a screen.

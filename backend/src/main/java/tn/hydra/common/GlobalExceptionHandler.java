@@ -100,6 +100,10 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(new ApiError("REV_EXISTS", "Cette révision existe déjà"));
         }
+        if (e.getMostSpecificCause() instanceof java.sql.SQLException sql && "22003".equals(sql.getSQLState())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(new ApiError("NUMBER_TOO_BIG", "Un nombre est trop grand pour être enregistré. Vérifiez les montants et les quantités."));
+        }
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(new ApiError("DATA_INTEGRITY", "Violation de contrainte de données"));
     }

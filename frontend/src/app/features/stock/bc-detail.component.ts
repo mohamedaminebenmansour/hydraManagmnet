@@ -13,6 +13,7 @@ import { DocumentService, OpenOutcome } from '@app/core/services/document.servic
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
+import { formatDate } from '@app/core/models/cash.model';
 import { RecordChainComponent } from '@app/shared/chain/record-chain.component';
 import { OrderTableComponent } from './order/order-table.component';
 
@@ -43,8 +44,8 @@ import { OrderTableComponent } from './order/order-table.component';
         <app-record-chain style="margin-bottom: var(--hy-4)" kind="orders" [id]="bc()!.id" [version]="bc()" />
         <div class="card">
           <div class="info-grid">
-            <div class="info"><label>Date</label><span>{{ bc()?.orderedAt || '—' }}</span></div>
-            <div class="info"><label>Livraison prévue</label><span>{{ bc()?.expectedAt || '—' }}</span></div>
+            <div class="info"><label>Date</label><span>{{ day(bc()?.orderedAt) }}</span></div>
+            <div class="info"><label>Livraison prévue</label><span>{{ day(bc()?.expectedAt) }}</span></div>
             <div class="info"><label>Fournisseur</label><span>{{ bc()?.supplierName || '—' }}</span></div>
             <div class="info"><label>Lignes</label><span>{{ bc()?.lineCount ?? 0 }}</span></div>
           </div>
@@ -151,6 +152,7 @@ import { OrderTableComponent } from './order/order-table.component';
   `]
 })
 export class BcDetailComponent implements OnInit {
+  readonly day = formatDate;
   private purchase = inject(PurchaseService);
   private documentService = inject(DocumentService); // PHASE-B-DOC-VIEW
   private auth = inject(AuthService);

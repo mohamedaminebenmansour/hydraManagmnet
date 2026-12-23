@@ -34,7 +34,7 @@ import java.util.UUID;
 /**
  * « Ce qui va se passer »: who approves, what stays on the account, what will be refused, before anything is sent. Nothing is
  * written and nothing is decided here: each rule is asked to the class that applies it when the money moves, so the answer
- * cannot differ. Six warnings never block: no document linked (PaymentSources, T57), a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney), the same amount for the same payee
+ * cannot differ. The warnings never block: a date far away (farDate), more than what is due to a subcontractor (SubcontractorDue), no document linked (PaymentSources, T57), a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney), the same amount for the same payee
  * within 7 days when the delivery notes cannot tell, and a request already waiting on the same invoice.
  */
 @Service
@@ -67,10 +67,12 @@ public class OperationPreview {
     private final OpenAdvance advances;
     private final CurrentAccounts currents;
     private final PaymentSources sources;
+    private final SubcontractorDue subcontractors;
 
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
-                            DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources) {
+                            DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors) {
+        this.subcontractors = subcontractors;
         this.sources = sources;
         this.currents = currents;
         this.advances = advances;
@@ -97,6 +99,7 @@ public class OperationPreview {
                 me.getOrgId(), a.projectId(), a.fromPotId(), a.toPotId(), a.date()))) {
             out.add(new Line("BLOCK", "month", "Le mois du " + a.date().format(DAY) + " est clôturé : choisissez une date dans un mois ouvert."));
         }
+        farDate(a.date()).ifPresent(out::add);
         boolean noSource = false;
         boolean mayPost = has(auth, "PERM_CASH_POST");
         if ("OUT".equals(kind)) {
@@ -104,6 +107,7 @@ public class OperationPreview {
                 out.addAll(approval(me, a));
                 out.addAll(alreadyThere(me, a));
                 cash(me, a).ifPresent(out::add);
+                subcontractors.before(me, a).ifPresent(out::add);
             }
             deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
                     .forEach(w -> out.add(new Line("WARN", "document", w)));
@@ -138,6 +142,15 @@ public class OperationPreview {
         if (!"IN".equals(kind)) after(auth, me, a.fromPotId(), amount ? a.amount().negate() : null).ifPresent(out::add);
         if (!"OUT".equals(kind)) after(auth, me, a.toPotId(), amount ? a.amount() : null).ifPresent(out::add);
         return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource);
+    }
+
+    /** A year typed wrong goes unseen: nothing forbids the date, it is only said. Two months ahead leaves room for post-dated cheques. */
+    static Optional<Line> farDate(LocalDate day) {
+        if (day == null) return Optional.empty();
+        LocalDate today = LocalDate.now();
+        boolean ahead = day.isAfter(today.plusMonths(2));
+        return !ahead && !day.isBefore(today.minusYears(1)) ? Optional.empty() : Optional.of(new Line("WARN", "late", "La date du " + day.format(DAY)
+                + (ahead ? " est loin dans l'avenir" : " a plus d'un an") + " : vérifiez l'année."));
     }
 
     /** The steps of the rule that will be chosen when the request is sent, each with who may approve it. */
@@ -275,7 +288,7 @@ public class OperationPreview {
         return auth.getAuthorities().stream().map(GrantedAuthority::getAuthority).anyMatch(permission::equals);
     }
 
-    private static String tnd(BigDecimal amount) {
+    static String tnd(BigDecimal amount) {
         DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.FRANCE);
         symbols.setGroupingSeparator(' ');
         symbols.setDecimalSeparator(',');
