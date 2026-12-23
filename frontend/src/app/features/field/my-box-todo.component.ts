@@ -1,12 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { MessageService } from 'primeng/api';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
 import { Observable } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
@@ -15,7 +14,7 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
 /** T95 (D224) — what waits for the holder on his box: money on its way, a count to sign, a gap to explain. Nothing to do = nothing shown. */
 @Component({
   selector: 'app-my-box-todo',
-  imports: [DatePipe, FormsModule, InputNumberModule, InputTextModule, ButtonComponent, ErrorComponent, MoneyComponent],
+  imports: [DatePipe, ButtonComponent, ErrorComponent, FieldComponent, MoneyComponent, MoneyInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (error()) { <hydra-error text="Impossible de charger ce qui vous attend sur cette caisse." (retry)="load()" /> }
@@ -30,11 +29,9 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
             <li>
               <p><b><hydra-money [value]="a.amount" [unit]="true" /></b> envoyés le {{ a.sentOn | date: 'dd/MM/yyyy' }}</p>
               @if (open() === a.id) {
-                <label [for]="'mb-r-' + a.id">Montant reçu (TND)</label>
-                <p-inputnumber [inputId]="'mb-r-' + a.id" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" locale="fr-FR"
-                               [min]="0" [max]="a.amount ?? 0" [minFractionDigits]="3" [maxFractionDigits]="3" styleClass="w-100" />
-                <label [for]="'mb-n-' + a.id">Ce qui s'est passé (facultatif)</label>
-                <input pInputText [id]="'mb-n-' + a.id" [ngModel]="words()" (ngModelChange)="words.set($event)" maxlength="300" />
+                <hydra-field label="Montant reçu" [for]="'mb-r-' + a.id"><hydra-money-input [inputId]="'mb-r-' + a.id" [(value)]="amount" /></hydra-field>
+                <hydra-field label="Ce qui s'est passé" [optional]="true" [for]="'mb-n-' + a.id">
+                  <input #n class="hy-input" [id]="'mb-n-' + a.id" [value]="words()" (input)="words.set(n.value)" maxlength="300" /></hydra-field>
                 <div class="act">
                   <hydra-button kind="main" icon="approve" label="Confirmer ce montant" [busy]="busy()" [disabled]="amount() === null"
                                 (press)="receive(a.id, amount())" />
@@ -53,8 +50,8 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
               <p><b>{{ c.handover ? 'Remise de caisse' : 'Comptage de votre caisse' }} {{ c.number }}</b>, le {{ c.countedOn | date: 'dd/MM/yyyy' }} par {{ c.countedBy }}</p>
               <p>Compté : <hydra-money [value]="c.counted" [unit]="true" />, attendu : <hydra-money [value]="c.expected" [unit]="true" /></p>
               @if (open() === c.id) {
-                <label [for]="'mb-s-' + c.id">Pourquoi vous n'êtes pas d'accord</label>
-                <input pInputText [id]="'mb-s-' + c.id" [ngModel]="words()" (ngModelChange)="words.set($event)" maxlength="300" />
+                <hydra-field label="Pourquoi vous n'êtes pas d'accord" [for]="'mb-s-' + c.id">
+                  <input #sw class="hy-input" [id]="'mb-s-' + c.id" [value]="words()" (input)="words.set(sw.value)" maxlength="300" /></hydra-field>
                 <div class="act">
                   <hydra-button kind="main" icon="send" label="Envoyer mon désaccord" [busy]="busy()" [disabled]="!words().trim()" (press)="sign(c.id, false)" />
                   <hydra-button kind="quiet" label="Annuler" (press)="toggle(null)" />
@@ -75,8 +72,8 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
                 <p class="soft">Votre explication : {{ g.explanation }}. Le gérant décidera.</p>
                 <div class="act"><hydra-button label="Modifier mon explication" (press)="toggle(g.id, g.explanation)" /></div>
               } @else if (open() === g.id) {
-                <label [for]="'mb-g-' + g.id">Votre explication</label>
-                <input pInputText [id]="'mb-g-' + g.id" [ngModel]="words()" (ngModelChange)="words.set($event)" maxlength="300" />
+                <hydra-field label="Votre explication" [for]="'mb-g-' + g.id">
+                  <input #gw class="hy-input" [id]="'mb-g-' + g.id" [value]="words()" (input)="words.set(gw.value)" maxlength="300" /></hydra-field>
                 <div class="act">
                   <hydra-button kind="main" icon="send" label="Envoyer au gérant" [busy]="busy()" [disabled]="!words().trim()" (press)="explain(g.id)" />
                   <hydra-button kind="quiet" label="Annuler" (press)="toggle(null)" />
@@ -98,8 +95,6 @@ import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
     .soft { color: var(--hy-ink-2); }
     ul { margin: 0; padding: 0; list-style: none; }
     li { display: grid; gap: var(--hy-2); padding: var(--hy-3) var(--hy-4); border-top: 1px solid var(--hy-line); }
-    label { font-weight: 600; }
-    input { width: 100%; }
     .act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); }
     @media (max-width: 860px) { .act hydra-button { flex: 1; min-height: var(--hy-touch-site); } }
   `,
