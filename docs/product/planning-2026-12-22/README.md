@@ -41,7 +41,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | Order: base, then money, then map; the money code does not stop | **Said by the owner** (22/12/2026, evening) |
 | Documents 8 and 9: the cut of the base in three, the gates, T65 before the trial, T79 to T85 | **Proposals**, not approved |
 | Document 10: T86 to T88, and the order it corrects in document 9 | **Proposals**, not approved. The faults of its §4 are tested |
-| Document 11: T26 before the closed month under a main contractor, steps N1 to N5 | **Proposals**, not approved |
+| Document 11: T26 before the closed month under a main contractor, steps N1 to N5 | **Proposals**, not approved, made to change: defaults and questions in `52` part U |
 
 `TASKS.md` remains the work order. Do not start a proposal from this folder before it is a task there.
 

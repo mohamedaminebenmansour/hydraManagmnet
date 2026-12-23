@@ -98,7 +98,7 @@ no paid map tool at first, strip before map, office before phone, no price in th
 | 1 | Format of the plans? | PDF and DWG from the drawing software, lists in Excel, one KML. No DXF seen. **First import: Excel** |
 | 2 | Paid at once or by stages? | By separate articles: supply, trench, sand bed, backfill, laying with its test. No percentages |
 | 3 | Depth measured or planned? | Here the trench is paid by the metre: no depth. Another market may pay m³, so the factor stays |
-| 4 | Who signs? | Report of supply: client, control office and contractor. Pressure sheet: contractor and client. The final measure: **ask the owner** |
+| 4 | Who signs? | Report of supply: client, control office and contractor. Pressure sheet: contractor and client. The final measure: **ask the owner** (`52` U-06) |
 | 5 | « Vu sur place » compulsory? | Not decided by the papers. Keep: no, but its absence is written |
 | 6 | Do teams say « R3 to R4 »? | Papers say « profile 6, branch 3-1, point 1 to point 35 ». Listen on site before drawing the screen |
 
@@ -126,7 +126,7 @@ HYDRA is strong in money and has no picture of the network. Both are normal at t
 
 | Order | Task | Finished when |
 |---|---|---|
-| 1 | Merge the vision and the roadmap; correct T84 with §4 | The ten changes are in `line/spec.md` |
+| 1 | Correct T84 with §4 (T89). The vision and the roadmap are merged | The ten changes are in `line/spec.md` |
 | 2 | **T87** one identity for the article. Alone: nobody else in these modules | A renamed article keeps its history in site, market, cost and subcontract |
 | 3 | **T79** « someone else changed this »; T80 and the real server beside | No figure can be lost in silence |
 | 4 | **T88** life of a client bill, then T85 (rates with dates), then T65 (forecast) | The forecast shows the client's money at his real delay |
@@ -220,13 +220,38 @@ With T84 as written, the proposal would be 4,000 + 5,000 + 1,000 = 10,000: 49,60
 
 ## 10. Questions for the owner
 
-| # | Question | Advice |
+The questions are in **one list**: `docs/plan-metier/52-QUESTIONS-GERANT-PAR-CATEGORIE.md`, part **U** (U-01 to U-14).
+Each one has a default, the step that needs it, and the price of changing later. Answer in any order, one at a time.
+
+### This plan is made to change
+
+The owner does not have all the answers yet. So the plan is a proposal with defaults, not a contract.
+
+| Step | May start without an answer? | Waits for |
 |---|---|---|
-| 1 | Is the trial site paid by the client, or by a main contractor? | If both exist, choose the direct one: it is ready sooner |
-| 2 | May T87 start now? | Yes. It is the only step all the others need |
-| 3 | May T84 be corrected with §4? | Yes. Documents only |
-| 4 | Who signs the final measure with the client? | Needed for N2, not before |
-| 5 | Can the drawing office give the profile tables in Excel, beside the PDF? | Ask in the next contract: it costs them minutes and saves days |
+| T87 one identity for the article | **Yes** | The owner's go only |
+| T89 correct the specification of the line | **Yes**, documents only | The owner's go only |
+| T79 « someone else changed this » | **Yes** | The owner's go only |
+| T88 life of a client bill | **Yes**, specification first | T87 |
+| T85 rates with dates | The specification, yes | The accountant (`52` H-15) |
+| T65 client money in the forecast | No | U-04, T88 |
+| T26 account with the main contractor | No | U-01, accountant (`52` K-15, K-16) |
+| T12 one real month | No | U-01, U-03, O6 |
+| N1 register of sections | After the real month | U-14 |
+| N2 measure by segment | No | U-06 to U-09 |
+| N3 pipe balance | After the real month | U-11, U-12 |
+| N4 tests | After the real month | U-13 |
+
+**Rules for the account that does the work:**
+
+1. A question without an answer: use the default of part U and **write its number in the specification** (« default of U-08 »). Then everybody finds what to change.
+2. A default which is a number, a yes / no or a person is a **setting** or a permission, never a value fixed in the code.
+3. An answer becomes a decision (D number) in the module document, and its line goes to part Z of `52`. Change the plan in the same branch.
+4. If an answer changes only the order, edit §6 and `TASKS.md`. No code changes.
+5. Real names and amounts of an answer stay out of the repository.
+
+**What does not change easily** once real data is inside: the identity of an article (T87), the price of work already billed (U-02), and « an entry is added, never changed ».
+This is why they come first, before the real month.
 
 ## 11. What is sure and what is not
 

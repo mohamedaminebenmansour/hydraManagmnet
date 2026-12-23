@@ -4,6 +4,9 @@
 > Product ideas: `docs/product/PROGRESS-AND-METRE.md`, `docs/product/PROJECT-MAP.md`. Order and gates: `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`.
 > Phone and sending: `docs/modules/terrain-mobile.md`, `docs/plan-metier/37`. Checked against the code of `main` at `ce6311d` and `hydra_v0` at `7e28656`.
 > All names, quantities and amounts are **invented**.
+>
+> **Do not code from this page yet.** Ten points must change first (task T89): `docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.md` §4.
+> Open questions and their defaults: `docs/plan-metier/52-QUESTIONS-GERANT-PAR-CATEGORIE.md` part U.
 
 ## 1. Purpose
 

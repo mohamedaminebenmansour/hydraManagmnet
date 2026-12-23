@@ -20,7 +20,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 
 | # | Question | Bloque |
 |---|---|---|
-| 1 | Quel chantier pour le mois d'essai en double avec Excel (petit, en cours, avec un ST) ? | Mois d'essai |
+| 1 | Quel chantier pour le mois d'essai en double avec Excel (petit, en cours, avec un ST) ? Payé par le client ou par un titulaire (U-01) ? | Mois d'essai |
 | 2 | Quelles banques, combien de comptes, et quel format de relevé (Excel, CSV, MT940, PDF) ? | T7, rapprochement |
 | 3 | Combien de caisses chantier, quel fonds fixe, quel porteur ? | T25 |
 | 4 | Seuils : visa unique sous quel montant ; deux personnes au-dessus de quel montant ; le chef de projet signe seul jusqu'à combien ? | `44` couloirs, T24 |
@@ -278,6 +278,30 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | # | Question | Qui | Par défaut | Sources |
 |---|---|---|---|---|
 | R-01 | L'Afrique : quel pays en premier, et quand ? Mobile money ou chantiers hors de Tunisie ? | G | — | `16` Q-P1/P2 |
+
+## U. Réseau, mesure par tronçon et ordre du plan (23/12/2026)
+
+Questions du plan `docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.md`. **Aucune n'arrête tout le travail** : sans réponse, on applique « Par défaut ».
+« Changer plus tard » dit le prix d'une autre réponse : **petit** = un réglage ou une étape déplacée ; **moyen** = une branche ; **grand** = données déjà saisies à reprendre.
+
+| # | Question | Qui | Par défaut | Nécessaire avant | Changer plus tard |
+|---|---|---|---|---|---|
+| U-01 | Le chantier d'essai (A-04) est-il payé par le client, ou par un titulaire ? | G | Un chantier payé par le client | Le mois d'essai (T12). Titulaire : T26 passe avant | Petit : l'ordre change, pas le code |
+| U-02 | Quand un avenant change un prix, le travail déjà facturé garde-t-il l'ancien prix ? | G, I | Oui ; le nouveau prix compte seulement pour la suite (fait, T86) | Le premier avenant réel | Grand après des décomptes réels |
+| U-03 | Vos marchés ont-ils une révision de prix ? Avec quelle formule ? | G, I | Non : HYDRA ne la calcule pas | Le mois d'essai, si oui | Moyen : une ligne de plus au décompte |
+| U-04 | Dates de dépôt et de paiement des cinq derniers décomptes clients ? (complète J-04) | G, F | Aucun délai inventé : la prévision dit « date inconnue » | T65 | Petit |
+| U-05 | Si deux articles ont presque le même nom, qui dit que c'est le même ? | I | HYDRA propose, l'ingénieur confirme ; jamais de fusion automatique | Aucun arrêt ; à lire dans la spécification de T87 | Grand après une mauvaise fusion : d'où la confirmation |
+| U-06 | Qui signe la mesure finale avec l'ingénieur du client ? (complète J-08) | G, I | Le métreur, sinon le chef de projet | N2 | Petit : un droit à donner |
+| U-07 | Tranchée : profondeur mesurée, ou profondeur du marché ? | I | Celle du marché | N2 | Moyen |
+| U-08 | Le client signe 390 m sur 400 m posés : que deviennent les 10 m ? | G, I | Ils restent « à facturer » et reviennent au décompte suivant | N2 | Petit |
+| U-09 | Avant d'accepter un travail, quelqu'un du bureau doit-il l'avoir vu sur place ? | G | Non, mais son absence est écrite | N2 | Petit : un réglage |
+| U-10 | Sur le chantier, dit-on « du point 1 au point 35 » ou « de R3 à R4 » ? | CC, I | Les points du profil en long | M0 et le téléphone (F2) | Petit : deux noms pour la même place |
+| U-11 | Fourniture du tuyau : facturée après le PV de constat ? Qui doit le signer ? | G, I | Oui, avec un PV signé par le client | N3 | Petit |
+| U-12 | Reste de tuyau (livré − posé − compté) : à partir de quel écart faut-il une alerte ? | G, I | L'écart est montré, sans alerte | N3 | Petit : un réglage |
+| U-13 | Essai de pression ou de béton absent : HYDRA bloque-t-il le décompte ? | G | Non, il avertit | N4 | Petit : un réglage |
+| U-14 | Quel chantier et quel chef d'équipe pour l'essai sur papier (M0) ? Le dessinateur peut-il donner les profils en Excel ? | G | Celui du mois d'essai ; sinon saisie depuis le PDF | M0, N1 | Petit |
+
+Accords demandés, sans rapport avec ces réponses : T87 (une identité par article), T79, T88, T85 et T89. L'état est dans `TASKS.md`.
 
 ## Z. Déjà répondu ou mis de côté
 
