@@ -26,7 +26,7 @@
     </hydra-field>
 
     <h3>Conditions</h3>
-    @if (locked()) { <p class="note">Un attachement est validé : HT ou TTC, la TVA et la retenue ne changent plus.</p> }
+    @if (locked()) { <p class="note">Un attachement est validé : HT ou TTC, la TVA et la retenue ne changent plus. Une loi change la TVA ? Réglages, Entreprise, Taux.</p> }
     @if (!locked()) { <hydra-choice label="Prix" [options]="bases" [value]="basis()" (valueChange)="basis.set($any($event)); dirty.set(true)" /> }
     <div class="three">
       @if (basis() === 'HT') {

@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.subcontract.OpeningQuery.Opening;
 import tn.hydra.subcontract.SubcontractAccess.Header;
+import tn.hydra.tax.TaxRates;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -49,8 +50,10 @@ public class AccountQuery {
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final OpeningQuery openings;
+    private final TaxRates rates;
 
-    public AccountQuery(JdbcTemplate jdbc, SubcontractAccess access, OpeningQuery openings) {
+    public AccountQuery(JdbcTemplate jdbc, SubcontractAccess access, OpeningQuery openings, TaxRates rates) {
+        this.rates = rates;
         this.jdbc = jdbc;
         this.access = access;
         this.openings = openings;
@@ -92,10 +95,11 @@ public class AccountQuery {
             if (rs.getString(5) != null) payers.put(rs.getObject(1, UUID.class), Arrays.stream(rs.getString(5).split(",")).map(UUID::fromString).collect(Collectors.toSet()));
         }, me.getOrgId());
         Map<UUID, Integer> handed = handed(me, null);
+        Map<UUID, BigDecimal> vatLater = rates.vatLater(me.getOrgId(), null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
             BigDecimal before = starts.containsKey(h.id()) ? starts.get(h.id()).paid() : BigDecimal.ZERO;
-            Account.Lines a = Account.of(terms(h), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), before.add(p[0]), p[1],
+            Account.Lines a = Account.of(terms(h, vatLater), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), before.add(p[0]), p[1],
                     handed.getOrDefault(h.id(), 0));
             return new Standing(h, a, last.get(h.id()), payers.getOrDefault(h.id(), Set.of()));
         }).toList();
@@ -140,7 +144,7 @@ public class AccountQuery {
         Opening start = openings.of(me, h.id());
         List<Account.Charge> charges = new ArrayList<>(start == null ? List.of() : start.charges());
         charges(me, h.id()).stream().filter(c -> !c.cancelled()).forEach(c -> charges.add(new Account.Charge(c.source(), c.decision(), c.amount())));
-        return Account.of(terms(h), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0));
+        return Account.of(terms(h, rates.vatLater(me.getOrgId(), h.id())), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0));
     }
 
     /** ST14: per contract, the stock exits of its chantier given to its subcontractor and not linked to any contract yet. contractId null: all. */
@@ -258,6 +262,12 @@ public class AccountQuery {
     /** Same as `plain` of the screens: no accents, no capitals. */
     static String plain(String s) {
         return java.text.Normalizer.normalize(s, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").replaceAll("[’']", " ").toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** With the changes of legal rate (T85, TX6). */
+    private static Account.Terms terms(Header h, Map<UUID, BigDecimal> vatLater) {
+        return new Account.Terms("HT".equals(h.priceBasis()), h.vatRate(), h.retentionRate(), h.advanceCapRate(), h.receivedOn() != null,
+                vatLater.getOrDefault(h.id(), BigDecimal.ZERO));
     }
 
     static Account.Terms terms(Header h) {

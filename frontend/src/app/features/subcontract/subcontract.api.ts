@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { RateChange } from '@app/core/services/tax-rate.service';
 
 /** T24 (docs/modules/subcontract/spec.md): mirrors tn.hydra.subcontract. Amounts in TND, 3 decimals; dates are ISO days. */
 export type AccountState = 'UP_TO_DATE' | 'TO_PAY' | 'TO_DECIDE' | 'ADVANCE' | 'TOO_MUCH_CAP';
@@ -84,6 +85,8 @@ export interface Detail {
   /** ST14: stock exits given to him and not linked yet, each with its proposed price. */
   handed: Candidate[];
   opening?: Opening | null; openingNotices?: string[]; canOpen?: boolean; lastNumber?: number;
+  /** T85: the TVA rates that came after the start of the contract. */
+  rates?: RateChange[];
 }
 
 export interface Candidate {

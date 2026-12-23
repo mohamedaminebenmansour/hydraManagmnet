@@ -16,7 +16,13 @@ public final class Account {
     /** A linked document: its amount and the decision taken (DEDUCT, OFFERED, ASK). */
     public record Charge(String source, String decision, BigDecimal amount) {}
 
-    public record Terms(boolean pricesHt, BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, boolean received) {}
+    /** vatLater: what a rate changed since the start adds to the TVA of the works validated after its day (T85, TX6). */
+    public record Terms(boolean pricesHt, BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, boolean received, BigDecimal vatLater) {
+
+        public Terms(boolean pricesHt, BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, boolean received) {
+            this(pricesHt, vatRate, retentionRate, advanceCapRate, received, BigDecimal.ZERO);
+        }
+    }
 
     /**
      * The lines of the account, in the order of ST1. Amounts are positive; the sign is in the name (« moins »).
@@ -39,9 +45,9 @@ public final class Account {
     public static Lines of(Terms t, List<Work> work, List<Charge> charges, BigDecimal paid, BigDecimal inCircuit, int handed) {
         BigDecimal planned = sum(work.stream().map(w -> money(w.quantity().multiply(w.unitPrice()))).toList());
         BigDecimal works = sum(work.stream().map(w -> money(w.doneQuantity().multiply(w.unitPrice()))).toList());
-        BigDecimal vat = t.pricesHt() ? percent(works, t.vatRate()) : BigDecimal.ZERO.setScale(3);
+        BigDecimal vat = t.pricesHt() ? percent(works, t.vatRate()).add(money(t.vatLater())) : BigDecimal.ZERO.setScale(3);
         BigDecimal worksTtc = works.add(vat);
-        BigDecimal contractTtc = planned.add(t.pricesHt() ? percent(planned, t.vatRate()) : BigDecimal.ZERO);
+        BigDecimal contractTtc = planned.add(t.pricesHt() ? percent(planned, t.vatRate()).add(money(t.vatLater())) : BigDecimal.ZERO);
         BigDecimal retention = t.received() ? BigDecimal.ZERO.setScale(3) : percent(worksTtc, t.retentionRate());
         BigDecimal supplied = total(charges, "STOCK", "DEDUCT");
         BigDecimal paidForHim = total(charges, "PAYMENT", "DEDUCT");

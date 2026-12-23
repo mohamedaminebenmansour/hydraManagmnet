@@ -29,7 +29,7 @@ public enum RecordKind {
     USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
     ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
     /** The company has one row per table and no id: its tables are read whole. */
-    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting");
+    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate");
 
     /** A table read through the lines of another one. */
     record Deep(String table, String middle) { }

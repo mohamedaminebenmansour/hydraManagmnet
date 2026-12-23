@@ -15,6 +15,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
   the client, the rates and the advance are locked once a décompte is issued.
 - (T55, V100, D190) `MarketOpeningService`, `MarketOpeningQuery`: the starting position is `mkt_decompte.opening`, already issued. `hydra_mkt_covered(market, day, known)` says which
   receipts are inside it: use it in every new sum of receipts of a market. Rules: `docs/modules/subcontract/situation-de-depart.md`.
+- (T85, V109, D216) The rates of the law change with a date: use `MarketAccess.Header.terms(changes, day)`, never `vatRate` alone. Spec `docs/modules/platform/taux-dates.md`.
 - (T88, V107, D213) The life of a bill: `BillLife` (pure: which money pays which bill, the state, the delay), `MarketBills` (reads it), `MarketLifeService` (what a person says). Use `MarketBills` whenever
   « what is left on this bill » or « how long this client takes » is asked; never sum receipts again. Rules CB1–CB10: `vie-du-decompte.md`.
 - Front `frontend/src/app/features/market/`.

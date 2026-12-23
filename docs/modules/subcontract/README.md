@@ -27,6 +27,7 @@ A contract already running starts with its « situation de départ » (T55, D190
   approval). This module never writes money and never touches `cash_pot` or the money form.
 - Nothing we gave him is deducted without a person's decision (ST7). An advance within the cap is orange, above it red (ST9, ST10).
 - Once an attachement is validated, lines change only by an avenant (ST13); an avenant never changes a price and is final.
+- The TVA of an attachement is the rate of its last day (T85, `TaxRates.vatLater`, spec `docs/modules/platform/taux-dates.md`), not `vat_rate` alone.
 - Same words in the screens (`subcontract-words.ts`) and in Excel/PDF (`SubcontractWords.java`).
 
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.

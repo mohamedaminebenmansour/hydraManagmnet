@@ -25,6 +25,7 @@ What every module uses: company isolation, history of every change, events, numb
 - Every code written in `event_log` has French words in `features/audit/audit-words.ts` (T45); `AuditWordsTest` fails when a new one has none.
 - A list that comes back empty because of its filters says how many lines exist without them (`outside` of `hydra-grid`, `outsideParams`).
 - Work at a fixed hour goes through `notice/NoticeJob` and its line in `notice_sent`; never a second `@Scheduled` (T81, `mail-du-matin.md`). A new line of « À faire » has its words in `NoticeWords` too.
+- A rate of the law (TVA, RS and retenue de TVA of the client) has a first day (T85, `tax/`, `taux-dates.md`): read it with `TaxRates.on`, never write 19 in the code.
 - A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
 - A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 

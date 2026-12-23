@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { RateChange } from '@app/core/services/tax-rate.service';
 
 /** T27 (docs/modules/market/spec.md): mirrors tn.hydra.market. Amounts in TND, 3 decimals; dates are ISO days. */
 export type MarketState = 'TO_COLLECT' | 'RECEIVED_MORE' | 'UP_TO_DATE';
@@ -71,6 +72,8 @@ export interface Detail {
   opening?: Opening | null; openingLines?: Qty[]; openingNotices?: string[]; canOpen?: boolean;
   /** T88 (docs/modules/market/vie-du-decompte.md). */
   life?: Life;
+  /** T85: the legal rates that changed since the start of the market. */
+  rates?: RateChange[];
 }
 
 export type StepKind = 'FILED' | 'RETURNED' | 'ACCEPTED' | 'SENT';
@@ -128,7 +131,7 @@ export class MarketApi {
   create(r: MarketRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(this.base, r); }
   read(id: string): Observable<Detail> { return this.http.get<Detail>(`${this.base}/${id}`); }
   change(id: string, r: MarketRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}`, r); }
-  preview(id: string, lines: Qty[]): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/decomptes/preview`, lines); }
+  preview(id: string, lines: Qty[], end = ''): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/decomptes/preview`, lines, { params: end ? { end } : {} }); }
   open(id: string, r: DecompteRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/${id}/decomptes`, r); }
   changeDecompte(did: string, r: DecompteRequest): Observable<void> { return this.http.put<void>(`${this.base}/decomptes/${did}`, r); }
   issue(did: string, version: number): Observable<{ warnings: string[] }> {

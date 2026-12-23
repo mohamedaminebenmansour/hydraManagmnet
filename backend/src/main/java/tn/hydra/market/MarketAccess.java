@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.tax.TaxRates;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -35,6 +36,12 @@ public class MarketAccess {
 
         Decompte.Terms terms() {
             return new Decompte.Terms(vatRate, retentionRate, "HT".equals(retentionBase), rsRate, vatWithholdingRate, advanceAmount, advanceRecoveryRate);
+        }
+
+        /** T85 (TX5): the terms with the legal rates of this day. */
+        Decompte.Terms terms(List<TaxRates.Change> changes, LocalDate day) {
+            return new Decompte.Terms(TaxRates.on(changes, TaxRates.Kind.VAT, day, vatRate), retentionRate, "HT".equals(retentionBase),
+                    TaxRates.on(changes, TaxRates.Kind.CLIENT_RS, day, rsRate), TaxRates.on(changes, TaxRates.Kind.CLIENT_VAT, day, vatWithholdingRate), advanceAmount, advanceRecoveryRate);
         }
     }
 

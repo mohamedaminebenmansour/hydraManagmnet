@@ -158,6 +158,8 @@ front `features/market/bill-life`, `receipt-places`, `client-delays`; spec `docs
 V106 history_everywhere (T83, D211: no table; `hydra_record_change` names a member of a chantier, the lines of 18 tables learn their parent record, also in the changes already recorded; back `timeline/`).
 V108 site_start_file (T62, D214: `project_start_skip`, what a person said is not needed; back `project/start/`, front `features/projects/site-start.component.ts` + `site-start-words.ts`; spec
 `docs/modules/project/dossier-de-depart.md`; test `project/start/SiteStartTest`).
+V109 dated_rates (T85, D216: tables `tax_rate`, `tax_rate_use`; back `tax/` (`TaxRates` reads, `TaxRateService` writes, `/api/tax-rates`), front `features/entreprise/tax-rates.component.ts` + `rate-form.component.ts`,
+`core/services/tax-rate.service.ts`; spec `docs/modules/platform/taux-dates.md`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

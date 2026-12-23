@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
+import { RATE_LABELS, RateKind, rateOn } from '@app/core/services/tax-rate.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { dateText } from '@app/shared/forms/date-text';
@@ -88,11 +89,18 @@ export class MarketComponent {
   protected readonly issued = computed(() => (this.data()?.decomptes ?? []).filter(d => d.status === 'ISSUED'));
   protected readonly terms = computed(() => {
     const m = this.data()!.market;
-    return [`TVA ${rateText(m.vatRate)}`, `retenue de garantie ${rateText(m.retentionRate)} du ${m.retentionBase}`, `retenue à la source ${rateText(m.rsRate)}`,
-      `retenue de TVA ${rateText(m.vatWithholdingRate)}`,
+    const on = this.ratesOn(this.today);
+    return [`TVA ${rateText(on.vat)}`, `retenue de garantie ${rateText(m.retentionRate)} du ${m.retentionBase}`, `retenue à la source ${rateText(on.rs)}`,
+      `retenue de TVA ${rateText(on.vatWithheld)}`,
       m.advanceAmount ? `avance ${this.money(m.advanceAmount)} remboursée à ${rateText(m.advanceRecoveryRate)}` : 'pas d\'avance',
       m.signedOn ? `signé le ${dateText(m.signedOn)}` : 'date de signature non saisie'].join(' · ');
   });
+  /** T85: « TVA 20 % à partir du 01/01/2027 »: each change, past or to come. */
+  protected readonly changes = computed(() => (this.data()?.rates ?? []).map(c => `${RATE_LABELS[c.kind].label} ${rateText(c.rate)} à partir du ${dateText(c.from)}`).join(' · '));
+  private ratesOn(day: string) {
+    const d = this.data()!, m = d.market, at = (k: RateKind, start: number) => rateOn(d.rates, k, day, start);
+    return { vat: at('VAT', m.vatRate), rs: at('CLIENT_RS', m.rsRate), vatWithheld: at('CLIENT_VAT', m.vatWithholdingRate) };
+  }
   protected readonly sentence = computed(() => {
     const d = this.data()!, a = d.account, n = this.issued().filter(x => !x.opening).length;
     if (!n && !d.opening) return 'Aucun décompte émis : le client ne doit encore rien pour les travaux.';
@@ -143,7 +151,7 @@ export class MarketComponent {
     const is = this.issued();
     return is.find(d => d.id === this.picked()) ?? is[is.length - 1] ?? null;
   });
-  protected readonly shownLines = computed(() => { const f = this.shown()?.figures; return f ? figureLines(f) : []; });
+  protected readonly shownLines = computed(() => { const s = this.shown(); return s?.figures ? figureLines(s.figures, s.opening ? undefined : this.ratesOn(s.periodEnd)) : []; });
   protected readonly recColumns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'pays', label: 'Paie' },
   ];

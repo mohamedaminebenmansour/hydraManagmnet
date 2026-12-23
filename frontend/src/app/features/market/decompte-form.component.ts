@@ -25,7 +25,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
       <div class="form">
         <div class="two">
           <hydra-field label="Fin de la période" for="dc-end" help="Le dernier jour de l'attachement. Pas avant le décompte précédent.">
-            <hydra-date-input inputId="dc-end" [value]="end()" (valueChange)="end.set($event); dirty.set(true)" />
+            <hydra-date-input inputId="dc-end" [value]="end()" (valueChange)="setEnd($event)" />
           </hydra-field>
           <hydra-field label="N° donné par le client" for="dc-ref" [optional]="true" help="S'il numérote autrement (liste 52, J-02).">
             <input #r id="dc-ref" class="hy-input" maxlength="40" [value]="clientRef()" (input)="clientRef.set(r.value); dirty.set(true)" />
@@ -98,7 +98,7 @@ export class DecompteFormComponent {
   readonly done = output<string[]>();
   private readonly api = inject(MarketApi);
   private readonly msgs = inject(MessageService);
-  private readonly ask = new Subject<{ id: string; lines: Qty[] }>();
+  private readonly ask = new Subject<{ id: string; lines: Qty[]; end: string }>();
 
   protected readonly open = signal(false);
   protected readonly detail = signal<Detail | null>(null);
@@ -128,7 +128,7 @@ export class DecompteFormComponent {
     .filter(q => q.quantity !== 0 && !Number.isNaN(q.quantity)));
 
   constructor() {
-    this.ask.pipe(debounceTime(300), switchMap(a => this.api.preview(a.id, a.lines).pipe(catchError(() => of(null)))), takeUntilDestroyed(inject(DestroyRef)))
+    this.ask.pipe(debounceTime(300), switchMap(a => this.api.preview(a.id, a.lines, a.end).pipe(catchError(() => of(null)))), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(p => { if (p) this.preview.set(p); });
   }
 
@@ -144,14 +144,22 @@ export class DecompteFormComponent {
     this.preview.set(null);
     this.tried.set(false);
     this.dirty.set(false);
-    this.ask.next({ id: d.market.id, lines: this.request() });
+    this.ask.next({ id: d.market.id, lines: this.request(), end: this.end() });
     this.open.set(true);
+  }
+
+  /** T85 (TX5): the last day of the period decides the rates, so the figures come back with it. */
+  protected setEnd(day: string): void {
+    this.end.set(day);
+    this.dirty.set(true);
+    const d = this.detail();
+    if (d) this.ask.next({ id: d.market.id, lines: this.request(), end: day });
   }
 
   protected type(key: string, text: string): void {
     this.typed.update(t => ({ ...t, [key]: text }));
     this.dirty.set(true);
-    this.ask.next({ id: this.detail()!.market.id, lines: this.request() });
+    this.ask.next({ id: this.detail()!.market.id, lines: this.request(), end: this.end() });
   }
 
   protected save(issue: boolean): void {
