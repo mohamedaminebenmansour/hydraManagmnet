@@ -139,7 +139,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
 | T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
-| T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
+| T61 | **Monday report sent by e-mail by itself**, only to the persons the gérant names (`docs/modules/platform/mail-du-matin.md` §4, V104, D209) | claude | review | `feature/monday-report` | T81 |
 | T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
 | T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
@@ -149,11 +149,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | review | `feature/changed-by-other` (D211) | T87 |
+| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | review | `feature/changed-by-other` (D212) | T83 merged first |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
-| T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, then the Monday report (T61). Spec first | account1 | blocked | — | owner's yes |
+| T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, off until the gérant turns it on (`docs/modules/platform/mail-du-matin.md`, V103, D208). The Monday report is T61 | claude | review | `claude/project-thread-3ahuvx` | — |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
-| T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
+| T83 | **« Historique » on every page**: who changed what, one entry per save, with the rights of the page (`docs/modules/platform/historique.md`, V106, D211) | claude | review | `feature/history-everywhere` | T61, T87 merged first (migration order) |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; corrections in T89, questions in `52` part U | account1 | done (PR #205) | `claude/project-thread-y2qf50` | — |
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | claude | todo | — | owner's yes, T79 |
 | T86 | **The client bill keeps work already billed** when the bordereau changes: a renamed or deleted article stays counted, a new price counts only for what follows, both are said (MK11, `docs/modules/market/spec.md`). No migration | account2 | done (PR #206) | `fix/client-bill-articles` | T27 |
@@ -183,7 +183,12 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
-- **« Someone else changed this » (claude, 2026-12-23)** — T79, branch `feature/changed-by-other` on top of T87, no migration, D211. `history/Editions`; to protect one more record: `docs/core/CHANGED-BY-OTHER.md` §4.
+- **« Someone else changed this » (claude, 2026-12-23)** — T79, branch `feature/changed-by-other` contains T81, T61, T87, T83, no migration, D212. `history/Editions`; to protect one more record: `docs/core/CHANGED-BY-OTHER.md` §4.
+- **T83 « Historique » on every page (claude, 2026-12-23)** — branch `feature/history-everywhere`, contains T81 and T61. Migration V106, D211: merge T87 (V105) first. A new column or table of a record needs its French word in
+  `backend/src/main/resources/timeline/words.txt`: `HistoryWordsTest` says which one is missing. Left: the bordereau, which has its own versions.
+- **T61 the Monday report by e-mail (claude, 2026-12-23)** — branch `feature/monday-report`, contains T81: merge its pull request first. Migration V104, D209. Left: nothing in the code; the e-mail service, as for T81.
+- **T81 the morning e-mail (claude, 2026-12-23)** — branch `claude/project-thread-3ahuvx`, migration V103, D208. New package `notice`; tests `NoticeTest`, `NoticeWordsTest`. No new right.
+  Left for the owner: choose an e-mail service and the sending address (`HYDRA_MAIL_*`), then turn it on in « Entreprise », « E-mails ». Nothing was sent to a real person.
 - **One identity for the article (claude, 2026-12-23)** — T87, branch `claude/project-thread-blotnx`, migration **V105**, D210, after PR 208 (V103) and PR 209 (V104). `project_article` + `article_id`; panel « Articles à confirmer »; a subcontract line may say its article.
   Read `docs/modules/project/identite-article.md` before joining anything on an article. Owner's go of 23/12/2026 covers T87, T79, T88, T85, T65, in this order (claude), and T81, T61, T83, T62, T82 (another thread).
 

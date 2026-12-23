@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Observable } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -22,7 +23,7 @@ import { BatchLineDialogComponent } from './line-dialog.component';
  */
 @Component({
   selector: 'app-cash-batch',
-  imports: [BatchLineDialogComponent, BatchLinesComponent, ButtonComponent, ErrorComponent, FieldComponent, IconComponent, MoneyComponent,
+  imports: [HistoryComponent, BatchLineDialogComponent, BatchLinesComponent, ButtonComponent, ErrorComponent, FieldComponent, IconComponent, MoneyComponent,
     PageComponent, PanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -119,6 +120,7 @@ import { BatchLineDialogComponent } from './line-dialog.component';
           @if (d.head.status === 'DRAFT' && d.canEdit) {
             <p class="end"><hydra-button kind="quiet" icon="refused" label="Abandonner ce relevé" (press)="cancelOpen.set(true)" /></p>
           }
+          <hydra-history kind="BATCH" [id]="d.head.id" [mark]="d" />
         </div>
 
         <app-batch-line-dialog [batchId]="d.head.id" [cap]="d.cap" [natures]="d.natures" (saved)="d$.set($event)" />

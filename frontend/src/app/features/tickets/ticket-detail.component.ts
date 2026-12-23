@@ -10,6 +10,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { TicketService, PhotoResponse, TimelineEntry } from '@app/core/services/ticket.service';
 import { Ticket } from '@app/core/models/ticket.model';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { typeVisual, statusVisual } from './signalement-visual';
 import { compressImage } from '@app/shared/image-compress';
@@ -19,7 +20,7 @@ interface PhotoItem { file: File; url: string; }
 
 @Component({
     selector: 'app-ticket-detail',
-    imports: [FormsModule, ButtonModule, InputTextModule, TextareaModule, DialogModule,
+    imports: [HistoryComponent, FormsModule, ButtonModule, InputTextModule, TextareaModule, DialogModule,
         EmptyStateComponent],
     templateUrl: './ticket-detail.component.html',
     styleUrl: './ticket-detail.component.scss'

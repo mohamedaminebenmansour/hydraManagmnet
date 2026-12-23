@@ -1,0 +1,76 @@
+package tn.hydra.notice;
+
+import tn.hydra.home.HomeQuery;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * T81: the French words of the morning e-mail. The same words as the home page ({@code home-lines.ts}); {@code NoticeWordsTest}
+ * fails when the two differ. MM5: no amount, no name of a person, a supplier or a chantier.
+ */
+final class NoticeWords {
+
+    private record Word(String one, String many) {}
+
+    /** One line of the e-mail: « Paiements à valider », 3, « 1 en retard ». */
+    public record Line(String text, long count, String late) {}
+
+    private static final Word OTHER = new Word("Demande à traiter", "Demandes à traiter");
+
+    private static final Map<String, Word> WORDS = Map.ofEntries(
+            word("CASH_MOVEMENT", "Paiement à valider", "Paiements à valider"),
+            word("PURCHASE_ORDER", "Commande à valider", "Commandes à valider"),
+            word("BANK_APPROVAL", "Ligne de banque à valider", "Lignes de banque à valider"),
+            word("PARTY_RIB", "RIB à valider", "RIB à valider"),
+            word("CASH_GAP", "Écart de caisse à décider", "Écarts de caisse à décider"),
+            word("CASH_TRANSIT", "Envoi d'argent à confirmer", "Envois d'argent à confirmer"),
+            word("CASH_COUNT", "Caisse à compter", "Caisses à compter"),
+            word("BOX_LEFT", "Caisse sans responsable : la personne est partie", "Caisses sans responsable : les personnes sont parties"),
+            word("CASH_SIGN", "Comptage à signer", "Comptages à signer"),
+            word("CASH_TO_FIX", "Paiement refusé, à corriger", "Paiements refusés, à corriger"),
+            word("ORDER_TO_FIX", "Commande refusée, à corriger", "Commandes refusées, à corriger"),
+            word("BANK_LINE", "Vieille ligne de banque à expliquer", "Vieilles lignes de banque à expliquer"),
+            word("BANK_REVIEW", "Ligne de banque à vérifier", "Lignes de banque à vérifier"),
+            word("SITE_ENTRY", "Saisie de terrain à vérifier", "Saisies de terrain à vérifier"),
+            word("TICKET", "Signalement à valider", "Signalements à valider"),
+            word("INVOICE_LATE", "Facture en retard de paiement", "Factures en retard de paiement"),
+            word("INVOICE_WEEK", "Facture à payer sous 7 jours", "Factures à payer sous 7 jours"),
+            word("BANK", "Ligne de banque à expliquer", "Lignes de banque à expliquer"),
+            word("DELIVERY", "Livraison attendue", "Livraisons attendues"),
+            word("MY_TICKETS", "Signalement à traiter", "Signalements à traiter"),
+            word("INVOICE_DRAFT", "Facture saisie, à valider", "Factures saisies, à valider"),
+            word("TO_PRICE", "Livraison sans prix, à valoriser", "Livraisons sans prix, à valoriser"),
+            word("SUB_ATTACHMENT", "Attachement de sous-traitant à valider", "Attachements de sous-traitants à valider"),
+            word("SUB_DECIDE", "Sous-traitant : déduction à décider", "Sous-traitants : déductions à décider"),
+            word("MARKET_CHECK", "Marché client : quantités à vérifier", "Marchés clients : quantités à vérifier"),
+            word("CHECK_GAP", "Deux preuves : écart à régler", "Deux preuves : écarts à régler"),
+            word("TO_CLASS", "Dépense à classer par lot", "Dépenses à classer par lot"),
+            word("STUCK", "Élément bloqué dans la société", "Éléments bloqués dans la société"),
+            word("MONTH", "Mois à clôturer", "Mois à clôturer"),
+            word("VOUCHER", "Bon de paiement à compléter", "Bons de paiement à compléter"));
+
+    private NoticeWords() {}
+
+    static Line line(HomeQuery.Line l) {
+        Word w = WORDS.getOrDefault(l.code(), OTHER);
+        String late = l.late() <= 0 ? "" : l.late() == l.count() ? "en retard" : l.late() + " en retard";
+        return new Line(l.count() > 1 ? w.many() : w.one(), l.count(), late);
+    }
+
+    static String subject(List<HomeQuery.Line> lines) {
+        long all = lines.stream().mapToLong(HomeQuery.Line::count).sum();
+        long late = lines.stream().mapToLong(HomeQuery.Line::late).sum();
+        return "HYDRA : " + (all == 1 ? "1 point vous attend" : all + " points vous attendent")
+                + (late == 0 ? "" : late == all ? ", en retard" : ", dont " + late + " en retard");
+    }
+
+    /** Known codes, for the test that compares them with the screen. */
+    static Map<String, List<String>> all() {
+        return WORDS.entrySet().stream().collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, e -> List.of(e.getValue().one(), e.getValue().many())));
+    }
+
+    private static Map.Entry<String, Word> word(String code, String one, String many) {
+        return Map.entry(code, new Word(one, many));
+    }
+}

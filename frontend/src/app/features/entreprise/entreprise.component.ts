@@ -4,11 +4,13 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { MessageService } from 'primeng/api';
 import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/company.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
+import { NoticeSettingsComponent } from './notice-settings.component';
 import {
   normalizeMf, validateMf, formatMf,
   normalizeRib, validateRib, formatRib, ibanFromRib, formatIban
@@ -17,8 +19,8 @@ import {
 @Component({
     selector: 'app-entreprise',
     imports: [
-        FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent
+        HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
+        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent
     ],
     template: `
     <div class="page">
@@ -116,7 +118,10 @@ import {
           <button class="tab" [class.active]="tab() === 'banque'" (click)="tab.set('banque')">Banque</button>
           <button class="tab" [class.active]="tab() === 'logo'" (click)="tab.set('logo')">Logo</button>
           <button class="tab" [class.active]="tab() === 'groupements'" (click)="tab.set('groupements')">Groupements</button>
+          <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails</button>
         </div>
+
+        @if (tab() === 'emails') { <div class="tab-content"><app-notice-settings /></div> }
 
         <!-- Identité tab -->
         @if (tab() === 'identite') {
@@ -299,6 +304,7 @@ import {
           </div>
         }
       }
+      @if (profile()) { <hydra-history kind="COMPANY" [mark]="profile()" /> }
     </div>
 
     <app-groupement-panel #panel [profile]="profile()" (saved)="loadGroupements()" />

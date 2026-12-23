@@ -5,10 +5,8 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
 import { DialogModule } from 'primeng/dialog';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TabsModule } from 'primeng/tabs';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
-import { HistoryTimelineComponent } from '@app/shared/history-timeline.component';
-import { HistoryEntry } from '@app/core/models/history.model';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
@@ -20,7 +18,7 @@ import { OrderTableComponent } from './order/order-table.component';
 
 @Component({
     selector: 'app-bc-detail',
-    imports: [RouterLink, RecordChainComponent, ButtonModule, DialogModule, FormsModule, TabsModule, HistoryTimelineComponent,
+    imports: [RouterLink, RecordChainComponent, ButtonModule, DialogModule, FormsModule, HistoryComponent,
         DocumentFileActionsComponent, CostKeyCardComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
@@ -43,13 +41,6 @@ import { OrderTableComponent } from './order/order-table.component';
           <a class="back" [routerLink]="'/stock/commandes'"><i class="pi pi-arrow-left"></i> Retour</a>
         </header>
         <app-record-chain style="margin-bottom: var(--hy-4)" kind="orders" [id]="bc()!.id" [version]="bc()" />
-        <p-tabs [value]="tab()" (valueChange)="openTab($event)">
-          <p-tablist>
-            <p-tab value="details"><i class="pi pi-file"></i> Détails</p-tab>
-            <p-tab value="history"><i class="pi pi-history"></i> Historique</p-tab>
-          </p-tablist>
-          <p-tabpanels>
-          <p-tabpanel value="details">
         <div class="card">
           <div class="info-grid">
             <div class="info"><label>Date</label><span>{{ bc()?.orderedAt || '—' }}</span></div>
@@ -76,7 +67,7 @@ import { OrderTableComponent } from './order/order-table.component';
             }
             @if (bc()?.status === 'PENDING_APPROVAL') {
               <p class="visa-hint"><i class="pi pi-hourglass" aria-hidden="true"></i>
-                En attente de visa (chef de projet, puis Direction). Suivez l'avancement dans l'onglet Historique ou dans « Mes actions ».</p>
+                En attente de visa (chef de projet, puis Direction). Suivez l'avancement dans « Mes actions ».</p>
               @if (cumulAbove(); as cumul) {
                 <p class="visa-hint"><i class="pi pi-calculator" aria-hidden="true"></i>
                   Visa requis : cumul de {{ cumul }} TND sur 30 jours avec ce fournisseur.</p>
@@ -99,14 +90,7 @@ import { OrderTableComponent } from './order/order-table.component';
             }
           </div>
         </div>
-          </p-tabpanel>
-          <p-tabpanel value="history">
-            <div class="card">
-              <app-history-timeline [entries]="history()" [loading]="historyLoading()" [error]="historyError()" (retry)="loadHistory()" />
-            </div>
-          </p-tabpanel>
-          </p-tabpanels>
-        </p-tabs>
+        <hydra-history kind="ORDER" [id]="bc()!.id" [mark]="bc()" />
       } @else if (loading()) {
         <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
       }
@@ -190,28 +174,6 @@ export class BcDetailComponent implements OnInit {
   closeVisible = signal(false);
   sv = bcStatusVisual;
 
-  // F3 — « Historique » tab, loaded the first time it is opened (and again after each action).
-  tab = signal<string | number>('details');
-  history = signal<HistoryEntry[]>([]);
-  historyLoading = signal(false);
-  historyError = signal(false);
-  private historyLoaded = false;
-
-  openTab(value: string | number | undefined): void {
-    this.tab.set(value ?? 'details');
-    if (value === 'history' && !this.historyLoaded) this.loadHistory();
-  }
-
-  loadHistory(): void {
-    const bc = this.bc(); if (!bc) return;
-    this.historyLoading.set(true);
-    this.historyError.set(false);
-    this.purchase.getBcHistory(bc.id).subscribe({
-      next: h => { this.history.set(h); this.historyLoading.set(false); this.historyLoaded = true; },
-      error: () => { this.historyLoading.set(false); this.historyError.set(true); }
-    });
-  }
-
   // F8: « Corriger » opens the new draft on the same page, so the page follows the route parameter.
   private params = this.route.paramMap.pipe(takeUntilDestroyed());
 
@@ -220,8 +182,6 @@ export class BcDetailComponent implements OnInit {
       const id = p.get('id');
       if (!id) return;
       this.loading.set(true);
-      this.historyLoaded = false;
-      this.tab.set('details');
       this.purchase.getBc(id).subscribe(bc => { this.bc.set(bc); this.loading.set(false); });
     });
   }
@@ -246,7 +206,7 @@ export class BcDetailComponent implements OnInit {
 
   confirm(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.confirmBc(bc.id, bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.historyLoaded = false; this.msgs.add(updated.status === 'PENDING_APPROVAL'
+    this.purchase.confirmBc(bc.id, bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add(updated.status === 'PENDING_APPROVAL'
         ? { severity: 'info', summary: 'BC envoyé au visa', detail: 'Montant au-dessus du seuil : le chef de projet puis la Direction doivent le viser.' }
         : { severity: 'success', summary: 'BC confirmé' }); } });
   }
@@ -260,7 +220,7 @@ export class BcDetailComponent implements OnInit {
       this.closing.set(false);
       this.closeVisible.set(false);
       if (updated) {
-        this.bc.set(updated); this.historyLoaded = false;
+        this.bc.set(updated);
         this.msgs.add({ severity: 'success', summary: 'Commande clôturée', detail: 'Le bon de commande est maintenant clos.' });
       }
     });
@@ -268,7 +228,7 @@ export class BcDetailComponent implements OnInit {
 
   cancel(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.cancelBc(bc.id, 'Annulé depuis le détail', bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.historyLoaded = false; this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
+    this.purchase.cancelBc(bc.id, 'Annulé depuis le détail', bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
   }
 
 

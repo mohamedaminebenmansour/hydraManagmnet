@@ -67,6 +67,7 @@
         } @else { <hydra-button class="left" kind="quiet" icon="close" label="Annuler cette facture" (press)="cancelling.set(true)" /> }
       }
     </div>
+    <hydra-history kind="INVOICE" [id]="f.id" [mark]="f" />
   </hydra-page>
 
   <app-document-picker-dialog [projectId]="f.projectId" kind="FACTURE" [(visible)]="picking" (picked)="link($event)" />

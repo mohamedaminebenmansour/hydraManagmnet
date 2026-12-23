@@ -17,6 +17,7 @@ import {
   DOC_TYPE_LABELS, DOC_STATUS_LABELS, DOC_STATUS_SEVERITY, Document, Revision
 } from '@app/core/models/document.model';
 import { Ticket, TICKET_STATUS_LABELS, TICKET_STATUS_SEVERITY } from '@app/core/models/ticket.model';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
@@ -24,7 +25,7 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
 @Component({
     selector: 'app-document-detail',
     imports: [
-        FormsModule, ButtonModule, DialogModule, SelectModule, TagModule, ChipModule,
+        HistoryComponent, FormsModule, ButtonModule, DialogModule, SelectModule, TagModule, ChipModule,
         FileUploadModule, ProgressBarModule, EmptyStateComponent, LoadErrorComponent,
         DocumentFileActionsComponent // PHASE-B-DOC-ACTIONS
     ],

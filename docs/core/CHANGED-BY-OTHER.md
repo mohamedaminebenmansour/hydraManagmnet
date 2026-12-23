@@ -1,6 +1,6 @@
 # « Someone else changed this » (T79)
 
-> Decision **D211** (`docs/plan-metier/39-ARGENT-LECONS.md` §9.3), base item B1 of `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`. Owner's go of 23/12/2026.
+> Decision **D212** (`docs/plan-metier/39-ARGENT-LECONS.md` §9.3), base item B1 of `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`. Owner's go of 23/12/2026.
 
 ## 1. Problem
 Two people open the same order. The first saves a price, the second saves the old form a minute later: the first change is lost and nobody knows. Worse: a person confirms an order or validates an

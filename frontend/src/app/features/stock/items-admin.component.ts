@@ -38,9 +38,11 @@ const UOM_OPTIONS = [
  * Layout: hand-built HTML table (default for HYDRA lists). One "add" dialog
  * covers create + edit. Aliases are managed in a secondary dialog.
  */
+import { HistoryComponent } from '@app/shared/history/history.component';
+import { PanelComponent } from '@app/shared/ui/panel.component';
 @Component({
     selector: 'app-items-admin',
-    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
+    imports: [HistoryComponent, PanelComponent, FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
     template: `
     <section class="ia">
       <header class="ia-head">
@@ -77,7 +79,7 @@ const UOM_OPTIONS = [
                 <th>Unité</th>
                 <th>Alias</th>
                 <th>Statut</th>
-                @if (canAdmin()) { <th class="col-actions">Actions</th> }
+                <th class="col-actions">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -106,13 +108,15 @@ const UOM_OPTIONS = [
                       {{ it.active ? 'Actif' : 'Inactif' }}
                     </span>
                   </td>
-                  @if (canAdmin()) {
-                    <td class="col-actions">
+                  <td class="col-actions">
+                    <button pButton icon="pi pi-history" [text]="true" severity="secondary" [attr.aria-label]="'Historique de ' + it.name"
+                            pTooltip="Historique" tooltipPosition="left" (click)="historyOf.set(it); historyOpen.set(true)"></button>
+                    @if (canAdmin()) {
                       <button pButton icon="pi pi-pencil" [text]="true"
                               pTooltip="Modifier" tooltipPosition="left"
                               (click)="openEdit(it)"></button>
-                    </td>
-                  }
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -187,6 +191,9 @@ const UOM_OPTIONS = [
           <p-button label="Fermer" [text]="true" (onClick)="aliasVisible.set(false)" />
         </ng-template>
       </p-dialog>
+      <hydra-panel [title]="'Historique : ' + (historyOf()?.name ?? '')" [(open)]="historyOpen">
+        @if (historyOf(); as it) { <hydra-history kind="ITEM" [id]="it.id" [open]="true" /> }
+      </hydra-panel>
     </section>
   `,
     styles: [`
@@ -286,6 +293,8 @@ export class ItemsAdminComponent implements OnInit {
 
   // Aliases dialog state
   aliasVisible = signal(false);
+  historyOpen = signal(false);
+  historyOf = signal<StockItem | null>(null);
   aliasTarget = signal<StockItem | null>(null);
   aliases = signal<ItemAlias[]>([]);
   newAlias = '';

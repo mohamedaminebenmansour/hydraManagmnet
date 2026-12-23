@@ -1,3 +1,5 @@
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -10,12 +12,13 @@ import { UserService } from '@app/core/services/user.service';
 import { AccountService } from '@app/core/services/account.service';
 import { UserDto, UserActivity } from '@app/core/models/user.model';
 import { LeaveDialogComponent } from './leave-dialog.component';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { roleVisual, avatarGradient, initials, ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { userStatusVisual } from './user-status';
 
 @Component({
     selector: 'app-user-panel',
-    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent],
+    imports: [HistoryComponent, FormsModule, ButtonModule, InputTextModule, DatePickerModule, DrawerModule, LeaveDialogComponent],
     template: `
     <p-drawer [visible]="visible()" (visibleChange)="visible.set($event)" position="right"
               [style]="{width: '560px'}" styleClass="user-panel-drawer">
@@ -154,6 +157,7 @@ import { userStatusVisual } from './user-status';
               }
             </div>
           }
+          @if (mayReadHistory && user(); as u) { <hydra-history kind="USER" [id]="u.id" [mark]="u" /> }
         </div>
       }
     </p-drawer>
@@ -210,6 +214,8 @@ export class UserPanelComponent {
   private userService = inject(UserService);
   private accountService = inject(AccountService);
   private msgs = inject(MessageService);
+  private auth = inject(AuthService);
+  protected readonly mayReadHistory = this.auth.can(PERM.USER_CREATE) || this.auth.can(PERM.USER_UPDATE);
 
   visible = signal(false);
   user = signal<UserDto | null>(null);

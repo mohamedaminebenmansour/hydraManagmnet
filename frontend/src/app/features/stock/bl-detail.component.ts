@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
@@ -11,7 +12,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
 
 @Component({
     selector: 'app-bl-detail',
-    imports: [RouterLink, ButtonModule, DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
+    imports: [HistoryComponent, RouterLink, ButtonModule, DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bl-detail">
       @if (bl()) {
@@ -52,6 +53,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
             }
           </div>
         </div>
+        <hydra-history kind="RECEIPT" [id]="bl()!.id" [mark]="bl()" />
       } @else if (loading()) { <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div> }
     </section>
   `,

@@ -114,6 +114,7 @@
         }
       }
     </div>
+    <hydra-history kind="MARKET" [id]="d.market.id" [mark]="d" />
   } @else { <p role="status">Chargement…</p> }
 </hydra-page>
 <app-market-form (saved)="load()" />

@@ -20,7 +20,7 @@ export const ACTIONS: Record<string, string> = {
   ROLE_CREATED: 'Rôle créé', ROLE_DUPLICATED: 'Rôle copié', ROLE_UPDATED: 'Rôle modifié',
   // entreprise
   ORG_BOOTSTRAPPED: 'Entreprise ouverte dans HYDRA', COMPANY_PROFILE_UPDATED: "Fiche de l'entreprise modifiée",
-  COMPANY_LOGO_UPDATED: 'Logo changé', COMPANY_LOGO_REMOVED: 'Logo supprimé',
+  NOTICE_SETTINGS_CHANGED: "Réglage de l'e-mail du matin modifié", COMPANY_LOGO_UPDATED: 'Logo changé', COMPANY_LOGO_REMOVED: 'Logo supprimé',
   GROUPEMENT_CREATED: 'Groupement créé', GROUPEMENT_UPDATED: 'Groupement modifié', GROUPEMENT_ARCHIVED: 'Groupement archivé',
   PERIOD_CLOSED: 'Mois clôturé', PERIOD_REOPENED: 'Mois rouvert', CHECK_RULES_CHANGED: 'Réglages des contrôles modifiés',
   // chantiers
@@ -99,7 +99,7 @@ export const ACTIONS: Record<string, string> = {
 
 export const ENTITIES: Record<string, { icon: string; label: string }> = {
   app_user: { icon: 'pi-user', label: 'Utilisateur' }, role: { icon: 'pi-id-card', label: 'Rôle' }, organization: { icon: 'pi-building', label: 'Entreprise' },
-  company_profile: { icon: 'pi-building', label: "Fiche de l'entreprise" }, groupement: { icon: 'pi-users', label: 'Groupement' }, period_close: { icon: 'pi-calendar', label: 'Clôture' },
+  notice_setting: { icon: 'pi-envelope', label: 'E-mail du matin' }, company_profile: { icon: 'pi-building', label: "Fiche de l'entreprise" }, groupement: { icon: 'pi-users', label: 'Groupement' }, period_close: { icon: 'pi-calendar', label: 'Clôture' },
   project: { icon: 'pi-briefcase', label: 'Chantier' }, project_role_assignee: { icon: 'pi-users', label: "Rôle dans l'équipe" }, project_process_template: { icon: 'pi-sitemap', label: 'Circuit du chantier' },
   project_article: { icon: 'pi-list', label: 'Article' }, ouvrage: { icon: 'pi-box', label: 'Ouvrage' }, bordereau_version: { icon: 'pi-list', label: 'Bordereau' }, bordereau_line: { icon: 'pi-list', label: 'Ligne du bordereau' },
   site_entry: { icon: 'pi-camera', label: 'Saisie de terrain' }, document: { icon: 'pi-file', label: 'Document' }, doc_folder: { icon: 'pi-folder', label: 'Dossier' },

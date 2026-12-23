@@ -99,7 +99,7 @@ figures he may not read, gets 403 on the company dashboard and 404 on another ch
 Front: `dashboard.spec.ts` (words, comparisons, links exist in the routes, A12 words).
 
 ## 7. Not in this step
-The forecast (T31), sending the PDF by e-mail (`52` N-05), Arabic.
+The forecast (T31), Arabic. Sending the PDF by e-mail is built since: T61, `docs/modules/platform/mail-du-matin.md` §4.
 
 ## 8. Acceptance (owner, by hand, with the demo money `HYDRA_DEMO_MONEY=true`)
 1. Accueil → « Tableau de bord »: the sentence matches the figures; « Argent disponible » equals banks + boxes + on the road of « État des comptes ».

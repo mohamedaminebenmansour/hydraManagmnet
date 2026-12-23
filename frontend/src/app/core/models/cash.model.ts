@@ -289,6 +289,10 @@ export const TIMELINE_ACTION_VISUAL: Record<string, { label: string; icon: strin
   CASH_TRANSIT_CONFIRMED:  { label: 'Argent reçu',                 icon: 'pi-inbox',        color: '#16a34a' },
   CASH_MOVEMENT_REVERSED:  { label: 'Contre-passée',               icon: 'pi-replay',       color: '#b91c1c' },
   CASH_VOID_REQUESTED:     { label: 'Annulation demandée',         icon: 'pi-question-circle', color: '#d97706' },
+  PAYMENT_VOUCHER_OPENED:  { label: 'Bon pour paiement ouvert',    icon: 'pi-file',         color: '#0891b2' },
+  PAYMENT_VOUCHER_PROOF:   { label: 'Preuve du bon jointe',        icon: 'pi-paperclip',    color: '#7c3aed' },
+  PAYMENT_REASON_WRITTEN:  { label: 'Raison écrite, sans document', icon: 'pi-comment',     color: '#0891b2' },
+  PAYMENT_SOURCE_ATTACHED: { label: 'Document du paiement joint',  icon: 'pi-paperclip',    color: '#7c3aed' },
   PAYMENT_LINKED_TO_FACTURE: { label: 'Liée à une facture',        icon: 'pi-link',         color: '#0891b2' },
   DOCUMENT_ATTACHED_TO_MOVEMENT: { label: 'Pièce justificative jointe', icon: 'pi-paperclip', color: '#7c3aed' },
 };

@@ -9,6 +9,7 @@ import { PurchaseService } from '@app/core/services/purchase.service';
 import { BankSeenMarkComponent } from '@app/features/cash/bank/bank-seen.component';
 import { PayPanelComponent } from '@app/features/cash/operation/pay-panel.component';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
 import { RecordChainComponent } from '@app/shared/chain/record-chain.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -29,7 +30,7 @@ const PAYMENTS = {
 /** One invoice: what it says, what was received, and the decision. Once validated, what is paid and what is left. */
 @Component({
   selector: 'app-facture-detail',
-  imports: [DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, ErrorComponent,
+  imports: [HistoryComponent, DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, ErrorComponent,
     InvoiceMatchComponent, MoneyComponent, PageComponent, PayPanelComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './facture-detail.component.html',

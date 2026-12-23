@@ -198,6 +198,7 @@
         }
       }
     </div>
+    <hydra-history kind="CONTRACT" [id]="d.contract.id" [mark]="d" />
   } @else { <p role="status">Chargement…</p> }
 </hydra-page>
 <app-contract-form (saved)="load()" />
