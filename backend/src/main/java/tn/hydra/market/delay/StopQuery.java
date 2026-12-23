@@ -30,10 +30,10 @@ public class StopQuery {
 
     public record StopFile(UUID id, String kind, String name, boolean image) {}
 
-    /** days: up to today when the site is still stopped. due: see {@link StopRules.Read}. answer: the paper that accepted it. canWrite: this person may follow the request. marketId: only for that person, null when the chantier has no market. */
+    /** days: up to today when the site is still stopped. due: see {@link StopRules.Read}. answer: the paper that accepted it. canWrite: this person may follow the request. marketId: only for that person, null when the chantier has no market. overlap: another stop of the same chantier on the same days, in words; it is said, never refused. */
     public record Row(UUID id, UUID projectId, String projectName, UUID causeId, String cause, boolean weather, boolean byClient, LocalDate startedOn, LocalDate endedOn, long days, String place, String note,
                       BigDecimal rainMm, BigDecimal windKmh, LocalDate requestedOn, String requestRef, LocalDate refusedOn, String refuseNote, StopRules.State state, boolean open, LocalDate due,
-                      boolean late, String proof, boolean askedLate, String answer, List<StopFile> files, String by, int version, boolean canDeclare, boolean canWrite, UUID marketId) {}
+                      boolean late, String proof, boolean askedLate, String answer, List<StopFile> files, String by, int version, boolean canDeclare, boolean canWrite, UUID marketId, String overlap) {}
 
     public record Filter(List<String> project, List<String> state, List<String> cause, String q) {}
 
@@ -123,7 +123,10 @@ public class StopQuery {
                        (select string_agg(case o.paper when 'AVENANT' then 'Avenant' else 'OS' end || coalesce(' n°' || o.number, '') || ' du ' || to_char(o.dated_on, 'DD/MM/YYYY'), ', ' order by o.dated_on)
                           from mkt_service_order o where o.stop_id = s.id and o.cancelled_at is null),
                        (? or (hydra_has_permission(?, 'STOP_DECLARE') and hydra_sees_project(s.project_id, ?, 'STOP_DECLARE'))),
-                       (? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(s.project_id, ?, 'MARKET_WRITE'))), m.id
+                       (? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(s.project_id, ?, 'MARKET_WRITE'))), m.id,
+                       (select string_agg(c2.label || ', du ' || to_char(s2.started_on, 'DD/MM/YYYY') || coalesce(' au ' || to_char(s2.ended_on, 'DD/MM/YYYY'), ', encore arrêté'), ' ; ' order by s2.started_on)
+                          from mkt_stop s2 join mkt_stop_cause c2 on c2.id = s2.cause_id where s2.org_id = s.org_id and s2.project_id = s.project_id and s2.id <> s.id and s2.cancelled_at is null
+                           and s2.started_on <= coalesce(s.ended_on, 'infinity') and s.started_on <= coalesce(s2.ended_on, 'infinity'))
                   from mkt_stop s join project p on p.id = s.project_id join mkt_stop_cause c on c.id = s.cause_id left join app_user u on u.id = s.created_by
                   left join mkt_market m on m.project_id = s.project_id and m.archived_at is null left join mkt_contract_card k on k.market_id = m.id
                  where s.org_id = ? and s.cancelled_at is null and (?::uuid is null or s.project_id = ?) and (?::uuid is null or s.id = ?)
@@ -141,7 +144,7 @@ public class StopQuery {
             LocalDate until = last != null ? last : today;
             return new Row(stop, rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getBoolean(6), rs.getBoolean(7), first, last,
                     Math.max(0, ChronoUnit.DAYS.between(first, until) + 1), rs.getString(11), rs.getString(12), rain, wind, asked, rs.getString(16), refused, rs.getString(18), r.state(), r.open(), r.due(),
-                    r.late(), r.proof(), StopRules.askedLate(first, asked, requestDays), answer, mine, rs.getString(19), rs.getInt(20), rs.getBoolean(24), rs.getBoolean(25), rs.getBoolean(25) ? rs.getObject(26, UUID.class) : null);
+                    r.late(), r.proof(), StopRules.askedLate(first, asked, requestDays), answer, mine, rs.getString(19), rs.getInt(20), rs.getBoolean(24), rs.getBoolean(25), rs.getBoolean(25) ? rs.getObject(26, UUID.class) : null, rs.getString(27));
         }, owner(me), me.getId(), me.getId(), owner(me), me.getId(), me.getId(), me.getOrgId(), projectId, projectId, id, id, owner(me), me.getId(), me.getId());
     }
 

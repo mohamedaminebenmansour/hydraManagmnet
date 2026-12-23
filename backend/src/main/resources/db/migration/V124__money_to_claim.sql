@@ -94,3 +94,8 @@ end $$;
 select hydra_enable_history('mkt_claim_setting');
 select hydra_enable_history('mkt_interest_rate');
 select hydra_enable_history('mkt_claim', 'market_id');
+
+-- 7. Finance follows the payments of the client (CB10) and may claim: it also writes the letter of its claim. ---------------------------------------------------------
+insert into role_permission (role_id, permission_id)
+select r.id, 'LETTER_WRITE' from role r where r.org_id is null and r.code = 'FINANCE'
+on conflict (role_id, permission_id) do nothing;

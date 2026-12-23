@@ -133,6 +133,23 @@ class ClaimTest extends ServerTest {
         assertThat(JsonPath.<Integer>read(ok(get(owner, API + "?state=LATE&q=ordre")), "$.rows.total")).isEqualTo(1);
     }
 
+    /** AR9, LR8: finance writes the letter of its claim, the office files the stamped copy; cancelled, the claim is to ask again. */
+    @Test
+    void financeWritesItsLetter_andACancelledLetterAsksNothing() {
+        String finance = signIn(user("FINANCE", false)), id = UUID.randomUUID().toString(), letter = UUID.randomUUID().toString();
+        ok(claim(finance, id, "INDEMNITY", "4000", stop("Ordre du client"), null));
+        assertThat(JsonPath.<String>read(ok(post(finance, "/api/letters/prepare", "{\"code\":\"INDEMNITY\",\"claimId\":\"" + id + "\"}")), "$.claimId")).isEqualTo(id);
+        ok(form(finance, "/api/letters", "letter", "{\"id\":\"" + letter + "\",\"projectId\":\"" + site + "\",\"direction\":\"OUT\",\"datedOn\":\"" + today + "\",\"partyName\":\"MO-A\","
+                + "\"subject\":\"Indemnité\",\"body\":\"Bonjour\",\"channel\":\"HAND\",\"claimId\":\"" + id + "\",\"version\":0}", "files", "image/png", 0));
+        ok(post(finance, "/api/letters/" + letter + "/issue?version=0", ""));
+        ok(form(member("BUREAU", site), "/api/letters/" + letter + "/stamp", "stamp", "{\"on\":\"" + today + "\",\"version\":1}", "file", "image/png", 1));
+        assertThat(JsonPath.<String>read(ok(get(finance, API + "/" + id)), "$.state")).isEqualTo("WAITING");
+        ok(post(finance, "/api/letters/" + letter + "/cancel", "{\"text\":\"Montant faux\",\"version\":2}"));
+        String c = ok(get(finance, API + "/" + id));
+        assertThat(JsonPath.<String>read(c, "$.state")).isEqualTo("TO_ASK");
+        assertThat(JsonPath.<Object>read(c, "$.askRef")).isNull();
+    }
+
     @Test
     void rights() {
         String stop = stop("Ordre du client"), id = UUID.randomUUID().toString();

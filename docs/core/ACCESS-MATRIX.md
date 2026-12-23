@@ -73,7 +73,7 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 
 `LETTER_READ`, `LETTER_WRITE` (V123, T95): the register of letters of one's chantiers. Writing: Gérant, chef de projet, conducteur, bureau, contrôle documentaire. Reading only: direction, finance, ingénieur. Proof: `LetterTest`.
 
-Money to claim (V124, T104): no new permission. Reading with `MARKET_READ`; asking with `MARKET_WRITE` or `CASH_DRAFT`; limits and interest rates with `ORG_SETTINGS`. Proof: `ClaimTest`.
+Money to claim (V124, T104): no new permission; finance also receives `LETTER_WRITE` (it writes the letter of its claim). Reading with `MARKET_READ`; asking with `MARKET_WRITE` or `CASH_DRAFT`; limits and interest rates with `ORG_SETTINGS`. Proof: `ClaimTest`.
 
 - « Own box »: the rule exists (`hydra_sees_pot`), but the cash pages still ask for `CASH_READ`. The holder reads the own
   box, and only that one, on « Ma caisse » (T68, `/api/my-cash-boxes`, right `FIELD_CREATE`). A conducteur or chef de projet who holds the central box already sees it.

@@ -25,8 +25,8 @@ public class LetterModels {
     /** The first texts. No article of the law is written here when its application to the contract is not sure: the contract is named instead. */
     private static final List<Model> FIRST = List.of(
             new Model(null, "STOP", "Demande d'arrêt et de jours", "Demande d'arrêt des travaux à partir du {premier jour}",
-                    HELLO + "Dans le cadre du marché {marché} relatif au projet « {chantier} », nous vous informons que les travaux sont arrêtés depuis le {premier jour}, à l'endroit suivant : {lieu}.\n\n"
-                    + "Cause : {cause}. {mesure}\n\nNous vous demandons d'établir un ordre de service d'arrêt à compter de cette date et d'ajouter les jours perdus au délai du marché. Les preuves sont jointes à la présente." + BYE, 10, true),
+                    HELLO + "Dans le cadre du marché {marché} relatif au projet « {chantier} », nous vous informons que les travaux {période}, à l'endroit suivant : {lieu}.\n\n"
+                    + "Cause : {cause}. {mesure}\n\nNous vous demandons d'établir un ordre de service d'arrêt à compter du {premier jour} et d'ajouter les jours perdus au délai du marché. Les preuves sont jointes à la présente." + BYE, 10, true),
             new Model(null, "RESERVES", "Réserves sur un ordre de service", "Réserves sur l'ordre de service {ordre}",
                     HELLO + "Nous avons reçu le {ordre reçu le} l'ordre de service {ordre}, relatif au marché {marché}, projet « {chantier} ».\n\nNous l'exécutons avec les réserves suivantes :\n- \n\n"
                     + "Nous vous demandons de bien vouloir en tenir compte et nous restons à votre disposition pour une réunion." + BYE, 15, true),

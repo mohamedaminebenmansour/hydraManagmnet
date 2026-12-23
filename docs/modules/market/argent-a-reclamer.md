@@ -13,11 +13,11 @@ A person decides, the letter leaves, the answer is recorded. HYDRA never writes 
 - **AR4 — Late interest**, for each bill **accepted** by the client (art. 101 to 103). The last day is the acceptance + the payment delay of the market (CB9). Simple interest: each day counts the money still missing that day, at the rate of
   that day, divided by 365 (or 360). A bill sent back, or not accepted yet, counts nothing.
 - **AR5 — Never twice.** What was already asked or given up is subtracted. Under the minimum (100 TND) it is not proposed.
-- **AR6 — The request is a letter** (`docs/modules/letter/`). The amount, the reason and the calculation of each bill are in the text. The stamped letter says by itself that the request was made, with its date and number. The calculation is frozen the
+- **AR6 — The request is a letter** (`docs/modules/letter/`). The amount, the reason and the calculation of each bill are in the text. The stamped letter says by itself that the request was made, with its date and number; cancelling that letter puts the claim back to « à demander », unless the client has answered. The calculation is frozen the
   day it is decided. « Accepté » is a promise of the client: the money comes through a décompte or a transfer.
 - **AR7 — HYDRA knows no rate.** The company copies the rate of the central bank with its first day. Without a rate for one day, no amount: « taux à saisir ». A wrong rate is removed, and the history keeps it.
 - **AR8 — Indemnity**: each stop whose cause is « causé par le client » (art. 86 asks for a costed request with its proofs). The person types the amount.
-- **AR9 — Rights.** Reading: `MARKET_READ`. Asking: `MARKET_WRITE`, or `CASH_DRAFT` (finance follows the payment, as CB10). Limits and rates: `ORG_SETTINGS`.
+- **AR9 — Rights.** Reading: `MARKET_READ`. Asking: `MARKET_WRITE`, or `CASH_DRAFT` (finance follows the payment, as CB10). Finance therefore also receives `LETTER_WRITE`, to write and number the letter of its claim. The stamped copy is filed by who may add documents (office, project manager), or finance says « Demande faite au client » itself. The company can take it back in « Rôles ». Limits and rates: `ORG_SETTINGS`.
 
 ## 3. Example (tests `ClaimRulesTest`, `ClaimTest`)
 Bill of 100 000 to pay before 31/03, rate 7.3 %, year of 365 days. 50 000 paid 10 days late: 100. 30 000 still missing after 91 days: 546. 20 000 paid in time: 0. Interest: **646 TND**.

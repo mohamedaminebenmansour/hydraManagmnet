@@ -100,6 +100,13 @@ public class ClaimService {
                 on, number, me.getId(), id, me.getOrgId());
     }
 
+    /** LR8: that letter is cancelled: the claim is to ask again, unless the client has already answered. */
+    @Transactional
+    public void letterCancelled(AppUser me, UUID id, String number) {
+        if (jdbc.update("update mkt_claim set asked_on = null, ask_ref = null, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and ask_ref = ? and answered_on is null and cancelled_at is null",
+                me.getId(), id, me.getOrgId(), number) > 0) audit.log("CLAIM_STEP_CANCELLED", "mkt_claim", id, "{}");
+    }
+
     @Transactional
     public void answer(AppUser me, UUID id, AnswerRequest r) {
         ClaimQuery.Row c = follow(me, id, State.WAITING);

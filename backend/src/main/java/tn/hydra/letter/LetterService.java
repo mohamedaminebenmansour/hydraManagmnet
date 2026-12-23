@@ -165,13 +165,39 @@ public class LetterService {
         audit.log(why == null ? "LETTER_REOPENED" : "LETTER_CLOSED", "let_letter", id, "{}");
     }
 
-    /** The number stays in the register, with the reason (LR1). */
+    /** The number stays in the register, with the reason (LR1). What it asked for is no longer asked, unless another stamped letter asks it (LR8). */
     @Transactional
     public void cancel(AppUser me, UUID id, WhyRequest r) {
-        follow(me, id);
+        LetterQuery.Row l = follow(me, id);
         saved(jdbc.update("update let_letter set cancelled_at = now(), cancelled_by = ?, cancel_reason = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ? and cancelled_at is null",
                 me.getId(), need(r.text(), 3, 300, "La raison"), me.getId(), id, me.getOrgId(), r.version()));
+        if ("OUT".equals(l.direction()) && l.receivedOn() != null) release(me, l);
         audit.log("LETTER_CANCELLED", "let_letter", id, "{}");
+    }
+
+    private void release(AppUser me, LetterQuery.Row l) {
+        if (l.stopId() != null) {
+            stopSteps.letterCancelled(me, l.stopId(), l.number(), jdbc.queryForList("select document_id from let_file where letter_id = ? and org_id = ? and kind = 'STAMPED'", UUID.class, l.id(), me.getOrgId()));
+            other(me, "stop_id", l.stopId(), (on, number, doc) -> stopSteps.askedByLetter(me, l.stopId(), on, number, doc));
+        }
+        if (l.orderId() != null) {
+            orders.reservesCancelled(me, l.orderId(), l.receivedOn());
+            other(me, "order_id", l.orderId(), (on, number, doc) -> orders.reservedByLetter(me, l.orderId(), on));
+        }
+        if (l.claimId() != null) {
+            claims.letterCancelled(me, l.claimId(), l.number());
+            other(me, "claim_id", l.claimId(), (on, number, doc) -> claims.askedByLetter(me, l.claimId(), on, number));
+        }
+    }
+
+    private interface Asked { void by(LocalDate on, String number, UUID stampedCopy); }
+
+    /** The first other stamped letter about the same thing, if there is one. */
+    private void other(AppUser me, String column, UUID about, Asked then) {
+        jdbc.query("select l.received_on, l.number, f.document_id from let_letter l join let_file f on f.letter_id = l.id and f.kind = 'STAMPED' and f.removed_at is null where l.org_id = ? and l." + column
+                        + " = ? and l.number is not null and l.received_on is not null and l.cancelled_at is null order by l.received_on, l.number limit 1",
+                (rs, n) -> new Object[] {rs.getObject(1, LocalDate.class), rs.getString(2), rs.getObject(3, UUID.class)}, me.getOrgId(), about)
+                .forEach(r -> then.by((LocalDate) r[0], (String) r[1], (UUID) r[2]));
     }
 
     private LetterQuery.Row follow(AppUser me, UUID id) {

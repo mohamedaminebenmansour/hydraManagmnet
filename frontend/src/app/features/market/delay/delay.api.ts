@@ -31,7 +31,7 @@ export interface Stop {
   id: string; projectId: string; projectName: string; causeId: string; cause: string; weather: boolean; byClient: boolean; startedOn: string; endedOn: string | null; days: number; place: string | null;
   note: string | null; rainMm: number | null; windKmh: number | null; requestedOn: string | null; requestRef: string | null; refusedOn: string | null; refuseNote: string | null; state: StopState;
   open: boolean; due: string | null; late: boolean; proof: string | null; askedLate: boolean; answer: string | null; files: StopFile[]; by: string | null; version: number;
-  canDeclare: boolean; canWrite: boolean; marketId: string | null;
+  canDeclare: boolean; canWrite: boolean; marketId: string | null; overlap: string | null;
 }
 export interface StopRequest {
   id: string; projectId: string; causeId: string; startedOn: string; endedOn: string | null; place: string | null; note: string | null; rainMm: number | null; windKmh: number | null; version: number;
