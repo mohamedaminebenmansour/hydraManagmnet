@@ -38,9 +38,13 @@ public class AttachmentService {
 
     public record AttachmentRequest(LocalDate periodEnd, String note, List<Qty> lines, Integer version) {}
 
-    /** One line of the preview: before, period, after, its amount; over = cumul above the contract quantity. */
+    /**
+     * One line of the preview: before, period, after, its amount; over = cumul above the contract quantity.
+     * onSite: the cumul accepted on site for this subcontractor until the end of the period; unnamed: accepted without saying who did it (T114).
+     */
     public record PreviewLine(UUID contractLineId, String designation, String unit, BigDecimal unitPrice, BigDecimal contractQuantity,
-                              BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over) {}
+                              BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
+                              BigDecimal onSite, BigDecimal unnamed) {}
 
     /** points: what the contract still lacks, with what the company does about it (T97). */
     public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors, List<ControlGate.Point> points) {}
@@ -52,10 +56,13 @@ public class AttachmentService {
     private final AccountQuery query;
     private final EventLogService audit;
 
+    private final SiteWorkQuery site;
     private final ContractProofs proofs;
     private final ControlGate gate;
 
-    public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit, ContractProofs proofs, ControlGate gate) {
+    public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit, ContractProofs proofs, ControlGate gate,
+                             SiteWorkQuery site) {
+        this.site = site;
         this.proofs = proofs;
         this.gate = gate;
         this.jdbc = jdbc;
@@ -66,12 +73,12 @@ public class AttachmentService {
 
     /** The figures of an attachement before it is saved. « Before » is the validated cumul: the quantities of a draft are replaced, never added. */
     @Transactional(readOnly = true)
-    public Preview preview(AppUser me, UUID contractId, List<Qty> typed) {
+    public Preview preview(AppUser me, UUID contractId, List<Qty> typed, LocalDate end) {
         Header h = access.header(me, contractId, SubcontractAccess.WRITE);
-        return preview(me, h, typed);
+        return preview(me, h, typed, end == null ? LocalDate.now(SubcontractAccess.TUNIS) : end);
     }
 
-    private Preview preview(AppUser me, Header h, List<Qty> typed) {
+    private Preview preview(AppUser me, Header h, List<Qty> typed, LocalDate end) {
         Map<UUID, BigDecimal> period = new HashMap<>();
         for (Qty q : typed == null ? List.<Qty>of() : typed) {
             if (q.contractLineId() == null) continue;
@@ -87,7 +94,9 @@ public class AttachmentService {
         List<PreviewLine> out = new ArrayList<>();
         List<String> warnings = new ArrayList<>(), errors = new ArrayList<>();
         BigDecimal periodAmount = BigDecimal.ZERO.setScale(3), afterAmount = BigDecimal.ZERO.setScale(3);
+        Map<UUID, SiteWorkQuery.Site> onSite = site.of(me, h, lines, end);
         for (Line l : lines) {
+            SiteWorkQuery.Site s = onSite.getOrDefault(l.id(), SiteWorkQuery.NOTHING);
             BigDecimal p = period.getOrDefault(l.id(), BigDecimal.ZERO), after = l.done().add(p);
             BigDecimal pa = Account.money(after.multiply(l.unitPrice())).subtract(l.doneAmount());
             boolean over = after.compareTo(l.quantity()) > 0;
@@ -97,7 +106,7 @@ public class AttachmentService {
                         + qty(after) + " sur " + qty(l.quantity()) + "). Vérifiez le métré.");
             }
             out.add(new PreviewLine(l.id(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after, pa,
-                    Account.money(after.multiply(l.unitPrice())), over));
+                    Account.money(after.multiply(l.unitPrice())), over, s.done(), s.unnamed()));
             periodAmount = periodAmount.add(pa);
             afterAmount = afterAmount.add(Account.money(after.multiply(l.unitPrice())));
         }
@@ -146,7 +155,7 @@ public class AttachmentService {
                 (rs, n) -> new Qty(rs.getObject(1, UUID.class), rs.getBigDecimal(2)), id);
         LocalDate end = jdbc.queryForObject("select period_end from sub_attachment where id = ?", LocalDate.class, id);
         // « done » counts the validated attachements only: the preview of the stored quantities is the truth.
-        Preview p = preview(me, h, stored);
+        Preview p = preview(me, h, stored, end);
         if (!p.errors().isEmpty()) throw new BusinessRuleException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
         gate.pass(me, "sub_attachment", id, h.projectId(), proofs.of(me, h, p.periodAmount(), hands(me, id)), reason);
@@ -194,7 +203,7 @@ public class AttachmentService {
         dateAfterLast(h.id(), r.periodEnd());
         // The quantities of the draft being changed are replaced: they are not « before ».
         List<Qty> typed = r.lines() == null ? List.of() : r.lines();
-        Preview p = preview(me, h, typed);
+        Preview p = preview(me, h, typed, r.periodEnd());
         if (!p.errors().isEmpty()) throw new BadRequestException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
     }
 

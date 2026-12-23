@@ -39,6 +39,7 @@ export const ACTIONS: Record<string, string> = {
   BORDEREAU_ARTICLE_RESUMED: 'Article repris',
   BORDEREAU_LIMIT_CHANGED: 'Alerte avenant changée',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
+  SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents
   DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_UPDATED: 'Document modifié',

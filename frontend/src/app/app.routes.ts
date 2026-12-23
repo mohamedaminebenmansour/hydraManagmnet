@@ -36,6 +36,9 @@ export const routes: Routes = [
       // T72: the dashboard is the first tab of the page of the chantier. The old address opens the same page.
       { path: 'projects/:id/tableau', canActivate: [permGuard(PERM.PROJECT_READ)],
         loadComponent: () => import('./features/projects/site-page.component').then(m => m.SitePageComponent) },
+      // T115: everything of one article of the bordereau.
+      { path: 'projects/:id/articles/:articleId', canActivate: [permGuard(PERM.PROJECT_READ)],
+        loadComponent: () => import('./features/projects/article-page.component').then(m => m.ArticlePageComponent) },
       { path: 'projects/:projectId/folders/:folderId', canActivate: [permGuard(PERM.DOCUMENT_READ)],
         loadComponent: () => import('./features/document/documents.component').then(m => m.DocumentsComponent) },
       { path: 'projects/:id/register', canActivate: [permGuard(PERM.DOCUMENT_READ)],
@@ -164,6 +167,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/field/field-list.component').then(m => m.FieldListComponent) },
       { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE)],
         loadComponent: () => import('./features/field/field-detail.component').then(m => m.FieldDetailComponent) },
+      // T59: the sheet of the day, and one day of one chantier.
+      { path: 'fiches', canActivate: [permGuard(PERM.FIELD_CREATE)],
+        loadComponent: () => import('./features/field/days.component').then(m => m.DaysComponent) },
+      { path: 'fiches/:projectId/:day', canActivate: [permGuard(PERM.FIELD_CREATE)],
+        loadComponent: () => import('./features/field/day-page.component').then(m => m.DayPageComponent) },
       // T68: the boxes this person holds, and nothing about another one.
       { path: 'ma-caisse', canActivate: [permGuard(PERM.FIELD_CREATE)],
         loadComponent: () => import('./features/field/my-box.component').then(m => m.MyBoxComponent) },

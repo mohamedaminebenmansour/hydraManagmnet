@@ -1,5 +1,6 @@
 import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { DialogModule } from 'primeng/dialog';
@@ -9,9 +10,7 @@ import { MessageService } from 'primeng/api';
 import { BordereauService } from '@app/core/services/bordereau.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import {
-  BordereauVersion, BordereauLine, ImportPreview, BordereauDiff, lineMontant
-} from '@app/core/models/bordereau.model';
+import { BordereauVersion, BordereauLine, ImportPreview, BordereauDiff, lineMontant } from '@app/core/models/bordereau.model';
 import { ProjectService } from '@app/core/services/project.service';
 import { DocumentService } from '@app/core/services/document.service';
 import { Ouvrage } from '@app/core/models/ouvrage.model';
@@ -23,7 +22,7 @@ import { BordereauHandComponent } from './bordereau-hand.component';
 @Component({
     selector: 'app-bordereau-tab',
     imports: [
-        FormsModule, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
+        FormsModule, RouterLink, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
         EmptyStateComponent, LoadErrorComponent, BordereauArticlesComponent, BordereauHandComponent,
     ],
     templateUrl: './bordereau-tab.component.html',

@@ -4,20 +4,20 @@ import { buildPlaces, searchPages } from './places';
 import { navAt, navOf, phoneBar, worksOnSite } from './site-menu';
 
 /** T76 (D206): the short menu of who works on site. The two tests of places.spec.ts on the six places are unchanged. */
-describe('The five pages of the site manager (T76)', () => {
+describe('The pages of the site manager (T76)', () => {
   const SITE = 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE';
   const can = (perms: string) => (p: string) => perms.split(' ').includes(p);
   const places = (perms: string, box = true) => buildPlaces(MODULES, (e: MenuEntry) => !e.ownerOnly && (!e.boxHolderOnly || box) && (!e.perm || can(perms)(e.perm))).filter(p => p.code !== 'compte');
   const words = (perms: string, box = true) => navOf(places(perms, box), can(perms)).map(i => i.label);
 
-  it('five pages, in the order of the study; four without a cash box', () => {
-    expect(words(SITE)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Problèmes', 'Chantier']);
-    expect(words(SITE, false)).toEqual(['Accueil', 'Mes saisies', 'Problèmes', 'Chantier']);
+  it('six pages, in the order of the study, with the sheet of the day (T59); five without a cash box', () => {
+    expect(words(SITE)).toEqual(['Accueil', 'Mes saisies', 'Fiche du jour', 'Ma caisse', 'Problèmes', 'Chantier']);
+    expect(words(SITE, false)).toEqual(['Accueil', 'Mes saisies', 'Fiche du jour', 'Problèmes', 'Chantier']);
   });
 
   it('« Arrêts » comes with its right, and stays out of the bar of a phone (T94)', () => {
     const stops = SITE + ' STOP_DECLARE';
-    expect(words(stops)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Problèmes', 'Arrêts', 'Chantier']);
+    expect(words(stops)).toEqual(['Accueil', 'Mes saisies', 'Fiche du jour', 'Ma caisse', 'Problèmes', 'Arrêts', 'Chantier']);
     expect(phoneBar(navOf(places(stops), can(stops))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Chantier']);
   });
 
@@ -37,12 +37,12 @@ describe('The five pages of the site manager (T76)', () => {
 
   it('lights the open page, also inside it, and none on a page of Stock', () => {
     const items = navOf(places(SITE), can(SITE));
-    expect(['/', '/mes-actions', '/terrain?status=PENDING', '/tickets/4', '/projects/p1?onglet=equipe', '/ma-caisse', '/stock/receptions'].map(u => navAt(items, u)))
-      .toEqual(['accueil', 'accueil', 'saisies', 'problemes', 'chantier', 'caisse', null]);
+    expect(['/', '/mes-actions', '/terrain?status=PENDING', '/tickets/4', '/projects/p1?onglet=equipe', '/ma-caisse', '/fiches/p1/2026-12-23', '/stock/receptions'].map(u => navAt(items, u)))
+      .toEqual(['accueil', 'accueil', 'saisies', 'problemes', 'chantier', 'caisse', 'fiches', null]);
   });
 
   it('four words beside « Menu » on a phone; a problem has its big button on the home page', () => {
     expect(phoneBar(navOf(places(SITE), can(SITE))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Chantier']);
-    expect(phoneBar(navOf(places(SITE, false), can(SITE))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Problèmes', 'Chantier']);
+    expect(phoneBar(navOf(places(SITE, false), can(SITE))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Fiche du jour', 'Chantier']);
   });
 });

@@ -8,6 +8,7 @@ import tn.hydra.cash.PartyService;
 import tn.hydra.cash.batch.BatchQuery;
 import tn.hydra.document.service.DocumentService;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.field.SiteDayQuery;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.letter.LetterQuery;
 import tn.hydra.market.MarketAccess;
@@ -46,10 +47,12 @@ public class RecordGate {
     private final StopQuery stops;
     private final LetterQuery letters;
     private final SiteEntryQuery entries;
+    private final SiteDayQuery days;
 
     RecordGate(JdbcTemplate jdbc, AppUserRepository users, ProjectService projects, TicketService tickets, DocumentService documents,
                PurchaseOrderService orders, BonLivraisonService receipts, FactureService invoices, CashService cash, PartyService parties,
-               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, StopQuery stops, LetterQuery letters, SiteEntryQuery entries) {
+               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, StopQuery stops, LetterQuery letters, SiteEntryQuery entries,
+               SiteDayQuery days) {
         this.jdbc = jdbc;
         this.users = users;
         this.projects = projects;
@@ -66,6 +69,7 @@ public class RecordGate {
         this.stops = stops;
         this.letters = letters;
         this.entries = entries;
+        this.days = days;
     }
 
     /** The right of the page (one of them is enough). */
@@ -92,6 +96,7 @@ public class RecordGate {
             case STOP -> stops.one(me, id) != null;
             case LETTER -> letters.one(me, id) != null;
             case SITE_ENTRY -> entries.detail(me, id) != null;
+            case SITE_DAY -> days.sheet(me, id) != null;
             case BOX -> exists("select 1 from cash_pot t where t.id = ? and t.org_id = ? and hydra_sees_pot(t.id, ?)", id, me.getOrgId(), me.getId());
             case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case USER -> exists("select 1 from app_user t where t.id = ? and t.org_id = ?", id, me.getOrgId());

@@ -594,6 +594,26 @@ refuse_reason = Raison du refus
 bl_id = Réception | ref:bon_livraison
 done_quantity = Quantité faite | number
 done_uom = Unité
+asked_article_id = Article dit sur le chantier | ref:project_article
+contract_id = Fait par | ref:sub_contract
+
+[site_day] Fiche du jour
+day = Jour | date
+
+[site_day_line] Ligne (title = resource_id)
+day_id = -
+position = -
+resource_id = Métier ou engin | ref:site_resource
+quantity = Nombre | number
+hours = Heures chacun | number
+idle_reason = Arrêt | BREAKDOWN:En panne, WAITING:En attente, RAIN:Pluie
+article_id = Article | ref:project_article
+
+[site_resource] Métier ou engin (title = name)
+kind = Type | PEOPLE:Personnes, MACHINE:Engin
+name = Nom
+hour_cost = Coût d'une heure | money | @COST_READ
+archived_at = Retiré de la liste le | time
 
 [site_media] Photo
 entry_id = -

@@ -17,6 +17,8 @@ import {
 } from '@app/core/models/site-entry.model';
 
 const NO_ORDER = { id: '', label: 'Sans commande' };
+/** T114: nobody guesses who did the work; the person who accepts says it. */
+const OUR_TEAM = { id: '', label: 'Notre équipe' };
 const OUTSIDE = { key: '', label: 'Hors bordereau' };
 
 /** V1.8 (D148) — the decision of the office: complete what the paper says, then accept, or refuse with a reason. */
@@ -85,7 +87,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
         @default {
           <div class="grid">
             <div class="f wide"><label for="fd-k">Article du bordereau <span class="req">*</span></label>
-              <p-select inputId="fd-k" [options]="articles()" optionLabel="label" optionValue="key" [ngModel]="article()" (ngModelChange)="article.set($event)"
+              <p-select inputId="fd-k" [options]="articles()" optionLabel="label" optionValue="key" [ngModel]="article()" (ngModelChange)="setArticle($event)"
                         placeholder="Choisir un article" [filter]="true" appendTo="body" styleClass="w-100" />
               @if (chosen(); as a) { <small>{{ a.lot }} — déjà fait {{ num(a.done) }} sur {{ num(a.market) }} {{ a.unit }}</small> }</div>
             <div class="f"><label for="fd-w">Quantité retenue <span class="req">*</span></label>
@@ -94,6 +96,12 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
             <div class="f"><label for="fd-u">Unité</label>
               @if (chosen()?.unit; as u) { <span class="fixed">{{ u }}</span> }
               @else { <input pInputText id="fd-u" maxlength="20" [ngModel]="uom()" (ngModelChange)="uom.set($event)" /> }</div>
+            @if (teams().length) {
+              <div class="f wide"><label for="fd-y">Fait par <span class="req">*</span></label>
+                <p-select inputId="fd-y" [options]="teams()" optionLabel="label" optionValue="id" [ngModel]="team()" (ngModelChange)="team.set($event)"
+                          placeholder="Choisir qui a fait ce travail" appendTo="body" styleClass="w-100" />
+                <small>La quantité sera proposée dans l'attachement du sous-traitant.</small></div>
+            }
           </div>
           @if (over(); as w) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ w }}</p> }
         }
@@ -161,6 +169,7 @@ export class FieldDecisionComponent {
   article = signal<string | null>(null);
   quantity = signal<number | null>(null);
   uom = signal('');
+  team = signal<string | null>(null);
   refusing = signal(false);
   reason = signal('');
   busy = signal(false);
@@ -168,6 +177,11 @@ export class FieldDecisionComponent {
   orders = computed(() => [NO_ORDER, ...(this.options()?.orders ?? [])]);
   articles = computed(() => [...(this.options()?.articles ?? []), OUTSIDE]);
   chosen = computed(() => this.options()?.articles.find(a => a.key === this.article()));
+  /** The subcontractors whose contract has this article, after our own team; empty = nothing to ask. */
+  teams = computed(() => {
+    const found = (this.options()?.contracts ?? []).filter(c => c.articles.includes(this.article() ?? ''));
+    return found.length ? [OUR_TEAM, ...found] : [];
+  });
   over = computed(() => overMarket(this.chosen(), this.quantity()));
   differs = computed(() => this.entry().amount != null && !!this.amount() && this.amount() !== this.entry().amount);
 
@@ -184,8 +198,8 @@ export class FieldDecisionComponent {
         return { cash: { potId: this.pot()!, amount: this.amount()!, date: this.date(), partyId: this.party(), nature: this.nature()!,
           differenceReason: this.differs() ? this.difference().trim() : null } };
       default:
-        if (this.article() == null || !this.quantity() || !(this.chosen()?.unit || this.uom().trim())) return null;
-        return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null } };
+        if (this.article() == null || !this.quantity() || !(this.chosen()?.unit || this.uom().trim()) || (this.teams().length && this.team() == null)) return null;
+        return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null, contractId: this.team() || null } };
     }
   });
 
@@ -208,7 +222,7 @@ export class FieldDecisionComponent {
         this.date.set(localDay(new Date(e.capturedAt)));
         this.quantity.set(e.quantity);
         this.uom.set(e.uom ?? '');
-        this.article.set(o.articles.length ? null : '');
+        this.setArticle(o.articles.length ? o.articles.find(a => a.key === e.askedArticleKey)?.key ?? null : '');
       },
       error: () => this.failed.set(true),
     });
@@ -217,6 +231,11 @@ export class FieldDecisionComponent {
   setOrder(id: string): void {
     this.order.set(id);
     this.lines.set(linesOf(this.options()?.orders.find(o => o.id === id)));
+  }
+
+  setArticle(key: string | null): void {
+    this.article.set(key);
+    this.team.set(null);
   }
 
   setItem(i: number, itemId: string): void {

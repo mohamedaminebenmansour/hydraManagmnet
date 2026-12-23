@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BordereauLine } from '@app/core/models/bordereau.model';
 import { BordereauHandComponent } from './bordereau-hand.component';
@@ -20,7 +21,7 @@ describe('Articles à la main (T91)', () => {
   let moved: string[];
 
   const start = (answer: object | null, canWrite = true) => {
-    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(BordereauHandComponent);
     moved = [];

@@ -5,10 +5,11 @@ import type { Place } from './places';
 /** One word of the menu on the left and at the bottom of a phone. A place, or one page of the short menu of the site. */
 export type NavItem = Pick<Place, 'label' | 'icon' | 'path' | 'params'> & { code: string };
 
-/** The short menu, in the order of the study. `short`: left out of the bar of a phone, which has room for four words beside « Menu » (the home page has its own big button). */
+/** The short menu, in the order of the study. `short`: may leave the bar of a phone, which has room for four words beside « Menu »; the last one leaves first (the home page has its own big button). */
 const SITE: { code: string; label: string; icon: IconName; path: string; short?: boolean }[] = [
   { code: 'accueil', label: 'Accueil', icon: 'home', path: '/' },
   { code: 'saisies', label: 'Mes saisies', icon: 'ticket', path: '/terrain' },
+  { code: 'fiches', label: 'Fiche du jour', icon: 'work', path: '/fiches', short: true },
   { code: 'caisse', label: 'Ma caisse', icon: 'money', path: '/ma-caisse' },
   { code: 'problemes', label: 'Problèmes', icon: 'problem', path: '/tickets', short: true },
   { code: 'arrets', label: 'Arrêts', icon: 'late', path: '/arrets', short: true },
@@ -26,7 +27,7 @@ export function worksOnSite(can: (perm: string) => boolean): boolean {
 }
 
 /**
- * The words of the menu. Everybody: the places. Who works on site: six pages at most (« Arrêts » is under « Menu » on a phone, T94), each only if it is among the pages of this person.
+ * The words of the menu. Everybody: the places. Who works on site: seven pages at most (« Arrêts » and « Fiche du jour » are under « Menu » on a phone, where the home page has a tile for the sheet; T94, T59), each only if it is among the pages of this person.
  * It hides, it never removes: the places are unchanged, so « Ctrl K » finds every page and Stock keeps its tabs.
  */
 export function navOf(places: Place[], can: (perm: string) => boolean): NavItem[] {
@@ -44,6 +45,7 @@ export function navAt(items: NavItem[], url: string): string | null {
 
 /** Five words at most on a phone, « Menu » included. Achats leaves first: on a phone people are on site, not ordering. */
 export function phoneBar(items: NavItem[]): NavItem[] {
-  const shown = items.filter(p => p.code !== 'reglages');
-  return shown.length <= 4 ? shown : shown.filter(p => p.code !== 'achats' && !SITE.some(s => s.short && s.code === p.code)).slice(0, 4);
+  let shown = items.filter(p => p.code !== 'reglages');
+  for (const code of ['achats', ...SITE.filter(s => s.short).map(s => s.code).reverse()]) if (shown.length > 4) shown = shown.filter(p => p.code !== code);
+  return shown.slice(0, 4);
 }

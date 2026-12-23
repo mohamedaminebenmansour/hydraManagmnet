@@ -12,7 +12,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { Attachment, Detail, Preview, Qty, SubcontractApi } from './subcontract.api';
-import { qtyText, readNumber } from './subcontract-words';
+import { qtyText, readNumber, typedQty } from './subcontract-words';
 
 /**
  * « Nouvel attachement » (spec ST4, ST5): the quantity of the period is typed, line by line. Before saving, the server gives the cumul, its amount
@@ -27,7 +27,7 @@ import { qtyText, readNumber } from './subcontract-words';
       <div class="form">
         <div class="two">
           <hydra-field label="Fin de la période" for="at-end" help="Le dernier jour mesuré. Pas avant l'attachement précédent.">
-            <hydra-date-input inputId="at-end" [value]="end()" (valueChange)="end.set($event); dirty.set(true)" />
+            <hydra-date-input inputId="at-end" [value]="end()" (valueChange)="setEnd($event)" />
           </hydra-field>
           <div class="period">
             <span>Cette période</span>
@@ -36,6 +36,7 @@ import { qtyText, readNumber } from './subcontract-words';
           </div>
         </div>
         <p class="hint">Saisissez la quantité <strong>de la période</strong>. Le cumul est calculé. Une erreur se corrige par une quantité négative.</p>
+        @if (site().length) { <div><hydra-button icon="work" label="Prendre les quantités du chantier" (press)="takeSite()" /></div> }
         <ol class="lines">
           @for (l of lines(); track l.contractLineId; let i = $index) {
             <li [class.over]="l.over">
@@ -46,7 +47,8 @@ import { qtyText, readNumber } from './subcontract-words';
                        (input)="type(l.contractLineId, $any($event.target).value)" />
                 <span class="unit">{{ l.unit }}</span>
               </label>
-              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> sur {{ qty(l.contractQuantity) }}</span>
+              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> sur {{ qty(l.contractQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }
+                @if (l.unnamed) { <br />{{ qty(l.unnamed) }} {{ l.unit }} acceptés sans dire qui les a faits : à vérifier. }</span>
               <span class="amount">{{ money(l.periodAmount) }}</span>
             </li>
           }
@@ -92,7 +94,7 @@ export class AttachmentFormComponent {
   readonly done = output<string[]>();
   private readonly api = inject(SubcontractApi);
   private readonly msgs = inject(MessageService);
-  private readonly ask = new Subject<{ id: string; lines: Qty[] }>();
+  private readonly ask = new Subject<{ id: string; lines: Qty[]; end: string }>();
 
   protected readonly open = signal(false);
   protected readonly detail = signal<Detail | null>(null);
@@ -118,12 +120,12 @@ export class AttachmentFormComponent {
   /** The server's lines, or the contract lines before its first answer. */
   protected readonly lines = computed(() => this.preview()?.lines ?? (this.detail()?.lines ?? []).map(l => ({
     contractLineId: l.id, designation: l.designation, unit: l.unit, unitPrice: l.unitPrice, contractQuantity: l.quantity, before: l.done, period: 0, after: l.done,
-    periodAmount: 0, afterAmount: l.doneAmount, over: false })));
+    periodAmount: 0, afterAmount: l.doneAmount, over: false, onSite: null as number | null, unnamed: null as number | null })));
   private readonly request = computed<Qty[]>(() => Object.entries(this.typed()).map(([id, t]) => ({ contractLineId: id, quantity: readNumber(t ?? '') ?? 0 }))
     .filter(q => q.quantity !== 0));
 
   constructor() {
-    this.ask.pipe(debounceTime(300), switchMap(a => this.api.preview(a.id, a.lines).pipe(catchError(() => of(null)))), takeUntilDestroyed(inject(DestroyRef)))
+    this.ask.pipe(debounceTime(300), switchMap(a => this.api.preview(a.id, a.lines, a.end).pipe(catchError(() => of(null)))), takeUntilDestroyed(inject(DestroyRef)))
       .subscribe(p => { if (p) this.preview.set(p); });
   }
 
@@ -139,14 +141,35 @@ export class AttachmentFormComponent {
     this.preview.set(null);
     this.tried.set(false);
     this.dirty.set(false);
-    this.ask.next({ id: d.contract.id, lines: this.request() });
+    this.again();
     this.open.set(true);
   }
 
   protected type(id: string, text: string): void {
     this.typed.update(t => ({ ...t, [id]: text }));
     this.dirty.set(true);
-    this.ask.next({ id: this.detail()!.contract.id, lines: this.request() });
+    this.again();
+  }
+
+  /** T114: the last day of the period decides which work of the site counts. */
+  protected setEnd(day: string): void {
+    this.end.set(day);
+    this.dirty.set(true);
+    this.again();
+  }
+
+  protected readonly site = computed(() => this.lines().filter(l => l.onSite != null && l.onSite > l.before));
+
+  /** T114 (QT2): what the site accepted for this subcontractor, minus what is already validated. The person reads it again before saving. */
+  protected takeSite(): void {
+    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.site().map(l => [l.contractLineId, typedQty(l.onSite! - l.before)])) }));
+    this.dirty.set(true);
+    this.again();
+  }
+
+  private again(): void {
+    const d = this.detail();
+    if (d) this.ask.next({ id: d.contract.id, lines: this.request(), end: this.end() });
   }
 
   protected save(validate: boolean): void {

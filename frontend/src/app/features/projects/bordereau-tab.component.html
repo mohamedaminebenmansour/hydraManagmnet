@@ -199,7 +199,8 @@
                   <td class="c-ouvrage">{{ ouvrageName(l.ouvrageId) }}</td>
                 }
                 <td class="c-card">
-                  @if (hand()?.marks()?.has(l.id)) {
+                  @if (hand()?.marks()?.get(l.id); as m) {
+                    <a class="bt-link" [routerLink]="['/projects', projectId, 'articles', m.articleId]" [attr.aria-label]="'Tout voir sur l\'article ' + (l.articleNo ?? l.designation)">Tout voir</a>
                     <button type="button" class="bt-link" [attr.aria-label]="'Ouvrir l\'article ' + (l.articleNo ?? l.designation)" (click)="hand()!.openLine(l)">Ouvrir</button>
                   }
                 </td>

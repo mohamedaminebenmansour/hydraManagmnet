@@ -45,6 +45,11 @@ export function qtyText(v: number | null | undefined): string {
   return v == null ? '—' : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(v);
 }
 
+/** A calculated quantity, as a person types it: « 12,5 », four decimals at most. */
+export function typedQty(v: number): string {
+  return String(Math.round(v * 10000) / 10000).replace('.', ',');
+}
+
 /** Under a cumul: its share of the market, the draft, and what was billed at an older price (T86, MK11). */
 export function doneText(l: Line): string {
   const old = (l.parts ?? []).filter(p => p.price !== l.unitPrice);

@@ -1,0 +1,139 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { dateText } from '@app/shared/forms/date-text';
+import { HistoryComponent } from '@app/shared/history/history.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { StatusComponent, Tone } from '@app/shared/ui/status.component';
+import { DayStory, DayWork, SiteDayApi } from './site-day.api';
+import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-day-words';
+
+/** T59 (FJ10) « La journée d'un chantier »: the sheet, the quantities, the photos, the deliveries and the stops of one day. Read only, no amount. */
+@Component({
+  selector: 'app-day-page',
+  imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page [title]="story()?.projectName ?? 'Journée du chantier'" [sub]="title()">
+      <div action class="acts">
+        <hydra-button icon="export" label="Imprimer" (press)="print()" />
+        @if (mayWrite()) { <hydra-button kind="main" [icon]="story()?.sheet ? 'work' : 'add'" [label]="story()?.sheet ? 'Changer la fiche' : 'Écrire la fiche'" link="/fiches" [params]="write()" /> }
+      </div>
+      <nav aria-label="Changer de jour">
+        <hydra-button [link]="link(-1)" label="Jour d'avant" />
+        @if (day() < today) { <hydra-button [link]="link(1)" label="Jour d'après" /> }
+        <hydra-button kind="quiet" link="/fiches" [params]="{ projectId: site() }" label="Toutes les fiches" />
+      </nav>
+      @if (failed()) { <hydra-error text="Impossible de lire cette journée." (retry)="load()" /> }
+      @else if (story(); as s) {
+        <div class="cards">
+          @for (x of s.stops; track x.id) {
+            <p class="stop"><hydra-icon name="late" /> Chantier à l'arrêt : {{ x.cause }}@if (x.place) { , {{ x.place }} } (depuis le {{ date(x.from) }})</p>
+          }
+          <section>
+            <h2>Travail fait</h2>
+            @for (w of s.works; track w.entryId) {
+              <p class="line"><a [routerLink]="['/terrain', w.entryId]">{{ w.article ?? 'Travaux' }}</a><strong>{{ w.quantity == null ? 'photo ou note' : num(w.quantity) + ' ' + (w.uom ?? '') }}</strong>
+                <hydra-status [tone]="look(w).tone" [label]="look(w).label" /></p>
+            } @empty { <p class="none">Aucune quantité ce jour.</p> }
+          </section>
+          @if (s.sheet; as f) {
+            <section>
+              <h2>Personnes <small>{{ num(f.day.peopleHours) }} h</small></h2>
+              @for (l of people(); track $index) { <p class="line"><span>{{ l.name }}@if (l.article) { <em>{{ l.article }}</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @empty { <p class="none">Personne n'est écrit sur la fiche.</p> }
+            </section>
+            <section>
+              <h2>Engins <small>{{ num(f.day.machineHours) }} h</small></h2>
+              @for (l of machines(); track $index) { <p class="line"><span>{{ l.name }}@if (l.article) { <em>{{ l.article }}</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @empty { <p class="none">Aucun engin ce jour.</p> }
+            </section>
+            @if (f.day.note) { <section><h2>Note</h2><p>{{ f.day.note }}</p></section> }
+          } @else { <section><h2>Personnes et engins</h2><p class="none"><hydra-icon name="info" /> Pas de fiche ce jour.</p></section> }
+          @if (s.deliveries; as d) {
+            <section>
+              <h2>Livraisons reçues</h2>
+              @for (x of d; track x.id) { <p class="line"><span>{{ x.supplier ?? 'Sans fournisseur' }}@if (x.reference) { · {{ x.reference }} }<em>{{ x.items }}</em></span></p> }
+              @empty { <p class="none">Aucune livraison ce jour.</p> }
+            </section>
+          }
+          <section class="wide">
+            <h2>Photos</h2>
+            <div class="photos">@for (p of s.photos; track p.url) { <a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" loading="lazy" /></a> }</div>
+            @if (!s.photos.length) { <p class="none">Aucune photo ce jour.</p> }
+          </section>
+          @if (s.sheet; as f) { <section class="wide noprint"><p class="none">Fiche écrite par {{ f.day.authorName }}.</p><hydra-history kind="SITE_DAY" [id]="f.day.id" [mark]="f" /></section> }
+        </div>
+      } @else { <p role="status">Chargement…</p> }
+    </hydra-page>
+  `,
+  styles: `
+    .acts, nav { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+    nav { margin-bottom: var(--hy-4); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: var(--hy-3); align-items: start; }
+    section { display: grid; gap: var(--hy-2); padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    .wide, .stop { grid-column: 1 / -1; }
+    h2, p { margin: 0; }
+    h2 { font-size: var(--hy-text-l); }
+    small, em, .none { color: var(--hy-ink-2); font-size: var(--hy-text-s); font-style: normal; font-weight: 500; }
+    em { display: block; }
+    .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-1) var(--hy-3); padding: var(--hy-1) 0; }
+    .line > :first-child { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+    a { color: var(--hy-brand); font-weight: 600; }
+    strong { font-variant-numeric: tabular-nums; }
+    .stop { display: flex; gap: var(--hy-2); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-bad-soft); color: var(--hy-bad); font-weight: 600; }
+    .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--hy-2); }
+    .photos img { width: 100%; height: 130px; object-fit: cover; border-radius: var(--hy-r); display: block; }
+    @media print { nav, .acts, .noprint { display: none; } section { break-inside: avoid; } }
+  `,
+})
+export class DayPageComponent {
+  private readonly api = inject(SiteDayApi);
+  private readonly gone = inject(DestroyRef);
+  private readonly writes = inject(AuthService).can(PERM.FIELD_CREATE);
+  private request: Subscription | null = null;
+  protected readonly today = todayInTunis();
+  protected readonly site = signal('');
+  protected readonly day = signal('');
+  protected readonly story = signal<DayStory | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly title = computed(() => this.day() ? longDay(this.day()) : '');
+  protected readonly people = computed(() => (this.story()?.sheet?.lines ?? []).filter(l => l.kind === 'PEOPLE'));
+  protected readonly machines = computed(() => (this.story()?.sheet?.lines ?? []).filter(l => l.kind === 'MACHINE'));
+  protected readonly mayWrite = computed(() => this.writes && !!this.story() && this.story()!.sheet?.day.canChange !== false);
+  protected readonly write = computed(() => ({ nouveau: '1', chantier: this.site(), jour: this.day() }));
+  protected readonly date = dateText;
+  protected readonly num = qty;
+  protected readonly text = lineText;
+  protected readonly idle = idleText;
+
+  constructor() {
+    inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      const day = p.get('day') ?? '';
+      this.site.set(p.get('projectId') ?? '');
+      this.day.set(/^\d{4}-\d{2}-\d{2}$/.test(day) ? day : this.today);
+      this.load();
+    });
+  }
+
+  protected load(): void {
+    this.request?.unsubscribe();
+    this.failed.set(false);
+    this.request = this.api.story(this.site(), this.day()).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      next: s => this.story.set(s),
+      error: () => { this.story.set(null); this.failed.set(true); },
+    });
+  }
+
+  protected link(by: number): string { return `/fiches/${this.site()}/${addDays(this.day(), by)}`; }
+  protected look(w: DayWork): { tone: Tone; label: string } {
+    return w.status === 'ACCEPTED' ? { tone: 'ok', label: 'Accepté' } : w.status === 'REFUSED' ? { tone: 'bad', label: 'Refusé' } : { tone: 'wait', label: 'À vérifier' };
+  }
+  protected print(): void { window.print(); }
+}

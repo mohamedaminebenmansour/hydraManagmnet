@@ -35,6 +35,11 @@ export function qtyText(v: number | null | undefined): string {
   return v == null ? '—' : new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 }).format(v);
 }
 
+/** A calculated quantity, as a person types it: « 12,5 », four decimals at most. */
+export function typedQty(v: number): string {
+  return String(Math.round(v * 10000) / 10000).replace('.', ',');
+}
+
 /** A rate: « 5 % », « 19 % ». */
 export function rateText(v: number): string {
   return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(v) + ' %';

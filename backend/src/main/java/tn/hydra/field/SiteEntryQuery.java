@@ -50,7 +50,7 @@ public class SiteEntryQuery {
                            String decidedByName, Instant decidedAt, String refuseReason, UUID blId, UUID movementId, String resultRef,
                            String resultStatus, String lot, String article, BigDecimal doneQuantity, String doneUom,
                            BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, UUID correctsId, UUID correctedById,
-                           boolean mine, boolean sameChecker) {}
+                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy) {}
 
     public record EntryPage(List<EntryRow> items, long total, int page, int size, BigDecimal totalAmount, long pending) {}
 
@@ -71,9 +71,12 @@ public class SiteEntryQuery {
 
     public record Article(String key, String label, String lot, String unit, BigDecimal market, BigDecimal done) {}
 
+    /** T114: a running subcontract of the chantier, and the articles it does. No price: who checks a quantity sees none. */
+    public record Contract(UUID id, String label, List<String> articles) {}
+
     /** What the decision form needs, for the kind of the entry only. */
     public record Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
-                          List<Choice> pots, List<Article> articles) {}
+                          List<Choice> pots, List<Article> articles, List<Contract> contracts) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -103,11 +106,11 @@ public class SiteEntryQuery {
             rows.add(new Object[] {TIME.format(r.capturedAt()), TIME.format(r.receivedAt()), r.projectName(), kindLabel(r.kind()),
                     statusLabel(r.status()), "web".equals(r.source()) ? "Importé (bureau)" : "Téléphone", r.authorName(), r.reportedBy(),
                     r.partyName(), r.paperRef(), r.quantity(), r.uom(), r.amount(), r.note(), r.photos(), r.decidedByName(),
-                    r.refuseReason(), r.resultRef(), r.article(), r.doneQuantity(), r.doneUom(), r.lat(), r.lng()});
+                    r.refuseReason(), r.resultRef(), r.article(), r.doneQuantity(), r.doneUom(), r.madeBy(), r.lat(), r.lng()});
         }
         return ExcelTable.write("Saisies de terrain", new String[] {"Capturé le", "Reçu le", "Chantier", "Type", "État", "Source",
                 "Saisi par", "Envoyé par", "Tiers", "N° papier", "Quantité", "Unité", "Montant", "Note", "Photos", "Vérifié par",
-                "Motif du refus", "Devenu", "Article", "Quantité retenue", "Unité retenue", "Latitude", "Longitude"}, rows);
+                "Motif du refus", "Devenu", "Article", "Quantité retenue", "Unité retenue", "Fait par", "Latitude", "Longitude"}, rows);
     }
 
     public Detail detail(AppUser me, UUID id) {
@@ -161,7 +164,7 @@ public class SiteEntryQuery {
         String kind = (String) e.get("kind");
         requireChecker(me, project, kind);
         if ("WORK".equals(kind)) {
-            return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project));
+            return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project), contracts(org, project));
         }
         List<Choice> parties = jdbc.query("select id, name from party where org_id = ? and active order by name", CHOICE, org);
         String name = (String) e.get("party_name");
@@ -171,7 +174,7 @@ public class SiteEntryQuery {
                     select id, name from cash_pot where org_id = ? and active and (type = 'COMPANY' or type = 'PROJECT' and project_id = ?)
                      order by type = 'COMPANY', name
                     """, CHOICE, org, project);
-            return new Options(parties, guess, List.of(), List.of(), List.of(), pots, List.of());
+            return new Options(parties, guess, List.of(), List.of(), List.of(), pots, List.of(), List.of());
         }
         List<Choice> locations = jdbc.query("""
                 select id, name from stock_location where org_id = ? and active and (project_id = ? or type = 'CENTRAL')
@@ -180,7 +183,7 @@ public class SiteEntryQuery {
         List<Item> items = jdbc.query(
                 "select id, concat_ws(' — ', nullif(code, ''), name), uom from stock_item where org_id = ? and active order by name",
                 (rs, i) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), org);
-        return new Options(parties, guess, locations, orders(org, project), items, List.of(), List.of());
+        return new Options(parties, guess, locations, orders(org, project), items, List.of(), List.of(), List.of());
     }
 
     public AppUser me(Authentication auth) {
@@ -192,6 +195,14 @@ public class SiteEntryQuery {
         String where = where(me, ALL, args) + " and e.id = ?";
         args.add(id);
         if (jdbc.queryForList("select 1" + FROM + where, args.toArray()).isEmpty()) throw notFound();
+    }
+
+    /** An article of the active bordereau of this chantier, not stopped. */
+    void requireArticle(AppUser me, UUID projectId, UUID articleId) {
+        if (jdbc.queryForList("select 1 from bordereau_article where org_id = ? and project_id = ? and article_key = ? and not stopped limit 1",
+                me.getOrgId(), projectId, articleId.toString()).isEmpty()) {
+            throw new BadRequestException("ARTICLE_UNKNOWN", "Cet article n'est pas dans le bordereau actif du chantier, ou il est arrêté.");
+        }
     }
 
     void requireChecker(AppUser me, UUID projectId, String kind) {
@@ -223,6 +234,7 @@ public class SiteEntryQuery {
                    (select count(*) from site_media m where m.entry_id = e.id) as photos,
                    e.status = 'PENDING' and hydra_can_check_entry(e.project_id, e.kind, ?) as can_check,
                    coalesce(bl.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, cm.status) as result_status,
+                   (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
                    (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,
                    array_remove(array[
                      case when not exists (select 1 from site_media m where m.entry_id = e.id) then 'NO_PHOTO' end,
@@ -256,7 +268,7 @@ public class SiteEntryQuery {
                 rs.getString("result_ref"), rs.getString("result_status"), rs.getString("lot"), rs.getString("article_label"),
                 rs.getBigDecimal("done_quantity"), rs.getString("done_uom"), rs.getBigDecimal("lat"), rs.getBigDecimal("lng"),
                 rs.getBigDecimal("accuracy_m"), rs.getObject("corrects_id", UUID.class), rs.getObject("corrected_by", UUID.class),
-                me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)));
+                me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)), rs.getString("asked_article_id"), rs.getString("made_by"));
     }
 
     /** Same name, or the only one that contains what is written on the paper. A suggestion: the person sees it and can change it. */
@@ -269,7 +281,15 @@ public class SiteEntryQuery {
         return found.size() == 1 ? found.get(0).id() : null;
     }
 
-    private List<Article> articles(UUID org, UUID project) {
+    List<Contract> contracts(UUID org, UUID project) {
+        return jdbc.query("""
+                select s.id, t.name, array_agg(distinct l.article_id::text) from sub_contract s join party t on t.id = s.party_id
+                  join sub_contract_line l on l.contract_id = s.id and l.article_id is not null
+                 where s.org_id = ? and s.project_id = ? and s.archived_at is null group by s.id, t.name order by t.name
+                """, (rs, i) -> new Contract(rs.getObject(1, UUID.class), rs.getString(2), List.of((String[]) rs.getArray(3).getArray())), org, project);
+    }
+
+    List<Article> articles(UUID org, UUID project) {
         return jdbc.query("""
                 select b.article_key, min(b.article_label) as label, min(b.lot) as lot, min(b.unit) as unit, sum(b.quantity) as market,
                        coalesce((select sum(w.done_quantity) from site_work_done w

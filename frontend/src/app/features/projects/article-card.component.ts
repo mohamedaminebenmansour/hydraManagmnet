@@ -28,6 +28,7 @@ import { ArticleHandApi, ArticleMark, HandResult, qtyText } from './article-hand
             <p class="state"><hydra-icon name="refused" /> <span>Arrêté le {{ day(m.stoppedOn) }} : {{ m.stopReason }}</span></p>
           }
           <p class="uses">{{ uses() }}</p>
+          <div><hydra-button icon="read" label="Tout voir sur cet article" [link]="'/projects/' + projectId() + '/articles/' + m.articleId" /></div>
           @if (canWrite()) {
             <section>
               <h3>{{ m.provisional ? 'Prix provisoire' : 'Prix unitaire' }}</h3>

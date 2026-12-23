@@ -47,7 +47,13 @@ public class SiteEntryService {
 
     public record NewEntry(UUID id, UUID projectId, String kind, Instant capturedAt, String reportedBy, String note,
                            String partyName, String paperRef, BigDecimal quantity, String uom, BigDecimal amount,
-                           UUID correctsId) {}
+                           UUID correctsId, UUID articleId) {
+        /** articleId: the article said on site (T114); the office sees it first and may take another one. */
+        public NewEntry(UUID id, UUID projectId, String kind, Instant capturedAt, String reportedBy, String note,
+                        String partyName, String paperRef, BigDecimal quantity, String uom, BigDecimal amount, UUID correctsId) {
+            this(id, projectId, kind, capturedAt, reportedBy, note, partyName, paperRef, quantity, uom, amount, correctsId, null);
+        }
+    }
 
     public record Line(UUID bcLineId, UUID itemId, BigDecimal quantity, String uom) {}
 
@@ -56,8 +62,10 @@ public class SiteEntryService {
     public record Cash(UUID potId, BigDecimal amount, LocalDate date, UUID partyId, String nature, String label,
                        String differenceReason) {}
 
-    /** articleKey null = work outside the bordereau. */
-    public record Work(String articleKey, BigDecimal quantity, String uom) {}
+    /** articleKey null = work outside the bordereau. contractId null = our own team (T114). */
+    public record Work(String articleKey, BigDecimal quantity, String uom, UUID contractId) {
+        public Work(String articleKey, BigDecimal quantity, String uom) { this(articleKey, quantity, uom, null); }
+    }
 
     /** Only the part of the kind of the entry is read. */
     public record Accept(Reception reception, Cash cash, Work work) {}
@@ -114,14 +122,15 @@ public class SiteEntryService {
         query.requireCarrier(me, e.projectId());
         UUID id = e.id() == null ? UUID.randomUUID() : e.id();
         if (e.correctsId() != null) checkCorrection(me, e);
+        if (e.articleId() != null) query.requireArticle(me, e.projectId(), e.articleId());
 
         int added = jdbc.update("""
                 insert into site_entry (id, org_id, project_id, kind, source, author_id, reported_by, captured_at, note, party_name,
-                                        paper_ref, quantity, uom, amount, corrects_id)
-                values (?, ?, ?, ?, 'web', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing
+                                        paper_ref, quantity, uom, amount, corrects_id, asked_article_id)
+                values (?, ?, ?, ?, 'web', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing
                 """, id, me.getOrgId(), e.projectId(), e.kind(), me.getId(), blank(e.reportedBy()), Timestamp.from(captured),
                 blank(e.note()), blank(e.partyName()), blank(e.paperRef()), positive(e.quantity()), blank(e.uom()),
-                positive(e.amount()), e.correctsId());
+                positive(e.amount()), e.correctsId(), "WORK".equals(e.kind()) ? e.articleId() : null);
         if (added == 0) {
             if (jdbc.queryForList("select 1 from site_entry where id = ? and org_id = ? and author_id = ?",
                     id, me.getOrgId(), me.getId()).isEmpty()) {
@@ -216,11 +225,15 @@ public class SiteEntryService {
         }
         String unit = article == null ? blank(w.uom()) : first((String) article.get("unit"), w.uom());
         if (unit == null) throw new BadRequestException("UNIT_REQUIRED", "Indiquez l'unité.");
+        if (w.contractId() != null && query.contracts(me.getOrgId(), e.projectId()).stream()
+                .noneMatch(c -> c.id().equals(w.contractId()) && c.articles().contains(key))) {
+            throw new BadRequestException("CONTRACT_UNKNOWN", "Ce sous-traitant n'a pas cet article dans son contrat sur ce chantier.");
+        }
         jdbc.update("""
                 update site_entry set status = 'ACCEPTED', decided_by = ?, decided_at = now(), done_quantity = ?, done_uom = ?,
-                       article_key = ?, lot = ?, article_label = ? where id = ?
+                       article_key = ?, lot = ?, article_label = ?, contract_id = ? where id = ?
                 """, me.getId(), w.quantity(), unit, key, article == null ? null : article.get("lot"),
-                article == null ? null : article.get("article_label"), e.id());
+                article == null ? null : article.get("article_label"), w.contractId(), e.id());
     }
 
     private void decide(AppUser me, UUID id, String target, UUID result) {

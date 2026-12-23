@@ -1,13 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZoneChangeDetection } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject } from 'rxjs';
 import { buildPlaces } from '@app/core/modules/places';
 import { PERM } from '@app/core/permissions';
 import { AmendmentFormComponent } from './amendment-form.component';
+import { AttachmentFormComponent } from './attachment-form.component';
 import { ContractComponent } from './contract.component';
 import { ContractFormComponent } from './contract-form.component';
 import { ContractsComponent } from './contracts.component';
@@ -327,4 +328,29 @@ describe('Sous-traitants: starting position (T55)', () => {
     http.expectNone('/api/subcontracts/c1/opening');
     expect(document.body.textContent).toContain('Écrivez le motif');
   });
+});
+
+/** T114 (docs/modules/field/feuille-du-jour.md QT1): the quantities the site accepted are proposed, a person reads and saves. */
+describe('Attachement: the quantities of the site (T114)', () => {
+  it('proposes what is accepted and not validated yet, and leaves the other lines as typed', fakeAsync(() => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(AttachmentFormComponent), http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(detail(), '2026-12-31');
+    f.detectChanges();
+    tick(300);
+    const line = { contractLineId: 'k1', designation: 'Fouille', unit: 'm³', unitPrice: 8, contractQuantity: 1000, before: 100, period: 0, after: 100, periodAmount: 0, afterAmount: 800, over: false, onSite: 112.5, unnamed: 7 };
+    http.expectOne('/api/subcontracts/c1/attachments/preview?end=2026-12-31').flush({ lines: [line, { ...line, contractLineId: 'k2', before: 40, after: 40, onSite: 30 }, { ...line, contractLineId: 'k3', onSite: null }],
+      warnings: [], errors: [] });
+    f.detectChanges();
+    const text = () => flat(document.body.textContent!);
+    expect(text()).toContain('accepté sur le chantier 112,5');
+    expect(text()).toContain('7 m³ acceptés sans dire qui les a faits');
+    Array.from(document.querySelectorAll('button')).find(b => b.textContent!.includes('Prendre les quantités du chantier'))!.click();
+    tick(300);
+    const sent = http.expectOne('/api/subcontracts/c1/attachments/preview?end=2026-12-31');
+    expect(sent.request.body).toEqual([{ contractLineId: 'k1', quantity: 12.5 }]);
+    sent.flush({ lines: [], warnings: [], errors: [] });
+    f.destroy();
+    http.verify();
+  }));
 });

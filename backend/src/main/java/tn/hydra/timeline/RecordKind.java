@@ -28,11 +28,12 @@ public enum RecordKind {
     STOP(Set.of("STOP_DECLARE", "MARKET_READ"), "mkt_stop", "mkt_stop_file"),
     LETTER(Set.of("LETTER_READ"), "let_letter", "let_file"),
     SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK"), "site_entry", "site_media"),
+    SITE_DAY(Set.of("FIELD_CREATE", "FIELD_CHECK"), "site_day", "site_day_line"),
     ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias"),
     USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
     ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
     /** The company has one row per table and no id: its tables are read whole. */
-    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value", "mkt_delay_setting", "mkt_stop_cause", "mkt_claim_setting", "mkt_interest_rate", "let_setting", "let_model", "control_rule", "company_list_item", "number_format");
+    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value", "mkt_delay_setting", "mkt_stop_cause", "mkt_claim_setting", "mkt_interest_rate", "let_setting", "let_model", "control_rule", "company_list_item", "number_format", "site_resource");
 
     /** A table read through the lines of another one. */
     record Deep(String table, String middle) { }
