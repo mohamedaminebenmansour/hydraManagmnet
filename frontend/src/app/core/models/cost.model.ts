@@ -1,7 +1,7 @@
 /** V1.7 (D147) — costs by lot: types of /api/costs, French labels and the rules of the key dialog. */
 import { StateLook } from './payable.model';
 
-export type CostKind = 'BC' | 'FACTURE' | 'MOVEMENT';
+export type CostKind = 'BC' | 'FACTURE' | 'SUBCONTRACT' | 'MOVEMENT';
 export type CostPlace = 'LOT' | 'SITE' | 'OUT' | 'COMPANY' | 'TODO' | 'TOTAL';
 
 export interface CostShare {
@@ -107,6 +107,7 @@ export const COST_NATURES: { value: string; label: string }[] = [
 export const COST_KINDS: { value: CostKind; label: string }[] = [
   { value: 'BC', label: 'Bon de commande' },
   { value: 'FACTURE', label: 'Facture' },
+  { value: 'SUBCONTRACT', label: "Travaux d'un sous-traitant" },
   { value: 'MOVEMENT', label: 'Paiement sans facture' },
 ];
 
@@ -194,5 +195,6 @@ export function toRequest(lines: readonly DraftShare[], siege: (projectId: strin
 
 /** The page where the document itself is read. */
 export function costDocLink(kind: CostKind, id: string): string {
-  return kind === 'BC' ? `/stock/commandes/${id}` : kind === 'FACTURE' ? `/stock/factures/${id}` : `/tresorerie/operations/${id}`;
+  return kind === 'BC' ? `/stock/commandes/${id}` : kind === 'FACTURE' ? `/stock/factures/${id}`
+    : kind === 'SUBCONTRACT' ? `/sous-traitants/${id}` : `/tresorerie/operations/${id}`;
 }

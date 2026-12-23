@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * V1.6 (D146): what stops the close of a month, and what deserves a look. The page « Valider le mois » and the close
@@ -36,7 +37,20 @@ public class MonthChecks {
         this.counts = counts;
     }
 
+    /** D220: closing a month closes the older ones too, so what one of them still has to settle blocks as well. */
     public List<Check> blocking(AppUser me, LocalDate month, UUID projectId) {
+        List<Check> out = own(me, month, projectId);
+        for (LocalDate older : stillOpenBefore(me.getOrgId(), month, projectId)) {
+            List<Check> left = own(me, older, projectId);
+            if (left.isEmpty()) continue;
+            out.add(block("PREVIOUS_BLOCKED", PeriodCloseService.monthLabel(older) + " fermerait aussi, mais il lui reste un point à régler : "
+                    + left.getFirst().message(), left.size()));
+            break;                                                      // the oldest first, one at a time
+        }
+        return out;
+    }
+
+    private List<Check> own(AppUser me, LocalDate month, UUID projectId) {
         UUID orgId = me.getOrgId();
         List<Check> out = new ArrayList<>();
         LocalDate next = month.plusMonths(1);
@@ -141,18 +155,29 @@ public class MonthChecks {
             }
             proofs(out, me, month, false);
         }
-        LocalDate before = month.minusMonths(1);
-        if (!Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (select 1 from period_close c where c.org_id = ? and c.month = ? and c.reopened_at is null
-                                 and (c.project_id is null or c.project_id = ?::uuid))
-                    or not exists (select 1 from cash_movement m where m.org_id = ? and m.status = 'POSTED'
-                                 and m.movement_date >= ? and m.movement_date < ?
-                                 and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid))
-                """, Boolean.class, orgId, before, projectId, orgId, before, month, projectId, projectId))) {
-            out.add(new Check("PREVIOUS_OPEN", "WARN", "Le mois de " + PeriodCloseService.monthLabel(before)
-                    + " n'est pas clôturé.", 1));
+        List<LocalDate> older = stillOpenBefore(orgId, month, projectId);
+        if (!older.isEmpty()) {
+            boolean one = older.size() == 1;
+            out.add(new Check("PREVIOUS_OPEN", "WARN", (one ? "Un mois plus ancien est encore ouvert : " : "Des mois plus anciens sont encore ouverts : ") + names(older)
+                    + ". Clôturer " + PeriodCloseService.monthLabel(month) + (one ? " le fermera aussi." : " les fermera aussi."), older.size()));
         }
         return out;
+    }
+
+    /** The older months with money that no close covers yet, the oldest first. */
+    private List<LocalDate> stillOpenBefore(UUID orgId, LocalDate month, UUID projectId) {
+        return jdbc.query("""
+                select x.month from (select date_trunc('month', m.movement_date)::date as month, hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) as project
+                                       from cash_movement m where m.org_id = ? and m.status in ('POSTED', 'IN_TRANSIT') and m.movement_date < ? group by 1, 2) x
+                 where (?::uuid is null or x.project = ?::uuid) and not hydra_month_closed(?, x.project, x.month)
+                 group by x.month order by x.month
+                """, (rs, i) -> rs.getDate(1).toLocalDate(), orgId, month, projectId, projectId, orgId);
+    }
+
+    /** « août 2026, octobre 2026 », at most six names. */
+    private static String names(List<LocalDate> months) {
+        String first = months.stream().limit(6).map(PeriodCloseService::monthLabel).collect(Collectors.joining(", "));
+        return months.size() > 6 ? first + " et " + (months.size() - 6) + " autres" : first;
     }
 
     /** T38 S3 (DC7): gaps of « Deux preuves » still open. One message; a control this person may not see is counted, never named. */

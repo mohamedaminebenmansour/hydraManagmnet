@@ -20,7 +20,8 @@ One page shows what blocks the month and what only needs attention; then the mon
 - The review page and the close read the same class, `MonthChecks`: add a control there.
 - A missing lot or an unchecked site entry warns, it never blocks (D147, D148).
 - Open gaps of « Deux preuves » warn, or block when the company chose it; the picture is taken at the close (`check/CheckMonth`, D181).
-- Only the gérant re-opens a month, with a reason.
+- Closing a month closes the older ones too (D220). Ask `hydra_month_closed`, never one row of `period_close`. An older month with something to settle blocks.
+- Only the gérant re-opens a month, with a reason, from the latest to the oldest.
 
 ## 4. Read next, in this order
 1. `docs/modules/tresorerie.md` T21–T22, D146

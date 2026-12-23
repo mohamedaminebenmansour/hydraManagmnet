@@ -28,7 +28,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 1. `docs/modules/saisies-terrain.md` — the full spec, rules R1–R8, D148
 2. `docs/modules/terrain-mobile.md` — phone app, frozen until money V1 works (D123)
 3. `docs/modules/field/mes-tickets.md` — « Mes tickets, mon avance » of the home page, rules MA1–MA6, D195
-4. `docs/modules/field/ma-caisse.md` — « Ma caisse », rules MC1–MC6, D198
+4. `docs/modules/field/ma-caisse.md` — « Ma caisse », rules MC1–MC10, D198, D224
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: step M0 (`37` §6).

@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { MyBox, MyBoxLine } from './my-box.api';
 import { lineWords } from './my-box-card.component';
@@ -19,7 +20,7 @@ describe('« Ma caisse » (T68)', () => {
   const text = () => (f.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
 
   function open(perms: string[], boxes: MyBox[]): void {
-    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService,
       { provide: AuthService, useValue: { can: (p: string) => perms.includes(p) } }] });
     f = TestBed.createComponent(MyBoxComponent);
     http = TestBed.inject(HttpTestingController);
@@ -41,16 +42,44 @@ describe('« Ma caisse » (T68)', () => {
     expect(links).toEqual(['/terrain?nouveau=CASH', '/terrain/e1']);
   });
 
-  it('a box to count first shows no amount and asks no line; only who may count gets the button', () => {
+  it('a box to count first shows no amount and asks no line; the holder counts here, or on the cash page when he may read it (T99)', () => {
     const hidden = box({ countFirst: true, left: null, waiting: null, toReceive: null });
     open(['FIELD_CREATE'], [hidden]);
     http.expectNone(r => r.url.includes('/lines'));
     expect(text()).toContain('À compter d\'abord');
     expect(text()).not.toMatch(/\d,\d{3}/);
-    expect(text()).not.toContain('Compter ma caisse');
+    expect(text()).toContain('Compter ma caisse');
+    expect(f.nativeElement.querySelector('app-my-box-card a')).toBeNull();
     TestBed.resetTestingModule();
     open(['FIELD_CREATE', 'CASH_READ'], [hidden]);
     expect(f.nativeElement.querySelector('app-my-box-card a').getAttribute('href')).toBe('/tresorerie/caisses/b1?compter=1');
+  });
+
+  it('receives what was sent, all or a part, and asks the box again (T99)', () => {
+    open(['FIELD_CREATE'], [box({ toReceive: 300 })]);
+    answer([]);
+    const todo = () => http.expectOne('/api/my-cash-boxes/b1/todo').flush({ arrivals: [{ id: 'a1', sentOn: '2026-12-20', amount: 300 }], toSign: [], gaps: [] });
+    const press = (label: string) => {
+      (Array.from(f.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(b => b.textContent!.includes(label))!.click();
+      f.detectChanges();
+    };
+    todo();
+    f.detectChanges();
+    expect(text()).toContain('300,000');
+    press('Il en manque');
+    press('Confirmer ce montant');
+    http.expectNone(r => r.method === 'POST');
+    press('Annuler');
+    press('J\'ai tout reçu');
+    const sent = http.expectOne('/api/my-cash-boxes/b1/arrivals/a1/receive');
+    expect(sent.request.body).toEqual({ receivedAmount: null, note: null });
+    sent.flush(null);
+    http.expectOne('/api/my-cash-boxes').flush([box({ left: 1070 })]);
+    f.detectChanges();
+    http.expectOne('/api/my-cash-boxes/b1/todo').flush({ arrivals: [], toSign: [], gaps: [] });
+    answer([]);
+    expect(text()).toContain('1 070,000');
+    expect(text()).not.toContain('À faire');
   });
 
   it('goes to the older lines by page, and says a failure', () => {

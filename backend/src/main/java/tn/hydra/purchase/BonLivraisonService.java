@@ -38,9 +38,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * ============================================================================
  *  BonLivraisonService — Bon de Livraison (BL) lifecycle + stock IN lineage.
- * ============================================================================
  *
  *  The keystone is {@link #post(Authentication, UUID)} — it converts a DRAFT BL
  *  into POSTED and fires N stock_move INs (one per BL line) in a SINGLE
@@ -53,7 +51,6 @@ import java.util.UUID;
  *  Mirrors PurchaseOrderService conventions: DTOs as static nested records,
  *  two-layer security (requirePermission + requireProjectVisible), hand-rolled
  *  JSON audit, esc/jsonOrNull helpers.
- * ============================================================================
  */
 @Service
 public class BonLivraisonService {
@@ -197,6 +194,8 @@ public class BonLivraisonService {
             }
         }
 
+        blLines.flush();
+        DeliveryRules.refuseDuplicate(jdbc, me.getOrgId(), bl.getId(), false);
         audit.log("STOCK_BL_CREATED", "bon_livraison", bl.getId(),
                 "{\"projectId\":\"" + bl.getProjectId() + "\""
                 + ",\"bcId\":" + (bl.getBcId() == null ? "null" : "\"" + bl.getBcId() + "\"")
@@ -434,6 +433,8 @@ public class BonLivraisonService {
                 }
             }
         }
+
+        DeliveryRules.refuseDuplicate(jdbc, me.getOrgId(), bl.getId(), true);   // a draft written before, or without its lines
 
         // ── FIRE N STOCK IN MOVES (single transaction — any failure rolls back ALL) ──
         List<StockService.MoveResponse> createdMoves = new ArrayList<>();
