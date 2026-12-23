@@ -42,6 +42,6 @@ public final class ForecastTrial {
     private static Line moved(Line l, Integer week, LocalDate today) {
         if (week == null || week == l.week()) return l;
         LocalDate date = week == 1 ? today : today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).plusWeeks(week - 1L);
-        return new Line(date, week, l.source(), l.label(), l.who(), l.in(), l.out(), false, l.assumed(), l.noAmount(), l.refId(), l.key(), true, l.date());
+        return new Line(date, week, l.source(), l.label(), l.who(), l.in(), l.out(), false, l.assumed(), l.noAmount(), l.refId(), l.key(), true, l.date(), l.rule());
     }
 }

@@ -22,10 +22,11 @@ import { DecompteFormComponent } from './decompte-form.component';
 import { MarketFormComponent } from './market-form.component';
 import { BillState, DecompteRow, Detail, MarketApi } from './market.api';
 import { MarketOpeningFormComponent } from './opening-form.component';
+import { MoneyToComeComponent } from './money-to-come.component';
 import { ReceiptPlacesComponent } from './receipt-places.component';
 import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
 
-type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements';
+type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'attendu';
 
 /** One line of « Compte » (MK3): the sign is in the words, the amount is positive. */
 interface AccountRow { label: string; amount: number; strong?: boolean; minus?: boolean; tab?: TabKey; note?: string }
@@ -35,6 +36,7 @@ const DEC_LOOK: Record<string, StatusLook> = {
   DRAFT: { label: 'Brouillon', icon: 'pi-pencil', color: 'var(--hy-wait)', soft: 'var(--hy-wait-soft)' },
   COUNTED: { label: 'Encaissé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   OPENING: { label: 'Avant HYDRA', icon: 'pi-history', color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' },
+  RETENTION: { label: 'Retenue rendue', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
   COVERED: { label: 'Déjà compris', icon: 'pi-check', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' },
 };
 
@@ -46,7 +48,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, PageComponent,
+  imports: [HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
     ReceiptPlacesComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
@@ -82,6 +84,7 @@ export class MarketComponent {
     return [
       { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
       { key: 'decomptes', label: 'Décomptes' + n(d?.decomptes.length ?? 0) }, { key: 'encaissements', label: 'Encaissements' + n(d?.receipts.length ?? 0) },
+      { key: 'attendu', label: 'À recevoir' },
     ];
   });
   protected readonly title = computed(() => { const m = this.data()?.market; return m ? `${m.projectName} · ${m.reference}` : 'Marché client'; });
@@ -156,8 +159,8 @@ export class MarketComponent {
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'pays', label: 'Paie' },
   ];
   protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, state: r.state ?? 'COUNTED', number: r.state === 'OPENING' ? 'Total reçu avant HYDRA' : r.number ? `Opération ${r.number}` : '',
-    pays: r.state === 'COVERED' ? '' : placesText(this.data()?.life?.receipts.find(x => x.id === r.id)) })));
-  protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).filter(r => r.state !== 'COVERED').reduce((n, r) => n + r.amount, 0) }));
+    pays: r.state === 'COVERED' ? '' : r.state === 'RETENTION' ? 'La retenue de garantie' : placesText(this.data()?.life?.receipts.find(x => x.id === r.id)) })));
+  protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).filter(r => r.state !== 'COVERED' && r.state !== 'RETENTION').reduce((n, r) => n + r.amount, 0) }));
 
   /** T88: the life of the bill shown, and the delay of the client. */
   protected readonly bill = computed(() => { const s = this.shown(); return s ? this.billOf(s.id) : null; });

@@ -25,7 +25,16 @@ public final class ForecastWords {
         if (p.taxesWithoutAmount() > 0) words.add(many(p.taxesWithoutAmount(), "échéance fiscale sans montant, comptée", "échéances fiscales sans montant, comptées") + " 0 : à saisir.");
         if (p.assumed() > 0) words.add(many(p.assumed(), "facture sans échéance", "factures sans échéance") + " : date supposée à " + ForecastQuery.ASSUMED_DAYS + " jours.");
         if (p.pastTyped() > 0) words.add(many(p.pastTyped(), "ligne à la main dont la date est passée", "lignes à la main dont la date est passée") + " : à mettre à jour.");
-        if (!p.anyIn()) words.add("Aucune entrée d'argent prévue : ajoutez l'argent attendu des clients.");
+        if (!p.undated().isEmpty()) {
+            words.add(many(p.undated().size(), "somme attendue d'un client n'a pas de date", "sommes attendues des clients n'ont pas de date") + " : "
+                    + DashboardWords.money(ForecastQuery.undatedSum(p)) + " TND, pas " + (p.undated().size() == 1 ? "comptée" : "comptées") + " dans les semaines.");
+        }
+        if (p.twice() > 0) {
+            words.add(many(p.twice(), "entrée prévue à la main est sur un chantier dont les décomptes sont déjà lus", "entrées prévues à la main sont sur un chantier dont les décomptes sont déjà lus")
+                    + " : vérifiez que ce n'est pas compté deux fois.");
+        }
+        if (p.noMarkets()) words.add("Vous ne voyez pas les marchés clients : l'argent attendu des clients manque ici.");
+        else if (!p.anyIn() && p.undated().isEmpty()) words.add("Aucune entrée d'argent prévue : ajoutez l'argent attendu des clients.");
         return words;
     }
 
@@ -44,6 +53,8 @@ public final class ForecastWords {
             case "FACTURE" -> "Facture";
             case "CIRCUIT" -> "Paiement en circuit";
             case "DATED" -> "Déjà saisi, daté plus tard";
+            case "CLIENT" -> "Décompte client";
+            case "GUARANTEE" -> "Retenue ou caution";
             case "TAX" -> "Impôts et CNSS";
             default -> "Prévu à la main";
         };
@@ -54,6 +65,7 @@ public final class ForecastWords {
         if (l.late()) n.add("TYPED".equals(l.source()) ? "date passée : à mettre à jour" : "CIRCUIT".equals(l.source()) ? "en attente du visa" : "en retard");
         if (l.assumed()) n.add("échéance supposée");
         if (l.noAmount()) n.add("montant à saisir");
+        if (l.rule() != null) n.add(l.rule());
         return n.isEmpty() ? null : String.join(", ", n);
     }
 

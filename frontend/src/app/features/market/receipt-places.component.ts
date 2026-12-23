@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { dateText } from '@app/shared/forms/date-text';
+import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { billName } from './bill-words';
+import { ComingApi } from './coming.api';
 import { Bill, Detail, MarketApi, Receipt } from './market.api';
 import { readNumber } from './market-words';
 
@@ -41,6 +43,7 @@ const key = (id: string | null) => id ?? 'advance';
         </div>
       }
       <hydra-button foot kind="main" icon="ok" label="Enregistrer ce choix" [busy]="busy()" [disabled]="!!problem() || !total()" (press)="save(false)" />
+      @if (canMark()) { <hydra-button foot icon="approve" label="C'est la retenue de garantie" [busy]="busy()" (press)="mark(true)" /> }
       @if (chosen()) { <hydra-button foot kind="quiet" icon="redo" label="Revenir au calcul automatique" [busy]="busy()" (press)="save(true)" /> }
     </hydra-panel>
   `,
@@ -50,6 +53,10 @@ export class ReceiptPlacesComponent {
   readonly saved = output<void>();
   private readonly api = inject(MarketApi);
   private readonly msgs = inject(MessageService);
+
+  private readonly coming = inject(ComingApi);
+  private readonly asker = inject(AskService);
+  protected readonly canMark = signal(false);
 
   private market = '';
   protected readonly open = signal(false);
@@ -76,7 +83,24 @@ export class ReceiptPlacesComponent {
     return this.rest() < 0 ? 'Le total placé dépasse l\'encaissement.' : '';
   });
 
+  /** T65 (AA9): a receipt that is the retention pays no bill; touched again, it can go back to the bills. */
+  protected mark(yes: boolean): void {
+    this.busy.set(true);
+    this.coming.mark(this.market, this.receipt()!.id, yes).subscribe({
+      next: () => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: yes ? 'Retenue de garantie rendue' : 'Cet encaissement paie les décomptes' }); this.saved.emit(); },
+      error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez dans un instant.'), life: 8000 }); },
+    });
+  }
+
   show(d: Detail, r: Receipt): void {
+    if (r.state === 'RETENTION') {
+      this.market = d.market.id;
+      this.receipt.set(r);
+      void this.asker.ask({ title: 'Retenue de garantie rendue', text: 'Cet encaissement est la retenue de garantie. Voulez-vous plutôt qu\'il paie les décomptes ?', yes: 'Oui, il paie les décomptes', no: 'Non, garder' })
+        .then(yes => { if (yes) this.mark(false); });
+      return;
+    }
+    this.canMark.set((d.account?.retentionKept ?? 0) > 0 && r.state !== 'OPENING');
     const now = d.life!.receipts.find(x => x.id === r.id);
     this.market = d.market.id;
     this.receipt.set(r);

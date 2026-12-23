@@ -7,6 +7,8 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.forecast.ForecastItems.Item;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.market.ExpectedMoney;
+import tn.hydra.market.MarketComing;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -23,7 +25,9 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * T31 « Prévision » (docs/modules/cash/prevision-13-semaines.md, D162): the money of the next 13 weeks. It only reads: the accounts
@@ -32,14 +36,15 @@ import java.util.UUID;
 @Service
 public class ForecastQuery {
 
-    /** PV3. source: FACTURE, CIRCUIT, DATED, TAX or TYPED. refId: the invoice, the movement or the typed line it opens; null for a tax date.
-     *  key names the line in a trial (PV11); movable: its date may be tried elsewhere; movedFrom: its real date, in a trial only. */
+    /** PV3. source: FACTURE, CIRCUIT, DATED, CLIENT, GUARANTEE, TAX or TYPED. refId: the invoice, the movement, the client market or the typed line it opens; null for a tax date.
+     *  key names the line in a trial (PV11); movable: its date may be tried elsewhere; movedFrom: its real date, in a trial only.
+     *  rule: how the date was found, for client money (T65, AA2); null otherwise. */
     public record Line(LocalDate date, int week, String source, String label, String who, BigDecimal in, BigDecimal out,
-                       boolean late, boolean assumed, boolean noAmount, UUID refId, String key, boolean movable, LocalDate movedFrom) {
+                       boolean late, boolean assumed, boolean noAmount, UUID refId, String key, boolean movable, LocalDate movedFrom, String rule) {
 
         Line(LocalDate date, int week, String source, String label, String who, BigDecimal in, BigDecimal out,
              boolean late, boolean assumed, boolean noAmount, UUID refId, boolean movable) {
-            this(date, week, source, label, who, in, out, late, assumed, noAmount, refId, source + ":" + (refId == null ? label : refId) + ":" + date, movable, null);
+            this(date, week, source, label, who, in, out, late, assumed, noAmount, refId, source + ":" + (refId == null ? label : refId) + ":" + date, movable, null, null);
         }
     }
 
@@ -49,9 +54,14 @@ public class ForecastQuery {
     /** PV7. state: BELOW, NEAR or OK. weekOut: one average week of exits. */
     public record Low(BigDecimal amount, int week, LocalDate from, String state, BigDecimal minimum, BigDecimal weekOut) {}
 
-    /** What the page, the dashboard, the PDF and the alerts read. Counts are for the sentence. */
+    /** T65 (AA4): client money still to come that has no date, and why. It is in no week. */
+    public record Undated(UUID marketId, String label, String who, BigDecimal amount, String why) {}
+
+    /** What the page, the dashboard, the PDF and the alerts read. Counts are for the sentence.
+     *  twice: typed entries on a chantier whose client money is read too (AA7); noMarkets: this person does not see the client markets (AA11). */
     public record Plan(LocalDate today, BigDecimal start, boolean countFirst, String oldestBank, LocalDate oldestStatement, BigDecimal minimum,
-                       List<Week> weeks, List<Line> lines, Low low, int taxesWithoutAmount, int assumed, int late, int pastTyped, boolean anyIn) {}
+                       List<Week> weeks, List<Line> lines, Low low, int taxesWithoutAmount, int assumed, int late, int pastTyped, boolean anyIn,
+                       List<Undated> undated, int twice, boolean noMarkets) {}
 
     public record Forecast(LocalDate today, List<String> sentence, boolean part, Plan plan, boolean canEdit, boolean canTaxes,
                            boolean defaultTaxes, List<Item> items) {}
@@ -66,13 +76,15 @@ public class ForecastQuery {
     private final BalanceVisibility visibility;
     private final TaxCalendar taxes;
     private final ForecastItems items;
+    private final MarketComing markets;
 
-    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items) {
+    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items, MarketComing markets) {
         this.jdbc = jdbc;
         this.users = users;
         this.visibility = visibility;
         this.taxes = taxes;
         this.items = items;
+        this.markets = markets;
     }
 
     @Transactional(readOnly = true)
@@ -116,6 +128,9 @@ public class ForecastQuery {
         Map<String, ExcelTable.Table> sheets = new LinkedHashMap<>();
         sheets.put("Semaines", new ExcelTable.Table(new String[] {"Semaine", "Du", "Au", "Entrées", "Sorties", "Fin de semaine", "Note"}, weeks));
         sheets.put("Lignes", new ExcelTable.Table(new String[] {"Date", "Semaine", "Source", "Libellé", "Tiers / chantier", "Entrée", "Sortie", "Note"}, lines));
+        List<Object[]> undated = new ArrayList<>(p.undated().stream().map(u -> new Object[] {u.label(), u.who(), u.amount(), u.why()}).toList());
+        undated.add(new Object[] {"Total", null, undatedSum(p), null});
+        sheets.put("Sans date", new ExcelTable.Table(new String[] {"Argent attendu", "Client / chantier", "Montant", "Pourquoi"}, undated));
         return ExcelTable.write(sheets);
     }
 
@@ -134,9 +149,14 @@ public class ForecastQuery {
             lines.add(new Line(d.date(), week(d.date(), today, monday), "TAX", d.label(), null, null, d.amount() == null ? BigDecimal.ZERO : d.amount(),
                     false, false, d.amount() == null, null, false));
         }
-        typed(me, today, monday, end, lines);
+        List<Item> typed = items.list(me);
+        typed(typed, today, monday, end, lines);
+        List<ExpectedMoney.Expected> coming = markets.all(me, today);
+        List<Undated> undated = clients(coming, today, monday, end, lines);
+        Set<UUID> sites = coming.stream().map(ExpectedMoney.Expected::projectId).collect(Collectors.toSet());
+        int twice = (int) typed.stream().filter(t -> "IN".equals(t.direction()) && t.projectId() != null && sites.contains(t.projectId())).count();
         return assemble(new Plan(today, start, countFirst, (String) head[1], (LocalDate) head[2], (BigDecimal) head[3],
-                List.of(), List.of(), null, 0, 0, 0, 0, false), lines);
+                List.of(), List.of(), null, 0, 0, 0, 0, false, undated, twice, !markets.seesMarkets(me)), lines);
     }
 
     /** Lines → weeks, point bas and counts; the start and the accounts come from `base`. The real forecast and a trial (PV11) use the same sum. */
@@ -159,7 +179,7 @@ public class ForecastQuery {
                 (int) lines.stream().filter(Line::noAmount).count(), (int) lines.stream().filter(Line::assumed).count(),
                 (int) lines.stream().filter(l -> l.late() && !"TYPED".equals(l.source())).count(),
                 (int) lines.stream().filter(l -> l.late() && "TYPED".equals(l.source())).count(),
-                lines.stream().anyMatch(l -> l.in() != null && l.in().signum() > 0));
+                lines.stream().anyMatch(l -> l.in() != null && l.in().signum() > 0), base.undated(), base.twice(), base.noMarkets());
     }
 
     /** PV7: the lowest end of week, the first one when two are equal, against the minimums of the accounts. */
@@ -237,9 +257,26 @@ public class ForecastQuery {
         }, me.getOrgId(), Date.valueOf(today), Date.valueOf(end), me.getOrgId(), owner, me.getId());
     }
 
+    /** T65 (AA2, AA4): the client bills, retentions and blocked cautions with a date go to their week; the others are returned. */
+    private static List<Undated> clients(List<ExpectedMoney.Expected> coming, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+        List<Undated> undated = new ArrayList<>();
+        for (ExpectedMoney.Expected e : coming) {
+            LocalDate date = e.when().date();
+            if (date == null) {
+                undated.add(new Undated(e.marketId(), e.label(), e.who(), e.amount(), e.when().why()));
+            } else if (!date.isAfter(end)) {
+                boolean bill = e.kind() == ExpectedMoney.Kind.BILL || e.kind() == ExpectedMoney.Kind.ADVANCE;
+                String source = bill ? "CLIENT" : "GUARANTEE";
+                lines.add(new Line(date, week(date, today, monday), source, e.label(), e.who(), e.amount(), null, false, false, false, e.marketId(),
+                        source + ":" + e.marketId() + ":" + (e.refId() == null ? e.kind() : e.refId()) + ":" + date, true, null, e.when().why()));
+            }
+        }
+        return undated;
+    }
+
     /** PV3, PV4: the typed lines; a monthly one counts its coming dates only, a single one passed goes to week 1. */
-    private void typed(AppUser me, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
-        for (Item it : items.list(me)) {
+    private static void typed(List<Item> items, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+        for (Item it : items) {
             if (it.repeatUntil() == null) {
                 if (it.dueDate().isAfter(end)) continue;
                 boolean passed = it.dueDate().isBefore(today);
@@ -265,7 +302,7 @@ public class ForecastQuery {
     }
 
     private static int order(String source) {
-        return List.of("DATED", "CIRCUIT", "FACTURE", "TAX", "TYPED").indexOf(source);
+        return List.of("DATED", "CIRCUIT", "CLIENT", "GUARANTEE", "FACTURE", "TAX", "TYPED").indexOf(source);
     }
 
     private static String who(String party, String project) {
@@ -275,6 +312,10 @@ public class ForecastQuery {
 
     static BigDecimal sum(List<Week> weeks, boolean in) {
         return weeks.stream().map(in ? Week::in : Week::out).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    static BigDecimal undatedSum(Plan p) {
+        return p.undated().stream().map(Undated::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     AppUser me(Authentication auth) {

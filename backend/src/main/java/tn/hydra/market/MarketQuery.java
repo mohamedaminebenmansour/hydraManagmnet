@@ -36,7 +36,7 @@ public class MarketQuery {
 
     /**
      * Money in from the client on the chantier: COUNTED, COVERED (inside the starting position, not counted again, SD3) or OPENING (the total received
-     * before HYDRA; no id).
+     * before HYDRA; no id). RETENTION: the retention coming back (T65), it pays no bill.
      */
     public record Receipt(UUID id, String number, LocalDate date, String label, BigDecimal amount, String state) {}
 
@@ -94,7 +94,7 @@ public class MarketQuery {
     Decompte.Account account(AppUser me, Header h, List<Line> lines) {
         BigDecimal market = lines.stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         List<Decompte.Figures> issued = decomptes(me, h.id()).stream().filter(d -> d.figures() != null).map(DecompteRow::figures).toList();
-        BigDecimal in = receipts(me, h).stream().filter(r -> !"COVERED".equals(r.state())).map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal in = receipts(me, h).stream().filter(r -> counts(r)).map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return Decompte.account(market, h.advanceAmount(), issued, in);
     }
 
@@ -228,10 +228,15 @@ public class MarketQuery {
         return out;
     }
 
+    /** It pays the advance and the bills: not inside the starting position, not the retention coming back (T65, AA9). */
+    static boolean counts(Receipt r) {
+        return !"COVERED".equals(r.state()) && !"RETENTION".equals(r.state());
+    }
+
     /** Every receipt HYDRA has, whatever the starting position says of it. */
     List<Receipt> known(AppUser me, Header h) {
         return jdbc.query("select m.id, m.number, m.movement_date, coalesce(m.label, 'Encaissement'), m.amount, "
-                + "case when hydra_mkt_covered(?, m.movement_date, coalesce(m.posted_at, m.created_at)) then 'COVERED' else 'COUNTED' end from cash_movement m "
+                + "case when hydra_mkt_covered(?, m.movement_date, coalesce(m.posted_at, m.created_at)) then 'COVERED' when exists (select 1 from mkt_retention_back b where b.movement_id = m.id) then 'RETENTION' else 'COUNTED' end from cash_movement m "
                 + "where m.org_id = ? and m.party_id = ? and m.project_id = ? and " + RECEIVED_SQL + " order by m.movement_date, m.created_at",
                 (rs, n) -> new Receipt(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4), rs.getBigDecimal(5),
                         rs.getString(6)), h.id(), me.getOrgId(), h.partyId(), h.projectId());

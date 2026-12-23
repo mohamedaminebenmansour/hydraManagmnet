@@ -88,6 +88,9 @@ export const ACTIONS: Record<string, string> = {
   // marchés et sous-traitance
   MARKET_CREATED: 'Marché créé', MARKET_CHANGED: 'Marché modifié', MARKET_DECOMPTE_OPENED: 'Décompte ouvert', MARKET_DECOMPTE_CHANGED: 'Décompte modifié',
   MARKET_DECOMPTE_ISSUED: 'Décompte émis', MARKET_DECOMPTE_ABANDONED: 'Décompte abandonné',
+  MARKET_EXPECTED_SET: 'Date d\'encaissement donnée', MARKET_EXPECTED_CLEARED: 'Date d\'encaissement retirée', MARKET_RETENTION_DATES: 'Dates de la retenue de garantie changées',
+  MARKET_RETENTION_BACK: 'Retenue de garantie rendue', MARKET_RETENTION_UNMARKED: 'Encaissement rendu aux décomptes', MARKET_CAUTION_ADDED: 'Caution ajoutée', MARKET_CAUTION_CHANGED: 'Caution modifiée',
+  MARKET_CAUTION_RELEASED: 'Caution récupérée', MARKET_CAUTION_REMOVED: 'Caution retirée',
   TAX_RATE_ADDED: 'Taux légal enregistré', TAX_RATE_CANCELLED: 'Taux légal annulé',
   MARKET_BILL_FILED: 'Décompte déposé', MARKET_BILL_RETURNED: 'Décompte renvoyé par le client', MARKET_BILL_ACCEPTED: 'Décompte accepté par le client',
   MARKET_BILL_SENT: 'Décompte envoyé au paiement', MARKET_BILL_STEP_CANCELLED: 'Étape d\'un décompte annulée', MARKET_RECEIPT_PLACED: 'Encaissement placé sur des décomptes',
@@ -120,6 +123,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   bon_livraison: { icon: 'pi-truck', label: 'Réception' }, bon_livraison_line: { icon: 'pi-truck', label: 'Ligne de réception' },
   facture: { icon: 'pi-file', label: 'Facture' }, facture_line: { icon: 'pi-file', label: 'Ligne de facture' },
   stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' },
+  mkt_caution: { icon: 'pi-shield', label: 'Caution' },
   cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
