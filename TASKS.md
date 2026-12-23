@@ -7,6 +7,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 **Current phase (22/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
 **Next** (order said by the owner on 22/12/2026: base, then money, then map): what the base needs before real money → client money in the forecast → V0 with one real site → map.
 Steps, gates and who does what: `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`.
+Correction proposed, **not approved**: T87 before everything (T86 is merged), T88 before T65, T26 before the closed month if the trial site works under a main contractor (`docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.md` §6).
 
 ## Road (what we build, and when; the detail is in each task)
 
@@ -40,6 +41,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | O10 | GitHub Pro **before** the repository becomes private (else the protection of `main` stops), and a small monthly limit for Actions | todo | After T53 |
 | O11 | Send the message to the two Tunisian providers (D185, planning document 3); ask the price for 4 processors and 16 GB beside the 8 / 32 GB | todo | Nothing is ordered before the written answers |
 | O12 | Ask a lawyer: declaration to the INPDP, and the agreement with SOC-A (with O6) | todo | Can take weeks: start now |
+| O13 | Answer `docs/plan-metier/52-QUESTIONS-GERANT-PAR-CATEGORIE.md` part U (14 questions on the network and the order of the plan), one at a time, in any order | todo | Each has a default. U-01, the trial site, comes first: it changes the order |
 
 ## Work tasks
 
@@ -152,8 +154,13 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, then the Monday report (T61). Spec first | account1 | blocked | — | owner's yes |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
 | T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
-| T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; waits for the owner's reading and six questions | account1 | review | `claude/project-thread-y2qf50` | — |
+| T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; corrections in T89, questions in `52` part U | account1 | done (PR #205) | `claude/project-thread-y2qf50` | — |
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | account2 | blocked | — | owner's yes, T79 |
+| T86 | **The client bill keeps work already billed** when the bordereau changes: a renamed or deleted article stays counted, a new price counts only for what follows, both are said (MK11, `docs/modules/market/spec.md`). No migration | account2 | done (PR #206) | `fix/client-bill-articles` | T27 |
+| T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first. Unanswered points: `52` U-05 | — | blocked | — | owner's yes, in the account that will code it |
+| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | — | blocked | — | owner's yes, T87 |
+| T89 | **Correct the specification of the line** with the ten points of planning document 11 §4 (supply apart, points inside a section, nodes, versions, partial use, negative shown). Documents only, before any code of `line` | — | blocked | — | owner's yes |
+| T90 | **Network without map or phone**, steps N1 to N5 of document 11 §6: register of sections, measure by segment, pipe balance, tests, coloured plan of the attachement. One branch each. Defaults: `52` part U | — | blocked | — | T12, T87, T89 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -176,6 +183,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Real site file and plan (account2, 2026-12-23)** — branch `docs/site-dossier-plan`, documents only: planning documents 10 and 11, tasks T89 and T90, 14 owner questions with defaults (`52` part U, O13). It replaces the branch `docs/system-order`.
+  **For the other account:** the owner said on 23/12/2026 that the other account does the next work; account2 does not touch the money code meanwhile. The plan may change: read document 11 §10 first (what can start without an answer, and how to use a default). T87 is free, nobody has started it. Left for account2: nothing.
+- **How it works together (account2, 2026-12-22)** — branch `docs/system-order`, contains PR #205, documents only: planning document 10, tasks T86 to T88. Left: the owner's yes for T86, then T87.
 - **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. T84 is written in `docs/modules/line/spec.md` (how phone, line, article and money work together, tables, rules LN1 to LN12). Left: the owner's yes for T79, T85 and T65 before the trial, and for the specification.
 - **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
   like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.
