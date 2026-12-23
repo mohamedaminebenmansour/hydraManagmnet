@@ -141,6 +141,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   facture: { icon: 'pi-file', label: 'Facture' }, facture_line: { icon: 'pi-file', label: 'Ligne de facture' },
   stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' },
   mkt_caution: { icon: 'pi-shield', label: 'Caution' },
+  let_letter: { icon: 'pi-envelope', label: 'Courrier' }, let_model: { icon: 'pi-envelope', label: 'Modèle de courrier' }, let_setting: { icon: 'pi-cog', label: 'Règles des courriers' },
   cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
