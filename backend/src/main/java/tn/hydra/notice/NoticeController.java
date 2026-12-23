@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
  *   GET, PUT /api/notices/settings   the company: on or off, at what hour (the gérant)
  *   GET, PUT /api/notices/mine       me: I want it or not
  *   GET      /api/notices/example    what I would receive now
- *   POST     /api/notices/example    the same, sent to me only (the gérant)
+ *   POST     /api/notices/example    the same, sent to me only (the gérant); ?monday=true: the Monday report
  */
 @RestController
 @RequestMapping("/api/notices")
@@ -61,7 +62,7 @@ public class NoticeController {
     @PostMapping("/example")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
-    public void sendExample(Authentication auth) {
-        notices.sendExample(auth);
+    public void sendExample(@RequestParam(defaultValue = "false") boolean monday, Authentication auth) {
+        notices.sendExample(auth, monday);
     }
 }

@@ -1,7 +1,8 @@
-# Spec — « E-mail du matin » (T81)
+# Spec — « E-mail du matin » (T81) and « Récap du lundi » (T61)
 
 > Decision **D208** (`docs/plan-metier/39-ARGENT-LECONS.md`). Released by the owner on 23/12/2026 (« make 10 steps automatically, always the best recommendation »). First job of HYDRA that starts
-> at a fixed hour. Migration V103. The Monday report (T61) uses the same clock.
+> at a fixed hour. Migration V103.
+> The Monday report (T61, **D209**, V104) uses the same clock: §4.
 
 ## 1. Purpose
 A person who does not open HYDRA in the morning does not know that a payment waits. One e-mail says it: what waits for this person, how many, how many late. Nobody types anything more.
@@ -26,18 +27,30 @@ A person who does not open HYDRA in the morning does not know that a payment wai
 | `GET`, `PUT /api/notices/settings` · `POST /api/notices/example` | The company; the example sent to me | `ORG_SETTINGS` |
 | `GET`, `PUT /api/notices/mine` · `GET /api/notices/example` | Me | signed in |
 
-## 4. How it works
+## 4. The Monday report (T61)
+The PDF « Récap du lundi » of the dashboard (TB9, `docs/modules/cash/tableaux-de-bord.md`) leaves by itself.
+- **MR1 — Monday, at the same hour** as the morning e-mail, with the same limits (MM2, MM6, MM8, MM10). It has its own switch, off by default.
+- **MR2 — Only the persons the gérant names**, among those who may open the company dashboard (`BANK_READ` and `CASH_READ`). The right is checked again at each sending: who loses it receives nothing more.
+- **MR3 — The amounts are in the PDF only**, never in the subject or the text, which a locked phone shows.
+- **MR4 — Made with the rights of each reader**: two readers can receive two different reports, exactly as on the page. A cash balance hidden before a count stays hidden.
+- **MR5 — Nobody named, not turned on**: the page asks for at least one person.
+- **MR6 — « M'envoyer le récap du lundi »** goes to me only, and only if I may see the company money.
+
+Right: `ORG_SETTINGS`, same addresses as §3 (`mondayOn`, `readers`; `POST /api/notices/example?monday=true`).
+
+## 5. How it works
 `NoticeClock` looks every five minutes → `NoticeJob` lists the companies that turned it on (owner connection, `docs/core/DB-ROLES.md`), then works **as each person** (`TenantContext.callAs`, own rights)
 → `NoticeLetter` writes → `MailService.deliver` says if the service took it. `HYDRA_JOBS=false` stops the clock on one server.
 
-**A new job**: a new `kind` in the two `check` of V103 and a method of `NoticeJob` beside `daily`. Never a second clock.
+**A new job**: a new `NoticeKind`, its code in the `check` of `notice_sent`, its hour in `NoticeRules.due`, its text in `NoticeLetter.ready`. Never a second clock.
 
-## 5. Limits
+## 6. Limits
 - A server that sleeps (free plan of the test address) has no clock while it sleeps. The real server does not sleep.
 - « Sent » means that the e-mail service took it, not that the person read it.
 
-## 6. Test by hand
+## 7. Test by hand
 1. « Entreprise », « E-mails »: read « Le vôtre, maintenant »; it is the list of your home page.
 2. « M'envoyer cet exemple »: it arrives in your box (look in the junk folder too).
 3. Turn it on at the next half hour, before noon. Ten minutes after the hour, each person with something to do has one e-mail.
 4. « Mon compte »: untick. The next morning, nothing.
+5. « Récap du lundi »: turn it on, name yourself, « M'envoyer le récap du lundi ». The PDF is the one of « Tableau de bord ».

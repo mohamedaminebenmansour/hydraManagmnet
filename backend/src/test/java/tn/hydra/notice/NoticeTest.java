@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.annotation.DirtiesContext;
+import tn.hydra.mail.MailFile;
 import tn.hydra.mail.MailService;
 import tn.hydra.support.TestCompany;
 import tn.hydra.tenant.TenantContext;
@@ -40,7 +41,7 @@ class NoticeTest {
     /** Wednesday 23/12/2026, 07:05 in Tunis. */
     private static final Instant MORNING = Instant.parse("2026-12-23T06:05:00Z");
 
-    record Mail(String to, String subject, String html) {}
+    record Mail(String to, String subject, String html, MailFile file) {}
 
     static class Box implements MailService {
         final List<Mail> sent = new CopyOnWriteArrayList<>();
@@ -50,9 +51,9 @@ class NoticeTest {
 
         @Override public void send(String to, String subject, String html) { deliver(to, subject, html); }
 
-        @Override public boolean deliver(String to, String subject, String html) {
+        @Override public boolean deliver(String to, String subject, String html, MailFile file) {
             if (broken) return false;
-            sent.add(new Mail(to, subject, html));
+            sent.add(new Mail(to, subject, html, file));
             return true;
         }
 
@@ -75,7 +76,7 @@ class NoticeTest {
 
     @BeforeEach
     void company() {
-        jdbc.update("update notice_setting set daily_on = false"); // the companies of the other tests stay silent
+        jdbc.update("update notice_setting set daily_on = false, monday_on = false"); // the companies of the other tests stay silent
         box.sent.clear();
         box.broken = false;
         co = new TestCompany(jdbc, encoder, port);
@@ -211,8 +212,82 @@ class NoticeTest {
         ok(co.post(gerant, "/api/notices/example", "{}"));
         assertThat(box.sent).hasSize(1);
         assertThat(box.to(co.gerant)).hasSize(1);
+        ok(co.post(gerant, "/api/notices/example?monday=true", "{}"));
+        assertThat(box.to(co.gerant).getLast().file().type()).isEqualTo("application/pdf");
+
+        // Someone who changes the settings without seeing the company money: his own list, never the report.
+        UUID settings = co.stranger();
+        UUID role = co.id("insert into role (org_id, code, label) values (?, 'REGLAGES', 'Réglages') returning id", co.org);
+        jdbc.update("insert into role_permission (role_id, permission_id) values (?, 'ORG_SETTINGS')", role);
+        jdbc.update("insert into user_role (user_id, role_id) values (?, ?)", settings, role);
+        refused(co.post(co.signIn(settings), "/api/notices/example?monday=true", "{}"), 400, "NOTICE_READER");
+        assertThat(box.to(settings)).isEmpty();
+
         box.broken = true;
         refused(co.post(gerant, "/api/notices/example", "{}"), 400, "MAIL_FAILED");
+    }
+
+    // ── T61: the Monday report ──────────────────────────────────────────────────────────────────────────────────
+
+    /** Monday 28/12/2026, 07:05 in Tunis. */
+    private static final Instant MONDAY = Instant.parse("2026-12-28T06:05:00Z");
+
+    @Test
+    void theMondayReport_goesToThePersonsNamed_onceOnMonday_withThePdf() {
+        UUID finance = co.member("FINANCE");
+        reportTo(co.gerant, finance);
+        job.turn(MORNING);
+        assertThat(box.sent).as("a Wednesday").isEmpty();
+        job.turn(MONDAY);
+        job.turn(MONDAY.plusSeconds(300));
+
+        assertThat(box.sent).hasSize(2);
+        Mail m = box.to(finance).getFirst();
+        assertThat(m.subject()).isEqualTo("HYDRA : récap de la semaine du 28/12/2026");
+        assertThat(m.html()).contains("28/12/2026").doesNotContain("{{", "TND", "50 000");
+        assertThat(m.file().name()).isEqualTo("recap-semaine-2026-12-28.pdf");
+        assertThat(new String(m.file().bytes(), 0, 5, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        assertThat((Integer) JsonPath.read(ok(co.get(gerant, "/api/notices/settings")), "$.lastMonday.sent")).isEqualTo(2);
+    }
+
+    @Test
+    void whoLosesTheRight_receivesNoMoreReport() {
+        UUID finance = co.member("FINANCE");
+        reportTo(co.gerant, finance);
+        jdbc.update("delete from user_role where user_id = ?", finance);
+        job.turn(MONDAY);
+        assertThat(box.to(finance)).isEmpty();
+        assertThat(box.to(co.gerant)).hasSize(1);
+    }
+
+    @Test
+    void theReport_isNeverForSomeoneWhoMayNotSeeTheMoney_norForNobody() {
+        UUID driver = co.member("CONDUCTEUR");
+        String settings = ok(co.get(gerant, "/api/notices/settings"));
+        assertThat(settings).contains(co.gerant.toString()).doesNotContain(driver.toString());
+        refused(co.put(gerant, "/api/notices/settings", report("\"" + driver + "\"")), 400, "NOTICE_READER");
+        refused(co.put(gerant, "/api/notices/settings", report("")), 400, "NOTICE_NO_READER");
+        TestCompany other = new TestCompany(jdbc, encoder, port);
+        refused(co.put(gerant, "/api/notices/settings", report("\"" + other.gerant + "\"")), 400, "NOTICE_READER");
+        job.turn(MONDAY);
+        assertThat(box.sent).isEmpty();
+    }
+
+    @Test
+    void savingTheDailyChoice_keepsTheReport() {
+        reportTo(co.gerant);
+        turnOn("06:30");
+        String s = ok(co.get(gerant, "/api/notices/settings"));
+        assertThat((Boolean) JsonPath.read(s, "$.mondayOn")).isTrue();
+        assertThat((List<?>) JsonPath.read(s, "$.readers[?(@.chosen)]")).hasSize(1);
+    }
+
+    private void reportTo(UUID... people) {
+        ok(co.put(gerant, "/api/notices/settings", report(java.util.Arrays.stream(people).map(p -> "\"" + p + "\"").collect(java.util.stream.Collectors.joining(",")))));
+    }
+
+    private static String report(String ids) {
+        return "{\"dailyOn\":false,\"dailyAt\":\"07:00\",\"mondayOn\":true,\"readers\":[" + ids + "]}";
     }
 
     private void turnOn(String hour) {

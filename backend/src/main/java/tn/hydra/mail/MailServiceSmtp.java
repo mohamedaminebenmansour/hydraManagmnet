@@ -4,6 +4,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 
@@ -35,15 +36,16 @@ public class MailServiceSmtp implements MailService {
     }
 
     @Override
-    public boolean deliver(String to, String subject, String html) {
+    public boolean deliver(String to, String subject, String html, MailFile file) {
         String ref = UUID.randomUUID().toString().substring(0, 8);
         try {
             MimeMessage msg = sender.createMimeMessage();
-            MimeMessageHelper h = new MimeMessageHelper(msg, false, "UTF-8");
+            MimeMessageHelper h = new MimeMessageHelper(msg, file != null, "UTF-8");
             h.setFrom(from);
             h.setTo(to);
             h.setSubject(subject);
             h.setText(html, true);
+            if (file != null) h.addAttachment(file.name(), new ByteArrayResource(file.bytes()), file.type());
             sender.send(msg);
             log.info("[MAIL] sent ref={} to={} subject={}", ref, mask(to), subject);
             return true;

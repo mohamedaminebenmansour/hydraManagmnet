@@ -137,7 +137,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
 | T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
-| T61 | **Monday report sent by e-mail by itself** (the PDF exists) | — | blocked | — | owner's yes, the trial |
+| T61 | **Monday report sent by e-mail by itself**, only to the persons the gérant names (`docs/modules/platform/mail-du-matin.md` §4, V104, D209) | claude | review | `feature/monday-report` | T81 |
 | T62 | **« Dossier de départ »**: what is still missing on a new site | — | blocked | — | owner's yes, the trial |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
 | T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
@@ -176,6 +176,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T61 the Monday report by e-mail (claude, 2026-12-23)** — branch `feature/monday-report`, contains T81: merge its pull request first. Migration V104, D209. Left: nothing in the code; the e-mail service, as for T81.
 - **T81 the morning e-mail (claude, 2026-12-23)** — branch `claude/project-thread-3ahuvx`, migration V103, D208. New package `notice`; tests `NoticeTest`, `NoticeWordsTest`. No new right.
   Left for the owner: choose an e-mail service and the sending address (`HYDRA_MAIL_*`), then turn it on in « Entreprise », « E-mails ». Nothing was sent to a real person.
 - **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. T84 is written in `docs/modules/line/spec.md` (how phone, line, article and money work together, tables, rules LN1 to LN12). Left: the owner's yes for T79, T85 and T65 before the trial, and for the specification.

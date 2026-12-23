@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D209 (23/12/2026, recommended option taken, T61)**: the Monday report leaves by e-mail with its PDF, off by default, only to the persons the gérant names among those who may see the company money. The amounts
+stay in the PDF. Not chosen: sending it to everybody with the right (the gérant would not know who holds a copy). Rules MR1 to MR6 in `docs/modules/platform/mail-du-matin.md` §4.
+
 **D208 (23/12/2026, recommended option taken, T81)**: HYDRA has one clock. Its first job is an e-mail each morning with what waits for each person: off until the gérant turns it on, at most one per person and
 day, no amount and no name in it, never on Sunday; each person can stop it. Not chosen: a message at each event (too many), phone alerts (later). Rules MM1 to MM10 in `docs/modules/platform/mail-du-matin.md`.
 

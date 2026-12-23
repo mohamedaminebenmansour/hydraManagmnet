@@ -12,7 +12,7 @@ What every module uses: company isolation, history of every change, events, numb
 | Screens | `frontend/src/app/features/audit/`, `frontend/src/app/features/events/`, `frontend/src/app/features/shell/`, `frontend/src/app/features/home/` |
 | Pages | `/`, `/audit`, `/evenements` |
 | API | `/api/audit`, `/api/events`, `/api/notices` |
-| Tables | `organization`, `change_log`, `event_log`, `domain_event`, `doc_number_series`, `notice_setting`, `notice_refusal`, `notice_sent`, `spring_session`, `spring_session_attributes` |
+| Tables | `organization`, `change_log`, `event_log`, `domain_event`, `doc_number_series`, `notice_setting`, `notice_refusal`, `notice_sent`, `notice_reader`, `spring_session`, `spring_session_attributes` |
 | Permissions | `AUDIT_VIEW`, `USER_UPDATE` |
 | Tests | `backend/src/test/java/tn/hydra/tenant/`, `backend/src/test/java/tn/hydra/history/`, `backend/src/test/java/tn/hydra/audit/`, `backend/src/test/java/tn/hydra/event/`, `backend/src/test/java/tn/hydra/config/`, `backend/src/test/java/tn/hydra/notice/`, `backend/src/test/java/tn/hydra/common/` |
 
