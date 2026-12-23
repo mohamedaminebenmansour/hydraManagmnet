@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.project.BordereauService;
+import tn.hydra.project.ClientPrices;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -46,7 +47,8 @@ public class ArticleHandController {
     @GetMapping("/versions/{versionId}/hand")
     @PreAuthorize("hasAuthority('PERM_PROJECT_READ')")
     public ArticleHandQuery.Page page(@PathVariable UUID projectId, @PathVariable UUID versionId, Authentication auth) {
-        return query.page(bordereau.reader(auth, projectId), projectId, versionId);
+        ArticleHandQuery.Page page = query.page(bordereau.reader(auth, projectId), projectId, versionId);
+        return ClientPrices.seen(auth) ? page : page.withoutAmounts();
     }
 
     @PostMapping("/hand/read")

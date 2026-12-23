@@ -80,7 +80,8 @@ public class BordereauController {
     public List<BordereauService.LineResponse> listLines(@PathVariable UUID projectId,
                                                          @PathVariable UUID versionId,
                                                          Authentication auth) {
-        return bordereau.listLines(auth, projectId, versionId);
+        List<BordereauService.LineResponse> lines = bordereau.listLines(auth, projectId, versionId);
+        return ClientPrices.seen(auth) ? lines : lines.stream().map(ClientPrices::without).toList();
     }
 
     /** PUT /api/projects/{projectId}/bordereau/versions/{versionId}/lines/{lineId} —
@@ -117,6 +118,7 @@ public class BordereauController {
                                                       @RequestParam UUID old,
                                                       @RequestParam UUID neu,
                                                       Authentication auth) {
-        return bordereau.compareVersions(auth, projectId, old, neu);
+        List<Map<String, Object>> changes = bordereau.compareVersions(auth, projectId, old, neu);
+        return ClientPrices.seen(auth) ? changes : ClientPrices.without(changes);
     }
 }

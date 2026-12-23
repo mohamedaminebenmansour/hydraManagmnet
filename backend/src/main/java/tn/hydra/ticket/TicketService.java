@@ -493,7 +493,7 @@ public class TicketService {
 
     /**
      * Paginated search. {@code mine} = assigned to me, or status RESOLVED and I am the creator. {@code status} = one status, or
-     * ACTIVE = not closed, not cancelled (T19). {@code overdue} = due_at before today and status not in
+     * ACTIVE or FREE ({@link TicketFilter}). {@code overdue} = due_at before today and status not in
      * CLOSED/CANCELLED/AS_BUILT. {@code q} = case-insensitive in title and location_text. Order: overdue first, then
      * due_at ascending, then created_at descending. {@code GET /api/tickets} (the old list) is left untouched.
      */
@@ -508,8 +508,7 @@ public class TicketService {
         args.add(me.getOrgId());
         if (projectId != null) { where.append(" and t.project_id = ?"); args.add(projectId); }
         if (type != null && !type.isBlank()) { where.append(" and t.type = ?"); args.add(type.trim()); }
-        if ("ACTIVE".equals(status)) where.append(" and t.status not in ('CLOSED','CANCELLED')");
-        else if (status != null && !status.isBlank()) { where.append(" and t.status = ?"); args.add(status.trim()); }
+        where.append(TicketFilter.status(status, args));
         if (Boolean.TRUE.equals(mine)) {
             where.append(" and (t.assigned_to = ? or (t.status = 'RESOLVED' and t.created_by = ?))");
             args.add(me.getId()); args.add(me.getId());

@@ -11,6 +11,7 @@ import tn.hydra.cash.dashboard.DashboardWords.Period;
 import tn.hydra.cash.insight.FlowQuery;
 import tn.hydra.cash.insight.SiteMoney;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.project.ClientPrices;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -76,7 +77,8 @@ public class SiteDashboardQuery {
         boolean seesMoney = can(auth, "CASH_READ") && Boolean.TRUE.equals(p.get("cash_ok"));
         LocalDate today = LocalDate.now(CompanyDashboardQuery.TUNIS);
         Period period = Period.of(today);
-        BigDecimal market = (BigDecimal) p.get("contract_value");
+        boolean seesPrice = ClientPrices.seen(auth);
+        BigDecimal market = seesPrice ? (BigDecimal) p.get("contract_value") : null;
 
         BigDecimal committed = null, cost = null;
         Integer percent = null;
@@ -102,7 +104,7 @@ public class SiteDashboardQuery {
         }
         BigDecimal limit = rules.siteLimit(me.getOrgId());
         ClientMargin.Client account = clients.byProject(auth, me).get(projectId);
-        List<String> sentence = new ArrayList<>(DashboardWords.site(all == null ? null : all.in(), all == null ? null : all.out(), market, percent, seesCost, limit, alert));
+        List<String> sentence = new ArrayList<>(DashboardWords.site(all == null ? null : all.in(), all == null ? null : all.out(), market, percent, seesCost && seesPrice, limit, alert));
         if (account != null) sentence.addAll(DashboardWords.client(account));
         return new Board(projectId, (String) p.get("name"), (String) p.get("client_name"), (String) p.get("status"), today,
                 sentence,

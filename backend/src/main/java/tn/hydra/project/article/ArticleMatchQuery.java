@@ -37,7 +37,16 @@ public class ArticleMatchQuery {
     public record Missing(UUID articleId, String section, String articleNo, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice, Uses uses) {}
 
     /** toConfirm: the proposals without an answer; blocking: those about an article already used, which stop the activation (AR5). */
-    public record Match(UUID versionId, String status, List<NewLine> lines, List<Missing> missing, int toConfirm, int blocking) {}
+    public record Match(UUID versionId, String status, List<NewLine> lines, List<Missing> missing, int toConfirm, int blocking) {
+
+        /** The same articles for a person who does not see the prices of the client. */
+        Match withoutPrices() {
+            return new Match(versionId, status,
+                    lines.stream().map(l -> new NewLine(l.lineId, l.articleId, l.section, l.articleNo, l.designation, l.unit, l.quantity, null, l.state, l.rule, l.sure,
+                            l.proposed, l.was)).toList(),
+                    missing.stream().map(m -> new Missing(m.articleId, m.section, m.articleNo, m.designation, m.unit, m.quantity, null, m.uses)).toList(), toConfirm, blocking);
+        }
+    }
 
     /** An article of the active bordereau, for a list to choose from. */
     public record Choice(UUID id, String lot, String articleNo, String designation, String unit, BigDecimal quantity) {}

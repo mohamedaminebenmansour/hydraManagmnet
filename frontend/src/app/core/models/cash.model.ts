@@ -629,6 +629,8 @@ export interface CashSummary {
   partyName: string;
   partyType: PartyType | string;
   totalPaid: number;
+  /** Tax kept for the State on these payments. */
+  withheld: number;
   movementCount: number;
   lastMovementDate?: string | null;
   recent: CashSummaryLine[];
@@ -642,6 +644,7 @@ export function mapCashSummary(raw: any): CashSummary {
     partyName: String(raw?.partyName ?? raw?.party_name ?? '—'),
     partyType: String(raw?.partyType ?? raw?.party_type ?? 'OTHER').toUpperCase(),
     totalPaid: Number(raw?.totalPaid ?? raw?.total_paid ?? 0),
+    withheld: Number(raw?.withheld ?? 0),
     movementCount: Number(raw?.movementCount ?? raw?.movement_count ?? 0),
     lastMovementDate: raw?.lastMovementDate ?? raw?.last_date ?? null,
     recent: recentRaw.map(r => ({

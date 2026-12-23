@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.project.BordereauService;
+import tn.hydra.project.ClientPrices;
 import tn.hydra.project.article.ArticleMatchQuery.Choice;
 import tn.hydra.project.article.ArticleMatchQuery.Match;
 
@@ -44,7 +45,8 @@ public class ArticleController {
     @GetMapping("/versions/{versionId}/articles")
     @PreAuthorize("hasAuthority('PERM_PROJECT_READ')")
     public Match match(@PathVariable UUID projectId, @PathVariable UUID versionId, Authentication auth) {
-        return query.match(bordereau.reader(auth, projectId), projectId, versionId);
+        Match match = query.match(bordereau.reader(auth, projectId), projectId, versionId);
+        return ClientPrices.seen(auth) ? match : match.withoutPrices();
     }
 
     @PutMapping("/versions/{versionId}/articles")

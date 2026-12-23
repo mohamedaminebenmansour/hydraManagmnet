@@ -33,10 +33,17 @@ public class ArticleHandQuery {
      * that was active. percent: the change against the initial amount; over: it reaches the limit, so an avenant is needed.
      */
     public record Change(BigDecimal amount, BigDecimal before, BigDecimal initial, BigDecimal percent, BigDecimal limit, boolean over, int provisional,
-                         BigDecimal provisionalAmount, int added, int removed, int changed) {}
+                         BigDecimal provisionalAmount, int added, int removed, int changed) {
+
+        /** How many articles moved, without what they are worth. */
+        Change withoutAmounts() { return new Change(null, null, null, null, limit, false, provisional, null, added, removed, changed); }
+    }
 
     /** draftId, draftLabel: the draft that receives a change asked on the active version; null when HYDRA will prepare one. */
-    public record Page(UUID versionId, String status, UUID draftId, String draftLabel, List<Section> sections, List<Mark> marks, Change change) {}
+    public record Page(UUID versionId, String status, UUID draftId, String draftLabel, List<Section> sections, List<Mark> marks, Change change) {
+
+        Page withoutAmounts() { return new Page(versionId, status, draftId, draftLabel, sections, marks, change.withoutAmounts()); }
+    }
 
     record Version(UUID id, int no, String label, String status) {}
 

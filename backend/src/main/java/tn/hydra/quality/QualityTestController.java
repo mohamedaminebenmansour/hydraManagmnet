@@ -27,7 +27,7 @@ import java.util.UUID;
 @RequestMapping("/api/quality")
 public class QualityTestController {
 
-    private static final String WRITE = "hasAnyAuthority('PERM_MARKET_WRITE', 'PERM_FIELD_CHECK')";
+    private static final String WRITE = "hasAnyAuthority('PERM_MARKET_WRITE', 'PERM_FIELD_CHECK', 'PERM_QUALITY_WRITE')";
 
     private final QualityTests tests;
 
@@ -38,7 +38,7 @@ public class QualityTestController {
     public record ReasonBody(String reason) {}
 
     @GetMapping("/tests")
-    @PreAuthorize("hasAnyAuthority('PERM_MARKET_READ', 'PERM_MARKET_WRITE', 'PERM_FIELD_CHECK')")
+    @PreAuthorize("hasAnyAuthority('PERM_MARKET_READ', 'PERM_MARKET_WRITE', 'PERM_FIELD_CHECK', 'PERM_QUALITY_WRITE')")
     public QualityTests.Page page(@RequestParam UUID projectId, Authentication auth) {
         return tests.page(tests.me(auth), projectId);
     }

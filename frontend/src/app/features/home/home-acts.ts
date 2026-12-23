@@ -19,7 +19,7 @@ const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'work' | 
   receive: { label: 'Réceptionner', short: 'Réception', icon: 'delivery', link: '/stock/receptions/new', perm: PERM.STOCK_MOVE },
   move: { label: 'Mouvement de matériel', short: 'Matériel', icon: 'stock', link: '/stock/mouvements/new', perm: PERM.STOCK_MOVE },
   work: { label: 'Travail réalisé', short: 'Travail', icon: 'work', link: '/terrain', params: { nouveau: 'WORK' }, perm: PERM.FIELD_CREATE },
-  problem: { label: 'Signaler un problème', short: 'Problème', icon: 'problem', link: '/tickets/new', perm: PERM.TICKET_READ },
+  problem: { label: 'Signaler un problème', short: 'Problème', icon: 'problem', link: '/tickets/new', perm: PERM.TICKET_WRITE },
   /** On site: a photo of the delivery note, the office matches it with the order (DESIGN-RULES §2, « Réception »). */
   photoReceive: { label: 'Photo d\'une livraison', short: 'Réception', icon: 'delivery', link: '/terrain', params: { nouveau: 'RECEPTION' }, perm: PERM.FIELD_CREATE },
 };

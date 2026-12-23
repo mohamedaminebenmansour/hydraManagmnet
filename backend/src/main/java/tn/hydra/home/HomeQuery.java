@@ -63,7 +63,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "SITE_ENTRY", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "SITE_ENTRY", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -135,6 +135,7 @@ public class HomeQuery {
         BlockersQuery.Stuck stuck = blockers.stuck(me);                              // T60: target = how many nobody can do
         if (stuck != null) add(lines, "STUCK", stuck.count(), stuck.late(), day(stuck.oldest()), Long.toString(stuck.nobody()));
         if (can(auth, "TICKET_READ")) myTickets(auth, lines);
+        if (can(auth, "TICKET_READ") && can(auth, "TICKET_ASSIGN")) freeTickets(auth, lines);
         if (can(auth, "SUBCONTRACT_VALIDATE")) {
             for (SubcontractHome.Todo t : subcontracts.todo(me)) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));
         }
@@ -216,6 +217,13 @@ public class HomeQuery {
         long mine = tickets.search(auth, null, null, "ACTIVE", true, false, null, 0, 1).total();
         long late = mine == 0 ? 0 : tickets.search(auth, null, null, "ACTIVE", true, true, null, 0, 1).total();
         add(lines, "MY_TICKETS", mine, late, null, null);
+    }
+
+    /** T111: reported on a site and nobody has it yet, for who may give it to somebody. */
+    private void freeTickets(Authentication auth, List<Line> lines) {
+        long free = tickets.search(auth, null, null, "FREE", false, false, null, 0, 1).total();
+        long late = free == 0 ? 0 : tickets.search(auth, null, null, "FREE", false, true, null, 0, 1).total();
+        add(lines, "TICKET_FREE", free, late, null, null);
     }
 
     /** The month before this one, when money moved in it and the company has not closed it. */

@@ -38,6 +38,7 @@ final class NoticeWords {
             word("INVOICE_WEEK", "Facture à payer sous 7 jours", "Factures à payer sous 7 jours"),
             word("BANK", "Ligne de banque à expliquer", "Lignes de banque à expliquer"),
             word("DELIVERY", "Livraison attendue", "Livraisons attendues"),
+            word("TICKET_FREE", "Problème signalé, sans responsable", "Problèmes signalés, sans responsable"),
             word("MY_TICKETS", "Signalement à traiter", "Signalements à traiter"),
             word("INVOICE_DRAFT", "Facture saisie, à valider", "Factures saisies, à valider"),
             word("TO_PRICE", "Livraison sans prix, à valoriser", "Livraisons sans prix, à valoriser"),

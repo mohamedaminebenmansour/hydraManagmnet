@@ -43,6 +43,7 @@ public class PartyMoneyQuery {
             String partyName,
             String partyType,
             BigDecimal totalPaid,       // sum OUT POSTED amount (what the company actually paid)
+            BigDecimal withheld,        // tax kept for the State on these payments: owed to the State, not paid to this party
             int movementCount,          // count of OUT POSTED movements
             LocalDate lastMovementDate, // max(movement_date) among OUT POSTED
             List<CashSummaryLine> recent // last 10 POSTED OUT movements, ordered desc
@@ -76,7 +77,8 @@ public class PartyMoneyQuery {
      * <p>"Fiche tiers" — the money side of a sous-traitant / fournisseur:
      * <ul>
      *   <li>{@code totalPaid} — SUM(POSTED OUT amount) for this party
-     *       (the money the company actually handed out);</li>
+     *       (the money the company actually handed out); a payment that was reversed does not count (T108);</li>
+     *   <li>{@code withheld} — the tax kept for the State on these payments;</li>
      *   <li>{@code movementCount} — how many POSTED OUT movements to this party;</li>
      *   <li>{@code lastMovementDate} — most recent POSTED OUT date (when did we
      *       last pay them);</li>
@@ -95,34 +97,31 @@ public class PartyMoneyQuery {
         AppUser me = currentUser(auth);
 
         // (1) Aggregate query — COUNT + SUM + MAX in one round-trip
-        StringBuilder aggSql = new StringBuilder("""
+        String aggSql = """
                 select py.id   as party_id,
                        py.name as party_name,
                        py.type as party_type,
-                       coalesce(sum(case when m.status = 'POSTED' and m.movement_type = 'OUT'
-                                         then m.amount else 0 end), 0) as total_paid,
-                       count(case when m.status = 'POSTED' and m.movement_type = 'OUT'
-                                  then 1 end) as movement_count,
-                       max(case when m.status = 'POSTED' and m.movement_type = 'OUT'
-                                then m.movement_date end) as last_date
+                       coalesce(sum(m.amount), 0) as total_paid, count(m.id) as movement_count, max(m.movement_date) as last_date,
+                       coalesce(sum(w.amount), 0) as withheld
                 from party py
-                left join cash_movement m on m.party_id = py.id and m.org_id = py.org_id
+                left join cash_movement m on m.party_id = py.id and m.org_id = py.org_id and m.status = 'POSTED' and m.movement_type = 'OUT'
+                     and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
                      and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+                     and (?::uuid is null or m.project_id = ?::uuid)
+                left join payment_withholding w on w.movement_id = m.id
                 where py.id = ? and py.org_id = ?
-                """);
+                group by py.id, py.name, py.type
+                """;
         List<Object> aggArgs = new ArrayList<>();
         aggArgs.add(me.getId());
+        aggArgs.add(projectId);
+        aggArgs.add(projectId);
         aggArgs.add(partyId);
         aggArgs.add(me.getOrgId());
-        if (projectId != null) {
-            aggSql.append(" and m.project_id = ?");
-            aggArgs.add(projectId);
-        }
-        aggSql.append(" group by py.id, py.name, py.type");
 
         Map<String, Object> agg;
         try {
-            agg = jdbc.queryForMap(aggSql.toString(), aggArgs.toArray());
+            agg = jdbc.queryForMap(aggSql, aggArgs.toArray());
         } catch (org.springframework.dao.EmptyResultDataAccessException e) {
             throw new ResourceNotFoundException("PARTY_NOT_FOUND", "Tiers introuvable");
         }
@@ -147,7 +146,7 @@ public class PartyMoneyQuery {
                 left join project  p  on p.id  = m.project_id
                 left join cash_pot fp on fp.id = m.from_pot_id
                 where m.party_id = ? and m.org_id = ?
-                  and m.movement_type = 'OUT' and m.status = 'POSTED'
+                  and m.movement_type = 'OUT' and m.status = 'POSTED' and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
                   and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                 """);
         List<Object> recentArgs = new ArrayList<>();
@@ -170,6 +169,7 @@ public class PartyMoneyQuery {
                 (String) agg.get("party_name"),
                 (String) agg.get("party_type"),
                 totalPaid,
+                (BigDecimal) agg.get("withheld"),
                 movementCount,
                 lastDate,
                 recent

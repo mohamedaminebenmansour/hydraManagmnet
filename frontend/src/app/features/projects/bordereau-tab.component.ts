@@ -49,6 +49,7 @@ export class BordereauTabComponent implements OnInit, OnChanges {
   linesLoading = signal(false);
   linesError = signal(false);
   canWrite = computed(() => this.auth.can(PERM.PROJECT_WRITE));
+  seesPrices = computed(() => this.auth.can(PERM.CLIENT_PRICE_READ));
 
   /** T91: articles changed by hand; it also knows the marks of the lines. */
   readonly hand = viewChild(BordereauHandComponent);

@@ -112,8 +112,10 @@
               <th class="c-desig">Désignation</th>
               <th class="c-unit">Unité</th>
               <th class="c-qty">Qté</th>
-              <th class="c-pu">PU</th>
-              <th class="c-montant">Montant</th>
+              @if (seesPrices()) {
+                <th class="c-pu">PU</th>
+                <th class="c-montant">Montant</th>
+              }
               <th class="c-ouvrage">Ouvrage</th>
               <th class="c-card" aria-label="Fiche de l'article"></th>
               <th class="c-warn"></th>
@@ -174,6 +176,7 @@
                     <span class="bt-cell bt-cell-num" (click)="startEdit(l, 'quantity')">{{ fmt(l.quantity) }}</span>
                   }
                 </td>
+                @if (seesPrices()) {
                 <td class="c-pu">
                   @if (isEditing(l.id, 'unitPrice')) {
                     <input #editInput class="bt-edit-input bt-edit-num" [(ngModel)]="editValue"
@@ -183,6 +186,7 @@
                   }
                 </td>
                 <td class="c-montant">{{ fmtMoney(montant(l)) }}</td>
+                }
                 @if (isDraft()) {
                   <td class="c-ouvrage">
                     <p-select [options]="ouvrageOptions()" optionLabel="label" optionValue="id"
@@ -212,7 +216,7 @@
               </tr>
               @if (isWarningOpen(l.id) && lineWarnings(l).length) {
                 <tr class="bt-warn-row">
-                  <td [attr.colspan]="isDraft() && canWrite() ? 11 : 10">
+                  <td [attr.colspan]="(isDraft() && canWrite() ? 11 : 10) - (seesPrices() ? 0 : 2)">
                     <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
                     {{ lineWarnings(l).join(' / ') }}
                   </td>
@@ -268,7 +272,7 @@
   <ul class="bt-activate-summary">
     <li><strong>{{ linesWithoutOuvrage() }}</strong> ligne(s) sans ouvrage</li>
     <li><strong>{{ warningCount() }}</strong> avertissement(s)</li>
-    <li>Total HT : <strong>{{ fmtMoney(totalHt()) }} TND</strong></li>
+    @if (seesPrices()) { <li>Total HT : <strong>{{ fmtMoney(totalHt()) }} TND</strong></li> }
   </ul>
   <p class="note">La version active actuelle sera archivée.</p>
   <ng-template pTemplate="footer">

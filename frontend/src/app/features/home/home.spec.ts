@@ -77,14 +77,15 @@ describe('Home page: acts by right (T19)', () => {
   const seen = (perms: string) => { const a = actsFor(has(perms)); return [a.main?.label ?? null, a.all.map(x => x.short)]; };
 
   it('gives each kind of person their acts', () => {
-    expect(seen('CASH_READ BANK_READ CASH_DRAFT CASH_SUBMIT INVOICE_WRITE TICKET_READ FIELD_CREATE'))          // finance
+    expect(seen('CASH_READ BANK_READ CASH_DRAFT CASH_SUBMIT INVOICE_WRITE TICKET_WRITE FIELD_CREATE'))          // finance
       .toEqual(['Nouvelle opération', ['Opération', 'Facture', 'Problème', 'Travail']]);
     expect(seen('PURCHASE_WRITE INVOICE_WRITE STOCK_MOVE FIELD_CREATE')).toEqual(['Nouvelle commande', ['Commande', 'Facture', 'Réception', 'Travail']]);
-    expect(seen('STOCK_MOVE TICKET_READ FIELD_CREATE')).toEqual(['Photo d\'une livraison', ['Travail', 'Problème', 'Matériel', 'Réception']]); // chantier
-    expect(actsFor(has('STOCK_MOVE TICKET_READ FIELD_CREATE')).all.find(a => a.short === 'Réception')?.params).toEqual({ nouveau: 'RECEPTION' }); // a photo
-    expect(seen('STOCK_MOVE PURCHASE_READ TICKET_READ FIELD_CREATE')[0]).toBe('Réceptionner');   // who sees the orders gets the form
-    expect(seen('TICKET_READ')).toEqual(['Signaler un problème', ['Problème']]);
+    expect(seen('STOCK_MOVE TICKET_WRITE FIELD_CREATE')).toEqual(['Photo d\'une livraison', ['Travail', 'Problème', 'Matériel', 'Réception']]); // chantier
+    expect(actsFor(has('STOCK_MOVE TICKET_WRITE FIELD_CREATE')).all.find(a => a.short === 'Réception')?.params).toEqual({ nouveau: 'RECEPTION' }); // a photo
+    expect(seen('STOCK_MOVE PURCHASE_READ TICKET_WRITE FIELD_CREATE')[0]).toBe('Réceptionner');   // who sees the orders gets the form
+    expect(seen('TICKET_WRITE')).toEqual(['Signaler un problème', ['Problème']]);
     expect(seen('PROJECT_READ')).toEqual([null, []]);
+    expect(seen('PROJECT_READ TICKET_READ')).toEqual([null, []]);   // T111: who may only read is not offered a form that cannot be saved
   });
 
   /** Rights of the default roles, from the migrations V22, V30, V76 and V78 (those that choose an act). */
@@ -93,7 +94,7 @@ describe('Home page: acts by right (T19)', () => {
     buyer: 'PROJECT_READ STOCK_VIEW STOCK_MOVE PURCHASE_READ PURCHASE_WRITE INVOICE_READ INVOICE_WRITE FIELD_CREATE FIELD_CHECK',
     projectManager: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT CASH_SUBMIT STOCK_VIEW STOCK_MOVE PURCHASE_READ PURCHASE_WRITE INVOICE_READ FIELD_CREATE FIELD_CHECK',
     conducteur: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT STOCK_VIEW STOCK_MOVE PURCHASE_READ FIELD_CREATE FIELD_CHECK',
-    siteManager: 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE',
+    siteManager: 'PROJECT_READ TICKET_READ TICKET_WRITE STOCK_VIEW STOCK_MOVE FIELD_CREATE',
     hse: 'PROJECT_READ TICKET_READ',
   };
 
@@ -114,10 +115,10 @@ describe('Home page: acts by right (T19)', () => {
 
   it('each act opens a page with the same right, and the main act is always one of the tiles', () => {
     const everything = actsFor(() => true);
-    for (const a of [...everything.all, ...actsFor(has('STOCK_MOVE TICKET_READ FIELD_CREATE')).all, ...actsFor(has('INVOICE_WRITE')).all]) {
+    for (const a of [...everything.all, ...actsFor(has('STOCK_MOVE TICKET_WRITE FIELD_CREATE')).all, ...actsFor(has('INVOICE_WRITE')).all]) {
       expect(rights(pageOf(a.link))).withContext(a.label).toContain(a.perm);
     }
-    for (const p of ['BANK_READ CASH_DRAFT', 'CASH_DRAFT STOCK_MOVE TICKET_READ FIELD_CREATE', 'PURCHASE_WRITE CASH_DRAFT STOCK_MOVE']) {
+    for (const p of ['BANK_READ CASH_DRAFT', 'CASH_DRAFT STOCK_MOVE TICKET_WRITE FIELD_CREATE', 'PURCHASE_WRITE CASH_DRAFT STOCK_MOVE']) {
       const a = actsFor(has(p));
       expect(a.all).withContext(p).toContain(a.main!);
     }
@@ -155,7 +156,7 @@ describe('HomeComponent (T19)', () => {
   const answer = (h: Partial<Home>) => { http.expectOne('/api/home').flush({ lines: [], money: null, sites: null, ...h }); f.detectChanges(); };
 
   it('« Bon de caisse » is there first, before the answer of the server and after a failure (T67)', () => {
-    open('STOCK_MOVE TICKET_READ FIELD_CREATE');
+    open('STOCK_MOVE TICKET_WRITE FIELD_CREATE');
     const button = () => f.nativeElement.querySelector('app-home-shortcuts nav > a') as HTMLAnchorElement;
     const seen = () => [button().textContent!.trim(), button().getAttribute('href')];
     expect(seen()).toEqual(['Bon de caisse', '/terrain?nouveau=CASH']);
@@ -165,7 +166,7 @@ describe('HomeComponent (T19)', () => {
   });
 
   it('« Photo d\'une livraison » opens the form, not only the list (T68)', () => {
-    open('STOCK_MOVE TICKET_READ FIELD_CREATE');
+    open('STOCK_MOVE TICKET_WRITE FIELD_CREATE');
     expect(text('hydra-page hydra-button.main')).toEqual(['Photo d\'une livraison']);
     expect(f.nativeElement.querySelector('hydra-page hydra-button.main a').getAttribute('href')).toBe('/terrain?nouveau=RECEPTION');
   });
