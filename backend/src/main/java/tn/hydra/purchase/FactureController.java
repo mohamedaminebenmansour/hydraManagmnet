@@ -1,5 +1,7 @@
 package tn.hydra.purchase;
 
+import tn.hydra.history.Editions;
+
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -37,8 +39,10 @@ public class FactureController {
     public record ValidateRequest(String reason) {}
 
     private final FactureService service;
+    private final Editions editions;
 
-    public FactureController(FactureService service) {
+    public FactureController(FactureService service, Editions editions) {
+        this.editions = editions;
         this.service = service;
     }
 
@@ -83,7 +87,7 @@ public class FactureController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_INVOICE_READ')")
     public FactureService.FactureResponse detail(@PathVariable UUID id, Authentication auth) {
-        return service.detail(auth, id);
+        return editions.read(Editions.Kind.INVOICE, id, () -> service.detail(auth, id));
     }
 
     @PatchMapping("/{id}")
@@ -91,7 +95,7 @@ public class FactureController {
     public FactureService.FactureResponse update(@PathVariable UUID id,
                                                   @RequestBody FactureService.UpdateFactureRequest body,
                                                   Authentication auth) {
-        return service.update(auth, id, body);
+        return editions.save(Editions.Kind.INVOICE, id, () -> service.update(auth, id, body));
     }
 
     @PostMapping("/{id}/lines")
@@ -108,7 +112,7 @@ public class FactureController {
                                                           @PathVariable UUID lineId,
                                                           @RequestBody FactureService.UpdateFactureLineRequest body,
                                                           Authentication auth) {
-        return service.updateLine(auth, id, lineId, body);
+        return editions.save(Editions.Kind.INVOICE, id, () -> service.updateLine(auth, id, lineId, body));
     }
 
     @DeleteMapping("/{id}/lines/{lineId}")
@@ -122,7 +126,7 @@ public class FactureController {
     @PostMapping("/{id}/validate")
     @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
     public FactureService.FactureResponse validate(@PathVariable UUID id, @RequestBody(required = false) ValidateRequest body, Authentication auth) {
-        return service.validate(auth, id, body == null ? null : body.reason());
+        return editions.save(Editions.Kind.INVOICE, id, () -> service.validate(auth, id, body == null ? null : body.reason()));
     }
 
     @PostMapping("/{id}/cancel")
@@ -130,7 +134,7 @@ public class FactureController {
     public FactureService.FactureResponse cancel(@PathVariable UUID id,
                                                   @RequestBody(required = false) FactureService.CancelRequest body,
                                                   Authentication auth) {
-        return service.cancel(auth, id, body);
+        return editions.save(Editions.Kind.INVOICE, id, () -> service.cancel(auth, id, body));
     }
 
     @PostMapping("/{id}/documents")
@@ -138,6 +142,6 @@ public class FactureController {
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                               @RequestBody FactureService.LinkDocumentRequest body,
                                               Authentication auth) {
-        return service.linkDocument(auth, id, body);
+        return editions.save(Editions.Kind.INVOICE, id, () -> service.linkDocument(auth, id, body));
     }
 }

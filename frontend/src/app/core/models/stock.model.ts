@@ -407,6 +407,8 @@ export function mapLinkedDocument(raw: any): LinkedDocument {
 // ── Part 2: Purchase Orders (BC) + Bons de Livraison (BL) + Match ─────────
 
 export interface PurchaseOrder {
+  /** T79: the state that was read; sent back with a save. */
+  edition?: string | null;
   id: string;
   projectId: string;
   projectName?: string | null;
@@ -512,6 +514,7 @@ export function blStatusVisual(status: string | null | undefined) {
 // Defensive mappers
 export function mapPurchaseOrder(raw: any): PurchaseOrder {
   return {
+    edition: raw?.edition ?? null,
     id: String(raw?.id ?? ''),
     projectId: String(raw?.projectId ?? raw?.project_id ?? ''),
     projectName: raw?.projectName ?? raw?.project_name ?? null,
@@ -595,6 +598,8 @@ export function mapBonLivraisonLine(raw: any): BonLivraisonLine {
 // ── Part 3: Factures (supplier invoices) ───────────────────────────────────
 
 export interface Facture {
+  /** T79: the state that was read; sent back with a save. */
+  edition?: string | null;
   id: string;
   projectId: string;
   projectName?: string | null;
@@ -658,6 +663,7 @@ export function factureStatusVisual(status: string | null | undefined) {
 
 export function mapFacture(raw: any): Facture {
   return {
+    edition: raw?.edition ?? null,
     id: String(raw?.id ?? ''),
     projectId: String(raw?.projectId ?? raw?.project_id ?? ''),
     projectName: raw?.projectName ?? raw?.project_name ?? null,

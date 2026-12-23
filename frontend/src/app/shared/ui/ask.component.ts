@@ -12,7 +12,7 @@ import { PanelComponent } from './panel.component';
     @let q = asker.question();
     <hydra-panel kind="window" [title]="q?.title ?? ''" [open]="!!q" (openChange)="!$event && asker.reply(false)">
       <p>{{ q?.text }}</p>
-      <hydra-button foot kind="quiet" label="Annuler" (press)="asker.reply(false)" />
+      <hydra-button foot kind="quiet" [label]="q?.no ?? 'Annuler'" (press)="asker.reply(false)" />
       <hydra-button foot [kind]="q?.danger ? 'danger' : 'main'" [label]="q?.yes ?? ''" (press)="asker.reply(true)" />
     </hydra-panel>
   `,

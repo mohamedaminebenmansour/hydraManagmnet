@@ -5,12 +5,13 @@ import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
+import { seen } from '@app/core/edition';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { serverMessage } from '@app/core/services/bank.service';
 
 /** Mirrors tn.hydra.cash.PartyAddressService.Address. */
-export interface PartyAddress { address: string | null; city: string | null; rne: string | null; taxId: string | null }
+export interface PartyAddress { address: string | null; city: string | null; rne: string | null; taxId: string | null; edition?: string | null }
 
 /** T35 S1 (docs/modules/sales/spec.md IF7): what an invoice says about this third party, on its page. */
 @Component({
@@ -103,7 +104,7 @@ export class PartyAddressCardComponent {
   protected save(): void {
     this.busy.set(true);
     this.error.set('');
-    this.http.put<PartyAddress>(this.url(this.partyId()), this.form).subscribe({
+    this.http.put<PartyAddress>(this.url(this.partyId()), this.form, seen(this.data()?.edition)).subscribe({
       next: d => {
         this.busy.set(false);
         this.data.set(d);

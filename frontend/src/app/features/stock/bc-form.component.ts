@@ -168,7 +168,7 @@ export class BcFormComponent implements Unsaved {
     const head = { supplierPartyId: this.supplier(), reference: this.reference().trim() || null, orderedAt: this.date(), expectedAt: this.due() || null, notes: this.notes().trim() || null };
     const line = (l: OrderDraft) => ({ itemId: l.itemId, qtyOrdered: l.qty, uom: l.uom.trim() || null, unitPrice: l.price });
     const old = this.old();
-    (old ? this.purchase.saveDraft(old.id, { ...head, updatedAt: old.updatedAt, lines: this.filled().map(l => ({ id: l.id ?? null, ...line(l) })) })
+    (old ? this.purchase.saveDraft(old.id, { ...head, updatedAt: old.updatedAt, lines: this.filled().map(l => ({ id: l.id ?? null, ...line(l) })) }, old.edition)
       : this.purchase.createBc({ projectId: this.site(), ...head, lines: this.filled().map(line) })).subscribe(bc => {
       this.busy.set(false);
       if (!bc) return;

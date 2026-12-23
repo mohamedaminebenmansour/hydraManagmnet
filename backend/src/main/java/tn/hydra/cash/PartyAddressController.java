@@ -1,5 +1,7 @@
 package tn.hydra.cash;
 
+import tn.hydra.history.Editions;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -18,20 +20,22 @@ import java.util.UUID;
 public class PartyAddressController {
 
     private final PartyAddressService svc;
+    private final Editions editions;
 
-    public PartyAddressController(PartyAddressService svc) {
+    public PartyAddressController(PartyAddressService svc, Editions editions) {
+        this.editions = editions;
         this.svc = svc;
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_CASH_READ')")
     public ResponseEntity<PartyAddressService.Address> read(@PathVariable UUID id, Authentication auth) {
-        return ResponseEntity.ok(svc.read(auth, id));
+        return ResponseEntity.ok(editions.read(Editions.Kind.PARTY, id, () -> svc.read(auth, id)));
     }
 
     @PutMapping
     @PreAuthorize("hasAuthority('PERM_PARTY_MANAGE')")
     public ResponseEntity<PartyAddressService.Address> save(@PathVariable UUID id, @RequestBody PartyAddressService.Request req, Authentication auth) {
-        return ResponseEntity.ok(svc.save(auth, id, req));
+        return ResponseEntity.ok(editions.save(Editions.Kind.PARTY, id, () -> svc.save(auth, id, req)));
     }
 }

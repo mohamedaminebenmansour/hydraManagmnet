@@ -7,6 +7,8 @@ export type ProjectType =
 export type ProjectRole = 'ADMIN' | 'MANAGER' | 'ENGINEER' | 'VIEWER';
 
 export interface Project {
+  /** T79: the state that was read; sent back with a save. */
+  edition?: string | null;
   id: string;
   name: string;
   code?: string | null;
@@ -180,6 +182,7 @@ export const PROJECT_ROLE_LABELS: Record<string, string> = {
  */
 export function mapProject(raw: any): Project {
   return {
+    edition: raw.edition ?? null,
     id: raw.id,
     name: raw.name,
     code: raw.code ?? null,

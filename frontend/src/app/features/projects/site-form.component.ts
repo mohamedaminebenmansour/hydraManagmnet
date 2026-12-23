@@ -12,6 +12,7 @@ import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
+import { changedByOther } from '@app/core/edition';
 import { ProjectService } from '@app/core/services/project.service';
 import { UserService } from '@app/core/services/user.service';
 import {
@@ -286,12 +287,12 @@ export class SiteFormComponent {
       contractValue: this.formContractValue ?? null,
       description: this.formDescription.trim() || null
     };
-    this.projectService.update(this.editTarget.id, body).subscribe({
+    this.projectService.update(this.editTarget.id, body, this.editTarget.edition).subscribe({
       next: project => {
         this.msgs.add({ severity: 'success', summary: 'Chantier modifié' });
         this.showDialog = false; this.saved.emit(project);
       },
-      error: (err) => this.msgs.add({ severity: 'error', summary: 'Erreur',
+      error: (err) => changedByOther(err) || this.msgs.add({ severity: 'error', summary: 'Erreur',
         detail: err.error?.message ?? 'Modification impossible' })
     });
   }

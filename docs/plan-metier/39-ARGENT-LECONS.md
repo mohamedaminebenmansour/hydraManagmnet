@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D211 (23/12/2026, recommended option taken, T79)**: orders, invoices, third parties, chantiers and users are saved only over the state the person read, taken from the history of the database (no new
+column); a refusal says who, when and what; deciding (confirm, validate) counts as saving; no « save anyway ». Rules CO1 to CO7: `docs/core/CHANGED-BY-OTHER.md`.
+
 **D210 (23/12/2026, recommended option taken, default of `52` U-05, T87)**: (a) an article of the bordereau has one identity, `project_article`, shared by bordereau, market, costs, site entries and
 subcontract; its words are what a version says of it; (b) same writing = same article; any other likeness is proposed by a named rule and answered by a person, never merged alone; (c) activation waits
 only for a proposal about an article already used; (d) an article gone from the bordereau keeps its history. Rules AR1 to AR9: `docs/modules/project/identite-article.md`.

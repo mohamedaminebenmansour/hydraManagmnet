@@ -1,4 +1,5 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
+import { seen } from '@app/core/edition';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
 import { MessageService } from 'primeng/api';
@@ -103,8 +104,8 @@ export class PartyService {
   }
 
   /** PUT /api/parties/{id} — update {name?, type?, phone?, active?}. */
-  updateParty(id: string, body: { name?: string; type?: PartyType; phone?: string; active?: boolean }): Observable<Party | null> {
-    return this.http.put<AnyRaw>(`/api/parties/${id}`, body).pipe(
+  updateParty(id: string, body: { name?: string; type?: PartyType; phone?: string; active?: boolean }, edition?: string | null): Observable<Party | null> {
+    return this.http.put<AnyRaw>(`/api/parties/${id}`, body, seen(edition)).pipe(
       map(raw => {
         const p = mapParty(raw);
         const list = this.partiesCache();

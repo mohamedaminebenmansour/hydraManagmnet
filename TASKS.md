@@ -149,7 +149,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | todo | — | owner's yes |
+| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | review | `feature/changed-by-other` (D211) | T87 |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, then the Monday report (T61). Spec first | account1 | blocked | — | owner's yes |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
@@ -183,6 +183,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **« Someone else changed this » (claude, 2026-12-23)** — T79, branch `feature/changed-by-other` on top of T87, no migration, D211. `history/Editions`; to protect one more record: `docs/core/CHANGED-BY-OTHER.md` §4.
 - **One identity for the article (claude, 2026-12-23)** — T87, branch `claude/project-thread-blotnx`, migration **V105**, D210, after PR 208 (V103) and PR 209 (V104). `project_article` + `article_id`; panel « Articles à confirmer »; a subcontract line may say its article.
   Read `docs/modules/project/identite-article.md` before joining anything on an article. Owner's go of 23/12/2026 covers T87, T79, T88, T85, T65, in this order (claude), and T81, T61, T83, T62, T82 (another thread).
 

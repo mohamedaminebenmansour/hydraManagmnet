@@ -5,6 +5,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { DatePickerModule } from 'primeng/datepicker';
 import { DrawerModule } from 'primeng/drawer';
 import { MessageService } from 'primeng/api';
+import { changedByOther } from '@app/core/edition';
 import { UserService } from '@app/core/services/user.service';
 import { AccountService } from '@app/core/services/account.service';
 import { UserDto, UserActivity } from '@app/core/models/user.model';
@@ -256,9 +257,15 @@ export class UserPanelComponent {
   }
 
   open(u: UserDto): void {
-    this.user.set(u);
+    this.fill(u);
     this.visible.set(true);
     this.tab.set('profil');
+    // The list may be an hour old: the form shows the account as it is now.
+    this.userService.get(u.id).subscribe({ next: now => { if (this.user() === u && this.editFullName === u.fullName) this.fill(now); }, error: () => undefined });
+  }
+
+  private fill(u: UserDto): void {
+    this.user.set(u);
     this.editFullName = u.fullName;
     this.editPhone = u.phone ?? '';
     this.editJobTitle = u.jobTitle ?? '';
@@ -271,7 +278,7 @@ export class UserPanelComponent {
     const u = this.user();
     if (!u) return;
     this.savingProfile.set(true);
-    this.userService.update(u.id, { fullName: this.editFullName }).subscribe({
+    this.userService.update(u.id, { fullName: this.editFullName }, u.edition).subscribe({
       next: (updated) => {
         this.savingProfile.set(false);
         this.user.set(updated);
@@ -280,7 +287,7 @@ export class UserPanelComponent {
       },
       error: (err) => {
         this.savingProfile.set(false);
-        this.msgs.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? 'Erreur' });
+        if (!changedByOther(err)) this.msgs.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? 'Erreur' });
       }
     });
   }
@@ -298,7 +305,7 @@ export class UserPanelComponent {
     this.userService.assignRoles(u.id, {
       roleCodes: [...this.editRoles],
       overrideReason: force ? this.overrideReason : undefined
-    }).subscribe({
+    }, u.edition).subscribe({
       next: (updated) => {
         this.savingRoles.set(false);
         this.user.set(updated);
@@ -309,7 +316,7 @@ export class UserPanelComponent {
         this.savingRoles.set(false);
         if (err?.status === 409 && err?.error?.code === 'TOXIC_PAIR') {
           this.conflictMsg.set(err.error.message ?? 'Conflit de rôles');
-        } else {
+        } else if (!changedByOther(err)) {
           this.msgs.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? 'Erreur' });
         }
       }
