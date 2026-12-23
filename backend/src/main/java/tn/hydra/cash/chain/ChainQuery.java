@@ -30,7 +30,7 @@ public class ChainQuery {
      */
     public record Step(String code, String state, int count, String ref, LocalDate date, String person, String role, BigDecimal amount, UUID id) {}
 
-    /** code: FROM, TO, COST, ADVANCE, INVOICE_LEFT, NO_SOURCE. amount: signed for an account. waiting: only once it is approved, or received. */
+    /** code: FROM, TO, COST, ADVANCE, TAX, INVOICE_LEFT, NO_SOURCE. amount: signed for an account. waiting: only once it is approved, or received. */
     public record Effect(String code, String name, String nature, BigDecimal amount, boolean waiting, UUID id) {}
 
     public record Chain(List<Step> steps, List<Effect> went) {}
@@ -144,7 +144,8 @@ public class ChainQuery {
         List<Effect> out = new ArrayList<>();
         boolean waiting = "DRAFT".equals(m.status());
         jdbc.query("""
-                select f.id as from_id, f.name as from_name, t.id as to_id, t.name as to_name, j.name as site, m.nature, y.name as party, s.source, coalesce(m.received_amount, m.amount) as arrived
+                select f.id as from_id, f.name as from_name, t.id as to_id, t.name as to_name, j.name as site, m.nature, y.name as party, s.source, coalesce(m.received_amount, m.amount) as arrived,
+                       hydra_movement_withheld(m.id) as withheld, exists (select 1 from withholding_settlement w where w.movement_id = m.id and w.cancelled_at is null) as to_state
                   from cash_movement m left join cash_pot f on f.id = m.from_pot_id left join cash_pot t on t.id = m.to_pot_id left join party y on y.id = m.party_id
                   left join payment_source s on s.movement_id = m.id
                   left join project j on j.id = hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id)
@@ -153,9 +154,10 @@ public class ChainQuery {
             if (rs.getString("from_name") != null) out.add(new Effect("FROM", rs.getString("from_name"), null, m.amount().negate(), waiting, null));
             if (rs.getString("to_name") != null) out.add(new Effect("TO", rs.getString("to_name"), null, rs.getBigDecimal("arrived"), waiting || "IN_TRANSIT".equals(m.status()), null));
             if ("OUT".equals(m.type()) && "ADVANCE".equals(m.kind())) out.add(new Effect("ADVANCE", rs.getString("party"), null, m.amount(), waiting, null));
-            else if ("OUT".equals(m.type()) && "REAL".equals(m.kind()) && rs.getString("site") != null) {
-                out.add(new Effect("COST", rs.getString("site"), rs.getString("nature"), m.amount(), waiting, null));
+            else if ("OUT".equals(m.type()) && "REAL".equals(m.kind()) && rs.getString("site") != null && !rs.getBoolean("to_state")) {
+                out.add(new Effect("COST", rs.getString("site"), rs.getString("nature"), m.amount().add(rs.getBigDecimal("withheld")), waiting, null));
             }
+            if (rs.getBigDecimal("withheld").signum() > 0) out.add(new Effect("TAX", rs.getString("party"), null, rs.getBigDecimal("withheld"), waiting, null));
             if ("NONE".equals(rs.getString("source"))) out.add(new Effect("NO_SOURCE", null, null, null, false, m.id()));
         }, m.id(), me.getOrgId());
         jdbc.query("""

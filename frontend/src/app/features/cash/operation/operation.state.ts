@@ -7,7 +7,7 @@ import { PayChoiceState } from '@app/core/models/voucher.model';
 import { CashService } from '@app/core/services/cash.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { VoucherService } from '@app/core/services/voucher.service';
-import { DraftExtra, OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResult, Prepared, Preview } from './operation.api';
+import { DraftExtra, OpenInvoice, OperationApi, OperationBody, OperationKind, OperationResult, Prepared, Preview, USUAL_RULE, WithheldChoice } from './operation.api';
 
 /** Where the form was opened from. `factureId`: « Payer » of an invoice, the choice Payer/Encaisser is then already made. */
 export interface OperationStart {
@@ -20,7 +20,7 @@ export interface OperationStart {
   redoId?: string | null;
 }
 
-export type Problems = Partial<Record<'amount' | 'from' | 'to' | 'project' | 'date' | 'variance' | 'noInvoice' | 'mode' | 'party', string>>;
+export type Problems = Partial<Record<'amount' | 'from' | 'to' | 'project' | 'date' | 'variance' | 'noInvoice' | 'mode' | 'party' | 'withheld', string>>;
 const NOTHING: Preview = { lines: [], canSend: true, canPost: true };
 const same = (a: number, b: number) => Math.round(a * 1000) === Math.round(b * 1000);
 
@@ -66,6 +66,9 @@ export class OperationState {
   readonly forParty = signal<string | null>(null);
   readonly forOptions = signal<{ id: string; label: string }[]>([]);
 
+  /** T101: what the payer decided about the tax to keep; the server calculates. */
+  readonly withheld = signal<WithheldChoice>(USUAL_RULE);
+
   readonly replaces = signal<string | null>(null);
   readonly refusal = signal<string | null>(null);
   readonly redoes = signal<string | null>(null);
@@ -95,6 +98,10 @@ export class OperationState {
   readonly needsReason = computed(() => this.noDelivery() || this.bare() && this.party()?.type === 'SUPPLIER');
   /** T57 (PS5): nothing explains this payment yet and no other field asks why. One click on a reason, never required. */
   readonly mayExplain = computed(() => this.bare() && !this.needsReason() && !!this.preview().noSource);
+  /** T101: the tax to keep on this payment; the last answer stays shown while the next one is on its way. */
+  readonly tax = computed(() => this.kind() === 'OUT' && this.amount() ? this.preview().withholding ?? null : null);
+  /** The money that leaves the account. */
+  readonly net = computed(() => this.tax() && !this.checking() ? this.tax()!.net : this.amount());
   readonly hasVariance = computed(() => this.claimed() != null && this.amount() != null && !same(this.claimed()!, this.amount()!));
 
   /** What is missing, field by field. Shown after the first try only: nobody is told off before typing. */
@@ -112,6 +119,7 @@ export class OperationState {
     if (kind === 'OUT' && this.hasVariance() && !this.variance().trim()) p.variance = "Expliquez l'écart avec le montant demandé.";
     if (this.needsReason() && !this.noInvoice().trim()) p.noInvoice = this.noDelivery()
       ? 'Donnez le numéro du bon de livraison, ou expliquez pourquoi il n\'y en a pas.' : 'Expliquez pourquoi il n\'y a pas de facture.';
+    if (kind === 'OUT' && this.withheld().amount != null && !this.withheld().reason?.trim()) p.withheld = 'Expliquez pourquoi la retenue est différente du calcul.';
     if (this.advance() && !this.party()) p.party = 'Une avance a un bénéficiaire : choisissez la personne.';
     if (kind === 'OUT') {
       const problem = this.pay() ? this.pay()!.problem : 'Choisissez le mode de paiement.';
@@ -138,6 +146,7 @@ export class OperationState {
       factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, replaces: this.replaces(), date: this.date(),
       forPartyId: this.kind() === 'OUT' ? this.forParty() : null, deliveryRefs: this.asksDelivery() ? this.deliveries().trim() : null,
       moneyKind: this.advance() ? 'ADVANCE' : null, bcId: this.kind() === 'OUT' ? this.bc() : null,
+      ...(this.kind() === 'OUT' && (({ ruleId, none, amount }) => ({ withholdingRule: ruleId, withholdingNone: none ? 'true' : null, withholdingAmount: amount }))(this.withheld())),
       paper: this.file() ? 'true' : null, explained: this.noInvoice().trim() ? 'true' : null,
     }));
     toObservable(asked).pipe(
@@ -208,6 +217,7 @@ export class OperationState {
   /** A third party was chosen, or an invoice (which brings its third party), or nothing. */
   choose(partyId: string | null, factureId: string | null): void {
     this.dropInvoice();
+    this.withheld.set(USUAL_RULE);
     if (!partyId) { this.party.set(null); this.openInvoices.set([]); this.usualMode.set(null); return; }
     this.prepare(partyId, factureId);
   }
@@ -260,6 +270,7 @@ export class OperationState {
       mode: out ? this.pay()?.choice ?? null : null,
       forPartyId: out && this.forParty() !== this.party()?.id ? this.forParty() : null,
       deliveryRefs: this.asksDelivery() ? text(this.deliveries()) : null, redoes: out ? this.redoes() : null,
+      withholding: out && !this.advance() ? this.withheld() : null,
     };
   }
 
@@ -324,6 +335,11 @@ export class OperationState {
     this.noInvoice.set(x?.noInvoiceReason ?? '');
     this.forParty.set(x?.forPartyId ?? null);
     this.deliveries.set(x?.deliveryRefs ?? '');
+    const w = x?.withheld;
+    if (w) {   // the form speaks of what is settled: the money that left and the tax kept
+      this.amount.set(Math.round((m.amount + w.amount) * 1000) / 1000);
+      this.withheld.set({ ruleId: w.ruleId, none: false, amount: same(w.amount, w.expected) ? null : w.amount, reason: w.reason });
+    }
     this.prepare(m.partyId ?? null, x?.factureId ?? null);
     if (!x?.factureId) this.bc.set(x?.bcId ?? null);
   }

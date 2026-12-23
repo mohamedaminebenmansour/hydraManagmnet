@@ -70,7 +70,7 @@ final class StatementPdf {
         doc.add(payments(d.payments()));
         Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + (companyName == null ? "l'entreprise" : companyName)
                 + " : attachement validé, sortie de stock, paiement. Une déduction se conteste avant le paiement, avec son motif. "
-                + "La retenue à la source n'est pas encore déduite ici : elle se fait sur le bon.", font(REGULAR, 7.5f, GREY));
+                + "Un paiement compte avec la retenue à la source gardée dessus, versée à l'État pour le sous-traitant.", font(REGULAR, 7.5f, GREY));
         foot.setSpacingBefore(10);
         doc.add(foot);
         doc.close();

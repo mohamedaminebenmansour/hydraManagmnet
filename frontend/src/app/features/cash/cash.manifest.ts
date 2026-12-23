@@ -34,6 +34,8 @@ export const CASH_MANIFEST: ModuleManifest = {
       tab: { place: 'argent', group: 'Contrôler', label: 'État des comptes', order: 3 } },
     { label: 'Prévision', icon: 'pi-chart-line', path: '/tresorerie/prevision', perm: PERM.BANK_READ, color: 'var(--hy-brand)', order: 34,
       tab: { place: 'argent', group: 'Décider', label: 'Prévision', order: 3.5 } },
+    { label: 'Retenues à la source', icon: 'pi-percentage', path: '/tresorerie/retenues', perm: PERM.BANK_READ, color: 'var(--hy-brand)', order: 58,
+      tab: { place: 'argent', group: 'Contrôler', label: 'Retenues à la source', order: 13 } },
     { label: 'Tableau de bord', icon: 'pi-chart-bar', path: '/tableau-de-bord', perm: PERM.BANK_READ, color: 'var(--hy-brand)', order: 11,
       tab: { place: 'accueil', label: 'Tableau de bord', order: 2 } },
     { label: 'Réglages de paiement', icon: 'pi-cog', path: '/tresorerie/reglages-paiement', perm: PERM.ORG_SETTINGS, color: '#0f766e', order: 131,

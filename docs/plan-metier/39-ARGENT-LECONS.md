@@ -307,6 +307,13 @@ A date more than two months ahead or more than a year old is said too.
 **D225 (23/12/2026, recommended option taken, T93)**: (a) the taxes of a purchase are a list of the company, with a first day and a reason for each value; (b) an invoice takes the value of its own date and keeps a copy; (c) the normal TVA is the one of
 the company, typed once; (d) proposed, never imposed: the amount of the paper wins and a gap with the calculation is only said; (e) FODEC enters the base of the TVA, not yet the cost of the chantier (accountant, `52` K-18). `docs/modules/purchase/taxes-achat.md`.
 
+**D226 (23/12/2026, owner's words « make it flexible », T100)**: the withholding rules are lines of the same list as the purchase taxes, each value with a first day, a minimum and a maximum amount. The third party carries its rule. HYDRA never guesses a tax regime.
+
+**D227 (23/12/2026, recommended option taken, T101)**: (a) the payer types the amount settled, HYDRA keeps the tax and shows the net that leaves the bank; (b) the third party is settled for the whole and the chantier costs the gross; (c) the tax withheld is a debt to the State by month of
+payment, computed, never typed; (d) the minimum is compared with the invoice, the stamp is outside the base (accountant, `52` K-20, K-21); (e) proposed, never imposed: another amount asks for a reason.
+
+**D228 (23/12/2026, recommended option taken, T102)**: a certificate is one number per supplier and month (given) or per décompte (received). HYDRA prepares and records, it files nothing on TEJ. Cancelled with a reason, never erased. `docs/modules/cash/retenue-a-la-source.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

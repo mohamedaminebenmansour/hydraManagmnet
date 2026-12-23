@@ -43,4 +43,5 @@ HT 1 000,000 → FODEC 10,000 → TVA 19 % on 1 010,000 = 191,900 → stamp 1,00
 Click budget: HT typed, then one tap per tax. On a phone the same buttons, one field per line.
 
 ## 7. Not covered
-FODEC in the cost of the chantier (it is probably not recovered: the accountant decides, `52` K-18), withholding of suppliers (step 4), taxes per line of the invoice, taxes of an order.
+FODEC in the cost of the chantier (it is probably not recovered: the accountant decides, `52` K-18), taxes per line of the invoice, taxes of an order.
+Withholding of suppliers is done since T100 to T102, with the same list: `docs/modules/cash/retenue-a-la-source.md`.

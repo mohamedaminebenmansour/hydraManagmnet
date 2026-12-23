@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 /** T83 (`docs/modules/platform/historique.md`): the same names as RecordKind of the server. */
 export type RecordKind = 'PROJECT' | 'TICKET' | 'DOCUMENT' | 'ORDER' | 'RECEIPT' | 'INVOICE' | 'OPERATION' | 'PARTY' | 'BOX' | 'BATCH' | 'CONTRACT' | 'MARKET'
-  | 'SITE_ENTRY' | 'ITEM' | 'USER' | 'ROLE' | 'COMPANY';
+  | 'SITE_ENTRY' | 'ITEM' | 'USER' | 'ROLE' | 'COMPANY' | 'CERTIFICATE';
 
 /** Everything arrives ready to read: French words, names, dates and amounts written by the server. */
 export interface HistoryChange { field: string; before: string | null; after: string | null }

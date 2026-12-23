@@ -18,6 +18,7 @@ import tn.hydra.user.AppUserRepository;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * ============================================================================
@@ -200,6 +201,12 @@ public class PaymentFacade {
      */
     @Transactional
     public SubmitPaymentResponse submitPayment(Authentication auth, SubmitPaymentRequest req) {
+        return submitPayment(auth, req, id -> {});
+    }
+
+    /** onDraft: what the caller still writes on the payment before its visa starts (the tax withheld, T101). */
+    @Transactional
+    public SubmitPaymentResponse submitPayment(Authentication auth, SubmitPaymentRequest req, Consumer<UUID> onDraft) {
         boolean advance = advance(req);
         PaymentModes.Resolved mode = vouchers.resolve(auth, req.mode(), req.paymentMode(), req.paymentRef(), req.fromPotId());
         // (a) Create the DRAFT OUT movement — CashService does all validation
@@ -229,6 +236,7 @@ public class PaymentFacade {
                 advance ? "ADVANCE" : "REAL"
         );
         CashService.MovementResponse movement = cashService.createMovement(auth, draftReq);
+        onDraft.accept(movement.id());
         // V1.5 (D145): the RIB of the payee, before the visa starts.
         List<String> ribWarnings = ribs.beforePayment(movement.orgId(), movement.partyId(), movement.paymentMode());
         boolean withoutInvoice = req.factureId() == null && !advance

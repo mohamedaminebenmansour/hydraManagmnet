@@ -20,6 +20,8 @@ describe('T21: one form for all money', () => {
   let f: ComponentFixture<OperationFormComponent>;
   let done: OperationResult | null;
   let may: Set<string>;
+  /** T101: what the server proposes to keep. */
+  let withholding: unknown;
 
   beforeEach(() => {
     may = new Set(['CASH_DRAFT', 'CASH_SUBMIT', 'CASH_POST']);
@@ -28,9 +30,11 @@ describe('T21: one form for all money', () => {
       { provide: AuthService, useValue: { can: (p: string) => may.has(p), me: () => null } }] });
     http = TestBed.inject(HttpTestingController);
     done = null;
+    withholding = null;
   });
 
   /** Answers every waiting request with what the test gives, else with nothing special. */
+  const RULES = [{ id: 'r1', name: 'Société à 20 %', family: 'WITHHOLDING', mode: 'PERCENT', value: 1, inVatBase: false, from: 1000 }];
   const answer = (prepared: Prepared, lines: unknown[] = []) => {
     const one = (r: TestRequest) => {
       if (r.cancelled) return;
@@ -39,7 +43,7 @@ describe('T21: one form for all money', () => {
       else if (url === '/api/projects/options') r.flush([{ id: 'p1', name: 'PRJ-A' }, { id: 'p2', name: 'PRJ-B' }]);
       else if (url.endsWith('/payment-settings')) r.flush(SETTINGS);
       else if (url.endsWith('/prepare')) r.flush(prepared);
-      else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true });
+      else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true, withholding, rules: withholding ? RULES : [] });
       else r.flush([]);
     };
     for (let i = 0; i < 4; i++) { http.match(r => r.method === 'GET').forEach(one); f.detectChanges(); tick(350); }
@@ -221,6 +225,28 @@ describe('T21: one form for all money', () => {
     s.setMoneyKind('ADVANCE'); f.detectChanges(); tick(350);
     expect(http.match(r => r.url.endsWith('/check') && r.params.get('moneyKind') === 'ADVANCE').length).withContext('the server knows it is an advance (T37 A2)').toBe(1);
     expect(s.body(true).deliveryRefs).withContext('an advance has no delivery yet').toBeNull();
+    flush();
+  }));
+
+  it('T101: the tax is taken off, and the button says what really leaves', fakeAsync(() => {
+    withholding = { ruleId: 'r1', name: 'Société à 20 %', origin: 'PARTY', why: null, rate: 1, settled: 1190, base: 1190, expected: 11.9, amount: 11.9, net: 1178.1 };
+    open({ factureId: 'f1' }, OF_INVOICE);
+    expect(main().textContent).toContain('Envoyer 1\u00a0178,100 TND');
+    expect(f.nativeElement.textContent).toContain('Net à payer');
+    click(Array.from(f.nativeElement.querySelectorAll('app-operation-withholding button') as NodeListOf<HTMLButtonElement>).find(b => b.textContent!.includes('Changer'))!);
+    const pick = f.nativeElement.querySelector('#op-tax-rule') as HTMLSelectElement;
+    pick.value = 'NONE';
+    pick.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    tick(350);
+    const asked = http.match(r => r.url.endsWith('/check')).at(-1)!;
+    expect(asked.request.params.get('withholdingNone')).toBe('true');
+    asked.flush({ lines: [], canSend: true, canPost: true, withholding: null, rules: RULES });
+    f.detectChanges();
+    click(main());
+    const body = http.expectOne(r => r.method === 'POST').request.body;
+    expect(body.amount).withContext('what the supplier is settled for').toBe(1190);
+    expect(body.withholding).toEqual({ ruleId: null, none: true, amount: null, reason: null });
     flush();
   }));
 });

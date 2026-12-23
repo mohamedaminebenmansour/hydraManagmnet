@@ -87,7 +87,7 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
     expect(all.pages.filter(p => !p.tab.group || p.tab.more).map(p => p.path)).toEqual([]);
     expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
       'Chaque jour': ['À payer', 'Caisses', 'Banque', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes', 'Vue d\'ensemble'],
-      'Contrôler': ['État des comptes', 'Fin de mois', 'Contrôle Excel', 'Deux preuves', 'Comptages de caisse', 'Écarts de caisse'],
+      'Contrôler': ['État des comptes', 'Fin de mois', 'Contrôle Excel', 'Deux preuves', 'Comptages de caisse', 'Écarts de caisse', 'Retenues à la source'],
       'Décider': ['Où va l\'argent', 'Prévision', 'Espace Finance', 'Tiers'],
     });
     for (const perms of Object.values(ROLES).filter(r => r.includes('CASH_READ'))) {
