@@ -180,10 +180,10 @@ public class VoucherService {
                   join facture_balance b on b.facture_id = f.id where a.movement_id = ? order by f.invoice_date, f.reference
                 """, (rs, i) -> new VoucherPdf.Invoice(rs.getString(1), rs.getBigDecimal(2), rs.getBigDecimal(3)), movementId);
         List<VoucherPdf.Visa> visas = jdbc.query("""
-                with i as (select id, template_id from process_instance where org_id = ? and subject_type = 'CASH_MOVEMENT'
+                with i as (select id, version_id from process_instance where org_id = ? and subject_type = 'CASH_MOVEMENT'
                               and subject_id = ? order by created_at desc limit 1)
                 select coalesce(s.name, t.name) as name, s.status, coalesce(u.full_name, u.email) as person, s.completed_at
-                  from i join process_template_step t on t.template_id = i.template_id
+                  from i join process_version_step t on t.version_id = i.version_id
                   left join process_step_instance s on s.instance_id = i.id and s.step_order = t.step_order
                   left join app_user u on u.id = s.completed_by
                  order by t.step_order

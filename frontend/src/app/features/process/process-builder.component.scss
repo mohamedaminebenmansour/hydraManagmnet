@@ -388,3 +388,5 @@
   .verdict-orange { color: #ea580c; }
   .verdict-grey { color: #64748b; }
 }
+
+.kept { display: flex; gap: var(--hy-2); align-items: baseline; margin: 0; padding: var(--hy-3) var(--hy-4); color: var(--hy-ink); font-weight: 600; }

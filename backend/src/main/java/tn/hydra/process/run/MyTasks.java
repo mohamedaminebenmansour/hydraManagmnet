@@ -61,8 +61,8 @@ public class MyTasks {
                 join process_instance pi on pi.id = psi.instance_id
                 join project p on p.id = pi.project_id
                 join process_template pt on pt.id = pi.template_id
-                left join process_template_step pts
-                       on pts.template_id = pi.template_id and pts.step_order = psi.step_order
+                left join process_version_step pts
+                       on pts.version_id = pi.version_id and pts.step_order = psi.step_order
                 left join app_user u on u.id = psi.assignee_user_id
                 left join cash_movement cm
                        on pi.subject_type = 'CASH_MOVEMENT' and cm.id = pi.subject_id

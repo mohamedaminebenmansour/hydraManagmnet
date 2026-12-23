@@ -151,7 +151,8 @@ public class TemplateReads {
                 steps,
                 (String) t.get("subject_type"),
                 templateConditions.parseConditionsJson((String) t.get("conditions")),
-                t.get("priority") == null ? null : ((Number) t.get("priority")).intValue());
+                t.get("priority") == null ? null : ((Number) t.get("priority")).intValue(),
+                jdbc.queryForObject("select count(*) from process_instance where org_id = ? and template_id = ? and status = 'RUNNING'", Integer.class, orgId, templateId));
     }
 
     public void requireTemplateVisible(UUID templateId, UUID orgId) {
