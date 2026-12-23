@@ -214,7 +214,12 @@ export class CostKeyDialogComponent {
   private loadOptions(projectId: string, again = false): void {
     if (this.options()[projectId] && !again) return;
     this.costs.options(projectId).subscribe({
-      next: o => this.options.update(all => ({ ...all, [projectId]: o })),
+      next: o => {
+        // T91: a stopped article is only shown when this document already names it.
+        const mine = new Set(this.state()?.shares.map(x => x.articleKey));
+        const lots = o.lots.map(l => ({ ...l, articles: l.articles.filter(a => !a.stopped || mine.has(a.key)) }));
+        this.options.update(all => ({ ...all, [projectId]: { ...o, lots } }));
+      },
       error: err => this.msgs.add({ severity: 'error', summary: 'Lots non chargés', detail: serverMessage(err, 'Réessayez.') }),
     });
   }

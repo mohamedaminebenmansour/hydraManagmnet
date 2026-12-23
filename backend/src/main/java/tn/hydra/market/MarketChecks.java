@@ -15,7 +15,7 @@ public final class MarketChecks {
     /** TODO: someone must act. URGENT: act before going on. INFO: nothing can be compared, said so that it is not read as « all right ». */
     public enum Level { URGENT, TODO, INFO }
 
-    /** code: MARKET_ARTICLE, MARKET_TOTAL, SITE, SITE_NONE, ARTICLE_GONE, PRICE_CHANGED. key: the article, null when the check is about several. */
+    /** code: MARKET_ARTICLE, MARKET_TOTAL, SITE, SITE_NONE, ARTICLE_GONE, PRICE_CHANGED, PRICE_PROVISIONAL. key: the article, null when the check is about several. */
     public record Check(String code, Level level, String key, String text) {}
 
     /** One article: its market quantity and the client's cumul. */
@@ -75,6 +75,12 @@ public final class MarketChecks {
                             + MarketWords.qty(l.draft()) + " " + l.unit() + ". Effacez cette quantité, ou saisissez-la sur le nouvel article."));
                 }
                 continue;
+            }
+            if (l.provisional()) {
+                boolean billed = l.done().signum() != 0 || l.draft().signum() != 0;
+                out.add(new Check("PRICE_PROVISIONAL", billed ? Level.TODO : Level.INFO, l.key(), "« " + l.designation() + " » : prix provisoire, pas signé par le client. "
+                        + MarketWords.money(Decompte.money(l.quantity().multiply(l.unitPrice()))) + " TND HT restent hors du marché."
+                        + (billed ? " Il est déjà dans un décompte : faites signer le prix." : "")));
             }
             List<WorkDone.Part> old = l.parts().stream().filter(p -> p.price().compareTo(l.unitPrice()) != 0).toList();
             if (!old.isEmpty()) {

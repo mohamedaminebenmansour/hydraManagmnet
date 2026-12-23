@@ -41,6 +41,11 @@
     }
   }
 
+  @if (!loading() && !versionsError()) {
+    <app-bordereau-hand [projectId]="projectId" [versionId]="selectedVersionId()" [stamp]="lines()" [canWrite]="canWrite()"
+                        (moved)="loadVersions($event); changed.emit()" />
+  }
+
   @if (ouvragesError()) {
     <div class="bt-load-error" role="alert">
       <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -59,7 +64,7 @@
     <div class="bt-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
   } @else if (!lines().length) {
     <app-empty-state icon="pi pi-file-excel"
-                     message="Aucune ligne de bordereau. Importez un fichier Excel ou créez une version." />
+                     message="Aucune ligne de bordereau. Importez un fichier Excel ou ajoutez un article." />
   } @else {
     <div class="bt-ouvrage-bar">
       @if (isDraft()) {
@@ -81,6 +86,9 @@
         <div class="bt-group-head">
           <i class="pi pi-folder" aria-hidden="true"></i> {{ group.section }}
           <span class="bt-group-count">{{ group.lines.length }} ligne(s)</span>
+          @if (hand()?.canAdd()) {
+            <button type="button" class="bt-link" [attr.aria-label]="'Ajouter un article dans ' + group.section" (click)="hand()!.add(group.section)"><i class="pi pi-plus" aria-hidden="true"></i> Ajouter</button>
+          }
         </div>
         @if (group.headerWarnings.length) {
           <div class="bt-group-warn" role="note">
@@ -107,6 +115,7 @@
               <th class="c-pu">PU</th>
               <th class="c-montant">Montant</th>
               <th class="c-ouvrage">Ouvrage</th>
+              <th class="c-card" aria-label="Fiche de l'article"></th>
               <th class="c-warn"></th>
             </tr>
           </thead>
@@ -141,6 +150,10 @@
                            (keydown)="onEditKeydown($event, l, 'designation')" />
                   } @else {
                     <span class="bt-cell" (click)="startEdit(l, 'designation')">{{ l.designation }}</span>
+                  }
+                  @if (hand()?.marks()?.get(l.id); as m) {
+                    @if (m.provisional) { <span class="bt-mark"><i class="pi pi-clock" aria-hidden="true"></i> Prix provisoire</span> }
+                    @if (m.stoppedOn) { <span class="bt-mark"><i class="pi pi-times-circle" aria-hidden="true"></i> Arrêté</span> }
                   }
                 </td>
                 <td class="c-unit">
@@ -181,6 +194,11 @@
                 } @else {
                   <td class="c-ouvrage">{{ ouvrageName(l.ouvrageId) }}</td>
                 }
+                <td class="c-card">
+                  @if (hand()?.marks()?.has(l.id)) {
+                    <button type="button" class="bt-link" [attr.aria-label]="'Ouvrir l\'article ' + (l.articleNo ?? l.designation)" (click)="hand()!.openLine(l)">Ouvrir</button>
+                  }
+                </td>
                 <td class="c-warn">
                   @if (lineWarnings(l).length) {
                     <button type="button" class="bt-warn-btn"
@@ -194,7 +212,7 @@
               </tr>
               @if (isWarningOpen(l.id) && lineWarnings(l).length) {
                 <tr class="bt-warn-row">
-                  <td [attr.colspan]="isDraft() && canWrite() ? 10 : 9">
+                  <td [attr.colspan]="isDraft() && canWrite() ? 11 : 10">
                     <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
                     {{ lineWarnings(l).join(' / ') }}
                   </td>

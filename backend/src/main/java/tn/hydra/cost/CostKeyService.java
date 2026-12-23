@@ -48,7 +48,8 @@ public class CostKeyService {
 
     public record SaveRequest(List<ShareRequest> shares) {}
 
-    public record Article(String key, String label) {}
+    /** stopped: only for a document that already names it (T91). */
+    public record Article(String key, String label, boolean stopped) {}
 
     public record Lot(String name, List<Article> articles) {}
 
@@ -133,13 +134,13 @@ public class CostKeyService {
         String kind = jdbc.queryForObject("select kind from project where id = ?", String.class, projectId);
         Map<String, List<Article>> lots = new LinkedHashMap<>();
         jdbc.query("""
-                select a.lot, a.article_key, a.label from (
-                  select lot, article_key, min(article_label) as label, min(sort_order) as pos,
+                select a.lot, a.article_key, a.label, a.stopped from (
+                  select lot, article_key, min(article_label) as label, min(sort_order) as pos, bool_or(stopped) as stopped,
                          min(min(sort_order)) over (partition by lot) as lot_pos
                     from bordereau_article where org_id = ? and project_id = ? group by lot, article_key) a
                  order by a.lot_pos, a.lot, a.pos
                 """, (rs, i) -> lots.computeIfAbsent(rs.getString(1), k -> new ArrayList<>())
-                .add(new Article(rs.getString(2), rs.getString(3))), me.getOrgId(), projectId);
+                .add(new Article(rs.getString(2), rs.getString(3), rs.getBoolean(4))), me.getOrgId(), projectId);
         return new Options(projectId, kind, lots.entrySet().stream().map(e -> new Lot(e.getKey(), e.getValue())).toList());
     }
 
@@ -168,6 +169,10 @@ public class CostKeyService {
         if (s.articleKey() != null && !s.articleKey().isBlank()) {
             article = lot.articles().stream().filter(a -> a.key().equals(s.articleKey())).findFirst().orElseThrow(() ->
                     new BadRequestException("COST_ARTICLE_UNKNOWN", "Cet article n'est pas dans ce lot."));
+            if (article.stopped() && !Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from cost_key where org_id = ? and doc_id = ? and article_key = ?)",
+                    Boolean.class, me.getOrgId(), d.id(), article.key()))) {
+                throw new BusinessRuleException("ARTICLE_STOPPED", "« " + article.label() + " » est arrêté : choisissez un autre article, ou reprenez-le dans le bordereau du chantier.");
+            }
         }
         return new Share(projectId, null, "LOT", lot.name(), article == null ? null : article.key(),
                 article == null ? null : article.label(), s.nature(), s.percent());

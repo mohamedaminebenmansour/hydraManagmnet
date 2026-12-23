@@ -112,6 +112,7 @@ end_date = Fin | date
 project_type = Type | RESERVOIR:Réservoir, RESEAU:Réseau, BRANCHEMENTS:Branchements, MIXTE:Mixte, AUTRE:Autre, ADDUCTION:Adduction, IRRIGATION:Irrigation, VANNE:Chambre de vanne, FORAGE:Forage, POMPAGE:Station de pompage, ASSAINISSEMENT:Assainissement, REHABILITATION:Réhabilitation, BASSIN:Bassin
 description = Description
 contract_value = Montant du marché | money
+amendment_alert_rate = Alerte avenant à partir de | percent
 phase = Phase | FEASIBILITY:Faisabilité, DESIGN:Études, TENDER:Appel d'offres, AWARD:Attribution, EXECUTION:Exécution, RECEPTION:Réception, GUARANTEE:Garantie, CLOSEOUT:Clôture
 kind = Nature | CHANTIER:Chantier, SIEGE:Siège
 

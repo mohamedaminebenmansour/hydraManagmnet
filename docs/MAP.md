@@ -162,6 +162,8 @@ V109 dated_rates (T85, D216: tables `tax_rate`, `tax_rate_use`; back `tax/` (`Ta
 `core/services/tax-rate.service.ts`; spec `docs/modules/platform/taux-dates.md`).
 V110 client_money_to_come (T65, D217: tables `mkt_expected_date`, `mkt_retention_back`, `mkt_caution`, columns `mkt_market.final_acceptance_on`, `retention_on`; back `market/ExpectedMoney` (pure), `MarketComing`, `MarketComingService`,
 `MarketComingController`, read by `cash/forecast/ForecastQuery`; front `features/market/money-to-come.component.ts` + `coming.api.ts`; spec `docs/modules/market/argent-attendu.md`).
+V111 articles_by_hand (T91, D218: columns `bordereau_line.provisional`, `add_reason`, `project_article.stopped_at`, `stopped_by`, `stop_reason`, `project.amendment_alert_rate`; view `bordereau_article`; back `project/article/ArticleHand*`,
+`ArticlePaste`, `ArticleNumbers`, `project/BordereauLineWriter`; front `features/projects/bordereau-hand.component.ts`, `article-add`, `article-card`, `article-hand.api.ts`; spec `docs/modules/project/articles-a-la-main.md`; tests `ArticleHandTest`, `ArticlePasteTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

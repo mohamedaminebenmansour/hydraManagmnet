@@ -36,6 +36,8 @@ export interface Line {
   done: number; doneAmount: number; draft: number;
   /** T86 (MK11): the cumul by price; gone = already billed, no longer in the bordereau. */
   parts?: { price: number; quantity: number }[]; gone?: boolean;
+  /** T91: the client has not signed the price; amount is zero. */
+  provisional?: boolean;
 }
 
 export interface DecompteRow {

@@ -43,6 +43,18 @@
   .c-ouvrage { width: 200px; }
 }
 
+// T91: articles changed by hand
+.bt-link {
+  display: inline-flex; align-items: center; gap: var(--hy-1); min-height: 28px; padding: 2px var(--hy-2); border: none; border-radius: var(--hy-r-s);
+  background: none; color: var(--hy-brand); font-size: var(--hy-text-s); font-weight: 600; white-space: nowrap; cursor: pointer;
+  &:hover { background: var(--hy-brand-soft); }
+  &:focus-visible { outline: 3px solid var(--hy-focus); }
+}
+.bt-mark {
+  display: inline-flex; align-items: center; gap: var(--hy-1); margin-inline-start: var(--hy-2); padding: 1px var(--hy-2); border-radius: var(--hy-r);
+  background: var(--hy-wait-soft); color: var(--hy-wait); font-size: var(--hy-text-s); font-weight: 600; white-space: nowrap;
+}
+
 // Ouvrage assignment bar (DRAFT)
 .bt-ouvrage-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .bt-missing {

@@ -33,7 +33,7 @@ export interface CostKeyState {
 export interface CostOptions {
   projectId: string;
   projectKind: 'CHANTIER' | 'SIEGE';
-  lots: { name: string; articles: { key: string; label: string }[] }[];
+  lots: { name: string; articles: { key: string; label: string; stopped?: boolean }[] }[];
 }
 
 export interface LotRow {
