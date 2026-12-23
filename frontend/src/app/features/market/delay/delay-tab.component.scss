@@ -1,0 +1,33 @@
+:host { display: grid; gap: var(--hy-3); }
+h2, p, ul, dl, dd { margin: 0; }
+h2 { font-size: var(--hy-text-l); }
+.clock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 340px); gap: var(--hy-4); padding: var(--hy-4); border: 1px solid var(--hy-line); border-inline-start: 4px solid var(--hy-info);
+  border-radius: var(--hy-r-l); background: var(--hy-surface); }
+.clock.ok { border-inline-start-color: var(--hy-ok); }
+.clock.wait { border-inline-start-color: var(--hy-wait); }
+.clock.bad { border-inline-start-color: var(--hy-bad); }
+.clock > div { display: grid; align-content: start; justify-items: start; gap: var(--hy-1); }
+.clock strong { font-size: var(--hy-text-l); }
+.clock p { color: var(--hy-ink-2); }
+.clock .hope { color: var(--hy-info); }
+.clock dl { display: grid; align-content: start; gap: var(--hy-2); }
+.clock dl div { display: flex; justify-content: space-between; gap: var(--hy-3); }
+.clock dd { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock .bad dd, .clock .bad dt { color: var(--hy-bad); }
+dt, small, .hint { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+.title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hy-2); margin-top: var(--hy-2); }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--hy-3); }
+ul { display: grid; gap: var(--hy-2); padding: 0; list-style: none; }
+li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hy-2) var(--hy-3); padding: var(--hy-2) var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r);
+  background: var(--hy-surface); }
+li.off strong { text-decoration: line-through; }
+li.off { opacity: .7; }
+li > :first-child { flex: 1 1 280px; }
+small { display: block; }
+small.wait { color: var(--hy-wait); font-weight: 600; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-1); }
+.link { display: inline-flex; align-items: center; gap: var(--hy-1); min-height: var(--hy-touch); padding: 0 var(--hy-2); color: var(--hy-brand-strong); }
+.open { padding: var(--hy-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.open:focus-visible { outline: 3px solid var(--hy-focus); }
+.open:hover strong { text-decoration: underline; }
+@media (max-width: 760px) { .clock { grid-template-columns: minmax(0, 1fr); } }

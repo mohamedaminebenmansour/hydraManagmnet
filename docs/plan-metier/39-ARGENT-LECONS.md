@@ -327,6 +327,10 @@ payment, computed, never typed; (d) the minimum is compared with the invoice, th
 
 **D228 (23/12/2026, recommended option taken, T102)**: a certificate is one number per supplier and month (given) or per décompte (received). HYDRA prepares and records, it files nothing on TEJ. Cancelled with a reason, never erased. `docs/modules/cash/retenue-a-la-source.md`.
 
+**D232 (23/12/2026, recommended option taken, T94)**: (a) only a paper of the client (service order or avenant) moves the end of a contract; a stop declared on site gives a hoped date, said apart; (b) the end, the days left and the penalty are calculated each time,
+never stored; (c) a paper is cancelled with a reason, never corrected; (d) delays, alerts, causes, usual penalty and « request without proof: warn or block » are settings of the company, and a saved card keeps its own figures; (e) the penalty is counted on the
+market excluding tax unless the card says another amount. Rules DA1 to DA10: `docs/modules/market/delai-et-arrets.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

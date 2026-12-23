@@ -18,6 +18,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { BillLifeComponent } from './bill-life.component';
 import { BILL_STATES, awaited, delayText, placesText } from './bill-words';
 import { ClientDelaysComponent } from './client-delays.component';
+import { DelayTabComponent } from './delay/delay-tab.component';
 import { DecompteFormComponent } from './decompte-form.component';
 import { MarketFormComponent } from './market-form.component';
 import { BillState, DecompteRow, Detail, MarketApi } from './market.api';
@@ -29,7 +30,7 @@ import { SignedPaperComponent } from './signed-paper.component';
 import { TestsComponent } from './tests.component';
 import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
 
-type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'essais' | 'attendu';
+type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'essais' | 'attendu' | 'delai';
 
 /** One line of « Compte » (MK3): the sign is in the words, the amount is positive. */
 interface AccountRow { label: string; amount: number; strong?: boolean; minus?: boolean; tab?: TabKey; note?: string }
@@ -51,7 +52,7 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
+  imports: [HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
     ReceiptPlacesComponent, RouterLink, SignedPaperComponent, StatusComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
@@ -88,7 +89,7 @@ export class MarketComponent {
     return [
       { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
       { key: 'decomptes', label: 'Décomptes' + n(d?.decomptes.length ?? 0) }, { key: 'encaissements', label: 'Encaissements' + n(d?.receipts.length ?? 0) },
-      { key: 'essais', label: 'Essais' }, { key: 'attendu', label: 'À recevoir' },
+      { key: 'essais', label: 'Essais' }, { key: 'attendu', label: 'À recevoir' }, { key: 'delai', label: 'Délai et arrêts' },
     ];
   });
   protected readonly title = computed(() => { const m = this.data()?.market; return m ? `${m.projectName} · ${m.reference}` : 'Marché client'; });
@@ -99,7 +100,7 @@ export class MarketComponent {
     const on = this.ratesOn(this.today);
     return [`TVA ${rateText(on.vat)}`, `retenue de garantie ${rateText(m.retentionRate)} du ${m.retentionBase}`, `retenue à la source ${rateText(on.rs)}`,
       `retenue de TVA ${rateText(on.vatWithheld)}`,
-      m.advanceAmount ? `avance ${this.money(m.advanceAmount)} remboursée à ${rateText(m.advanceRecoveryRate)}` : 'pas d\'avance',
+      m.advanceAmount ? `avance ${this.money(m.advanceAmount)} remboursée à ${rateText(m.advanceRecoveryRate)}` : 'aucune avance reçue',
       m.signedOn ? `signé le ${dateText(m.signedOn)}` : 'date de signature non saisie'].join(' · ');
   });
   /** T85: « TVA 20 % à partir du 01/01/2027 »: each change, past or to come. */
@@ -176,6 +177,7 @@ export class MarketComponent {
   private lateOf(id: string): string { const b = this.billOf(id); return b && b.state.lateDays > 0 ? awaited(b) : ''; }
 
   constructor() {
+    if (this.route.snapshot?.queryParamMap?.get('onglet') === 'delai') this.tab.set('delai');
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
   }
 

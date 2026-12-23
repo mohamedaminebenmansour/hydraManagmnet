@@ -164,7 +164,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | done | `claude/project-thread-2c0cxn` | T87 |
 | T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting, ON at the start (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | done | after T91 | T91 |
 | T93 | **Taxes of a purchase**: a list the company changes (TVA, FODEC, stamp, others), each value with its first day, kept by the invoice (`docs/modules/purchase/taxes-achat.md`, V114, D225) | claude | done (PR #220) | `claude/project-thread-2c0cxn` | T85, T92 |
-| T94 | **Contract card, délai clock, suspension workflow** (`plan-metier/54` R-54-01, R-54-02). Spec first | — | todo | — | — |
+| T94 | **Contract card, délai clock, stops with proof** (`plan-metier/54` R-54-01, R-54-02; `docs/modules/market/delai-et-arrets.md`, V122, D232) | claude | review | `claude/project-thread-2zh6p5` | — |
 | T95 | **Letter register** with generated number and stamped scan (`54` R-54-03) | — | todo | — | — |
 | T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06; `docs/modules/market/preuves-avant-facturation.md`, `docs/modules/platform/controles.md`, V119, D229) | claude | review | `claude/project-thread-dh8c7b` | T98 |
 | T103 | **Checks before an order**: look of the number, supplier, price, visa, ordered twice, more than the chantier needs (`54` R-54-11; `docs/modules/purchase/controles-commande.md`, V121, D231) | claude | review | same branch as T96 | T96 |
@@ -196,8 +196,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Contract delay and stops (claude, 2026-12-23)** — T94, branch `claude/project-thread-2zh6p5`, migration **V122**, D232 (V116 to V121 and D226 to D231 belong to two other branches: merge them first). Ask « when does this contract end » with `DelayClocks`, never from a
+  stored date. « Must the buyer approve each subcontractor » = `mkt_contract_card.sub_approval` (no card = yes). New server tests can extend `support/ServerTest`. Questions with their defaults: `52` part V.
 - **Checks before an action (claude, 2026-12-23)** — T96, T97, T103, branch `claude/project-thread-dh8c7b`, migrations **V119 to V121**, D229 to D231, on top of T98. A new « warn or block » is one line in `guard/Control`, never an `if` in a service:
-  give the fact to `ControlGate`. Not done: PV typed by the chef de chantier (`52` W-02), staff of the tender who becomes a subcontractor. SG2 will read the contract card of T94 when it is merged.
+  give the fact to `ControlGate`. Not done: PV typed by the chef de chantier (`52` W-02), staff of the tender who becomes a subcontractor. SG2 reads the contract card of T94.
 - **Holder of a box (claude, 2026-12-23)** — T99, D224, no migration, on top of T98. `MyBoxDesk` checks « this box is mine » and « this thing belongs to this box », then calls the cash services. A line of « Accueil » or « Mes actions »
   opens with `actionTarget(action, can)`, which sends a holder without `CASH_READ` to « Ma caisse ». The demo's site manager has the role CONDUCTEUR: test rights with the real `CHEF_CHANTIER`.
 - **Faults of the scenarios (claude, 2026-12-23)** — T98, migration **V115**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with

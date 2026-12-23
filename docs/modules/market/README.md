@@ -6,6 +6,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 (« avenant à prévoir »). An issued décompte is frozen. The account says what the client owes, what came in and what is left. Decision D167 (T27).
 
 **Pages.** `/marches` (tab « Marchés clients » of « Chantiers »), `/marches/:id` (tabs Compte, Travaux, Décomptes, Encaissements, Essais, À recevoir).
+`/arrets` (tab « Arrêts » of « Chantiers », T94) and the tab « Délai et arrêts » of a market.
 
 **Code.**
 - Back `backend/src/main/java/tn/hydra/market/`: `Decompte` (the calculation MK1 and the account MK3, pure), `MarketQuery` (list, Excel,
@@ -22,6 +23,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - (T96, V119, D229) Proofs before a bill: `BillingProofs` (what is missing), `SignedAttachment` (the paper of the client, the reference), `quality/` (tests asked per article, PV). Spec `preuves-avant-facturation.md` (PF1–PF5).
 - (T102, V116, D228) `ClientCertificates`: the withholding certificate the client owes for each décompte paid. Shown in « Argent → Retenues à la source ».
 - (T91, D218) `Line.provisional`: a price the client has not signed; its `amount` is zero, so it is outside the market. Spec `docs/modules/project/articles-a-la-main.md`.
+- (T94, V122, D232) `delay/`: `DelayClock` (pure: end, days left, penalty), `StopRules` (pure: where a stop is), `DelayClocks` (the clock of every market). Ask « when does it end » only there; it is never stored. Spec `delai-et-arrets.md`.
 - Front `frontend/src/app/features/market/`.
 - Rights `MARKET_READ`, `MARKET_WRITE`, `MARKET_ISSUE`.
 

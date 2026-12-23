@@ -310,6 +310,18 @@ Questions du plan `docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.m
 
 Accords demandés, sans rapport avec ces réponses : T87 (une identité par article), T79, T88, T85 et T89. L'état est dans `TASKS.md`.
 
+## V. Délai du marché, arrêts, courriers et argent à réclamer (23/12/2026)
+
+**Rien n'est bloqué** : sans réponse, HYDRA applique « Par défaut ». Chaque défaut est un réglage ou un champ : le changer ne demande pas de code.
+
+| # | Question | Qui | Par défaut | Où le changer |
+|---|---|---|---|---|
+| V-01 | Sous combien de jours vos CCAP demandent-ils de signaler un arrêt au client ? Aucune règle générale sûre trouvée dans le décret | G, I | 15 jours après le premier jour d'arrêt | « Arrêts » → « Règles », et la fiche contrat |
+| V-02 | Sous combien de jours écrire des réserves sur un ordre de service ? | G, I | 15 jours après la réception | Les mêmes |
+| V-03 | La pénalité de retard se compte-t-elle sur le montant HT ou TTC, initial ou après avenants ? | G, C | Montant HT du marché actuel | Fiche contrat, « Montant de base » |
+| V-04 | Un ordre de service seul suffit-il chez vos clients pour ajouter des jours, ou faut-il toujours un avenant ? (décret 2014-1039, art. 83 : avenant) | G | HYDRA accepte les deux papiers et garde lequel | Rien à changer |
+| V-05 | Une demande sans preuve doit-elle être bloquée ? | G | Non, HYDRA avertit | « Règles », « Demande sans preuve » |
+
 ## W. Contrôles avant d'agir (T96, T97, T103)
 
 Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HYDRA garde la valeur par défaut.

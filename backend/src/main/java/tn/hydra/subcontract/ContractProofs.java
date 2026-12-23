@@ -56,6 +56,12 @@ public class ContractProofs {
                 contractId, me.getOrgId()).stream().findFirst().orElse(Stored.EMPTY);
     }
 
+    /** SG2: what the contract card of the market says (T94), when nobody answered on this contract. Null: no card. */
+    private Boolean neededByMarket(AppUser me, Header h) {
+        return jdbc.queryForList("select k.sub_approval from mkt_contract_card k join mkt_market m on m.id = k.market_id and m.archived_at is null where m.org_id = ? and m.project_id = ? order by m.created_at desc limit 1",
+                Boolean.class, me.getOrgId(), h.projectId()).stream().findFirst().orElse(null);
+    }
+
     Set<UUID> clauses(UUID contractId) {
         return new HashSet<>(jdbc.queryForList("select clause_id from sub_contract_clause where contract_id = ?", UUID.class, contractId));
     }
@@ -69,7 +75,9 @@ public class ContractProofs {
         List<Found> out = new ArrayList<>();
         if (s.signedAt() == null) out.add(new Found(Control.SUB_NOT_SIGNED, amount, "Le contrat de " + h.partyName() + " n'est pas marqué signé : ses prix peuvent encore changer."));
         if (s.approval() == null) {
-            out.add(new Found(Control.SUB_APPROVAL, amount, "Personne n'a dit si l'acheteur public doit accepter " + h.partyName() + "."));
+            Boolean card = neededByMarket(me, h);
+            if (card == null) out.add(new Found(Control.SUB_APPROVAL, amount, "Personne n'a dit si l'acheteur public doit accepter " + h.partyName() + "."));
+            else if (card) out.add(new Found(Control.SUB_APPROVAL, amount, "Le contrat du marché demande l'accord écrit de l'acheteur public pour " + h.partyName() + " : personne ne l'a noté."));
         } else if ("NEEDED".equals(s.approval()) && s.approvedOn() == null) {
             out.add(new Found(Control.SUB_APPROVAL, amount, "L'acheteur public n'a pas encore accepté " + h.partyName() + " (accord écrit)."));
         }

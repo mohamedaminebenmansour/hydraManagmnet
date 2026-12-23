@@ -10,6 +10,7 @@ import tn.hydra.document.service.DocumentService;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.market.MarketAccess;
+import tn.hydra.market.delay.StopQuery;
 import tn.hydra.project.ProjectService;
 import tn.hydra.purchase.BonLivraisonService;
 import tn.hydra.purchase.FactureService;
@@ -41,11 +42,12 @@ public class RecordGate {
     private final BatchQuery batches;
     private final SubcontractAccess contracts;
     private final MarketAccess markets;
+    private final StopQuery stops;
     private final SiteEntryQuery entries;
 
     RecordGate(JdbcTemplate jdbc, AppUserRepository users, ProjectService projects, TicketService tickets, DocumentService documents,
                PurchaseOrderService orders, BonLivraisonService receipts, FactureService invoices, CashService cash, PartyService parties,
-               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, SiteEntryQuery entries) {
+               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, StopQuery stops, SiteEntryQuery entries) {
         this.jdbc = jdbc;
         this.users = users;
         this.projects = projects;
@@ -59,6 +61,7 @@ public class RecordGate {
         this.batches = batches;
         this.contracts = contracts;
         this.markets = markets;
+        this.stops = stops;
         this.entries = entries;
     }
 
@@ -83,6 +86,7 @@ public class RecordGate {
             case BATCH -> batches.detail(auth, id) != null;
             case CONTRACT -> contracts.header(me, id, SubcontractAccess.READ) != null;
             case MARKET -> markets.header(me, id, MarketAccess.READ) != null;
+            case STOP -> stops.one(me, id) != null;
             case SITE_ENTRY -> entries.detail(me, id) != null;
             case BOX -> exists("select 1 from cash_pot t where t.id = ? and t.org_id = ? and hydra_sees_pot(t.id, ?)", id, me.getOrgId(), me.getId());
             case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());

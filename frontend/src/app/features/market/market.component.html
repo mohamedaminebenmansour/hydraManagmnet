@@ -123,6 +123,7 @@
         }
         @case ('essais') { <section aria-label="Essais"><app-tests [project]="d.market.projectId" [today]="today" /></section> }
         @case ('attendu') { <section aria-label="À recevoir"><app-money-to-come [market]="d.market.id" [mark]="d" /></section> }
+        @case ('delai') { <section aria-label="Délai et arrêts"><app-delay-tab [market]="d.market.id" [project]="d.market.projectId" (changed)="load()" /></section> }
       }
     </div>
     <hydra-history kind="MARKET" [id]="d.market.id" [mark]="d" />

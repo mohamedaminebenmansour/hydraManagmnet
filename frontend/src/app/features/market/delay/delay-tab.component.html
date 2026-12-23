@@ -1,0 +1,73 @@
+@if (failed()) { <hydra-error text="Impossible de lire le délai de ce marché." (retry)="load()" /> }
+@else if (data(); as d) {
+  <section class="clock" [class]="tones[d.clock.state]" aria-label="Fin du contrat">
+    <div>
+      <hydra-status [tone]="tones[d.clock.state]" [label]="clock(d.clock.state, d.clock.daysLeft)" />
+      @if (d.clock.end) { <strong>Fin du contrat : {{ day(d.clock.end) }}</strong> <p>{{ why(d.clock) }}</p> }
+      @else if (d.clock.state === 'NO_DELAY') { <strong>Remplissez la fiche contrat pour suivre le délai.</strong> <p>Une minute, une seule fois, depuis le cahier des charges.</p> }
+      @else { <strong>Le compteur attend l'ordre de service de commencement.</strong> }
+      @if (d.clock.stoppedSince; as s) { <p>Travaux arrêtés par ordre depuis le {{ day(s) }} : chaque jour repousse la fin.</p> }
+      @if (d.clock.hoped; as h) { <p class="hope"><hydra-icon name="waiting" /> Si le client accepte aussi les arrêts en attente : {{ day(h) }}. Ce n'est pas encore acquis.</p> }
+    </div>
+    <dl>
+      @if (d.clock.penaltyPerDay !== null) { <div><dt>Un jour de retard</dt><dd>{{ money(d.clock.penaltyPerDay) }}</dd></div> }
+      @if (d.clock.lateDays && d.clock.penalty !== null) { <div class="bad"><dt>Pénalité à ce jour ({{ count(d.clock.lateDays) }})</dt><dd>{{ money(d.clock.penalty) }}</dd></div> }
+      @if (d.clock.penaltyMax !== null) { <div><dt>Au plus{{ d.clock.capOn ? ', atteint le ' + day(d.clock.capOn) : '' }}</dt><dd>{{ money(d.clock.penaltyMax) }}</dd></div> }
+      @if (d.clock.end && d.amount === null) { <div><dt>Pénalité</dt><dd>le montant du marché manque</dd></div> }
+    </dl>
+  </section>
+
+  <div class="title"><h2>Fiche contrat</h2>@if (d.canWrite) { <hydra-button [kind]="d.card.delayValue ? 'plain' : 'main'" icon="sign" [label]="d.card.saved ? 'Modifier la fiche' : 'Remplir la fiche'" (press)="card().show(market(), d.card)" /> }</div>
+  @if (facts().length) { <dl class="facts">@for (f of facts(); track f[0]) { <div><dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd></div> }</dl> }
+  @else { <p class="hint">Pas encore remplie.</p> }
+
+  <div class="title"><h2>Ordres de service et avenants</h2>@if (d.canWrite) { <hydra-button icon="add" label="Ajouter un ordre" (press)="order().show(market(), likely(), d.stops)" /> }</div>
+  @if (!d.orders.length) { <p class="hint">Aucun. Seul un papier du client change la date de fin.</p> }
+  <ul>
+    @for (o of d.orders; track o.id) {
+      <li [class.off]="o.cancelReason">
+        <span><strong>{{ orders[o.kind].label }} · {{ paper(o) }}</strong>
+          <small>{{ effect(o) }} · reçu le {{ day(o.receivedOn) }}{{ o.stop ? ' · accepte : ' + o.stop : '' }}{{ o.subject && o.kind !== 'OTHER' ? ' · ' + o.subject : '' }}</small>
+          @if (o.cancelReason) { <small>Annulé : {{ o.cancelReason }}</small> }
+          @else if (o.reservedOn) { <small>Réserves écrites le {{ day(o.reservedOn) }}</small> }
+          @else if (o.reserveDue && o.reserveDue >= today) { <small class="wait">Pas d'accord ? Réserves à écrire avant le {{ day(o.reserveDue) }}.</small> }</span>
+        <span class="acts">
+          @if (o.file) { <a class="link" [href]="api.orderFile(market(), o.id)" target="_blank" rel="noopener"><hydra-icon name="document" /> Voir</a> }
+          @if (d.canWrite && !o.cancelReason) {
+            @if (o.paper === 'OS') { <hydra-button kind="quiet" icon="sign" label="Réserves" (press)="ask(o, 'reserves')" /> }
+            <hydra-button kind="quiet" icon="remove" label="Annuler" (press)="ask(o, 'cancel')" />
+          }
+        </span>
+      </li>
+    }
+  </ul>
+
+  <div class="title"><h2>Arrêts</h2>@if (canDeclare()) { <hydra-button icon="add" label="Déclarer un arrêt" (press)="stopForm().show(options()!, null, project())" /> }</div>
+  @if (!d.stops.length) { <p class="hint">Aucun arrêt déclaré. Un arrêt sans preuve ne donne pas de jours.</p> }
+  <ul>
+    @for (s of d.stops; track s.id) {
+      <li>
+        <button type="button" class="open" (click)="panel().show(s)"><strong>{{ s.cause }} · {{ period(s) }}</strong><small [class.wait]="s.late">{{ next(s) }}</small>@if (s.proof) { <small class="wait">{{ s.proof }}.</small> }</button>
+        <hydra-status [tone]="states[s.state].tone" [label]="states[s.state].label" />
+      </li>
+    }
+  </ul>
+} @else { <p role="status">Chargement…</p> }
+
+<app-card-form (saved)="saved()" />
+<app-order-form (saved)="saved()" />
+<app-stop-form (saved)="saved(); panel().show($event)" />
+<app-stop-panel (changed)="saved()" (edit)="stopForm().show(options()!, $event)" (accepted)="accept($event)" />
+<hydra-panel kind="window" [title]="asking()?.what === 'cancel' ? 'Annuler cet ordre' : 'Réserves sur cet ordre'" [(open)]="window">
+  @if (asking(); as a) {
+    @if (a.what === 'cancel') {
+      <hydra-field label="Pourquoi ?" for="dt-why" help="L'ordre reste visible, barré, et le délai est recalculé."><input #w id="dt-why" class="hy-input" maxlength="300" [value]="text()" (input)="text.set(w.value)" /></hydra-field>
+    } @else {
+      <hydra-field label="Lettre de réserves envoyée le" for="dt-on" help="Gardez la lettre avec le cachet du client."><hydra-date-input inputId="dt-on" [value]="on()" (valueChange)="on.set($event)" /></hydra-field>
+    }
+  }
+  <hydra-button foot label="Fermer" (press)="window.set(false)" />
+  @if (asking()?.what === 'cancel') { <hydra-button foot kind="danger" icon="remove" label="Annuler l'ordre" [disabled]="text().trim().length < 3" [busy]="busy()" (press)="answer()" /> }
+  @if (asking()?.what === 'reserves' && asking()?.order?.reservedOn) { <hydra-button foot label="Pas de réserves" [busy]="busy()" (press)="answer(true)" /> }
+  @if (asking()?.what === 'reserves') { <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!on()" [busy]="busy()" (press)="answer()" /> }
+</hydra-panel>

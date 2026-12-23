@@ -77,6 +77,22 @@ class SignedContractTest extends ServerTest {
         refused(put(owner, API + contract + "/proofs", "{\"clauses\":[],\"version\":0}"), 409, "SUBCONTRACT_CHANGED");
     }
 
+    /** SG2: nobody answered on the contract: the contract card of the market answers (T94); a word typed on the contract wins. */
+    @Test
+    void theContractCardAnswersForEveryContract() {
+        UUID client = id("insert into party (org_id, type, name) values (?, 'OTHER', 'MO-B') returning id", org);
+        String market = JsonPath.read(ok(post(owner, "/api/markets", "{\"projectId\":\"" + site + "\",\"partyId\":\"" + client + "\",\"reference\":\"M-1\",\"vatRate\":19,\"retentionRate\":10,"
+                + "\"retentionBase\":\"TTC\",\"rsRate\":1.5,\"vatWithholdingRate\":25,\"advanceAmount\":0,\"advanceRecoveryRate\":10}")), "$.id");
+        String card = "{\"saved\":true,\"delayValue\":200,\"delayUnit\":\"DAY\",\"startRule\":\"DAY_AFTER\",\"penaltyRate\":1,\"penaltyCap\":5,\"requestDays\":15,\"answerDays\":10,\"reserveDays\":15,"
+                + "\"subApproval\":%s,\"journalRequired\":true,\"version\":%d}";
+        ok(put(owner, "/api/markets/" + market + "/card", card.formatted("false", 0)));
+        assertThat(codes()).doesNotContain("SUB_APPROVAL");
+        ok(put(owner, "/api/markets/" + market + "/card", card.formatted("true", 0 + 1)));
+        assertThat(ok(get(owner, API + contract + "/proofs"))).contains("Le contrat du marché demande l'accord écrit");
+        change("NOT_NEEDED", null, null, null, List.of());
+        assertThat(codes()).doesNotContain("SUB_APPROVAL");
+    }
+
     /** SG4: who is paid by the contract neither types nor validates the work, whatever the screen used. */
     @Test
     void whoIsPaid_doesNotCertify() {

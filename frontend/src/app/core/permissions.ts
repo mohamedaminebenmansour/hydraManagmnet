@@ -68,6 +68,7 @@ export const PERM = {
   MARKET_READ: 'MARKET_READ',
   MARKET_WRITE: 'MARKET_WRITE',
   MARKET_ISSUE: 'MARKET_ISSUE',
+  STOP_DECLARE: 'STOP_DECLARE',
 } as const;
 
 export const PERM_LABELS: Record<string, string> = {
@@ -128,6 +129,7 @@ export const PERM_LABELS: Record<string, string> = {
   MARKET_READ: 'Voir les marchés clients et leurs décomptes',
   MARKET_WRITE: 'Créer un marché client et préparer un décompte',
   MARKET_ISSUE: 'Émettre un décompte au client',
+  STOP_DECLARE: 'Déclarer un arrêt de chantier',
 };
 
 /**
@@ -184,13 +186,14 @@ export const PERM_SENTENCES: Record<string, string> = {
   MARKET_READ: 'Peut voir les marchés clients, leurs décomptes et ce que le client doit',
   MARKET_WRITE: 'Peut créer un marché client et préparer un décompte',
   MARKET_ISSUE: 'Peut émettre un décompte (il ne change plus ensuite)',
+  STOP_DECLARE: 'Peut déclarer un arrêt de chantier et joindre ses preuves',
 };
 
 export const PERM_GROUPS: { key: string; icon: string; title: string; ids: string[] }[] = [
   { key: 'tickets',    icon: 'pi pi-exclamation-triangle', title: 'Signalements',
     ids: ['TICKET_READ','TICKET_WRITE','TICKET_ASSIGN'] },
   { key: 'projects',   icon: 'pi pi-briefcase', title: 'Chantiers',
-    ids: ['PROJECT_READ','PROJECT_WRITE','PROJECT_ASSIGN','PROJECT_MANAGE','PROJECT_ADMIN','MARKET_READ','MARKET_WRITE','MARKET_ISSUE'] },
+    ids: ['PROJECT_READ','PROJECT_WRITE','PROJECT_ASSIGN','PROJECT_MANAGE','PROJECT_ADMIN','MARKET_READ','MARKET_WRITE','MARKET_ISSUE','STOP_DECLARE'] },
   { key: 'documents',  icon: 'pi pi-file', title: 'Documents',
     ids: ['DOCUMENT_READ','DOCUMENT_UPLOAD','DOCUMENT_DOWNLOAD','DOCUMENT_DELETE','DOCUMENT_APPROVE','FOLDER_MANAGE','FOLDER_GRANT'] },
   { key: 'cash',       icon: 'pi pi-wallet', title: 'Trésorerie',
