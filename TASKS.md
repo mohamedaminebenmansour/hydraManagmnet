@@ -158,7 +158,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | claude | todo | — | owner's yes, T79 |
 | T86 | **The client bill keeps work already billed** when the bordereau changes: a renamed or deleted article stays counted, a new price counts only for what follows, both are said (MK11, `docs/modules/market/spec.md`). No migration | account2 | done (PR #206) | `fix/client-bill-articles` | T27 |
 | T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first. Unanswered points: `52` U-05 | claude | review | `claude/project-thread-blotnx` (V105, D210) | T86 |
-| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | claude | todo | — | owner's yes, T87 |
+| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | claude | review | `feature/client-bill-life` (V107, D213) | T79 merged first |
 | T89 | **Correct the specification of the line** with the ten points of planning document 11 §4 (supply apart, points inside a section, nodes, versions, partial use, negative shown). Documents only, before any code of `line` | — | blocked | — | owner's yes |
 | T90 | **Network without map or phone**, steps N1 to N5 of document 11 §6: register of sections, measure by segment, pipe balance, tests, coloured plan of the attachement. One branch each. Defaults: `52` part U | — | blocked | — | T12, T87, T89 |
 
@@ -184,6 +184,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **T62 « Dossier de départ » (claude, 2026-12-23)** — branch `feature/site-start-file`, contains T81, T61, T87, T83, T79. Migration V108 (V107 is T88's), D214. `project/start/`: a new thing to ask of a chantier is one `StartItem`, its query and its line in `site-start-words.ts`. Not done: a mark on the list of chantiers.
+- **Life of a client bill (claude, 2026-12-23)** — T88, branch `feature/client-bill-life`, contains T79 and before. Migration **V107**, D213. T65 reads `MarketBills` (what is left on each bill, the real delay of the client).
+  Left for the owner: type the filing dates of the last five bills already paid (`52` U-04, J-04), so that the delay is known.
 - **« Someone else changed this » (claude, 2026-12-23)** — T79, branch `feature/changed-by-other` contains T81, T61, T87, T83, no migration, D212. `history/Editions`; to protect one more record: `docs/core/CHANGED-BY-OTHER.md` §4.
 - **T83 « Historique » on every page (claude, 2026-12-23)** — branch `feature/history-everywhere`, contains T81 and T61. Migration V106, D211: merge T87 (V105) first. A new column or table of a record needs its French word in
   `backend/src/main/resources/timeline/words.txt`: `HistoryWordsTest` says which one is missing. Left: the bordereau, which has its own versions.

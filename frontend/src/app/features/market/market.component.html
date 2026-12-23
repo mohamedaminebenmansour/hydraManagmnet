@@ -53,6 +53,10 @@
                 }
               </tbody>
             </table>
+            @if (d.life; as l) {
+              <p class="notice"><hydra-icon name="month" /> {{ delay() }}
+                @if (l.rights.steps) { <button type="button" class="link" (click)="delays().show(d)">Délais prévus au contrat : {{ l.acceptDays }} j + {{ l.payDays }} j</button> }</p>
+            }
             @if (d.canOpen) {
               <p class="notice"><hydra-icon name="info" /> Ce marché a commencé avant HYDRA ? Recopiez où il en est : le compte sera juste tout de suite.
                 <button type="button" class="link" (click)="openOpening()">Saisir la situation de départ</button></p>
@@ -90,6 +94,7 @@
                         emptyText="Aucun décompte : « Nouveau décompte » pour reprendre l'attachement signé de la période." (rowClick)="pick($event)" />
             @if (shown(); as s) {
               <h2 class="sub">{{ s.opening ? 'Situation de départ, décompte' : 'Décompte' }} n°{{ s.number }} au {{ day(s.periodEnd) }}</h2>
+              @if (bill(); as b) { <app-bill-life [bill]="b" [canSay]="!!d.life?.rights?.steps" [today]="today" (saved)="load()" /> }
               <table class="account calc" aria-label="Calcul du décompte">
                 <tbody>
                   @for (f of shownLines(); track f.letter) {
@@ -108,7 +113,8 @@
         @case ('encaissements') {
           <section aria-label="Encaissements">
             <hydra-grid [columns]="recColumns" [rows]="recRows()" [total]="d.receipts.length" [size]="100" [totals]="recTotals()" [statusVisual]="look"
-                        emptyText="Aucun encaissement de ce client sur ce chantier." />
+                        emptyText="Aucun encaissement de ce client sur ce chantier." (rowClick)="pickReceipt($event)" />
+            @if (d.life?.rights?.place && d.receipts.length) { <p class="hint">Chaque encaissement paie d'abord le plus ancien. Le client a nommé un autre décompte ? Touchez la ligne pour le dire.</p> }
             <p class="hint">Un encaissement se saisit dans Trésorerie (entrée d'argent), avec ce client comme tiers et ce chantier. HYDRA ne fait jamais de facture à partir d'un paiement.</p>
           </section>
         }
@@ -119,4 +125,6 @@
 </hydra-page>
 <app-market-form (saved)="load()" />
 <app-market-opening-form (saved)="load()" />
+<app-receipt-places (saved)="load()" />
+<app-client-delays (saved)="load()" />
 <app-decompte-form (done)="decompteDone($event)" />

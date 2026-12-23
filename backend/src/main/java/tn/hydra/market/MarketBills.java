@@ -1,0 +1,150 @@
+package tn.hydra.market;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.market.BillLife.Kind;
+import tn.hydra.market.MarketAccess.Header;
+import tn.hydra.market.MarketQuery.DecompteRow;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** T88 (docs/modules/market/vie-du-decompte.md): the life of the bills of a market, read again each time from the dates, the receipts and what a person said. */
+@Service
+public class MarketBills {
+
+    public record StepRow(UUID id, Kind kind, LocalDate day, String note, String by) {}
+
+    /** id null: the start advance. daysToPay: last filing → paid, null when one of the two is unknown. next: the steps that may be said now, the usual one first. */
+    public record Bill(UUID id, Integer number, boolean opening, LocalDate day, BigDecimal amount, BigDecimal paid, BigDecimal left, BillLife.State state,
+                       LocalDate paidOn, Long daysToPay, List<StepRow> steps, List<Kind> next) {}
+
+    /** number null: the advance. */
+    public record PlaceRow(UUID billId, Integer number, BigDecimal amount) {}
+
+    /** The bills one receipt pays. id null: the total before HYDRA. chosen: a person placed it. */
+    public record ReceiptRow(UUID id, List<PlaceRow> places, BigDecimal unplaced, boolean chosen) {}
+
+    public record Rights(boolean steps, boolean place) {}
+
+    public record Life(List<Bill> bills, List<ReceiptRow> receipts, BigDecimal unplaced, BillLife.Delay delay, int acceptDays, int payDays, Rights rights) {}
+
+    static final String FOLLOW = "CASH_DRAFT";
+
+    private final JdbcTemplate jdbc;
+    private final MarketAccess access;
+    private final MarketQuery query;
+
+    public MarketBills(JdbcTemplate jdbc, MarketAccess access, MarketQuery query) {
+        this.jdbc = jdbc;
+        this.access = access;
+        this.query = query;
+    }
+
+    @Transactional(readOnly = true)
+    public Life life(AppUser me, Header h) {
+        int[] days = days(h.id());
+        List<MarketQuery.Receipt> receipts = receipts(me, h);
+        BillLife.Placed placed = placed(me, h, receipts);
+        List<Bill> bills = bills(me, h, placed, days);
+        return new Life(bills, rows(receipts, placed, bills), placed.unplaced(), delayOf(me, h.partyId()), days[0], days[1],
+                new Rights(may(me, h, MarketAccess.WRITE), may(me, h, MarketAccess.ISSUE)));
+    }
+
+    /** CB8: the bills of this client on every market this person sees. */
+    BillLife.Delay delayOf(AppUser me, UUID partyId) {
+        List<BillLife.Paid> paid = new ArrayList<>();
+        for (Header h : access.headers(me, MarketAccess.READ)) {
+            if (!h.partyId().equals(partyId)) continue;
+            for (Bill b : bills(me, h, placed(me, h, receipts(me, h)), days(h.id()))) {
+                if (b.id() == null || b.opening() || b.paidOn() == null || b.amount().signum() <= 0) continue;
+                List<BillLife.Step> steps = steps(b.steps());
+                paid.add(new BillLife.Paid(BillLife.dayOf(steps, Kind.FILED), BillLife.dayOf(steps, Kind.ACCEPTED), b.paidOn()));
+            }
+        }
+        return BillLife.delay(paid);
+    }
+
+    /** CB10: this right, or the finance person who follows the payment, on this chantier. */
+    boolean may(AppUser me, Header h, String perm) {
+        return List.of(perm, FOLLOW).stream().anyMatch(p -> access.has(me, p) && access.sees(me, h.projectId(), p));
+    }
+
+    /** The money that counts (not what the starting position already holds). */
+    List<MarketQuery.Receipt> receipts(AppUser me, Header h) {
+        return query.receipts(me, h).stream().filter(r -> !"COVERED".equals(r.state())).toList();
+    }
+
+    BillLife.Placed placed(AppUser me, Header h, List<MarketQuery.Receipt> receipts) {
+        List<BillLife.Debt> debts = new ArrayList<>();
+        LocalDate first = h.signedOn() != null ? h.signedOn() : LocalDate.EPOCH;
+        if (h.advanceAmount().signum() > 0) debts.add(new BillLife.Debt(null, first, h.advanceAmount()));
+        for (DecompteRow d : query.decomptes(me, h.id())) {
+            if (d.figures() != null) debts.add(new BillLife.Debt(d.id(), d.periodEnd(), d.figures().net()));
+        }
+        List<BillLife.Choice> choices = jdbc.query("select movement_id, decompte_id, amount from mkt_receipt_place where org_id = ? and market_id = ? order by created_at, id",
+                (rs, n) -> new BillLife.Choice(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getBigDecimal(3)), me.getOrgId(), h.id());
+        return BillLife.place(debts, receipts.stream().map(r -> new BillLife.Receipt(r.id(), r.date(), r.amount())).toList(), choices);
+    }
+
+    private List<Bill> bills(AppUser me, Header h, BillLife.Placed placed, int[] days) {
+        Map<UUID, List<StepRow>> said = stepsOf(me, h.id());
+        Map<UUID, DecompteRow> rows = new HashMap<>();
+        for (DecompteRow d : query.decomptes(me, h.id())) rows.put(d.id(), d);
+        LocalDate today = LocalDate.now(MarketAccess.TUNIS);
+        List<Bill> out = new ArrayList<>();
+        for (BillLife.Settled s : placed.debts()) {
+            List<StepRow> steps = said.getOrDefault(s.id(), List.of());
+            BillLife.State state = s.id() == null && s.paidOn() == null ? new BillLife.State(s.paid().signum() > 0 ? "PART_PAID" : "ADVANCE", null, null, 0)
+                    : BillLife.state(steps(steps), s, days[0], days[1], today);
+            DecompteRow d = rows.get(s.id());
+            LocalDate filed = BillLife.dayOf(steps(steps), Kind.FILED);
+            Long took = filed == null || s.paidOn() == null || s.paidOn().isBefore(filed) ? null : java.time.temporal.ChronoUnit.DAYS.between(filed, s.paidOn());
+            out.add(new Bill(s.id(), d == null ? null : d.number(), d != null && d.opening(), d == null ? h.signedOn() : d.periodEnd(), s.amount(), s.paid(), s.left(),
+                    state, s.paidOn(), took, steps, d == null ? List.of() : BillLife.next(steps(steps))));
+        }
+        return out;
+    }
+
+    private static List<ReceiptRow> rows(List<MarketQuery.Receipt> receipts, BillLife.Placed placed, List<Bill> bills) {
+        Map<UUID, Integer> numbers = new HashMap<>();
+        for (Bill b : bills) numbers.put(b.id(), b.number());
+        return receipts.stream().map(r -> {
+            List<BillLife.Place> mine = placed.places().stream().filter(p -> p.credit() == null && java.util.Objects.equals(p.receipt(), r.id())).toList();
+            Map<UUID, BigDecimal> sums = new java.util.LinkedHashMap<>();
+            for (BillLife.Place p : mine) sums.merge(p.debt(), p.amount(), BigDecimal::add);
+            List<PlaceRow> places = sums.entrySet().stream().map(e -> new PlaceRow(e.getKey(), numbers.get(e.getKey()), e.getValue())).toList();
+            BigDecimal used = places.stream().map(PlaceRow::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
+            return new ReceiptRow(r.id(), places, Decompte.money(r.amount()).subtract(used), mine.stream().anyMatch(BillLife.Place::chosen));
+        }).toList();
+    }
+
+    /** The steps of the bills of a market that were not cancelled, in the order they were said. */
+    private Map<UUID, List<StepRow>> stepsOf(AppUser me, UUID marketId) {
+        Map<UUID, List<StepRow>> out = new HashMap<>();
+        jdbc.query("""
+                select s.decompte_id, s.id, s.kind, s.on_date, s.note, coalesce(u.full_name, u.email)
+                  from mkt_bill_step s join mkt_decompte d on d.id = s.decompte_id left join app_user u on u.id = s.created_by
+                 where s.org_id = ? and d.market_id = ? and s.cancelled_at is null order by s.created_at, s.id
+                """, rs -> {
+            out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new StepRow(rs.getObject(2, UUID.class), Kind.valueOf(rs.getString(3)),
+                    rs.getDate(4).toLocalDate(), rs.getString(5), rs.getString(6)));
+        }, me.getOrgId(), marketId);
+        return out;
+    }
+
+    private static List<BillLife.Step> steps(List<StepRow> rows) {
+        return rows.stream().map(s -> new BillLife.Step(s.kind(), s.day())).toList();
+    }
+
+    private int[] days(UUID marketId) {
+        return jdbc.queryForObject("select accept_days, pay_days from mkt_market where id = ?", (rs, n) -> new int[] {rs.getInt(1), rs.getInt(2)}, marketId);
+    }
+}
