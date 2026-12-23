@@ -202,19 +202,29 @@ public class VoucherService {
         VoucherPdf.Company company = company(me.getOrgId());
         return VoucherPdf.write(jdbc.queryForObject("""
                 select s.number, s.state, s.mode_label, s.details, s.proof, m.movement_date, m.amount, m.label, m.note, array_to_string(m.delivery_refs, ', ') as deliveries,
+                       w.settled, w.amount as withheld, w.rate as withheld_rate, w.base as withheld_base,
                        old.number as old_number, om.amount as old_amount, n.replace_reason,
                        p.name as project, y.name as party, pot.name as pot, right(r.rib, 4) as rib_end
                   from payment_voucher_state s join cash_movement m on m.id = s.movement_id join payment_voucher n on n.id = s.voucher_id
                   left join payment_voucher old on old.id = n.replaces_id left join cash_movement om on om.id = old.movement_id
                   left join project p on p.id = m.project_id left join party y on y.id = m.party_id
                   left join cash_pot pot on pot.id = m.from_pot_id left join party_rib r on r.id = m.party_rib_id
+                  left join payment_withholding w on w.movement_id = m.id and w.amount > 0
                  where s.movement_id = ?
                 """, (rs, i) -> new VoucherPdf.Data(look, company, rs.getString("number"), rs.getString("state"),
                 rs.getDate("movement_date").toLocalDate(), rs.getBigDecimal("amount"), rs.getString("project"),
                 rs.getString("label"), rs.getString("party"), rs.getString("mode_label"),
-                withReplaced(withDeliveries(PaymentModes.details(rs.getString("details")), rs.getString("deliveries")),
+                withReplaced(withDeliveries(withTax(PaymentModes.details(rs.getString("details")), rs), rs.getString("deliveries")),
                         rs.getString("old_number"), rs.getBigDecimal("old_amount"), rs.getString("replace_reason")), rs.getString("pot"), rs.getString("rib_end"), lots,
                 rs.getString("note"), invoices, visas, "SIGNED".equals(rs.getString("proof"))), movementId));
+    }
+
+    /** T101: the supplier reads why he receives less than his invoice. */
+    private static List<PaymentModes.Detail> withTax(List<PaymentModes.Detail> details, java.sql.ResultSet rs) throws java.sql.SQLException {
+        if (rs.getBigDecimal("withheld") == null) return details;
+        return Stream.concat(details.stream(), Stream.of(new PaymentModes.Detail("Montant réglé", VoucherPdf.tnd(rs.getBigDecimal("settled")) + " TND"),
+                new PaymentModes.Detail("Retenue à la source", rs.getBigDecimal("withheld_rate").stripTrailingZeros().toPlainString().replace('.', ',') + " % de "
+                        + VoucherPdf.tnd(rs.getBigDecimal("withheld_base")) + " = " + VoucherPdf.tnd(rs.getBigDecimal("withheld")) + " TND"))).toList();
     }
 
     /** BL6: the paper names the deliveries it pays. */

@@ -278,6 +278,8 @@ email = E-mail
 payment_days = Délai de paiement (jours) | number
 payment_end_of_month = Délai compté à la fin du mois | bool
 usual_tva = TVA habituelle | percent
+withholding_tax_id = Retenue à la source | ref:purchase_tax
+withholding_none = Sans retenue à la source, raison
 blocked_at = -
 blocked_by = Bloqué par | ref:app_user
 blocked_reason = Raison du blocage
@@ -697,21 +699,57 @@ fields = Champs | changed
 
 [purchase_tax] Taxe sur les achats
 name = Nom
-family = Sorte | VAT:TVA, OTHER:Autre taxe
+family = Sorte | VAT:TVA, OTHER:Autre taxe, WITHHOLDING:Retenue à la source
 mode = Valeur en | PERCENT:Pourcentage, AMOUNT:Montant en TND
 in_vat_base = Entre dans la base de la TVA | bool
 follows_vat = Suit la TVA de la société | bool
 sort_order = -
 stopped_from = Arrêtée à partir du | date
 stopped_by = Arrêtée par | ref:app_user
+withheld_on = Compte dans la base de la retenue à la source | bool
 
 [purchase_tax_value] Valeur d'une taxe sur les achats
 purchase_tax_id = Taxe | ref:purchase_tax
 value = Valeur | number
 valid_from = À partir du | date
+from_amount = À partir du total TTC | money
+below_amount = Sous le total TTC | money
 reason = Texte
 cancelled_by = Annulée par | ref:app_user
 cancelled_at = Annulée le | time
+
+[payment_withholding] Retenue à la source (title = name)
+movement_id = -
+facture_id = Facture | ref:facture
+purchase_tax_id = -
+name = Règle
+rate = Taux | percent
+settled = Montant réglé | money
+base = Base | money
+amount = Retenue | money
+expected = Retenue calculée | money
+reason = Raison
+certificate_id = Attestation | ref:withholding_certificate
+
+[withholding_settlement] Retenues versées à l'État
+movement_id = -
+month = Mois | date
+amount = Montant | money
+cancelled_by = Annulé par | ref:app_user
+cancelled_at = Annulé le | time
+
+[withholding_certificate] Attestation de retenue
+direction = Sens | GIVEN:Donnée au fournisseur, RECEIVED:Reçue du client
+party_id = Tiers | ref:party
+decompte_id = Décompte | ref:mkt_decompte
+number = Numéro
+issued_on = Date | date
+amount = Retenue à la source | money
+vat_amount = Retenue de TVA | money
+note = Remarque
+cancelled_by = Annulée par | ref:app_user
+cancelled_at = Annulée le | time
+cancel_reason = Raison de l'annulation
 
 [tax_rate] Taux légal (title = kind)
 kind = Taux | VAT:TVA, CLIENT_RS:Retenue à la source, CLIENT_VAT:Retenue de TVA
@@ -721,3 +759,69 @@ general = Pour toute la société | bool
 reason = Texte
 cancelled_by = Annulé par | ref:app_user
 cancelled_at = Annulé le | time
+
+[control_rule] Contrôle (title = code)
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier
+mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
+from_amount = À partir de | money
+limit_value = Limite | number
+
+[company_list_item] Liste de l'entreprise (title = label)
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats
+label = Nom
+words = Mots reconnus
+sort_order = -
+stopped_at = Retiré le | time
+
+[number_format] Numéro des commandes
+doc_type = -
+pattern = Modèle
+
+[article_test_need] Essai demandé (title = article_id)
+project_id = -
+article_id = Article | ref:project_article
+test_id = Essai | ref:company_list_item
+needed = Nécessaire | bool
+
+[quality_test] PV d'essai (title = article_id)
+project_id = -
+article_id = Article | ref:project_article
+test_id = Essai | ref:company_list_item
+tested_on = Essai du | date
+conform = Conforme | bool
+quantity = Quantité couverte | number
+cancelled_by = Annulé par | ref:app_user
+cancelled_at = Annulé le | time
+cancel_reason = Motif
+
+[item_need] Besoin du chantier (title = item_id)
+project_id = -
+article_id = Pour l'article | ref:project_article
+per_unit = Quantité par unité | number
+quantity = Quantité | number
+
+[mkt_signed] Attachement signé (title = signed_on)
+decompte_id = Décompte | ref:mkt_decompte
+signed_on = Signé le | date
+signatory = Signé par
+in_name_of = Au nom de
+cancelled_by = Annulé par | ref:app_user
+cancelled_at = Annulé le | time
+cancel_reason = Motif
+
+[sub_contract_check] Papiers du contrat
+contract_id = -
+signed_at = Marqué signé le | time
+signed_by = Marqué signé par | ref:app_user
+contract_document_id = Contrat signé | file
+approval = Accord de l'acheteur | NEEDED:Nécessaire, NOT_NEEDED:Pas nécessaire
+approved_on = Accordé le | date
+approval_ref = Référence de l'accord
+approval_document_id = Accord écrit | file
+payee_user_id = Personne payée par ce contrat | ref:app_user
+below_client_pct = Marché moins | percent
+unsign_reason = Motif du retrait de la signature
+
+[sub_contract_clause] Clause vue (title = clause_id)
+contract_id = -
+clause_id = Clause | ref:company_list_item

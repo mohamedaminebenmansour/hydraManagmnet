@@ -108,6 +108,8 @@ export const ACTIONS: Record<string, string> = {
   MARKET_CAUTION_RELEASED: 'Caution récupérée', MARKET_CAUTION_REMOVED: 'Caution retirée',
   TAX_RATE_ADDED: 'Taux légal enregistré', TAX_RATE_CANCELLED: 'Taux légal annulé',
   PURCHASE_TAX_ADDED: 'Taxe sur les achats ajoutée', PURCHASE_TAX_CHANGED: 'Taxe sur les achats changée', PURCHASE_TAX_CANCELLED: "Valeur d'une taxe annulée",
+  WITHHOLDING_SKIPPED: 'Retenue à la source changée à la main', WITHHOLDING_SETTLED: "Retenues versées à l'État", WITHHOLDING_UNSETTLED: "Versement à l'État délié",
+  CERTIFICATE_GIVEN: 'Attestation de retenue faite', CERTIFICATE_RECEIVED: 'Attestation de retenue reçue', CERTIFICATE_CANCELLED: 'Attestation de retenue annulée',
   PURCHASE_TAX_STOPPED: 'Taxe sur les achats arrêtée', PURCHASE_TAX_RESUMED: 'Taxe sur les achats proposée de nouveau',
   MARKET_BILL_FILED: 'Décompte déposé', MARKET_BILL_RETURNED: 'Décompte renvoyé par le client', MARKET_BILL_ACCEPTED: 'Décompte accepté par le client',
   MARKET_BILL_SENT: 'Décompte envoyé au paiement', MARKET_BILL_STEP_CANCELLED: 'Étape d\'un décompte annulée', MARKET_RECEIPT_PLACED: 'Encaissement placé sur des décomptes',
@@ -119,6 +121,12 @@ export const ACTIONS: Record<string, string> = {
   SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
   SUB_CHARGE_DECIDED: 'Charge du sous-traitant décidée', SUB_CHARGE_LINKED: 'Charge liée au sous-traitant',
   SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant',
+  // contrôles avant une action (docs/modules/platform/controles.md)
+  CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
+  MARKET_ATTACHMENT_SIGNED: 'Attachement signé saisi', MARKET_ATTACHMENT_SIGNATURE_CANCELLED: 'Attachement signé annulé',
+  ARTICLE_TESTS_SAID: 'Essais demandés par article', QUALITY_TEST_RECORDED: 'PV d\'essai ajouté', QUALITY_TEST_CANCELLED: 'PV d\'essai annulé',
+  SUBCONTRACT_PROOFS_CHANGED: 'Papiers du contrat modifiés', SUBCONTRACT_SIGNED: 'Contrat marqué signé', SUBCONTRACT_UNSIGNED: 'Signature du contrat retirée',
+  ITEM_NEED_ADDED: 'Besoin du chantier ajouté', ITEM_NEED_REMOVED: 'Besoin du chantier retiré',
   // contrôle Excel
   CONTROLE_IMPORTED: 'Excel de caisse importé', CONTROLE_JUSTIFIED: 'Ligne justifiée', CONTROLE_VALIDATED: 'Contrôle validé', CONTROLE_ARTICLE_CHANGED: 'Article du contrôle modifié',
 };
@@ -142,7 +150,8 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' },
   mkt_caution: { icon: 'pi-shield', label: 'Caution' },
   let_letter: { icon: 'pi-envelope', label: 'Courrier' }, let_model: { icon: 'pi-envelope', label: 'Modèle de courrier' }, let_setting: { icon: 'pi-cog', label: 'Règles des courriers' },
-  cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
+  cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, withholding_certificate: { icon: 'pi-file', label: 'Attestation de retenue' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
+  mkt_signed: { icon: 'pi-file', label: 'Attachement signé' }, quality_test: { icon: 'pi-check-circle', label: 'PV d\'essai' }, item_need: { icon: 'pi-list', label: 'Besoin du chantier' },
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
   mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },

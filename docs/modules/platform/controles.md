@@ -1,0 +1,26 @@
+# Spec — « Contrôles »: what HYDRA does before an action (T96, T97, T103)
+
+> Decision **D229** (`docs/plan-metier/39-ARGENT-LECONS.md` §9.3). Owner's words of 23/12/2026: « make it flexible if something can change », « code only what you are sure of ». Each value of the first day is the recommended one and is
+> changed on a screen. Used by `docs/modules/market/preuves-avant-facturation.md`, `docs/modules/subcontract/contrat-signe.md`, `docs/modules/purchase/controles-commande.md`. Questions left: `52` part W.
+
+## 1. Purpose
+A company loses money when a bill, a subcontractor's work or an order leaves too early. But each company is strict in its own way. So the **facts** are found by the module, and **what happens** is a setting of the gérant.
+
+## 2. Rules
+- **CT1 — One list of controls.** 14 controls in three groups: before a bill, before a subcontractor's work is validated, before an order goes. The list is in the code (`guard/Control`), the settings are in the company.
+- **CT2 — Four modes, and an amount.** « Ne rien dire », « Prévenir », « Demander un motif », « Bloquer ». « À partir de »: under this amount the control says nothing. Some have one limit more (%, days).
+  First day: everything warns; only « celui qui est payé certifie » blocks; « commande sans visa » starts at 1 000 TND.
+- **CT3 — Said before, decided at the action.** The screen shows the points before the button. The server checks again inside the transaction of the action: a block refuses, a missing reason refuses, and nothing is half done.
+- **CT4 — Who went on is kept.** Each control passed is written with the person, the day, the message and the reason. Never changed, never deleted. The gérant reads the list on the same page.
+- **CT5 — Short lists.** The tests (with the words that propose them) and the clauses of a subcontract belong to the company: add, rename, « Retirer », « Remettre ». Nothing is deleted, because old papers use them.
+- **CT6 — Rights.** Settings, lists and the list of CT4: `ORG_SETTINGS`. Everybody sees the points of the action they may do.
+
+## 3. Data (V119)
+`control_rule` (company, code, mode, from, limit) · `control_pass` · `company_list_item`. No row in `control_rule` = the value written in `Control`. Isolation, history on all.
+
+## 4. API and screen
+`GET /api/controls`, `PUT /api/controls/{code}`, `POST|PUT /api/controls/lists/{TEST|CLAUSE}`, `PUT /api/controls/order-number`, `GET /api/controls/passes`. Screen: « Entreprise », tab « Contrôles ».
+On every other screen: `<hydra-control-points [points] [(reason)] />` and `mayGoOn(points, reason)`.
+
+## 5. A new control
+One line in `guard/Control`, then a `Found(control, amount, text)` given to `ControlGate.points` and `ControlGate.pass` by the module. No screen to write.

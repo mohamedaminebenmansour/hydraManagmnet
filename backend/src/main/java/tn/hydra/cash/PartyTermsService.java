@@ -20,10 +20,11 @@ import java.util.UUID;
 public class PartyTermsService {
 
     public record Terms(boolean supplier, boolean sub, String main, String sells, String contactName, String email, Integer paymentDays, boolean paymentEndOfMonth,
-                        BigDecimal usualTva, LocalDate blockedAt, String blockedBy, String blockedReason) {}
+                        BigDecimal usualTva, LocalDate blockedAt, String blockedBy, String blockedReason, UUID withholdingTaxId, String withholdingName, String withholdingNone) {}
 
-    /** The form shows the fields together, so an empty field empties it. main: the role that counts most when there are two. */
-    public record Request(boolean supplier, boolean sub, String main, String sells, String contactName, String email, Integer paymentDays, boolean paymentEndOfMonth, BigDecimal usualTva) {}
+    /** The form shows the fields together, so an empty field empties it. main: the role that counts most when there are two. withholdingTaxId or withholdingNone (why he has none): RS3. */
+    public record Request(boolean supplier, boolean sub, String main, String sells, String contactName, String email, Integer paymentDays, boolean paymentEndOfMonth, BigDecimal usualTva,
+                          UUID withholdingTaxId, String withholdingNone) {}
 
     /** What a person who orders or enters invoices may add, only where nothing is written. */
     public record Missing(String taxId, String phone) {}
@@ -73,11 +74,18 @@ public class PartyTermsService {
         }
         String email = clean(r.email(), 120, "L'adresse e-mail");
         if (email != null && !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new BadRequestException("PARTY_EMAIL_INVALID", "Cette adresse e-mail n'est pas complète.");
+        String none = clean(r.withholdingNone(), 200, "La raison");
+        if (none != null && none.length() < 3) throw new BadRequestException("PARTY_WITHHOLDING_REASON", "Écrivez pourquoi ce tiers est sans retenue, par exemple « Exonéré, attestation du 01/03 ».");
+        if (r.withholdingTaxId() != null && (none != null || jdbc.queryForObject("select count(*) from purchase_tax where id = ? and org_id = ? and family = 'WITHHOLDING'", Integer.class,
+                r.withholdingTaxId(), p.orgId()) == 0)) {
+            throw new BadRequestException("PARTY_WITHHOLDING_INVALID", "Choisissez une retenue de la liste, ou « sans retenue ».");
+        }
         jdbc.update("""
-                update party set type = ?, is_supplier = ?, is_sub = ?, sells = ?, contact_name = ?, email = ?, payment_days = ?, payment_end_of_month = ?, usual_tva = ?, updated_at = now()
+                update party set type = ?, is_supplier = ?, is_sub = ?, sells = ?, contact_name = ?, email = ?, payment_days = ?, payment_end_of_month = ?, usual_tva = ?,
+                       withholding_tax_id = ?, withholding_none = ?, updated_at = now()
                  where id = ? and org_id = ?
                 """, mainRole(r), r.supplier(), r.sub(), clean(r.sells(), 200, "Ce qu'il vend"), clean(r.contactName(), 120, "Le contact"), email,
-                r.paymentDays(), r.paymentDays() != null && r.paymentEndOfMonth(), r.usualTva(), id, p.orgId());
+                r.paymentDays(), r.paymentDays() != null && r.paymentEndOfMonth(), r.usualTva(), r.withholdingTaxId(), none, id, p.orgId());
         audit.log("PARTY_TERMS_CHANGED", "party", id, "{}");
         return read(auth, id);
     }
@@ -131,10 +139,11 @@ public class PartyTermsService {
 
     private Terms terms(PartyService.PartyResponse p) {
         return jdbc.queryForObject("""
-                select p.sells, p.contact_name, p.email, p.blocked_at::date as blocked_on, coalesce(u.full_name, u.email) as blocker
-                  from party p left join app_user u on u.id = p.blocked_by where p.id = ? and p.org_id = ?
+                select p.sells, p.contact_name, p.email, p.blocked_at::date as blocked_on, coalesce(u.full_name, u.email) as blocker, p.withholding_tax_id, t.name as withholding, p.withholding_none
+                  from party p left join app_user u on u.id = p.blocked_by left join purchase_tax t on t.id = p.withholding_tax_id where p.id = ? and p.org_id = ?
                 """, (rs, i) -> new Terms(p.supplier(), p.sub(), p.type(), rs.getString("sells"), rs.getString("contact_name"), rs.getString("email"), p.paymentDays(), p.paymentEndOfMonth(),
-                p.usualTva(), rs.getObject("blocked_on", LocalDate.class), rs.getString("blocker"), p.blockedReason()), p.id(), p.orgId());
+                p.usualTva(), rs.getObject("blocked_on", LocalDate.class), rs.getString("blocker"), p.blockedReason(),
+                rs.getObject("withholding_tax_id", UUID.class), rs.getString("withholding"), rs.getString("withholding_none")), p.id(), p.orgId());
     }
 
     private static String clean(String raw, int max, String what) {

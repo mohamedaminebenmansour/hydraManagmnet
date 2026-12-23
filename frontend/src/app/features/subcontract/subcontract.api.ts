@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ControlPoint } from '@app/core/services/control.service';
 import { RateChange } from '@app/core/services/tax-rate.service';
 
 /** T24 (docs/modules/subcontract/spec.md): mirrors tn.hydra.subcontract. Amounts in TND, 3 decimals; dates are ISO days. */
@@ -87,6 +88,8 @@ export interface Detail {
   opening?: Opening | null; openingNotices?: string[]; canOpen?: boolean; lastNumber?: number;
   /** T85: the TVA rates that came after the start of the contract. */
   rates?: RateChange[];
+  /** T97: marked signed, its lines change only by an avenant. */
+  signed?: boolean;
 }
 
 export interface Candidate {
@@ -108,7 +111,19 @@ export interface PreviewLine {
   periodAmount: number; afterAmount: number; over: boolean;
 }
 
-export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[] }
+export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[] }
+
+/** T97 (docs/modules/subcontract/contrat-signe.md): the papers of the contract. Prices without tax; max: what the rule or the client's price allows. */
+export interface Proofs {
+  signedAt: string | null; signedBy: string | null; signedOn: string | null; contractDocumentId: string | null; unsignReason: string | null; approval: 'NEEDED' | 'NOT_NEEDED' | null;
+  approvedOn: string | null; approvalRef: string | null; approvalDocumentId: string | null; payeeId: string | null; payeeName: string | null; belowClientPct: number | null; version: number;
+  clauses: { id: string; label: string; present: boolean }[]; points: ControlPoint[]; gaps: { designation: string; price: number; client: number; max: number }[]; people: Option[];
+  canWrite: boolean; canSign: boolean; canUnsign: boolean;
+}
+
+export interface ProofsRequest {
+  approval: string | null; approvedOn: string | null; approvalRef: string | null; payeeId: string | null; belowClientPct: number | null; clauses: string[]; version: number;
+}
 
 export interface Option { id: string; label: string }
 
@@ -147,8 +162,8 @@ export class SubcontractApi {
   changeAttachment(aid: string, r: { periodEnd: string; note: string | null; lines: Qty[]; version: number }): Observable<void> {
     return this.http.put<void>(`${this.base}/attachments/${aid}`, r);
   }
-  validate(aid: string, version: number): Observable<{ warnings: string[] }> {
-    return this.http.post<{ warnings: string[] }>(`${this.base}/attachments/${aid}/validate`, null, { params: { version } });
+  validate(aid: string, version: number, reason: string | null = null): Observable<{ warnings: string[] }> {
+    return this.http.post<{ warnings: string[] }>(`${this.base}/attachments/${aid}/validate`, { reason }, { params: { version } });
   }
   abandon(aid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/attachments/${aid}`, { params: { version } }); }
   previewOpening(id: string, r: OpeningRequest): Observable<OpeningPreview> { return this.http.post<OpeningPreview>(`${this.base}/${id}/opening/preview`, r); }
@@ -162,4 +177,13 @@ export class SubcontractApi {
     return this.http.put<void>(`${this.base}/charges/${cid}`, r);
   }
   unlink(cid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/charges/${cid}`, { params: { version } }); }
+  proofs(id: string): Observable<Proofs> { return this.http.get<Proofs>(`${this.base}/${id}/proofs`); }
+  saveProofs(id: string, r: ProofsRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/proofs`, r); }
+  sign(id: string, signedOn: string, version: number): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/sign`, { signedOn, version }); }
+  unsign(id: string, reason: string, version: number): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/unsign`, { reason, version }); }
+  proofFile(id: string, paper: 'CONTRACT' | 'APPROVAL', file: File): Observable<void> {
+    const f = new FormData();
+    f.append('file', file);
+    return this.http.post<void>(`${this.base}/${id}/proofs/file`, f, { params: { paper } });
+  }
 }

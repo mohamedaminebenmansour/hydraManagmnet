@@ -18,6 +18,7 @@ import { moneyText } from '@app/shared/ui/money.component';
 import { NextComponent } from '@app/shared/ui/next.component';
 import { OperationApi, OperationKind, OperationResult } from './operation.api';
 import { OperationOptionsComponent } from './operation-options.component';
+import { OperationWithholdingComponent } from './operation-withholding.component';
 import { OperationStart, OperationState } from './operation.state';
 
 const KINDS: ChoiceOption[] = [
@@ -32,7 +33,7 @@ const TYPES: Record<string, string> = { SUPPLIER: 'Fournisseur', SUB: 'Sous-trai
 @Component({
   selector: 'app-operation-form',
   imports: [DatePipe, ButtonComponent, ChoiceComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
-    OperationOptionsComponent, PickComponent, SourceReasonComponent],
+    OperationOptionsComponent, OperationWithholdingComponent, PickComponent, SourceReasonComponent],
   providers: [OperationState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './operation-form.component.html',
@@ -79,7 +80,7 @@ export class OperationFormComponent implements OnInit {
   /** True: this person sends it. False: too large for them alone, or not their right: it stays a draft for someone else. */
   protected readonly direct = computed(() => this.s.kind() === 'OUT' ? this.maySubmit : this.mayPost && this.s.preview().canPost);
   protected readonly mainLabel = computed(() => {
-    const sum = this.s.amount()! > 0 ? ` ${moneyText(this.s.amount())} TND` : '';
+    const sum = this.s.net()! > 0 ? ` ${moneyText(this.s.net())} TND` : '';
     if (!this.direct()) return 'Enregistrer le brouillon';
     switch (this.s.kind()) {
       case 'OUT': return `Envoyer${sum} pour validation`;

@@ -34,8 +34,10 @@ public class DraftOrderService {
 
     private final PurchaseOrderService orders;
     private final JdbcTemplate jdbc;
+    private final OrderChecks checks;
 
-    public DraftOrderService(PurchaseOrderService orders, JdbcTemplate jdbc) {
+    public DraftOrderService(PurchaseOrderService orders, JdbcTemplate jdbc, OrderChecks checks) {
+        this.checks = checks;
         this.orders = orders;
         this.jdbc = jdbc;
     }
@@ -67,12 +69,13 @@ public class DraftOrderService {
         return orders.detail(auth, id);
     }
 
-    /** Waits for a draft being saved, so that the visa threshold is counted on the lines that are really there. */
+    /** Waits for a draft being saved, so that the visa threshold is counted on the lines that are really there. reason: asked by a control of the company (T103). */
     @Transactional
-    public PurchaseOrderService.BcResponse confirm(Authentication auth, UUID id) {
+    public PurchaseOrderService.BcResponse confirm(Authentication auth, UUID id, String reason) {
         lock(id);
         PurchaseOrderService.BcResponse done = orders.confirm(auth, id);            // the rights first: a stranger learns nothing about the supplier
         if (done.supplierPartyId() != null) OrderSupplier.check(jdbc, done.supplierPartyId(), done.orgId());
+        checks.pass(auth, done, reason);
         return done;
     }
 

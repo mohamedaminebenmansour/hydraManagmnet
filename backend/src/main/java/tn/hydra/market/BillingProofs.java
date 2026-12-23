@@ -1,0 +1,81 @@
+package tn.hydra.market;
+
+import org.springframework.stereotype.Component;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate.Found;
+import tn.hydra.market.MarketAccess.Header;
+import tn.hydra.market.MarketQuery.Line;
+import tn.hydra.quality.QualityTests;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** T96 (PF4, PF5): what a décompte still lacks before it goes: tests, signed attachement. Facts only; the company's settings decide what happens (tn.hydra.guard). */
+@Component
+class BillingProofs {
+
+    /** At most this many articles are named in one sentence. */
+    private static final int NAMED = 3;
+
+    private final QualityTests tests;
+    private final SignedAttachment signed;
+    private final MarketOpeningQuery openings;
+    private final MarketQuery query;
+
+    BillingProofs(QualityTests tests, SignedAttachment signed, MarketOpeningQuery openings, MarketQuery query) {
+        this.tests = tests;
+        this.signed = signed;
+        this.openings = openings;
+        this.query = query;
+    }
+
+    /** after: the cumul of each article once this décompte is issued. net: what the décompte asks. */
+    List<Found> of(AppUser me, Header h, List<Line> lines, Map<String, BigDecimal> period, BigDecimal net) {
+        Map<String, BigDecimal> after = new HashMap<>();
+        for (Line l : lines) after.put(l.key(), l.done().add(period.getOrDefault(l.key(), BigDecimal.ZERO)));
+        List<Found> out = new ArrayList<>(tests(me, h, lines, period, after));
+        SignedAttachment.Paper paper = signed.ofDraft(me, h, after, lines);
+        if (paper == null) {
+            out.add(new Found(Control.ATTACHMENT_UNSIGNED, net, "L'attachement signé par le client n'est pas enregistré pour ce décompte."));
+            return out;
+        }
+        if (!paper.differences().isEmpty()) {
+            List<String> words = paper.differences().stream().limit(NAMED)
+                    .map(d -> "« " + d.designation() + " » " + MarketWords.qty(d.billed()) + " au lieu de " + MarketWords.qty(d.signed()) + " " + d.unit()).toList();
+            int more = paper.differences().size() - words.size();
+            out.add(new Found(Control.SIGNED_DIFFERENT, null, "Le cumul n'est pas celui du papier signé : " + String.join(", ", words)
+                    + (more > 0 ? " et " + more + (more > 1 ? " autres articles" : " autre article") : "") + "."));
+        }
+        if (!paper.ourName()) {
+            out.add(new Found(Control.SIGNED_OTHER_NAME, net, "L'attachement est signé au nom de « " + paper.inNameOf() + " » : ce n'est ni votre raison sociale ni un de vos groupements."));
+        }
+        return out;
+    }
+
+    /** Only the articles of this period: old work is not said again. What was billed before HYDRA (starting position) needs no report here. */
+    private List<Found> tests(AppUser me, Header h, List<Line> lines, Map<String, BigDecimal> period, Map<String, BigDecimal> after) {
+        MarketOpeningQuery.Opening start = openings.of(me, h.id());
+        Map<String, BigDecimal> before = start == null ? Map.of() : query.quantities(start.id());
+        Map<UUID, BigDecimal> toCover = new HashMap<>();
+        Map<UUID, Line> named = new HashMap<>();
+        for (Line l : lines) {
+            BigDecimal ask = after.get(l.key()).subtract(before.getOrDefault(l.key(), BigDecimal.ZERO));
+            if (period.getOrDefault(l.key(), BigDecimal.ZERO).signum() <= 0 || ask.signum() <= 0) continue;
+            UUID article = UUID.fromString(l.key());
+            toCover.put(article, ask);
+            named.put(article, l);
+        }
+        return tests.missing(me.getOrgId(), h.projectId(), toCover).stream().map(m -> {
+            Line l = named.get(m.articleId());
+            BigDecimal ask = toCover.get(m.articleId());
+            String has = m.covered().signum() == 0 ? "aucun PV conforme" : "PV conforme pour " + MarketWords.qty(m.covered()) + " sur " + MarketWords.qty(ask) + " " + l.unit();
+            return new Found(Control.TEST_MISSING, Decompte.money(ask.subtract(m.covered()).multiply(l.unitPrice())),
+                    "« " + l.designation() + " », essai « " + m.test() + " » : " + has + (m.refused() ? " (un essai n'est pas conforme)" : "") + ".");
+        }).toList();
+    }
+}

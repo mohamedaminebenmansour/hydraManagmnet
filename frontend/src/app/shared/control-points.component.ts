@@ -1,0 +1,56 @@
+import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ControlMode, ControlPoint } from '@app/core/services/control.service';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { IconName } from '@app/shared/ui/icons';
+
+const LOOK: Record<Exclude<ControlMode, 'OFF'>, { word: string; icon: IconName }> = {
+  WARN: { word: 'À vérifier', icon: 'late' }, REASON: { word: 'Motif demandé', icon: 'sign' }, BLOCK: { word: 'Bloqué', icon: 'refused' },
+};
+
+/** The action may be asked now: nothing blocked, and the reason written when one is needed. */
+export function mayGoOn(points: readonly ControlPoint[], reason: string): boolean {
+  return !points.some(p => p.mode === 'BLOCK') && (!points.some(p => p.mode === 'REASON') || reason.trim().length >= 3);
+}
+
+/**
+ * What the checks of the company say before an action, the same on every screen (docs/modules/platform/controles.md CT3).
+ * `<hydra-control-points [points]="preview.points" [(reason)]="reason" />`
+ */
+@Component({
+  selector: 'hydra-control-points',
+  imports: [FieldComponent, IconComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (rows().length) {
+      <ul [attr.aria-label]="title()">
+        @for (r of rows(); track $index) {
+          <li [class]="r.mode.toLowerCase()"><span class="word"><hydra-icon [name]="r.icon" /> {{ r.word }}</span><span>{{ r.text }}</span></li>
+        }
+      </ul>
+      @if (asks()) {
+        <hydra-field label="Motif pour continuer" for="cp-reason" help="Votre entreprise demande une raison. Elle est gardée avec votre nom.">
+          <textarea #t id="cp-reason" class="hy-input" rows="2" maxlength="500" [value]="reason()" (input)="reason.set(t.value)"></textarea>
+        </hydra-field>
+      }
+    }
+  `,
+  styles: `
+    :host { display: grid; gap: var(--hy-3); }
+    :host:empty { display: none; }
+    ul { display: grid; gap: var(--hy-1); margin: 0; padding: 0; list-style: none; }
+    li { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: var(--hy-1) var(--hy-3); padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r); background: var(--hy-wait-soft); }
+    .word { color: var(--hy-wait); font-weight: 700; }
+    .block { background: var(--hy-bad-soft); }
+    .block .word { color: var(--hy-bad); }
+    @media (max-width: 640px) { li { grid-template-columns: minmax(0, 1fr); } }
+  `,
+})
+export class ControlPointsComponent {
+  readonly points = input.required<readonly ControlPoint[]>();
+  readonly title = input('Contrôles avant de continuer');
+  readonly reason = model('');
+  protected readonly asks = computed(() => this.points().some(p => p.mode === 'REASON') && !this.points().some(p => p.mode === 'BLOCK'));
+  /** What stops first. */
+  protected readonly rows = computed(() => (['BLOCK', 'REASON', 'WARN'] as const).flatMap(m => this.points().filter(p => p.mode === m).map(p => ({ ...p, ...LOOK[m], text: p.text.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»') }))));
+}

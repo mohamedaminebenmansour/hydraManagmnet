@@ -81,22 +81,29 @@ public class AllocationService {
                 "select coalesce(sum(amount), 0) from payment_allocation where movement_id = ? and org_id = ?",
                 BigDecimal.class, movementId, me.getOrgId());
         BigDecimal free = ((BigDecimal) m.get("amount")).subtract(linked);
-        BigDecimal share = free.min(left(me.getOrgId(), factureId, movementId));
+        // RS7: the tax withheld on this payment settles the invoice too; it goes to the first invoice linked.
+        BigDecimal withheld = jdbc.queryForObject("select coalesce(sum(amount), 0) from payment_withholding where movement_id = ? and org_id = ? and facture_id is null",
+                BigDecimal.class, movementId, me.getOrgId());
+        BigDecimal share = free.min(left(me.getOrgId(), factureId, movementId).subtract(withheld));
         if (share.signum() <= 0) {
             throw new BusinessRuleException("FACTURE_OVERPAID",
                     "Rien à lier : la facture est déjà payée ou le paiement est déjà entièrement lié.");
         }
         insert(me, factureId, movementId, share);
+        if (withheld.signum() > 0) {
+            jdbc.update("update payment_withholding set facture_id = ? where movement_id = ? and org_id = ? and facture_id is null", factureId, movementId, me.getOrgId());
+        }
         audit.log("PAYMENT_LINKED_TO_FACTURE", "cash_movement", movementId,
                 "{\"factureId\":\"" + factureId + "\",\"amount\":" + share + "}");
         return share;
     }
 
-    /** Checked again when the money leaves: the invoice may have changed since the payment was prepared. */
+    /** Checked once the tax withheld is written (T101), and again when the money leaves: the invoice may have changed since the payment was prepared. */
     public void checkAtPosting(UUID orgId, UUID movementId) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select a.facture_id, a.amount, m.party_id from payment_allocation a
+                select a.facture_id, a.amount + coalesce(w.amount, 0) as amount, m.party_id from payment_allocation a
                   join cash_movement m on m.id = a.movement_id
+                  left join payment_withholding w on w.movement_id = a.movement_id and w.facture_id = a.facture_id
                  where a.movement_id = ? and a.org_id = ? order by a.facture_id
                 """, movementId, orgId);
         for (Map<String, Object> a : rows) {
@@ -148,8 +155,10 @@ public class AllocationService {
                 select f.amount_ttc - f.withheld_amount
                        - coalesce((select sum(a.amount) from payment_allocation_state a
                                     where a.facture_id = f.id and a.state <> 'NONE' and a.movement_id <> ?), 0)
+                       - coalesce((select sum(w.amount) from payment_withholding_state w
+                                    where w.facture_id = f.id and w.state <> 'NONE' and w.movement_id <> ?), 0)
                   from facture f where f.id = ? and f.org_id = ?
-                """, BigDecimal.class, exceptMovement, factureId, orgId);
+                """, BigDecimal.class, exceptMovement, exceptMovement, factureId, orgId);
     }
 
     private static void checkLeft(BigDecimal left, BigDecimal amount) {

@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.hydra.withholding.PaymentWithholding;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -76,10 +77,12 @@ public class OperationController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(required = false) UUID forPartyId, @RequestParam(required = false) String deliveryRefs,
             @RequestParam(required = false) String moneyKind, @RequestParam(required = false) UUID bcId,
-            @RequestParam(defaultValue = "false") boolean paper, @RequestParam(defaultValue = "false") boolean explained, Authentication auth) {
+            @RequestParam(defaultValue = "false") boolean paper, @RequestParam(defaultValue = "false") boolean explained,
+            @RequestParam(required = false) UUID withholdingRule, @RequestParam(defaultValue = "false") boolean withholdingNone,
+            @RequestParam(required = false) BigDecimal withholdingAmount, Authentication auth) {
         return preview.check(auth, new OperationPreview.Ask(kind, amount, fromPotId, toPotId, projectId, partyId, factureId,
                 nature, paymentMode, replaces, date == null ? LocalDate.now() : date, forPartyId, deliveryRefs, moneyKind,
-                bcId != null, paper, explained));
+                bcId != null, paper, explained, new PaymentWithholding.Choice(withholdingRule, withholdingNone, withholdingAmount, null)));
     }
 
     @PostMapping

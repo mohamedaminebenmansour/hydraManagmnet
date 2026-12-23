@@ -96,6 +96,7 @@ public class RecordGate {
             case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case USER -> exists("select 1 from app_user t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case ROLE -> exists("select 1 from role t where t.id = ? and (t.org_id = ? or t.org_id is null)", id, me.getOrgId());
+            case CERTIFICATE -> exists("select 1 from withholding_certificate t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case COMPANY -> true;
         };
         if (!seen) throw missing();

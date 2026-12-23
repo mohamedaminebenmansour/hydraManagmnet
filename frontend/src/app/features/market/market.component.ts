@@ -24,10 +24,13 @@ import { MarketFormComponent } from './market-form.component';
 import { BillState, DecompteRow, Detail, MarketApi } from './market.api';
 import { MarketOpeningFormComponent } from './opening-form.component';
 import { MoneyToComeComponent } from './money-to-come.component';
+import { ProofsApi, SignedPage } from './proofs.api';
 import { ReceiptPlacesComponent } from './receipt-places.component';
+import { SignedPaperComponent } from './signed-paper.component';
+import { TestsComponent } from './tests.component';
 import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
 
-type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'attendu' | 'delai';
+type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements' | 'essais' | 'attendu' | 'delai';
 
 /** One line of « Compte » (MK3): the sign is in the words, the amount is positive. */
 interface AccountRow { label: string; amount: number; strong?: boolean; minus?: boolean; tab?: TabKey; note?: string }
@@ -50,13 +53,14 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
 @Component({
   selector: 'app-market',
   imports: [HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, DelayTabComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, MoneyToComeComponent, PageComponent,
-    ReceiptPlacesComponent, RouterLink, StatusComponent],
+    ReceiptPlacesComponent, RouterLink, SignedPaperComponent, StatusComponent, TestsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
   styleUrl: './market.component.scss',
 })
 export class MarketComponent {
   private readonly api = inject(MarketApi);
+  private readonly proofs = inject(ProofsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly msgs = inject(MessageService);
   private readonly auth = inject(AuthService);
@@ -85,7 +89,7 @@ export class MarketComponent {
     return [
       { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
       { key: 'decomptes', label: 'Décomptes' + n(d?.decomptes.length ?? 0) }, { key: 'encaissements', label: 'Encaissements' + n(d?.receipts.length ?? 0) },
-      { key: 'attendu', label: 'À recevoir' }, { key: 'delai', label: 'Délai et arrêts' },
+      { key: 'essais', label: 'Essais' }, { key: 'attendu', label: 'À recevoir' }, { key: 'delai', label: 'Délai et arrêts' },
     ];
   });
   protected readonly title = computed(() => { const m = this.data()?.market; return m ? `${m.projectName} · ${m.reference}` : 'Marché client'; });
@@ -155,6 +159,9 @@ export class MarketComponent {
     const is = this.issued();
     return is.find(d => d.id === this.picked()) ?? is[is.length - 1] ?? null;
   });
+  protected readonly draft = computed(() => this.data()?.decomptes.find(d => d.status === 'DRAFT') ?? null);
+  /** The attachements signed by the client; null: not read, the page works without. */
+  protected readonly signed = signal<SignedPage | null>(null);
   protected readonly shownLines = computed(() => { const s = this.shown(); return s?.figures ? figureLines(s.figures, s.opening ? undefined : this.ratesOn(s.periodEnd)) : []; });
   protected readonly recColumns: GridColumn[] = [
     { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'pays', label: 'Paie' },
@@ -177,14 +184,18 @@ export class MarketComponent {
   load(): void {
     this.failed.set(false);
     this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: d => this.data.set(d),
+      next: d => { this.data.set(d); this.loadSigned(); },
       error: () => { this.data.set(null); this.failed.set(true); },
     });
   }
 
+  protected loadSigned(): void {
+    this.proofs.signed(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: p => this.signed.set(p), error: () => this.signed.set(null) });
+  }
+
   protected show(t: TabKey | undefined): void { if (t) this.tab.set(t); }
 
-  protected openDecompte(): void { const d = this.data(); if (d?.rights.write) this.decompte().show(d, today()); }
+  protected openDecompte(): void { const d = this.data(); if (d?.rights.write) this.decompte().show(d, today(), this.signed()?.papers.find(p => p.decompteId === d.draftId)?.lines); }
 
   protected openOpening(): void { this.opening().show(this.data()!, today()); }
 

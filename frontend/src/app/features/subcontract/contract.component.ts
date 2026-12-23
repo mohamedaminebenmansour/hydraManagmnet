@@ -17,12 +17,13 @@ import { AmendmentFormComponent } from './amendment-form.component';
 import { AttachmentFormComponent } from './attachment-form.component';
 import { ChargeAddComponent } from './charge-add.component';
 import { ContractFormComponent } from './contract-form.component';
+import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
 import { Candidate, Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText } from './subcontract-words';
 
-type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements';
+type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
 
 /** One line of « Compte » (ST1): the sign is in the words, the amount is positive. tab: where its documents are. */
 interface AccountRow { label: string; amount: number; strong?: boolean; bad?: boolean; minus?: boolean; tab?: TabKey; note?: string }
@@ -42,7 +43,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent,
     MoneyComponent, PageComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +88,7 @@ export class ContractComponent {
       { key: 'compte', label: 'Compte' }, { key: 'travaux', label: 'Travaux' + n(d?.lines.length ?? 0) },
       { key: 'attachements', label: 'Attachements' + n(d?.attachments.length ?? 0) }, { key: 'deductions', label: 'Déductions' + n((d?.charges.length ?? 0) + (d?.handed.length ?? 0)) },
       { key: 'paiements', label: 'Paiements' + n(d?.payments.length ?? 0) },
+      { key: 'contrat', label: d?.signed ? 'Contrat signé' : 'Contrat à signer' },
     ];
   });
   protected readonly title = computed(() => { const c = this.data()?.contract; return c ? `${c.partyName} · ${c.reference}` : 'Sous-traitant'; });
@@ -148,7 +150,7 @@ export class ContractComponent {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
       const t = p.get('onglet') as TabKey;
-      this.tab.set(['compte', 'travaux', 'attachements', 'deductions', 'paiements'].includes(t) ? t : 'compte');
+      this.tab.set(['compte', 'travaux', 'attachements', 'deductions', 'paiements', 'contrat'].includes(t) ? t : 'compte');
     });
   }
 

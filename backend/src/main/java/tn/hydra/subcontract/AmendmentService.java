@@ -57,9 +57,9 @@ public class AmendmentService {
         Header h = access.header(me, contractId, SubcontractAccess.VALIDATE);
         if (r == null) throw new BadRequestException("SUBCONTRACT_EMPTY", "Formulaire vide.");
         if (r.version() == null || r.version() != h.version()) ContractService.changed();
-        if (!contracts.validated(me, contractId)) {
+        if (!contracts.validated(me, contractId) && !contracts.signed(me, contractId)) {
             throw new BusinessRuleException("SUBCONTRACT_NO_AMENDMENT_YET",
-                    "Aucun attachement n'est validé : modifiez directement le contrat (« Modifier le contrat »).");
+                    "Le contrat n'est pas signé et aucun attachement n'est validé : modifiez directement le contrat (« Modifier le contrat »).");
         }
         String object = ContractService.clean(r.object());
         if (object.length() < 2 || object.length() > 300) throw new BadRequestException("SUBCONTRACT_AMENDMENT_OBJECT", "Dites l'objet de l'avenant (2 à 300 caractères).");

@@ -53,7 +53,7 @@ export class ContractFormComponent {
   private readonly tried = signal(false);
 
   /** Locked once an attachement is validated (ST12). */
-  protected readonly locked = computed(() => (this.detail()?.validatedCount ?? 0) > 0);
+  protected readonly locked = computed(() => (this.detail()?.validatedCount ?? 0) > 0 || !!this.detail()?.signed);
   protected readonly request = computed<ContractRequest>(() => ({
     reference: this.reference(), title: this.title(), projectId: this.projectId() || null, partyId: this.partyId() || null, signedOn: this.signedOn() || null,
     priceBasis: this.basis(), vatRate: readNumber(this.vat()), retentionRate: readNumber(this.retention()), advanceCapRate: readNumber(this.cap()),

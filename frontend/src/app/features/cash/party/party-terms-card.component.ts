@@ -6,6 +6,7 @@ import { AuthService } from '@app/core/auth.service';
 import { formatDate, partyRoles } from '@app/core/models/cash.model';
 import { PERM } from '@app/core/permissions';
 import { serverMessage } from '@app/core/services/bank.service';
+import { PurchaseTaxService, TaxInForce, taxValueText } from '@app/core/services/purchase-tax.service';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -15,7 +16,8 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 /** Mirrors tn.hydra.cash.PartyTermsService.Terms. */
 export interface PartyTerms {
   supplier: boolean; sub: boolean; main: string; sells: string | null; contactName: string | null; email: string | null; paymentDays: number | null; paymentEndOfMonth: boolean;
-  usualTva: number | null; blockedAt: string | null; blockedBy: string | null; blockedReason: string | null; edition?: string | null;
+  usualTva: number | null; withholdingTaxId?: string | null; withholdingName?: string | null; withholdingNone?: string | null;
+  blockedAt: string | null; blockedBy: string | null; blockedReason: string | null; edition?: string | null;
 }
 
 /** « 30 jours, fin de mois ». */
@@ -24,7 +26,7 @@ export function delayWords(t: Pick<PartyTerms, 'paymentDays' | 'paymentEndOfMont
   return (t.paymentDays === 0 ? 'Comptant' : t.paymentDays + ' jours') + (t.paymentEndOfMonth ? ', fin de mois' : '');
 }
 
-const EMPTY = { supplier: true, sub: false, main: 'SUPPLIER', sells: '', contactName: '', email: '', days: '', endOfMonth: false, tva: '' };
+const EMPTY = { supplier: true, sub: false, main: 'SUPPLIER', sells: '', contactName: '', email: '', days: '', endOfMonth: false, tva: '', withholding: '', exempt: '' };
 
 /** T92 (docs/modules/cash/fournisseur-rapide.md): what this third party does for us, its usual terms, and « Bloquer ». */
 @Component({
@@ -75,6 +77,16 @@ const EMPTY = { supplier: true, sub: false, main: 'SUPPLIER', sells: '', contact
           </hydra-field>
         </div>
         @if (form().days.trim()) { <label class="check"><input type="checkbox" [checked]="form().endOfMonth" (change)="set({ endOfMonth: !form().endOfMonth })" /> Compté jusqu'à la fin du mois</label> }
+        <hydra-field label="Retenue à la source" for="pt-tax" [optional]="true" help="Gardée sur ses paiements et versée à l'État. En cas de doute, demandez à votre comptable.">
+          <select #tax id="pt-tax" class="hy-input" (change)="set({ withholding: tax.value })">
+            <option value="" [selected]="!form().withholding">Je ne sais pas encore</option>
+            @for (r of rules(); track r.id) { <option [value]="r.id" [selected]="r.id === form().withholding">{{ r.name }}, {{ percent(r.value) }}</option> }
+            <option value="NONE" [selected]="form().withholding === 'NONE'">Sans retenue</option>
+          </select>
+        </hydra-field>
+        @if (form().withholding === 'NONE') {
+          <hydra-field label="Pourquoi sans retenue ?" for="pt-exempt"><input #ex id="pt-exempt" class="hy-input" maxlength="200" placeholder="Attestation d'exonération, électricité, eau…" [value]="form().exempt" (input)="set({ exempt: ex.value })" /></hydra-field>
+        }
         <div class="two">
           <hydra-field label="Contact" for="pt-who" [optional]="true"><input #who id="pt-who" class="hy-input" maxlength="120" [value]="form().contactName" (input)="set({ contactName: who.value })" /></hydra-field>
           <hydra-field label="E-mail" for="pt-mail" [optional]="true"><input #mail id="pt-mail" class="hy-input" type="email" maxlength="120" [value]="form().email" (input)="set({ email: mail.value })" /></hydra-field>
@@ -117,6 +129,7 @@ const EMPTY = { supplier: true, sub: false, main: 'SUPPLIER', sells: '', contact
 })
 export class PartyTermsCardComponent {
   private readonly http = inject(HttpClient);
+  private readonly taxes = inject(PurchaseTaxService);
   private readonly msgs = inject(MessageService);
   protected readonly canEdit = inject(AuthService).can(PERM.PARTY_MANAGE);
 
@@ -127,6 +140,8 @@ export class PartyTermsCardComponent {
 
   protected readonly mains: ChoiceOption[] = [{ value: 'SUPPLIER', label: 'Fournisseur', icon: 'buy' }, { value: 'SUB', label: 'Sous-traitant', icon: 'work' }];
   protected readonly date = formatDate;
+  protected readonly rules = signal<TaxInForce[]>([]);
+  protected readonly percent = (v: number) => taxValueText('PERCENT', v);
   protected readonly data = signal<PartyTerms | null>(null);
   protected readonly editing = signal(false);
   protected readonly blocking = signal(false);
@@ -146,25 +161,30 @@ export class PartyTermsCardComponent {
 
   protected fields(d: PartyTerms) {
     return [{ label: 'Rôle', value: partyRoles({ type: d.main, supplier: d.supplier, sub: d.sub }) }, { label: "Ce qu'il vend ou fait", value: d.sells }, { label: 'Délai de paiement', value: delayWords(d) },
-      { label: 'TVA habituelle', value: d.usualTva == null ? '' : String(d.usualTva).replace('.', ',') + ' %' }, { label: 'Contact', value: [d.contactName, d.email].filter(Boolean).join(' · ') }];
+      { label: 'TVA habituelle', value: d.usualTva == null ? '' : String(d.usualTva).replace('.', ',') + ' %' },
+      { label: 'Retenue à la source', value: d.withholdingNone ? 'Sans : ' + d.withholdingNone : d.withholdingName }, { label: 'Contact', value: [d.contactName, d.email].filter(Boolean).join(' · ') }];
   }
 
   protected set(part: Partial<typeof EMPTY>): void { this.form.update(f => ({ ...f, ...part })); }
 
   protected edit(d: PartyTerms): void {
     this.form.set({ supplier: d.supplier, sub: d.sub, main: d.main === 'SUB' ? 'SUB' : 'SUPPLIER', sells: d.sells ?? '', contactName: d.contactName ?? '', email: d.email ?? '',
-      days: d.paymentDays == null ? '' : String(d.paymentDays), endOfMonth: d.paymentEndOfMonth, tva: d.usualTva == null ? '' : String(d.usualTva).replace('.', ',') });
+      days: d.paymentDays == null ? '' : String(d.paymentDays), endOfMonth: d.paymentEndOfMonth, tva: d.usualTva == null ? '' : String(d.usualTva).replace('.', ','),
+      withholding: d.withholdingNone ? 'NONE' : d.withholdingTaxId ?? '', exempt: d.withholdingNone ?? '' });
+    this.taxes.withholdings().subscribe({ next: r => this.rules.set(r), error: () => this.rules.set([]) });
     this.error.set('');
     this.touched.set(false);
     this.editing.set(true);
   }
 
   protected save(): void {
-    const { days, tva, endOfMonth, ...f } = this.form();
+    const { days, tva, endOfMonth, withholding, exempt, ...f } = this.form();
     const paymentDays = days.trim() ? Number(days.trim()) : null, usualTva = tva.trim() ? Number(tva.trim().replace(',', '.')) : null;
     if (paymentDays != null && !Number.isInteger(paymentDays)) { this.error.set('Le délai est un nombre de jours, par exemple 30.'); return; }
     if (usualTva != null && Number.isNaN(usualTva)) { this.error.set('La TVA est un pourcentage, par exemple 19.'); return; }
-    this.send(this.http.put<PartyTerms>(this.url() + '/terms', { ...f, paymentDays, paymentEndOfMonth: endOfMonth, usualTva }, seen(this.data()?.edition)), 'Conditions enregistrées');
+    if (withholding === 'NONE' && exempt.trim().length < 3) { this.error.set('Écrivez pourquoi ce tiers est payé sans retenue.'); return; }
+    const kept = { withholdingTaxId: withholding && withholding !== 'NONE' ? withholding : null, withholdingNone: withholding === 'NONE' ? exempt.trim() : null };
+    this.send(this.http.put<PartyTerms>(this.url() + '/terms', { ...f, paymentDays, paymentEndOfMonth: endOfMonth, usualTva, ...kept }, seen(this.data()?.edition)), 'Conditions enregistrées');
   }
 
   protected block(): void { this.send(this.http.post<PartyTerms>(this.url() + '/block', { reason: this.reason().trim() }), 'Tiers bloqué'); }

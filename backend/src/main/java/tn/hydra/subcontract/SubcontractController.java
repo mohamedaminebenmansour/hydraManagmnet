@@ -77,6 +77,9 @@ public class SubcontractController {
 
     public record Created(UUID id) {}
 
+    /** When a control of the company asks for a reason (T97). */
+    public record ReasonBody(String reason) {}
+
     public record Warnings(List<String> warnings) {}
 
     @GetMapping
@@ -199,8 +202,8 @@ public class SubcontractController {
 
     @PostMapping("/attachments/{aid}/validate")
     @PreAuthorize(VALIDATE)
-    public Warnings validate(@PathVariable UUID aid, @RequestParam Integer version, Authentication auth) {
-        return new Warnings(attachments.validate(access.me(auth), aid, version));
+    public Warnings validate(@PathVariable UUID aid, @RequestParam Integer version, @RequestBody(required = false) ReasonBody body, Authentication auth) {
+        return new Warnings(attachments.validate(access.me(auth), aid, version, body == null ? null : body.reason()));
     }
 
     @DeleteMapping("/attachments/{aid}")

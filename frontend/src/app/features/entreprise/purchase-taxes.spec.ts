@@ -40,7 +40,7 @@ describe('T93: « Taxes sur les achats »', () => {
     c.from.set('2027-01-01');
     c.reason.set('LF 2027');
     c.save();
-    expect(http.expectOne('/api/purchase-taxes/f/values').request.body).toEqual({ value: 1.5, from: '2027-01-01', reason: 'LF 2027' });
+    expect(http.expectOne('/api/purchase-taxes/f/values').request.body).toEqual({ value: 1.5, from: '2027-01-01', reason: 'LF 2027', fromAmount: null, belowAmount: null });
   });
 
   it('a new tax is a percentage or an amount, in the base of the TVA or not', () => {
@@ -51,6 +51,20 @@ describe('T93: « Taxes sur les achats »', () => {
     c.name.set('Taxe carrière'); c.mode.set('AMOUNT'); c.inBase.set(true); c.value.set('0,800'); c.from.set('2027-01-01'); c.reason.set('Arrêté');
     c.save();
     expect(http.expectOne({ url: '/api/purchase-taxes', method: 'POST' }).request.body)
-      .toEqual({ name: 'Taxe carrière', family: 'OTHER', mode: 'AMOUNT', inVatBase: true, value: 0.8, from: '2027-01-01', reason: 'Arrêté' });
+      .toEqual({ name: 'Taxe carrière', family: 'OTHER', mode: 'AMOUNT', inVatBase: true, value: 0.8, from: '2027-01-01', reason: 'Arrêté', fromAmount: null, belowAmount: null });
+  });
+
+  it('T100: a withholding rule has its minimum; two limits in the wrong order are refused', () => {
+    const { f, http, press } = open();
+    press('Ajouter une retenue');
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = (f.componentInstance as any).form();
+    c.name.set('Société à 20 %'); c.value.set('1'); c.from.set('2027-01-01'); c.reason.set('LF 2027'); c.min.set('1 000'); c.max.set('500');
+    c.save();
+    http.expectNone(r => r.method === 'POST');
+    c.max.set('');
+    c.save();
+    expect(http.expectOne({ url: '/api/purchase-taxes', method: 'POST' }).request.body)
+      .toEqual({ name: 'Société à 20 %', family: 'WITHHOLDING', mode: 'PERCENT', inVatBase: false, value: 1, from: '2027-01-01', reason: 'LF 2027', fromAmount: 1000, belowAmount: null });
   });
 });
