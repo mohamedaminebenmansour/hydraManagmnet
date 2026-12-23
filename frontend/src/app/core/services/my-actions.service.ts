@@ -82,7 +82,7 @@ export function actionQuery(a: Pick<MyAction, 'subjectType'>): Record<string, st
   }
 }
 
-/** The page and its filter. T95 (D224): the holder of a box who may not read the cash pages does his part on « Ma caisse ». */
+/** The page and its filter. T99 (D224): the holder of a box who may not read the cash pages does his part on « Ma caisse ». */
 export function actionTarget(a: Parameters<typeof actionLink>[0], can: (perm: string) => boolean): [link: string[], params: Record<string, string>] {
   const mine = ['CASH_TRANSIT', 'CASH_COUNT', 'CASH_SIGN'].includes(a.subjectType) && !can(PERM.CASH_READ);
   return mine ? [['/ma-caisse'], {}] : [actionLink(a), actionQuery(a)];

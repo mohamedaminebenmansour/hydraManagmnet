@@ -247,3 +247,27 @@ Two versions of his account differed on months already closed.
 The cash lines gave amounts, not quantities; there were no issue notes.
 → **Quantities on BL lines, issue notes per ST or ouvrage, monthly reconciliation against theoretical consumption.** Plan: W-07, T41.
 
+## Part E — A whole public-works file read by role (study E)
+
+Details and rules: `plan-metier/54`.
+
+### E1 — The délai is lost on paper
+Stop requests without proof, end date or receipt stamp, and no journal de chantier: only one short suspension was granted.
+→ **Contract card, délai clock, suspension workflow with proof and follow-up.** Plan: R-54-01, R-54-02, T94.
+
+### E2 — The signed paper is the contract, not the Excel
+Three Excel versions of one décompte, none equal to the signed paper; copied sheets with old titles.
+→ **Signed attachement keyed back and frozen; next « précédente » checked line by line.** Plan: R-54-06, T96.
+
+### E3 — Change decided in a meeting, never formalised
+The last attachement was about 115 % of the marché with no avenant.
+→ **Change record that must end in an OS or avenant; overruns linked or blocked.** Plan: R-54-04.
+
+### E4 — Sub-contracting by habit
+Unsigned sub-contract, two price bases about 13 % apart, never declared to the buyer; the tender's chef de projet paid as a sub-contractor.
+→ **ST gate before the first attachement; ST price locked; payee cannot certify.** Plan: R-54-07, R-54-08, T97.
+
+### E5 — Tests billed without PV, money never claimed
+About 4 % of the marché billed as tests with no PV; avance and actualisation never asked.
+→ **Test-gated billing; claim reminders from the contract card.** Plan: R-54-05, R-54-12.
+

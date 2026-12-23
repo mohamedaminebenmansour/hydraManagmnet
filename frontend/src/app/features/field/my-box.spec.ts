@@ -42,7 +42,7 @@ describe('« Ma caisse » (T68)', () => {
     expect(links).toEqual(['/terrain?nouveau=CASH', '/terrain/e1']);
   });
 
-  it('a box to count first shows no amount and asks no line; the holder counts here, or on the cash page when he may read it (T95)', () => {
+  it('a box to count first shows no amount and asks no line; the holder counts here, or on the cash page when he may read it (T99)', () => {
     const hidden = box({ countFirst: true, left: null, waiting: null, toReceive: null });
     open(['FIELD_CREATE'], [hidden]);
     http.expectNone(r => r.url.includes('/lines'));
@@ -55,7 +55,7 @@ describe('« Ma caisse » (T68)', () => {
     expect(f.nativeElement.querySelector('app-my-box-card a').getAttribute('href')).toBe('/tresorerie/caisses/b1?compter=1');
   });
 
-  it('receives what was sent, all or a part, and asks the box again (T95)', () => {
+  it('receives what was sent, all or a part, and asks the box again (T99)', () => {
     open(['FIELD_CREATE'], [box({ toReceive: 300 })]);
     answer([]);
     const todo = () => http.expectOne('/api/my-cash-boxes/b1/todo').flush({ arrivals: [{ id: 'a1', sentOn: '2026-12-20', amount: 300 }], toSign: [], gaps: [] });

@@ -97,7 +97,7 @@ export function lineWords(l: MyBoxLine): { title: string; detail: string } {
 })
 export class MyBoxCardComponent {
   readonly box = input.required<MyBox>();
-  /** Who may read the cash pages counts there, with the whole history of the box; the others count here (T95). */
+  /** Who may read the cash pages counts there, with the whole history of the box; the others count here (T99). */
   readonly cashPages = input(false);
   readonly changed = output<void>();
   protected readonly counting = signal(false);

@@ -31,7 +31,7 @@ describe('cash count (V1.4)', () => {
   });
 });
 
-describe('actionTarget (T95, D224)', () => {
+describe('actionTarget (T99, D224)', () => {
   const a = (subjectType: string) => ({ subjectType, stepInstanceId: 's', instanceId: 'i', subjectId: 'x' });
 
   it('sends the holder without the right to read the cash pages to « Ma caisse »', () => {

@@ -36,7 +36,7 @@ export interface MyCountToSign { id: string; number: string; countedOn: string; 
 export interface MyGap { id: string; openedOn: string; amount: number; transit: boolean; explanation: string | null }
 export interface MyBoxTodo { arrivals: MyArrival[]; toSign: MyCountToSign[]; gaps: MyGap[] }
 
-/** T68, T95 — /api/my-cash-boxes. */
+/** T68, T99 — /api/my-cash-boxes. */
 @Injectable({ providedIn: 'root' })
 export class MyBoxApi {
   private readonly http = inject(HttpClient);

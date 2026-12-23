@@ -103,7 +103,7 @@ export class CountDialogComponent {
   potId = input.required<string>();
   /** The surprise count this answers, if any. */
   requestId = input<string | null>(null);
-  /** T95: from « Ma caisse », where the gap is explained on the page itself. */
+  /** T99: from « Ma caisse », where the gap is explained on the page itself. */
   mine = input(false);
   visible = model(false);
   counted = output<CountResult>();

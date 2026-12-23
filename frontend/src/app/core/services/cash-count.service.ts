@@ -22,7 +22,7 @@ export class CashCountService {
     return this.http.post<CountResult>(`/api/cash/pots/${potId}/counts`, body);
   }
 
-  /** T95 (D224): the holder counts his own box, without the right to read the cash pages. */
+  /** T99 (D224): the holder counts his own box, without the right to read the cash pages. */
   countMine(potId: string, body: CountBody): Observable<CountResult> {
     return this.http.post<CountResult>(`/api/my-cash-boxes/${potId}/counts`, body);
   }

@@ -11,7 +11,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { MyBox, MyBoxApi, MyBoxTodo } from './my-box.api';
 
-/** T95 (D224) — what waits for the holder on his box: money on its way, a count to sign, a gap to explain. Nothing to do = nothing shown. */
+/** T99 (D224) — what waits for the holder on his box: money on its way, a count to sign, a gap to explain. Nothing to do = nothing shown. */
 @Component({
   selector: 'app-my-box-todo',
   imports: [DatePipe, ButtonComponent, ErrorComponent, FieldComponent, MoneyComponent, MoneyInputComponent],

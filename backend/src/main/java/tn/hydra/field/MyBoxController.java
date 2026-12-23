@@ -20,7 +20,7 @@ import java.util.UUID;
 
 /**
  * T68 « Ma caisse »: the boxes held by the person who asks, never another one. The right of the page « Saisies de terrain ».
- * T95 (D224): the holder also receives, counts, signs and explains, for these boxes only.
+ * T99 (D224): the holder also receives, counts, signs and explains, for these boxes only.
  */
 @RestController
 @RequestMapping("/api/my-cash-boxes")

@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * T95 (D224, docs/modules/field/ma-caisse.md MC7 to MC10): what the holder does on the box he answers for: receive, count, sign, explain.
+ * T99 (D224, docs/modules/field/ma-caisse.md MC7 to MC10): what the holder does on the box he answers for: receive, count, sign, explain.
  * The rules stay in the cash services; this class only checks that the box is his, and that the thing belongs to this box.
  */
 @Service

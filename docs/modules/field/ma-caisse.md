@@ -5,7 +5,7 @@
 
 ## 1. Purpose
 The holder of a box answers for its money, but the cash pages ask for `CASH_READ`, which a site manager does not have. The home page says what is left (T56), not why.
-« Ma caisse » shows the box and each line that made its balance. Since T95 (**D224**) the holder also does his part there: receive, count, sign, explain.
+« Ma caisse » shows the box and each line that made its balance. Since T99 (**D224**) the holder also does his part there: receive, count, sign, explain.
 Click budget (DS-03): 1 to read, 2 to receive money (open the line of « Accueil », « J'ai tout reçu »).
 
 ## 2. Rules
@@ -25,7 +25,7 @@ Click budget (DS-03): 1 to read, 2 to receive money (open the line of « Accueil
 
 ## 3. API and tests
 `GET /api/my-cash-boxes`, `GET /api/my-cash-boxes/{id}/lines?page=` (20 per page), right `FIELD_CREATE`.
-`GET /{id}/todo`, `POST /{id}/arrivals/{movementId}/receive`, `POST /{id}/counts`, `POST /{id}/counts/{countId}/sign`, `POST /{id}/gaps/{gapId}/explain` (T95). No table, no new right, no migration.
+`GET /{id}/todo`, `POST /{id}/arrivals/{movementId}/receive`, `POST /{id}/counts`, `POST /{id}/counts/{countId}/sign`, `POST /{id}/gaps/{gapId}/explain` (T99). No table, no new right, no migration.
 Tests: `field/MyBoxTest`, `field/MyBoxDeskTest`, `my-box.spec.ts`, `shell-box.spec.ts`.
 
 ## 4. Not in this step

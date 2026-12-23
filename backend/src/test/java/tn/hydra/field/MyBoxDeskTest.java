@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static tn.hydra.support.TestCompany.ok;
 import static tn.hydra.support.TestCompany.refused;
 
-/** T95 (D224): the holder without CASH_READ receives, counts, signs and explains, for his own box only. Invented data only. */
+/** T99 (D224): the holder without CASH_READ receives, counts, signs and explains, for his own box only. Invented data only. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext
 class MyBoxDeskTest {
