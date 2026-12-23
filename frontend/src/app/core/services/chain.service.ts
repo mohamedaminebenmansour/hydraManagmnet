@@ -18,7 +18,7 @@ export interface ChainStep {
 }
 
 export interface ChainEffect {
-  code: 'FROM' | 'TO' | 'COST' | 'ADVANCE' | 'INVOICE_LEFT' | 'NO_SOURCE';
+  code: 'FROM' | 'TO' | 'COST' | 'ADVANCE' | 'TAX' | 'INVOICE_LEFT' | 'NO_SOURCE';
   name: string | null;
   nature: string | null;
   amount: number | null;

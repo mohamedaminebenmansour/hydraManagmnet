@@ -2,7 +2,17 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PayChoice } from '@app/core/models/voucher.model';
+import { TaxInForce } from '@app/core/services/purchase-tax.service';
 import { NextLine } from '@app/shared/ui/next.component';
+
+/** T101 (docs/modules/cash/retenue-a-la-source.md): what is kept for the State on this payment. why: nothing is, and here is why. Mirrors PaymentWithholding.Proposal. */
+export interface Withheld {
+  ruleId: string | null; name: string | null; origin: 'PARTY' | 'CHOSEN' | 'NONE' | 'UNKNOWN'; why: string | null; rate: number | null;
+  settled: number; base: number; expected: number; amount: number; net: number;
+}
+/** What the payer decided. All empty: the rule of the third party. */
+export interface WithheldChoice { ruleId: string | null; none: boolean; amount: number | null; reason: string | null }
+export const USUAL_RULE: WithheldChoice = { ruleId: null, none: false, amount: null, reason: null };
 
 /** T21 (D156): mirrors tn.hydra.cash.operation. */
 export type OperationKind = 'OUT' | 'IN' | 'TRANSFER';
@@ -24,11 +34,13 @@ export interface Prepared {
 export interface DraftExtra { factureId: string | null; bcId: string | null; noInvoiceReason: string | null; refusal: string | null; canCancel: boolean;
   /** The request waits for a visa and nobody approved it yet: its author may take it back. */
   canTakeBack?: boolean;
-  forPartyId?: string | null; deliveryRefs?: string | null }
+  forPartyId?: string | null; deliveryRefs?: string | null; withheld?: { ruleId: string | null; amount: number; expected: number; reason: string | null } | null }
 
 export interface Preview { lines: NextLine[]; canSend: boolean; canPost: boolean;
   /** T57: no document explains this payment yet. */
-  noSource?: boolean }
+  noSource?: boolean;
+  /** T101. rules: what may be chosen instead. */
+  withholding?: Withheld | null; rules?: TaxInForce[] }
 
 export interface OperationBody {
   key: string; kind: OperationKind; send: boolean; replaces: string | null; amount: number; date: string;
@@ -42,6 +54,7 @@ export interface OperationBody {
   deliveryRefs: string | null;
   /** T37 A6: the cancelled payment this one does again; its bon will name the old one. */
   redoes: string | null;
+  withholding: WithheldChoice | null;
 }
 
 export interface OperationResult { id: string; state: 'DRAFT' | 'SENT' | 'DONE' | 'IN_TRANSIT' | 'CANCELLED'; warnings: string[] }
