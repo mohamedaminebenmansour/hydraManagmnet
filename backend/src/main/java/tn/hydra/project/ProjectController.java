@@ -1,5 +1,7 @@
 package tn.hydra.project;
 
+import tn.hydra.history.Editions;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -13,8 +15,10 @@ import java.util.UUID;
 public class ProjectController {
 
     private final ProjectService service;
+    private final Editions editions;
 
-    public ProjectController(ProjectService service) {
+    public ProjectController(ProjectService service, Editions editions) {
+        this.editions = editions;
         this.service = service;
     }
 
@@ -37,7 +41,7 @@ public class ProjectController {
     @PreAuthorize("hasAuthority('PERM_PROJECT_READ')")
     public ResponseEntity<ProjectService.ProjectResponse> get(@PathVariable UUID id,
                                                               Authentication auth) {
-        ProjectService.ProjectResponse project = service.get(auth, id);
+        ProjectService.ProjectResponse project = editions.read(Editions.Kind.SITE, id, () -> service.get(auth, id));
         return project == null ? ResponseEntity.notFound().build()
                 : ResponseEntity.ok(project);
     }
@@ -54,7 +58,7 @@ public class ProjectController {
     public ProjectService.ProjectResponse update(@PathVariable UUID id,
                                                  @RequestBody ProjectService.UpdateProjectRequest body,
                                                  Authentication auth) {
-        return service.update(auth, id, body);
+        return editions.save(Editions.Kind.SITE, id, () -> service.update(auth, id, body));
     }
 
     // ── folders ─────────────────────────────────────────────────────────

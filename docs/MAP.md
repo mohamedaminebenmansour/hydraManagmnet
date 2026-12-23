@@ -145,6 +145,7 @@ the starting position?; back `subcontract/OpeningService`, `market/MarketOpening
 `docs/modules/subcontract/situation-de-depart.md`; test `subcontract/StartingPositionTest`).
 V101 payment_source (T57, D191: table `payment_reason`, function `hydra_on_sub_account`, view `payment_source`, columns `money_flow.source`, `source_reason`: the document each payment pays, or a reason;
 back `cash/source/`, front `features/cash/source/`; spec `docs/modules/cash/source-du-paiement.md`; test `cash/source/PaymentSourceTest`).
+T79 « someone else changed this » (D212, no migration): back `history/Editions`, front `core/edition.ts`; spec `docs/core/CHANGED-BY-OTHER.md`; tests `history/EditionsTest`, `core/edition.spec.ts`.
 V105 article_identity (T87, D210: table `project_article`; `bordereau_line.article_id`; `article_key` of `cost_key`, `site_entry`, `mkt_decompte_line` = id of the article; `sub_contract_line.article_id`; view
 `project_article_use`; back `project/article/`, front `features/projects/bordereau-articles.component.ts`; spec `docs/modules/project/identite-article.md`; tests `project/article/ArticleRulesTest`, `ArticleIdentityTest`).
 V102 sub_advance_alert (T24d, D207: the `code` check of `money_alert_setting` accepts `SUB_ADVANCE`; no table; back `cash/alert/AlertQuery.subAdvances` reads `subcontract/AccountQuery`; test `subcontract/SubAdvanceAlertTest`).

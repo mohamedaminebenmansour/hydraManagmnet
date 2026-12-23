@@ -149,7 +149,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | todo | — | owner's yes |
+| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | review | `feature/changed-by-other` (D212) | T83 merged first |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, off until the gérant turns it on (`docs/modules/platform/mail-du-matin.md`, V103, D208). The Monday report is T61 | claude | review | `claude/project-thread-3ahuvx` | — |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
@@ -183,6 +183,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **« Someone else changed this » (claude, 2026-12-23)** — T79, branch `feature/changed-by-other` contains T81, T61, T87, T83, no migration, D212. `history/Editions`; to protect one more record: `docs/core/CHANGED-BY-OTHER.md` §4.
 - **T83 « Historique » on every page (claude, 2026-12-23)** — branch `feature/history-everywhere`, contains T81 and T61. Migration V106, D211: merge T87 (V105) first. A new column or table of a record needs its French word in
   `backend/src/main/resources/timeline/words.txt`: `HistoryWordsTest` says which one is missing. Left: the bordereau, which has its own versions.
 - **T61 the Monday report by e-mail (claude, 2026-12-23)** — branch `feature/monday-report`, contains T81: merge its pull request first. Migration V104, D209. Left: nothing in the code; the e-mail service, as for T81.

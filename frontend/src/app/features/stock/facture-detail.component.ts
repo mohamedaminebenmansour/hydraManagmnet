@@ -80,7 +80,7 @@ export class FactureDetailComponent {
 
   protected cancel(): void {
     this.busy.set(true);
-    this.purchase.cancelFacture(this.id, 'Annulée').subscribe(f => {
+    this.purchase.cancelFacture(this.id, 'Annulée', this.fac()?.edition).subscribe(f => {
       this.busy.set(false);
       if (!f) return;
       this.cancelling.set(false);

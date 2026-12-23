@@ -1,5 +1,7 @@
 package tn.hydra.cash;
 
+import tn.hydra.history.Editions;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,8 +26,10 @@ public class PartyController {
 
     private final PartyService svc;
     private final PartyDuplicateService duplicates;
+    private final Editions editions;
 
-    public PartyController(PartyService svc, PartyDuplicateService duplicates) {
+    public PartyController(PartyService svc, PartyDuplicateService duplicates, Editions editions) {
+        this.editions = editions;
         this.svc = svc;
         this.duplicates = duplicates;
     }
@@ -55,7 +59,7 @@ public class PartyController {
     public ResponseEntity<PartyService.PartyResponse> merge(@PathVariable UUID id,
             @RequestBody PartyDuplicateService.MergeRequest req, Authentication auth) {
         duplicates.merge(auth, id, req);
-        return ResponseEntity.ok(svc.get(auth, id));
+        return ResponseEntity.ok(editions.read(Editions.Kind.PARTY, id, () -> svc.get(auth, id)));
     }
 
     /** GET /api/parties?type=SUB&includeInactive=false */
@@ -109,7 +113,7 @@ public class PartyController {
             @PathVariable UUID id,
             @RequestBody PartyService.UpdatePartyRequest req,
             Authentication auth) {
-        return ResponseEntity.ok(svc.update(auth, id, req));
+        return ResponseEntity.ok(editions.save(Editions.Kind.PARTY, id, () -> svc.update(auth, id, req)));
     }
 
     /** DELETE /api/parties/{id} — soft-deactivate if referenced, hard-delete otherwise. */

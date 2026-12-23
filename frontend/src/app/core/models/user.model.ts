@@ -7,6 +7,8 @@ export interface UserOptionDto {
 
 /** Shape returned by GET /api/users (parallel roleCodes/roleLabels arrays). */
 export interface UserDto {
+  /** T79: the state that was read; sent back with a save. */
+  edition?: string | null;
   id: string;
   email: string;
   fullName: string;

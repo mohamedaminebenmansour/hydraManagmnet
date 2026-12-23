@@ -5,6 +5,8 @@ export interface Question {
   text: string;
   /** What the button does: « Oui, archiver », never « OK ». */
   yes: string;
+  /** « Annuler » when it is not said. */
+  no?: string;
   /** The action removes or cancels something. */
   danger?: boolean;
 }

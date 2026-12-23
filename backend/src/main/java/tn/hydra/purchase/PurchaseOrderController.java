@@ -1,6 +1,7 @@
 package tn.hydra.purchase;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import tn.hydra.history.Editions;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.core.Authentication;
 
@@ -46,8 +47,10 @@ public class PurchaseOrderController {
     private final PurchaseOrderService service;
     private final PurchaseOrderListService listing;
     private final DraftOrderService drafts;
+    private final Editions editions;
 
-    public PurchaseOrderController(PurchaseOrderService service, PurchaseOrderListService listing, DraftOrderService drafts) {
+    public PurchaseOrderController(PurchaseOrderService service, PurchaseOrderListService listing, DraftOrderService drafts, Editions editions) {
+        this.editions = editions;
         this.drafts = drafts;
         this.service = service;
         this.listing = listing;
@@ -122,7 +125,7 @@ public class PurchaseOrderController {
     @GetMapping("/{id}")
     @PreAuthorize("hasAnyAuthority('PERM_PURCHASE_READ', 'PERM_STOCK_MOVE')")
     public PurchaseOrderService.BcResponse detail(@PathVariable UUID id, Authentication auth) {
-        return service.detail(auth, id);
+        return editions.read(Editions.Kind.ORDER, id, () -> service.detail(auth, id));
     }
 
     // ── UPDATE (DRAFT only) ──────────────────────────────────────────────
@@ -132,14 +135,14 @@ public class PurchaseOrderController {
     public PurchaseOrderService.BcResponse update(@PathVariable UUID id,
                                                    @RequestBody PurchaseOrderService.UpdateBcRequest body,
                                                    Authentication auth) {
-        return service.update(auth, id, body);
+        return editions.save(Editions.Kind.ORDER, id, () -> service.update(auth, id, body));
     }
 
     /** « Modifier »: the whole draft, header and lines, all or nothing. */
     @PutMapping("/{id}/draft")
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     public PurchaseOrderService.BcResponse saveDraft(@PathVariable UUID id, @RequestBody DraftOrderService.Draft body, Authentication auth) {
-        return drafts.save(auth, id, body);
+        return editions.save(Editions.Kind.ORDER, id, () -> drafts.save(auth, id, body));
     }
 
     // ── LINE CRUD (DRAFT only) ───────────────────────────────────────────
@@ -149,7 +152,7 @@ public class PurchaseOrderController {
     public PurchaseOrderService.BcLineResponse addLine(@PathVariable UUID id,
                                                         @RequestBody PurchaseOrderService.AddLineRequest body,
                                                         Authentication auth) {
-        return service.addLine(auth, id, body);
+        return editions.save(Editions.Kind.ORDER, id, () -> service.addLine(auth, id, body));
     }
 
     @PatchMapping("/{id}/lines/{lineId}")
@@ -158,7 +161,7 @@ public class PurchaseOrderController {
                                                            @PathVariable UUID lineId,
                                                            @RequestBody PurchaseOrderService.UpdateLineRequest body,
                                                            Authentication auth) {
-        return service.updateLine(auth, id, lineId, body);
+        return editions.save(Editions.Kind.ORDER, id, () -> service.updateLine(auth, id, lineId, body));
     }
 
     @DeleteMapping("/{id}/lines/{lineId}")
@@ -174,7 +177,7 @@ public class PurchaseOrderController {
     @PostMapping("/{id}/confirm")
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     public PurchaseOrderService.BcResponse confirm(@PathVariable UUID id, Authentication auth) {
-        return drafts.confirm(auth, id);
+        return editions.save(Editions.Kind.ORDER, id, () -> drafts.confirm(auth, id));
     }
 
     @PostMapping("/{id}/cancel")
@@ -182,7 +185,7 @@ public class PurchaseOrderController {
     public PurchaseOrderService.BcResponse cancel(@PathVariable UUID id,
                                                    @RequestBody(required = false) PurchaseOrderService.CancelRequest body,
                                                    Authentication auth) {
-        return service.cancel(auth, id, body);
+        return editions.save(Editions.Kind.ORDER, id, () -> service.cancel(auth, id, body));
     }
 
     /** F8 (D136): « Corriger » a validated BC — returns the new draft that replaces it. */
@@ -201,7 +204,7 @@ public class PurchaseOrderController {
     public Map<String, Object> linkDocument(@PathVariable UUID id,
                                               @RequestBody PurchaseOrderService.LinkDocumentRequest body,
                                               Authentication auth) {
-        return service.linkDocument(auth, id, body);
+        return editions.save(Editions.Kind.ORDER, id, () -> service.linkDocument(auth, id, body));
     }
 
     /** POST /api/purchase-orders/{id}/close — CONFIRMED → CLOSED (all lines must be MATCHED). */
@@ -211,6 +214,6 @@ public class PurchaseOrderController {
                                                   @RequestParam(required = false, defaultValue = "false") boolean force,
                                                   @RequestBody(required = false) PurchaseOrderService.CloseRequest body,
                                                   Authentication auth) {
-        return service.close(auth, id, force, body);
+        return editions.save(Editions.Kind.ORDER, id, () -> service.close(auth, id, force, body));
     }
 }

@@ -206,7 +206,7 @@ export class BcDetailComponent implements OnInit {
 
   confirm(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.confirmBc(bc.id).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add(updated.status === 'PENDING_APPROVAL'
+    this.purchase.confirmBc(bc.id, bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add(updated.status === 'PENDING_APPROVAL'
         ? { severity: 'info', summary: 'BC envoyé au visa', detail: 'Montant au-dessus du seuil : le chef de projet puis la Direction doivent le viser.' }
         : { severity: 'success', summary: 'BC confirmé' }); } });
   }
@@ -216,7 +216,7 @@ export class BcDetailComponent implements OnInit {
   confirmClose(): void {
     const bc = this.bc(); if (!bc) return;
     this.closing.set(true);
-    this.purchase.closeBc(bc.id).subscribe(updated => {
+    this.purchase.closeBc(bc.id, undefined, undefined, bc.edition).subscribe(updated => {
       this.closing.set(false);
       this.closeVisible.set(false);
       if (updated) {
@@ -228,7 +228,7 @@ export class BcDetailComponent implements OnInit {
 
   cancel(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.cancelBc(bc.id, 'Annulé depuis le détail').subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
+    this.purchase.cancelBc(bc.id, 'Annulé depuis le détail', bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add({ severity: 'info', summary: 'BC annulé' }); } });
   }
 
 

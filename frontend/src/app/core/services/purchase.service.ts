@@ -2,6 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
 import { MessageService } from 'primeng/api';
+import { changedByOther, seen } from '@app/core/edition';
 
 import {
   PurchaseOrder, PurchaseOrderLine, BonLivraison, BonLivraisonLine,
@@ -101,22 +102,22 @@ export class PurchaseService {
   }
 
   /** « Modifier »: the whole draft at once. updatedAt: the state that was read; the server refuses when it changed. */
-  saveDraft(id: string, body: object): Observable<PurchaseOrder | null> {
-    return this.http.put<AnyRaw>(`/api/purchase-orders/${id}/draft`, body).pipe(
+  saveDraft(id: string, body: object, edition?: string | null): Observable<PurchaseOrder | null> {
+    return this.http.put<AnyRaw>(`/api/purchase-orders/${id}/draft`, body, seen(edition)).pipe(
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Impossible de modifier le bon de commande'); return of(null); })
     );
   }
 
-  updateBc(id: string, body: any): Observable<PurchaseOrder | null> {
-    return this.http.patch<AnyRaw>(`/api/purchase-orders/${id}`, body).pipe(
+  updateBc(id: string, body: any, edition?: string | null): Observable<PurchaseOrder | null> {
+    return this.http.patch<AnyRaw>(`/api/purchase-orders/${id}`, body, seen(edition)).pipe(
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Impossible de modifier le bon de commande'); return of(null); })
     );
   }
 
-  confirmBc(id: string): Observable<PurchaseOrder | null> {
-    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/confirm`, {}).pipe(
+  confirmBc(id: string, edition?: string | null): Observable<PurchaseOrder | null> {
+    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/confirm`, {}, seen(edition)).pipe(
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Confirmation impossible'); return of(null); })
     );
@@ -130,18 +131,18 @@ export class PurchaseService {
     );
   }
 
-  cancelBc(id: string, reason?: string): Observable<PurchaseOrder | null> {
-    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/cancel`, { reason: reason ?? null }).pipe(
+  cancelBc(id: string, reason?: string, edition?: string | null): Observable<PurchaseOrder | null> {
+    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/cancel`, { reason: reason ?? null }, seen(edition)).pipe(
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Annulation impossible'); return of(null); })
     );
   }
 
   /** Part 4.3 — Close a CONFIRMED BC when all lines MATCHED. Optional force (OWNER/STOCK_ADMIN). */
-  closeBc(id: string, force?: boolean, reason?: string): Observable<PurchaseOrder | null> {
+  closeBc(id: string, force?: boolean, reason?: string, edition?: string | null): Observable<PurchaseOrder | null> {
     let params = new HttpParams();
     if (force) params = params.set('force', 'true');
-    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/close`, { reason: reason ?? null }, { params }).pipe(
+    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/close`, { reason: reason ?? null }, { params, ...seen(edition) }).pipe(
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Clôture impossible'); return of(null); })
     );
@@ -230,6 +231,7 @@ export class PurchaseService {
 
   // ── HELPERS ────────────────────────────────────────────────────────
   private toastError(err: any, fallback: string): void {
+    if (changedByOther(err)) return;
     this.msgs.add({
       severity: 'error', summary: 'Erreur',
       detail: err?.error?.message ?? err?.error?.detail ?? err?.error?.code ?? fallback,
@@ -271,20 +273,20 @@ export class PurchaseService {
     return this.http.post<AnyRaw>('/api/factures', body).pipe(map(raw => mapFacture(raw)));
   }
 
-  updateFacture(id: string, body: any): Observable<Facture | null> {
-    return this.http.patch<AnyRaw>(`/api/factures/${id}`, body).pipe(
+  updateFacture(id: string, body: any, edition?: string | null): Observable<Facture | null> {
+    return this.http.patch<AnyRaw>(`/api/factures/${id}`, body, seen(edition)).pipe(
       map(raw => mapFacture(raw)),
       catchError(err => { this.toastError(err, 'Impossible de modifier la facture'); return of(null); })
     );
   }
 
   /** T23: reason = why a gap is accepted. The caller shows the refusal beside the comparison. */
-  validateFacture(id: string, reason: string | null): Observable<Facture> {
-    return this.http.post<AnyRaw>(`/api/factures/${id}/validate`, { reason }).pipe(map(raw => mapFacture(raw)));
+  validateFacture(id: string, reason: string | null, edition?: string | null): Observable<Facture> {
+    return this.http.post<AnyRaw>(`/api/factures/${id}/validate`, { reason }, seen(edition)).pipe(map(raw => mapFacture(raw)));
   }
 
-  cancelFacture(id: string, reason?: string): Observable<Facture | null> {
-    return this.http.post<AnyRaw>(`/api/factures/${id}/cancel`, { reason: reason ?? null }).pipe(
+  cancelFacture(id: string, reason?: string, edition?: string | null): Observable<Facture | null> {
+    return this.http.post<AnyRaw>(`/api/factures/${id}/cancel`, { reason: reason ?? null }, seen(edition)).pipe(
       map(raw => mapFacture(raw)),
       catchError(err => { this.toastError(err, 'Annulation impossible'); return of(null); })
     );

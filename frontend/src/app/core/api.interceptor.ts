@@ -1,18 +1,27 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { catchError, throwError } from 'rxjs';
+import { catchError, map, throwError } from 'rxjs';
+import { AskService } from '@app/shared/ui/ask.service';
+import { changedByOther, withEdition } from './edition';
 
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const msgs = inject(MessageService);
+  const asker = inject(AskService);
   return next(req).pipe(
+    map(e => e instanceof HttpResponse ? withEdition(e) : e),
     catchError(err => {
       if (err.status === 401) router.navigate(['/login']);
       // U3: 403 PASSWORD_CHANGE_REQUIRED → redirect to /premiere-connexion
       if (err.status === 403 && err?.error?.code === 'PASSWORD_CHANGE_REQUIRED') {
         router.navigate(['/premiere-connexion']);
+      }
+      // T79: someone else changed the record. What was typed stays on the screen until the person asks for the present version.
+      if (changedByOther(err)) {
+        void asker.ask({ title: 'Quelqu\'un a changé ces données avant vous', yes: 'Voir la version actuelle', no: 'Garder ma saisie à l\'écran',
+          text: err.error.message + ' « Voir la version actuelle » recharge la page : notez d\'abord ce que vous avez tapé.' }).then(yes => { if (yes) location.reload(); });
       }
       // Unexpected server error (INTERNAL_ERROR): show its reference so the user can send it to support.
       const reference = typeof err?.error === 'object' && err.error ? err.error.reference : null;

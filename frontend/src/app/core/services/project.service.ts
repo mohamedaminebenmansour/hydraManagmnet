@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
+import { seen } from '@app/core/edition';
 import {
   Project, ProjectCreate, ProjectUpdate, ProjectMember, ProjectFolder,
   MemberCreate, MemberUpdate, MyPermissions, mapMyPermissions, mapProject
@@ -40,8 +41,8 @@ export class ProjectService {
   }
 
   /** PUT /api/projects/{id} */
-  update(id: string, body: ProjectUpdate): Observable<Project> {
-    return this.http.put<any>(`/api/projects/${id}`, this.normalizeDates(body)).pipe(map(mapProject));
+  update(id: string, body: ProjectUpdate, edition?: string | null): Observable<Project> {
+    return this.http.put<any>(`/api/projects/${id}`, this.normalizeDates(body), seen(edition)).pipe(map(mapProject));
   }
 
   /** GET /api/projects/{id}/members */

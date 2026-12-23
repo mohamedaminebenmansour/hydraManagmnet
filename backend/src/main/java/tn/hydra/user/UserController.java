@@ -4,6 +4,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import tn.hydra.history.Editions;
 import tn.hydra.common.BusinessRuleException;
 
 import java.time.LocalDate;
@@ -18,8 +19,10 @@ public class UserController {
     private final UserService service;
 
     private final DepartureService departures;
+    private final Editions editions;
 
-    public UserController(UserService service, DepartureService departures) {
+    public UserController(UserService service, DepartureService departures, Editions editions) {
+        this.editions = editions;
         this.departures = departures;
         this.service = service;
     }
@@ -40,6 +43,14 @@ public class UserController {
         return service.listUsers(auth);
     }
 
+    /** T79: one account, as it is now, before it is changed. */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyAuthority('PERM_USER_CREATE','PERM_USER_UPDATE','PERM_ROLE_ASSIGN')")
+    public UserService.UserResponse one(@PathVariable UUID id, Authentication auth) {
+        return editions.read(Editions.Kind.USER, id, () -> service.listUsers(auth).stream().filter(u -> u.id().equals(id)).findFirst()
+                .orElseThrow(() -> new tn.hydra.exception.ResourceNotFoundException("USER_NOT_FOUND", "Compte introuvable.")));
+    }
+
     // Lightweight active-user picker so field users holding TICKET_WRITE can
     // assign tickets without needing USER_CREATE (GET /api/users stays restricted).
     @GetMapping("/options")
@@ -52,14 +63,14 @@ public class UserController {
     @PreAuthorize("hasAuthority('PERM_USER_UPDATE')")
     public UserService.UserResponse update(@PathVariable UUID id, @RequestBody UpdateUserRequest body,
                                            Authentication auth) {
-        return service.updateUser(auth, id, body.fullName(), body.password());
+        return editions.save(Editions.Kind.USER, id, () -> service.updateUser(auth, id, body.fullName(), body.password()));
     }
 
     @PutMapping("/{id}/roles")
     @PreAuthorize("hasAuthority('PERM_ROLE_ASSIGN')")
     public UserService.UserResponse updateRoles(@PathVariable UUID id, @RequestBody UpdateRolesRequest body,
                                                 Authentication auth) {
-        return service.updateUserRoles(auth, id, body.roleCodes(), body.overrideReason());
+        return editions.save(Editions.Kind.USER, id, () -> service.updateUserRoles(auth, id, body.roleCodes(), body.overrideReason()));
     }
 
     @PostMapping

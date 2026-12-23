@@ -64,7 +64,7 @@ export class InvoiceMatchComponent {
     this.refused.set('');
     if (this.short()) return document.getElementById('m-why')?.focus();
     this.busy.set(true);
-    this.purchase.validateFacture(this.id(), this.reason().trim() || null).subscribe({
+    this.purchase.validateFacture(this.id(), this.reason().trim() || null, this.invoice().edition).subscribe({
       next: f => { this.busy.set(false); this.validated.emit(f); this.load(); },
       error: err => {
         this.busy.set(false);

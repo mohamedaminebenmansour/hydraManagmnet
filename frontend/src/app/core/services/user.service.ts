@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
+import { seen } from '@app/core/edition';
 import { HeldItem, UserCreate, UserDto, UserOptionDto, UserUpdate, RoleAssign, UserActivity, UserSummary } from '@app/core/models/user.model';
 
 @Injectable({ providedIn: 'root' })
@@ -32,14 +33,17 @@ export class UserService {
     return this.http.post<UserDto>('/api/users', body);
   }
 
+  /** One account, as it is now (the list may be old). */
+  get(id: string): Observable<UserDto> { return this.http.get<UserDto>(`/api/users/${id}`); }
+
   /** PUT /api/users/{id} */
-  update(id: string, body: UserUpdate): Observable<UserDto> {
-    return this.http.put<UserDto>(`/api/users/${id}`, body);
+  update(id: string, body: UserUpdate, edition?: string | null): Observable<UserDto> {
+    return this.http.put<UserDto>(`/api/users/${id}`, body, seen(edition));
   }
 
   /** PUT /api/users/{id}/roles */
-  assignRoles(id: string, body: RoleAssign): Observable<UserDto> {
-    return this.http.put<UserDto>(`/api/users/${id}/roles`, body);
+  assignRoles(id: string, body: RoleAssign, edition?: string | null): Observable<UserDto> {
+    return this.http.put<UserDto>(`/api/users/${id}/roles`, body, seen(edition));
   }
 
   /** POST /api/users/{id}/activate */
