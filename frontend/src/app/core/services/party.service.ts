@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { seen } from '@app/core/edition';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, catchError, of } from 'rxjs';
+import { Observable, map, catchError, of, tap } from 'rxjs';
 import { MessageService } from 'primeng/api';
 
 import { Party, PartyCandidate, PartyDuplicateGroup, PartyType, mapParty } from '@app/core/models/cash.model';
@@ -101,6 +101,16 @@ export class PartyService {
         return of(null);
       })
     );
+  }
+
+  /** T92: GET /api/parties/rights — may this person create a supplier while ordering? An error means no. */
+  rights(): Observable<{ creates: boolean; manages: boolean }> {
+    return this.http.get<{ creates: boolean; manages: boolean }>('/api/parties/rights').pipe(catchError(() => of({ creates: false, manages: false })));
+  }
+
+  /** T92: POST /api/parties/{id}/complete — writes the tax id or the phone where there is none. Errors go to the caller. */
+  completeParty(id: string, body: { taxId?: string; phone?: string }): Observable<Party> {
+    return this.http.post<AnyRaw>(`/api/parties/${id}/complete`, body).pipe(map(mapParty), tap(p => this.partiesCache.update(all => all.map(x => x.id === id ? p : x))));
   }
 
   /** PUT /api/parties/{id} — update {name?, type?, phone?, active?}. */

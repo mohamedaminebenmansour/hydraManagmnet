@@ -27,16 +27,16 @@ public class PartyListController {
 
     @GetMapping
     public PartyListQuery.Page list(Authentication auth, @RequestParam(required = false) String q, @RequestParam(required = false) String type,
-                                    @RequestParam(required = false) String state, @RequestParam(defaultValue = "false") boolean owed,
+                                    @RequestParam(required = false) String state, @RequestParam(defaultValue = "false") boolean owed, @RequestParam(defaultValue = "false") boolean todo,
                                     @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
-        return parties.list(auth, new PartyListQuery.Filter(q, type, state, owed), page, size);
+        return parties.list(auth, new PartyListQuery.Filter(q, type, state, owed, todo), page, size);
     }
 
     @GetMapping("/export")
     public ResponseEntity<byte[]> export(Authentication auth, @RequestParam(required = false) String q, @RequestParam(required = false) String type,
-                                         @RequestParam(required = false) String state, @RequestParam(defaultValue = "false") boolean owed) {
+                                         @RequestParam(required = false) String state, @RequestParam(defaultValue = "false") boolean owed, @RequestParam(defaultValue = "false") boolean todo) {
         return ResponseEntity.ok().contentType(XLSX)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("tiers.xlsx").build().toString())
-                .body(parties.export(auth, new PartyListQuery.Filter(q, type, state, owed)));
+                .body(parties.export(auth, new PartyListQuery.Filter(q, type, state, owed, todo)));
     }
 }

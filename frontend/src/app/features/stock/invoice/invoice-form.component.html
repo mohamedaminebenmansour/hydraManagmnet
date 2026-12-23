@@ -11,7 +11,7 @@
       <div class="two">
         @if (seesParties) {
           <hydra-field label="Fournisseur" for="f-supplier" [error]="errors().supplier">
-            <hydra-pick inputId="f-supplier" [options]="supplierOptions()" [chosen]="supplierName()" [invalid]="!!errors().supplier" placeholder="Choisir le fournisseur"
+            <app-supplier-pick inputId="f-supplier" [value]="supplier()?.id ?? null" [fallback]="supplier()?.name ?? ''" [invalid]="!!errors().supplier" [asksTaxId]="true"
                         (picked)="setSupplier($event)" />
           </hydra-field>
         }
@@ -30,7 +30,7 @@
       </hydra-field>
       <div class="two">
         <hydra-field label="Date" for="f-date"><hydra-date-input inputId="f-date" [value]="date()" (valueChange)="date.set($event)" /></hydra-field>
-        <hydra-field label="Échéance" for="f-due" [optional]="true">
+        <hydra-field label="Échéance" for="f-due" [optional]="true" [help]="due() && due() === usualDue() ? 'Avec son délai habituel. Vous pouvez la changer.' : ''">
           <hydra-date-input inputId="f-due" [value]="due()" (valueChange)="due.set($event)" />
         </hydra-field>
       </div>
@@ -58,7 +58,7 @@
           <hydra-money-input inputId="f-tva" [(value)]="tva" [invalid]="!!errors().tva" (unreadable)="readable('tva', $event)" />
           @if (ht()) {
             <div class="rates" role="group" aria-label="Calculer la TVA">
-              @for (r of [19, 13, 7]; track r) { <button type="button" (click)="rate(r)">{{ r }} %</button> }
+              @for (r of rates(); track r) { <button type="button" (click)="rate(r)">{{ percent(r) }} %</button> }
             </div>
           }
         </hydra-field>

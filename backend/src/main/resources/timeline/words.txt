@@ -259,6 +259,17 @@ merge_reason = Raison de la fusion
 address = Adresse | text | @CASH_READ
 city = Ville | text | @CASH_READ
 rne = RNE | text | @CASH_READ
+is_supplier = Fournisseur | bool
+is_sub = Sous-traitant | bool
+sells = Ce qu'il vend
+contact_name = Contact
+email = E-mail
+payment_days = Délai de paiement (jours) | number
+payment_end_of_month = Délai compté à la fin du mois | bool
+usual_tva = TVA habituelle | percent
+blocked_at = -
+blocked_by = Bloqué par | ref:app_user
+blocked_reason = Raison du blocage
 
 [party_rib] RIB @CASH_READ
 party_id = -
@@ -525,6 +536,7 @@ cash_self_post_limit = Montant qu'on peut comptabiliser seul | money
 bank_create_control = Opérations créées depuis la banque | NONE:Aucun contrôle, REVIEW:Vérification après, APPROVAL:Deuxième personne avant
 cash_gap_tolerance = Écart de caisse toléré | money
 require_rib = RIB obligatoire pour un virement | bool
+buyers_create_party = Les achats peuvent créer un fournisseur | bool
 invoice_match_mode = Facture différente de la commande | WARN:Avertir, REASON:Demander une raison, BLOCK:Bloquer
 invoice_price_pct = Écart de prix toléré | percent
 invoice_price_max = Écart de prix toléré, au plus | money

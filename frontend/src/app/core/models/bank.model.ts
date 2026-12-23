@@ -147,6 +147,8 @@ export interface CashSettings {
   gapTolerance: number;
   /** D145: a bank transfer needs an approved RIB. */
   requireRib: boolean;
+  /** T92 (D219): OFF until the gérant says yes. */
+  buyersCreateParty: boolean;
 }
 
 export const BANK_CONTROL_OPTIONS: { value: BankCreateControl; label: string; hint: string }[] = [

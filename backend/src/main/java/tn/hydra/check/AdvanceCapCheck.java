@@ -53,9 +53,9 @@ class AdvanceCapCheck implements Check {
         Map<UUID, Set<UUID>> givers = new HashMap<>();
         Set<UUID> subcontractors = new HashSet<>();
         jdbc.query("""
-                select t.id, t.type = 'SUB', m.created_by from party t left join cash_movement m on m.party_id = t.id and m.org_id = t.org_id
+                select t.id, t.is_sub, m.created_by from party t left join cash_movement m on m.party_id = t.id and m.org_id = t.org_id
                        and m.money_kind = 'ADVANCE' and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null
-                 where t.org_id = ? and (t.type = 'SUB' or m.id is not null)
+                 where t.org_id = ? and (t.is_sub or m.id is not null)
                 """, rs -> {
             UUID party = rs.getObject(1, UUID.class), giver = rs.getObject(3, UUID.class);
             if (rs.getBoolean(2)) subcontractors.add(party);

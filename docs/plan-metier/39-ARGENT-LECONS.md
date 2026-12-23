@@ -287,6 +287,9 @@ same file twice creates nothing. A similar name waits for a person; other figure
 market, and billing it is a warning, not a refusal; (c) an article already used is stopped, never deleted; its past work can still be billed; (d) the avenant alert is a figure of each chantier, 20 % by default, and never blocks.
 `docs/modules/project/articles-a-la-main.md`.
 
+**D219 (23/12/2026, recommended option taken, T92)**: (a) an order or an invoice creates its supplier with the name only; (b) buyers may do it only when the gérant turns the setting on, OFF at the start, and it never opens a RIB; (c) one record has
+several roles, `party.type` is the main one; (d) a blocked supplier takes no new order, its debt stays payable; (e) usual delay and TVA are proposed, never imposed. `docs/modules/cash/fournisseur-rapide.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

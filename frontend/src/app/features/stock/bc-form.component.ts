@@ -13,6 +13,7 @@ import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { Unsaved } from '@app/shared/forms/leave.guard';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
+import { SupplierPickComponent } from '@app/shared/party/supplier-pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
@@ -27,7 +28,7 @@ import { OrderLinesComponent } from './order/order-lines.component';
  */
 @Component({
   selector: 'app-bc-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, OrderLinesComponent, PageComponent, PickComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, OrderLinesComponent, PageComponent, PickComponent, SupplierPickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'touched.set(true)', '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
@@ -46,7 +47,7 @@ import { OrderLinesComponent } from './order/order-lines.component';
               </hydra-field>
               }
               <hydra-field label="Fournisseur" for="o-supplier" [error]="errors().supplier" help="Il sert au seuil de visa et à la comparaison des prix.">
-                <hydra-pick inputId="o-supplier" [options]="supplierOptions()" [chosen]="supplierName()" [invalid]="!!errors().supplier" placeholder="Choisir le fournisseur"
+                <app-supplier-pick inputId="o-supplier" [value]="supplier()" [fallback]="supplier() === old()?.supplierPartyId ? old()?.supplierName ?? '' : ''" [invalid]="!!errors().supplier"
                             (picked)="supplier.set($event?.id ?? null); touched.set(true)" />
               </hydra-field>
               <hydra-field label="Date de commande" for="o-date" [error]="errors().date"><hydra-date-input inputId="o-date" [value]="date()" (valueChange)="date.set($event)" /></hydra-field>
@@ -114,10 +115,6 @@ export class BcFormComponent implements Unsaved {
   private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly siteOptions = computed<PickOption[]>(() => this.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
   protected readonly siteName = computed(() => this.sites().find(p => p.id === this.site())?.name ?? '');
-  protected readonly supplierOptions = computed<PickOption[]>(() => this.parties.parties().filter(p => p.active !== false && p.type !== 'OTHER')
-    .map(p => ({ id: p.id, label: p.name, icon: 'person' })));
-  protected readonly supplierName = computed(() => this.supplierOptions().find(o => o.id === this.supplier())?.label
-    ?? (this.supplier() && this.supplier() === this.old()?.supplierPartyId ? this.old()?.supplierName : null) ?? '');
 
   /** Asked again only when the supplier, the day or the articles change, not at each digit of a price. */
   private readonly asked = computed(() => JSON.stringify([this.supplier(), this.date(), this.lines().map(l => l.itemId).filter(Boolean)]));

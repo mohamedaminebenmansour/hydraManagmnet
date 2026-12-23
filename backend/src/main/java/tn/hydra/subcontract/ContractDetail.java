@@ -101,7 +101,7 @@ public class ContractDetail {
                 select p.id, p.name from project p
                  where p.org_id = ? and p.kind <> 'SIEGE' and (? or hydra_sees_project(p.id, ?, 'SUBCONTRACT_WRITE')) order by p.name
                 """, (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId());
-        List<Option> parties = jdbc.query("select id, name from party where org_id = ? and type = 'SUB' and active order by name",
+        List<Option> parties = jdbc.query("select id, name from party where org_id = ? and is_sub and active order by name",
                 (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId());
         return new Options(projects, parties);
     }

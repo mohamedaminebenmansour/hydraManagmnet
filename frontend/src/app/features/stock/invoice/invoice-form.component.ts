@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -14,6 +14,7 @@ import { FieldComponent } from '@app/shared/forms/field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
+import { SupplierPickComponent, dueDay } from '@app/shared/party/supplier-pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
@@ -38,7 +39,7 @@ const UNREADABLE = 'Montant illisible. Exemple : 1 250,500.';
  */
 @Component({
   selector: 'app-invoice-form',
-  imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, MoneyInputComponent, PickComponent],
+  imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, MoneyInputComponent, PickComponent, SupplierPickComponent],
   providers: [InvoicePaper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'dirty.set(true)' },
@@ -86,9 +87,11 @@ export class InvoiceFormComponent {
   private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly siteOptions = computed<PickOption[]>(() => this.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
   protected readonly siteName = computed(() => this.sites().find(p => p.id === this.projectId())?.name ?? '');
-  protected readonly supplierOptions = computed<PickOption[]>(() => this.parties.parties().filter(p => p.active !== false && p.type !== 'OTHER')
-    .map(p => ({ id: p.id, label: p.name, icon: 'person' })));
-  protected readonly supplierName = computed(() => this.supplier()?.name || this.supplierOptions().find(o => o.id === this.supplier()?.id)?.label || '');
+  /** T92: the usual terms of the supplier are proposed, never imposed. */
+  private readonly party = computed(() => this.parties.parties().find(p => p.id === this.supplier()?.id));
+  protected readonly usualDue = computed(() => dueDay(this.date(), this.party()));
+  protected readonly rates = computed(() => [...new Set([...(this.party()?.usualTva == null ? [] : [this.party()!.usualTva!]), 19, 13, 7])]);
+  protected readonly percent = (r: number) => String(r).replace('.', ',');
 
   private readonly orderText = new Subject<string>();
   private orders: BcRow[] = [];
@@ -119,6 +122,13 @@ export class InvoiceFormComponent {
   protected readonly errors = computed(() => this.tried() ? this.problems() : {} as Partial<Record<Field, string>>);
 
   constructor() {
+    // The due date follows the supplier and the day of the invoice until a person writes another one.
+    let proposed = '';
+    effect(() => {
+      const usual = this.usualDue();
+      untracked(() => { if (this.due() === proposed) this.due.set(usual); });
+      proposed = usual;
+    });
     if (this.seesParties) this.parties.loadParties().pipe(takeUntilDestroyed()).subscribe();
     const q = inject(ActivatedRoute).snapshot.queryParamMap;   // « Saisir la facture » from « Sans facture »
     this.projectId.set(q.get('projectId'));

@@ -71,7 +71,9 @@ public class DraftOrderService {
     @Transactional
     public PurchaseOrderService.BcResponse confirm(Authentication auth, UUID id) {
         lock(id);
-        return orders.confirm(auth, id);
+        PurchaseOrderService.BcResponse done = orders.confirm(auth, id);            // the rights first: a stranger learns nothing about the supplier
+        if (done.supplierPartyId() != null) OrderSupplier.check(jdbc, done.supplierPartyId(), done.orgId());
+        return done;
     }
 
     private void change(Authentication auth, UUID order, PurchaseOrderService.BcLineResponse old, Line l) {

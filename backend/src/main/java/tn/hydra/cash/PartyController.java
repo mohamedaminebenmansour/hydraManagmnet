@@ -17,6 +17,7 @@ import java.util.UUID;
  * Permission model (seeded in V22__cash_permissions.sql):
  *   PERM_CASH_READ    — list + get parties (parties are part of the cash domain)
  *   PERM_PARTY_MANAGE — create / update / delete parties
+ *   PURCHASE_WRITE or INVOICE_WRITE — create a supplier, only when the company allows it (D219)
  *
  * Base path: /api/parties
  */
@@ -27,8 +28,10 @@ public class PartyController {
     private final PartyService svc;
     private final PartyDuplicateService duplicates;
     private final Editions editions;
+    private final PartyMoneyQuery money;
 
-    public PartyController(PartyService svc, PartyDuplicateService duplicates, Editions editions) {
+    public PartyController(PartyService svc, PartyDuplicateService duplicates, Editions editions, PartyMoneyQuery money) {
+        this.money = money;
         this.editions = editions;
         this.svc = svc;
         this.duplicates = duplicates;
@@ -38,7 +41,7 @@ public class PartyController {
 
     /** GET /api/parties/duplicates/check?name=&taxId= — records that look like the one being created. */
     @GetMapping("/duplicates/check")
-    @PreAuthorize("hasAuthority('PERM_PARTY_MANAGE')")
+    @PreAuthorize("hasAnyAuthority('PERM_PARTY_MANAGE', 'PERM_PURCHASE_WRITE', 'PERM_INVOICE_WRITE')")
     public List<PartyDuplicateService.Candidate> checkDuplicates(
             @RequestParam(required = false, defaultValue = "") String name,
             @RequestParam(required = false) String taxId,
@@ -89,16 +92,16 @@ public class PartyController {
      */
     @GetMapping("/{id}/cash-summary")
     @PreAuthorize("hasAuthority('PERM_CASH_READ')")
-    public ResponseEntity<PartyService.CashSummary> cashSummary(
+    public ResponseEntity<PartyMoneyQuery.CashSummary> cashSummary(
             @PathVariable UUID id,
             @RequestParam(required = false) UUID projectId,
             Authentication auth) {
-        return ResponseEntity.ok(svc.cashSummary(auth, id, projectId));
+        return ResponseEntity.ok(money.cashSummary(auth, id, projectId));
     }
 
-    /** POST /api/parties — body: { name, type, phone } */
+    /** POST /api/parties — body: { name, type, phone }. Without PARTY_MANAGE: only when the company allows it (PartyCreationRight). */
     @PostMapping
-    @PreAuthorize("hasAuthority('PERM_PARTY_MANAGE')")
+    @PreAuthorize("hasAnyAuthority('PERM_PARTY_MANAGE', 'PERM_PURCHASE_WRITE', 'PERM_INVOICE_WRITE')")
     public ResponseEntity<PartyService.PartyResponse> create(
             @RequestBody PartyService.CreatePartyRequest req,
             Authentication auth) {

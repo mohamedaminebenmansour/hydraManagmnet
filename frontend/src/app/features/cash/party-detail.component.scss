@@ -149,3 +149,5 @@
 }
 
 .pd-cta { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+
+@media (max-width: 640px) { .pd-hero { grid-template-columns: 60px 1fr; } .pd-cta { grid-column: 1 / -1; } }

@@ -53,7 +53,9 @@ public class Editions {
     private static final Map<String, String> FIELDS = Map.ofEntries(
             Map.entry("name", "nom"), Map.entry("full_name", "nom"), Map.entry("phone", "téléphone"), Map.entry("job_title", "fonction"), Map.entry("is_active", "accès"),
             Map.entry("role_id", "rôles"), Map.entry("type", "type"), Map.entry("active", "active ou non"), Map.entry("tax_id", "matricule fiscal"), Map.entry("address", "adresse"),
-            Map.entry("city", "ville"), Map.entry("rne", "numéro RNE"), Map.entry("merged_into", "fusion"), Map.entry("code", "code"), Map.entry("status", "état"),
+            Map.entry("city", "ville"), Map.entry("rne", "numéro RNE"), Map.entry("is_supplier", "rôle"), Map.entry("is_sub", "rôle"), Map.entry("sells", "ce qu'il vend"), Map.entry("contact_name", "contact"),
+            Map.entry("email", "e-mail"), Map.entry("payment_days", "délai de paiement"), Map.entry("payment_end_of_month", "délai de paiement"), Map.entry("usual_tva", "TVA habituelle"),
+            Map.entry("blocked_reason", "blocage"), Map.entry("merged_into", "fusion"), Map.entry("code", "code"), Map.entry("status", "état"),
             Map.entry("client_name", "client"), Map.entry("location", "lieu"), Map.entry("governorate", "gouvernorat"), Map.entry("start_date", "début"), Map.entry("end_date", "fin"),
             Map.entry("project_type", "type"), Map.entry("description", "description"), Map.entry("contract_value", "montant du marché"), Map.entry("supplier_party_id", "fournisseur"),
             Map.entry("project_id", "chantier"), Map.entry("reference", "référence"), Map.entry("ordered_at", "date"), Map.entry("expected_at", "livraison prévue"),

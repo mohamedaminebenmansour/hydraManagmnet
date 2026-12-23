@@ -162,7 +162,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T89 | **Correct the specification of the line** with the ten points of planning document 11 §4 (supply apart, points inside a section, nodes, versions, partial use, negative shown). Documents only, before any code of `line` | — | blocked | — | owner's yes |
 | T90 | **Network without map or phone**, steps N1 to N5 of document 11 §6: register of sections, measure by segment, pipe balance, tests, coloured plan of the attachement. One branch each. Defaults: `52` part U | — | blocked | — | T12, T87, T89 |
 | T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | review | `claude/project-thread-2c0cxn` | T87 |
-| T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, Achats right as a setting that starts OFF. Spec first | claude | todo | — | T91 |
+| T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting that starts OFF (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | review | after T91 | T91 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -185,8 +185,10 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Quick supplier (claude, 2026-12-23)** — T92, migration **V112**, D219, on top of T91. Ask « is it a supplier / a subcontractor » with `party.is_supplier` / `is_sub`, never `type`; `type` is the main role and decides « Sans facture ». Choose a supplier with
+  `app-supplier-pick`. The gérant still has to say if buyers may create suppliers: the setting is OFF. Next: the seven scenario faults, then purchase taxes with the accountant.
 - **Articles by hand (claude, 2026-12-23)** — T91, branch `claude/project-thread-2c0cxn`, migration **V111**, D218. A list that offers articles must skip `bordereau_article.stopped`; a sum of the market uses its `amount` (null for a provisional price).
-  Next: T92. Purchase taxes and withholding wait for the seven scenario faults and the accountant.
+  Purchase taxes and withholding wait for the seven scenario faults and the accountant.
 - **T82 lists from Excel (claude, 2026-12-23)** — branch `feature/excel-suppliers-articles`, contains T81, T61, T87, T83, T79, T62, no migration, D215. Package `imports/`: a new kind of list is one class that implements `ListImport`. It only creates. Reading Excel or CSV is now `common/SheetRows`, comparing two names `common/WordMatch`. Not done: stock quantities, prices, filling an existing record.
 - **T62 « Dossier de départ » (claude, 2026-12-23)** — branch `feature/site-start-file`, contains T81, T61, T87, T83, T79. Migration V108 (V107 is T88's), D214. `project/start/`: a new thing to ask of a chantier is one `StartItem`, its query and its line in `site-start-words.ts`. Not done: a mark on the list of chantiers.
 - **Client money in the forecast (claude, 2026-12-23)** — T65, branch `feature/client-bills-forecast`, contains T85 and before. Migration **V110**, D217. A new kind of money to come is one `ExpectedMoney.Kind` in `MarketComing.all`. Left for the owner: the filing dates of the last bills (`52` U-04), or the forecast says « date inconnue ».

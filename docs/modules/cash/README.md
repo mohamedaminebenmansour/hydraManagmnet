@@ -11,7 +11,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 | Backend | `backend/src/main/java/tn/hydra/cash/` |
 | Screens | `frontend/src/app/features/cash/` |
 | Pages | « Argent » opens on « À payer » and has three groups: Chaque jour, Contrôler, Décider (T58, `docs/core/FRONT-V2.md` §3). `/tresorerie/ou-va-argent` (tree, T28), `/tresorerie/etat-comptes` (accounts and alerts, T29), `/tresorerie/prevision` (13-week forecast, T31); `/tresorerie` is the old « Vue d'ensemble »; `/tableau-de-bord` (company dashboard, T30, 2nd tab of « Accueil »), `/projects/:id/tableau` (chantier dashboard), `/tresorerie/releves` and `/tresorerie/avances` (cash tickets checked together, open advances, T25) |
-| API | `/api/chain` (T71), `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts, the alerts, the dashboards and the forecast: `/api/cash/insight`), `/api/parties` (address: `/api/parties/{id}/address`), `/api/party-ribs`, `/api/payables` |
+| API | `/api/chain` (T71), `/api/bank`, `/api/cash` (the form: `/api/cash/operations`; the tree, the accounts, the alerts, the dashboards and the forecast: `/api/cash/insight`), `/api/parties` (address: `/api/parties/{id}/address`; roles and terms: `/api/parties/{id}/terms`), `/api/party-ribs`, `/api/payables` |
 | Tables | `cash_pot`, `cash_movement`, `cash_movement_document`, `bank_import_profile`, `bank_statement`, `bank_line`, `payment_allocation`, `cash_count`, `cash_gap`, `party`, `party_rib`, `payment_mode_def`, `payment_voucher_setting`, `payment_voucher`, `cash_operation_key`, `cash_forecast_item`, `tax_calendar_item`, `cash_batch`, `cash_batch_line`, `cash_batch_document`, `payment_reason` |
 | Permissions | `BANK_READ`, `BANK_RECONCILE`, `CASH_DRAFT`, `CASH_GAP_DECIDE`, `CASH_POST`, `CASH_POT_MANAGE`, `CASH_READ`, `CASH_SUBMIT`, `CASH_VOID`, `ORG_SETTINGS`, `PARTY_ADMIN`, `PARTY_MANAGE`, `PERIOD_CLOSE`, `RIB_APPROVE` |
 | Tests | `backend/src/test/java/tn/hydra/cash/` |
@@ -50,6 +50,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
 0m. `docs/modules/cash/chaine.md` — the form in a panel, « Où c'est allé », the chain: rules CH1–CH6
 0n. `docs/modules/cash/tiers.md` — the list « Tiers », what we owe each one: rules TI1–TI4
+0o. `docs/modules/cash/fournisseur-rapide.md` — a supplier created from an order or an invoice, its roles, its terms, blocked: rules FR1–FR7
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test
 2. `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 — decisions D137–D164 (wins over `15`, `16`, `31`)
 

@@ -254,7 +254,7 @@ public class ContractService {
         if (title.length() < 2 || title.length() > 160) throw new BadRequestException("SUBCONTRACT_TITLE_INVALID", "L'objet du contrat a de 2 à 160 caractères.");
         if (r.projectId() == null) throw new BadRequestException("SUBCONTRACT_PROJECT_MISSING", "Choisissez le chantier.");
         if (r.partyId() == null || !Boolean.TRUE.equals(jdbc.queryForObject(
-                "select exists (select 1 from party where id = ? and org_id = ? and type = 'SUB' and active)", Boolean.class, r.partyId(), me.getOrgId()))) {
+                "select exists (select 1 from party where id = ? and org_id = ? and is_sub and active)", Boolean.class, r.partyId(), me.getOrgId()))) {
             throw new BadRequestException("SUBCONTRACT_PARTY_INVALID", "Choisissez un sous-traitant de la liste des tiers (type sous-traitant).");
         }
         if (!"HT".equals(r.priceBasis()) && !"TTC".equals(r.priceBasis())) throw new BadRequestException("SUBCONTRACT_BASIS_INVALID", "Choisissez HT ou TTC.");
