@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { IconName } from '@app/shared/ui/icons';
 import { IconComponent } from '@app/shared/ui/icon.component';
 
@@ -9,6 +9,7 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
 /**
  * One choice in a list, with typing to search (« combobox » of the W3C). Without `remote` the list given is filtered here,
  * accents ignored; with `remote`, `(search)` asks the page for the answers. Arrows, Entrée, Échap, finger and mouse.
+ * With `addWord` (« Nouveau fournisseur »), the last line of the list offers to create what is typed: `(add)` gives the text.
  */
 @Component({
   selector: 'hydra-pick',
@@ -18,7 +19,7 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
   template: `
     <input #box class="hy-input" type="text" role="combobox" autocomplete="off" aria-autocomplete="list"
            [id]="inputId()" [value]="typing() ?? chosen()" [placeholder]="placeholder()" [attr.aria-expanded]="open()"
-           [attr.aria-controls]="inputId() + '-list'" [attr.aria-activedescendant]="open() && shown().length ? inputId() + '-' + at() : null"
+           [attr.aria-controls]="inputId() + '-list'" [attr.aria-activedescendant]="open() && lines() ? inputId() + '-' + at() : null"
            [attr.aria-invalid]="invalid() || null" [attr.aria-describedby]="invalid() ? inputId() + '-error' : null"
            (click)="show()" (input)="type(box.value)" (keydown)="key($event)" />
     @if (chosen() && clearable()) {
@@ -35,6 +36,12 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
         </div>
       } @empty {
         <p>{{ busy() ? 'Recherche…' : emptyText() }}</p>
+      }
+      @if (addWord()) {
+        <div role="option" class="opt add" [id]="inputId() + '-' + shown().length" [class.at]="at() === shown().length" [attr.aria-selected]="at() === shown().length"
+             (pointerdown)="$event.preventDefault()" (click)="create()">
+          <hydra-icon name="add" /><span><strong>{{ addWord() }}{{ typing()?.trim() ? ' : « ' + typing()!.trim() + ' »' : '' }}</strong></span>
+        </div>
       }
     </div>
   `,
@@ -53,6 +60,7 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
     .opt span { display: grid; min-width: 0; }
     .opt strong { font-weight: 600; overflow-wrap: anywhere; }
     .opt em { font-size: var(--hy-text-s); font-style: normal; color: var(--hy-ink-2); }
+    .add { border-top: 1px solid var(--hy-line); color: var(--hy-brand-strong); }
     .at { background: var(--hy-brand-soft); }
     p { margin: 0; padding: var(--hy-3); color: var(--hy-ink-2); }
   `,
@@ -68,6 +76,9 @@ export class PickComponent {
   readonly busy = input(false);
   readonly clearable = input(true);
   readonly invalid = input(false);
+  /** Not empty: the list ends with this action. */
+  readonly addWord = input('');
+  readonly add = output<string>();
   readonly picked = output<PickOption | null>();
   readonly search = output<string>();
 
@@ -82,6 +93,13 @@ export class PickComponent {
     if (this.remote() || !q) return this.options();
     return this.options().filter(o => plain(o.label + ' ' + (o.detail ?? '')).includes(q));
   });
+
+  constructor() {
+    // The words typed can be the words chosen: Angular then sees no change and would leave the box empty after close().
+    effect(() => { const chosen = this.chosen(); if (this.typing() == null) this.box().nativeElement.value = chosen; });
+  }
+
+  protected readonly lines = computed(() => this.shown().length + (this.addWord() ? 1 : 0));
 
   protected show(): void {
     if (this.open()) return;
@@ -102,13 +120,14 @@ export class PickComponent {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!this.open()) return this.show();
-      const n = this.shown().length;
+      const n = this.lines();
       if (n) this.at.update(i => (i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
       setTimeout(() => this.host.nativeElement.querySelector('.at')?.scrollIntoView({ block: 'nearest' }));
     } else if (e.key === 'Enter' && this.open()) {
       e.preventDefault();
       const o = this.shown()[this.at()];
       if (o) this.pick(o);
+      else if (this.addWord()) this.create();
     } else if (e.key === 'Escape' && this.open()) {
       e.preventDefault();
       e.stopPropagation(); // closes the list only, not the panel around it
@@ -119,6 +138,12 @@ export class PickComponent {
   protected pick(o: PickOption): void {
     this.close();
     this.picked.emit(o);
+  }
+
+  protected create(): void {
+    const text = (this.typing() ?? '').trim();
+    this.close();
+    this.add.emit(text);
   }
 
   protected clear(): void {

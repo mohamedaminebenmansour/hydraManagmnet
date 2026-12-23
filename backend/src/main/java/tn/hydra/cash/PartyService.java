@@ -14,9 +14,7 @@ import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
-import java.sql.Date;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -37,71 +35,40 @@ public class PartyService {
     private final EventLogService audit;
     private final PartyDuplicateService duplicates;
     private final ChangeContext changeContext;
+    private final PartyCreationRight creation;
 
     public PartyService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
-                        PartyDuplicateService duplicates, ChangeContext changeContext) {
+                        PartyDuplicateService duplicates, ChangeContext changeContext, PartyCreationRight creation) {
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
         this.duplicates = duplicates;
         this.changeContext = changeContext;
+        this.creation = creation;
     }
 
     /** Columns read for a party; merged_into_name = the record it was merged into (F4). */
     private static final String PARTY_COLUMNS = """
             p.id, p.org_id, p.name, p.type, p.phone, p.active, p.created_at, p.updated_at,
-            p.tax_id, p.merged_into, (select m.name from party m where m.id = p.merged_into) as merged_into_name
+            p.tax_id, p.merged_into, (select m.name from party m where m.id = p.merged_into) as merged_into_name,
+            p.is_supplier, p.is_sub, p.blocked_reason, p.payment_days, p.payment_end_of_month, p.usual_tva
             """;
 
     // ══════════════════════════════════════════════════════════════
     //  RESPONSE / REQUEST RECORDS
     // ══════════════════════════════════════════════════════════════
 
+    /** type: the main role; supplier and sub: every role (T92, D219). blockedReason: not null = no new order. */
     public record PartyResponse(UUID id, UUID orgId, String name, String type,
                                   String phone, boolean active,
                                   Instant createdAt, Instant updatedAt,
-                                  String taxId, UUID mergedInto, String mergedIntoName) {}
+                                  String taxId, UUID mergedInto, String mergedIntoName,
+                                  boolean supplier, boolean sub, String blockedReason,
+                                  Integer paymentDays, boolean paymentEndOfMonth, BigDecimal usualTva) {}
 
     /** forceReason: « créer quand même » despite a possible duplicate (CEN-05), kept in the history. */
     public record CreatePartyRequest(String name, String type, String phone, String taxId, String forceReason) {}
     public record UpdatePartyRequest(String name, String type, String phone, Boolean active, String taxId) {}
-
-    /**
-     * Fiche tiers — money summary for one party.
-     *
-     * <p>Mirrors what the owner sees when opening a sous-traitant / fournisseur
-     * in the caisse UI: how much has been paid to them total (sum of POSTED
-     * OUT movements), how many movements, the last payment date, and a short
-     * list of recent movements (deep-linkable to the movement detail view).
-     *
-     * <p>Single round-trip: one COUNT + SUM + MAX query, then one paginated
-     * SELECT for the recent list. No client-side N+1.
-     */
-    public record CashSummary(
-            UUID partyId,
-            String partyName,
-            String partyType,
-            BigDecimal totalPaid,       // sum OUT POSTED amount (what the company actually paid)
-            int movementCount,          // count of OUT POSTED movements
-            LocalDate lastMovementDate, // max(movement_date) among OUT POSTED
-            List<CashSummaryLine> recent // last 10 POSTED OUT movements, ordered desc
-    ) {}
-
-    /** One line of the recent-movements list inside {@link CashSummary}. */
-    public record CashSummaryLine(
-            UUID id,
-            LocalDate movementDate,
-            BigDecimal amount,
-            String movementType,
-            String status,
-            String paymentMode,
-            String voucherNo,
-            String label,
-            UUID projectId,
-            String projectName,
-            UUID potId,
-            String potName
-    ) {}
 
     // ══════════════════════════════════════════════════════════════
     //  AUTH HELPERS — uses PERM_PARTY_MANAGE for writes.
@@ -149,8 +116,11 @@ public class PartyService {
         args.add(me.getOrgId());
 
         if (type != null && !type.isBlank()) {
-            sql.append(" and p.type = ?");
-            args.add(type.trim());
+            sql.append(switch (type.trim()) {
+                case "SUPPLIER" -> " and p.is_supplier";
+                case "SUB" -> " and p.is_sub";
+                default -> " and not p.is_supplier and not p.is_sub";
+            });
         }
         if (!includeInactive) {
             sql.append(" and p.active = true");
@@ -173,152 +143,19 @@ public class PartyService {
     }
 
     // ══════════════════════════════════════════════════════════════
-    //  CASH SUMMARY — fiche tiers (TASK 2)
-    //  Total paid (POSTED OUT) + count + last date + recent movements.
-    //  All in 2 queries (1 aggregate + 1 list) — no client-side N+1.
-    // ══════════════════════════════════════════════════════════════
-
-    /**
-     * GET /api/parties/{id}/cash-summary?projectId=optional
-     *
-     * <p>"Fiche tiers" — the money side of a sous-traitant / fournisseur:
-     * <ul>
-     *   <li>{@code totalPaid} — SUM(POSTED OUT amount) for this party
-     *       (the money the company actually handed out);</li>
-     *   <li>{@code movementCount} — how many POSTED OUT movements to this party;</li>
-     *   <li>{@code lastMovementDate} — most recent POSTED OUT date (when did we
-     *       last pay them);</li>
-     *   <li>{@code recent} — last 10 POSTED OUT movements, deep-linkable to the
-     *       movement detail view.</li>
-     * </ul>
-     *
-     * <p>Optional {@code projectId} scopes the summary to a single project
-     * (useful when a sous-traitant works on several chantiers).
-     *
-     * <p>Access: caller must own the party (party.org_id == caller.org_id).
-     * Reads are gated by PERM_CASH_READ at the controller level (same as the
-     * rest of the cash domain).
-     */
-    public CashSummary cashSummary(Authentication auth, UUID partyId, UUID projectId) {
-        AppUser me = currentUser(auth);
-
-        // (1) Aggregate query — COUNT + SUM + MAX in one round-trip
-        StringBuilder aggSql = new StringBuilder("""
-                select py.id   as party_id,
-                       py.name as party_name,
-                       py.type as party_type,
-                       coalesce(sum(case when m.status = 'POSTED' and m.movement_type = 'OUT'
-                                         then m.amount else 0 end), 0) as total_paid,
-                       count(case when m.status = 'POSTED' and m.movement_type = 'OUT'
-                                  then 1 end) as movement_count,
-                       max(case when m.status = 'POSTED' and m.movement_type = 'OUT'
-                                then m.movement_date end) as last_date
-                from party py
-                left join cash_movement m on m.party_id = py.id and m.org_id = py.org_id
-                     and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
-                where py.id = ? and py.org_id = ?
-                """);
-        List<Object> aggArgs = new ArrayList<>();
-        aggArgs.add(me.getId());
-        aggArgs.add(partyId);
-        aggArgs.add(me.getOrgId());
-        if (projectId != null) {
-            aggSql.append(" and m.project_id = ?");
-            aggArgs.add(projectId);
-        }
-        aggSql.append(" group by py.id, py.name, py.type");
-
-        Map<String, Object> agg;
-        try {
-            agg = jdbc.queryForMap(aggSql.toString(), aggArgs.toArray());
-        } catch (org.springframework.dao.EmptyResultDataAccessException e) {
-            throw new ResourceNotFoundException("PARTY_NOT_FOUND", "Tiers introuvable");
-        }
-
-        BigDecimal totalPaid = agg.get("total_paid") == null ? BigDecimal.ZERO
-                : (BigDecimal) agg.get("total_paid");
-        // count() returns Long in PostgreSQL via JDBC; cast safely
-        int movementCount = ((Number) agg.get("movement_count")).intValue();
-        Object lastDateObj = agg.get("last_date");
-        LocalDate lastDate = lastDateObj == null ? null
-                : (lastDateObj instanceof Date d ? d.toLocalDate()
-                    : LocalDate.parse(lastDateObj.toString()));
-
-        // (2) Recent list — last 10 POSTED OUT movements, JOINed with project + pot names
-        //     (single query; no per-row lookup)
-        StringBuilder recentSql = new StringBuilder("""
-                select m.id, m.movement_date, m.amount, m.movement_type, m.status,
-                       m.payment_mode, m.voucher_no, m.label,
-                       m.project_id, p.name as project_name,
-                       m.from_pot_id as pot_id, fp.name as pot_name
-                from cash_movement m
-                left join project  p  on p.id  = m.project_id
-                left join cash_pot fp on fp.id = m.from_pot_id
-                where m.party_id = ? and m.org_id = ?
-                  and m.movement_type = 'OUT' and m.status = 'POSTED'
-                  and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
-                """);
-        List<Object> recentArgs = new ArrayList<>();
-        recentArgs.add(partyId);
-        recentArgs.add(me.getOrgId());
-        recentArgs.add(me.getId());
-        if (projectId != null) {
-            recentSql.append(" and m.project_id = ?");
-            recentArgs.add(projectId);
-        }
-        recentSql.append(" order by m.movement_date desc, m.created_at desc limit 10");
-
-        List<CashSummaryLine> recent = jdbc.queryForList(recentSql.toString(), recentArgs.toArray())
-                .stream()
-                .map(PartyService::toCashSummaryLine)
-                .toList();
-
-        return new CashSummary(
-                partyId,
-                (String) agg.get("party_name"),
-                (String) agg.get("party_type"),
-                totalPaid,
-                movementCount,
-                lastDate,
-                recent
-        );
-    }
-
-    /** Mapper for CashSummaryLine. */
-    private static CashSummaryLine toCashSummaryLine(Map<String, Object> row) {
-        Object dateObj = row.get("movement_date");
-        LocalDate movementDate = dateObj == null ? null
-                : (dateObj instanceof Date d ? d.toLocalDate()
-                    : LocalDate.parse(dateObj.toString()));
-        return new CashSummaryLine(
-                (UUID) row.get("id"),
-                movementDate,
-                (BigDecimal) row.get("amount"),
-                (String) row.get("movement_type"),
-                (String) row.get("status"),
-                (String) row.get("payment_mode"),
-                (String) row.get("voucher_no"),
-                (String) row.get("label"),
-                (UUID) row.get("project_id"),
-                (String) row.get("project_name"),
-                (UUID) row.get("pot_id"),
-                (String) row.get("pot_name")
-        );
-    }
-
-    // ══════════════════════════════════════════════════════════════
     //  CREATE / UPDATE
     // ══════════════════════════════════════════════════════════════
 
     @Transactional
     public PartyResponse create(Authentication auth, CreatePartyRequest req) {
         AppUser me = currentUser(auth);
-        requireCanManage(auth, me);
+        boolean manages = Boolean.TRUE.equals(me.getIsOwner()) || hasPermission(auth, "PARTY_MANAGE");
+        if (!manages) creation.require(auth, me);
 
         if (req.name() == null || req.name().isBlank()) {
             throw new BadRequestException("NAME_REQUIRED", "Le nom du tiers est obligatoire");
         }
-        String type = normalizeType(req.type());
+        String type = manages ? normalizeType(req.type()) : "SUPPLIER";       // T92: an order or an invoice names a supplier, nothing else
         String taxId = taxIdOrNull(req.taxId());
 
         // F4 (CEN-05): look for the same company first. Same tax id = refused; similar name = needs a reason.
@@ -370,7 +207,11 @@ public class PartyService {
             sets.add("tax_id = ?"); args.add(taxId);
         }
         if (req.type() != null && !req.type().isBlank()) {
-            sets.add("type = ?"); args.add(normalizeType(req.type()));
+            // One word replaces every role; several roles are given with PartyTermsService.
+            String type = normalizeType(req.type());
+            sets.add("type = ?"); args.add(type);
+            sets.add("is_supplier = ?"); args.add("SUPPLIER".equals(type));
+            sets.add("is_sub = ?"); args.add("SUB".equals(type));
         }
         if (req.phone() != null) {
             sets.add("phone = ?"); args.add(blankToNull(req.phone()));
@@ -431,7 +272,7 @@ public class PartyService {
     }
 
     /** Normalised matricule fiscal, or null when empty; refuses a malformed one. */
-    private static String taxIdOrNull(String raw) {
+    static String taxIdOrNull(String raw) {
         if (raw == null || raw.isBlank()) return null;
         TunisianIds.validateMf(raw).ifPresent(msg -> {
             throw new BadRequestException("PARTY_TAX_ID_INVALID", "Matricule fiscal invalide. " + msg);
@@ -439,7 +280,7 @@ public class PartyService {
         return TunisianIds.normalizeMf(raw);
     }
 
-    private static void refuseSameTaxId(List<PartyDuplicateService.Candidate> found) {
+    static void refuseSameTaxId(List<PartyDuplicateService.Candidate> found) {
         found.stream().filter(c -> "Même matricule fiscal".equals(c.reason())).findFirst().ifPresent(c -> {
             throw new BusinessRuleException("PARTY_TAX_ID_USED",
                     "Ce matricule fiscal est déjà celui de « " + c.name() + " ».");
@@ -467,7 +308,9 @@ public class PartyService {
                 toInstant(row.get("updated_at")),
                 PartyDuplicateService.formatTax((String) row.get("tax_id")),
                 (UUID) row.get("merged_into"),
-                (String) row.get("merged_into_name")
+                (String) row.get("merged_into_name"),
+                Boolean.TRUE.equals(row.get("is_supplier")), Boolean.TRUE.equals(row.get("is_sub")), (String) row.get("blocked_reason"),
+                (Integer) row.get("payment_days"), Boolean.TRUE.equals(row.get("payment_end_of_month")), (BigDecimal) row.get("usual_tva")
         );
     }
 

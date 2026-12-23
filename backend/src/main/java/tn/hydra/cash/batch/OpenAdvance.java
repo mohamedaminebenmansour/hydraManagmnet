@@ -31,7 +31,7 @@ public class OpenAdvance {
 
     /** advance: the payment is itself an advance. amount null: not typed yet. */
     public Optional<String> before(AppUser me, UUID party, BigDecimal amount, boolean advance) {
-        if (party == null || Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from party where id = ? and org_id = ? and type = 'SUB')",
+        if (party == null || Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from party where id = ? and org_id = ? and is_sub)",
                 Boolean.class, party, me.getOrgId()))) return Optional.empty();
         return advances.open(me).stream().filter(p -> p.partyId().equals(party)).findFirst().map(p -> words(p, amount, advance));
     }

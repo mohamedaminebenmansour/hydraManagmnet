@@ -48,6 +48,11 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
           <label for="csc-rib"><strong>Virement seulement vers un RIB validé</strong><br />
             <small>Sans cette règle, HYDRA avertit mais laisse partir le virement.</small></label>
         </div>
+        <div class="csc-opt">
+          <input type="checkbox" id="csc-buyers" [(ngModel)]="buyersCreateParty" />
+          <label for="csc-buyers"><strong>Les achats peuvent créer un fournisseur</strong><br />
+            <small>Depuis une commande ou une facture. Ils ne changent pas une fiche et ne valident jamais un RIB.</small></label>
+        </div>
         <p class="csc-note">Le gérant n'est jamais bloqué ; ce qu'il fait au-delà du seuil est journalisé.</p>
         <p><a [routerLink]="'/tresorerie/reglages-paiement'"><i class="pi pi-receipt" aria-hidden="true"></i> Modes de paiement et modèle du bon</a></p>
         <p-button label="Enregistrer" icon="pi pi-save" [loading]="saving()" (onClick)="save()" />
@@ -76,6 +81,7 @@ export class CashSettingsCardComponent implements OnInit {
   control: BankCreateControl = 'REVIEW';
   tolerance: number | null = 1;
   requireRib = false;
+  buyersCreateParty = true;
 
   ngOnInit(): void {
     if (!this.can) return;
@@ -85,6 +91,7 @@ export class CashSettingsCardComponent implements OnInit {
         this.control = s.bankCreateControl;
         this.tolerance = s.gapTolerance;
         this.requireRib = s.requireRib;
+        this.buyersCreateParty = s.buyersCreateParty;
         this.loaded.set(true);
       },
       error: () => this.loaded.set(false),
@@ -94,7 +101,7 @@ export class CashSettingsCardComponent implements OnInit {
   save(): void {
     if (this.limit == null) return;
     this.saving.set(true);
-    this.bank.saveSettings({ selfPostLimit: this.limit, bankCreateControl: this.control, gapTolerance: this.tolerance ?? 0, requireRib: this.requireRib }).subscribe({
+    this.bank.saveSettings({ selfPostLimit: this.limit, bankCreateControl: this.control, gapTolerance: this.tolerance ?? 0, requireRib: this.requireRib, buyersCreateParty: this.buyersCreateParty }).subscribe({
       next: () => {
         this.saving.set(false);
         this.msgs.add({ severity: 'success', summary: 'Règles enregistrées' });

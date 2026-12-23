@@ -164,6 +164,8 @@ V110 client_money_to_come (T65, D217: tables `mkt_expected_date`, `mkt_retention
 `MarketComingController`, read by `cash/forecast/ForecastQuery`; front `features/market/money-to-come.component.ts` + `coming.api.ts`; spec `docs/modules/market/argent-attendu.md`).
 V111 articles_by_hand (T91, D218: columns `bordereau_line.provisional`, `add_reason`, `project_article.stopped_at`, `stopped_by`, `stop_reason`, `project.amendment_alert_rate`; view `bordereau_article`; back `project/article/ArticleHand*`,
 `ArticlePaste`, `ArticleNumbers`, `project/BordereauLineWriter`; front `features/projects/bordereau-hand.component.ts`, `article-add`, `article-card`, `article-hand.api.ts`; spec `docs/modules/project/articles-a-la-main.md`; tests `ArticleHandTest`, `ArticlePasteTest`).
+V112 supplier_profile (T92, D219: roles, terms and blocking on `party`, `company_profile.buyers_create_party`; back `cash/PartyTerms*`, `PartyCreationRight`, `PartyMoneyQuery`, `purchase/OrderSupplier`; front `shared/party/supplier-pick.component.ts`,
+`features/cash/party/party-terms-card.component.ts`; spec `docs/modules/cash/fournisseur-rapide.md`; test `cash/QuickSupplierTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

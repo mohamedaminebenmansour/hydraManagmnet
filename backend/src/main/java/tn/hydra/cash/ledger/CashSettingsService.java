@@ -25,16 +25,17 @@ public class CashSettingsService {
 
     /** gapTolerance (D144): a count gap up to this amount is written off at once; null on update = unchanged. */
     /** requireRib (D145): a bank transfer needs an approved RIB; null on update = unchanged. */
-    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance, Boolean requireRib) {
+    /** buyersCreateParty (D219): who orders or enters invoices may create a supplier; null on update = unchanged. */
+    public record CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance, Boolean requireRib, Boolean buyersCreateParty) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public CashSettings {}
 
         public CashSettings(BigDecimal selfPostLimit, String bankCreateControl) {
-            this(selfPostLimit, bankCreateControl, null, null);
+            this(selfPostLimit, bankCreateControl, null, null, null);
         }
 
         public CashSettings(BigDecimal selfPostLimit, String bankCreateControl, BigDecimal gapTolerance) {
-            this(selfPostLimit, bankCreateControl, gapTolerance, null);
+            this(selfPostLimit, bankCreateControl, gapTolerance, null, null);
         }
     }
 
@@ -56,7 +57,8 @@ public class CashSettingsService {
         AppUser me = me(auth);
         return new CashSettings(rules.selfPostLimit(me.getOrgId()), rules.bankCreateControl(me.getOrgId()),
                 rules.gapTolerance(me.getOrgId()), jdbc.queryForObject(
-                        "select exists (select 1 from company_profile where org_id = ? and require_rib)", Boolean.class, me.getOrgId()));
+                        "select exists (select 1 from company_profile where org_id = ? and require_rib)", Boolean.class, me.getOrgId()),
+                jdbc.queryForObject("select not exists (select 1 from company_profile where org_id = ? and not buyers_create_party)", Boolean.class, me.getOrgId()));
     }
 
     @Transactional
@@ -79,11 +81,12 @@ public class CashSettingsService {
             throw new BadRequestException("TOLERANCE_INVALID", "La tolérance d'écart de caisse doit être entre 0 et 1 000 TND.");
         }
         boolean requireRib = req.requireRib() == null ? before.requireRib() : req.requireRib();
+        boolean buyers = req.buyersCreateParty() == null ? before.buyersCreateParty() : req.buyersCreateParty();
         int n = jdbc.update("""
                 update company_profile set cash_self_post_limit = ?, bank_create_control = ?, cash_gap_tolerance = ?,
-                       require_rib = ?, updated_at = now()
+                       require_rib = ?, buyers_create_party = ?, updated_at = now()
                  where org_id = ?
-                """, limit, control, tolerance, requireRib, me.getOrgId());
+                """, limit, control, tolerance, requireRib, buyers, me.getOrgId());
         if (n == 0) {
             throw new BusinessRuleException("COMPANY_PROFILE_MISSING",
                     "Complétez d'abord la fiche Entreprise, puis réglez les règles de trésorerie.");
@@ -91,8 +94,9 @@ public class CashSettingsService {
         audit.log("CASH_SETTINGS_CHANGED", "company_profile", me.getOrgId(),
                 "{\"selfPostLimit\":[" + before.selfPostLimit() + "," + limit + "],\"bankCreateControl\":[\""
                         + before.bankCreateControl() + "\",\"" + control + "\"],\"gapTolerance\":[" + before.gapTolerance()
-                        + "," + tolerance + "],\"requireRib\":[" + before.requireRib() + "," + requireRib + "]}");
-        return new CashSettings(limit, control, tolerance, requireRib);
+                        + "," + tolerance + "],\"requireRib\":[" + before.requireRib() + "," + requireRib
+                        + "],\"buyersCreateParty\":[" + before.buyersCreateParty() + "," + buyers + "]}");
+        return new CashSettings(limit, control, tolerance, requireRib, buyers);
     }
 
     private AppUser me(Authentication auth) {

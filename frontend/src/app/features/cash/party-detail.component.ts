@@ -9,9 +9,10 @@ import {
   Party, CashSummary,
   PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON,
   formatAmount, formatDate,
-  movementTypeVisual, movementStatusVisual, movementPending, partyTypeVisual,
+  movementTypeVisual, movementStatusVisual, movementPending, partyRoles, partyTypeVisual,
 } from '@app/core/models/cash.model';
 import { PartyAddressCardComponent } from './party-address-card.component';
+import { PartyTermsCardComponent } from './party/party-terms-card.component';
 import { PartyRibCardComponent } from './rib/party-rib-card.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { avatarGradient, initials } from '@app/shared/hydra-design';
@@ -28,7 +29,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
  */
 @Component({
     selector: 'app-party-detail',
-    imports: [HistoryComponent, ButtonModule, RouterLink, PartyAddressCardComponent, PartyRibCardComponent],
+    imports: [HistoryComponent, ButtonModule, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
     styleUrl: './party-detail.component.scss',
     template: `
     <section class="party-detail">
@@ -53,7 +54,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           <div class="pd-text">
             <div class="pd-name">{{ p.name }}</div>
             <div class="pd-meta">
-              <span class="pd-chip"><i class="pi" [class]="pv(p.type).icon"></i> {{ pv(p.type).label }}</span>
+              <span class="pd-chip"><i class="pi" [class]="pv(p.type).icon"></i> {{ roles(p) }}</span>
               @if (p.phone) { <span class="pd-phone"><i class="pi pi-phone"></i> {{ p.phone }}</span> }
               @if (p.taxId) { <span class="pd-phone"><i class="pi pi-id-card" aria-hidden="true"></i> MF {{ p.taxId }}</span> }
             </div>
@@ -97,6 +98,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           </div>
         }
 
+        <app-party-terms-card [partyId]="p.id" [readOnly]="!!p.mergedInto" (changed)="reload()" />
         <app-party-address-card [partyId]="p.id" [readOnly]="!!p.mergedInto" />
         @if (!p.mergedInto) { <app-party-rib-card [partyId]="p.id" [phone]="p.phone ?? null" /> }
 
@@ -174,6 +176,7 @@ export class PartyDetailComponent implements OnInit {
 
   // Template helpers
   pv = partyTypeVisual;
+  roles = partyRoles;
   tv = movementTypeVisual;
   sv = movementStatusVisual;
   pd = movementPending;
@@ -218,6 +221,8 @@ export class PartyDetailComponent implements OnInit {
 
     this.cashService.loadPots().subscribe();
   }
+
+  protected reload(): void { this.partyService.getParty(this.id).subscribe(p => { if (p) this.party.set(p); }); }
 
   potName(id: string | null | undefined): string {
     if (!id) return '';

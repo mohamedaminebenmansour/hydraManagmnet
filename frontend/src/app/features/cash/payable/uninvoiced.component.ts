@@ -105,7 +105,7 @@ export class UninvoicedComponent {
   ];
 
   private projectOptions = signal<{ value: string; label: string }[]>([]);
-  private supplierOptions = computed(() => this.parties.parties().filter(p => p.type === 'SUPPLIER')
+  private supplierOptions = computed(() => this.parties.parties().filter(p => p.supplier)
     .map(p => ({ value: p.id, label: p.name })));
   filters = computed<FilterDef[]>(() => [
     { key: 'supplierId', label: 'Fournisseur', icon: 'pi-truck', kind: 'select', options: this.supplierOptions() },

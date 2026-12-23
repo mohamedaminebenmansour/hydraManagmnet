@@ -74,7 +74,8 @@ export const ACTIONS: Record<string, string> = {
   BANK_LINE_NOT_ENTERED_CONFIRMED: 'Ligne de banque non saisie confirmée', BANK_LINE_PROPOSAL_APPROVED: 'Proposition de la banque acceptée',
   BANK_LINE_PROPOSAL_DROPPED: 'Proposition de la banque abandonnée',
   // tiers
-  PARTY_CREATED: 'Tiers créé', PARTY_ADDRESS_CHANGED: 'Adresse du tiers modifiée', PARTY_MERGED: 'Tiers fusionnés',
+  PARTY_CREATED: 'Tiers créé', PARTY_TERMS_CHANGED: 'Conditions du tiers modifiées', PARTY_BLOCKED: 'Tiers bloqué', PARTY_UNBLOCKED: 'Tiers débloqué', PARTY_COMPLETED: 'Fiche du tiers complétée',
+  PARTY_ADDRESS_CHANGED: 'Adresse du tiers modifiée', PARTY_MERGED: 'Tiers fusionnés',
   PARTY_RIB_PROPOSED: 'RIB proposé', PARTY_RIB_APPROVED: 'RIB validé', PARTY_RIB_REFUSED: 'RIB refusé', PARTY_RIB_CANCELLED: 'RIB annulé',
   // achats
   STOCK_BC_CREATED: 'Commande créée', STOCK_BC_UPDATED: 'Commande modifiée', STOCK_BC_LINE_ADDED: 'Ligne de commande ajoutée', STOCK_BC_LINE_UPDATED: 'Ligne de commande modifiée',

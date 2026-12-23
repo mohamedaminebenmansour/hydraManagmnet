@@ -154,7 +154,7 @@ public class PurchaseOrderService {
         // Validate supplier (org-scoped party)
         String supplierName = null;
         if (req.supplierPartyId() != null) {
-            supplierName = validateSupplier(req.supplierPartyId(), me.getOrgId());
+            supplierName = OrderSupplier.name(jdbc, req.supplierPartyId(), me.getOrgId());
         }
 
         // Validate document access (if provided)
@@ -327,7 +327,7 @@ public class PurchaseOrderService {
         if (req.reference() != null) po.setReference(req.reference().isBlank() ? null : req.reference());
         if (req.supplierPartyId() != null) {
             // Allow clearing by passing a sentinel? We accept any UUID; null stays null.
-            validateSupplier(req.supplierPartyId(), me.getOrgId());
+            OrderSupplier.name(jdbc, req.supplierPartyId(), me.getOrgId());
             po.setSupplierPartyId(req.supplierPartyId());
         }
         if (req.orderedAt() != null && !req.orderedAt().equals(po.getOrderedAt())) {
@@ -719,18 +719,6 @@ public class PurchaseOrderService {
         return lines.findByIdAndOrgId(lineId, orgId)
                 .orElseThrow(() -> new ResourceNotFoundException("BC_LINE_NOT_FOUND",
                         "Ligne de bon de commande introuvable"));
-    }
-
-    private String validateSupplier(UUID supplierPartyId, UUID orgId) {
-        // Org-scoped party lookup (party is org-wide, not project-scoped — V20)
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "select name from party where id = ? and org_id = ? and active = true",
-                supplierPartyId, orgId);
-        if (rows.isEmpty()) {
-            throw new ResourceNotFoundException("BC_SUPPLIER_NOT_FOUND",
-                    "Fournisseur introuvable dans cette organisation");
-        }
-        return (String) rows.get(0).get("name");
     }
 
     /** Document must exist in org and belong to a project the caller can access. */

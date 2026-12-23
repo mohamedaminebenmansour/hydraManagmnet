@@ -239,6 +239,17 @@ public class PartyDuplicateService {
         }
         jdbc.update("update party set tax_id = ?, phone = ?, updated_at = now() where id = ? and org_id = ?",
                 taxId, phone, keepId, me.getOrgId());
+        // T92: the kept record has the roles of all of them; its own terms win, a missing one is taken.
+        for (UUID id : merged) {
+            jdbc.update("""
+                    update party k set is_supplier = k.is_supplier or m.is_supplier, is_sub = k.is_sub or m.is_sub, sells = coalesce(k.sells, m.sells),
+                           contact_name = coalesce(k.contact_name, m.contact_name), email = coalesce(k.email, m.email), usual_tva = coalesce(k.usual_tva, m.usual_tva),
+                           payment_end_of_month = case when k.payment_days is null then m.payment_end_of_month else k.payment_end_of_month end,
+                           payment_days = coalesce(k.payment_days, m.payment_days),
+                           blocked_at = coalesce(k.blocked_at, m.blocked_at), blocked_by = coalesce(k.blocked_by, m.blocked_by), blocked_reason = coalesce(k.blocked_reason, m.blocked_reason)
+                      from party m where k.id = ? and m.id = ? and m.org_id = k.org_id
+                    """, keepId, id);
+        }
         // T35 S1: a kept record without any address takes the one of a merged record, whole: never a street of one and a city of the other.
         for (UUID id : merged) {
             jdbc.update("""

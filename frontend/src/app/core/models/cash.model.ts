@@ -94,7 +94,10 @@ export interface CashPot {
 export interface Party {
   id: string;
   name: string;
+  /** The main role; `supplier` and `sub` say every role (T92, D219). */
   type: PartyType;
+  supplier: boolean;
+  sub: boolean;
   phone?: string;
   active?: boolean;
   /** F4: matricule fiscal, formatted « 1234567/A/B/M/000 ». */
@@ -102,6 +105,12 @@ export interface Party {
   /** F4: set when this record was merged into another one (it is then an alias). */
   mergedInto?: string;
   mergedIntoName?: string;
+  /** T92: no new order while it is there. */
+  blockedReason?: string;
+  /** T92: the usual terms, proposed on the invoice, never imposed. */
+  paymentDays?: number;
+  paymentEndOfMonth?: boolean;
+  usualTva?: number;
 }
 
 /** F4: an existing record that looks like the one being created, and why. */
@@ -430,6 +439,11 @@ export const PARTY_TYPE_VISUAL: Record<PartyType, { icon: string; color: string;
   OTHER:    { icon: 'pi-user',     color: '#64748b', soft: '#f1f5f9', label: 'Autre' },
 };
 
+/** « Fournisseur et sous-traitant » when it is both. */
+export function partyRoles(p: { type: string; supplier?: boolean; sub?: boolean }): string {
+  return p.supplier && p.sub ? 'Fournisseur et sous-traitant' : partyTypeVisual(p.type).label;
+}
+
 export function partyTypeVisual(t: PartyType | string | null | undefined) {
   const key = String(t ?? '').toUpperCase();
   return PARTY_TYPE_VISUAL[key as PartyType] ?? PARTY_TYPE_VISUAL['OTHER'];
@@ -482,11 +496,17 @@ export function mapParty(raw: any): Party {
     id: String(raw?.id ?? raw?.partyId ?? ''),
     name: String(raw?.name ?? raw?.partyName ?? '—'),
     type: String(raw?.type ?? raw?.partyType ?? 'OTHER').toUpperCase() as PartyType,
+    supplier: Boolean(raw?.supplier ?? raw?.type === 'SUPPLIER'),
+    sub: Boolean(raw?.sub ?? raw?.type === 'SUB'),
     phone: raw?.phone ?? undefined,
     active: Boolean(raw?.active ?? true),
     taxId: raw?.taxId ?? undefined,
     mergedInto: raw?.mergedInto ?? undefined,
     mergedIntoName: raw?.mergedIntoName ?? undefined,
+    blockedReason: raw?.blockedReason ?? undefined,
+    paymentDays: raw?.paymentDays ?? undefined,
+    paymentEndOfMonth: raw?.paymentEndOfMonth ?? false,
+    usualTva: raw?.usualTva ?? undefined,
   };
 }
 

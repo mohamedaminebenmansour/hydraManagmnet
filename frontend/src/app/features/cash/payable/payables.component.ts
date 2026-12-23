@@ -82,7 +82,7 @@ export class PayablesComponent {
   ];
 
   private projectOptions = signal<{ value: string; label: string }[]>([]);
-  private supplierOptions = computed(() => this.parties.parties().filter(p => p.type === 'SUPPLIER')
+  private supplierOptions = computed(() => this.parties.parties().filter(p => p.supplier)
     .map(p => ({ value: p.id, label: p.name })));
   filters = computed<FilterDef[]>(() => [
     { key: 'due', label: 'Échéance', icon: 'pi-clock', kind: 'select', options: DUE_OPTIONS },
