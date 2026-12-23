@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ChoiceComponent } from '@app/shared/forms/choice.component';
+import { ControlPointsComponent } from '@app/shared/control-points.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
@@ -27,7 +28,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
+  imports: [ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
     MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -86,6 +87,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
         <hydra-field label="Date" for="m-e"><hydra-date-input inputId="m-e" value="2026-02-03" /></hydra-field>
         <hydra-field label="Désignation" for="m-d" [optional]="true" help="Ce qui sera écrit sur le bon."><input id="m-d" class="hy-input" /></hydra-field>
         <hydra-field label="Justificatif" for="m-f" [optional]="true"><hydra-file-input inputId="m-f" /></hydra-field>
+        <hydra-control-points [points]="points" />
         <hydra-next [lines]="next" /><hydra-next [lines]="[]" />
       </div>
 
@@ -135,6 +137,7 @@ export class ModelesComponent {
   protected readonly types = [{ value: 'OUT', label: 'Payer', icon: 'pay' as const }, { value: 'IN', label: 'Encaisser', icon: 'receive' as const }];
   protected readonly site = signal('PRJ-A');
   protected readonly sites = [{ id: '1', label: 'PRJ-A' }, { id: '2', label: 'PRJ-B', detail: 'Réservoir' }];
+  protected readonly points = [{ code: 'A', mode: 'WARN' as const, label: 'Essai', text: 'Un PV manque.' }, { code: 'B', mode: 'REASON' as const, label: 'Quantité', text: '400 au lieu de 380.' }];
   protected readonly next: NextLine[] = [{ level: 'INFO', icon: 'approve', text: 'À approuver par : Visa finance (MO-A).' },
     { level: 'WARN', icon: 'late', text: 'Même montant il y a 4 jours.' }, { level: 'BLOCK', icon: 'month', text: 'Le mois est clôturé.' }];
   protected readonly icons = Object.keys(ICONS) as IconName[];

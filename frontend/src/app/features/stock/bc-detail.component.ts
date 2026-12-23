@@ -15,12 +15,13 @@ import { PERM } from '@app/core/permissions';
 import { PurchaseOrder, bcStatusVisual } from '@app/core/models/stock.model';
 import { formatDate } from '@app/core/models/cash.model';
 import { RecordChainComponent } from '@app/shared/chain/record-chain.component';
+import { OrderChecksComponent } from './order/order-checks.component';
 import { OrderTableComponent } from './order/order-table.component';
 
 @Component({
     selector: 'app-bc-detail',
     imports: [RouterLink, RecordChainComponent, ButtonModule, DialogModule, FormsModule, HistoryComponent,
-        DocumentFileActionsComponent, CostKeyCardComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
+        DocumentFileActionsComponent, CostKeyCardComponent, OrderChecksComponent, OrderTableComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bc-detail">
       @if (bc()) {
@@ -60,9 +61,10 @@ import { OrderTableComponent } from './order/order-table.component';
           }
           @if (bc()!.status !== 'CANCELLED') { <app-cost-key-card kind="BC" [docId]="bc()!.id" /> }
           <app-order-table [order]="bc()!" />
+          @if (bc()!.status === 'DRAFT') { <app-order-checks [order]="bc()!" [(reason)]="reason" [(ready)]="ready" /> }
           <div class="actions">
             @if (bc()?.status === 'DRAFT' && canMove()) {
-              <button pButton label="Confirmer" icon="pi pi-check" (click)="confirm()"></button>
+              <button pButton label="Confirmer" icon="pi pi-check" [disabled]="!ready()" (click)="confirm()"></button>
               <button pButton label="Modifier" icon="pi pi-pencil" severity="secondary" [outlined]="true" [routerLink]="['/stock/commandes', bc()!.id, 'modifier']"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
@@ -170,6 +172,9 @@ export class BcDetailComponent implements OnInit {
       ? b.approvalCumul.toLocaleString('fr-FR', { minimumFractionDigits: 3, maximumFractionDigits: 3 })
       : null;
   }
+  /** T103: what the company's checks say before « Confirmer ». */
+  reason = signal('');
+  ready = signal(true);
   loading = signal(true);
   canReceive = this.auth.can(PERM.STOCK_MOVE);
   canMove = computed(() => this.auth.can(PERM.PURCHASE_WRITE) || !!this.auth.me()?.isOwner);
@@ -208,7 +213,7 @@ export class BcDetailComponent implements OnInit {
 
   confirm(): void {
     const bc = this.bc(); if (!bc) return;
-    this.purchase.confirmBc(bc.id, bc.edition).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add(updated.status === 'PENDING_APPROVAL'
+    this.purchase.confirmBc(bc.id, bc.edition, this.reason().trim() || null).subscribe(updated => { if (updated) { this.bc.set(updated); this.msgs.add(updated.status === 'PENDING_APPROVAL'
         ? { severity: 'info', summary: 'BC envoyé au visa', detail: 'Montant au-dessus du seuil : le chef de projet puis la Direction doivent le viser.' }
         : { severity: 'success', summary: 'BC confirmé' }); } });
   }

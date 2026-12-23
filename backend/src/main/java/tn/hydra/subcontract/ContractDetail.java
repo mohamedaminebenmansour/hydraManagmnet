@@ -39,12 +39,13 @@ public class ContractDetail {
     /**
      * T55: opening = the starting position, null when none; openingNotices: what to check about it (SD5); canOpen: this person may type it now (SD1).
      * rates: the changes of TVA since the start, with their first day (T85).
+     * signed: marked signed, its lines change only by an avenant (T97).
      * lastNumber: of the last validated attachement, 0 when none (the paper count goes on, SD2).
      */
     public record Detail(Header contract, Account.Lines account, List<String> sentence, List<Line> lines, List<AttachmentRow> attachments,
                          List<ChargeRow> charges, List<Payment> payments, Rights rights, Bon bon, Bon advance, int validatedCount, UUID draftId,
                          List<AmendmentService.AmendmentRow> amendments, List<ChargeService.Candidate> handed, OpeningQuery.Opening opening,
-                         List<String> openingNotices, boolean canOpen, int lastNumber, List<TaxRates.Change> rates) {}
+                         List<String> openingNotices, boolean canOpen, int lastNumber, List<TaxRates.Change> rates, boolean signed) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
@@ -53,9 +54,11 @@ public class ContractDetail {
     private final ChargeService charges;
     private final OpeningQuery openings;
     private final TaxRates rates;
+    private final ContractService contracts;
 
     public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
-                          OpeningQuery openings, TaxRates rates) {
+                          OpeningQuery openings, TaxRates rates, ContractService contracts) {
+        this.contracts = contracts;
         this.rates = rates;
         this.jdbc = jdbc;
         this.access = access;
@@ -125,7 +128,7 @@ public class ContractDetail {
         List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
         return new Detail(h, a, sentence(h, a, validated, handed, opening), lines, atts, charges, pays, rights, bon, advance, validated, draft,
                 amendments.list(h.id()), handed, opening, opening == null ? List.of() : openings.notices(me, h, opening, pays),
-                rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()));
+                rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()), contracts.signed(me, h.id()));
     }
 
     /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */

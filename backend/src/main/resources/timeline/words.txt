@@ -601,3 +601,69 @@ general = Pour toute la société | bool
 reason = Texte
 cancelled_by = Annulé par | ref:app_user
 cancelled_at = Annulé le | time
+
+[control_rule] Contrôle (title = code)
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier
+mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
+from_amount = À partir de | money
+limit_value = Limite | number
+
+[company_list_item] Liste de l'entreprise (title = label)
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats
+label = Nom
+words = Mots reconnus
+sort_order = -
+stopped_at = Retiré le | time
+
+[number_format] Numéro des commandes
+doc_type = -
+pattern = Modèle
+
+[article_test_need] Essai demandé (title = article_id)
+project_id = -
+article_id = Article | ref:project_article
+test_id = Essai | ref:company_list_item
+needed = Nécessaire | bool
+
+[quality_test] PV d'essai (title = article_id)
+project_id = -
+article_id = Article | ref:project_article
+test_id = Essai | ref:company_list_item
+tested_on = Essai du | date
+conform = Conforme | bool
+quantity = Quantité couverte | number
+cancelled_by = Annulé par | ref:app_user
+cancelled_at = Annulé le | time
+cancel_reason = Motif
+
+[item_need] Besoin du chantier (title = item_id)
+project_id = -
+article_id = Pour l'article | ref:project_article
+per_unit = Quantité par unité | number
+quantity = Quantité | number
+
+[mkt_signed] Attachement signé (title = signed_on)
+decompte_id = Décompte | ref:mkt_decompte
+signed_on = Signé le | date
+signatory = Signé par
+in_name_of = Au nom de
+cancelled_by = Annulé par | ref:app_user
+cancelled_at = Annulé le | time
+cancel_reason = Motif
+
+[sub_contract_check] Papiers du contrat
+contract_id = -
+signed_at = Marqué signé le | time
+signed_by = Marqué signé par | ref:app_user
+contract_document_id = Contrat signé | file
+approval = Accord de l'acheteur | NEEDED:Nécessaire, NOT_NEEDED:Pas nécessaire
+approved_on = Accordé le | date
+approval_ref = Référence de l'accord
+approval_document_id = Accord écrit | file
+payee_user_id = Personne payée par ce contrat | ref:app_user
+below_client_pct = Marché moins | percent
+unsign_reason = Motif du retrait de la signature
+
+[sub_contract_clause] Clause vue (title = clause_id)
+contract_id = -
+clause_id = Clause | ref:company_list_item

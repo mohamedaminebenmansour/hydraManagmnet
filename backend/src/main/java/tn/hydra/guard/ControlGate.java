@@ -1,0 +1,66 @@
+package tn.hydra.guard;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * CT3, CT4: the same three steps for every module. The module says what it found; {@link #points} says it before the action, {@link #pass} decides at the
+ * moment of the action: refused, a reason needed, or recorded. Call pass inside the transaction of the action: a refusal undoes everything.
+ */
+@Component
+public class ControlGate {
+
+    /** What a module found. amount: the money it is about, null when it has none (the « from » amount then does not count). */
+    public record Found(Control control, BigDecimal amount, String text) {}
+
+    /** What the screen shows: the check, what the company chose, and one sentence. */
+    public record Point(Control code, Control.Mode mode, String label, String text) {}
+
+    private final JdbcTemplate jdbc;
+    private final ControlRules rules;
+
+    public ControlGate(JdbcTemplate jdbc, ControlRules rules) {
+        this.jdbc = jdbc;
+        this.rules = rules;
+    }
+
+    public List<Point> points(UUID orgId, List<Found> found) {
+        if (found.isEmpty()) return List.of();
+        Map<Control, ControlRules.Rule> all = rules.of(orgId);
+        return found.stream().filter(f -> {
+            ControlRules.Rule r = all.get(f.control());
+            return r.mode() != Control.Mode.OFF && (f.amount() == null || f.amount().abs().compareTo(r.fromAmount()) >= 0);
+        }).map(f -> new Point(f.control(), all.get(f.control()).mode(), f.control().label, f.text())).toList();
+    }
+
+    /** The action goes on, or not. subject: the paper it is about, kept with the reason. */
+    public void pass(AppUser me, String subjectType, UUID subjectId, UUID projectId, List<Found> found, String reason) {
+        List<Point> points = points(me.getOrgId(), found);
+        String blocked = texts(points, Control.Mode.BLOCK);
+        if (!blocked.isEmpty()) {
+            throw new BusinessRuleException("CONTROL_BLOCKED", blocked + " Votre entreprise bloque ce cas (Entreprise, onglet « Contrôles »).");
+        }
+        String why = reason == null || reason.isBlank() ? null : reason.trim();
+        if (why != null && why.length() > 500) throw new BadRequestException("CONTROL_REASON_TOO_LONG", "Le motif a 500 caractères au plus.");
+        String asked = texts(points, Control.Mode.REASON);
+        if (!asked.isEmpty() && (why == null || why.length() < 3)) throw new BusinessRuleException("CONTROL_REASON_NEEDED", asked + " Écrivez le motif pour continuer.");
+        for (Point p : points) {
+            jdbc.update("""
+                    insert into control_pass (org_id, code, mode, subject_type, subject_id, project_id, message, reason, passed_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, me.getOrgId(), p.code().name(), p.mode().name(), subjectType, subjectId, projectId, p.text(), why, me.getId());
+        }
+    }
+
+    private static String texts(List<Point> points, Control.Mode mode) {
+        return points.stream().filter(p -> p.mode() == mode).map(Point::text).collect(Collectors.joining(" "));
+    }
+}

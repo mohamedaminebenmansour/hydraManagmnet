@@ -10,7 +10,7 @@ import java.util.Set;
  */
 public enum RecordKind {
 
-    PROJECT(Set.of("PROJECT_READ"), "project", "project_member", "project_role_assignee", "project_start_skip"),
+    PROJECT(Set.of("PROJECT_READ"), "project", "project_member", "project_role_assignee", "project_start_skip", "article_test_need", "quality_test", "item_need"),
     TICKET(Set.of("TICKET_READ"), "ticket", "ticket_attachment"),
     DOCUMENT(Set.of("DOCUMENT_READ"), "document", "document_revision"),
     ORDER(Set.of("PURCHASE_READ"), "purchase_order", "purchase_order_line"),
@@ -20,16 +20,16 @@ public enum RecordKind {
     PARTY(Set.of("CASH_READ", "PURCHASE_WRITE", "INVOICE_WRITE"), "party", "party_rib"),
     BOX(Set.of("CASH_READ"), "cash_pot"),
     BATCH(Set.of("CASH_READ"), "cash_batch", "cash_batch_line", "cash_batch_document"),
-    CONTRACT(Set.of("SUBCONTRACT_READ"), "sub_contract", "sub_contract_line", "sub_amendment", "sub_attachment", "sub_charge",
+    CONTRACT(Set.of("SUBCONTRACT_READ"), "sub_contract", "sub_contract_line", "sub_amendment", "sub_attachment", "sub_charge", "sub_contract_check", "sub_contract_clause",
             "sub_amendment_line < sub_amendment", "sub_attachment_line < sub_attachment"),
     MARKET(Set.of("MARKET_READ"), "mkt_market", "mkt_decompte", "mkt_receipt_place", "mkt_expected_date", "mkt_retention_back", "mkt_caution", "mkt_decompte_line < mkt_decompte",
-            "mkt_bill_step < mkt_decompte"),
+            "mkt_bill_step < mkt_decompte", "mkt_signed < mkt_decompte"),
     SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK"), "site_entry", "site_media"),
     ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias"),
     USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
     ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
     /** The company has one row per table and no id: its tables are read whole. */
-    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value");
+    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value", "control_rule", "company_list_item", "number_format");
 
     /** A table read through the lines of another one. */
     record Deep(String table, String middle) { }

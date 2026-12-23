@@ -8,15 +8,16 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, market, notice, period, process, project, purchase, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, guard, history, market, notice, period, process, project, purchase, quality, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | cash, field, purchase |  |
 | `bon_livraison_line` | V33 | purchase | field |  |
-| `bordereau_line` | V37 | config, project | market, subcontract |  |
-| `bordereau_version` | V37 | project | config, cost, market, subcontract |  |
+| `bordereau_line` | V37 | config, project | market, quality, subcontract, timeline |  |
+| `bordereau_version` | V37 | project | config, cost, market, quality, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -31,7 +32,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | — |  |
+| `company_list_item` | V119 | guard | quality |  |
 | `company_profile` | V54 | cash, organization, purchase | config, field, market, subcontract | ⚠ |
+| `control_pass` | V119 | guard | — |  |
+| `control_rule` | V119 | guard | — |  |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
@@ -54,10 +58,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `facture_line` | V34 | — | cost, purchase |  |
 | `facture_tax` | V114 | purchase | — |  |
 | `folder_access` | V15 | security | — |  |
-| `groupement` | V54 | organization | config |  |
+| `groupement` | V54 | organization | config, market |  |
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | imports, stock |  |
+| `item_need` | V121 | purchase | — |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_caution` | V110 | market | — |  |
 | `mkt_decompte` | V91 | market | project, tax |  |
@@ -66,12 +71,15 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_market` | V91 | market | config, project, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
+| `mkt_signed` | V119 | market | — |  |
+| `mkt_signed_line` | V119 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `notice_reader` | V104 | notice | — |  |
 | `notice_refusal` | V103 | notice | — |  |
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
+| `number_format` | V121 | common | — |  |
 | `organization` | V1 | config | cash, organization, purchase, subcontract, tax, user |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | check, cost, field, market, period, process, purchase, subcontract, tax, ticket |  |
@@ -90,8 +98,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config, project |  |
 | `process_template_step` | V17 | process | cash, project |  |
-| `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, tax, ticket, timeline, user |  |
-| `project_article` | V105 | project | subcontract |  |
+| `project` | V5 | config, project | cash, check, common, cost, document, event, field, guard, home, market, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user |  |
+| `project_article` | V105 | project | purchase, quality, subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
@@ -100,6 +108,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
 | `purchase_tax` | V114 | purchase | — |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
+| `quality_test` | V119 | quality | — |  |
 | `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `site_entry` | V76 | field | cash, period, process |  |
@@ -116,6 +125,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_attachment_line` | V87 | subcontract | tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
 | `sub_contract` | V87 | subcontract | project, tax |  |
+| `sub_contract_check` | V120 | subcontract | — |  |
+| `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | tax |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | — |  |

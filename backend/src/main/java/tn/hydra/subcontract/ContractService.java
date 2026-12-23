@@ -82,17 +82,18 @@ public class ContractService {
         Header h = access.header(me, id, SubcontractAccess.WRITE);
         check(me, r);
         if (r.version() == null || r.version() != h.version()) changed();
-        boolean validated = validated(me, id);
-        // ST13: once an attachement is validated, the lines change only by an avenant (the quantity shown then includes the avenants).
+        boolean signed = signed(me, id), validated = validated(me, id) || signed;
+        String since = signed ? "Le contrat est signé" : "Un attachement est validé";
+        // ST13, SG1: once the contract is signed or an attachement is validated, the lines change only by an avenant (the quantity shown then includes the avenants).
         if (validated && r.lines() != null) {
             throw new BusinessRuleException("SUBCONTRACT_USE_AMENDMENT",
-                    "Un attachement est validé : les lignes du contrat changent par un avenant (onglet Travaux, « Avenant »).");
+                    since + " : les lignes du contrat changent par un avenant (onglet Travaux, « Avenant »).");
         }
         if (!validated) checkLines(r.lines());
         if (validated && (!h.projectId().equals(r.projectId()) || !h.partyId().equals(r.partyId()) || !h.priceBasis().equals(r.priceBasis())
                 || h.vatRate().compareTo(rate(r.vatRate(), 19)) != 0 || h.retentionRate().compareTo(rate(r.retentionRate(), 5)) != 0)) {
             throw new BusinessRuleException("SUBCONTRACT_TERMS_LOCKED",
-                    "Un attachement est déjà validé : le chantier, le sous-traitant, HT ou TTC, la TVA et la retenue ne changent plus (ST12).");
+                    since + " : le chantier, le sous-traitant, HT ou TTC, la TVA et la retenue ne changent plus (ST12).");
         }
         if (!h.projectId().equals(r.projectId()) && !access.sees(me, r.projectId(), SubcontractAccess.WRITE)) {
             throw new BadRequestException("SUBCONTRACT_PROJECT_UNKNOWN", "Chantier inconnu.");
@@ -229,6 +230,12 @@ public class ContractService {
         if (!stopped.isEmpty()) {
             throw new BusinessRuleException("ARTICLE_STOPPED", "« " + stopped.getFirst() + " » est arrêté : choisissez un autre article, ou reprenez-le dans le bordereau du chantier.");
         }
+    }
+
+    /** SG1 (T97): marked signed on the tab « Contrat ». */
+    boolean signed(AppUser me, UUID contractId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from sub_contract_check where contract_id = ? and org_id = ? and signed_at is not null)", Boolean.class, contractId, me.getOrgId()));
     }
 
     boolean validated(AppUser me, UUID contractId) {

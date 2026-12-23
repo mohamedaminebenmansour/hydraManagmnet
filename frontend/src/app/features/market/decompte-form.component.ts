@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
+import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -18,7 +19,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
  */
 @Component({
   selector: 'app-decompte-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, ControlPointsComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open" [dirty]="dirty()">
@@ -32,6 +33,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
           </hydra-field>
         </div>
         <p class="hint">Saisissez la quantité <strong>de la période</strong>, comme sur l'attachement signé. Le cumul est calculé. Une erreur se corrige par une quantité négative.</p>
+        @if (signed().length) { <div><hydra-button icon="document" label="Prendre les quantités du papier signé" (press)="takeSigned()" /></div> }
         <ol class="lines">
           @for (l of lines(); track l.key) {
             <li [class.over]="l.over">
@@ -48,6 +50,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
         </ol>
         @for (w of preview()?.warnings ?? []; track $index) { <p class="warn"><hydra-icon name="late" /> {{ w }}</p> }
         @if (tried()) { @for (e of preview()?.errors ?? []; track $index) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ e }}</p> } }
+        @if (canIssue() && points().length) { <hydra-control-points title="Contrôles avant d'émettre" [points]="points()" [(reason)]="reason" /> }
         @if (preview(); as p) {
           <table class="calc" aria-label="Calcul du décompte">
             <tbody>
@@ -62,7 +65,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
         </hydra-field>
       </div>
       <hydra-button foot kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" (press)="save(false)" />
-      @if (canIssue()) { <hydra-button foot icon="send" label="Enregistrer et émettre" [busy]="busy()" (press)="save(true)" /> }
+      @if (canIssue()) { <hydra-button foot icon="send" label="Enregistrer et émettre" [busy]="busy()" [disabled]="!mayIssue()" (press)="save(true)" /> }
       @if (draft()) { <hydra-button foot kind="quiet" icon="remove" label="Abandonner le brouillon" [busy]="busy()" (press)="abandon()" /> }
     </hydra-panel>
   `,
@@ -119,6 +122,11 @@ export class DecompteFormComponent {
     return `Décompte n°${n}` + (this.draft() ? ' (brouillon)' : '');
   });
   protected readonly canIssue = computed(() => this.detail()?.rights.issue ?? false);
+  protected readonly reason = signal('');
+  /** The cumul of the paper signed for this draft (PF5). */
+  protected readonly signed = signal<readonly Qty[]>([]);
+  protected readonly points = computed(() => this.preview()?.points ?? []);
+  protected readonly mayIssue = computed(() => mayGoOn(this.points(), this.reason()));
   protected readonly figures = computed(() => { const p = this.preview(); return p ? figureLines(p.figures) : []; });
   /** The server's lines, or the market lines before its first answer. */
   protected readonly lines = computed(() => this.preview()?.lines ?? (this.detail()?.lines ?? []).map(l => ({
@@ -133,7 +141,7 @@ export class DecompteFormComponent {
   }
 
   /** A new décompte, or the open draft of the market. */
-  show(d: Detail, today: string): void {
+  show(d: Detail, today: string, signed: readonly Qty[] = []): void {
     const draft = d.decomptes.find(x => x.status === 'DRAFT') ?? null;
     this.detail.set(d);
     this.draft.set(draft);
@@ -141,6 +149,8 @@ export class DecompteFormComponent {
     this.clientRef.set(draft?.clientRef ?? '');
     this.note.set(draft?.note ?? '');
     this.typed.set(Object.fromEntries((d.draft ?? []).map(q => [q.key, String(q.quantity).replace('.', ',')])));
+    this.signed.set(signed);
+    this.reason.set('');
     this.preview.set(null);
     this.tried.set(false);
     this.dirty.set(false);
@@ -162,6 +172,14 @@ export class DecompteFormComponent {
     this.ask.next({ id: this.detail()!.market.id, lines: this.request(), end: this.end() });
   }
 
+  /** PF5: the quantity of the period = the signed cumul minus what is already billed. An article the paper does not name keeps what is typed. */
+  protected takeSigned(): void {
+    const before = new Map(this.lines().map(l => [l.key, l.before]));
+    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.signed().map(q => [q.key, String(Math.round((q.quantity - (before.get(q.key) ?? 0)) * 10000) / 10000).replace('.', ',')])) }));
+    this.dirty.set(true);
+    this.ask.next({ id: this.detail()!.market.id, lines: this.request(), end: this.end() });
+  }
+
   protected save(issue: boolean): void {
     this.tried.set(true);
     const d = this.detail()!, draft = this.draft();
@@ -172,7 +190,7 @@ export class DecompteFormComponent {
     const fail = (e: unknown) => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Décompte non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); };
     const then = (id: string, version: number) => {
       if (!issue) { this.finish([]); return; }
-      this.api.issue(id, version).subscribe({ next: r => this.finish(r.warnings), error: fail });
+      this.api.issue(id, version, this.reason().trim() || null).subscribe({ next: r => this.finish(r.warnings), error: fail });
     };
     if (draft) this.api.changeDecompte(draft.id, { ...body, version: draft.version }).subscribe({ next: () => then(draft.id, draft.version + 1), error: fail });
     else this.api.open(d.market.id, { ...body, version: null }).subscribe({ next: r => then(r.id, 0), error: fail });

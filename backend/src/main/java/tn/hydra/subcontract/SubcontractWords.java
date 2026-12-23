@@ -23,6 +23,11 @@ final class SubcontractWords {
         };
     }
 
+    static String tnd(java.math.BigDecimal v) {
+        var f = new java.text.DecimalFormat("#,##0.000", java.text.DecimalFormatSymbols.getInstance(java.util.Locale.FRANCE));
+        return f.format(v).replace('\u202f', ' ').replace('\u00a0', ' ') + " TND";
+    }
+
     static String day(java.time.LocalDate d) {
         return d == null ? "" : d.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }

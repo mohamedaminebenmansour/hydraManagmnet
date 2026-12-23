@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ControlPoint } from '@app/core/services/control.service';
 import { RateChange } from '@app/core/services/tax-rate.service';
 
 /** T27 (docs/modules/market/spec.md): mirrors tn.hydra.market. Amounts in TND, 3 decimals; dates are ISO days. */
@@ -108,7 +109,8 @@ export interface PreviewLine {
   after: number; periodAmount: number; afterAmount: number; over: boolean; gone?: boolean;
 }
 
-export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[] }
+/** points: what the company's checks say before « Émettre » (docs/modules/platform/controles.md). */
+export interface Preview { lines: PreviewLine[]; figures: Figures; warnings: string[]; errors: string[]; points?: ControlPoint[] }
 
 export interface Option { id: string; label: string }
 
@@ -136,8 +138,8 @@ export class MarketApi {
   preview(id: string, lines: Qty[], end = ''): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/decomptes/preview`, lines, { params: end ? { end } : {} }); }
   open(id: string, r: DecompteRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/${id}/decomptes`, r); }
   changeDecompte(did: string, r: DecompteRequest): Observable<void> { return this.http.put<void>(`${this.base}/decomptes/${did}`, r); }
-  issue(did: string, version: number): Observable<{ warnings: string[] }> {
-    return this.http.post<{ warnings: string[] }>(`${this.base}/decomptes/${did}/issue`, { version });
+  issue(did: string, version: number, reason: string | null = null): Observable<{ warnings: string[] }> {
+    return this.http.post<{ warnings: string[] }>(`${this.base}/decomptes/${did}/issue`, { version, reason });
   }
   abandon(did: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/decomptes/${did}`, { params: { version } }); }
   previewOpening(id: string, r: OpeningRequest): Observable<OpeningPreview> { return this.http.post<OpeningPreview>(`${this.base}/${id}/opening/preview`, r); }
