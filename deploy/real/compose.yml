@@ -57,6 +57,7 @@ services:
       HYDRA_MAIL_USERNAME: ${HYDRA_MAIL_USERNAME:-}
       HYDRA_MAIL_PASSWORD: ${HYDRA_MAIL_PASSWORD:-}
       HYDRA_MAIL_FROM: ${HYDRA_MAIL_FROM:-}
+      HYDRA_JOBS: ${HYDRA_JOBS:-true}
     volumes:
       - ${HYDRA_DATA:?}/files:/files
     healthcheck: # /health also asks the database

@@ -31,6 +31,11 @@ public class MailServiceSmtp implements MailService {
 
     @Override
     public void send(String to, String subject, String html) {
+        deliver(to, subject, html);
+    }
+
+    @Override
+    public boolean deliver(String to, String subject, String html) {
         String ref = UUID.randomUUID().toString().substring(0, 8);
         try {
             MimeMessage msg = sender.createMimeMessage();
@@ -41,8 +46,10 @@ public class MailServiceSmtp implements MailService {
             h.setText(html, true);
             sender.send(msg);
             log.info("[MAIL] sent ref={} to={} subject={}", ref, mask(to), subject);
+            return true;
         } catch (RuntimeException | MessagingException e) {
             log.warn("[MAIL] FAILED ref={} to={} subject={} — {}", ref, mask(to), subject, e.getMessage());
+            return false;
         }
     }
 

@@ -28,6 +28,13 @@ public interface MailService {
      */
     void send(String to, String subject, String html);
 
+    /** Like {@link #send}, and says if the e-mail service took it. For a job, which tries again (T81). */
+    default boolean deliver(String to, String subject, String html) {
+        if (!isEnabled()) return false;
+        send(to, subject, html);
+        return true;
+    }
+
     /**
      * Like {@link #send} but deferred to after-commit so a mail failure never
      * rolls back the business transaction. When no transaction is active,

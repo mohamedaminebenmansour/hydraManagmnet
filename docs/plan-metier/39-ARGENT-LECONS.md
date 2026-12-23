@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D208 (23/12/2026, recommended option taken, T81)**: HYDRA has one clock. Its first job is an e-mail each morning with what waits for each person: off until the gérant turns it on, at most one per person and
+day, no amount and no name in it, never on Sunday; each person can stop it. Not chosen: a message at each event (too many), phone alerts (later). Rules MM1 to MM10 in `docs/modules/platform/mail-du-matin.md`.
+
 **D207 (22/12/2026, recommended option taken, T24d)**: one more money alert, `SUB_ADVANCE`: a subcontractor paid ahead of his work above the cap of his contract. Orange, followed by finance, no limit
 to set (the cap is in the contract), switched off or postponed like the others. It warns, it blocks nothing.
 

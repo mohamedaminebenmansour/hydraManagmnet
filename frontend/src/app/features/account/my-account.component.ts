@@ -8,11 +8,12 @@ import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { AccountService, MyProfile } from '@app/core/services/account.service';
 import { PasswordFieldComponent } from '@app/shared/password-field.component';
+import { NoticeChoiceComponent } from './notice-choice.component';
 import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 
 @Component({
     selector: 'app-my-account',
-    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, PasswordFieldComponent],
+    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent],
     template: `
     <div class="account-page">
       <h1>Mon compte</h1>
@@ -129,6 +130,8 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
               }
             </div>
           </section>
+
+          <section class="card"><app-notice-choice /></section>
         </div>
       }
     </div>
