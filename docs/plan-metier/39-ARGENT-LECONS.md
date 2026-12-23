@@ -304,6 +304,9 @@ the other half of the delivery: allowed.
 **D223 (23/12/2026, recommended option taken, T94)**: before a payment to a subcontractor, HYDRA says what is due to him, and what would become an advance. It warns, it never blocks.
 A date more than two months ahead or more than a year old is said too.
 
+**D224 (23/12/2026, recommended option, T95; it gives a right, so the owner says yes by merging)**: the holder of a cash box does his part without the right to read the cash pages: he receives,
+counts, signs and explains, for the boxes he holds now and nothing else. Without it a site manager was asked to confirm money he could not open. Rules MC7 to MC10: `docs/modules/field/ma-caisse.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

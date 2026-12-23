@@ -116,7 +116,7 @@ V75 cost_key (D147: `cost_key` the shares of an order, invoice or payment, views
 `cost_part`, permissions COST_READ / COST_ASSIGN; back `cost/`, front `features/costs/`; test `cost/CostKeyTest`).
 V76 site_entry (D148: `site_entry` what was seen on site and its one decision, `site_media` its photos, function
 `hydra_can_check_entry`, view `site_work_done`, permissions FIELD_CREATE / FIELD_CHECK; back `field/`, front `features/field/`,
-route `/terrain`; test `field/SiteEntryTest`; T68: `MyBoxQuery`, `my-box`, route `/ma-caisse`).
+route `/terrain`; test `field/SiteEntryTest`; T68, T95: `MyBoxQuery`, `MyBoxDesk`, `my-box`, route `/ma-caisse`).
 V77 payment_voucher (D150: `payment_mode_def` the payment modes of a company, `payment_voucher_setting` the look of the bon,
 `payment_voucher` one numbered bon per payment request, view `payment_voucher_state`, document type BON_PAIEMENT; back
 `cash/voucher/`, front `features/cash/voucher/`, pages `/tresorerie/bons` and `/tresorerie/reglages-paiement`; tests

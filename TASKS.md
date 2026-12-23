@@ -164,6 +164,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | review | `claude/project-thread-2c0cxn` | T87 |
 | T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting, ON at the start (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | review | after T91 | T91 |
 | T94 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V113) | — |
+| T95 | **The holder of a box does his part**: receive, count, sign and explain on « Ma caisse », for his own box only (D224). It gives a right: merging it is the owner's yes | claude | review | `fix/box-holder-own-box` | T94 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -186,6 +187,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Holder of a box (claude, 2026-12-23)** — T95, D224, no migration, on top of T94. `MyBoxDesk` checks « this box is mine » and « this thing belongs to this box », then calls the cash services. A line of « Accueil » or « Mes actions »
+  opens with `actionTarget(action, can)`, which sends a holder without `CASH_READ` to « Ma caisse ». The demo's site manager has the role CONDUCTEUR: test rights with the real `CHEF_CHANTIER`.
 - **Faults of the scenarios (claude, 2026-12-23)** — T94, migration **V113**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with
   `hydra_month_closed`, never by reading `period_close` for one month. Not done: a contract signed does not count in « Engagé » before the work is accepted. `ChainTest.aStepThatMayNotBeOpened` looks for « 400 » in an answer
   that holds random ids: it can fail by chance.

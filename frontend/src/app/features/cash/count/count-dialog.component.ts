@@ -37,7 +37,7 @@ import { CashCountService } from '@app/core/services/cash-count.service';
           @if (r.gapStatus === 'DECIDED') { Cet écart est sous la tolérance de la société : il est enregistré comme un coût. }
         </p>
         <div class="actions">
-          @if (r.gapStatus === 'OPEN') {
+          @if (r.gapStatus === 'OPEN' && !mine()) {
             <a pButton label="Expliquer l'écart" icon="pi pi-comment" [outlined]="true" [routerLink]="'/tresorerie/ecarts'"></a>
           }
           <p-button label="Terminer" icon="pi pi-check" (onClick)="visible.set(false)" />
@@ -103,6 +103,8 @@ export class CountDialogComponent {
   potId = input.required<string>();
   /** The surprise count this answers, if any. */
   requestId = input<string | null>(null);
+  /** T95: from « Ma caisse », where the gap is explained on the page itself. */
+  mine = input(false);
   visible = model(false);
   counted = output<CountResult>();
 
@@ -146,10 +148,11 @@ export class CountDialogComponent {
     if (total == null) return;
     const pieces = Object.fromEntries(Object.entries(this.pieces()).filter(([, n]) => n != null)) as Record<string, number>;
     this.busy.set(true);
-    this.svc.count(this.potId(), {
+    const body = {
       ...(this.onlyTotal() ? { countedAmount: total } : { denominations: pieces }),
       note: this.note().trim() || null, requestId: this.requestId(),
-    }).subscribe({
+    };
+    (this.mine() ? this.svc.countMine(this.potId(), body) : this.svc.count(this.potId(), body)).subscribe({
       next: r => {
         this.busy.set(false);
         this.result.set(r);
