@@ -274,7 +274,7 @@ public class SiteEntryQuery {
                 select b.article_key, min(b.article_label) as label, min(b.lot) as lot, min(b.unit) as unit, sum(b.quantity) as market,
                        coalesce((select sum(w.done_quantity) from site_work_done w
                                   where w.org_id = b.org_id and w.project_id = b.project_id and w.article_key = b.article_key), 0) as done
-                  from bordereau_article b where b.org_id = ? and b.project_id = ?
+                  from bordereau_article b where b.org_id = ? and b.project_id = ? and not b.stopped
                  group by b.org_id, b.project_id, b.article_key order by min(b.sort_order)
                 """, (rs, i) -> new Article(rs.getString("article_key"), rs.getString("label"), rs.getString("lot"), rs.getString("unit"),
                 rs.getBigDecimal("market"), rs.getBigDecimal("done")), org, project);

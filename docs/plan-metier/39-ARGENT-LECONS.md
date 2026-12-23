@@ -283,6 +283,10 @@ Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 **D215 (23/12/2026, recommended option taken, T82)**: suppliers and articles come from an Excel file that is shown before anything is written. An import only creates: it never changes nor merges a record, so the
 same file twice creates nothing. A similar name waits for a person; other figures are another article; a RIB never comes from a file. `docs/modules/platform/import-excel.md`.
 
+**D218 (23/12/2026, recommended option taken, T91)**: (a) one article is added, priced or removed by hand in a draft that HYDRA prepares; the active bordereau never changes by itself; (b) a price the client has not signed is outside the
+market, and billing it is a warning, not a refusal; (c) an article already used is stopped, never deleted; its past work can still be billed; (d) the avenant alert is a figure of each chantier, 20 % by default, and never blocks.
+`docs/modules/project/articles-a-la-main.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

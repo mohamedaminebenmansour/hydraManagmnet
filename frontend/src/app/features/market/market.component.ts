@@ -132,7 +132,7 @@ export class MarketComponent {
     { key: 'unitPrice', label: 'Prix unitaire HT', kind: 'money' }, { key: 'amount', label: 'Montant HT', kind: 'money' },
     { key: 'doneText', label: 'Cumul décompté', sub: 'percent' }, { key: 'siteText', label: 'Accepté sur chantier' }, { key: 'doneAmount', label: 'Travaux HT', kind: 'money' },
   ];
-  protected readonly lineRows = computed(() => (this.data()?.lines ?? []).map(l => ({ ...l, quantityText: l.gone ? 'Plus dans le bordereau' : qtyText(l.quantity), doneText: qtyText(l.done),
+  protected readonly lineRows = computed(() => (this.data()?.lines ?? []).map(l => ({ ...l, designation: l.provisional ? l.designation + ' (prix provisoire)' : l.designation, quantityText: l.gone ? 'Plus dans le bordereau' : qtyText(l.quantity), doneText: qtyText(l.done),
     siteText: qtyText(this.data()!.site[l.key]),
     percent: doneText(l) })));
   protected readonly lineTotals = computed(() => {

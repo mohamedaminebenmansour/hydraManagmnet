@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, inject, signal } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -18,12 +18,13 @@ import { Ouvrage } from '@app/core/models/ouvrage.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { BordereauArticlesComponent } from './bordereau-articles.component';
+import { BordereauHandComponent } from './bordereau-hand.component';
 
 @Component({
     selector: 'app-bordereau-tab',
     imports: [
         FormsModule, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
-        EmptyStateComponent, LoadErrorComponent, BordereauArticlesComponent,
+        EmptyStateComponent, LoadErrorComponent, BordereauArticlesComponent, BordereauHandComponent,
     ],
     templateUrl: './bordereau-tab.component.html',
     styleUrl: './bordereau-tab.component.scss'
@@ -48,6 +49,9 @@ export class BordereauTabComponent implements OnInit, OnChanges {
   linesLoading = signal(false);
   linesError = signal(false);
   canWrite = computed(() => this.auth.can(PERM.PROJECT_WRITE));
+
+  /** T91: articles changed by hand; it also knows the marks of the lines. */
+  readonly hand = viewChild(BordereauHandComponent);
 
   // Inline editing state.
   editingLineId: string | null = null;
@@ -144,7 +148,8 @@ export class BordereauTabComponent implements OnInit, OnChanges {
     });
   }
 
-  loadVersions(): void {
+  /** show: the version to open; nothing = the active one. */
+  loadVersions(show?: string): void {
     this.loading.set(true);
     this.versionsError.set(false);
     this.bordereauService.listVersions(this.projectId).subscribe({
@@ -152,7 +157,7 @@ export class BordereauTabComponent implements OnInit, OnChanges {
         this.versions.set(list ?? []);
         const active = list?.find(v => v.status === 'ACTIVE');
         const latest = list?.[0];
-        const id = active?.id ?? latest?.id ?? null;
+        const id = list?.find(v => v.id === show)?.id ?? active?.id ?? latest?.id ?? null;
         if (id) this.selectVersion(id);
         this.loading.set(false);
       },

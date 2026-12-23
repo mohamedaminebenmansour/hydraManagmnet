@@ -25,10 +25,11 @@ public class MarketQuery {
 
     /**
      * An article of the market: the active bordereau line, its validated cumul (issued décomptes) and the quantity of the open draft.
+     * provisional: the client has not signed the price, so amount, its part of the market, is zero (T91).
      * parts: the cumul by price (MK11). gone: already billed, but no longer in the active bordereau (deleted or renamed).
      */
     public record Line(UUID bordereauLineId, String key, String articleNo, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice,
-                       BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, List<WorkDone.Part> parts, boolean gone) {}
+                       BigDecimal amount, BigDecimal done, BigDecimal doneAmount, BigDecimal draft, List<WorkDone.Part> parts, boolean gone, boolean provisional) {}
 
     /** A décompte; figures is null for a draft (calculated by the preview). opening: the starting position (T55). */
     public record DecompteRow(UUID id, int number, String clientRef, LocalDate periodEnd, String status, String note, Decompte.Figures figures,
@@ -167,7 +168,7 @@ public class MarketQuery {
         Map<String, Line> byKey = new LinkedHashMap<>();
         jdbc.query("""
                 select bl.id, """ + KEY_SQL + """
-                       , bl.article_no, bl.designation, coalesce(bl.unit, bl.unit_raw, ''), bl.quantity, bl.unit_price
+                       , bl.article_no, bl.designation, coalesce(bl.unit, bl.unit_raw, ''), bl.quantity, bl.unit_price, bl.provisional
                   from bordereau_line bl join bordereau_version v on v.id = bl.version_id
                  where v.org_id = ? and v.project_id = ? and case when ?::int is null then v.status = 'ACTIVE' else v.version_no = ?::int end
                    and bl.quantity is not null and bl.unit_price is not null
@@ -175,22 +176,22 @@ public class MarketQuery {
                 """, rs -> {
             String key = rs.getString(2);
             byKey.put(key, line(rs.getObject(1, UUID.class), key, rs.getString(3), rs.getString(4), rs.getString(5), rs.getBigDecimal(6), rs.getBigDecimal(7),
-                    done.getOrDefault(key, List.of()), draft.get(key), false));
+                    done.getOrDefault(key, List.of()), draft.get(key), false, rs.getBoolean(8)));
         }, me.getOrgId(), h.projectId(), version, version);
         List<Line> out = new ArrayList<>(byKey.values());
         last.forEach((key, b) -> {
             List<WorkDone.Part> parts = done.getOrDefault(key, List.of());
             if (!byKey.containsKey(key) && (!parts.isEmpty() || draft.containsKey(key))) {
-                out.add(line(b.line(), key, b.articleNo(), b.designation(), b.unit(), BigDecimal.ZERO, b.price(), parts, draft.get(key), true));
+                out.add(line(b.line(), key, b.articleNo(), b.designation(), b.unit(), BigDecimal.ZERO, b.price(), parts, draft.get(key), true, false));
             }
         });
         return out;
     }
 
     private static Line line(UUID id, String key, String articleNo, String designation, String unit, BigDecimal quantity, BigDecimal price,
-                             List<WorkDone.Part> parts, BigDecimal draft, boolean gone) {
-        return new Line(id, key, articleNo, designation, unit, quantity, price, Decompte.money(quantity.multiply(price)), WorkDone.quantity(parts),
-                WorkDone.amount(parts), draft == null ? BigDecimal.ZERO : draft, parts, gone);
+                             List<WorkDone.Part> parts, BigDecimal draft, boolean gone, boolean provisional) {
+        return new Line(id, key, articleNo, designation, unit, quantity, price, provisional ? BigDecimal.ZERO : Decompte.money(quantity.multiply(price)), WorkDone.quantity(parts),
+                WorkDone.amount(parts), draft == null ? BigDecimal.ZERO : draft, parts, gone, provisional);
     }
 
     /** The décomptes of a market, in order; an issued one carries its frozen figures. */

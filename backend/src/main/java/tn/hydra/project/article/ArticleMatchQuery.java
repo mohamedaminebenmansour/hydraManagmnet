@@ -114,13 +114,27 @@ public class ArticleMatchQuery {
         }
     }
 
+    /** AM7 (T91): the quantity of the market does not go below what the client was already billed. */
+    public void requireAboveBilled(UUID org, UUID line, BigDecimal quantity) {
+        if (quantity == null) return;
+        List<String> below = jdbc.query("""
+                select u.billed, l.designation, coalesce(l.unit, l.unit_raw, '') from bordereau_line l join project_article_use u on u.article_id = l.article_id
+                 where l.id = ? and l.org_id = ? and u.billed > ? and ? < coalesce(l.quantity, 0)
+                """, (rs, n) -> "« " + rs.getString(2) + " » : " + rs.getBigDecimal(1).stripTrailingZeros().toPlainString() + " " + rs.getString(3), line, org, quantity, quantity);
+        if (!below.isEmpty()) {
+            throw new BusinessRuleException("QUANTITY_BELOW_BILLED", below.getFirst()
+                    + " sont déjà décomptés au client. La quantité ne descend pas en dessous : corrigez d'abord le décompte.");
+        }
+    }
+
+    /** The articles to choose from; a stopped one is no longer offered (AM6). */
     @Transactional(readOnly = true)
     public List<Choice> choices(UUID org, UUID project) {
         return jdbc.query("""
                 select b.article_key::uuid, b.lot, l.article_no, l.designation, coalesce(l.unit, l.unit_raw), l.quantity
                   from bordereau_article b join bordereau_line l on l.org_id = b.org_id and l.article_id = b.article_key::uuid
                   join bordereau_version v on v.id = l.version_id and v.status = 'ACTIVE'
-                 where b.org_id = ? and b.project_id = ? order by b.sort_order
+                 where b.org_id = ? and b.project_id = ? and not b.stopped order by b.sort_order
                 """, (rs, n) -> new Choice(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getBigDecimal(6)),
                 org, project);
     }

@@ -220,6 +220,15 @@ public class ContractService {
         if (found == null || found != asked.size()) {
             throw new BadRequestException("SUBCONTRACT_ARTICLE_UNKNOWN", "Un article choisi n'est pas dans le bordereau de ce chantier : choisissez-le à nouveau.");
         }
+        // AM6 (T91): a stopped article takes no new contract line; a contract that already names it can still be saved.
+        List<String> stopped = jdbc.queryForList("""
+                select (select l.designation from bordereau_line l where l.org_id = a.org_id and l.article_id = a.id order by l.created_at desc limit 1)
+                  from project_article a where a.org_id = ? and a.id = any(?) and a.stopped_at is not null
+                   and not exists (select 1 from sub_contract_line s where s.org_id = a.org_id and s.article_id = a.id)
+                """, String.class, me.getOrgId(), asked.toArray(new UUID[0]));
+        if (!stopped.isEmpty()) {
+            throw new BusinessRuleException("ARTICLE_STOPPED", "« " + stopped.getFirst() + " » est arrêté : choisissez un autre article, ou reprenez-le dans le bordereau du chantier.");
+        }
     }
 
     boolean validated(AppUser me, UUID contractId) {

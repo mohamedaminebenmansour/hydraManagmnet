@@ -207,9 +207,12 @@ public class SiteEntryService {
         Map<String, Object> article = null;
         if (key != null) {
             article = jdbc.queryForList("""
-                    select lot, article_label, unit from bordereau_article where org_id = ? and project_id = ? and article_key = ? limit 1
+                    select lot, article_label, unit, stopped from bordereau_article where org_id = ? and project_id = ? and article_key = ? limit 1
                     """, me.getOrgId(), e.projectId(), key).stream().findFirst().orElseThrow(() ->
                     new BadRequestException("ARTICLE_UNKNOWN", "Cet article n'est pas dans le bordereau actif du chantier."));
+            if (Boolean.TRUE.equals(article.get("stopped"))) {
+                throw new BusinessRuleException("ARTICLE_STOPPED", "« " + article.get("article_label") + " » est arrêté : choisissez un autre article, ou reprenez-le dans le bordereau du chantier.");
+            }
         }
         String unit = article == null ? blank(w.uom()) : first((String) article.get("unit"), w.uom());
         if (unit == null) throw new BadRequestException("UNIT_REQUIRED", "Indiquez l'unité.");

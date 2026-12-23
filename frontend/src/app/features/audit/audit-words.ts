@@ -32,6 +32,12 @@ export const ACTIONS: Record<string, string> = {
   LIST_IMPORTED: 'Liste Excel importée',
   SITE_START_SKIPPED: 'Dossier de départ : ligne pas nécessaire', SITE_START_RESTORED: 'Dossier de départ : ligne remise',
   BORDEREAU_ARTICLES_ANSWERED: 'Articles du bordereau confirmés',
+  BORDEREAU_ARTICLES_ADDED: 'Articles ajoutés à la main',
+  BORDEREAU_ARTICLE_REMOVED: 'Article retiré du bordereau',
+  BORDEREAU_ARTICLE_PRICED: 'Prix d\'un article changé',
+  BORDEREAU_ARTICLE_STOPPED: 'Article arrêté',
+  BORDEREAU_ARTICLE_RESUMED: 'Article repris',
+  BORDEREAU_LIMIT_CHANGED: 'Alerte avenant changée',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents

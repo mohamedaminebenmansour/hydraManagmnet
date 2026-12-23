@@ -139,28 +139,30 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
 | T60 | **« Qui bloque quoi »**: each waiting item, the person who must act, since when; and « À classer » on the home page (`docs/modules/process/qui-bloque.md`, D196) | claude | review | `feature/qui-bloque-quoi` | T14 |
-| T61 | **Monday report sent by e-mail by itself**, only to the persons the gérant names (`docs/modules/platform/mail-du-matin.md` §4, V104, D209) | claude | review | `feature/monday-report` | T81 |
-| T62 | **« Dossier de départ »**: what is still missing on a new site (`docs/modules/project/dossier-de-depart.md`, V108, D214) | claude | review | `feature/site-start-file` | T79 merged first |
+| T61 | **Monday report sent by e-mail by itself**, only to the persons the gérant names (`docs/modules/platform/mail-du-matin.md` §4, V104, D209) | claude | done (PR #209) | `feature/monday-report` | T81 |
+| T62 | **« Dossier de départ »**: what is still missing on a new site (`docs/modules/project/dossier-de-depart.md`, V108, D214) | claude | done (PR #213) | `feature/site-start-file` | T79 merged first |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
 | T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
-| T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | claude | review | `feature/client-bills-forecast` (V110, D217) | T85 merged first |
+| T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | claude | done (PR #217) | `feature/client-bills-forecast` (V110, D217) | T85 merged first |
 
 **Base, money, map** (`docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`; T61, T63, T64 and T65 above belong to it). Proposed, **not approved**: no code before the owner says so
 
 | # | Task | Owner | Status | Branch / PR | After |
 |---|---|---|---|---|---|
-| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | review | `feature/changed-by-other` (D212) | T83 merged first |
+| T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | claude | done (PR #212) | `feature/changed-by-other` (D212) | T83 merged first |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
-| T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, off until the gérant turns it on (`docs/modules/platform/mail-du-matin.md`, V103, D208). The Monday report is T61 | claude | review | `claude/project-thread-3ahuvx` | — |
-| T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm (`docs/modules/platform/import-excel.md`, D215) | claude | review | `feature/excel-suppliers-articles` | T62 merged first |
-| T83 | **« Historique » on every page**: who changed what, one entry per save, with the rights of the page (`docs/modules/platform/historique.md`, V106, D211) | claude | review | `feature/history-everywhere` | T61, T87 merged first (migration order) |
+| T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, off until the gérant turns it on (`docs/modules/platform/mail-du-matin.md`, V103, D208). The Monday report is T61 | claude | done (PR #208) | `claude/project-thread-3ahuvx` | — |
+| T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm (`docs/modules/platform/import-excel.md`, D215) | claude | done (PR #215) | `feature/excel-suppliers-articles` | T62 merged first |
+| T83 | **« Historique » on every page**: who changed what, one entry per save, with the rights of the page (`docs/modules/platform/historique.md`, V106, D211) | claude | done (PR #211) | `feature/history-everywhere` | T61, T87 merged first (migration order) |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; corrections in T89, questions in `52` part U | account1 | done (PR #205) | `claude/project-thread-y2qf50` | — |
-| T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | claude | review | `feature/dated-rates` (V109, D216) | T88 and T62 merged first |
+| T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | claude | done (PR #216) | `feature/dated-rates` (V109, D216) | T88 and T62 merged first |
 | T86 | **The client bill keeps work already billed** when the bordereau changes: a renamed or deleted article stays counted, a new price counts only for what follows, both are said (MK11, `docs/modules/market/spec.md`). No migration | account2 | done (PR #206) | `fix/client-bill-articles` | T27 |
-| T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first. Unanswered points: `52` U-05 | claude | review | `claude/project-thread-blotnx` (V105, D210) | T86 |
-| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | claude | review | `feature/client-bill-life` (V107, D213) | T79 merged first |
+| T87 | **One identity for the article**, shared by bordereau, market, cost, site entries and subcontract. Before real data; nobody else in these modules meanwhile. Spec first. Unanswered points: `52` U-05 | claude | done (PR #210) | `claude/project-thread-blotnx` (V105, D210) | T86 |
+| T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | claude | done (PR #214) | `feature/client-bill-life` (V107, D213) | T79 merged first |
 | T89 | **Correct the specification of the line** with the ten points of planning document 11 §4 (supply apart, points inside a section, nodes, versions, partial use, negative shown). Documents only, before any code of `line` | — | blocked | — | owner's yes |
 | T90 | **Network without map or phone**, steps N1 to N5 of document 11 §6: register of sections, measure by segment, pipe balance, tests, coloured plan of the attachement. One branch each. Defaults: `52` part U | — | blocked | — | T12, T87, T89 |
+| T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | review | `claude/project-thread-2c0cxn` | T87 |
+| T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, Achats right as a setting that starts OFF. Spec first | claude | todo | — | T91 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -183,6 +185,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Articles by hand (claude, 2026-12-23)** — T91, branch `claude/project-thread-2c0cxn`, migration **V111**, D218. A list that offers articles must skip `bordereau_article.stopped`; a sum of the market uses its `amount` (null for a provisional price).
+  Next: T92. Purchase taxes and withholding wait for the seven scenario faults and the accountant.
 - **T82 lists from Excel (claude, 2026-12-23)** — branch `feature/excel-suppliers-articles`, contains T81, T61, T87, T83, T79, T62, no migration, D215. Package `imports/`: a new kind of list is one class that implements `ListImport`. It only creates. Reading Excel or CSV is now `common/SheetRows`, comparing two names `common/WordMatch`. Not done: stock quantities, prices, filling an existing record.
 - **T62 « Dossier de départ » (claude, 2026-12-23)** — branch `feature/site-start-file`, contains T81, T61, T87, T83, T79. Migration V108 (V107 is T88's), D214. `project/start/`: a new thing to ask of a chantier is one `StartItem`, its query and its line in `site-start-words.ts`. Not done: a mark on the list of chantiers.
 - **Client money in the forecast (claude, 2026-12-23)** — T65, branch `feature/client-bills-forecast`, contains T85 and before. Migration **V110**, D217. A new kind of money to come is one `ExpectedMoney.Kind` in `MarketComing.all`. Left for the owner: the filing dates of the last bills (`52` U-04), or the forecast says « date inconnue ».

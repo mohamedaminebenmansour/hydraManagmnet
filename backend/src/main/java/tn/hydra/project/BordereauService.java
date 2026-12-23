@@ -49,10 +49,12 @@ public class BordereauService {
 
     private final DomainEventService domainEvents;
     private final ArticleMatchQuery articles;
+    private final BordereauLineWriter writer;
 
     public BordereauService(JdbcTemplate jdbc, AppUserRepository users,
                             ProjectService projects, EventLogService audit,
-            DomainEventService domainEvents, ArticleMatchQuery articles) {
+            DomainEventService domainEvents, ArticleMatchQuery articles, BordereauLineWriter writer) {
+        this.writer = writer;
         this.domainEvents = domainEvents;
         this.articles = articles;
         this.jdbc = jdbc; this.users = users; this.projects = projects; this.audit = audit;
@@ -192,7 +194,7 @@ public class BordereauService {
     private void copyLines(UUID sourceVersionId, UUID targetVersionId, UUID orgId) {
         List<Map<String, Object>> lines = jdbc.queryForList("""
                 select section_path, article_no, sort_order, designation, unit_raw, unit,
-                       quantity, unit_price, ouvrage_id, work_nature, specs, import_warnings, article_id
+                       quantity, unit_price, ouvrage_id, work_nature, specs, import_warnings, article_id, provisional
                 from bordereau_line
                 where org_id = ? and version_id = ?
                 order by sort_order
@@ -202,8 +204,8 @@ public class BordereauService {
             jdbc.update("""
                     insert into bordereau_line (org_id, version_id, section_path, article_no,
                         sort_order, designation, unit_raw, unit, quantity, unit_price,
-                        ouvrage_id, work_nature, specs, import_warnings, article_id, article_rule)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?)
+                        ouvrage_id, work_nature, specs, import_warnings, article_id, article_rule, provisional)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)
                     """,
                     orgId, targetVersionId,
                     line.get("section_path"), line.get("article_no"),
@@ -213,7 +215,8 @@ public class BordereauService {
                     line.get("ouvrage_id"), line.get("work_nature"),
                     line.get("specs") != null ? line.get("specs").toString() : "{}",
                     line.get("import_warnings"),
-                    line.get("article_id"), line.get("article_id") == null ? null : "COPIED"); // T87: renamed later, still the same article
+                    line.get("article_id"), line.get("article_id") == null ? null : "COPIED", // T87: renamed later, still the same article
+                    line.get("provisional"));
         }
     }
 
@@ -277,6 +280,7 @@ public class BordereauService {
                 lineId, me.getOrgId(), versionId);
         if (rows.isEmpty())
             throw new BusinessRuleException("LINE_NOT_FOUND", "Ligne introuvable.");
+        articles.requireAboveBilled(me.getOrgId(), lineId, body.quantity());
 
         jdbc.update("""
                 update bordereau_line set
@@ -356,52 +360,14 @@ public class BordereauService {
 
         // §6 rule 4: re-check duplicate article_no in every section of this version
         // (the edited line may have joined or left a duplicate group).
-        recheckDuplicates(versionId, me.getOrgId());
+        writer.recheckDuplicates(versionId, me.getOrgId());
 
         audit.log("BORDEREAU_LINE_UPDATED", "bordereau_line", lineId,
                 "{\"versionId\":\"" + versionId + "\"}");
         return getLineResponse(lineId, me.getOrgId());
     }
 
-    /**
-     * Recompute the duplicate-number warning for every line of the version: a line
-     * whose (section, article_no) is shared gets it, others lose it. Only lines whose
-     * warnings change are updated. Other warnings are kept as they are.
-     */
-    private void recheckDuplicates(UUID versionId, UUID orgId) {
-        List<Map<String, Object>> rows = jdbc.queryForList("""
-                select id, section_path, article_no, import_warnings from bordereau_line
-                where version_id = ? and org_id = ?
-                """, versionId, orgId);
-        Map<String, Integer> countByKey = new HashMap<>();
-        Map<UUID, String> keyById = new HashMap<>();
-        for (Map<String, Object> r : rows) {
-            String articleNo = (String) r.get("article_no");
-            if (articleNo == null || articleNo.isBlank()) continue;
-            String key = BordereauImportService.sectionKey(Arrays.asList(toStringArray(r.get("section_path"))))
-                    + "|" + articleNo.trim();
-            keyById.put((UUID) r.get("id"), key);
-            countByKey.merge(key, 1, Integer::sum);
-        }
-        for (Map<String, Object> r : rows) {
-            UUID id = (UUID) r.get("id");
-            List<String> current = Arrays.asList(toStringArray(r.get("import_warnings")));
-            List<String> updated = new ArrayList<>();
-            for (String w : current) {
-                if (!w.startsWith(BordereauImportService.DUPLICATE_WARNING_PREFIX)) updated.add(w);
-            }
-            String key = keyById.get(id);
-            if (key != null && countByKey.get(key) > 1) {
-                updated.add(BordereauImportService.duplicateWarning(((String) r.get("article_no")).trim()));
-            }
-            if (!updated.equals(current)) {
-                jdbc.update("update bordereau_line set import_warnings = ? where id = ? and org_id = ?",
-                        updated.toArray(new String[0]), id, orgId);
-            }
-        }
-    }
-
-    private static String[] toStringArray(Object sqlArray) {
+    static String[] toStringArray(Object sqlArray) {
         if (!(sqlArray instanceof java.sql.Array arr)) return new String[0];
         try { return (String[]) arr.getArray(); } catch (Exception e) { return new String[0]; }
     }
@@ -690,7 +656,7 @@ public class BordereauService {
         } catch (Exception e) { return Map.of(); }
     }
 
-    private String mapToJson(Map<String, Object> map) {
+    static String mapToJson(Map<String, Object> map) {
         if (map == null) return "{}";
         try {
             tools.jackson.databind.ObjectMapper m = new tools.jackson.databind.ObjectMapper();
