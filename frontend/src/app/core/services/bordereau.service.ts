@@ -6,6 +6,17 @@ import {
   mapVersion, mapLine, mapImportPreview, mapDiff
 } from '@app/core/models/bordereau.model';
 
+/** T87 (docs/modules/project/identite-article.md): mirrors tn.hydra.project.article. */
+interface ArticleText { section: string; articleNo: string | null; designation: string; unit: string | null; quantity: number | null; unitPrice: number | null }
+export interface NewArticleLine extends ArticleText {
+  lineId: string; articleId: string; state: 'TO_CONFIRM' | 'NEW' | 'SEPARATE' | 'LINKED'; rule: string | null; sure: boolean; proposed: string[]; was: string | null;
+}
+export interface GoneArticle extends ArticleText { articleId: string; uses: { used: boolean; billed: number; laid: number; expenses: number; contracts: number } }
+/** toConfirm: the proposals without an answer; blocking: those that stop the activation. */
+export interface ArticleMatch { versionId: string; status: string; lines: NewArticleLine[]; missing: GoneArticle[]; toConfirm: number; blocking: number }
+/** articleId null = « un autre article ». */
+export interface ArticleAnswer { lineId: string; articleId: string | null }
+
 @Injectable({ providedIn: 'root' })
 export class BordereauService {
   private http = inject(HttpClient);
@@ -51,5 +62,13 @@ export class BordereauService {
     return this.http.get<any[]>(`/api/projects/${projectId}/bordereau/compare`, {
       params: { old: oldVersionId, neu: newVersionId }
     }).pipe(map(list => (list ?? []).map(mapDiff)));
+  }
+
+  articles(projectId: string, versionId: string): Observable<ArticleMatch> {
+    return this.http.get<ArticleMatch>(`/api/projects/${projectId}/bordereau/versions/${versionId}/articles`);
+  }
+
+  answerArticles(projectId: string, versionId: string, answers: ArticleAnswer[]): Observable<ArticleMatch> {
+    return this.http.put<ArticleMatch>(`/api/projects/${projectId}/bordereau/versions/${versionId}/articles`, answers);
   }
 }

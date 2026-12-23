@@ -106,7 +106,7 @@
 
         <!-- timeline -->
         <div class="timeline-section">
-          <h3>Historique</h3>
+          <h3>Échanges et étapes</h3>
           <div class="timeline">
             @for (e of timeline(); track e.id) {
               <div class="tl-row" [class.tl-comment]="e.kind === 'COMMENT'">
@@ -149,6 +149,8 @@
         </div>
       </div>
     </div>
+
+    <hydra-history kind="TICKET" [id]="t.id" [mark]="t" />
 
     <!-- mobile fixed primary -->
     @if (primaryAction(); as pa) {

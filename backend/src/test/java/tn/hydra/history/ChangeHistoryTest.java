@@ -15,6 +15,9 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.PurchaseOrderService;
 import tn.hydra.tenant.TenantContext;
+import tn.hydra.timeline.ChangeHistoryService;
+import tn.hydra.timeline.RecordKind;
+import tn.hydra.timeline.RecordReader;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -24,6 +27,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -149,18 +153,15 @@ class ChangeHistoryTest {
         assertThat(rows).allSatisfy(r -> assertThat(r.get("parent_id")).isEqualTo(c.po().toString()));
 
         // The BC history shows them in French, newest first.
-        List<ChangeHistoryService.Entry> shown = TenantContext.callAs(c.org(), c.user(), () -> {
+        List<ChangeHistoryService.Save> shown = TenantContext.callAs(c.org(), c.user(), () -> {
             purchaseOrders.requireReadable(auth(c), c.po());
-            return history.purchaseOrder(c.po());
+            return history.read(new RecordReader(c.org(), Set.of()), RecordKind.ORDER, c.po().toString(), 0).saves();
         });
-        List<ChangeHistoryService.Entry> updates = shown.stream()
-                .filter(e -> e.action().equals("Modification")).toList();
-        assertThat(updates).extracting(ChangeHistoryService.Entry::origin)
-                .containsExactly("SQL direct", "Import", "Écran");
-        assertThat(updates.get(2).target()).isEqualTo("Ligne : Ciment");
+        List<ChangeHistoryService.Save> updates = shown.stream().filter(e -> e.items().getFirst().action().equals("Modification")).toList();
+        assertThat(updates).extracting(ChangeHistoryService.Save::origin).containsExactly("SQL direct", "Import", "Écran");
         assertThat(updates.get(2).userName()).isEqualTo("Gérant F3");
-        assertThat(updates.get(2).changes())
-                .containsExactly(new ChangeHistoryService.Change("Quantité", "10.000", "12.000"));
+        assertThat(updates.get(2).items()).containsExactly(new ChangeHistoryService.Item("Modification", "Ligne : Ciment",
+                List.of(new ChangeHistoryService.Change("Quantité", "10", "12"))));
     }
 
     @Test

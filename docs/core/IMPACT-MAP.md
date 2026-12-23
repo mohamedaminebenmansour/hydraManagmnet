@@ -8,15 +8,15 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, market, notice, period, process, project, purchase, role, security, stock, subcontract, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, market, notice, period, process, project, purchase, role, security, stock, subcontract, ticket, timeline | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | cash, field, purchase |  |
 | `bon_livraison_line` | V33 | purchase | field |  |
-| `bordereau_line` | V37 | config, project | market |  |
-| `bordereau_version` | V37 | project | config, cost, market |  |
+| `bordereau_line` | V37 | config, project | market, subcontract |  |
+| `bordereau_version` | V37 | project | config, cost, market, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -26,8 +26,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
-| `change_log` | V61 | — | history |  |
+| `cash_pot` | V20 | cash, config | field, home, period, process, purchase, timeline |  |
+| `change_log` | V61 | — | timeline |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | — |  |
@@ -42,7 +42,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_st_account` | V55 | controle | — |  |
 | `ctl_st_line` | V55 | controle | — |  |
 | `ctl_validation` | V55 | controle | — |  |
-| `doc_folder` | V8 | cash, config, document, project, stock | purchase, security | ⚠ |
+| `doc_folder` | V8 | cash, config, document, project, stock | purchase, security, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project |  |
 | `doc_number_series` | V65 | — | — | orpheline |
 | `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
@@ -84,19 +84,20 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
-| `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
+| `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, timeline, user |  |
+| `project_article` | V105 | project | subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `purchase_order` | V32 | purchase | cash, cost, field, period, process, subcontract |  |
 | `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
-| `role` | V1 | config, role | process, project, security, ticket, user |  |
+| `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `site_entry` | V76 | field | cash, period, process |  |
 | `site_media` | V76 | field | cash |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
-| `stock_item` | V30 | — | field, purchase, stock, subcontract |  |
+| `stock_item` | V30 | — | field, purchase, stock, subcontract, timeline |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |

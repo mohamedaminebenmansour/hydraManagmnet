@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { SiteEntry, SiteEntryDetail, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
@@ -12,7 +13,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent],
+    imports: [HistoryComponent, RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent],
     template: `
     <a class="back" [routerLink]="'/terrain'" [queryParams]="{ status: 'PENDING' }"><i class="pi pi-arrow-left" aria-hidden="true"></i> Saisies à vérifier</a>
     @if (data(); as d) {
@@ -78,6 +79,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
           @if (e.correctsId) { <p class="muted">Corrige <a [routerLink]="['/terrain', e.correctsId]">une saisie précédente</a>.</p> }
         </section>
       </div>
+      <hydra-history kind="SITE_ENTRY" [id]="e.id" [mark]="e" />
       <app-field-entry-dialog [(visible)]="correcting" [corrects]="e" (saved)="open($event)" />
     } @else if (error()) {
       <app-load-error (retry)="load()" />

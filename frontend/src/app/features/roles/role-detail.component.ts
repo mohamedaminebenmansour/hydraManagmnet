@@ -12,6 +12,7 @@ import { roleVisual, type RoleVisual } from '../../shared/hydra-design';
 import { userStatusVisual, type UserStatusVisual } from '../users/user-status';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error.component';
+import { HistoryComponent } from '@app/shared/history/history.component';
 
 interface RoleRow {
   id: string;
@@ -42,7 +43,7 @@ interface PermGroup {
 @Component({
     selector: 'app-role-detail',
     imports: [
-        FormsModule,
+        HistoryComponent, FormsModule,
         RouterLink,
         ButtonModule,
         InputTextModule,
@@ -174,6 +175,8 @@ interface PermGroup {
       } @else if (notFound()) {
         <app-empty-state icon="pi pi-exclamation-triangle" message="Rôle introuvable." />
       }
+
+      @if (role(); as r) { <hydra-history kind="ROLE" [id]="r.id" [mark]="r" /> }
 
       @if (modifications() > 0 && !saving()) {
         <div class="save-bar">

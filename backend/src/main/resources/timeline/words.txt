@@ -1,0 +1,508 @@
+# T83 (docs/modules/platform/historique.md HI4): the French word of every column shown in « Historique ».
+#
+#   [table] Name of the record @PERMISSION (title = the column that names a line)
+#   column = Word | kind | @PERMISSION
+#
+# kind: text (default) · money · number · percent · date · time · clock · bool · list · file (« Joint ») · changed (never the value)
+#       rib (last four figures; rib:A+B = whole for who holds one of these rights) · ref:<table> (the name of the other record, see RecordNames) · CODE:Word, CODE:Word, …
+# @PERMISSION: optional, shown only to who holds it. « column = - » is hidden on purpose.
+# [*] is for the columns that have the same meaning everywhere. HistoryWordsTest compares this file with the database.
+
+[*]
+id = -
+org_id = -
+created_by = -
+created_at = -
+updated_by = -
+updated_at = -
+version = -
+project_id = Chantier | ref:project
+party_id = Tiers | ref:party
+supplier_party_id = Fournisseur | ref:party
+item_id = Article | ref:stock_item
+document_id = Document | file
+note = Note
+notes = Notes
+reference = Référence
+number = Numéro
+uom = Unité
+unit = Unité
+active = Actif | bool
+archived_at = Supprimé le | time
+currency = Devise
+delivery_refs = Bons de livraison | list
+rib = RIB | rib
+bank_name = Banque
+movement_id = Opération | ref:cash_movement
+vat_rate = TVA | percent
+retention_rate = Retenue de garantie | percent
+decided_by = Décidé par | ref:app_user
+decided_at = Décidé le | time
+validated_by = Validé par | ref:app_user
+validated_at = Validé le | time
+signed_on = Signé le | date
+designation = Désignation
+article_key = -
+article_id = -
+article_label = Article
+lot = Lot
+rne = RNE
+
+[purchase_order] Bon de commande
+status = Statut | DRAFT:Brouillon, PENDING_APPROVAL:En attente de visa, CONFIRMED:Confirmé, CANCELLED:Annulé, CLOSED:Clôturé
+reference = Référence fournisseur
+ordered_at = Date | date
+expected_at = Livraison prévue | date
+document_id = BC numérisé | file
+replaces_id = Remplace | ref:purchase_order
+
+[purchase_order_line] Ligne (title = item_id)
+purchase_order_id = -
+qty_ordered = Quantité | number
+unit_price = Prix unitaire | money
+
+[bon_livraison] Réception
+bc_id = Commande | ref:purchase_order
+status = Statut | DRAFT:Brouillon, POSTED:Validée, CANCELLED:Annulée
+received_at = Reçu le | time
+location_id = Emplacement | ref:stock_location
+document_id = Bon numérisé | file
+
+[bon_livraison_line] Ligne (title = item_id)
+bon_livraison_id = -
+bc_line_id = -
+qty_received = Quantité reçue | number
+unit_price = Prix unitaire | money | @PURCHASE_READ
+priced_by = Prix saisi par | ref:app_user | @PURCHASE_READ
+priced_at = Prix saisi le | time | @PURCHASE_READ
+
+[facture] Facture
+bc_id = Commande | ref:purchase_order
+bl_id = Réception | ref:bon_livraison
+status = Statut | DRAFT:À valider, VALIDATED:Validée, CANCELLED:Annulée
+invoice_date = Date de facture | date
+due_date = Échéance | date
+amount_ht = Montant HT | money
+amount_tva = TVA | money
+amount_ttc = Montant TTC | money
+withheld_amount = Retenue à la source | money
+document_id = Facture numérisée | file
+match_reason = Raison de l'écart accepté
+match_accepted_by = Écart accepté par | ref:app_user
+match_accepted_at = Écart accepté le | time
+
+[facture_line] Ligne (title = item_id)
+facture_id = -
+bc_line_id = -
+bl_line_id = -
+description = Désignation
+qty = Quantité | number
+unit_price = Prix unitaire | money
+line_ht = Total HT | money
+
+[project] Chantier
+code = Code
+name = Nom
+status = Statut | ACTIF:En cours, CLOTURE:Clôturé
+client_name = Client
+location = Lieu
+governorate = Gouvernorat
+start_date = Début | date
+end_date = Fin | date
+project_type = Type | RESERVOIR:Réservoir, RESEAU:Réseau, BRANCHEMENTS:Branchements, MIXTE:Mixte, AUTRE:Autre, ADDUCTION:Adduction, IRRIGATION:Irrigation, VANNE:Chambre de vanne, FORAGE:Forage, POMPAGE:Station de pompage, ASSAINISSEMENT:Assainissement, REHABILITATION:Réhabilitation, BASSIN:Bassin
+description = Description
+contract_value = Montant du marché | money
+phase = Phase | FEASIBILITY:Faisabilité, DESIGN:Études, TENDER:Appel d'offres, AWARD:Attribution, EXECUTION:Exécution, RECEPTION:Réception, GUARANTEE:Garantie, CLOSEOUT:Clôture
+kind = Nature | CHANTIER:Chantier, SIEGE:Siège
+
+[project_member] Équipe (title = user_id)
+project_id = -
+user_id = Personne | ref:app_user
+project_role = Rôle | ADMIN:Admin, MANAGER:Chef de projet, ENGINEER:Ingénieur, VIEWER:Observateur
+can_upload = Peut déposer des documents | bool
+
+[project_role_assignee] Circuit de visa (title = user_id)
+project_id = -
+role_code = Rôle | ref:role_code
+user_id = Personne | ref:app_user
+substitute_user_id = Remplaçant | ref:app_user
+
+[document] Document
+folder_id = Dossier | ref:doc_folder
+ticket_id = Signalement | ref:ticket
+title = Titre
+doc_type = Type | APD:APD, ETUDE:Étude, PLAN:Plan, PV_RECEPTION:PV de réception, MARCHE:Marché, FACTURE:Facture, SITUATION:Situation, BON_LIVRAISON:Bon de livraison, BON_PAIEMENT:Bon de paiement, RAPPORT:Rapport, PHOTO:Photo, HSE:HSE, AUTRE:Autre
+current_rev = Révision en cours
+status = Statut | DRAFT:Brouillon, IN_REVIEW:En revue, APPROVED:Approuvé, REJECTED:Rejeté, SUPERSEDED:Obsolète, ARCHIVED:Archivé
+deleted_at = Supprimé le | time
+description = Description
+
+[document_revision] Révision (title = rev_label)
+document_id = -
+rev_label = Révision
+file_name = Fichier
+storage_key = -
+mime_type = -
+size_bytes = -
+checksum_sha256 = -
+change_note = Ce qui change
+
+[ticket] Signalement
+title = Titre
+description = Description
+status = Statut | OPEN:Ouvert, IN_PROGRESS:En cours, RESOLVED:Résolu — à vérifier, CLOSED:Clos, CANCELLED:Annulé, DRAFT:Brouillon, IN_REVIEW:En revue, APPROVED:Approuvé, IFC:Bon pour exécution, AS_BUILT:As-built
+type = Type | PROBLEME:Problème chantier, RESERVE:Réserve / non-conformité, DEMANDE:Demande, TACHE:Tâche, VISA_DOCUMENT:Visa de document
+category = Catégorie | ref:ticket_category
+priority = Priorité | LOW:Basse, MEDIUM:Moyenne, HIGH:Haute
+origin = Origine | CLIENT:Client, INTERNE:Interne
+assigned_to = Confié à | ref:app_user
+responsible_party_id = Tiers responsable | ref:party
+start_at = Début | date
+due_at = Échéance | date
+process_instance_id = -
+ouvrage_id = Ouvrage | ref:ouvrage
+location_text = Endroit
+resolution_note = Solution
+resolved_by = Résolu par | ref:app_user
+resolved_at = Résolu le | time
+closed_by = Clos par | ref:app_user
+closed_at = Clos le | time
+cancel_reason = Raison de l'annulation
+is_private = Privé | bool
+
+[ticket_attachment] Pièce jointe
+ticket_id = -
+document_id = Fichier | file
+phase = Moment | BEFORE:Avant, AFTER:Après, OTHER:Autre, DELIVERABLE:Livrable
+
+[cash_movement] Opération
+movement_type = Sens | IN:Entrée, OUT:Sortie, TRANSFER:Transfert
+amount = Montant | money
+movement_date = Date | date
+from_pot_id = De | ref:cash_pot
+to_pot_id = Vers | ref:cash_pot
+label = Libellé
+status = Statut | DRAFT:Brouillon, IN_TRANSIT:En transit, POSTED:Comptabilisé, VOID:Annulé
+process_instance_id = -
+posted_by = Comptabilisé par | ref:app_user
+posted_at = Comptabilisé le | time
+voided_by = Annulé par | ref:app_user
+voided_at = Annulé le | time
+void_reason = Raison de l'annulation
+void_requested_at = Annulation demandée le | time
+void_request_reason = Raison de la demande d'annulation
+claimed_amount = Montant demandé | money
+assessed_amount = Montant retenu | money
+variance_reason = Raison de l'écart
+document_id = Justificatif | file
+payment_mode = Mode de paiement | ESPECE:Espèces, CHEQUE:Chèque, VIREMENT:Virement, VERSEMENT:Versement, MANDAT:Mandat, AUTRE:Autre
+payment_ref = Référence du paiement
+voucher_no = N° de bon
+nature = Nature | ALIM_CAISSE:Alimentation caisse, SOUS_TRAITANCE:Sous-traitance, MATERIEL:Matériel, TRANSPORT:Transport, MAIN_OEUVRE:Main d'œuvre, LOCATION:Location, LABO:Laboratoire, CARBURANT:Carburant, DIVERS:Divers, ECART_CAISSE:Écart de caisse
+invoice_ref = N° de facture
+bc_id = Commande | ref:purchase_order
+facture_id = Facture | ref:facture
+money_kind = Type d'argent | REAL:Argent réel, INTERNAL:Mouvement interne, LOAN:Prêt, CAUTION:Caution, ADVANCE:Avance, RETENTION:Retenue de garantie, PARTNER:Argent d'un partenaire, ASSOCIATE:Apport d'associé
+received_amount = Montant reçu | money
+received_at = Reçu le | time
+received_by = Reçu par | ref:app_user
+reverses_id = Contre-passe | ref:cash_movement
+no_invoice_reason = Raison sans facture
+party_rib_id = RIB utilisé | ref:party_rib
+for_party_id = Payé pour | ref:party
+
+[cash_movement_document] Pièce jointe
+movement_id = -
+document_id = Fichier | file
+
+[payment_allocation] Facture payée (title = facture_id)
+movement_id = -
+facture_id = Facture | ref:facture
+amount = Montant | money
+
+[payment_voucher] Bon pour paiement (title = number)
+movement_id = -
+mode_id = -
+mode_label = Mode de paiement
+proof = Preuve attendue | SIGNED:Bon signé, BANK:Ligne de la banque, DOCUMENT:Justificatif, NONE:Aucune
+details = Détails | changed
+document_id = Bon | file
+proof_document_id = Preuve | file
+proof_by = Preuve jointe par | ref:app_user
+proof_at = Preuve jointe le | time
+replaces_id = Remplace | ref:payment_voucher
+replace_reason = Raison du remplacement
+
+[cost_key] Imputation @COST_READ
+bc_id = -
+facture_id = -
+movement_id = -
+doc_id = -
+place = Où | LOT:Dans un lot, SITE:Frais de chantier, OUT:Hors chantier, COMPANY:Siège (frais généraux)
+nature = Nature | MATERIAUX:Matériaux, MATERIEL:Matériel et engins, SOUS_TRAITANCE:Sous-traitance, MAIN_OEUVRE:Main-d'œuvre, TRANSPORT:Transport, LOCATION:Location, CARBURANT:Carburant et énergie, LABO:Laboratoire, FRAIS_GENERAUX:Frais généraux, DIVERS:Divers
+percent = Part | percent
+
+[party] Tiers
+name = Nom
+type = Type | SUB:Sous-traitant, SUPPLIER:Fournisseur, OTHER:Autre
+phone = Téléphone
+tax_id = Matricule fiscal
+name_key = -
+merged_into = Fusionné avec | ref:party
+merge_reason = Raison de la fusion
+address = Adresse | text | @CASH_READ
+city = Ville | text | @CASH_READ
+rne = RNE | text | @CASH_READ
+
+[party_rib] RIB @CASH_READ
+party_id = -
+rib = RIB | rib:RIB_APPROVE+PARTY_MANAGE+CASH_POST
+bank_name = Banque
+account_name = Titulaire
+status = Statut | PROPOSED:À valider, ACTIVE:Validé, REFUSED:Refusé, CANCELLED:Annulé, REPLACED:Remplacé
+reason = Raison
+proposed_by = Proposé par | ref:app_user
+proposed_at = Proposé le | time
+checked_how = Vérifié comment | PHONE:Par téléphone, DOCUMENT:Sur un document, IN_PERSON:En personne
+decision_note = Note de la décision
+own_approval = Validé par la même personne | bool
+replaced_at = Remplacé le | time
+
+[sub_contract] Contrat
+title = Objet
+party_id = Sous-traitant | ref:party
+price_basis = Prix | HT:Hors taxes, TTC:Toutes taxes comprises
+advance_cap_rate = Plafond d'avance | percent
+supply_rule = Ce que nous fournissons | DEDUCT:Déduire de son décompte, OFFERED:Offert (ne pas déduire), ASK:Demander à chaque fois
+received_on = Retenue libérée le | date
+retention_release_basis = Retenue libérée sur | RECEPTION_DEFINITIVE:Réception définitive, CAUTION:Caution
+retention_release_ref = N° du PV ou de la caution
+
+[sub_contract_line] Ligne (title = designation)
+contract_id = -
+position = -
+code = N°
+quantity = Quantité | number
+unit_price = Prix unitaire | money
+amendment_id = Avenant | ref:sub_amendment
+
+[sub_amendment] Avenant (title = number)
+contract_id = -
+object = Objet
+
+[sub_amendment_line] Ligne d'avenant (title = contract_line_id)
+amendment_id = -
+contract_line_id = Ligne | ref:sub_contract_line
+quantity_delta = Quantité en plus ou en moins | number
+
+[sub_attachment] Attachement (title = number)
+contract_id = -
+period_end = Arrêté au | date
+status = Statut | DRAFT:Brouillon, VALIDATED:Validé
+opening = Situation de départ | bool
+opening_paid = Déjà payé au départ | money
+opening_supplied = Déjà fourni au départ | money
+opening_paid_for = Déjà payé à sa place au départ | money
+opening_reason = Raison
+
+[sub_attachment_line] Quantité faite (title = contract_line_id)
+attachment_id = -
+contract_line_id = Ligne | ref:sub_contract_line
+quantity = Quantité | number
+
+[sub_charge] Fourni ou payé à sa place
+contract_id = -
+source = Origine | STOCK:Fourni par nous, PAYMENT:Payé à sa place
+stock_move_id = -
+unit_price = Prix unitaire | money
+decision = Décision | DEDUCT:Déduit, OFFERED:Offert, ASK:À décider
+
+[mkt_market] Marché
+party_id = Client | ref:party
+retention_base = Retenue calculée sur | HT:Hors taxes, TTC:Toutes taxes comprises
+rs_rate = Retenue à la source | percent
+vat_withholding_rate = Retenue sur la TVA | percent
+advance_amount = Avance | money
+advance_recovery_rate = Remboursement de l'avance | percent
+
+[mkt_decompte] Décompte (title = number)
+market_id = -
+client_ref = Référence du client
+period_end = Arrêté au | date
+status = Statut | DRAFT:Brouillon, ISSUED:Émis
+works_ht = Travaux cumulés HT | money
+previous_ht = Décomptes précédents HT | money
+period_ht = Travaux de la période HT | money
+vat = TVA | money
+retention = Retenue de garantie | money
+advance_repaid = Avance remboursée | money
+rs = Retenue à la source | money
+vat_withheld = TVA retenue | money
+net = Net à payer | money
+issued_by = Émis par | ref:app_user
+issued_at = Émis le | time
+opening = Situation de départ | bool
+opening_received = Déjà encaissé au départ | money
+opening_reason = Raison
+
+[mkt_decompte_line] Quantité du décompte (title = bordereau_line_id)
+decompte_id = -
+bordereau_line_id = Ligne du bordereau | ref:bordereau_line
+quantity = Quantité cumulée | number
+
+[site_entry] Saisie de terrain
+kind = Type | RECEPTION:Réception, WORK:Travaux faits, CASH:Ticket de caisse
+source = Saisie depuis | web:Bureau, mobile:Téléphone
+author_id = Auteur | ref:app_user
+reported_by = Signalé par
+captured_at = Prise le | time
+received_at = Arrivée le | time
+clock_gap_seconds = -
+lat = -
+lng = -
+accuracy_m = -
+position_at = -
+position_mocked = -
+party_name = Tiers
+paper_ref = N° du papier
+quantity = Quantité | number
+amount = Montant | money
+corrects_id = -
+status = Statut | PENDING:À vérifier, ACCEPTED:Acceptée, REFUSED:Refusée
+refuse_reason = Raison du refus
+bl_id = Réception | ref:bon_livraison
+done_quantity = Quantité faite | number
+done_uom = Unité
+
+[site_media] Photo
+entry_id = -
+document_id = Fichier | file
+imported = Prise avant, puis importée | bool
+sha256 = -
+
+[cash_batch] Relevé de caisse
+kind = Type | BOX:Caisse, ADVANCE:Avance
+pot_id = Caisse | ref:cash_pot
+party_id = Avance tenue par | ref:party
+status = Statut | DRAFT:Brouillon, VALIDATED:Validé, CANCELLED:Annulé
+own_check = Validé par la même personne | bool
+refill_from_pot_id = Réapprovisionné depuis | ref:cash_pot
+refill_movement_id = Réapprovisionnement | ref:cash_movement
+refill_skipped = Sans réapprovisionnement | bool
+cancelled_by = Annulé par | ref:app_user
+cancelled_at = Annulé le | time
+
+[cash_batch_line] Ticket (title = label)
+batch_id = -
+entry_id = -
+typed_by = Saisi par | ref:app_user
+ticket_date = Date | date
+label = Libellé
+party_name = Tiers
+nature = Nature | ALIM_CAISSE:Alimentation caisse, SOUS_TRAITANCE:Sous-traitance, MATERIEL:Matériel, TRANSPORT:Transport, MAIN_OEUVRE:Main d'œuvre, LOCATION:Location, LABO:Laboratoire, CARBURANT:Carburant, DIVERS:Divers, ECART_CAISSE:Écart de caisse
+amount = Montant | money
+retained = Retenu | bool
+retained_amount = Montant retenu | money
+reason = Raison
+back_movement_id = Rendu par | ref:cash_movement
+
+[cash_batch_document] Pièce jointe
+batch_id = -
+document_id = Fichier | file
+
+[cash_pot] Caisse ou compte
+type = Type | COMPANY:Centrale, PROJECT:Chantier, BANK:Banque, CURRENT:Compte courant
+name = Nom
+holder_id = Responsable | ref:app_user
+rib = RIB | rib:CASH_POT_MANAGE
+float_amount = Fond de caisse | money
+count_every_days = Compter tous les (jours) | number
+count_since = Comptages depuis le | time
+current_of = Compte courant de | ASSOCIATE:Associé, COMPANY:Société
+
+[stock_item] Article
+code = Code
+name = Nom
+
+[item_alias] Autre nom (title = alias)
+item_id = -
+alias = Autre nom
+
+[app_user] Utilisateur
+email = E-mail
+password_hash = Mot de passe | changed
+full_name = Nom
+is_owner = Gérant | bool
+is_active = Compte actif | bool
+must_change_password = -
+absent_until = Absent jusqu'au | date
+phone = Téléphone
+job_title = Fonction
+last_login_at = -
+password_changed_at = -
+first_login_at = -
+
+[user_role] Rôle (title = role_id)
+user_id = -
+role_id = Rôle | ref:role
+assigned_by = -
+assigned_at = -
+
+[role] Rôle
+code = -
+label = Nom
+scope_type = Voit | ALL:Tous les chantiers, ASSIGNED:Ses chantiers
+
+[role_permission] Droit (title = permission_id)
+role_id = -
+permission_id = Droit | AUDIT_VIEW:Voir le rapport d'activité, BANK_READ:Voir les comptes bancaires et la caisse centrale, BANK_RECONCILE:Importer les relevés bancaires et rapprocher les lignes, CASH_DRAFT:Créer et modifier les brouillons, CASH_GAP_DECIDE:Décider des écarts de caisse, CASH_POST:Comptabiliser les opérations, CASH_POT_MANAGE:Gérer les comptes bancaires et les détenteurs de caisse, CASH_READ:Voir les caisses et les opérations de ses chantiers, CASH_SUBMIT:Soumettre pour approbation, CASH_VOID:Annuler les opérations, COST_ASSIGN:Imputer les dépenses à un lot, COST_READ:Voir les coûts par lot, CTL_IMPORT:Importer le fichier de caisse, CTL_JUSTIFY:Saisir justificatifs et validations, CTL_READ:Consulter le contrôle de trésorerie, DOCUMENT_APPROVE:Approuver les documents, DOCUMENT_DELETE:Supprimer les documents, DOCUMENT_DOWNLOAD:Télécharger les documents, DOCUMENT_READ:Voir les documents, DOCUMENT_UPLOAD:Ajouter des documents, FIELD_CHECK:Vérifier les saisies de terrain, FIELD_CREATE:Enregistrer une saisie de terrain, FOLDER_GRANT:Attribuer/retirer l'accès à un dossier, FOLDER_MANAGE:Configurer les accès aux dossiers, INVOICE_READ:Voir les factures fournisseurs, INVOICE_WRITE:Saisir et valider les factures fournisseurs, MARKET_ISSUE:Émettre un décompte au client, MARKET_READ:Voir les marchés clients et leurs décomptes, MARKET_WRITE:Créer un marché client et préparer un décompte, ORG_SETTINGS:Profil de l'entreprise, PARTY_ADMIN:Voir les doublons de tiers et les fusionner, PARTY_MANAGE:Gérer les sous-traitants, PERIOD_CLOSE:Clôturer un mois, PERIOD_REOPEN:Rouvrir un mois clôturé, PROCESS_ADMIN:Configurer les circuits d'approbation, PROJECT_ADMIN:Administrer les projets (membres + ACL), PROJECT_ASSIGN:Affecter des utilisateurs aux projets, PROJECT_MANAGE:Gérer les projets, PROJECT_READ:Voir les projets, PROJECT_WRITE:Créer et modifier les projets, PURCHASE_READ:Voir les bons de commande et leurs prix, PURCHASE_WRITE:Créer et valider les bons de commande, RIB_APPROVE:Valider le RIB d'un fournisseur ou sous-traitant, ROLE_ASSIGN:Attribuer les rôles, ROLE_MANAGE:Créer des rôles, STOCK_ADMIN:Administrer les articles et emplacements, STOCK_MOVE:Saisir les mouvements de stock, STOCK_VIEW:Voir le stock, SUBCONTRACT_READ:Voir les sous-traitants et leur compte, SUBCONTRACT_VALIDATE:Valider les attachements et décider des déductions, SUBCONTRACT_WRITE:Créer un contrat de sous-traitance et saisir les attachements, TICKET_ASSIGN:Assigner les tickets, TICKET_READ:Voir les tickets, TICKET_WRITE:Créer et fermer les tickets, USER_CREATE:Ajouter des utilisateurs, USER_DEACTIVATE:Désactiver des utilisateurs, USER_UPDATE:Modifier des utilisateurs
+
+[company_profile] Fiche de l'entreprise
+pays = Pays
+raison_sociale = Raison sociale
+nom_commercial = Nom commercial
+forme_juridique = Forme juridique | SARL:SARL, SUARL:SUARL, SA:SA, SNC:SNC, SCS:SCS, EI:Entreprise individuelle, AUTRE:Autre
+matricule_fiscal = Matricule fiscal
+capital = Capital | money
+assujetti_tva = Assujetti à la TVA | bool
+adresse = Adresse
+code_postal = Code postal
+ville = Ville
+gouvernorat = Gouvernorat
+telephone = Téléphone
+email = E-mail
+site_web = Site web
+banque = Banque
+rib = RIB | rib:ORG_SETTINGS
+logo_key = Logo | changed
+logo_content_type = -
+cash_self_post_limit = Montant qu'on peut comptabiliser seul | money
+bank_create_control = Opérations créées depuis la banque | NONE:Aucun contrôle, REVIEW:Vérification après, APPROVAL:Deuxième personne avant
+cash_gap_tolerance = Écart de caisse toléré | money
+require_rib = RIB obligatoire pour un virement | bool
+invoice_match_mode = Facture différente de la commande | WARN:Avertir, REASON:Demander une raison, BLOCK:Bloquer
+invoice_price_pct = Écart de prix toléré | percent
+invoice_price_max = Écart de prix toléré, au plus | money
+cash_ticket_cap = Plafond d'un ticket de caisse | money
+
+[notice_setting] E-mails automatiques
+daily_on = E-mail du matin | bool
+daily_at = Heure | clock
+monday_on = Récap du lundi | bool
+
+[notice_reader] Lecteur du récap du lundi (title = user_id)
+user_id = Personne | ref:app_user
+
+[payment_mode_def] Mode de paiement (title = label)
+kind = Type | ESPECE:Espèces, CHEQUE:Chèque, VIREMENT:Virement, VERSEMENT:Versement, MANDAT:Mandat, AUTRE:Autre
+label = Nom
+proof = Preuve | SIGNED:Bon signé, BANK:Ligne de la banque, DOCUMENT:Justificatif, NONE:Aucune
+fields = Champs demandés | changed
+sort_order = -
+
+[payment_voucher_setting] Bon pour paiement imprimé
+title = Titre
+footer = Bas de page
+paper = Papier | A5:A5, A4:A4
+hidden = Parties masquées | changed
+fields = Champs | changed

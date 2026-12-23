@@ -4,6 +4,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { TooltipModule } from 'primeng/tooltip';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { MessageService } from 'primeng/api';
 import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/company.service';
@@ -18,7 +19,7 @@ import {
 @Component({
     selector: 'app-entreprise',
     imports: [
-        FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
+        HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
         LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent
     ],
     template: `
@@ -303,6 +304,7 @@ import {
           </div>
         }
       }
+      @if (profile()) { <hydra-history kind="COMPANY" [mark]="profile()" /> }
     </div>
 
     <app-groupement-panel #panel [profile]="profile()" (saved)="loadGroupements()" />

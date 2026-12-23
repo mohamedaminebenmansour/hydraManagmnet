@@ -23,7 +23,12 @@ import java.util.UUID;
 @Service
 public class ContractService {
 
-    public record LineRequest(UUID id, String code, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice) {}
+    /** articleId: the article of the chantier's bordereau this line is a part of (T87); null = not said. */
+    public record LineRequest(UUID id, String code, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice, UUID articleId) {
+        public LineRequest(UUID id, String code, String designation, String unit, BigDecimal quantity, BigDecimal unitPrice) {
+            this(id, code, designation, unit, quantity, unitPrice, null);
+        }
+    }
 
     public record ContractRequest(String reference, String title, UUID projectId, UUID partyId, LocalDate signedOn, String priceBasis,
                                   BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, String supplyRule, String note,
@@ -53,6 +58,7 @@ public class ContractService {
         check(me, r);
         checkLines(r.lines());
         if (!access.sees(me, r.projectId(), SubcontractAccess.WRITE)) throw new BadRequestException("SUBCONTRACT_PROJECT_UNKNOWN", "Chantier inconnu.");
+        checkArticles(me, r.projectId(), r.lines());
         pairFree(me, r.partyId(), r.projectId(), null);
         UUID id;
         try {
@@ -91,6 +97,7 @@ public class ContractService {
         if (!h.projectId().equals(r.projectId()) && !access.sees(me, r.projectId(), SubcontractAccess.WRITE)) {
             throw new BadRequestException("SUBCONTRACT_PROJECT_UNKNOWN", "Chantier inconnu.");
         }
+        if (!validated) checkArticles(me, r.projectId(), r.lines());
         pairFree(me, r.partyId(), r.projectId(), id);
         try {
             jdbc.update("""
@@ -177,8 +184,8 @@ public class ContractService {
             if (l.id() != null) {
                 if (!existing.contains(l.id())) throw new BadRequestException("SUBCONTRACT_LINE_UNKNOWN", "Ligne de contrat inconnue : rechargez la page.");
                 kept.add(l.id());
-                jdbc.update("update sub_contract_line set position = ?, code = ?, designation = ?, unit = ?, quantity = ?, unit_price = ? where id = ?",
-                        position++, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(), l.id());
+                jdbc.update("update sub_contract_line set position = ?, code = ?, designation = ?, unit = ?, quantity = ?, unit_price = ?, article_id = ? where id = ?",
+                        position++, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(), l.articleId(), l.id());
             } else {
                 insertLine(me, contractId, position++, l, null);
             }
@@ -197,10 +204,22 @@ public class ContractService {
     /** amendmentId: the avenant that adds the line (ST13), null for the contract itself. */
     void insertLine(AppUser me, UUID contractId, int position, LineRequest l, UUID amendmentId) {
         jdbc.update("""
-                insert into sub_contract_line (org_id, contract_id, position, code, designation, unit, quantity, unit_price, amendment_id, created_by)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                insert into sub_contract_line (org_id, contract_id, position, code, designation, unit, quantity, unit_price, amendment_id, article_id, created_by)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, me.getOrgId(), contractId, position, blank(l.code()), clean(l.designation()), clean(l.unit()), l.quantity(), l.unitPrice(),
-                amendmentId, me.getId());
+                amendmentId, l.articleId(), me.getId());
+    }
+
+    /** T87: an article of the bordereau of this chantier, or nothing. */
+    void checkArticles(AppUser me, UUID projectId, List<LineRequest> lines) {
+        Set<UUID> asked = new HashSet<>();
+        for (LineRequest l : lines) if (l.articleId() != null) asked.add(l.articleId());
+        if (asked.isEmpty()) return;
+        Integer found = jdbc.queryForObject("select count(*) from project_article where org_id = ? and project_id = ? and id = any(?)", Integer.class,
+                me.getOrgId(), projectId, asked.toArray(new UUID[0]));
+        if (found == null || found != asked.size()) {
+            throw new BadRequestException("SUBCONTRACT_ARTICLE_UNKNOWN", "Un article choisi n'est pas dans le bordereau de ce chantier : choisissez-le à nouveau.");
+        }
     }
 
     boolean validated(AppUser me, UUID contractId) {

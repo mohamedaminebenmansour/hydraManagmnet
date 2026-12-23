@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -41,7 +42,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent,
     MoneyComponent, PageComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,7 +119,7 @@ export class ContractComponent {
     { key: 'doneAmount', label: 'Travaux validés', kind: 'money' },
   ];
   protected readonly lineRows = computed(() => this.data()!.lines.map(l => ({ ...l, code: l.code ?? String(l.position),
-    unit: 'Unité : ' + l.unit + (l.addedBy ? ` · ajoutée par l'avenant n°${l.addedBy}` : ''),
+    unit: 'Unité : ' + l.unit + (l.addedBy ? ` · ajoutée par l'avenant n°${l.addedBy}` : '') + (l.article ? ` · article ${l.article}` : ''),
     quantityText: `${qtyText(l.quantity)} ${l.unit}` + (l.amended ? ` (avenant ${l.amended > 0 ? '+' : '−'}${qtyText(Math.abs(l.amended))})` : ''), doneText: `${qtyText(l.done)} ${l.unit}`, percent: `${Math.round((l.done / l.quantity) * 100)} %`
       + (l.done > l.quantity ? ' · au-delà du contrat' : '') + (l.draft ? ` · brouillon ${qtyText(l.draft)}` : '') }) as Record<string, unknown>));
   protected readonly lineTotals = computed(() => ({ amount: this.data()!.lines.reduce((n, l) => n + l.amount, 0), doneAmount: this.data()!.lines.reduce((n, l) => n + l.doneAmount, 0) }));

@@ -32,7 +32,9 @@ export interface ImportPreview {
 
 export interface BordereauDiff {
   articleNo?: string | null; designation?: string | null;
-  change: 'ADDED' | 'REMOVED' | 'QUANTITY_CHANGED' | 'PRICE_CHANGED';
+  change: 'ADDED' | 'REMOVED' | 'QUANTITY_CHANGED' | 'PRICE_CHANGED' | 'RENAMED';
+  /** RENAMED (T87): number and name before. */
+  oldName?: string | null;
   oldQuantity?: number | null; newQuantity?: number | null;
   oldUnitPrice?: number | null; newUnitPrice?: number | null;
 }
@@ -86,6 +88,7 @@ export function mapDiff(raw: any): BordereauDiff {
     articleNo: raw?.articleNo ?? raw?.article_no ?? null,
     designation: raw?.designation ?? null,
     change: String(raw?.change ?? '').toUpperCase() as BordereauDiff['change'],
+    oldName: raw?.oldName ?? null,
     oldQuantity: raw?.oldQuantity != null ? Number(raw.oldQuantity) : null,
     newQuantity: raw?.newQuantity != null ? Number(raw.newQuantity) : null,
     oldUnitPrice: raw?.oldUnitPrice != null ? Number(raw.oldUnitPrice) : null,
