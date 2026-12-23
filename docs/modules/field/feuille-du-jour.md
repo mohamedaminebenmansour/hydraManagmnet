@@ -17,7 +17,8 @@ Click budget (DS-03): 1 to open the sheet from the home page, 2 to send the same
 - **FJ5 — One article for the day.** It goes to every line; a line may have another article, or the whole chantier.
 - **FJ6 — No work, a reason.** Zero hours ask for one: breakdown, waiting, rain. A machine that worked a part of the day may have one too.
 - **FJ7 — The quantity is an ordinary entry.** It goes to « Saisies de terrain » with the article already chosen, and it counts only after the check. The answer says what was sent and what is already accepted.
-- **FJ8 — Cost of an hour.** « Métiers et engins », for who has `COST_READ` and `COST_ASSIGN`. Empty = not known: the hours are counted, no amount is invented. The sheet never shows an amount.
+- **FJ8 — Cost of an hour.** « Métiers et engins », for who has `COST_READ` and `COST_ASSIGN`. It counts from a day: a new cost never changes the
+  hours of last month (`site_resource_rate`, `hydra_hour_cost`); before the first cost, the first cost counts. Empty = not known: the hours are counted, no amount is invented. The sheet never shows an amount.
 - **FJ9 — Reading is its own right**, `SITE_DAY_READ`: who writes or checks on site, and direction, quality and safety. Rows: the chantiers the person sees.
 - **FJ10 — The whole day of a chantier** on one page: sheet, quantities, photos, deliveries, stops, day before and day after, print. Nothing is typed for it. Deliveries need the right to see the stock;
   the photo of a delivery note needs the right to check it.
@@ -35,9 +36,9 @@ Example: the client was billed 100 ml. The site accepted 225 ml until 30/11. The
 
 ## 4. Where
 Back `field/`: `SiteDayService` (writes), `SiteDayQuery` (list, form, Excel), `SiteDayStory` (one day), `SiteResourceService`, `SiteDayController` (`/api/site-days`); `subcontract/SiteWorkQuery`, `MarketQuery.site`.
-Tables (V126): `site_day`, `site_day_line`, `site_resource`; `site_entry.asked_article_id`, `site_entry.contract_id`.
+Tables (V126): `site_day`, `site_day_line`, `site_resource`, `site_resource_rate`; `site_entry.asked_article_id`, `site_entry.contract_id`.
 Front `features/field/`: `days`, `day-form`, `day-rows`, `day-page`, `site-resources`, pages `/fiches` and `/fiches/:projectId/:day`.
 Tests: `field/SiteDayTest`, `site-day.spec.ts`, « the quantities of the site (T114) » in `market.spec.ts` and `subcontract.spec.ts`.
 
 ## 5. Not in this step
-Names of workers and their pay (`RH`), fuel, weather, PDF of the day, photos kept without network, equal split of one line between two articles.
+Names of workers and their pay (`RH`), own or hired machine with its supplier, hours of the people of a subcontractor, fuel, weather, PDF of the day, photos kept without network, equal split of one line between two articles.

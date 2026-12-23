@@ -133,10 +133,10 @@ public class ArticlePageQuery {
 
     private Time time(UUID org, UUID project, UUID article, BigDecimal laid, boolean seesCost) {
         List<Work> works = jdbc.query("""
-                select r.kind, r.name, sum(l.quantity * l.hours), sum(l.quantity * l.hours) * r.hour_cost
+                select r.kind, r.name, sum(l.quantity * l.hours), case when bool_and(hydra_hour_cost(l.org_id, r.id, d.day) is not null) then sum(l.quantity * l.hours * hydra_hour_cost(l.org_id, r.id, d.day)) end
                   from site_day_line l join site_day d on d.id = l.day_id join site_resource r on r.id = l.resource_id
                  where l.org_id = ? and d.project_id = ? and l.article_id = ? and l.hours > 0
-                 group by r.id, r.kind, r.name, r.hour_cost order by r.kind desc, 3 desc, r.name
+                 group by r.id, r.kind, r.name order by r.kind desc, 3 desc, r.name
                 """, (rs, i) -> new Work(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), seesCost ? money(rs.getBigDecimal(4)) : null), org, project, article);
         int days = jdbc.queryForObject("select count(distinct l.day_id) from site_day_line l join site_day d on d.id = l.day_id where l.org_id = ? and d.project_id = ? and l.article_id = ?",
                 Integer.class, org, project, article);

@@ -130,6 +130,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_entry` | V76 | field | article, cash, period, process |  |
 | `site_media` | V76 | field | cash |  |
 | `site_resource` | V126 | field | article |  |
+| `site_resource_rate` | V126 | field | — |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `stock_item` | V30 | — | article, field, imports, purchase, stock, subcontract, timeline |  |

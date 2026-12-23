@@ -186,7 +186,7 @@ class DelayTest extends ServerTest {
         assertThat(JsonPath.<Boolean>read(ok(get(finance, market + "/delay")), "$.canWrite")).isFalse();
         assertThat(card(finance, 100, 0).statusCode()).isEqualTo(403);
         assertThat(declare(finance, UUID.randomUUID().toString(), rain, today, null, null, 0).statusCode()).isEqualTo(403);
-        assertThat(get(signIn(user("HSE", false)), STOPS).statusCode()).isEqualTo(403);
+        assertThat(get(signIn(user("QA", false)), STOPS).statusCode()).isEqualTo(403);
         UUID elsewhere = project("PRJ-B", UUID.fromString(jdbc.queryForObject("select id::text from app_user where org_id = ? and is_owner", String.class, org)));
         String neighbour = member("CONDUCTEUR", elsewhere);
         assertThat(JsonPath.<Integer>read(ok(get(neighbour, STOPS)), "$.total")).isZero();

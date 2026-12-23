@@ -185,7 +185,8 @@ class ProjectServiceTest {
         assertThat(updated.status()).isEqualTo("CLOTURE");
         verify(jdbc).update(contains("update project set"),
                 eq("Chantier Nord"), eq("CN"), eq("CLOTURE"),
-                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(),
+                isNull(), isNull(), isNull(), isNull(), isNull(), isNull(), isNull(),
+                eq(false), isNull(),   // T110: without the right to see the price, the price is kept
                 eq("TND"), eq(PROJECT_ID));
         assertThat(auditDetails("PROJECT_UPDATED")).contains("CLOTURE");
     }
