@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { compressImage } from '@app/shared/image-compress';
 import { IconComponent } from '@app/shared/ui/icon.component';
 
 const MAX = 50 * 1024 * 1024;
-const TYPES = /\.(pdf|png|jpe?g|webp)$/i;
+const KINDS = {
+  paper: { types: /\.(pdf|png|jpe?g|webp)$/i, accept: '.pdf,.png,.jpg,.jpeg,.webp,image/*', what: 'Photo ou fichier', hint: 'PDF ou image, 50 Mo au plus', wrong: 'Choisissez un PDF ou une image.', icon: 'photo' },
+  sheet: { types: /\.(xlsx|xls|csv)$/i, accept: '.xlsx,.xls,.csv', what: 'Fichier Excel', hint: '.xlsx, .xls ou .csv', wrong: 'Choisissez un fichier Excel ou CSV.', icon: 'export' },
+} as const;
 
-/** One paper: choose it, drop it on a computer, or photograph it on a phone. Photos are made smaller before they leave. */
+/** `kind="sheet"`: an Excel list. Otherwise one paper: choose it, drop it on a computer, or photograph it on a phone. Photos are made smaller before they leave. */
 @Component({
   selector: 'hydra-file-input',
   imports: [IconComponent],
@@ -18,8 +21,8 @@ const TYPES = /\.(pdf|png|jpe?g|webp)$/i;
       </div>
     } @else {
       <label [class.over]="over()" (dragover)="$event.preventDefault(); over.set(true)" (dragleave)="over.set(false)" (drop)="drop($event)">
-        <input type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,image/*" [id]="inputId()" (change)="take($any($event.target))" />
-        <hydra-icon name="photo" /> <span>Photo ou fichier <em>PDF ou image, 50 Mo au plus</em></span>
+        <input type="file" [accept]="k().accept" [id]="inputId()" (change)="take($any($event.target))" />
+        <hydra-icon [name]="k().icon" /> <span>{{ k().what }} <em>{{ k().hint }}</em></span>
       </label>
     }
     @if (problem()) { <p role="alert">{{ problem() }}</p> }
@@ -41,7 +44,9 @@ const TYPES = /\.(pdf|png|jpe?g|webp)$/i;
 })
 export class FileInputComponent {
   readonly inputId = input.required<string>();
+  readonly kind = input<keyof typeof KINDS>('paper');
   readonly file = model<File | null>(null);
+  protected readonly k = computed(() => KINDS[this.kind()]);
   protected readonly over = signal(false);
   protected readonly problem = signal('');
 
@@ -63,7 +68,7 @@ export class FileInputComponent {
   }
 
   private async keep(f: File): Promise<void> {
-    if (!TYPES.test(f.name)) return this.problem.set('Choisissez un PDF ou une image.');
+    if (!this.k().types.test(f.name)) return this.problem.set(this.k().wrong);
     if (f.size > MAX) return this.problem.set('Ce fichier dépasse 50 Mo.');
     this.problem.set('');
     // A photo that cannot be read here is sent as it is: the server decides.

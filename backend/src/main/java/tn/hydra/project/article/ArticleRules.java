@@ -1,14 +1,12 @@
 package tn.hydra.project.article;
 
+import tn.hydra.common.WordMatch;
+
 import java.math.BigDecimal;
-import java.text.Normalizer;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -64,46 +62,20 @@ final class ArticleRules {
 
     /** Two articles may be the same only when their units agree; an unknown unit does not forbid it. */
     static boolean unitsAgree(String a, String b) {
-        return a == null || b == null || a.isBlank() || b.isBlank() || letters(a).equals(letters(b));
+        return a == null || b == null || a.isBlank() || b.isBlank() || WordMatch.letters(a).equals(WordMatch.letters(b));
     }
 
     private static boolean holds(Rule rule, Item a, Item b) {
-        boolean number = !letters(a.articleNo()).isEmpty() && letters(a.articleNo()).equals(letters(b.articleNo()));
-        boolean noNumber = letters(a.articleNo()).isEmpty() && letters(b.articleNo()).isEmpty();
-        boolean name = letters(a.designation()).equals(letters(b.designation()));
-        boolean section = letters(a.section()).equals(letters(b.section()));
+        boolean number = !WordMatch.letters(a.articleNo()).isEmpty() && WordMatch.letters(a.articleNo()).equals(WordMatch.letters(b.articleNo()));
+        boolean noNumber = WordMatch.letters(a.articleNo()).isEmpty() && WordMatch.letters(b.articleNo()).isEmpty();
+        boolean name = WordMatch.letters(a.designation()).equals(WordMatch.letters(b.designation()));
+        boolean section = WordMatch.letters(a.section()).equals(WordMatch.letters(b.section()));
         return switch (rule) {
             case SAME_WORDS -> name && (number || noNumber);
             case SAME_NAME -> name;
             case SAME_NUMBER -> number && section;
-            case CLOSE_NAME -> section && a.unit() != null && b.unit() != null && figures(a.designation()).equals(figures(b.designation()))
-                    && closeness(a.designation(), b.designation()) >= CLOSE;
+            case CLOSE_NAME -> section && a.unit() != null && b.unit() != null && WordMatch.figures(a.designation()).equals(WordMatch.figures(b.designation()))
+                    && WordMatch.closeness(a.designation(), b.designation()) >= CLOSE;
         };
-    }
-
-    /** Letters and digits only: « Pose PEHD DN 110 » and « pose PEHD, DN110 » are the same words. */
-    static String letters(String s) {
-        return s == null ? "" : plain(s).replaceAll("[^\\p{L}\\p{N}]", "");
-    }
-
-    /** The numbers of a name: a pipe DN110 is never proposed as close to a pipe DN160. */
-    static List<String> figures(String s) {
-        return Arrays.stream(plain(Objects.requireNonNullElse(s, "")).split("[^0-9]+")).filter(x -> !x.isEmpty()).sorted().toList();
-    }
-
-    /** Part of the words the two names share, 0 to 1. */
-    static double closeness(String a, String b) {
-        Set<String> x = words(a), y = words(b), both = new HashSet<>(x), all = new HashSet<>(x);
-        both.retainAll(y);
-        all.addAll(y);
-        return all.isEmpty() ? 0 : (double) both.size() / all.size();
-    }
-
-    private static Set<String> words(String s) {
-        return new HashSet<>(Arrays.stream(plain(Objects.requireNonNullElse(s, "")).split("[^\\p{L}\\p{N}]+")).filter(w -> w.length() > 2).toList());
-    }
-
-    private static String plain(String s) {
-        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 }

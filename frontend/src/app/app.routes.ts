@@ -145,6 +145,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/operation/operation-page.component').then(m => m.OperationPageComponent) },
       { path: 'tresorerie/parties', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party/parties.component').then(m => m.PartiesComponent) },
+      { path: 'tresorerie/parties/importer', canActivate: [permGuard(PERM.PARTY_MANAGE)], canDeactivate: [leaveGuard], data: { list: 'parties' },
+        loadComponent: () => import('./features/imports/import-page.component').then(m => m.ImportPageComponent) },
       { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party-detail.component').then(m => m.PartyDetailComponent) },
       // Saisies de terrain (V76)
@@ -199,6 +201,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/stock/stock-moves.component').then(m => m.StockMovesComponent) },
       { path: 'stock/mouvements/new', canActivate: [permGuard(PERM.STOCK_MOVE)],
         loadComponent: () => import('./features/stock/move-form.component').then(m => m.MoveFormComponent) },
+      { path: 'stock/articles/importer', canActivate: [permGuard(PERM.STOCK_ADMIN)], canDeactivate: [leaveGuard], data: { list: 'items' },
+        loadComponent: () => import('./features/imports/import-page.component').then(m => m.ImportPageComponent) },
       { path: 'stock/articles', canActivate: [permGuard(PERM.STOCK_VIEW)],
         loadComponent: () => import('./features/stock/items-admin.component').then(m => m.ItemsAdminComponent) },
       { path: 'stock/emplacements', canActivate: [permGuard(PERM.STOCK_VIEW)],

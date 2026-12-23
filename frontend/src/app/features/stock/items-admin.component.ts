@@ -39,10 +39,11 @@ const UOM_OPTIONS = [
  * covers create + edit. Aliases are managed in a secondary dialog.
  */
 import { HistoryComponent } from '@app/shared/history/history.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 @Component({
     selector: 'app-items-admin',
-    imports: [HistoryComponent, PanelComponent, FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
+    imports: [ButtonComponent, HistoryComponent, PanelComponent, FormsModule, RouterLink, ButtonModule, InputTextModule, SelectModule, DialogModule, TooltipModule],
     template: `
     <section class="ia">
       <header class="ia-head">
@@ -55,6 +56,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
       @if (canAdmin()) {
         <div class="ia-toolbar">
           <button pButton label="Nouvel article" icon="pi pi-plus" (click)="openAdd()"></button>
+          <hydra-button label="Importer Excel" icon="export" link="/stock/articles/importer" />
         </div>
       }
 
@@ -206,7 +208,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
       display: inline-flex; align-items: center; gap: 6px; }
     .back-link:hover { color: #0d9488; }
 
-    .ia-toolbar { display: flex; justify-content: flex-end; }
+    .ia-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--hy-2); }
 
     .ia-table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; }
     .ia-table { width: 100%; border-collapse: collapse; font-size: 14px; }

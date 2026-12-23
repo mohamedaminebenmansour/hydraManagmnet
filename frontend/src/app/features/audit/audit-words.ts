@@ -29,6 +29,7 @@ export const ACTIONS: Record<string, string> = {
   PROJECT_ROLE_ASSIGNED: 'Rôle du circuit attribué', PROJECT_ROLE_UNASSIGNED: 'Rôle du circuit retiré',
   OUVRAGE_CREATED: 'Ouvrage créé', OUVRAGE_UPDATED: 'Ouvrage modifié', OUVRAGE_DELETED: 'Ouvrage supprimé',
   BORDEREAU_IMPORTED: 'Bordereau importé', BORDEREAU_VERSION_CREATED: 'Version du bordereau créée', BORDEREAU_VERSION_ACTIVATED: 'Version du bordereau activée',
+  LIST_IMPORTED: 'Liste Excel importée',
   SITE_START_SKIPPED: 'Dossier de départ : ligne pas nécessaire', SITE_START_RESTORED: 'Dossier de départ : ligne remise',
   BORDEREAU_ARTICLES_ANSWERED: 'Articles du bordereau confirmés',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',

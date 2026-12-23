@@ -144,6 +144,16 @@ public final class TestCompany {
         return send(session, "POST", path, "multipart/form-data; boundary=" + edge, HttpRequest.BodyPublishers.ofByteArray(bytes.toByteArray()));
     }
 
+    /** Any file sent as « file ». */
+    public HttpResponse<String> postBytes(String session, String path, byte[] file, String name) {
+        String edge = "edge" + UUID.randomUUID();
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        bytes.writeBytes(("--" + edge + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name + "\"\r\nContent-Type: application/octet-stream\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        bytes.writeBytes(file);
+        bytes.writeBytes(("\r\n--" + edge + "--\r\n").getBytes(StandardCharsets.UTF_8));
+        return send(session, "POST", path, "multipart/form-data; boundary=" + edge, HttpRequest.BodyPublishers.ofByteArray(bytes.toByteArray()));
+    }
+
     private static String part(String edge, String name, String value) {
         return "--" + edge + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";
     }

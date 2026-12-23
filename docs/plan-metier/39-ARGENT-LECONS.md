@@ -280,6 +280,9 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D215 (23/12/2026, recommended option taken, T82)**: suppliers and articles come from an Excel file that is shown before anything is written. An import only creates: it never changes nor merges a record, so the
+same file twice creates nothing. A similar name waits for a person; other figures are another article; a RIB never comes from a file. `docs/modules/platform/import-excel.md`.
+
 **D214 (23/12/2026, recommended option taken, T62)**: the page of a chantier says what is still missing for right figures (fiche, responsable, visas, bordereau, marché, situations de départ, caisse), only to who may
 complete it. Read from the records, never ticked by hand; « pas nécessaire » needs a name and a reason; nothing is blocked. `docs/modules/project/dossier-de-depart.md`.
 
