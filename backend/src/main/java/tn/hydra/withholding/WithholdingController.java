@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.time.YearMonth;
 import java.util.List;
@@ -40,13 +39,11 @@ public class WithholdingController {
     private final WithholdingQuery query;
     private final WithholdingService service;
     private final WithholdingExport export;
-    private final AppUserRepository users;
 
-    public WithholdingController(WithholdingQuery query, WithholdingService service, WithholdingExport export, AppUserRepository users) {
+    public WithholdingController(WithholdingQuery query, WithholdingService service, WithholdingExport export) {
         this.query = query;
         this.service = service;
         this.export = export;
-        this.users = users;
     }
 
     @GetMapping
@@ -102,6 +99,6 @@ public class WithholdingController {
     }
 
     private AppUser me(Authentication auth) {
-        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
+        return service.me(auth.getName());
     }
 }

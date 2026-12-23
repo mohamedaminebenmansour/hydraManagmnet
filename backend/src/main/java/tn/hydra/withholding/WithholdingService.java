@@ -8,6 +8,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 import tn.hydra.withholding.WithholdingQuery.Candidate;
 import tn.hydra.withholding.WithholdingQuery.Line;
 
@@ -34,11 +35,17 @@ public class WithholdingService {
     private final JdbcTemplate jdbc;
     private final WithholdingQuery query;
     private final EventLogService audit;
+    private final AppUserRepository users;
 
-    public WithholdingService(JdbcTemplate jdbc, WithholdingQuery query, EventLogService audit) {
+    public WithholdingService(JdbcTemplate jdbc, WithholdingQuery query, EventLogService audit, AppUserRepository users) {
         this.jdbc = jdbc;
         this.query = query;
         this.audit = audit;
+        this.users = users;
+    }
+
+    AppUser me(String email) {
+        return users.findByEmail(email).orElseThrow(() -> new IllegalStateException("Unknown user: " + email));
     }
 
     @Transactional
