@@ -169,11 +169,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06; `docs/modules/market/preuves-avant-facturation.md`, `docs/modules/platform/controles.md`, V119, D229) | claude | review | `claude/project-thread-dh8c7b` | T98 |
 | T103 | **Checks before an order**: look of the number, supplier, price, visa, ordered twice, more than the chantier needs (`54` R-54-11; `docs/modules/purchase/controles-commande.md`, V121, D231) | claude | review | same branch as T96 | T96 |
 | T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08; `docs/modules/subcontract/contrat-signe.md`, V120, D230) | claude | review | same branch | T96 |
-| T98 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V115) | — |
-| T99 | **The holder of a box does his part**: receive, count, sign and explain on « Ma caisse », for his own box only (D224). It gives a right: merging it is the owner's yes | claude | review | `fix/box-holder-own-box` | T98 |
-| T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T93, T98 |
-| T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T100 |
-| T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T101 |
+| T98 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | done (PR #221) | `claude/project-thread-zifdiv` (V115) | — |
+| T99 | **The holder of a box does his part**: receive, count, sign and explain on « Ma caisse », for his own box only (D224). It gives a right: merging it is the owner's yes | claude | done (PR #223) | `fix/box-holder-own-box` | T98 |
+| T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T93, T98 |
+| T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T100 |
+| T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T101 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
