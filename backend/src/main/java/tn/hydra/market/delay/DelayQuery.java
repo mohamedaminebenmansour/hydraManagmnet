@@ -63,6 +63,18 @@ public class DelayQuery {
                 access.has(me, MarketAccess.WRITE) && access.sees(me, h.projectId(), MarketAccess.WRITE));
     }
 
+    /** T95: one service order, for the letter that speaks of it. Only for who follows the market. */
+    public record OrderFacts(UUID projectId, String number, LocalDate datedOn, LocalDate receivedOn) {}
+
+    @Transactional(readOnly = true)
+    public OrderFacts order(AppUser me, UUID orderId) {
+        UUID market = jdbc.queryForList("select market_id from mkt_service_order where id = ? and org_id = ? and cancelled_at is null", UUID.class, orderId, me.getOrgId()).stream().findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("ORDER_NOT_FOUND", "Ordre introuvable, ou déjà annulé."));
+        UUID project = access.header(me, market, MarketAccess.WRITE).projectId();
+        return jdbc.queryForObject("select number, dated_on, received_on from mkt_service_order where id = ? and org_id = ?",
+                (rs, n) -> new OrderFacts(project, rs.getString(1), rs.getObject(2, LocalDate.class), rs.getObject(3, LocalDate.class)), orderId, me.getOrgId());
+    }
+
     Card card(UUID org, UUID marketId, DelaySettings.Settings s) {
         return jdbc.query("""
                 select delay_value, delay_unit, start_rule, penalty_rate, penalty_cap, penalty_amount, request_days, answer_days, reserve_days, rain_mm, wind_kmh, journal_required, sub_approval,

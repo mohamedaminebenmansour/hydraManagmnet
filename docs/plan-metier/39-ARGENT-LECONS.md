@@ -297,6 +297,9 @@ the company, typed once; (d) proposed, never imposed: the amount of the paper wi
 never stored; (c) a paper is cancelled with a reason, never corrected; (d) delays, alerts, causes, usual penalty and « request without proof: warn or block » are settings of the company, and a saved card keeps its own figures; (e) the penalty is counted on the
 market excluding tax unless the card says another amount. Rules DA1 to DA10: `docs/modules/market/delai-et-arrets.md`.
 
+**D233 (23/12/2026, recommended option taken, T95)**: (a) one register for the letters of the company, a series per year for ours and one for those received; (b) the number is taken when the letter is ready and its text is then frozen; (c) a letter is proven only by the copy with
+the stamp, and the delay to answer starts on the date of the stamp; (d) numbers, delays, signatory and model texts are settings; (e) the stamped letter of a stop or of reserves writes itself on the stop or the service order. `docs/modules/letter/spec.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

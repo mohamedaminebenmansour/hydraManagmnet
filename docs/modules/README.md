@@ -9,6 +9,7 @@ Working on a module? Open **its `README.md` only**, then the documents it names.
 | [`stock`](stock/README.md) | Matériel | `/stock`, `/stock/stocks`, `/stock/mouvements` |
 | [`subcontract`](subcontract/README.md) | Sous-traitants (contrat, attachements, compte) | `/sous-traitants`, `/sous-traitants/:id` |
 | [`market`](market/README.md) | Marchés clients (marché, décomptes, reste à encaisser) | `/marches`, `/marches/:id` |
+| [`letter`](letter/README.md) | Courriers (registre, numéro, cachet) | `/courriers` |
 | [`tender`](tender/README.md) | Offres : répondre à un appel d'offres (**spécification seulement**) | — |
 | [`cost`](cost/README.md) | Coûts par lot | `/couts`, `/couts/depenses` |
 | [`field`](field/README.md) | Saisies de terrain, Ma caisse | `/terrain`, `/ma-caisse` |

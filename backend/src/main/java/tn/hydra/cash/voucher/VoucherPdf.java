@@ -15,12 +15,11 @@ import org.openpdf.text.pdf.PdfPTable;
 import org.openpdf.text.pdf.PdfWriter;
 
 import tn.hydra.common.AmountInWords;
+import tn.hydra.common.PdfFonts;
 
 import java.awt.Color;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
@@ -47,8 +46,8 @@ final class VoucherPdf {
                 String potName, String ribEnd, String lots, String note, List<Invoice> invoices, List<Visa> visas,
                 boolean toSign) {}
 
-    private static final BaseFont REGULAR = font("DejaVuSans.ttf");
-    private static final BaseFont BOLD = font("DejaVuSans-Bold.ttf");
+    private static final BaseFont REGULAR = PdfFonts.REGULAR;
+    private static final BaseFont BOLD = PdfFonts.BOLD;
     private static final Color GREY = new Color(0x64, 0x74, 0x8B);
     private static final Color LINE = new Color(0xCB, 0xD5, 0xE1);
     private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -287,15 +286,6 @@ final class VoucherPdf {
             return Image.getInstance(logo);
         } catch (IOException | RuntimeException e) {
             return null;
-        }
-    }
-
-    /** DejaVu Sans (free): French and Arabic letters, embedded so that every PC prints the same page. */
-    private static BaseFont font(String file) {
-        try (InputStream in = VoucherPdf.class.getResourceAsStream("/fonts/" + file)) {
-            return BaseFont.createFont(file, BaseFont.IDENTITY_H, BaseFont.EMBEDDED, true, in.readAllBytes(), null);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 }
