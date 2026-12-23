@@ -152,6 +152,8 @@ V102 sub_advance_alert (T24d, D207: the `code` check of `money_alert_setting` ac
 V103 morning_mail (T81, D208: tables `notice_setting`, `notice_refusal`, `notice_sent`; back `notice/`, front `features/entreprise/notice-settings.component.ts`, `features/account/notice-choice.component.ts`;
 spec `docs/modules/platform/mail-du-matin.md`; tests `notice/NoticeTest`, `notice/NoticeWordsTest`).
 V104 monday_mail (T61, D209: column `notice_setting.monday_on`, table `notice_reader`; back `notice/`, `mail/MailFile`; same spec §4 and test `notice/NoticeTest`).
+V107 client_bill_life (T88, D213: tables `mkt_bill_step`, `mkt_receipt_place`, columns `mkt_market.accept_days`, `pay_days`; back `market/BillLife` (pure), `MarketBills`, `MarketLifeService`, `MarketLifeController`;
+front `features/market/bill-life`, `receipt-places`, `client-delays`; spec `docs/modules/market/vie-du-decompte.md`; tests `market/BillLifeTest`, `MarketLifeTest`, `bill-life.spec.ts`).
 V106 history_everywhere (T83, D211: no table; `hydra_record_change` names a member of a chantier, the lines of 18 tables learn their parent record, also in the changes already recorded; back `timeline/`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).

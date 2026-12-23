@@ -69,6 +69,29 @@ export interface Detail {
   /** T35 S1 (IF7): what an invoice to this client would still need. */
   missing?: Missing[];
   opening?: Opening | null; openingLines?: Qty[]; openingNotices?: string[]; canOpen?: boolean;
+  /** T88 (docs/modules/market/vie-du-decompte.md). */
+  life?: Life;
+}
+
+export type StepKind = 'FILED' | 'RETURNED' | 'ACCEPTED' | 'SENT';
+export type BillState = StepKind | 'TO_FILE' | 'ADVANCE' | 'PART_PAID' | 'PAID';
+
+export interface Step { id: string; kind: StepKind; day: string; note: string | null; by: string | null }
+
+/** Where a bill is and what is left on it. id null: the start advance. due: the day the answer or the money is awaited. next: what may be said now. */
+export interface Bill {
+  id: string | null; number: number | null; opening: boolean; day: string | null; amount: number; paid: number; left: number;
+  state: { code: BillState; since: string | null; due: string | null; lateDays: number }; paidOn: string | null; daysToPay: number | null; steps: Step[]; next: StepKind[];
+}
+
+/** The bills a receipt pays. chosen: a person placed it; otherwise the oldest first. */
+export interface PlacedReceipt { id: string | null; places: { billId: string | null; number: number | null; amount: number }[]; unplaced: number; chosen: boolean }
+
+/** days null: unknown, no paid bill has a filing date yet. */
+export interface ClientDelay { days: number | null; bills: number; toAccept: number | null; toPay: number | null }
+
+export interface Life {
+  bills: Bill[]; receipts: PlacedReceipt[]; unplaced: number; delay: ClientDelay; acceptDays: number; payDays: number; rights: { steps: boolean; place: boolean };
 }
 
 export interface Missing { where: 'COMPANY' | 'CLIENT'; label: string }
@@ -116,4 +139,10 @@ export class MarketApi {
   saveOpening(id: string, r: OpeningRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/opening`, r); }
   removeOpening(id: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/${id}/opening`, { params: { version } }); }
   excel(did: string): Observable<Blob> { return this.http.get(`${this.base}/decomptes/${did}/excel`, { responseType: 'blob' }); }
+  say(did: string, kind: StepKind, day: string, note: string | null): Observable<void> { return this.http.post<void>(`${this.base}/decomptes/${did}/steps`, { kind, day, note }); }
+  cancelStep(id: string): Observable<void> { return this.http.delete<void>(`${this.base}/steps/${id}`); }
+  place(id: string, receipt: string, places: { billId: string | null; amount: number }[]): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/receipts/${receipt}/places`, places);
+  }
+  delays(id: string, acceptDays: number, payDays: number): Observable<void> { return this.http.put<void>(`${this.base}/${id}/delays`, { acceptDays, payDays }); }
 }
