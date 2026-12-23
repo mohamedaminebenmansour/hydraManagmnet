@@ -151,7 +151,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, off until the gérant turns it on (`docs/modules/platform/mail-du-matin.md`, V103, D208). The Monday report is T61 | claude | review | `claude/project-thread-3ahuvx` | — |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
-| T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
+| T83 | **« Historique » on every page**: who changed what, one entry per save, with the rights of the page (`docs/modules/platform/historique.md`, V106, D211) | claude | review | `feature/history-everywhere` | T61, T87 merged first (migration order) |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; waits for the owner's reading and six questions | account1 | review | `claude/project-thread-y2qf50` | — |
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | account2 | blocked | — | owner's yes, T79 |
 
@@ -176,6 +176,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T83 « Historique » on every page (claude, 2026-12-23)** — branch `feature/history-everywhere`, contains T81 and T61. Migration V106, D211: merge T87 (V105) first. A new column or table of a record needs its French word in
+  `backend/src/main/resources/history/words.txt`: `HistoryWordsTest` says which one is missing. Left: the bordereau, which has its own versions.
 - **T61 the Monday report by e-mail (claude, 2026-12-23)** — branch `feature/monday-report`, contains T81: merge its pull request first. Migration V104, D209. Left: nothing in the code; the e-mail service, as for T81.
 - **T81 the morning e-mail (claude, 2026-12-23)** — branch `claude/project-thread-3ahuvx`, migration V103, D208. New package `notice`; tests `NoticeTest`, `NoticeWordsTest`. No new right.
   Left for the owner: choose an e-mail service and the sending address (`HYDRA_MAIL_*`), then turn it on in « Entreprise », « E-mails ». Nothing was sent to a real person.

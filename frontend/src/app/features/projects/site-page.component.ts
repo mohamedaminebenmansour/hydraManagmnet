@@ -7,6 +7,7 @@ import { Project } from '@app/core/models/project.model';
 import { PERM } from '@app/core/permissions';
 import { ProjectService } from '@app/core/services/project.service';
 import { SiteDashboardComponent } from '@app/features/cash/dashboard/site.component';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { statusVisual, typeVisual } from '@app/shared/hydra-design';
 import { ButtonComponent } from '@app/shared/ui/button.component';
@@ -35,7 +36,7 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
  */
 @Component({
   selector: 'app-site-page',
-  imports: [BordereauTabComponent, ButtonComponent, ErrorComponent, IconComponent, OuvragesTabComponent, PageComponent, ProjectRulesTabComponent, SiteCashComponent,
+  imports: [HistoryComponent, BordereauTabComponent, ButtonComponent, ErrorComponent, IconComponent, OuvragesTabComponent, PageComponent, ProjectRulesTabComponent, SiteCashComponent,
     SiteDashboardComponent, SiteFoldersComponent, SiteFormComponent, SiteProcessesComponent, SiteTeamComponent, StatusComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -65,6 +66,7 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
           }
         </div>
       }
+      @if (site(); as s) { <hydra-history kind="PROJECT" [id]="s.id" [mark]="s" /> }
       @defer (when used()) { <app-site-form (saved)="load()" /> }
     </hydra-page>
   `,

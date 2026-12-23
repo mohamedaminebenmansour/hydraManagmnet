@@ -13,6 +13,7 @@ import {
 } from '@app/core/models/cash.model';
 import { PartyAddressCardComponent } from './party-address-card.component';
 import { PartyRibCardComponent } from './rib/party-rib-card.component';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { avatarGradient, initials } from '@app/shared/hydra-design';
 
 /**
@@ -27,7 +28,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
  */
 @Component({
     selector: 'app-party-detail',
-    imports: [ButtonModule, RouterLink, PartyAddressCardComponent, PartyRibCardComponent],
+    imports: [HistoryComponent, ButtonModule, RouterLink, PartyAddressCardComponent, PartyRibCardComponent],
     styleUrl: './party-detail.component.scss',
     template: `
     <section class="party-detail">
@@ -102,7 +103,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
         <!-- Movement history (full list — broader than cash-summary recent) -->
         <section class="pd-movements">
           <header class="pdm-head">
-            <h2><i class="pi pi-list"></i> Historique des paiements</h2>
+            <h2><i class="pi pi-list"></i> Paiements</h2>
           </header>
 
           @if (movementsLoading()) {
@@ -148,6 +149,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           }
         </section>
         }
+        <hydra-history kind="PARTY" [id]="party()!.id" [mark]="party()" />
       }
     </section>
   `

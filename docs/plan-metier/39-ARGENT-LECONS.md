@@ -280,6 +280,10 @@ posts money; every drag has buttons that do the same; (b) on « Prévision » a 
 scenario before someone asks for one; (c) taxes, monthly lines and operations already entered do not move: their date is not a choice made on this page.
 Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 
+**D211 (23/12/2026, recommended option taken, T83)**: who may open a page may read its history, with no new right, and never sees there what the page hides (a price, a RIB). One save is one entry; every field has its
+French word or is not shown. Not chosen: a separate right « see the history » (one more thing to grant, and the people who ask the question are those who use the page); undoing from the history (a correction is made
+on the page and leaves its own entry). Rules HI1 to HI8 in `docs/modules/platform/historique.md`.
+
 **D209 (23/12/2026, recommended option taken, T61)**: the Monday report leaves by e-mail with its PDF, off by default, only to the persons the gérant names among those who may see the company money. The amounts
 stay in the PDF. Not chosen: sending it to everybody with the right (the gérant would not know who holds a copy). Rules MR1 to MR6 in `docs/modules/platform/mail-du-matin.md` §4.
 

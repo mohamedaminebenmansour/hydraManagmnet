@@ -1,0 +1,60 @@
+package tn.hydra.history;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * T83: the records that have a « Historique » (docs/modules/platform/historique.md). Each one: the rights that open its page (one is enough),
+ * its table, the tables of its lines, and the tables of the lines of those lines written « child < middle ».
+ */
+public enum RecordKind {
+
+    PROJECT(Set.of("PROJECT_READ"), "project", "project_member", "project_role_assignee"),
+    TICKET(Set.of("TICKET_READ"), "ticket", "ticket_attachment"),
+    DOCUMENT(Set.of("DOCUMENT_READ"), "document", "document_revision"),
+    ORDER(Set.of("PURCHASE_READ"), "purchase_order", "purchase_order_line"),
+    RECEIPT(Set.of("STOCK_VIEW"), "bon_livraison", "bon_livraison_line"),
+    INVOICE(Set.of("INVOICE_READ"), "facture", "facture_line"),
+    OPERATION(Set.of("CASH_READ"), "cash_movement", "cash_movement_document", "payment_allocation", "payment_voucher", "cost_key"),
+    PARTY(Set.of("CASH_READ", "PURCHASE_WRITE", "INVOICE_WRITE"), "party", "party_rib"),
+    BOX(Set.of("CASH_READ"), "cash_pot"),
+    BATCH(Set.of("CASH_READ"), "cash_batch", "cash_batch_line", "cash_batch_document"),
+    CONTRACT(Set.of("SUBCONTRACT_READ"), "sub_contract", "sub_contract_line", "sub_amendment", "sub_attachment", "sub_charge",
+            "sub_amendment_line < sub_amendment", "sub_attachment_line < sub_attachment"),
+    MARKET(Set.of("MARKET_READ"), "mkt_market", "mkt_decompte", "mkt_decompte_line < mkt_decompte"),
+    SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK"), "site_entry", "site_media"),
+    ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias"),
+    USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
+    ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
+    /** The company has one row per table and no id: its tables are read whole. */
+    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting");
+
+    /** A table read through the lines of another one. */
+    record Deep(String table, String middle) { }
+
+    private final Set<String> permissions;
+    private final String table;
+    private final List<String> lines;
+    private final List<Deep> deep;
+
+    RecordKind(Set<String> permissions, String table, String... children) {
+        this.permissions = permissions;
+        this.table = table;
+        this.lines = Arrays.stream(children).filter(c -> !c.contains("<")).toList();
+        this.deep = Arrays.stream(children).filter(c -> c.contains("<")).map(c -> c.split(" < ")).map(c -> new Deep(c[0], c[1])).toList();
+    }
+
+    public Set<String> permissions() { return permissions; }
+    public String table() { return table; }
+    List<String> lines() { return lines; }
+    List<Deep> deep() { return deep; }
+
+    /** Every table of this record. */
+    List<String> tables() {
+        var all = new java.util.ArrayList<>(List.of(table));
+        all.addAll(lines);
+        deep.forEach(d -> all.add(d.table()));
+        return all;
+    }
+}

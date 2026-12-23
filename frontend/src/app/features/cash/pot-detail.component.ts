@@ -17,6 +17,7 @@ import { balanceText,
   PaymentMode, PAYMENT_MODE_LABEL, PAYMENT_MODE_ICON, NATURE_LABEL,
   formatAmount, formatDate,
   movementTypeVisual, movementStatusVisual, movementPending, potDirection, potTypeVisual, isBox } from '@app/core/models/cash.model';
+import { HistoryComponent } from '@app/shared/history/history.component';
 
 /**
  * PotDetailComponent — /tresorerie/caisses/:potId
@@ -30,7 +31,7 @@ import { balanceText,
  */
 @Component({
     selector: 'app-pot-detail',
-    imports: [ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    imports: [HistoryComponent, ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
     styleUrl: './pot-detail.component.scss',
     template: `
     <section class="pot-detail">
@@ -171,7 +172,7 @@ import { balanceText,
         <!-- Movement history — DUAL VIEW: table (Excel-like) or cards -->
         <section class="pd-movements">
           <header class="pdm-head">
-            <h2><i class="pi pi-list"></i> Historique des opérations</h2>
+            <h2><i class="pi pi-list"></i> Opérations</h2>
             <div class="pdm-head-right">
               <span class="pdm-count">{{ movements().length }} opération(s)</span>
               <div class="view-toggle">
@@ -287,6 +288,7 @@ import { balanceText,
           }
         </section>
       }
+      <hydra-history kind="BOX" [id]="pot()!.id" [mark]="pot()" />
       }
     </section>
   `

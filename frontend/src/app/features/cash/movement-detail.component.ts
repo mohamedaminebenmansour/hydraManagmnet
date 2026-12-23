@@ -14,6 +14,7 @@ import { PaymentSourceComponent } from './source/payment-source.component';
 import { BankSeenComponent } from './bank/bank-seen.component';
 import { CashService } from '@app/core/services/cash.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
+import { HistoryComponent } from '@app/shared/history/history.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { AskService } from '@app/shared/ui/ask.service';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -42,7 +43,7 @@ import {
  */
 @Component({
     selector: 'app-movement-detail',
-    imports: [RecordChainComponent, BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
+    imports: [HistoryComponent, RecordChainComponent, BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
         DocumentFileActionsComponent, PaymentRibComponent, PaymentSourceComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     template: `
@@ -338,7 +339,7 @@ import {
         <!-- B6: audit timeline from GET /api/cash/movements/{id}/timeline -->
         @if (timeline(); as t) {
           <div class="md-timeline">
-            <h2><i class="pi pi-history"></i> Historique</h2>
+            <h2><i class="pi pi-history"></i> Étapes</h2>
             @if (t.events.length === 0) {
               <div class="md-note muted"><i class="pi pi-info-circle"></i> Aucun événement enregistré.</div>
             } @else {
@@ -367,6 +368,7 @@ import {
             }
           </div>
         }
+        <hydra-history kind="OPERATION" [id]="movement()!.id" [mark]="movement()" />
         } @else {
         <div class="md-empty">
           <i class="pi pi-exclamation-circle"></i>

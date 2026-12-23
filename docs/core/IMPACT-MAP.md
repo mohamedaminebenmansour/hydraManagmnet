@@ -26,7 +26,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, home, period, process, purchase |  |
+| `cash_pot` | V20 | cash, config | field, history, home, period, process, purchase |  |
 | `change_log` | V61 | — | history |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
@@ -42,7 +42,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_st_account` | V55 | controle | — |  |
 | `ctl_st_line` | V55 | controle | — |  |
 | `ctl_validation` | V55 | controle | — |  |
-| `doc_folder` | V8 | cash, config, document, project, stock | purchase, security | ⚠ |
+| `doc_folder` | V8 | cash, config, document, project, stock | history, purchase, security | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project |  |
 | `doc_number_series` | V65 | — | — | orpheline |
 | `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
@@ -84,19 +84,19 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
-| `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
+| `project` | V5 | config, project | cash, check, cost, document, event, field, history, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |
 | `purchase_order` | V32 | purchase | cash, cost, field, period, process, subcontract |  |
 | `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
-| `role` | V1 | config, role | process, project, security, ticket, user |  |
+| `role` | V1 | config, role | history, process, project, security, ticket, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `site_entry` | V76 | field | cash, period, process |  |
 | `site_media` | V76 | field | cash |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
-| `stock_item` | V30 | — | field, purchase, stock, subcontract |  |
+| `stock_item` | V30 | — | field, history, purchase, stock, subcontract |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |

@@ -1,0 +1,104 @@
+package tn.hydra.history;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Component;
+import tn.hydra.cash.CashService;
+import tn.hydra.cash.PartyService;
+import tn.hydra.cash.batch.BatchQuery;
+import tn.hydra.document.service.DocumentService;
+import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.field.SiteEntryQuery;
+import tn.hydra.market.MarketAccess;
+import tn.hydra.project.ProjectService;
+import tn.hydra.purchase.BonLivraisonService;
+import tn.hydra.purchase.FactureService;
+import tn.hydra.purchase.PurchaseOrderService;
+import tn.hydra.subcontract.SubcontractAccess;
+import tn.hydra.ticket.TicketService;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.util.UUID;
+
+/**
+ * T83 (HI1): may this person read this record? The question goes to the module of the record, the same read as its page, so the history can
+ * never open wider than the page. Refused: 403 without the right, 404 when the record is not theirs to see.
+ */
+@Component("recordGate")
+public class RecordGate {
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final ProjectService projects;
+    private final TicketService tickets;
+    private final DocumentService documents;
+    private final PurchaseOrderService orders;
+    private final BonLivraisonService receipts;
+    private final FactureService invoices;
+    private final CashService cash;
+    private final PartyService parties;
+    private final BatchQuery batches;
+    private final SubcontractAccess contracts;
+    private final MarketAccess markets;
+    private final SiteEntryQuery entries;
+
+    RecordGate(JdbcTemplate jdbc, AppUserRepository users, ProjectService projects, TicketService tickets, DocumentService documents,
+               PurchaseOrderService orders, BonLivraisonService receipts, FactureService invoices, CashService cash, PartyService parties,
+               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, SiteEntryQuery entries) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.projects = projects;
+        this.tickets = tickets;
+        this.documents = documents;
+        this.orders = orders;
+        this.receipts = receipts;
+        this.invoices = invoices;
+        this.cash = cash;
+        this.parties = parties;
+        this.batches = batches;
+        this.contracts = contracts;
+        this.markets = markets;
+        this.entries = entries;
+    }
+
+    /** The right of the page (one of them is enough). */
+    public boolean mayOpen(Authentication auth, RecordKind kind) {
+        return RecordReader.of(null, auth).hasOne(kind.permissions());
+    }
+
+    /** This record, seen by this person, else 404. Gives back who reads. */
+    RecordReader open(Authentication auth, RecordKind kind, UUID id) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        if (id == null && kind != RecordKind.COMPANY) throw missing();
+        boolean seen = switch (kind) {
+            case PROJECT -> projects.get(auth, id) != null;
+            case TICKET -> tickets.get(auth, id) != null;
+            case DOCUMENT -> documents.get(auth, id) != null;
+            case ORDER -> { orders.requireReadable(auth, id); yield true; }
+            case RECEIPT -> receipts.detail(auth, id) != null;
+            case INVOICE -> invoices.detail(auth, id) != null;
+            case OPERATION -> cash.getMovement(auth, id) != null;
+            case PARTY -> parties.get(auth, id) != null;
+            case BATCH -> batches.detail(auth, id) != null;
+            case CONTRACT -> contracts.header(me, id, SubcontractAccess.READ) != null;
+            case MARKET -> markets.header(me, id, MarketAccess.READ) != null;
+            case SITE_ENTRY -> entries.detail(me, id) != null;
+            case BOX -> exists("select 1 from cash_pot t where t.id = ? and t.org_id = ? and hydra_sees_pot(t.id, ?)", id, me.getOrgId(), me.getId());
+            case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());
+            case USER -> exists("select 1 from app_user t where t.id = ? and t.org_id = ?", id, me.getOrgId());
+            case ROLE -> exists("select 1 from role t where t.id = ? and (t.org_id = ? or t.org_id is null)", id, me.getOrgId());
+            case COMPANY -> true;
+        };
+        if (!seen) throw missing();
+        return RecordReader.of(me.getOrgId(), auth);
+    }
+
+    private boolean exists(String sql, Object... args) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (" + sql + ")", Boolean.class, args));
+    }
+
+    private static ResourceNotFoundException missing() {
+        return new ResourceNotFoundException("RECORD_NOT_FOUND", "Fiche introuvable, ou vous ne la voyez pas.");
+    }
+}
