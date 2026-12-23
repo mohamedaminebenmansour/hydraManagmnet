@@ -1,6 +1,7 @@
 package tn.hydra.tax;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
@@ -9,6 +10,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.tax.TaxRates.Kind;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -45,12 +47,18 @@ public class TaxRateService {
 
     private final JdbcTemplate jdbc;
     private final TaxRates rates;
+    private final AppUserRepository users;
     private final EventLogService audit;
 
-    public TaxRateService(JdbcTemplate jdbc, TaxRates rates, EventLogService audit) {
+    public TaxRateService(JdbcTemplate jdbc, TaxRates rates, EventLogService audit, AppUserRepository users) {
         this.jdbc = jdbc;
         this.rates = rates;
         this.audit = audit;
+        this.users = users;
+    }
+
+    AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user: " + auth.getName()));
     }
 
     @Transactional(readOnly = true)

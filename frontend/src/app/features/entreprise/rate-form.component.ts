@@ -93,7 +93,7 @@ export class RateFormComponent {
   protected readonly busy = signal(false);
   protected readonly tried = signal(false);
   protected readonly day = dateText;
-  protected readonly percent = (v: number) => String(v).replace('.', ',') + ' %';
+  protected readonly percent = (v: number) => String(v).replace('.', ',') + '\u00a0%';
   protected readonly rateBad = computed(() => { const v = read(this.rate()); return Number.isNaN(v) || v > RATE_LABELS[this.kind()].max; });
   protected readonly saveLabel = computed(() => { const n = this.chosen().size; return 'Enregistrer le taux' + (n ? ` pour ${n === 1 ? '1 marché ou contrat' : n + ' marchés ou contrats'}` : ''); });
 

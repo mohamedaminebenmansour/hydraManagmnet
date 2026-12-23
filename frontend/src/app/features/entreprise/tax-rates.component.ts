@@ -70,7 +70,7 @@ export class TaxRatesComponent {
   protected readonly busy = signal('');
   protected readonly now = today();
   protected readonly day = dateText;
-  protected readonly percent = (v: number) => String(v).replace('.', ',') + ' %';
+  protected readonly percent = (v: number) => String(v).replace('.', ',') + '\u00a0%';
 
   constructor() { this.load(); }
 
