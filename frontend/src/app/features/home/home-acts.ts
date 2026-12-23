@@ -48,7 +48,7 @@ export function actsFor(can: (perm: string) => boolean): { main: Act | null; all
   const order = office
     ? [ACT.money, ACT.order, ACT.invoice, ACT.receive, ACT.problem, ACT.work]
     : can(PERM.STOCK_ADMIN) ? [receive, ACT.move, ACT.problem, ACT.work]     // the storekeeper
-    : [can(PERM.FIELD_CREATE) ? ACT.day : ACT.work, ACT.problem, ACT.move, receive, ACT.money];
+    : [can(PERM.FIELD_CREATE) && can(PERM.SITE_DAY_READ) ? ACT.day : ACT.work, ACT.problem, ACT.move, receive, ACT.money];
   const main = companyMoney ? ACT.money : [ACT.order, receive, ACT.problem].find(a => can(a.perm)) ?? null;
   return { main, all: order.filter(a => can(a.perm)).slice(0, 4) };
 }
