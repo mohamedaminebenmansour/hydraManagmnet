@@ -166,8 +166,10 @@ V111 articles_by_hand (T91, D218: columns `bordereau_line.provisional`, `add_rea
 `ArticlePaste`, `ArticleNumbers`, `project/BordereauLineWriter`; front `features/projects/bordereau-hand.component.ts`, `article-add`, `article-card`, `article-hand.api.ts`; spec `docs/modules/project/articles-a-la-main.md`; tests `ArticleHandTest`, `ArticlePasteTest`).
 V112 supplier_profile (T92, D219: roles, terms and blocking on `party`, `company_profile.buyers_create_party`; back `cash/PartyTerms*`, `PartyCreationRight`, `PartyMoneyQuery`, `purchase/OrderSupplier`; front `shared/party/supplier-pick.component.ts`,
 `features/cash/party/party-terms-card.component.ts`; spec `docs/modules/cash/fournisseur-rapide.md`; test `cash/QuickSupplierTest`).
-V113 closed_months_and_subcontract_cost (T94, D220, D221: function `hydra_month_closed` covers the older months; views `cost_document`, `cost_part` rewritten, new view `sub_cost`, function `hydra_sub_vat`; back
+V115 closed_months_and_subcontract_cost (T94, D220, D221: function `hydra_month_closed` covers the older months; views `cost_document`, `cost_part` rewritten, new view `sub_cost`, function `hydra_sub_vat`; back
 `purchase/DeliveryRules` (D222), `cash/operation/SubcontractorDue` (D223), `period/MonthChecks`; test `scenario/ScenarioFaultsTest`).
+V114 purchase_taxes (T93, D225: tables `purchase_tax`, `purchase_tax_value`, `facture_tax`; back `purchase/tax/` (`PurchaseTaxes` reads the list of a day, `PurchaseTaxService` changes it, `InvoiceTaxes` = taxes of one invoice, `/api/purchase-taxes`);
+front `features/entreprise/purchase-taxes.component.ts` + `purchase-tax-form.component.ts`, `features/stock/invoice/invoice-taxes*.ts`, `core/services/purchase-tax.service.ts`; spec `docs/modules/purchase/taxes-achat.md`; test `purchase/tax/InvoiceTaxTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

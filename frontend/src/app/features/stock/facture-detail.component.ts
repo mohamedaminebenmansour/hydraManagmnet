@@ -6,6 +6,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { Facture } from '@app/core/models/stock.model';
 import { PurchaseService } from '@app/core/services/purchase.service';
+import { taxValueText } from '@app/core/services/purchase-tax.service';
 import { BankSeenMarkComponent } from '@app/features/cash/bank/bank-seen.component';
 import { PayPanelComponent } from '@app/features/cash/operation/pay-panel.component';
 import { CostKeyCardComponent } from '@app/features/costs/cost-key-card.component';
@@ -18,6 +19,7 @@ import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
+import { TAX_GAP } from './invoice/invoice-taxes';
 import { InvoiceMatchComponent } from './invoice/invoice-match.component';
 
 const STATES: Record<Facture['status'], { tone: Tone; label: string }> = {
@@ -49,6 +51,15 @@ export class FactureDetailComponent {
   protected readonly picking = signal(false);
   protected readonly paying = signal(false);
   protected readonly state = computed(() => STATES[this.fac()?.status ?? 'DRAFT']);
+  /** T93: each tax of the paper; an invoice entered before has one TVA, and the rest up to the TTC. */
+  protected readonly taxes = computed(() => {
+    const f = this.fac();
+    if (!f) return [];
+    if (f.taxes?.length) return f.taxes.map(t => ({ name: t.name, amount: t.amount, rate: t.value == null || t.mode === 'AMOUNT' || t.name.includes('%') ? '' : ` (${taxValueText(t.mode, t.value)})`,
+      calculated: t.expected != null && Math.abs(t.amount - t.expected) > TAX_GAP ? t.expected : null }));
+    const rest = f.amountHt == null || f.amountTtc == null ? 0 : Math.round((f.amountTtc - f.amountHt - (f.amountTva ?? 0)) * 1000) / 1000;
+    return [{ name: 'TVA', amount: f.amountTva ?? null, rate: '', calculated: null }, ...(rest > 0 ? [{ name: 'Autres taxes', amount: rest, rate: '', calculated: null }] : [])];
+  });
   protected readonly payments = PAYMENTS;
   protected readonly mayWrite = this.auth.can(PERM.INVOICE_WRITE);
   protected readonly seesCash = this.auth.can(PERM.CASH_READ);

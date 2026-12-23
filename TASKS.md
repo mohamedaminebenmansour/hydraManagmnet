@@ -161,9 +161,10 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T88 | **Life of a client bill**: filed, accepted, paid; money received placed on the oldest bill. Needed by T65. Spec first | claude | done (PR #214) | `feature/client-bill-life` (V107, D213) | T79 merged first |
 | T89 | **Correct the specification of the line** with the ten points of planning document 11 §4 (supply apart, points inside a section, nodes, versions, partial use, negative shown). Documents only, before any code of `line` | — | blocked | — | owner's yes |
 | T90 | **Network without map or phone**, steps N1 to N5 of document 11 §6: register of sections, measure by segment, pipe balance, tests, coloured plan of the attachement. One branch each. Defaults: `52` part U | — | blocked | — | T12, T87, T89 |
-| T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | review | `claude/project-thread-2c0cxn` | T87 |
-| T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting, ON at the start (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | review | after T91 | T91 |
-| T94 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V113) | — |
+| T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | done | `claude/project-thread-2c0cxn` | T87 |
+| T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting, ON at the start (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | done | after T91 | T91 |
+| T93 | **Taxes of a purchase**: a list the company changes (TVA, FODEC, stamp, others), each value with its first day, kept by the invoice (`docs/modules/purchase/taxes-achat.md`, V114, D225) | claude | done (PR #220) | `claude/project-thread-2c0cxn` | T85, T92 |
+| T94 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V115) | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -186,9 +187,11 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
-- **Faults of the scenarios (claude, 2026-12-23)** — T94, migration **V113**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with
+- **Faults of the scenarios (claude, 2026-12-23)** — T94, migration **V115**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with
   `hydra_month_closed`, never by reading `period_close` for one month. Not done: a contract signed does not count in « Engagé » before the work is accepted. `ChainTest.aStepThatMayNotBeOpened` looks for « 400 » in an answer
   that holds random ids: it can fail by chance.
+- **Taxes of a purchase (claude, 2026-12-23)** — T93, branch `claude/project-thread-2c0cxn`, migration **V114**, D225. Read the taxes of a day with `PurchaseTaxes.on`; TVA and TTC of an
+  invoice are written by `InvoiceTaxes` when the caller sends `taxes`. Not done: withholding of suppliers and FODEC in the cost, both wait for the accountant (`52` K-05, K-18).
 - **Quick supplier (claude, 2026-12-23)** — T92, migration **V112**, D219, on top of T91. Ask « is it a supplier / a subcontractor » with `party.is_supplier` / `is_sub`, never `type`; `type` is the main role and decides « Sans facture ». Choose a supplier with
   `app-supplier-pick`. Buyers may create suppliers (owner's yes of 23/12/2026); the gérant can switch it off. Next: the seven scenario faults, then purchase taxes with the accountant.
 - **Articles by hand (claude, 2026-12-23)** — T91, branch `claude/project-thread-2c0cxn`, migration **V111**, D218. A list that offers articles must skip `bordereau_article.stopped`; a sum of the market uses its `amount` (null for a provisional price).
