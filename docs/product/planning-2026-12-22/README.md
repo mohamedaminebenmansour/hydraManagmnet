@@ -17,6 +17,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | 10 | [10-HOW-IT-WORKS-TOGETHER.md](10-HOW-IT-WORKS-TOGETHER.md) | How all the parts work together, a fault found in the client bill, and the order corrected (step zero: one identity for the article) |
 | 11 | [11-REAL-SITE-FILE-AND-PLAN.md](11-REAL-SITE-FILE-AND-PLAN.md) | What the papers of a real network teach, ten corrections for the specification of the line, and the plan from today to the map |
 | 12 | [12-STATE-2026-12-23.md](12-STATE-2026-12-23.md) | **Start here on 24/12/2026.** What was merged, what every session did, what was checked, two points to correct, the order from here |
+| 13 | [13-IDEAS-FIRST-CONVERSATION.md](13-IDEAS-FIRST-CONVERSATION.md) | The first conversation of the owner (July 2026) reviewed: eleven ideas checked in the code, ten bad advices, the research, the order |
 
 ## The short version
 
@@ -43,6 +44,7 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | Documents 8 and 9: the cut of the base in three, the gates, T65 before the trial, T79 to T85 | **Proposals**, not approved |
 | Document 10: T86 to T88, and the order it corrects in document 9 | **Proposals**, not approved. The faults of its §4 are tested |
 | Document 11: T26 before the closed month under a main contractor, steps N1 to N5 | **Proposals**, not approved, made to change: defaults and questions in `52` part U |
+| Document 13: the eleven ideas and their order | **Opinion**, not approved |
 
 `TASKS.md` remains the work order. Do not start a proposal from this folder before it is a task there.
 
