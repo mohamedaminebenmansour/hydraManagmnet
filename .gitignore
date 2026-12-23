@@ -41,8 +41,12 @@ upload/
 # Contrôle de trésorerie — the real Excel and its converted JSON must never be committed.
 # Only backend/src/test/resources/controle/sample.json (a FAKE sample) is tracked.
 *.xlsx
-Controle_SIGAT*.xlsx
-SIGAT_import*.json
+Controle_*.xlsx
+*_import*.json
+# The real names of the company, its sites and its subcontractors (docs/controle/NOMS-PRIVES.md)
+controle-noms*.json
+# Written by tools/controle/analyse.py
+/summary.json
 tools/controle/*.json
 data.json
 # Test fixtures stay tracked

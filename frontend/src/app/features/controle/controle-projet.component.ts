@@ -4,7 +4,7 @@ import { ControleStore } from './controle.store';
 import { SourceMatrixComponent } from './source-matrix.component';
 import { LinesTableComponent } from './lines-table.component';
 import { CtlLine } from '@app/core/services/controle.service';
-import { GRP, money, pct, slug } from './controle-format';
+import { money, pct, slug } from './controle-format';
 
 interface EntryRow { label: string; amount: number; }
 interface PartyRow { name: string; amount: number; }
@@ -155,8 +155,8 @@ export class ControleProjetComponent implements OnInit {
 
   leadText = computed(() => {
     const p = this.projectName();
-    return GRP.includes(p)
-      ? 'Projet du groupement SIGAT – NGNET. Le coût vient des comptes UIB, de la caisse chantier et de la caisse NGNET du projet.'
+    return this.store.partnerProjects().includes(p)
+      ? `Projet fait avec ${this.store.partner()}. Le coût vient des banques, de la caisse chantier et de la caisse du partenaire.`
       : 'Toutes les entrées et sorties de ce projet.';
   });
 

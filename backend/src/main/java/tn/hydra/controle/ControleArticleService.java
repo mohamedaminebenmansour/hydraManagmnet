@@ -33,9 +33,10 @@ public class ControleArticleService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final ControleNames names;
 
-    public ControleArticleService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
-        this.jdbc = jdbc; this.users = users; this.audit = audit;
+    public ControleArticleService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, ControleNames names) {
+        this.jdbc = jdbc; this.users = users; this.audit = audit; this.names = names;
     }
 
     // ── Records ───────────────────────────────────────────────────────────────
@@ -96,7 +97,7 @@ public class ControleArticleService {
                     "Quelqu'un d'autre a modifié ce regroupement. Rechargez.");
         }
 
-        String rubrique = ControleRubriques.rubrique(article, rawKey);
+        String rubrique = ControleRubriques.rubrique(article, rawKey, names.rubriques());
         int lines = jdbc.update(
                 "update ctl_line set article = ?, rubrique = ?, famille = ? where org_id = ? and raw_key = ?",
                 article, rubrique, ControleRubriques.famille(rubrique), orgId, rawKey);

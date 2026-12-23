@@ -3,6 +3,7 @@ package tn.hydra.controle;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -17,7 +18,7 @@ import java.time.LocalDateTime;
  *
  * <pre>
  * cd backend
- * ./mvnw -q test -Dtest=ControleExcelDumpTest -Dcontrole.xlsx="C:/chemin/Caisse des projets.xlsx" -Dcontrole.out="C:/chemin/java.json"
+ * ./mvnw -q test -Dtest=ControleExcelDumpTest -Dcontrole.xlsx="C:/chemin/Caisse des projets.xlsx" -Dcontrole.names="C:/chemin/controle-noms.json" -Dcontrole.out="C:/chemin/java.json"
  * python3 tools/controle/compare.py py.json java.json
  * </pre>
  *
@@ -30,9 +31,10 @@ class ControleExcelDumpTest {
     void dump() throws Exception {
         Path in = Path.of(System.getProperty("controle.xlsx"));
         Path out = Path.of(System.getProperty("controle.out", "java.json"));
+        ControleNames names = ControleNamesConfig.load(Path.of(System.getProperty("controle.names")), JsonMapper.shared());
         ControleImportFile.ImportFile file;
         try (InputStream s = Files.newInputStream(in)) {
-            file = new ControleExcelReader().read(s, in.getFileName().toString(),
+            file = new ControleExcelReader(names).read(s, in.getFileName().toString(),
                     LocalDate.now(), LocalDateTime.now());
         }
         Files.write(out, new ObjectMapper().writeValueAsBytes(file));

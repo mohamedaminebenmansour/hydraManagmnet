@@ -1,0 +1,38 @@
+{
+  "company": "SOC-A",
+  "banks": [
+    {"label": "Banque 1", "id": "banque-1", "name": "Banque 1", "kind": "banque", "owner": "SOC-A", "note": null},
+    {"label": "Banque 2", "id": "banque-2", "name": "Banque 2", "kind": "banque", "owner": "SOC-A", "note": "Compte d'exemple."},
+    {"label": "Banque SOC-B", "id": "banque-soc-b", "name": "Banque SOC-B", "kind": "banque", "owner": "SOC-B", "note": null},
+    {"label": "Caisse SOC-A", "id": "caisse-soc-a", "name": "Caisse SOC-A", "kind": "especes", "owner": "SOC-A", "note": null}
+  ],
+  "sites": [
+    {"sheet": "Caisse Chantier Alpha", "id": "chantier-alpha", "project": "Alpha"},
+    {"sheet": "Caisse Chantier Beta", "id": "chantier-beta", "project": "Beta"}
+  ],
+  "partners": [
+    {"sheet": "STE SOC-B Alpha", "id": "soc-b-alpha", "project": "Alpha", "owner": "SOC-B"},
+    {"sheet": "STE SOC-B Beta", "id": "soc-b-beta", "project": "Beta", "owner": "SOC-B"}
+  ],
+  "subcontractors": [
+    {"sheet": "ST Ali Alpha", "person": "Ali Exemple", "project": "Alpha"},
+    {"sheet": "ST Sami Beta", "person": "Sami El Exemple", "project": "Beta"},
+    {"sheet": "Sté Réseau Exemple", "person": "Sté Réseau Exemple", "project": "Gamma"}
+  ],
+  "projects": {"alpha": "Alpha", "beta": "Beta", "gamma": "Gamma", "soc-a": "SOC-A (frais généraux)"},
+  "persons": [
+    {"text": "ali", "name": "Ali Exemple"},
+    {"text": "sami", "name": "Sami El Exemple"},
+    {"text": "réseau", "name": "Sté Réseau Exemple"}
+  ],
+  "modes": [
+    {"text": "caisse soc-b", "name": "Caisse SOC-B"},
+    {"text": "soc-b", "name": "SOC-B"}
+  ],
+  "costs": [{"text": "direction", "name": "Versements direction (à préciser)"}],
+  "receipts": [{"text": "contrat exemple", "name": "Contrat Exemple"}],
+  "notDuplicate": ["pour direction"],
+  "internalRows": [606, 607],
+  "notAnArticle": ["soc-a", "soc-b"],
+  "rubriques": {"ST Sami El Exemple": "ST Sami Exemple"}
+}

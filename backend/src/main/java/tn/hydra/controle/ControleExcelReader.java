@@ -33,6 +33,9 @@ import java.util.regex.Pattern;
  * files can be read side by side. Where Python and Java differ (float text,
  * whitespace, {@code str.title()}, openpyxl cell values) a helper reproduces
  * the Python behaviour; see the "Python semantics" section at the end.
+ *
+ * <p>The names of the sheets, projects and persons come from {@link ControleNames}:
+ * never write a real one here.
  */
 @Component
 public class ControleExcelReader {
@@ -45,83 +48,15 @@ public class ControleExcelReader {
             {"esp", "Espèces"}, {"vir", "Virement"}, {"prél", "Prélèvement"}, {"prel", "Prélèvement"},
             {"vers", "Versement"}, {"ch", "Chèque"}, {"carte", "Carte"}, {"mand", "Mandat"}, {"mond", "Mandat"},
             {"trait", "Traite"}, {"télécharg", "Téléchargement"}, {"telecharg", "Téléchargement"},
-            {"caisse chantier", "Caisse chantier"}, {"caisse ngnet", "Caisse NGNET"}, {"ngnet", "NGNET"},
-            {"hani", "Hani Barkia"}};
-
-    private static final Map<String, String> PROJ = Map.ofEntries(
-            Map.entry("hajeb", "Hajeb"), Map.entry("hammed", "Hammed"),
-            Map.entry("ouled khalfallah", "Ouled Khalfallah"), Map.entry("zaghdoud", "Zaghdoud"),
-            Map.entry("guttar messiouta", "Guttar Messiouta"), Map.entry("soualem", "Soualem"),
-            Map.entry("sigat", "SIGAT (frais généraux)"), Map.entry("sidi rebeh", "Sidi Rebeh"),
-            Map.entry("msalsel", "Msalsel"), Map.entry("nebeur", "Nebeur"), Map.entry("alaa", "Alaa"));
-
-    private static final String[][] PERSONS = {
-            {"hamza", "Hamza Msalmi"}, {"ismai", "Ismaiil Mansouri"}, {"ismail", "Ismaiil Mansouri"},
-            {"hedi", "Med Hedi El Abed"}, {"houimli", "Ahmed Houimli"}, {"moula", "Abd El Moula"},
-            {"aymen", "Aymen Amri"}, {"haider", "Haider Methneni"}, {"taher", "Taher"}, {"nejib", "Nejib"},
-            {"ammar", "Ammar Hamdi"}, {"said", "Said"}, {"moncef", "Moncef"}, {"hamed", "Hamed"},
-            {"aqua", "Sté Aqua Réseau"}};
-
-    private static final Set<Integer> INTERNAL = Set.of(606, 607, 962, 963, 1647, 1648);
+            {"caisse chantier", "Caisse chantier"}};
 
     static final String ECHEANCE = "Caisse à échéance";
     static final String RECAP_SHEET = "Récap T.d.B dépenses";
 
-    private static final Map<String, String> ACCTS = Map.of(
-            "UIB SIGAT", "uib-sigat", "UIB OMAR", "uib-omar", "UIB NGNET", "uib-ngnet",
-            "Caisse SIGAT", "caisse-sigat");
+    private final ControleNames names;
 
-    /** sheet → (account id, project). Insertion order = convert.py order. */
-    static final LinkedHashMap<String, String[]> SITE = new LinkedHashMap<>();
-    /** sheet → (account id, project, owner). */
-    static final LinkedHashMap<String, String[]> PARTNER = new LinkedHashMap<>();
-    /** sheet → (person, project). Sheet names are exact, trailing spaces included. */
-    static final LinkedHashMap<String, String[]> ST_SHEETS = new LinkedHashMap<>();
-
-    static {
-        SITE.put("Caisse Chantier Hajeb", new String[]{"chantier-hajeb", "Hajeb"});
-        SITE.put("Caisse Chantier Hammed", new String[]{"chantier-hammed", "Hammed"});
-        SITE.put("Caisse Chantier Ouled Khalfalah", new String[]{"chantier-okh", "Ouled Khalfallah"});
-        SITE.put("Caisse Chantier Zaghdoud", new String[]{"chantier-zaghdoud", "Zaghdoud"});
-
-        PARTNER.put("STE NGNET Hajeb", new String[]{"ngnet-hajeb", "Hajeb", "NGNET"});
-        PARTNER.put("SOCIETE NGNET HAMMED", new String[]{"ngnet-hammed", "Hammed", "NGNET"});
-        PARTNER.put("STE NGNET OULED KHALFALLAH", new String[]{"ngnet-okh", "Ouled Khalfallah", "NGNET"});
-        PARTNER.put("SOCIETE HANI BARKIA", new String[]{"hb-zaghdoud", "Zaghdoud", "Hani Barkia"});
-
-        st("ST Ismail Hajeb", "Ismaiil Mansouri", "Hajeb");
-        st("S.T Ismaiil Mansouri zagh", "Ismaiil Mansouri", "Zaghdoud");
-        st("S.T Hamza Msalmi + AMIN Hajeb", "Hamza Msalmi", "Hajeb");
-        st("ST Hamza", "Hamza Msalmi", "Hajeb");
-        st("S.T Hamza Msalmi zagh", "Hamza Msalmi", "Zaghdoud");
-        st("S.T Med Hedi Abed", "Med Hedi El Abed", "Zaghdoud");
-        st("S.T Ahmed Houimli Hajeb", "Ahmed Houimli", "Hajeb");
-        st("S.T Ahmed Houimli", "Ahmed Houimli", "Hammed");
-        st("ST Abd El Moula ouled", "Abd El Moula", "Ouled Khalfallah");
-        st("ST Abd El Moula Hajeb", "Abd El Moula", "Hajeb");
-        st("S.T Aymen  Amri", "Aymen Amri", "Hammed");
-        st("ST Aymen Amri - Soualem", "Aymen Amri", "Soualem");
-        st("ST Haider Methneni", "Haider Methneni", "Hajeb");
-        st("S.T Taher Zagh", "Taher", "Zaghdoud");
-        st("ST TAHER o,kh ", "Taher", "Ouled Khalfallah");
-        st("st hamed O,KH", "Hamed", "Ouled Khalfallah");
-        st("ST NEJIB O,KH", "Nejib", "Ouled Khalfallah");
-        st("ST SAID TD O,KH", "Said", "Ouled Khalfallah");
-        st("st said R 500", "Said", "Ouled Khalfallah");
-        st("ST SAID ABRIS", "Said", "Ouled Khalfallah");
-        st("st said clôture", "Said", "Ouled Khalfallah");
-        st("ST Said BC", "Said", "Ouled Khalfallah");
-        st("MO RSE 150", "Équipe MO RSE 150", "Hajeb");
-        st("MO RSE 100", "Équipe MO RSE 100", "Hajeb");
-        st("MO RSP Hajeb", "Équipe MO RSP", "Hajeb");
-        st("MO Station surp", "Équipe MO station surpresseur", "Hajeb");
-        st("MO Hammed", "Moncef", "Hammed");
-        st("MO OULED KHALFALLAH", "Équipe MO Ouled Khalfallah", "Ouled Khalfallah");
-        st("Sté Aqua Réseau", "Sté Aqua Réseau", "Soualem / abris");
-    }
-
-    private static void st(String sheet, String person, String proj) {
-        ST_SHEETS.put(sheet, new String[]{person, proj});
+    public ControleExcelReader(ControleNames names) {
+        this.names = names;
     }
 
     private static final Pattern PERSON_START = Pattern.compile("^(st|s\\.t|s\\.t\\.|mo|sous|sté|ste )");
@@ -129,7 +64,7 @@ public class ControleExcelReader {
     private static final Pattern MO_START = Pattern.compile("^mo ");
     private static final Pattern OUVRAGE_START = Pattern.compile(
             "^(rsp|rse|station|surpress|abri|clôture|cloture|bc$|niche|ouvrage|regard|branchement|vanne)");
-    private static final Pattern DOUBLON_EXEMPT = Pattern.compile("^(cnss|agrement|prime|pour omar|gazoil|voiture omar)");
+    private static final Pattern DOUBLON_EXEMPT = Pattern.compile("^(cnss|agrement|prime|gazoil)");
     private static final Pattern SID_CLEAN = Pattern.compile("[^a-z0-9]+");
 
     private static final DateTimeFormatter GENERATED = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
@@ -142,11 +77,16 @@ public class ControleExcelReader {
      * Read the workbook. {@code today} is used for the date flags and {@code now}
      * for {@code meta.generated}, like convert.py's TODAY and datetime.now().
      *
-     * @throws BusinessRuleException IMPORT_FORMAT when the file is not a readable
+     * @throws BusinessRuleException IMPORT_NAMES when the private names file is not on the
+     *         server (see {@link ControleNamesConfig}); IMPORT_FORMAT when the file is not a readable
      *         .xlsx, a sheet is missing or a caisse sheet has no header row.
      */
     public ControleImportFile.ImportFile read(InputStream xlsx, String sourceName,
                                               LocalDate today, LocalDateTime now) {
+        if (names.missing()) {
+            throw new BusinessRuleException("IMPORT_NAMES", "Le fichier privé des noms (feuilles, projets, "
+                    + "sous-traitants) n'est pas installé sur le serveur. Voir docs/controle/NOMS-PRIVES.md.");
+        }
         XSSFWorkbook wb;
         try {
             wb = new XSSFWorkbook(xlsx);
@@ -161,7 +101,7 @@ public class ControleExcelReader {
     }
 
     /** One conversion: holds the state convert.py keeps in globals (seen, lines). */
-    private static final class Run {
+    private final class Run {
         private final XSSFWorkbook wb;
         private final boolean date1904;
         private final String todayIso;
@@ -179,24 +119,25 @@ public class ControleExcelReader {
         }
 
         ControleImportFile.ImportFile convert(String sourceName, LocalDateTime now) {
-            accounts.add(new ControleImportFile.Account("uib-sigat", "UIB SIGAT", "banque", "SIGAT", "", null));
-            accounts.add(new ControleImportFile.Account("uib-omar", "UIB OMAR", "banque", "SIGAT", "",
-                    "Compte SIGAT ; « OMAR » est seulement le nom de référence du compte."));
-            accounts.add(new ControleImportFile.Account("uib-ngnet", "UIB NGNET", "banque", "NGNET", "", null));
-            accounts.add(new ControleImportFile.Account("caisse-sigat", "Caisse SIGAT", "especes", "SIGAT", "",
-                    "À préciser : caisse espèces du bureau ?"));
-            SITE.forEach((sh, v) -> accounts.add(new ControleImportFile.Account(
-                    v[0], "Caisse chantier " + v[1], "chantier", "SIGAT", v[1], null)));
-            PARTNER.forEach((sh, v) -> accounts.add(new ControleImportFile.Account(
-                    v[0], "Caisse " + v[2] + " " + v[1], "partenaire", v[2], v[1], null)));
+            for (var b : names.banks()) {
+                accounts.add(new ControleImportFile.Account(b.id(), b.name(), b.kind(), b.owner(), "", b.note()));
+            }
+            for (var v : names.sites()) {
+                accounts.add(new ControleImportFile.Account(
+                        v.id(), "Caisse chantier " + v.project(), "chantier", names.company(), v.project(), null));
+            }
+            for (var v : names.partners()) {
+                accounts.add(new ControleImportFile.Account(
+                        v.id(), "Caisse " + v.owner() + " " + v.project(), "partenaire", v.owner(), v.project(), null));
+            }
             Sheet echeanceSheet = sheetOrNull(ECHEANCE);
             if (echeanceSheet != null) {
-                accounts.add(new ControleImportFile.Account("caisse-echeance", ECHEANCE, "echeance", "SIGAT", "", null));
+                accounts.add(new ControleImportFile.Account("caisse-echeance", ECHEANCE, "echeance", names.company(), "", null));
             }
 
             caisseCentral();
-            SITE.forEach((sh, v) -> loadBox(sh, v[0], v[1], false));
-            PARTNER.forEach((sh, v) -> loadBox(sh, v[0], v[1], true));
+            for (var v : names.sites()) loadBox(v.sheet(), v.id(), v.project(), null);
+            for (var v : names.partners()) loadBox(v.sheet(), v.id(), v.project(), v.owner());
             stSheets();
             if (echeanceSheet != null) echeance(echeanceSheet);
             rapprochement();
@@ -228,16 +169,18 @@ public class ControleExcelReader {
 
         void caisseCentral() {
             Sheet ws = sheet("Caisse Central");
+            Map<String, String> byLabel = new HashMap<>();
+            for (var b : names.banks()) byLabel.put(b.label(), b.id());
             for (int r = 4; r <= maxRow(ws); r++) {
                 final int row = r;
                 java.util.function.IntFunction<Object> g = c -> value(ws, row, c);
                 Double cr = num(g.apply(11)), db = num(g.apply(12));
                 if (!(truthy(cr) || truthy(db)) && !truthy(g.apply(8))) continue;
                 String cat = txt(g.apply(6)), dest = txt(g.apply(7)), desig = txt(g.apply(8));
-                String acct = ACCTS.getOrDefault(txt(g.apply(10)), "");
+                String acct = byLabel.getOrDefault(txt(g.apply(10)), "");
                 String date = day(g.apply(3));
                 double e = orZero(cr), d = orZero(db);
-                String kind = INTERNAL.contains(r) ? "transfert"
+                String kind = names.internalRows().contains(r) ? "transfert"
                         : (lower(cat).equals("caisse chantier") ? "transfert"
                         : (e != 0 && d == 0 ? "entree" : "sortie"));
                 L l = new L();
@@ -254,7 +197,9 @@ public class ControleExcelReader {
 
         // ── caisses chantier et partenaires ───────────────────────────────
 
-        void loadBox(String sheetName, String acct, String proj, boolean partner) {
+        /** {@code owner} = the partner who holds the box, null for a site box of the company. */
+        void loadBox(String sheetName, String acct, String proj, String owner) {
+            boolean partner = owner != null;
             Sheet ws = sheet(sheetName);
             HeaderRow hr = headerRow(ws);
             if (hr == null) {
@@ -285,7 +230,7 @@ public class ControleExcelReader {
                 if (e != 0 || d != 0) {
                     if (e != 0 && d == 0) {
                         l.poste = partner
-                                ? "Financement " + (sheetName.contains("NGNET") ? "NGNET" : "Hani Barkia")
+                                ? "Financement " + owner
                                 : "Alimentation reçue";
                     } else {
                         l.poste = posteOut("", dest, desig);
@@ -302,8 +247,8 @@ public class ControleExcelReader {
         // ── comptes sous-traitants ────────────────────────────────────────
 
         void stSheets() {
-            ST_SHEETS.forEach((sh, v) -> {
-                String person = v[0], proj = v[1];
+            for (var v : names.subcontractors()) {
+                String sh = v.sheet(), person = v.person(), proj = v.project();
                 Sheet ws = sheet(sh);
                 HeaderRow hr = headerRow(ws);
                 int h = hr == null ? 7 : hr.row;
@@ -326,7 +271,7 @@ public class ControleExcelReader {
                     s.mode = modeOf(g.apply(cMode)); s.desig = desig; s.link = "";
                     stLines.add(s);
                 }
-            });
+            }
         }
 
         // ── Caisse à échéance (after every other line: existing ids do not move) ──
@@ -407,10 +352,11 @@ public class ControleExcelReader {
                 else if (l.date.compareTo(todayIso) > 0 || l.date.compareTo("2023-01-01") < 0) f.add("date");
                 if (!l.party.isEmpty() && l.d > 0 && l.stLink == null && l.kind.equals("sortie")) f.add("hors-compte");
                 if (l.poste.equals("Avance sur bénéfice (ST)")) f.add("benefice");
-                if (l.kind.equals("transfert") && INTERNAL.contains(l.row)) f.add("interne");
+                if (l.kind.equals("transfert") && names.internalRows().contains(l.row)) f.add("interne");
                 l.flags = f;
             }
-            Set<String> doublonSheets = new HashSet<>(SITE.keySet());
+            Set<String> doublonSheets = new HashSet<>();
+            for (var v : names.sites()) doublonSheets.add(v.sheet());
             doublonSheets.add("Caisse Central");
             Map<List<Object>, List<L>> key = new LinkedHashMap<>();
             for (L l : lines) {
@@ -420,7 +366,7 @@ public class ControleExcelReader {
             key.forEach((k, g) -> {
                 double e = (Double) k.get(2), d = (Double) k.get(3);
                 if (g.size() > 1 && doublonSheets.contains((String) k.get(0))
-                        && !DOUBLON_EXEMPT.matcher((String) k.get(4)).lookingAt() && (e != 0 || d != 0)) {
+                        && !mayRepeat((String) k.get(4)) && (e != 0 || d != 0)) {
                     for (L l : g.subList(1, g.size())) l.flags.add("doublon");
                 }
             });
@@ -588,34 +534,36 @@ public class ControleExcelReader {
         return pyStrip(collapseSpaces(pyStr(v)));
     }
 
-    static String modeOf(Object m) {
+    String modeOf(Object m) {
         String t = lower(txt(m));
         if (t.isEmpty()) return "Non renseigné";
         for (String[] kv : MODES) {
             if (t.startsWith(kv[0])) return kv[1];
         }
+        for (var w : names.modes()) {
+            if (t.startsWith(w.text())) return w.name();
+        }
         return txt(m);
     }
 
-    static String projOf(Object v) {
+    String projOf(Object v) {
         String t = lower(txt(v));
-        String p = PROJ.get(t);
+        String p = names.projects().get(t);
         if (p != null) return p;
         return !t.isEmpty() ? pyTitle(txt(v)) : "Sans projet";
     }
 
-    static String personOf(Object v) {
+    String personOf(Object v) {
         String t = lower(txt(v));
         if (!PERSON_START.matcher(t).lookingAt() && !codePointsTo(t, 4).contains("st ")) return "";
-        for (String[] kp : PERSONS) {
-            if (t.contains(kp[0])) return kp[1];
-        }
-        return "";
+        String person = found(names.persons(), t);
+        return person == null ? "" : person;
     }
 
-    static String kw(String t) {
+    String kw(String t) {
         t = lower(t);
-        if (find("omar", t)) return "Versements « Omar » (à préciser)";
+        String named = found(names.costs(), t);
+        if (named != null) return named;
         if (find("carbur|gazoil|gasoil|essence|recharge", t)) return "Carburant";
         if (find("location|loyer|tractopelle|pelle|camion|voiture|transport|voyage", t)) return "Location et transport";
         if (find("caution|enregistrement|timbre|frais banc|agios|commission|acte de|redressement|recette fiscale|cnss|comptable", t)) {
@@ -626,7 +574,7 @@ public class ControleExcelReader {
         return "Autres charges";
     }
 
-    static String posteOut(String cat, String dest, String desig) {
+    String posteOut(String cat, String dest, String desig) {
         String c = lower(txt(cat)), d = lower(txt(dest)), s = lower(txt(desig));
         if (s.contains("avance sur benefice") || s.contains("avance sur bénéfice")) return "Avance sur bénéfice (ST)";
         for (String x : new String[]{c, d}) {
@@ -640,21 +588,34 @@ public class ControleExcelReader {
         return kw(s);
     }
 
-    static String natureIn(String desig, String cat) {
+    String natureIn(String desig, String cat) {
         String s = lower(txt(desig));
         if (s.contains("solde de départ")) return "Solde de départ";
         if (s.contains("prêt de")) return "Prêt reçu";
         if (s.contains("remboursement prêt") || s.contains("regule")) return "Remboursement de prêt";
         if (s.contains("caution")) return "Caution récupérée";
         if (s.contains("vente camion")) return "Vente d'un camion";
-        if (s.contains("karama")) return "Contrat Karama";
-        if (s.contains("benefice") || s.contains("bénéfice")) return "Bénéfice SIGAT";
+        String named = found(names.receipts(), s);
+        if (named != null) return named;
+        if (s.contains("benefice") || s.contains("bénéfice")) return "Bénéfice " + names.company();
         if (s.contains("décompte") || s.contains("decompte") || s.contains("budjet")) return "Décompte client";
         if (s.contains("encaissement projet")) return "Encaissement projet";
         if (s.contains("alimentation") || s.contains("virement") || s.contains("versement")) {
             return "Alimentation / virement reçu";
         }
         return "Autre entrée";
+    }
+
+    /** The name of the first word contained in {@code t}, or null. */
+    private static String found(List<ControleNames.Word> words, String t) {
+        for (var w : words) {
+            if (t.contains(w.text())) return w.name();
+        }
+        return null;
+    }
+
+    private boolean mayRepeat(String desig) {
+        return DOUBLON_EXEMPT.matcher(desig).lookingAt() || names.notDuplicate().stream().anyMatch(desig::startsWith);
     }
 
     static Integer col(List<String> vals, String... prefixes) {

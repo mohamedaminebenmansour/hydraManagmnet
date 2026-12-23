@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ControleService, CtlData, CtlLine, CtlStLine, CtlAccount, CtlStAccount, CtlJustif, CtlValid } from '@app/core/services/controle.service';
-import { GRP } from './controle-format';
+import { groupementsOf } from './controle-groups';
 
 interface TotalsResult { e: number; d: number; dj: number; n: number; }
 interface StTotalsResult { travaux: number; paye: number; solde: number; nonFound: number; }
@@ -33,7 +33,7 @@ export class ControleStore {
   loading = signal(false);
   error = signal(false);
 
-  /** 'grp' = only the three SIGAT-NGNET projects; 'all' = every project. */
+  /** 'grp' = only the projects shared with the main partner; 'all' = every project. */
   scope = signal<'grp' | 'all'>('grp');
 
   /** lineKey → CtlJustif (mutated by setJustif after a save). */
@@ -69,6 +69,13 @@ export class ControleStore {
     for (const a of stAccounts) m.set(a.id, a);
     return m;
   });
+
+  /** Partners of the imported file and their projects; the main partner first. */
+  groupements = computed(() => groupementsOf(this.data()?.accounts ?? []));
+  /** The partner with the most projects, or null when the company works alone. */
+  partner = computed(() => this.groupements()[0].partner);
+  /** Projects shared with the main partner. */
+  partnerProjects = computed(() => this.groupements()[0].projects ?? []);
 
   // ── Constructor: restore scope from localStorage, persist changes ─────────
   constructor() {
@@ -133,7 +140,7 @@ export class ControleStore {
 
   /** Whether a project is visible in the current scope. */
   inScope(proj: string): boolean {
-    return this.scope() === 'all' || GRP.includes(proj);
+    return this.scope() === 'all' || !this.partner() || this.partnerProjects().includes(proj);
   }
 
   /** Justification of a line (or undefined). */
@@ -194,17 +201,18 @@ export class ControleStore {
 
   /** Human-readable scope name for headings. */
   scopeName(): string {
-    return this.scope() === 'grp'
-      ? 'Hajeb, Hammed et Ouled Khalfallah'
+    return this.scope() === 'grp' && this.partner()
+      ? new Intl.ListFormat('fr').format(this.partnerProjects())
       : 'tous les projets';
   }
 
-  /** Sorted list of projects in scope (GRP projects first, then alphabetical). */
+  /** Sorted list of projects in scope (projects of the main partner first, then alphabetical). */
   projList(): string[] {
     const lines = this.data()?.lines ?? [];
     const set = new Set(lines.map(l => l.proj));
+    const grp = this.partnerProjects();
     return [...set].filter(p => this.inScope(p)).sort((a, b) =>
-      (GRP.indexOf(a) + 1 || 99) - (GRP.indexOf(b) + 1 || 99) || a.localeCompare(b, 'fr'));
+      (grp.indexOf(a) + 1 || 99) - (grp.indexOf(b) + 1 || 99) || a.localeCompare(b, 'fr'));
   }
 
   /** Account name that paid a subcontractor line, or null if not linked. */
@@ -219,7 +227,7 @@ export class ControleStore {
    * All subcontractor persons visible in the current scope, with their
    * accounts and totals. Same logic as the prototype:
    *   - include a person if any of their accounts is in scope, OR
-   *     (scope === 'grp' AND the person has an account in a GRP project)
+   *     (scope === 'grp' AND the person has an account in a project of the main partner)
    *   - also pick up "hors-compte" payments (lines flagged 'hors-compte' with
    *     party === person) and sum them as `hors`.
    */
@@ -230,7 +238,7 @@ export class ControleStore {
     for (const a of data.stAccounts) {
       const inScopeAcct = this.inScope(a.proj);
       const inScopeViaGrp = this.scope() === 'grp' &&
-        data.stAccounts.some(b => b.person === a.person && GRP.includes(b.proj));
+        data.stAccounts.some(b => b.person === a.person && this.partnerProjects().includes(b.proj));
       if (!inScopeAcct && !inScopeViaGrp) continue;
       const o = m.get(a.person) || { person: a.person, accts: [], travaux: 0, paye: 0, nf: 0, supplier: a.supplier };
       const t = this.stTotals(a.id);

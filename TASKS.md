@@ -175,6 +175,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T93, T98 |
 | T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T100 |
 | T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T101 |
+| T109 | **No real name in the repository**: names of the old cash Excel in a private file, invented names elsewhere (`docs/controle/NOMS-PRIVES.md`, D235). No migration | claude | review | `claude/project-thread-uz71a5` | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -197,6 +198,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **No real name in the repository (claude, 2026-12-23)** — T109, D235, no migration. The Excel import reads its names from a private file on the server; without it only the `.xlsx` import stops, with a message. Same lines and ids as before. Never write a real name in a file, a branch, a commit or a pull request.
 - **Money to claim (claude, 2026-12-23)** — T104, branch `feature/money-to-claim` on top of T95, migration **V124**, D234. Interest needs the acceptance date of the bills and a rate typed by the company; without them HYDRA says what is missing.
 - **Register of letters (claude, 2026-12-23)** — T95, branch `feature/letter-register` on top of T94, migration **V123**, D233. A page that needs a letter opens `/courriers?modele=<code>`; it never writes a letter itself. Every PDF takes its letters from
   `common/PdfFonts`.

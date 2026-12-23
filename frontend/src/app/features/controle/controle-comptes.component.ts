@@ -17,7 +17,7 @@ interface AcctGroup { kind: string; title: string; accounts: { acct: CtlAccount;
   template: `
     <div>
       <h1>Les comptes</h1>
-      <p class="lead">Les trois comptes UIB, la caisse SIGAT, les caisses chantier et les caisses NGNET de chaque projet. Les chiffres comptent seulement les lignes de {{ store.scopeName() }}. « Caisse Central » n'est pas un compte : c'est la somme des comptes UIB et de la caisse SIGAT.</p>
+      <p class="lead">Les banques, la caisse du bureau, les caisses chantier et les caisses des partenaires. Les chiffres comptent seulement les lignes de {{ store.scopeName() }}. « Caisse Central » n'est pas un compte : c'est la somme des banques et de la caisse du bureau.</p>
     </div>
 
     <!-- Caisse Central (virtual view) -->
@@ -26,7 +26,7 @@ interface AcctGroup { kind: string; title: string; accounts: { acct: CtlAccount;
         <h2>Caisse Central (vue réunie)</h2>
         <span class="badge">Vue</span>
       </div>
-      <p class="muted small">La feuille « Caisse Central » de l'Excel : UIB SIGAT + UIB OMAR + UIB NGNET + caisse SIGAT, avec toutes ses lignes.</p>
+      <p class="muted small">La feuille « Caisse Central » de l'Excel : les banques et la caisse du bureau, avec toutes ses lignes.</p>
       <div class="row"><span>Entrées</span><b class="num pos">{{ money(ccTotals().e) }}</b></div>
       <div class="row"><span>Sorties</span><b class="num neg">{{ money(ccTotals().d) }}</b></div>
       <div class="row"><span>Lignes</span><b class="num">{{ ccTotals().n.toLocaleString('fr-FR') }}</b></div>

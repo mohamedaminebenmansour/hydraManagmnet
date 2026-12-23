@@ -1,6 +1,6 @@
 package tn.hydra.controle;
 
-import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -15,15 +15,6 @@ public final class ControleRubriques {
 
     private ControleRubriques() {}
 
-    /** The 27 recap headers, trimmed, in the Excel order. */
-    public static final List<String> RUBRIQUES = List.of(
-            "Abri Forage", "Charge sur marché", "Conduite en PEHD", "Conduite en Fonte",
-            "Piéces spéciales", "piéces des niches", "RSP", "Clôture", "BC", "Local GDA",
-            "RSE 500", "RSE 150 D", "RSE 100 M", "Station de Surpresseur", "Travaux GC",
-            "Travaux Divers", "ST Abd Moula", "ST Med Hedi El Abed", "ST Ahmed Houimli",
-            "ST Aymen Amri", "ST Hamza Msalmi", "ST Ismaiil Mansouri", "MO RSP", "MO RSE 500",
-            "MO RSE 150", "MO RSE 100", "ST Haider Methneni");
-
     private static final Set<String> FOURNITURES = Set.of(
             "Conduite en PEHD", "Conduite en Fonte", "Piéces spéciales", "piéces des niches");
     private static final Set<String> OUVRAGES = Set.of(
@@ -31,8 +22,11 @@ public final class ControleRubriques {
             "Clôture", "Local GDA", "Réservoir existant");
     private static final Set<String> TRAVAUX = Set.of("Travaux GC", "Travaux Divers", "BC");
 
-    /** Rubrique of a line from its article (alias or rule) and its raw_key (plain(cat)). */
-    public static String rubrique(String article, String rawKey) {
+    /**
+     * Rubrique of a line from its article (alias or rule) and its raw_key (plain(cat)).
+     * {@code named}: articles that this Excel writes differently in its recap ({@link ControleNames}).
+     */
+    public static String rubrique(String article, String rawKey, Map<String, String> named) {
         String a = article == null ? "" : article;
         String k = rawKey == null ? "" : rawKey;
         if (k.equals("local gda")) return "Local GDA";
@@ -45,9 +39,8 @@ public final class ControleRubriques {
             case "RSE 150": return "RSE 150 D";
             case "RSE 100": return "RSE 100 M";
             case "Station de surpresseur": return "Station de Surpresseur";
-            case "ST Abd El Moula": return "ST Abd Moula";
             case "Travaux divers / GC": return k.contains("gc") ? "Travaux GC" : "Travaux Divers";
-            default: return a; // a recap header stays itself; anything else is outside the recap
+            default: return named.getOrDefault(a, a); // a recap header stays itself; anything else is outside the recap
         }
     }
 

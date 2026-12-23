@@ -49,7 +49,7 @@ import { VLABEL, money, slug } from './controle-format';
         </tbody>
       </table>
     </div>
-    <p class="muted small">Solde positif : SIGAT lui doit encore. Négatif : il a reçu plus que ses travaux enregistrés.</p>
+    <p class="muted small">Solde positif : nous lui devons encore. Négatif : il a reçu plus que ses travaux enregistrés.</p>
   `,
   styles: [`
     h1 { font-size: 22px; margin: 0 0 4px; color: var(--ctl-ink, #16212b); letter-spacing: -.015em; }

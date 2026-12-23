@@ -5,28 +5,28 @@ import { ControleStore } from './controle.store';
 import { LinesTableComponent } from './lines-table.component';
 import { ValidationBlockComponent } from './validation-block.component';
 import { CtlLine, CtlAccount } from '@app/core/services/controle.service';
-import { GRP, money, pct, slug } from './controle-format';
+import { money, pct, slug } from './controle-format';
 
-interface NgnetSection {
+interface PartnerSection {
   project: string;
   box: CtlAccount;
-  ngTotal: number;
-  sigOut: number;
+  partnerOut: number;
+  ownOut: number;
   encT: number;
   byPoste: { poste: string; total: number }[];
   entries: { label: string; amount: number }[];
-  ngPreset: (l: CtlLine) => boolean;
-  uibngPreset: ((l: CtlLine) => boolean) | null;
+  boxPreset: (l: CtlLine) => boolean;
+  bankPreset: ((l: CtlLine) => boolean) | null;
 }
 
 /**
- * ControleNgnetComponent — port of pageNgnet() from the prototype.
- * For each GRP project (Hajeb, Hammed, Ouled Khalfallah): KPIs, category
- * breakdown, entries, lines table of the partner box (sens=out), UIB NGNET
+ * ControlePartenaireComponent — port of the partner meeting page from the prototype.
+ * For each project shared with the main partner of the file: KPIs, category
+ * breakdown, entries, lines table of the partner box (sens=out), partner bank
  * lines, and a validation block.
  */
 @Component({
-    selector: 'app-controle-ngnet',
+    selector: 'app-controle-partenaire',
     imports: [RouterLink, ButtonModule, LinesTableComponent, ValidationBlockComponent],
     template: `
     <div class="no-print">
@@ -35,8 +35,8 @@ interface NgnetSection {
       </button>
     </div>
     <div>
-      <h1>Réunion avec NGNET</h1>
-      <p class="lead">Pour chaque projet du groupement : ce que NGNET a payé directement, ce que SIGAT a payé, et ce qui est entré sur les comptes. Les décomptes payés par le client ne sont pas dans l'Excel : la marge et la part de chacun restent à établir avec NGNET.</p>
+      <h1>Réunion avec {{ store.partner() ?? 'le partenaire' }}</h1>
+      <p class="lead">Pour chaque projet du groupement : ce que le partenaire a payé directement, ce que notre société a payé, et ce qui est entré sur les comptes. Les décomptes payés par le client ne sont pas dans l'Excel : la marge et la part de chacun restent à établir avec lui.</p>
     </div>
     @for (s of sections(); track s.project) {
       <section class="card">
@@ -47,16 +47,16 @@ interface NgnetSection {
 
         <!-- KPIs -->
         <div class="kpis">
-          <div class="kpi"><span>Payé par NGNET (caisse NGNET)</span><b>{{ money(s.ngTotal) }}</b><small>TND</small></div>
-          <div class="kpi"><span>Payé depuis les comptes UIB, caisse SIGAT et caisse chantier</span><b>{{ money(s.sigOut) }}</b><small>TND</small></div>
-          <div class="kpi"><span>Coût total</span><b>{{ money(s.ngTotal + s.sigOut) }}</b><small>{{ pct(s.ngTotal / (s.ngTotal + s.sigOut || 1)) }} payé par NGNET</small></div>
-          <div class="kpi"><span>Reçu sur les comptes SIGAT</span><b class="pos">{{ money(s.encT) }}</b><small>encaissements du projet</small></div>
+          <div class="kpi"><span>Payé par {{ store.partner() }} (sa caisse)</span><b>{{ money(s.partnerOut) }}</b><small>TND</small></div>
+          <div class="kpi"><span>Payé depuis les banques, la caisse du bureau et la caisse chantier</span><b>{{ money(s.ownOut) }}</b><small>TND</small></div>
+          <div class="kpi"><span>Coût total</span><b>{{ money(s.partnerOut + s.ownOut) }}</b><small>{{ pct(s.partnerOut / (s.partnerOut + s.ownOut || 1)) }} payé par {{ store.partner() }}</small></div>
+          <div class="kpi"><span>Reçu sur nos comptes</span><b class="pos">{{ money(s.encT) }}</b><small>encaissements du projet</small></div>
         </div>
 
         <!-- Split: category breakdown + entries -->
         <div class="split">
           <div>
-            <h3>Ce que NGNET a payé, par catégorie</h3>
+            <h3>Ce que {{ store.partner() }} a payé, par catégorie</h3>
             <div class="ctl-tw">
               <table>
                 <tbody>
@@ -81,25 +81,25 @@ interface NgnetSection {
           </div>
         </div>
 
-        <!-- NGNET box lines (sorties only) -->
-        <ctl-lines-table [preset]="s.ngPreset" [hideAcct]="true" [hideProj]="true"
-                         title="Lignes de la caisse NGNET {{ s.project }}"
+        <!-- Partner box lines (sorties only) -->
+        <ctl-lines-table [preset]="s.boxPreset" [hideAcct]="true" [hideProj]="true"
+                         title="Lignes de la caisse {{ store.partner() }} {{ s.project }}"
                          [initialFilters]="{ sens: 'out' }" />
 
-        <!-- UIB NGNET lines (if any) -->
-        @if (s.uibngPreset) {
-          <ctl-lines-table [preset]="s.uibngPreset" [hideAcct]="true" [hideProj]="true"
-                           title="Lignes UIB NGNET pour {{ s.project }}" />
+        <!-- Lines of the partner's bank account (if any) -->
+        @if (s.bankPreset) {
+          <ctl-lines-table [preset]="s.bankPreset" [hideAcct]="true" [hideProj]="true"
+                           title="Lignes de la banque {{ store.partner() }} pour {{ s.project }}" />
         }
 
         <!-- Validation -->
-        <ctl-validation-block [key]="'ngnet-' + slug(s.project)"
-                               [label]="'Validation avec NGNET — ' + s.project"
+        <ctl-validation-block [key]="partnerKey() + '-' + slug(s.project)"
+                               [label]="'Validation avec ' + store.partner() + ' — ' + s.project"
                                [suggestedBalance]="null" />
       </section>
     }
     @if (sections().length === 0) {
-      <div class="empty">Aucun projet du groupement NGNET (Hajeb, Hammed, Ouled Khalfallah) dans les données importées.</div>
+      <div class="empty">Aucune caisse de partenaire dans les données importées.</div>
     }
   `,
     styles: [`
@@ -141,36 +141,38 @@ interface NgnetSection {
     }
   `]
 })
-export class ControleNgnetComponent {
+export class ControlePartenaireComponent {
   protected store = inject(ControleStore);
 
   protected money = money;
   protected pct = pct;
   protected slug = slug;
+  /** Start of the validation key: it may hold no « - » (ControleValidationService). */
+  protected partnerKey = computed(() => slug(this.store.partner() ?? '').replace(/-/g, ''));
 
-  sections = computed<NgnetSection[]>(() => {
+  sections = computed<PartnerSection[]>(() => {
     const data = this.store.data();
     if (!data) return [];
     const lines = data.lines;
     const accounts = data.accounts;
 
-    // Find bank accounts whose name contains 'NGNET' (for the UIB NGNET table)
-    const uibNgAcctIds = accounts
-      .filter(a => a.kind === 'banque' && a.name.toUpperCase().includes('NGNET'))
+    const partner = this.store.partner();
+    const partnerBankIds = accounts
+      .filter(a => a.kind === 'banque' && a.owner === partner)
       .map(a => a.id);
 
-    return GRP.map(project => {
-      // Find the partner (NGNET) box for this project
-      const box = accounts.find(a => a.kind === 'partenaire' && a.project === project);
+    return this.store.partnerProjects().map(project => {
+      // Find the partner's box for this project
+      const box = accounts.find(a => a.kind === 'partenaire' && a.owner === partner && a.project === project);
       if (!box) return null;
 
-      const ng = lines.filter(l => l.acct === box.id);
-      const sig = lines.filter(l => l.proj === project && l.acct !== box.id);
-      const enc = sig.filter(l => this.store.inAmt(l) > 0);
+      const boxLines = lines.filter(l => l.acct === box.id);
+      const own = lines.filter(l => l.proj === project && l.acct !== box.id);
+      const enc = own.filter(l => this.store.inAmt(l) > 0);
 
-      // NGNET payments by category
+      // Payments of the partner by category
       const byPosteMap = new Map<string, number>();
-      for (const l of ng) {
+      for (const l of boxLines) {
         byPosteMap.set(l.poste, (byPosteMap.get(l.poste) ?? 0) + l.d);
       }
 
@@ -182,27 +184,27 @@ export class ControleNgnetComponent {
         encMap.set(k, (encMap.get(k) ?? 0) + this.store.inAmt(l));
       }
 
-      const ngTotal = ng.reduce((s, l) => s + l.d, 0);
-      const sigOut = this.store.totals(sig).d;
+      const partnerOut = boxLines.reduce((s, l) => s + l.d, 0);
+      const ownOut = this.store.totals(own).d;
       const encT = enc.reduce((s, l) => s + this.store.inAmt(l), 0);
 
-      // UIB NGNET preset (if any bank accounts with 'NGNET' in the name exist)
-      const uibngPreset = uibNgAcctIds.length > 0
-        ? ((l: CtlLine) => uibNgAcctIds.includes(l.acct) && l.proj === project)
+      // Lines of the partner's bank accounts, if they have one
+      const bankPreset = partnerBankIds.length > 0
+        ? ((l: CtlLine) => partnerBankIds.includes(l.acct) && l.proj === project)
         : null;
 
       return {
         project,
         box,
-        ngTotal,
-        sigOut,
+        partnerOut,
+        ownOut,
         encT,
         byPoste: [...byPosteMap.entries()].map(([poste, total]) => ({ poste, total })).sort((a, b) => b.total - a.total),
         entries: [...encMap.entries()].map(([label, amount]) => ({ label, amount })).sort((a, b) => b.amount - a.amount),
-        ngPreset: (l: CtlLine) => l.acct === box.id,
-        uibngPreset,
+        boxPreset: (l: CtlLine) => l.acct === box.id,
+        bankPreset,
       };
-    }).filter((s): s is NgnetSection => s !== null);
+    }).filter((s): s is PartnerSection => s !== null);
   });
 
   print(): void {

@@ -40,8 +40,8 @@ class PasswordPolicyTest {
 
     @Test
     void companyNameInside_refused() {
-        // contains "chantier" and "sigat"
-        List<String> errors = policy.validate(null, "Sigat2026Chantier");
+        ReflectionTestUtils.setField(policy, "companyWords", List.of("Hydroexemple"));
+        List<String> errors = policy.validate(null, "HydroEXEMPLE2026xy");
         assertThat(errors).isNotEmpty();
         assertThat(errors).anyMatch(m -> m.contains("nom") || m.contains("entreprise"));
     }

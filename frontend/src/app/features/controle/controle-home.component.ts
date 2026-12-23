@@ -4,7 +4,7 @@ import { ControleStore } from './controle.store';
 import { SourceMatrixComponent } from './source-matrix.component';
 import { LinesTableComponent } from './lines-table.component';
 import { CtlLine } from '@app/core/services/controle.service';
-import { GRP, FLAGS, money, money0, pct, slug } from './controle-format';
+import { FLAGS, money, money0, pct, slug } from './controle-format';
 
 interface FlagCount { flag: string; count: number; }
 
@@ -28,7 +28,7 @@ interface AcctJustif {
 
     <!-- KPIs -->
     <div class="kpis">
-      <div class="kpi"><span>Entrées</span><b class="pos">{{ money(totals().e) }}</b><small>TND, y compris l'argent mis par NGNET dans ses caisses</small></div>
+      <div class="kpi"><span>Entrées</span><b class="pos">{{ money(totals().e) }}</b><small>TND, y compris l'argent mis par un partenaire dans ses caisses</small></div>
       <div class="kpi"><span>Sorties</span><b class="neg">{{ money(totals().d) }}</b><small>TND, hors transferts entre comptes</small></div>
       <div class="kpi"><span>Lignes</span><b>{{ totals().n.toLocaleString('fr-FR') }}</b><small>dans tous les comptes</small></div>
       <div class="kpi"><span>Sorties justifiées</span><b>{{ totals().d ? pct(totals().dj / totals().d) : '—' }}</b><small>{{ money(totals().dj) }} TND justifiés</small></div>
