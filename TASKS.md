@@ -164,6 +164,10 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | done | `claude/project-thread-2c0cxn` | T87 |
 | T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting, ON at the start (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | done | after T91 | T91 |
 | T93 | **Taxes of a purchase**: a list the company changes (TVA, FODEC, stamp, others), each value with its first day, kept by the invoice (`docs/modules/purchase/taxes-achat.md`, V114, D225) | claude | review | `claude/project-thread-2c0cxn` | T85, T92 |
+| T94 | **Contract card, délai clock, suspension workflow** (`plan-metier/54` R-54-01, R-54-02). Spec first | — | todo | — | — |
+| T95 | **Letter register** with generated number and stamped scan (`54` R-54-03) | — | todo | — | — |
+| T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06) | — | todo | — | — |
+| T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08) | — | todo | — | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
