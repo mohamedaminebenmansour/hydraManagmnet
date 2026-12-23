@@ -80,6 +80,44 @@ class LetterTest extends ServerTest {
         assertThat(JsonPath.<List<Object>>read(ok(get(owner, "/api/history/LETTER?id=" + id)), "$[*]")).isNotEmpty();
     }
 
+    /** LR8: a cancelled letter asks nothing any more; another stamped letter takes its place; an answered stop keeps its story. LR6: a finished stop is written with its last day. */
+    @Test
+    void aCancelledLetter_isNoLongerARequest() {
+        String cause = JsonPath.<List<String>>read(ok(get(owner, "/api/stops/options")), "$.causes[?(@.label == 'Ordre du client')].id").getFirst(), stop = UUID.randomUUID().toString();
+        ok(form(owner, "/api/stops", "stop", "{\"id\":\"" + stop + "\",\"projectId\":\"" + site + "\",\"causeId\":\"" + cause + "\",\"startedOn\":\"" + today.minusDays(9) + "\",\"endedOn\":\"" + today.minusDays(6)
+                + "\",\"version\":0}", "files", "image/png", 1));
+        assertThat(JsonPath.<String>read(ok(post(owner, API + "/prepare", "{\"code\":\"STOP\",\"stopId\":\"" + stop + "\"}")), "$.body"))
+                .contains("les travaux ont été arrêtés du " + LetterWords.day(today.minusDays(9)) + " au " + LetterWords.day(today.minusDays(6)) + " (4 jours)");
+        String first = stamped(stop, today.minusDays(3)), second = stamped(stop, today.minusDays(1));
+        String s = ok(get(owner, "/api/stops/" + stop));
+        assertThat(JsonPath.<String>read(s, "$.requestedOn")).isEqualTo(today.minusDays(3).toString());
+        String why = "{\"text\":\"Mauvais texte\",\"version\":2}";
+        ok(post(owner, API + "/" + first + "/cancel", why));
+        s = ok(get(owner, "/api/stops/" + stop));
+        assertThat(JsonPath.<String>read(s, "$.requestedOn")).as("the second letter").isEqualTo(today.minusDays(1).toString());
+        assertThat(JsonPath.<String>read(s, "$.requestRef")).endsWith("-0002");
+        assertThat(JsonPath.<List<String>>read(s, "$.files[*].kind")).containsExactly("PROOF", "REQUEST");
+        ok(post(owner, API + "/" + second + "/cancel", why));
+        s = ok(get(owner, "/api/stops/" + stop));
+        assertThat(JsonPath.<String>read(s, "$.state")).isEqualTo("TO_REQUEST");
+        assertThat(JsonPath.<Object>read(s, "$.requestRef")).isNull();
+        assertThat(JsonPath.<List<String>>read(s, "$.files[*].kind")).containsExactly("PROOF");
+
+        String third = stamped(stop, today);
+        int version = JsonPath.read(ok(get(owner, "/api/stops/" + stop)), "$.version");
+        ok(form(owner, "/api/stops/" + stop + "/refuse", "answer", "{\"on\":\"" + today + "\",\"text\":\"Non\",\"version\":" + version + "}", "file", "image/png", 0));
+        ok(post(owner, API + "/" + third + "/cancel", why));
+        assertThat(JsonPath.<String>read(ok(get(owner, "/api/stops/" + stop)), "$.state")).isEqualTo("REFUSED");
+    }
+
+    private String stamped(String stop, LocalDate on) {
+        String id = UUID.randomUUID().toString();
+        ok(create(owner, id, "OUT", on, null, "Nous demandons l'arrêt", 10, null, stop));
+        ok(post(owner, API + "/" + id + "/issue?version=0", ""));
+        ok(stamp(owner, id, on, 1, 1));
+        return id;
+    }
+
     /** LR8: the company that blocks a request without proof also blocks its letter. */
     @Test
     void aRequestWithoutProof_followsTheRuleOfTheCompany() {
@@ -106,6 +144,8 @@ class LetterTest extends ServerTest {
         ok(post(owner, API + "/" + id + "/issue?version=0", ""));
         ok(stamp(owner, id, today.minusDays(1), 1, 1));
         assertThat(JsonPath.<List<String>>read(ok(get(owner, market + "/delay")), "$.orders[*].reservedOn")).containsExactly(today.minusDays(1).toString());
+        ok(post(owner, API + "/" + id + "/cancel", "{\"text\":\"Réserves retirées\",\"version\":2}"));
+        assertThat(JsonPath.<List<Object>>read(ok(get(owner, market + "/delay")), "$.orders[*].reservedOn")).containsExactly((Object) null);
     }
 
     /** LR1, LR9: the register follows the one the company keeps on paper; a cancelled letter keeps its number. */

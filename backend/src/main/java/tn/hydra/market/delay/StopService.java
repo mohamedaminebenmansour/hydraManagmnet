@@ -143,6 +143,19 @@ public class StopService {
         audit.log("STOP_REQUESTED", "mkt_stop", id, "{\"on\":\"" + on + "\"}");
     }
 
+    /** T95 (LR8): that letter is cancelled: the stop is to ask again, unless the client has already answered. */
+    @Transactional
+    public void letterCancelled(AppUser me, UUID id, String number, List<UUID> copies) {
+        int done = jdbc.update("""
+                update mkt_stop s set requested_on = null, request_ref = null, version = version + 1, updated_by = ?, updated_at = now()
+                 where id = ? and org_id = ? and cancelled_at is null and request_ref = left(?, 60) and refused_on is null
+                   and not exists (select 1 from mkt_service_order o where o.stop_id = s.id and o.cancelled_at is null)
+                """, me.getId(), id, me.getOrgId(), number);
+        if (done == 0) return;
+        for (UUID copy : copies) jdbc.update("update mkt_stop_file set removed_at = now(), removed_by = ? where stop_id = ? and org_id = ? and document_id = ? and removed_at is null", me.getId(), id, me.getOrgId(), copy);
+        audit.log("STOP_STEP_UNDONE", "mkt_stop", id, "{}");
+    }
+
     @Transactional
     public void refuse(Authentication auth, AppUser me, UUID id, AnswerRequest r, MultipartFile paper) {
         StopQuery.Row s = follow(me, id, false);

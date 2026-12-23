@@ -68,7 +68,7 @@ type Step = '' | 'stamp' | 'file' | 'close' | 'cancel';
             }
             @case ('cancel') {
               <section class="step"><h3>Annuler ce courrier</h3>
-                <hydra-field label="Pourquoi ?" for="lp-why2" [help]="l.number ? 'Le numéro reste dans le registre, avec cette raison.' : ''"><input #x id="lp-why2" class="hy-input" maxlength="300" [value]="text()" (input)="text.set(x.value); typing.set(true)" /></hydra-field>
+                <hydra-field label="Pourquoi ?" for="lp-why2" [help]="cancelHelp(l)"><input #x id="lp-why2" class="hy-input" maxlength="300" [value]="text()" (input)="text.set(x.value); typing.set(true)" /></hydra-field>
                 <div class="acts"><hydra-button kind="danger" icon="remove" label="Annuler le courrier" [disabled]="text().trim().length < 3" [busy]="busy()" (press)="run(api.cancel(l.id, text().trim(), l.version), 'Courrier annulé')" /><hydra-button label="Garder" (press)="step.set('')" /></div></section>
             }
           }
@@ -139,6 +139,12 @@ export class LetterPanelComponent {
   protected readonly title = computed(() => { const l = this.letter(); return l?.number ? `Courrier ${l.number}` : 'Brouillon de courrier'; });
 
   show(l: Letter): void { this.letter.set(l); this.step.set(''); this.file.set(null); this.typing.set(false); this.busy.set(false); this.open.set(true); }
+
+  protected cancelHelp(l: Letter): string {
+    if (!l.number) return '';
+    const kept = 'Le numéro reste dans le registre, avec cette raison.';
+    return l.proven && l.direction === 'OUT' && l.link ? `${kept} La demande faite par cette lettre est annulée aussi (${l.link}), sauf si le client a déjà répondu.` : kept;
+  }
 
   protected start(step: Step): void { this.on.set(tunisToday()); this.text.set(''); this.file.set(null); this.typing.set(false); this.step.set(step); }
 

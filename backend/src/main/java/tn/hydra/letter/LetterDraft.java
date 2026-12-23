@@ -55,6 +55,9 @@ public class LetterDraft {
             v.put("cause", s.cause());
             v.put("premier jour", LetterWords.day(s.startedOn()));
             v.put("dernier jour", s.endedOn() == null ? "à ce jour" : LetterWords.day(s.endedOn()));
+            v.put("période", s.endedOn() == null ? "sont arrêtés depuis le " + LetterWords.day(s.startedOn())
+                    : s.endedOn().equals(s.startedOn()) ? "ont été arrêtés le " + LetterWords.day(s.startedOn()) + " (1 jour)"
+                    : "ont été arrêtés du " + LetterWords.day(s.startedOn()) + " au " + LetterWords.day(s.endedOn()) + " (" + s.days() + " jours)");
             v.put("jours", String.valueOf(s.days()));
             v.put("lieu", s.place());
             v.put("mesure", (s.rainMm() == null ? "" : "Pluie relevée : " + number(s.rainMm()) + " mm. ") + (s.windKmh() == null ? "" : "Vent relevé : " + number(s.windKmh()) + " km/h."));
