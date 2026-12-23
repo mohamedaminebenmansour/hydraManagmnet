@@ -8,17 +8,23 @@ import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 
+/** Empty: no limit; NaN: not an amount. */
+const limit = (text: string): number | null => {
+  const t = text.replace(/\s/g, '');
+  return !t ? null : /^\d{1,12}([.,]\d{1,3})?$/.test(t) ? Number(t.replace(',', '.')) : NaN;
+};
+
 /** « Ajouter une taxe » or « Changer » one (PX1, PX2): its value, its first day, and why. */
 @Component({
   selector: 'app-purchase-tax-form',
   imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel [title]="tax() ? 'Changer « ' + tax()!.name + ' »' : 'Ajouter une taxe'" [(open)]="open" [dirty]="dirty()">
+    <hydra-panel [title]="tax() ? 'Changer « ' + tax()!.name + ' »' : withholding() ? 'Ajouter une retenue à la source' : 'Ajouter une taxe'" [(open)]="open" [dirty]="dirty()">
       <div class="form">
         @if (!tax()) {
-          <hydra-choice label="Sorte" [options]="families" [value]="family()" (valueChange)="setFamily($any($event))" />
-          <hydra-field label="Nom" for="pt-name" [error]="tried() && nameBad() ? 'Écrivez le nom de la taxe.' : ''" help="Comme il est écrit sur les factures.">
+          @if (!withholding()) { <hydra-choice label="Sorte" [options]="families" [value]="family()" (valueChange)="setFamily($any($event))" /> }
+          <hydra-field label="Nom" for="pt-name" [error]="tried() && nameBad() ? 'Écrivez le nom.' : ''" [help]="withholding() ? 'Pour qui elle est : par exemple « Fournisseur, société à 20 % ».' : 'Comme il est écrit sur les factures.'">
             <input #n id="pt-name" class="hy-input" maxlength="60" [value]="name()" (input)="name.set(n.value); dirty.set(true)" />
           </hydra-field>
           @if (family() === 'OTHER') {
@@ -32,8 +38,16 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
                        [help]="tax()?.now == null ? '' : 'Aujourd\\'hui : ' + text(tax()!.now!)">
             <input #v id="pt-value" class="hy-input num" inputmode="decimal" maxlength="12" [value]="value()" (input)="value.set(v.value); dirty.set(true)" />
           </hydra-field>
-          <hydra-field label="À partir du" for="pt-from" [error]="tried() && !from() ? 'Indiquez le premier jour.' : ''" help="Les factures d'avant gardent leur valeur.">
+          <hydra-field label="À partir du" for="pt-from" [error]="tried() && !from() ? 'Indiquez le premier jour.' : ''" [help]="withholding() ? 'La date du paiement décide.' : 'Les factures d\\'avant gardent leur valeur.'">
             <hydra-date-input inputId="pt-from" [value]="from()" (valueChange)="from.set($event); dirty.set(true)" />
+          </hydra-field>
+        </div>
+        <div class="two">
+          <hydra-field label="Seulement à partir de (TND TTC)" for="pt-min" [error]="tried() && limitsBad() ? 'Deux montants, le premier plus petit que le deuxième.' : ''" [help]="withholding() ? 'Le total de la facture. Vide : toujours.' : 'Vide : toujours.'">
+            <input #a id="pt-min" class="hy-input num" inputmode="decimal" maxlength="14" [value]="min()" (input)="min.set(a.value); dirty.set(true)" />
+          </hydra-field>
+          <hydra-field label="Et moins de (TND TTC)" for="pt-max" help="Vide : pas de limite.">
+            <input #b id="pt-max" class="hy-input num" inputmode="decimal" maxlength="14" [value]="max()" (input)="max.set(b.value); dirty.set(true)" />
           </hydra-field>
         </div>
         <hydra-field label="Texte ou raison" for="pt-reason" [error]="tried() && reason().trim().length < 3 ? 'Écrivez la loi ou la raison.' : ''" help="Par exemple : loi de finances 2027, art. 12.">
@@ -72,6 +86,10 @@ export class PurchaseTaxFormComponent {
   protected readonly inBase = signal(false);
   protected readonly value = signal('');
   protected readonly from = signal('');
+  /** T100: only for a total from this amount, and under this one. */
+  protected readonly min = signal('');
+  protected readonly max = signal('');
+  protected readonly withholding = computed(() => this.family() === 'WITHHOLDING');
   protected readonly reason = signal('');
 
   private readonly number = computed(() => {
@@ -79,14 +97,24 @@ export class PurchaseTaxFormComponent {
     return (this.mode() === 'PERCENT' ? /^\d{1,3}([.,]\d{1,2})?$/ : /^\d{1,7}([.,]\d{1,3})?$/).test(t) ? Number(t.replace(',', '.')) : NaN;
   });
   protected readonly valueBad = computed(() => Number.isNaN(this.number()) || (this.mode() === 'PERCENT' && this.number() > 100));
+  private readonly limits = computed(() => [this.min(), this.max()].map(limit));
+  protected readonly limitsBad = computed(() => {
+    const [from, below] = this.limits();
+    return Number.isNaN(from) || Number.isNaN(below) || (below !== null && below! <= (from ?? 0));
+  });
   protected readonly nameBad = computed(() => !this.tax() && this.name().trim().length < 2);
 
-  show(tax: PurchaseTax | null): void {
+  /** withholding: a new one is a withholding rule. */
+  show(tax: PurchaseTax | null, withholding = false): void {
     this.tax.set(tax);
-    this.family.set(tax?.family ?? 'OTHER');
+    this.family.set(tax?.family ?? (withholding ? 'WITHHOLDING' : 'OTHER'));
     this.mode.set(tax?.mode ?? 'PERCENT');
     for (const s of [this.name, this.value, this.from, this.reason]) s.set('');
     for (const s of [this.inBase, this.dirty, this.tried]) s.set(false);
+    // The limits of today stay, unless the person changes them.
+    const last = tax?.values[0];
+    this.min.set(last?.fromAmount ? String(last.fromAmount).replace('.', ',') : '');
+    this.max.set(last?.belowAmount ? String(last.belowAmount).replace('.', ',') : '');
     this.open.set(true);
   }
 
@@ -100,12 +128,13 @@ export class PurchaseTaxFormComponent {
 
   protected save(): void {
     this.tried.set(true);
-    if (this.busy() || this.nameBad() || this.valueBad() || !this.from() || this.reason().trim().length < 3) return;
-    const change = { value: this.number(), from: this.from(), reason: this.reason().trim() }, tax = this.tax();
+    if (this.busy() || this.nameBad() || this.valueBad() || this.limitsBad() || !this.from() || this.reason().trim().length < 3) return;
+    const [fromAmount, belowAmount] = this.limits();
+    const change = { value: this.number(), from: this.from(), reason: this.reason().trim(), fromAmount, belowAmount }, tax = this.tax();
     this.busy.set(true);
     (tax ? this.api.change(tax.id, change) : this.api.add({ ...change, name: this.name().trim(), family: this.family(), mode: this.mode(), inVatBase: this.inBase() })).subscribe({
-      next: () => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: 'Taxe enregistrée' }); this.saved.emit(); },
-      error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Taxe non enregistrée', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+      next: () => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: 'Enregistré' }); this.saved.emit(); },
+      error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
     });
   }
 }

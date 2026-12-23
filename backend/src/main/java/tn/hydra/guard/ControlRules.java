@@ -1,11 +1,13 @@
 package tn.hydra.guard;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -33,10 +35,17 @@ public class ControlRules {
 
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
+    private final AppUserRepository users;
 
-    public ControlRules(JdbcTemplate jdbc, EventLogService audit) {
+    public ControlRules(JdbcTemplate jdbc, EventLogService audit, AppUserRepository users) {
         this.jdbc = jdbc;
         this.audit = audit;
+        this.users = users;
+    }
+
+    /** Who is asking. */
+    AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
     }
 
     public Map<Control, Rule> of(UUID orgId) {

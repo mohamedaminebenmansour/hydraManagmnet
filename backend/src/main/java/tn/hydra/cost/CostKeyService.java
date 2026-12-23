@@ -233,10 +233,10 @@ public class CostKeyService {
                     select coalesce(hydra_cash_project(d.project_id, d.from_pot_id, d.to_pot_id),
                                     (select s.id from project s where s.org_id = d.org_id and s.kind = 'SIEGE')) as project_id,
                            d.party_id, null::uuid as from1, null::uuid as from2, d.nature,
-                           d.amount - a.linked as amount, d.amount <= a.linked as follows
+                           a.own as amount, a.own <= 0 as follows
                       from (select * from cash_movement where movement_type = 'OUT' and money_kind = 'REAL' and reverses_id is null
                                and coalesce(nature, '') not in ('ALIM_CAISSE', 'ECART_CAISSE')) d
-                     cross join lateral (select coalesce(sum(x.amount), 0) as linked from payment_allocation x where x.movement_id = d.id) a
+                     cross join lateral (select hydra_movement_own_cost(d.id, d.amount) as own) a
                     """;
             default -> throw new BadRequestException("COST_KIND", "Document inconnu : " + kind);
         };

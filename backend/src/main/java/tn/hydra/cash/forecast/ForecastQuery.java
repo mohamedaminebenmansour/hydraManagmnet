@@ -11,18 +11,21 @@ import tn.hydra.market.ExpectedMoney;
 import tn.hydra.market.MarketComing;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
+import tn.hydra.withholding.WithholdingQuery;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Date;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -75,10 +78,12 @@ public class ForecastQuery {
     private final AppUserRepository users;
     private final BalanceVisibility visibility;
     private final TaxCalendar taxes;
+    private final WithholdingQuery withholdings;
     private final ForecastItems items;
     private final MarketComing markets;
 
-    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items, MarketComing markets) {
+    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items, MarketComing markets, WithholdingQuery withholdings) {
+        this.withholdings = withholdings;
         this.jdbc = jdbc;
         this.users = users;
         this.visibility = visibility;
@@ -145,9 +150,17 @@ public class ForecastQuery {
         invoices(me, owner, today, monday, end, lines);
         circuit(me, owner, today, monday, end, lines);
         dated(me, owner, today, monday, end, lines);
+        YearMonth counted = YearMonth.of(2000, 1);
         for (TaxCalendar.Due d : taxes.dates(me.getOrgId(), today, end)) {
-            lines.add(new Line(d.date(), week(d.date(), today, monday), "TAX", d.label(), null, null, d.amount() == null ? BigDecimal.ZERO : d.amount(),
-                    false, false, d.amount() == null, null, false));
+            BigDecimal known = BigDecimal.ZERO;
+            // T101: nobody typed the monthly return, but the tax already withheld on payments is known. A typed amount is the whole return: nothing is added to it.
+            if (d.amount() == null && d.label().toLowerCase(Locale.ROOT).contains("retenue")) {
+                YearMonth last = YearMonth.from(d.date()).minusMonths(1);
+                known = withholdings.leftBetween(me.getOrgId(), counted, last);
+                counted = last.plusMonths(1);
+            }
+            lines.add(new Line(d.date(), week(d.date(), today, monday), "TAX", known.signum() > 0 ? d.label() + " : retenues déjà gardées" : d.label(), null, null,
+                    d.amount() == null ? known : d.amount(), false, false, d.amount() == null, null, false));
         }
         List<Item> typed = items.list(me);
         typed(typed, today, monday, end, lines);

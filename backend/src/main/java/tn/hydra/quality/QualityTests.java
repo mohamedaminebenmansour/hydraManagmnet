@@ -13,6 +13,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.guard.CompanyLists;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -56,12 +57,19 @@ public class QualityTests {
     private final CompanyLists lists;
     private final EventLogService audit;
     private final PaperFiling papers;
+    private final AppUserRepository users;
 
-    public QualityTests(JdbcTemplate jdbc, CompanyLists lists, EventLogService audit, PaperFiling papers) {
+    public QualityTests(JdbcTemplate jdbc, CompanyLists lists, EventLogService audit, PaperFiling papers, AppUserRepository users) {
         this.papers = papers;
         this.jdbc = jdbc;
         this.lists = lists;
         this.audit = audit;
+        this.users = users;
+    }
+
+    /** Who is asking. */
+    AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
     }
 
     @Transactional

@@ -170,6 +170,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T103 | **Checks before an order**: look of the number, supplier, price, visa, ordered twice, more than the chantier needs (`54` R-54-11; `docs/modules/purchase/controles-commande.md`, V121, D231) | claude | review | same branch as T96 | T96 |
 | T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08; `docs/modules/subcontract/contrat-signe.md`, V120, D230) | claude | review | same branch | T96 |
 | T98 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V115) | — |
+| T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T93, T98 |
+| T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T100 |
+| T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T101 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -197,6 +200,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 - **Faults of the scenarios (claude, 2026-12-23)** — T98, migration **V115**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with
   `hydra_month_closed`, never by reading `period_close` for one month. Not done: a contract signed does not count in « Engagé » before the work is accepted. `ChainTest.aStepThatMayNotBeOpened` looks for « 400 » in an answer
   that holds random ids: it can fail by chance.
+- **Withholding (claude, 2026-12-23)** — T100 to T102, branch `claude/project-thread-2c0cxn` (contains T98, merge after it), migration **V116**, D226 to D228. `cash_movement.amount` stays the money that left the bank; what the third party is settled for is that plus
+  `payment_withholding`: read `facture_balance` or `cost_part`, never sum payments. Figures wait for the accountant (`52` K-19 to K-24). Next: scenarios by role once the ten steps are coded.
 - **Taxes of a purchase (claude, 2026-12-23)** — T93, branch `claude/project-thread-2c0cxn`, migration **V114**, D225. Read the taxes of a day with `PurchaseTaxes.on`; TVA and TTC of an
   invoice are written by `InvoiceTaxes` when the caller sends `taxes`. Not done: withholding of suppliers and FODEC in the cost, both wait for the accountant (`52` K-05, K-18).
 - **Quick supplier (claude, 2026-12-23)** — T92, migration **V112**, D219, on top of T91. Ask « is it a supplier / a subcontractor » with `party.is_supplier` / `is_sub`, never `type`; `type` is the main role and decides « Sans facture ». Choose a supplier with

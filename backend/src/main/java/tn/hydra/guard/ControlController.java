@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.common.numbering.NumberFormats;
 import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -35,13 +34,11 @@ public class ControlController {
     private final ControlRules rules;
     private final CompanyLists lists;
     private final NumberFormats formats;
-    private final AppUserRepository users;
 
-    public ControlController(ControlRules rules, CompanyLists lists, NumberFormats formats, AppUserRepository users) {
+    public ControlController(ControlRules rules, CompanyLists lists, NumberFormats formats) {
         this.rules = rules;
         this.lists = lists;
         this.formats = formats;
-        this.users = users;
     }
 
     public record Page(List<ControlRules.Setting> controls, List<CompanyLists.Item> tests, List<CompanyLists.Item> clauses, NumberFormats.Look orderNumber) {}
@@ -56,43 +53,39 @@ public class ControlController {
 
     @GetMapping
     public Page page(Authentication auth) {
-        AppUser me = me(auth);
+        AppUser me = rules.me(auth);
         return new Page(rules.settings(me), lists.open(me.getOrgId(), CompanyLists.Kind.TEST), lists.open(me.getOrgId(), CompanyLists.Kind.CLAUSE), formats.look(me.getOrgId()));
     }
 
     @PutMapping("/{code}")
     public ResponseEntity<Void> change(@PathVariable Control code, @RequestBody RuleBody body, Authentication auth) {
-        rules.change(me(auth), code, body.mode(), body.fromAmount(), body.limit());
+        rules.change(rules.me(auth), code, body.mode(), body.fromAmount(), body.limit());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/lists/{list}")
     public ResponseEntity<Void> add(@PathVariable CompanyLists.Kind list, @RequestBody ItemBody body, Authentication auth) {
-        lists.save(me(auth), list, null, body.label(), body.words(), false);
+        lists.save(rules.me(auth), list, null, body.label(), body.words(), false);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/lists/{list}/{id}")
     public ResponseEntity<Void> change(@PathVariable CompanyLists.Kind list, @PathVariable UUID id, @RequestBody ItemBody body, Authentication auth) {
-        lists.save(me(auth), list, id, body.label(), body.words(), Boolean.TRUE.equals(body.stopped()));
+        lists.save(rules.me(auth), list, id, body.label(), body.words(), Boolean.TRUE.equals(body.stopped()));
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/order-number")
     public NumberFormats.Look number(@RequestBody PatternBody body, Authentication auth) {
-        AppUser me = me(auth);
+        AppUser me = rules.me(auth);
         formats.change(me.getOrgId(), me.getId(), body.pattern());
         return formats.look(me.getOrgId());
     }
 
     @GetMapping("/passes")
     public Passes passes(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size, Authentication auth) {
-        AppUser me = me(auth);
+        AppUser me = rules.me(auth);
         int p = Math.max(0, page), s = Math.clamp(size, 1, 200);
         return new Passes(rules.passes(me, p, s), rules.passCount(me), p, s);
-    }
-
-    private AppUser me(Authentication auth) {
-        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
     }
 }

@@ -145,7 +145,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | H-11 | Les ST sont-ils autorisés par écrit par l'acheteur public ? Ont-ils donné la garantie de 20 % et leurs déclarations CNSS ? | G, A | — | `49` Q5, `51` P-15, PRJ-B |
 | H-12 | Après la loi 2025-9 : payez-vous encore les ouvriers du tâcheron ? Votre conseiller a-t-il changé vos contrats ? | G, A | — | `28` Q-ST-13, `SUBCONTRACT-MODEL` Q2 |
 | H-13 | Le ST accepterait-il d'être payé seulement sur les quantités saisies et vérifiées ? Voudrait-il voir sur son téléphone ce qu'on lui doit ? | G | — | `37` Q39, `38` Q42 |
-| H-15 | Retenue à la source sur les paiements aux ST : quel taux appliquez-vous (1,5 %, 1 %, 0,5 %) et à partir de quel montant ? Sur le TTC ? Qui fait le certificat ? | A | — | T24d, `tunisia-rules` |
+| H-15 | (Voir aussi K-22.) Retenue à la source sur les paiements aux ST : quel taux appliquez-vous (1,5 %, 1 %, 0,5 %) et à partir de quel montant ? Sur le TTC ? Qui fait le certificat ? | A | — | T24d, `tunisia-rules` |
 | H-16 | Pour un chantier déjà commencé, voulez-vous aussi saisir ses coûts d'avant HYDRA en un seul montant, pour avoir la marge depuis le début des travaux ? | G | Non : la marge commence après la situation de départ | T55, D190, `situation-de-depart` §9 |
 | H-14 | Un compte HYDRA gratuit pour le ST, ou le chef d'équipe déclare pour lui ? Voit-il les prix du client ? Portail ST plus tard ? | G | Pas de prix client | `terrain-mobile` Q4, `SUBCONTRACT-MODEL` Q3/Q5, `16` Q-ST4 |
 
@@ -186,7 +186,7 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | K-02 | Vos clients publics retiennent-ils 25 % de la TVA et 1 % ou 1,5 % ? Sur le TTC ? Taux d'IS ? Crédits de RS récupérés ou accumulés ? | C | — | `07` Q15, `16` Q-H1/H4/H5 |
 | K-03 | Retenue de garantie client sur le HT ou le TTC ? | C | Selon le marché | `16` Q-H2 |
 | K-04 | Arrondi des taxes : par ligne ou sur le total ? | C | — | `07` Q04 |
-| K-05 | RS fournisseurs : calculée à la facture ou au paiement ? Taux ? Qui produit les certificats sur TEJ, à partir de quoi ? | C | — | `51` C-03, `45` Q-FA5 |
+| K-05 | (Détaillé en K-19 à K-24 ; HYDRA calcule au paiement, T101.) RS fournisseurs : calculée à la facture ou au paiement ? Taux ? Qui produit les certificats sur TEJ, à partir de quoi ? | C | — | `51` C-03, `45` Q-FA5 |
 | K-06 | La ligne « HTVA » à 8 % dans les décomptes ST : quelle taxe, quel taux, quelle base ? Le ST donne-t-il une facture ? | C | — | `49` Q2, `51` C-07, PRJ-B |
 | K-07 | Vos décomptes à l'État doivent-ils passer par El Fatoora ? Les travaux sont-ils des « services » au sens de la LF 2026 ? | C | Fichiers préparés, dépôt manuel | `45` Q-FA1 |
 | K-08 | Mentions obligatoires de vos factures et décomptes (droit de timbre, TVA suspendue) ? | C | — | `45` Q-FA4 |
@@ -200,6 +200,12 @@ Elles bloquent le mois d'essai ou les tâches `todo` de `TASKS.md` (T22–T31).
 | K-16 | Facturons-nous au titulaire toute notre part, et lui ses fournitures (deux factures), ou seulement le net ? | C | Deux factures, aucune compensation dans la TVA | `modules/market/titulaire.md` §11 |
 | K-17 | Un associé paie un fournisseur à notre place : quel compte et quel papier faut-il ? Peut-il arriver que l'associé doive de l'argent à la société, et qu'est-ce que cela coûte ? | G, C | Compte courant d'associé ; HYDRA avertit si l'associé devient débiteur | `docs/modules/cash/compte-courant.md` CC5 |
 | K-18 | Taxes d'une facture d'achat : la FODEC est-elle une charge du chantier (non récupérée) ? Entre-t-elle toujours dans la base de la TVA ? Le timbre du fournisseur est-il 1 DT ? | C | FODEC 1 % dans la base de la TVA, timbre 1 DT, coût du chantier au HT seul | `modules/purchase/taxes-achat.md` |
+| K-19 | Retenue sur nos paiements : le taux suit-il le régime du **fournisseur** (1 % société à 20 %, 1,5 % personne ou société à 35/40 %, 0,5 % société à 10 %) ? Où lire son régime : une attestation, sa facture, TEJ ? | C | Oui, selon la note commune 6/2025 ; la règle est choisie une fois sur la fiche du tiers | `modules/cash/retenue-a-la-source.md` RS1, RS3 |
+| K-20 | Le minimum de 1 000 DT TTC se regarde sur la facture, sur chaque paiement, ou sur le total de plusieurs factures payées ensemble ? | C | Sur le total de la facture ; sans facture, sur le paiement | RS6 |
+| K-21 | Le timbre (1 DT) est-il exclu de la base de la retenue ? Existe-t-il un seuil pour le timbre d'une facture de travaux ? | C | Timbre exclu ; pas de seuil trouvé, sauf les grandes surfaces depuis le 01/01/2026 | RS5 |
+| K-22 | Sous-traitants et tâcherons : même retenue que les fournisseurs ? Et quand il n'y a pas de facture ? | C | Même liste de règles ; sans facture, HYDRA n'écrit la retenue que si le payeur la choisit | RS6, H-15 |
+| K-23 | Quels fournisseurs sont exonérés (auto-entrepreneurs au 01/01/2027, attestation de non-retenue, sociétés exportatrices), et quel papier garder ? | C | « Sans retenue » sur la fiche du tiers, avec le motif | RS3 |
+| K-24 | Qui fait les attestations sur TEJ, une par paiement ou une par mois ? Avant quelle date les remettre ? La déclaration est-elle bien le 28 ? | C | Une par fournisseur et par mois, avant la fin du mois suivant ; déclaration le 28 (réglable) | RS10, RS11 |
 
 ## L. Comptable externe : export, clôture, conservation
 

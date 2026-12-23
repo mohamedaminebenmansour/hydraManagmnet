@@ -177,6 +177,9 @@ V115 closed_months_and_subcontract_cost (T98, D220, D221: function `hydra_month_
 `purchase/DeliveryRules` (D222), `cash/operation/SubcontractorDue` (D223), `period/MonthChecks`; test `scenario/ScenarioFaultsTest`).
 V114 purchase_taxes (T93, D225: tables `purchase_tax`, `purchase_tax_value`, `facture_tax`; back `purchase/tax/` (`PurchaseTaxes` reads the list of a day, `PurchaseTaxService` changes it, `InvoiceTaxes` = taxes of one invoice, `/api/purchase-taxes`);
 front `features/entreprise/purchase-taxes.component.ts` + `purchase-tax-form.component.ts`, `features/stock/invoice/invoice-taxes*.ts`, `core/services/purchase-tax.service.ts`; spec `docs/modules/purchase/taxes-achat.md`; test `purchase/tax/InvoiceTaxTest`).
+V116 withholding (T100 to T102, D226 to D228: `purchase_tax` kind `WITHHOLDING` with `from_amount`/`below_amount`, rule on `party`, tables `payment_withholding`, `withholding_settlement`, `withholding_certificate`, view `payment_withholding_state`;
+back `withholding/` (`Withholding` = the calculation, `PaymentWithholding` writes it on a payment, `WithholdingQuery` reads debt and certificates, `/api/withholdings`), `market/ClientCertificates` (`/api/market-certificates`);
+front `features/cash/withholding/` (page `/tresorerie/retenues`), `features/cash/operation/operation-withholding.component.ts`; spec `docs/modules/cash/retenue-a-la-source.md`; tests `withholding/WithholdingTest`, `market/ClientCertificateTest`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

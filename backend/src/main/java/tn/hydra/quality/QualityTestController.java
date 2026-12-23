@@ -12,8 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.List;
 import java.util.Map;
@@ -32,11 +30,9 @@ public class QualityTestController {
     private static final String WRITE = "hasAnyAuthority('PERM_MARKET_WRITE', 'PERM_FIELD_CHECK')";
 
     private final QualityTests tests;
-    private final AppUserRepository users;
 
-    public QualityTestController(QualityTests tests, AppUserRepository users) {
+    public QualityTestController(QualityTests tests) {
         this.tests = tests;
-        this.users = users;
     }
 
     public record ReasonBody(String reason) {}
@@ -44,37 +40,33 @@ public class QualityTestController {
     @GetMapping("/tests")
     @PreAuthorize("hasAnyAuthority('PERM_MARKET_READ', 'PERM_MARKET_WRITE', 'PERM_FIELD_CHECK')")
     public QualityTests.Page page(@RequestParam UUID projectId, Authentication auth) {
-        return tests.page(me(auth), projectId);
+        return tests.page(tests.me(auth), projectId);
     }
 
     @PutMapping("/needs")
     @PreAuthorize(WRITE)
     public ResponseEntity<Void> say(@RequestParam UUID projectId, @RequestBody List<QualityTests.NeedChange> body, Authentication auth) {
-        tests.say(me(auth), projectId, body);
+        tests.say(tests.me(auth), projectId, body);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/tests")
     @PreAuthorize(WRITE)
     public Map<String, UUID> record(@RequestBody QualityTests.ReportRequest body, Authentication auth) {
-        return Map.of("id", tests.record(me(auth), body));
+        return Map.of("id", tests.record(tests.me(auth), body));
     }
 
     @PostMapping("/tests/{id}/file")
     @PreAuthorize(WRITE)
     public ResponseEntity<Void> file(@PathVariable UUID id, @RequestParam MultipartFile file, Authentication auth) {
-        tests.scan(auth, me(auth), id, file);
+        tests.scan(auth, tests.me(auth), id, file);
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/tests/{id}/cancel")
     @PreAuthorize(WRITE)
     public ResponseEntity<Void> cancel(@PathVariable UUID id, @RequestBody ReasonBody body, Authentication auth) {
-        tests.cancel(me(auth), id, body.reason());
+        tests.cancel(tests.me(auth), id, body.reason());
         return ResponseEntity.noContent().build();
-    }
-
-    private AppUser me(Authentication auth) {
-        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
     }
 }

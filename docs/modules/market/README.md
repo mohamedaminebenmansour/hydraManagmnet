@@ -20,6 +20,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - (T88, V107, D213) The life of a bill: `BillLife` (pure: which money pays which bill, the state, the delay), `MarketBills` (reads it), `MarketLifeService` (what a person says). Use `MarketBills` whenever
   « what is left on this bill » or « how long this client takes » is asked; never sum receipts again. Rules CB1–CB10: `vie-du-decompte.md`.
 - (T96, V119, D229) Proofs before a bill: `BillingProofs` (what is missing), `SignedAttachment` (the paper of the client, the reference), `quality/` (tests asked per article, PV). Spec `preuves-avant-facturation.md` (PF1–PF5).
+- (T102, V116, D228) `ClientCertificates`: the withholding certificate the client owes for each décompte paid. Shown in « Argent → Retenues à la source ».
 - (T91, D218) `Line.provisional`: a price the client has not signed; its `amount` is zero, so it is outside the market. Spec `docs/modules/project/articles-a-la-main.md`.
 - Front `frontend/src/app/features/market/`.
 - Rights `MARKET_READ`, `MARKET_WRITE`, `MARKET_ISSUE`.

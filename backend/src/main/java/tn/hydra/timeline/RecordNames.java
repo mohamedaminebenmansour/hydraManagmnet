@@ -32,6 +32,7 @@ class RecordNames {
             Map.entry("purchase_tax", "t.name"),
             Map.entry("company_list_item", "t.label"),
             Map.entry("project_article", "coalesce((select l.designation from bordereau_line l where l.article_id = t.id order by l.created_at desc limit 1), 'Article')"),
+            Map.entry("withholding_certificate", "'Attestation n° ' || t.number"),
             Map.entry("facture", "coalesce(t.reference, 'Facture sans numéro')"),
             Map.entry("cash_movement", "coalesce(t.number, t.label, 'Opération sans numéro')"),
             Map.entry("mkt_decompte", "'n°' || t.number"),
