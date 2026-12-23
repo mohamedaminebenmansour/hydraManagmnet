@@ -153,7 +153,7 @@ class AccessMatrixTest {
         assertThat(JsonPath.<Object>read(one.body(), "$.lines[0].qtyOrdered")).isNotNull();
         assertThat(one.body()).doesNotContain(PRICE);                          // the price, under any name
         assertThat(get(chef, "/api/purchase-orders/" + draft).statusCode()).isEqualTo(404);
-        assertThat(get(chef, "/api/purchase-orders/" + toReceive + "/history").statusCode()).isEqualTo(403);
+        assertThat(get(chef, "/api/history/ORDER?id=" + toReceive).statusCode()).isEqualTo(403);
 
         assertThat(get(signIn("CHEF_PROJET"), "/api/purchase-orders/" + toReceive).body()).contains(PRICE);
     }
