@@ -22,10 +22,14 @@ import java.util.UUID;
 public class SiteResourceService {
 
     /** used: written in a sheet; it is then put away, never deleted. */
-    public record Resource(UUID id, String kind, String name, BigDecimal hourCost, long sheets) {}
+    public record Resource(UUID id, String kind, String name, BigDecimal hourCost, long sheets, String origin, UUID supplierId, String supplier) {}
 
-    /** hourCost null = not known; it counts from the day « from » (empty: today), the hours before keep their cost. archived: no longer proposed in the sheets. */
-    public record Change(String name, BigDecimal hourCost, LocalDate from, boolean archived) {}
+    /** hourCost null = not known; it counts from the day « from » (empty: today), the hours before keep their cost. archived: no longer proposed in the sheets.
+     *  origin: a machine is OWN or HIRED, null = not said; supplierId only when it is hired (FJ12). */
+    public record Change(String name, BigDecimal hourCost, LocalDate from, boolean archived, String origin, UUID supplierId) {}
+
+    /** A machine or a trade written before the first sheet that names it. */
+    public record NewResource(String kind, String name) {}
 
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
@@ -37,9 +41,11 @@ public class SiteResourceService {
 
     public List<Resource> list(AppUser me) {
         return jdbc.query("""
-                select r.id, r.kind, r.name, hydra_hour_cost(r.org_id, r.id, ?), (select count(distinct l.day_id) from site_day_line l where l.org_id = r.org_id and l.resource_id = r.id)
-                  from site_resource r where r.org_id = ? and r.archived_at is null order by r.kind desc, lower(r.name)
-                """, (rs, i) -> new Resource(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getLong(5)), Date.valueOf(today()), me.getOrgId());
+                select r.id, r.kind, r.name, hydra_hour_cost(r.org_id, r.id, ?), (select count(distinct l.day_id) from site_day_line l where l.org_id = r.org_id and l.resource_id = r.id),
+                       r.origin, r.supplier_id, t.name
+                  from site_resource r left join party t on t.id = r.supplier_id where r.org_id = ? and r.archived_at is null order by r.kind desc, lower(r.name)
+                """, (rs, i) -> new Resource(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getLong(5),
+                rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8)), Date.valueOf(today()), me.getOrgId());
     }
 
     @Transactional
@@ -49,13 +55,19 @@ public class SiteResourceService {
         if (c.hourCost() != null && (c.hourCost().signum() < 0 || c.hourCost().compareTo(BigDecimal.valueOf(100_000)) > 0 || c.hourCost().stripTrailingZeros().scale() > 3)) {
             throw new BadRequestException("RESOURCE_COST", "Le coût d'une heure est un montant en TND, sans signe moins.");
         }
+        if (c.origin() != null && !List.of("OWN", "HIRED").contains(c.origin()) || c.supplierId() != null && !"HIRED".equals(c.origin())) {
+            throw new BadRequestException("RESOURCE_ORIGIN", "Dites si l'engin est à nous ou en location. Le fournisseur est celui d'un engin en location.");
+        }
+        if (c.supplierId() != null && jdbc.queryForList("select 1 from party where id = ? and org_id = ?", c.supplierId(), me.getOrgId()).isEmpty()) {
+            throw new BadRequestException("RESOURCE_SUPPLIER", "Fournisseur introuvable.");
+        }
         LocalDate from = c.from() == null ? today() : c.from();
         if (from.isAfter(today())) throw new BadRequestException("RESOURCE_COST_DAY", "Le nouveau coût commence aujourd'hui ou avant.");
         try {
             int done = jdbc.update("""
-                    update site_resource set name = ?, archived_at = case when ? then now() end, updated_by = ?, updated_at = now()
+                    update site_resource set name = ?, origin = case when kind = 'MACHINE' then ? end, supplier_id = case when kind = 'MACHINE' then ?::uuid end, archived_at = case when ? then now() end, updated_by = ?, updated_at = now()
                      where id = ? and org_id = ? and archived_at is null
-                    """, name, c.archived(), me.getId(), id, me.getOrgId());
+                    """, name, c.origin(), c.supplierId(), c.archived(), me.getId(), id, me.getOrgId());
             if (done == 0) throw new ResourceNotFoundException("RESOURCE_NOT_FOUND", "Métier ou engin introuvable.");
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("RESOURCE_EXISTS", "Ce nom existe déjà dans la liste.");
@@ -67,6 +79,20 @@ public class SiteResourceService {
                 on conflict (org_id, resource_id, starts_on) do update set hour_cost = excluded.hour_cost
                 """, me.getOrgId(), id, Date.valueOf(from), me.getId(), c.hourCost(), me.getOrgId(), id, Date.valueOf(from));
         audit.log("SITE_RESOURCE_CHANGED", "site_resource", id, "{}");
+    }
+
+    @Transactional
+    public void add(AppUser me, NewResource r) {
+        String name = r == null ? null : SiteEntryService.blank(r.name());
+        if (name == null || name.length() < 2 || name.length() > 60 || !List.of("PEOPLE", "MACHINE").contains(String.valueOf(r.kind()))) {
+            throw new BadRequestException("RESOURCE_NAME", "Le nom a 2 à 60 lettres.");
+        }
+        try {
+            UUID id = jdbc.queryForObject("insert into site_resource (org_id, kind, name, created_by) values (?, ?, ?, ?) returning id", UUID.class, me.getOrgId(), r.kind(), name, me.getId());
+            audit.log("SITE_RESOURCE_ADDED", "site_resource", id, "{}");
+        } catch (DuplicateKeyException e) {
+            throw new BusinessRuleException("RESOURCE_EXISTS", "Ce nom existe déjà dans la liste.");
+        }
     }
 
     private static LocalDate today() { return LocalDate.now(ZoneId.of("Africa/Tunis")); }

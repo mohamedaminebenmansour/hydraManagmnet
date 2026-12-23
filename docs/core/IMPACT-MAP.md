@@ -125,7 +125,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `quality_test` | V119 | quality | — |  |
 | `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
+| `site_condition` | V127 | field | — |  |
 | `site_day` | V126 | field | article |  |
+| `site_day_condition` | V127 | field | — |  |
 | `site_day_line` | V126 | field | article |  |
 | `site_entry` | V76 | field | article, cash, period, process |  |
 | `site_media` | V76 | field | cash |  |

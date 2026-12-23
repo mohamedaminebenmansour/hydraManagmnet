@@ -28,8 +28,17 @@ import { DraftRow, hoursOf, newRow, num, qty } from './site-day-words';
           </span>
           <label class="hours"><input class="hy-input" inputmode="decimal" aria-label="Heures de chacun" [value]="r.hours" (input)="patch(i, { hours: $any($event.target).value })" /> h</label>
           <button type="button" class="drop" [attr.aria-label]="'Retirer ' + (r.name || 'la ligne')" (click)="drop(i)"><hydra-icon name="close" /></button>
-          @if (!opened(r)) { <button type="button" class="more" (click)="patch(i, { more: true })">{{ articles().length > 1 ? 'Arrêt, autre article' : 'Arrêt' }}</button> }
+          @if (!opened(r)) { <button type="button" class="more" (click)="patch(i, { more: true })">{{ moreWords() }}</button> }
           @else {
+            @if (machine()) {
+              <label class="fuel"><span>Gasoil mis</span><input class="hy-input" inputmode="decimal" [attr.aria-label]="'Gasoil mis dans ' + (r.name || 'cet engin') + ', en litres'" [value]="r.fuel" (input)="patch(i, { fuel: $any($event.target).value })" /> litres</label>
+            }
+            @if (teams().length) {
+              <select class="hy-input" [attr.aria-label]="machine() ? 'À qui est cet engin' : 'Équipe de qui'" (change)="patch(i, { team: $any($event.target).value })">
+                <option value="">{{ machine() ? 'Notre engin' : 'Notre équipe' }}</option>
+                @for (t of teams(); track t.id) { <option [value]="t.id" [selected]="r.team === t.id">{{ (machine() ? 'Engin de ' : 'Équipe de ') + t.label }}</option> }
+              </select>
+            }
             <select class="hy-input" aria-label="Arrêt" [value]="r.idle" (change)="patch(i, { idle: $any($event.target).value })">
               <option value="">{{ none(r) ? 'Pourquoi aucune heure ?' : 'Pas d\\'arrêt' }}</option>
               @for (x of idles; track x.value) { <option [value]="x.value" [selected]="r.idle === x.value">{{ x.label }}</option> }
@@ -66,6 +75,8 @@ import { DraftRow, hoursOf, newRow, num, qty } from './site-day-words';
     button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
     .hours { display: flex; align-items: center; gap: var(--hy-1); }
     .hours input { width: 64px; text-align: end; }
+    .fuel { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--hy-2); }
+    .fuel input { width: 96px; text-align: end; }
     @media (max-width: 520px) { .row { grid-template-columns: auto auto minmax(0, 1fr); } .name { grid-column: 1 / 3; grid-row: 1; } .drop { grid-column: 3; grid-row: 1; justify-self: end; } .more { grid-column: 3; text-align: start; } }
   `,
 })
@@ -74,6 +85,8 @@ export class DayRowsComponent {
   readonly machine = input(false);
   readonly names = input<readonly string[]>([]);
   readonly articles = input<readonly EntryArticle[]>([]);
+  /** The subcontractors of the chantier. */
+  readonly teams = input<readonly { id: string; label: string }[]>([]);
   /** The article of the day, '' = none. */
   readonly main = input('');
   readonly rows = model.required<DraftRow[]>();
@@ -82,7 +95,11 @@ export class DayRowsComponent {
 
   protected none(r: DraftRow): boolean { return num(r.hours) === 0; }
   /** The usual row stays on two lines of a phone; the exception shows its two choices. */
-  protected opened(r: DraftRow): boolean { return !!(r.more || r.idle || r.article) || this.none(r); }
+  protected opened(r: DraftRow): boolean { return !!(r.more || r.idle || r.article || r.fuel || r.team) || this.none(r); }
+  protected readonly moreWords = computed(() => {
+    const words = [...(this.machine() ? ['gasoil'] : []), 'arrêt', ...(this.teams().length ? ['sous-traitant'] : []), ...(this.articles().length > 1 ? ['autre article'] : [])].join(', ');
+    return words[0].toUpperCase() + words.slice(1);
+  });
   protected add(): void { this.rows.update(all => [...all, newRow()]); }
   protected drop(i: number): void { this.rows.update(all => all.filter((_, x) => x !== i)); }
   protected all8(): void { this.rows.update(all => all.map(r => r.idle ? r : { ...r, hours: '8' })); }

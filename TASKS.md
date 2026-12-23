@@ -5,8 +5,8 @@ How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (23/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
-**Next** (order said by the owner on 22/12/2026: base, then money, then map): the seven steps before the trial (T108, T110 to T115, T59; owner's go of 23/12/2026, in review), then T106 step 1, then one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V127** (never V113, V117, V118), next decision **D243**, next task **T116**.
+**Next** (order said by the owner on 22/12/2026: base, then money, then map): the seven steps before the trial (T108, T110 to T115, T59; owner's go of 23/12/2026, in review), then T116, T106 step 1, T117, T118 (owner's go of 23/12/2026, in this order), then one real month (T12). No new module before the month.
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V131** (never V113, V117, V118; V128 to V130 are taken by T106 step 1, T117, T118), next decision **D247**, next task **T119**.
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -185,6 +185,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T113 | **Page « Essais de qualité »** for who has no access to the market (V125, D239) | claude | review | `claude/project-thread-qxx5pe` | T96 |
 | T114 | **Quantities typed once**: accepted on site, proposed in the décompte and the attachement (`docs/modules/field/feuille-du-jour.md` §3, V126, D240) | claude | review | `claude/project-thread-qxx5pe` | T87 |
 | T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | review | `claude/project-thread-qxx5pe` | T59, T114 |
+| T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | review | `claude/project-thread-y2qf50` | T59 |
+| T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (V129, D245) | claude | todo | `claude/project-thread-y2qf50` | T116, T106 step 1 |
+| T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (V130, D246) | claude | todo | `claude/project-thread-y2qf50` | T117 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -206,6 +209,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 
 - **Every role before the trial (claude, 2026-12-24)** — T108, T110 to T115, T59, branch `claude/project-thread-qxx5pe`, migrations **V125, V126**, D236 to D242. Everybody signs in again after the merge.
   A price of the client leaves the server only through `ClientPrices`. The accepted quantity of the site is proposed by a button, never written by itself. Hours are a guide, never an expense.

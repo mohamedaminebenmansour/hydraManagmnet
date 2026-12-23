@@ -1,7 +1,7 @@
 import { DayKind, DayLine, DaySheet, IDLES, Idle, NewDay } from './site-day.api';
 
-/** One row being typed. article: '' = the article of the day. more: the person asked to say a stop or another article. */
-export interface DraftRow { name: string; quantity: string; hours: string; idle: Idle | ''; article: string; more?: boolean }
+/** One row being typed. fuel: litres of today. team: the subcontract, '' = ours. article: '' = the article of the day. more: the person asked to say a stop or another article. */
+export interface DraftRow { name: string; quantity: string; hours: string; idle: Idle | ''; article: string; fuel?: string; team?: string; more?: boolean }
 export interface DraftWork { id: string; article: string; quantity: string }
 
 const NUM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
@@ -14,12 +14,13 @@ export function num(text: string): number | null {
   return !t ? null : /^\d+(\.\d+)?$/.test(t) ? Number(t) : NaN;
 }
 
-export function newRow(): DraftRow { return { name: '', quantity: '1', hours: '8', idle: '', article: '' }; }
+export function newRow(): DraftRow { return { name: '', quantity: '1', hours: '8', idle: '', article: '', fuel: '', team: '' }; }
 
 /** FJ3: the people and the machines of another day, never its quantities nor its photos. An article no longer offered goes back to the article of the day. */
-export function rowsOf(sheet: DaySheet, kind: DayKind, main: string, offered: ReadonlySet<string>): DraftRow[] {
+export function rowsOf(sheet: DaySheet, kind: DayKind, main: string, offered: ReadonlySet<string>, teams: ReadonlySet<string> = new Set()): DraftRow[] {
   return sheet.lines.filter(l => l.kind === kind).map(l => ({ name: l.name, quantity: qty(l.quantity), hours: qty(l.hours), idle: l.idleReason ?? '',
-    article: l.articleId && l.articleId !== main && offered.has(l.articleId) ? l.articleId : l.articleId ? '' : main ? 'NONE' : '' }));
+    article: l.articleId && l.articleId !== main && offered.has(l.articleId) ? l.articleId : l.articleId ? '' : main ? 'NONE' : '',
+    fuel: l.fuel == null ? '' : qty(l.fuel), team: l.contractId && teams.has(l.contractId) ? l.contractId : '' }));
 }
 
 /** The article most hours went to: it is proposed as the article of the day. */
@@ -37,17 +38,25 @@ export function rowsProblem(rows: readonly DraftRow[], machine: boolean): string
     if (q == null || Number.isNaN(q) || q <= 0 || q > 500) return `« ${r.name} » : indiquez combien (1 à 500).`;
     if (h == null || Number.isNaN(h) || h > 24) return `« ${r.name} » : indiquez les heures (0 à 24).`;
     if (h === 0 && !r.idle) return `« ${r.name} » n'a pas travaillé : choisissez pourquoi.`;
+    const l = num(r.fuel ?? '');
+    if (l != null && (Number.isNaN(l) || l <= 0 || l > 5000)) return `« ${r.name} » : indiquez les litres de gasoil (5 000 au plus), ou laissez vide.`;
   }
   return '';
 }
 
 export function linesOf(rows: readonly DraftRow[], kind: DayKind, main: string): NewDay['lines'] {
   return rows.filter(r => r.name.trim()).map(r => ({ kind, name: r.name.trim(), quantity: num(r.quantity)!, hours: num(r.hours)!, idleReason: r.idle || null,
-    articleId: r.article === 'NONE' ? null : r.article || main || null }));
+    articleId: r.article === 'NONE' ? null : r.article || main || null,
+    fuel: kind === 'MACHINE' ? num(r.fuel ?? '') : null, contractId: r.team || null }));
 }
 
 export function hoursOf(rows: readonly DraftRow[]): number {
   return rows.reduce((sum, r) => sum + (num(r.quantity) || 0) * (num(r.hours) || 0), 0);
+}
+
+/** « Reprendre »: the ground and the depth of yesterday are usually those of today; its weather is not. */
+export function copiedConditions(sheet: DaySheet, offered: ReadonlySet<string>): string[] {
+  return (sheet.conditions ?? []).filter(c => c.family !== 'WEATHER' && offered.has(c.id)).map(c => c.id);
 }
 
 export function idleText(i: Idle | null): string { return IDLES.find(x => x.value === i)?.label ?? ''; }

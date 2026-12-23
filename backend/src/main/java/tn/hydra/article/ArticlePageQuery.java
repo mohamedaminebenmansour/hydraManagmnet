@@ -41,11 +41,13 @@ public class ArticlePageQuery {
     /** perUnit: the cost of one unit laid, null when nothing is laid. */
     public record Cost(BigDecimal committed, BigDecimal cost, BigDecimal paid, BigDecimal perUnit, List<Nature> natures, List<Doc> documents) {}
 
-    /** amount: hours × the cost of an hour, null when it is not known or not to be seen. */
-    public record Work(String kind, String name, BigDecimal hours, BigDecimal amount) {}
+    /** amount: hours × the cost of an hour, null when it is not known or not to be seen.
+     *  team: the subcontractor whose people or machine it was, null = ours. Their hour has no cost here: it is paid by the contract (FJ14). */
+    public record Work(String kind, String name, BigDecimal hours, BigDecimal amount, String team, BigDecimal fuel) {}
 
-    /** perUnit: hours of people for one unit laid. withoutCost: the names whose hour has no cost yet. */
-    public record Time(BigDecimal peopleHours, BigDecimal machineHours, BigDecimal perUnit, int days, BigDecimal amount, long withoutCost, List<Work> works) {}
+    /** perUnit: hours of people for one unit laid, everybody's. teamHours: those of subcontractors, inside peopleHours. withoutCost: our names whose hour has no cost yet. */
+    public record Time(BigDecimal peopleHours, BigDecimal machineHours, BigDecimal perUnit, int days, BigDecimal amount, long withoutCost, List<Work> works,
+                       BigDecimal teamHours, BigDecimal fuel) {}
 
     public record Contract(UUID id, String party, String reference, BigDecimal quantity, BigDecimal done, String unit) {}
 
@@ -133,17 +135,22 @@ public class ArticlePageQuery {
 
     private Time time(UUID org, UUID project, UUID article, BigDecimal laid, boolean seesCost) {
         List<Work> works = jdbc.query("""
-                select r.kind, r.name, sum(l.quantity * l.hours), case when bool_and(hydra_hour_cost(l.org_id, r.id, d.day) is not null) then sum(l.quantity * l.hours * hydra_hour_cost(l.org_id, r.id, d.day)) end
+                select r.kind, r.name, sum(l.quantity * l.hours), case when bool_and(hydra_hour_cost(l.org_id, r.id, d.day) is not null) then sum(l.quantity * l.hours * hydra_hour_cost(l.org_id, r.id, d.day)) end,
+                       t.name, sum(l.fuel_litres)
                   from site_day_line l join site_day d on d.id = l.day_id join site_resource r on r.id = l.resource_id
-                 where l.org_id = ? and d.project_id = ? and l.article_id = ? and l.hours > 0
-                 group by r.id, r.kind, r.name order by r.kind desc, 3 desc, r.name
-                """, (rs, i) -> new Work(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), seesCost ? money(rs.getBigDecimal(4)) : null), org, project, article);
+                  left join sub_contract c on c.id = l.contract_id left join party t on t.id = c.party_id
+                 where l.org_id = ? and d.project_id = ? and l.article_id = ? and (l.hours > 0 or l.fuel_litres > 0)
+                 group by r.id, r.kind, r.name, t.id, t.name order by r.kind desc, t.name nulls first, 3 desc, r.name
+                """, (rs, i) -> new Work(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), seesCost && rs.getString(5) == null ? money(rs.getBigDecimal(4)) : null, rs.getString(5),
+                rs.getBigDecimal(6)), org, project, article);
         int days = jdbc.queryForObject("select count(distinct l.day_id) from site_day_line l join site_day d on d.id = l.day_id where l.org_id = ? and d.project_id = ? and l.article_id = ?",
                 Integer.class, org, project, article);
         BigDecimal people = hours(works, "PEOPLE");
         List<BigDecimal> known = works.stream().map(Work::amount).filter(java.util.Objects::nonNull).toList();
         return new Time(people, hours(works, "MACHINE"), per(people, laid, 2), days, known.isEmpty() ? null : known.stream().reduce(BigDecimal.ZERO, BigDecimal::add),
-                seesCost ? works.size() - known.size() : 0, works);
+                seesCost ? works.stream().filter(w -> w.team() == null && w.amount() == null).count() : 0, works,
+                hours(works.stream().filter(w -> w.team() != null).toList(), "PEOPLE"),
+                works.stream().map(Work::fuel).filter(java.util.Objects::nonNull).reduce(BigDecimal::add).orElse(null));
     }
 
     private List<Contract> contracts(UUID org, UUID project, UUID article) {

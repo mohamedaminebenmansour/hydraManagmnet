@@ -35,14 +35,15 @@ public class SiteDayService {
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     private static final int MAX_LINES = 40, MAX_WORKS = 10;
 
-    /** kind + name: a new name is kept for the next days. articleId null = the whole chantier. */
-    public record NewLine(String kind, String name, BigDecimal quantity, BigDecimal hours, String idleReason, UUID articleId) {}
+    /** kind + name: a new name is kept for the next days. articleId null = the whole chantier.
+     *  fuel: litres put in a machine. contractId: people or machine of this subcontract, null = ours. */
+    public record NewLine(String kind, String name, BigDecimal quantity, BigDecimal hours, String idleReason, UUID articleId, BigDecimal fuel, UUID contractId) {}
 
     /** id: made by the sender, so sending again does not count twice. */
     public record NewWork(UUID id, UUID articleId, BigDecimal quantity, String uom) {}
 
-    /** version null = a new sheet. */
-    public record NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works) {}
+    /** version null = a new sheet. conditions null = not said by this sender, what is written stays. */
+    public record NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works, List<UUID> conditions) {}
 
     /** said: what the person gets back at once, in quantities (FJ7). */
     public record Saved(SiteDayQuery.Sheet sheet, List<String> said) {}
@@ -52,8 +53,11 @@ public class SiteDayService {
     private final SiteEntryService works;
     private final SiteDayQuery query;
     private final EventLogService audit;
+    private final SiteConditionService conditions;
 
-    public SiteDayService(JdbcTemplate jdbc, SiteEntryQuery entries, SiteEntryService works, SiteDayQuery query, EventLogService audit) {
+    public SiteDayService(JdbcTemplate jdbc, SiteEntryQuery entries, SiteEntryService works, SiteDayQuery query, EventLogService audit,
+                          SiteConditionService conditions) {
+        this.conditions = conditions;
         this.jdbc = jdbc;
         this.entries = entries;
         this.works = works;
@@ -80,10 +84,12 @@ public class SiteDayService {
         if (note != null && note.length() > 1000) throw new BadRequestException("NOTE_TOO_LONG", "La note a 1 000 caractères au plus.");
         entries.requireCarrier(me, d.projectId());
         checkArticles(me, d, lines, done);
+        checkContracts(me, d.projectId(), lines);
 
         if (d.version() == null) create(me, d, note);
         else change(me, d, note);
         writeLines(me, d.id(), lines);
+        conditions.write(me, d.id(), d.conditions());
 
         List<String> said = new ArrayList<>();
         Instant when = d.day().equals(today) ? Instant.now() : d.day().atTime(LocalTime.of(17, 0)).atZone(TUNIS).toInstant();
@@ -148,9 +154,13 @@ public class SiteDayService {
             }
             if (l.idleReason() != null && !SiteDayQuery.IDLE.containsKey(l.idleReason())) throw new BadRequestException("LINE_IDLE", "Raison d'arrêt inconnue.");
             if (l.hours().signum() == 0 && l.idleReason() == null) throw new BadRequestException("LINE_IDLE", "« " + name + " » n'a pas travaillé : dites pourquoi.");
+            if (l.fuel() != null && (!"MACHINE".equals(l.kind()) || l.fuel().signum() <= 0 || l.fuel().compareTo(BigDecimal.valueOf(5000)) > 0)) {
+                throw new BadRequestException("LINE_FUEL", "« " + name + " » : le gasoil se dit en litres, pour un engin (5 000 au plus).");
+            }
             jdbc.update("""
-                    insert into site_day_line (org_id, day_id, position, resource_id, quantity, hours, idle_reason, article_id) values (?, ?, ?, ?, ?, ?, ?, ?)
-                    """, me.getOrgId(), day, position++, resource(me, l.kind(), name), l.quantity(), l.hours(), l.idleReason(), l.articleId());
+                    insert into site_day_line (org_id, day_id, position, resource_id, quantity, hours, idle_reason, article_id, fuel_litres, contract_id)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, me.getOrgId(), day, position++, resource(me, l.kind(), name), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId());
         }
     }
 
@@ -173,6 +183,13 @@ public class SiteDayService {
         lines.forEach(l -> { if (l.articleId() != null && !kept.contains(l.articleId())) asked.add(l.articleId()); });
         done.forEach(w -> { if (w.articleId() != null) asked.add(w.articleId()); });
         asked.forEach(a -> entries.requireArticle(me, d.projectId(), a));
+    }
+
+    private void checkContracts(AppUser me, UUID project, List<NewLine> lines) {
+        UUID[] asked = lines.stream().map(NewLine::contractId).filter(java.util.Objects::nonNull).distinct().toArray(UUID[]::new);
+        if (asked.length == 0) return;
+        int known = jdbc.queryForObject("select count(*) from sub_contract where org_id = ? and project_id = ? and id = any (?)", Integer.class, me.getOrgId(), project, asked);
+        if (known != asked.length) throw new BadRequestException("CONTRACT_UNKNOWN", "Ce sous-traitant n'a pas de contrat sur ce chantier.");
     }
 
     /** « 120 m envoyés à vérifier. Déjà acceptés : 300 sur 400 m. » Quantities, never an amount. */
