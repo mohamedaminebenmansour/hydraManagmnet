@@ -141,6 +141,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
+  mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
   ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },
 };
 
