@@ -21,13 +21,13 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 **Rules not to break.**
 - Money received is **read** from `cash_movement` (IN, posted, not reversed, same client and chantier). This module never writes money,
   never touches `cash_pot`, and never makes an invoice from a payment (MK7).
-- An article is keyed by n° + designation, so a new bordereau version (avenant) keeps the cumul of an article.
+- An article is keyed by its identity `project_article` (T87), so a new bordereau version (avenant) keeps its cumul even when its name or number changes.
 - Work already billed keeps its article and its price (MK11, T86): use `MarketQuery.Line.parts` (`WorkDone`), never cumul × today's price. `gone` = no longer in the bordereau.
 - Rounding: each line to the millime (HALF_UP), then sums. The spec example MK2 is the test (`DecompteTest`, `MarketTest`).
 - Same words in the screens (`market-words.ts`) and in Excel (`MarketWords.java`).
 
 - The checks are said, never blocking, and never in the Excel sent to the client (MK10). « Nothing entered on site » is never « in order ».
-- The site keys an article by section + n° (`bordereau_article`), the market by n° + designation: `MarketQuery.site` joins them by the bordereau line.
+- The site and the market share the same article id: no comparison of words.
 
 - « Pour facturer, il manque… » (T35 S1): `InvoiceMentions` says what an invoice would still need, on the client or on the company. It blocks nothing here.
 

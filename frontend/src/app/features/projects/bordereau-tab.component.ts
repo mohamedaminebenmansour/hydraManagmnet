@@ -17,12 +17,13 @@ import { DocumentService } from '@app/core/services/document.service';
 import { Ouvrage } from '@app/core/models/ouvrage.model';
 import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { BordereauArticlesComponent } from './bordereau-articles.component';
 
 @Component({
     selector: 'app-bordereau-tab',
     imports: [
         FormsModule, ButtonModule, SelectModule, DialogModule, TooltipModule, TagModule,
-        EmptyStateComponent, LoadErrorComponent,
+        EmptyStateComponent, LoadErrorComponent, BordereauArticlesComponent,
     ],
     templateUrl: './bordereau-tab.component.html',
     styleUrl: './bordereau-tab.component.scss'
@@ -458,7 +459,7 @@ export class BordereauTabComponent implements OnInit, OnChanges {
 
   diffColor(c: string): string { return c === 'ADDED' ? '#16a34a' : c === 'REMOVED' ? '#dc2626' : '#ea580c'; }
   diffLabel(c: string): string {
-    const m: Record<string, string> = { ADDED: 'Ajouté', REMOVED: 'Supprimé', QUANTITY_CHANGED: 'Quantité modifiée', PRICE_CHANGED: 'Prix modifié' };
+    const m: Record<string, string> = { ADDED: 'Ajouté', REMOVED: 'Supprimé', RENAMED: 'Renommé', QUANTITY_CHANGED: 'Quantité modifiée', PRICE_CHANGED: 'Prix modifié' };
     return m[c] ?? c;
   }
 

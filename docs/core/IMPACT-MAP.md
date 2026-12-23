@@ -15,8 +15,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | cash, field, purchase |  |
 | `bon_livraison_line` | V33 | purchase | field |  |
-| `bordereau_line` | V37 | config, project | market |  |
-| `bordereau_version` | V37 | project | config, cost, market |  |
+| `bordereau_line` | V37 | config, project | market, subcontract |  |
+| `bordereau_version` | V37 | project | config, cost, market, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -85,6 +85,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_template` | V17 | process | config |  |
 | `process_template_step` | V17 | process | cash |  |
 | `project` | V5 | config, project | cash, check, cost, document, event, field, history, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, user |  |
+| `project_article` | V105 | project | subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | — |  |
 | `project_role_assignee` | V27 | process | — |  |

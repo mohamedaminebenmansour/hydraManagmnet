@@ -35,7 +35,7 @@ A role « Chantiers affectés » sees only the markets of its chantiers (`hydra_
 |---|---|---|
 | `mkt_market` | project (one active market per chantier), client party, reference, signed_on, `vat_rate` 19, `retention_rate` 10, `retention_base` TTC/HT, `rs_rate` 1.5, `vat_withholding_rate` 25, `advance_amount` 0, `advance_recovery_rate` 0, note | Prices are **not** here: they are the lines of the chantier's **active bordereau** (read-only once active) |
 | `mkt_decompte` | number (1, 2, 3… per market, given at creation), client_ref (the client's own n°, J-02), period_end, status DRAFT → ISSUED, issued amounts (frozen at issue: works_ht, previous_ht, period_ht, vat, retention, advance_repaid, rs, vat_withheld, net) | One draft at a time; issued = frozen by the database |
-| `mkt_decompte_line` | bordereau line, article key (n° d'article, else designation), quantity **of the period** (`numeric(18,4)`, may be negative to correct) | The cumul is calculated by article key, so an avenant (new bordereau version) keeps it |
+| `mkt_decompte_line` | bordereau line, article key (the id of the article since T87), quantity **of the period** (`numeric(18,4)`, may be negative to correct) | The cumul is calculated by article key, so an avenant (new bordereau version) keeps it |
 
 No balance is stored except the figures of an issued décompte, which is a document sent to the client and must never change (A14).
 
@@ -73,7 +73,7 @@ No balance is stored except the figures of an issued décompte, which is a docum
 - **MK9 — Against the site (T40, `53` W-04).** Per article: client cumul > quantity accepted on site × 1,05 → « À vérifier ». Accepted = the « Travaux »
   entries accepted in « Saisies de chantier » (view `site_work_done`), nothing pending. 5 % is the default until the owner answers J-05. A chantier with no
   accepted entry is **not compared** and nothing is said article by article; once it has one, an article billed without any entry is **said** (« À savoir »),
-  never shown as in order. A site article (section + n°) that stands for several market articles is not compared.
+  never shown as in order. The site and the market name the same article (T87).
 - **MK10 — Said, not blocked.** The checks appear in the preview (articles of the period), on the market page (issued cumuls), as « n points à vérifier » in the
   list, and as one line « Marché client : quantités à vérifier » on the home page of who may write the market (gérant, chef de projet, conducteur). « À savoir »
   is not counted. They disappear when the figures agree (an avenant activated, an entry accepted, a décompte corrected). The Excel of a décompte goes to
@@ -81,7 +81,7 @@ No balance is stored except the figures of an issued décompte, which is a docum
 - **MK11 — A new bordereau version never changes work already billed (T86).**
   - Each billed quantity keeps the price of the day its décompte was issued. The new price counts for what follows, and it is **said** (« À savoir »).
   - An article already billed that is no longer in the active bordereau (deleted, or renamed) stays in the cumul, last in the list, « Plus dans le bordereau »,
-    and it is **said** (« À vérifier »). HYDRA does not guess that two names are one article: that is T87.
+    and it is **said** (« À vérifier »). HYDRA does not guess that two names are one article: a person says it in « Articles à confirmer » (T87, `../project/identite-article.md`).
   - A negative quantity takes back the work at today's price first, then the latest work.
   - A draft is issued at the prices of the day it is issued. A corrected starting position keeps its price; to change it, withdraw the position and type it again.
   - The Excel of an old décompte keeps its names, quantities and prices: one row per price, and the rows add up to line A.

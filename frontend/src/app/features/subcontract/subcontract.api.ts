@@ -33,7 +33,12 @@ export interface ContractLine {
   done: number; doneAmount: number; draft: number; used: boolean;
   /** ST13: quantity moved by avenants (already inside `quantity`); the avenant that added the line, null for the contract itself. */
   amended: number; addedBy: number | null;
+  /** T87: its article in the bordereau of the chantier, with its name of today; null when nobody said it. */
+  articleId?: string | null; article?: string | null;
 }
+
+/** An article of the active bordereau of a chantier (T87). */
+export interface Article { id: string; lot: string; articleNo: string | null; designation: string; unit: string | null; quantity: number | null }
 
 /** ST13: an avenant, final once saved. amount: change of the contract amount, in its basis (HT or TTC). */
 export interface Amendment { id: string; number: number; signedOn: string; object: string; amount: number; changes: string[]; createdBy: string | null; createdAt: string }
@@ -86,7 +91,7 @@ export interface Candidate {
   amount: number | null; price: number | null; priceRule: string | null; mine: boolean;
 }
 
-export interface LineRequest { id: string | null; code: string | null; designation: string; unit: string; quantity: number | null; unitPrice: number | null }
+export interface LineRequest { id: string | null; code: string | null; designation: string; unit: string; quantity: number | null; unitPrice: number | null; articleId?: string | null }
 
 export interface ContractRequest {
   reference: string; title: string; projectId: string | null; partyId: string | null; signedOn: string | null; priceBasis: Basis; vatRate: number | null;
@@ -117,6 +122,8 @@ export class SubcontractApi {
   /** ST14: « Remis à » on a stock exit: the subcontractors with a contract on this chantier (names only). */
   onSite(projectId: string): Observable<Option[]> { return this.http.get<Option[]>(`${this.base}/on-site`, { params: { projectId } }); }
   options(): Observable<{ projects: Option[]; parties: Option[] }> { return this.http.get<{ projects: Option[]; parties: Option[] }>(`${this.base}/options`); }
+  /** T87: to say which article of the bordereau a line is a part of. */
+  articles(projectId: string): Observable<Article[]> { return this.http.get<Article[]>(`/api/projects/${projectId}/bordereau/articles`); }
   create(r: ContractRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(this.base, r); }
   read(id: string): Observable<Detail> { return this.http.get<Detail>(`${this.base}/${id}`); }
   change(id: string, r: ContractRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}`, r); }

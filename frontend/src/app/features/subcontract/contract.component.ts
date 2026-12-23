@@ -119,7 +119,7 @@ export class ContractComponent {
     { key: 'doneAmount', label: 'Travaux validés', kind: 'money' },
   ];
   protected readonly lineRows = computed(() => this.data()!.lines.map(l => ({ ...l, code: l.code ?? String(l.position),
-    unit: 'Unité : ' + l.unit + (l.addedBy ? ` · ajoutée par l'avenant n°${l.addedBy}` : ''),
+    unit: 'Unité : ' + l.unit + (l.addedBy ? ` · ajoutée par l'avenant n°${l.addedBy}` : '') + (l.article ? ` · article ${l.article}` : ''),
     quantityText: `${qtyText(l.quantity)} ${l.unit}` + (l.amended ? ` (avenant ${l.amended > 0 ? '+' : '−'}${qtyText(Math.abs(l.amended))})` : ''), doneText: `${qtyText(l.done)} ${l.unit}`, percent: `${Math.round((l.done / l.quantity) * 100)} %`
       + (l.done > l.quantity ? ' · au-delà du contrat' : '') + (l.draft ? ` · brouillon ${qtyText(l.draft)}` : '') }) as Record<string, unknown>));
   protected readonly lineTotals = computed(() => ({ amount: this.data()!.lines.reduce((n, l) => n + l.amount, 0), doneAmount: this.data()!.lines.reduce((n, l) => n + l.doneAmount, 0) }));

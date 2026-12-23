@@ -87,6 +87,7 @@ public class AmendmentService {
             }
         }
         ContractService.checkLines(added, lines.size() + 1);
+        contracts.checkArticles(me, h.projectId(), added);
         // One avenant at a time per contract: its number follows the last one.
         jdbc.queryForObject("select id from sub_contract where id = ? and org_id = ? for update", UUID.class, contractId, me.getOrgId());
         int number = jdbc.queryForObject("select coalesce(max(number), 0) + 1 from sub_amendment where contract_id = ? and org_id = ?",

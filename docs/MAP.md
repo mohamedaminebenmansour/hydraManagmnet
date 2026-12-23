@@ -144,6 +144,8 @@ the starting position?; back `subcontract/OpeningService`, `market/MarketOpening
 `docs/modules/subcontract/situation-de-depart.md`; test `subcontract/StartingPositionTest`).
 V101 payment_source (T57, D191: table `payment_reason`, function `hydra_on_sub_account`, view `payment_source`, columns `money_flow.source`, `source_reason`: the document each payment pays, or a reason;
 back `cash/source/`, front `features/cash/source/`; spec `docs/modules/cash/source-du-paiement.md`; test `cash/source/PaymentSourceTest`).
+V105 article_identity (T87, D210: table `project_article`; `bordereau_line.article_id`; `article_key` of `cost_key`, `site_entry`, `mkt_decompte_line` = id of the article; `sub_contract_line.article_id`; view
+`project_article_use`; back `project/article/`, front `features/projects/bordereau-articles.component.ts`; spec `docs/modules/project/identite-article.md`; tests `project/article/ArticleRulesTest`, `ArticleIdentityTest`).
 V102 sub_advance_alert (T24d, D207: the `code` check of `money_alert_setting` accepts `SUB_ADVANCE`; no table; back `cash/alert/AlertQuery.subAdvances` reads `subcontract/AccountQuery`; test `subcontract/SubAdvanceAlertTest`).
 V103 morning_mail (T81, D208: tables `notice_setting`, `notice_refusal`, `notice_sent`; back `notice/`, front `features/entreprise/notice-settings.component.ts`, `features/account/notice-choice.component.ts`;
 spec `docs/modules/platform/mail-du-matin.md`; tests `notice/NoticeTest`, `notice/NoticeWordsTest`).
@@ -264,7 +266,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
 - `modules/line/` — « Tracés », **specification only** (T84): the place of the work, and how phone, article, attachement, décompte and forecast work together
-- `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60), review role by role with the ten best and ten worst ideas (7), the owner's vision reviewed (8), roadmap base → money → map with gates and who does what (9). Proposals, not a work order
+- `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60), review role by role with the ten best and ten worst ideas (7), the owner's vision reviewed (8), roadmap base → money → map with gates and who does what (9), how the parts work together and the corrected order (10), what a real site file teaches and the plan from today to the map (11). Proposals, not a work order
 
 ## Real server — `deploy/real/` (T54, guide `docs/REAL-SERVER.md`)
 - `hydra` — the one command: setup, update, backup, proof, restore, watch, status; `compose.yml` the three containers; `web/` screens and HTTPS; `db/` the application's role; `systemd/` the timers; `hydra.env.example` the settings

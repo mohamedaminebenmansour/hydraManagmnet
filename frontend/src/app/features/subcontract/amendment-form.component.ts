@@ -8,7 +8,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { LineRow, LinesEditorComponent, lineRequests } from './lines-editor.component';
-import { ContractLine, Detail, SubcontractApi } from './subcontract.api';
+import { Article, ContractLine, Detail, SubcontractApi } from './subcontract.api';
 import { lineErrors, qtyText, readNumber } from './subcontract-words';
 
 /** One existing line with what the avenant does to it, calculated as the person types. */
@@ -60,7 +60,7 @@ interface Move { line: ContractLine; typed: string; delta: number | null; after:
 
         <h3>Nouvelles lignes</h3>
         <app-lines-editor [rows]="added()" (rowsChange)="added.set($event); dirty.set(true)" [errors]="addedErrors()" [first]="(detail()?.lines?.length ?? 0) + 1"
-                          [min]="0" addLabel="Ajouter une nouvelle ligne" />
+                          [min]="0" addLabel="Ajouter une nouvelle ligne" [articles]="articles()" />
         @if (tried() && empty()) { <p class="err" role="alert"><hydra-icon name="refused" /> Un avenant change au moins une quantité ou ajoute une ligne.</p> }
         <p class="hint">Un avenant enregistré ne se modifie plus : une erreur se corrige par l'avenant suivant.</p>
       </div>
@@ -102,6 +102,7 @@ export class AmendmentFormComponent {
   protected readonly object = signal('');
   protected readonly typed = signal<Partial<Record<string, string>>>({});
   protected readonly added = signal<LineRow[]>([]);
+  protected readonly articles = signal<Article[]>([]);
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
   protected readonly tried = signal(false);
@@ -128,6 +129,8 @@ export class AmendmentFormComponent {
     this.object.set('');
     this.typed.set({});
     this.added.set([]);
+    this.articles.set([]);
+    this.api.articles(d.contract.projectId).subscribe({ next: a => this.articles.set(a ?? []), error: () => undefined });
     this.tried.set(false);
     this.dirty.set(false);
     this.open.set(true);

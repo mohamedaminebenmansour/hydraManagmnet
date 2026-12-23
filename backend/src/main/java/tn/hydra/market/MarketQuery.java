@@ -44,8 +44,8 @@ public class MarketQuery {
     public record Row(UUID id, String reference, UUID projectId, String projectName, UUID partyId, String partyName, BigDecimal marketHt,
                       BigDecimal worksHt, BigDecimal due, BigDecimal received, BigDecimal left, String state, boolean draft, int toCheck) {}
 
-    /** The article key: n° d'article and designation, so a new bordereau version (avenant) keeps the cumul of an article. */
-    static final String KEY_SQL = "lower(trim(coalesce(bl.article_no, ''))) || '|' || lower(trim(bl.designation))";
+    /** The article key: its identity (T87, D210), so a new bordereau version (avenant) keeps the cumul of an article, even renamed. */
+    static final String KEY_SQL = "bl.article_id::text";
 
     /** Same rule as the money module: posted, not a reversal, not reversed since. */
     private static final String RECEIVED_SQL = """
@@ -114,8 +114,7 @@ public class MarketQuery {
     }
 
     /**
-     * MK9: the quantities accepted on site (`site_work_done`), by market article. The site keys an article by section and number; the line of the
-     * active bordereau links the two keys. A site article that stands for several market articles cannot be compared and is left out.
+     * MK9: the quantities accepted on site (`site_work_done`), by article: the site and the market name it by the same identity (T87).
      * With a starting position (SD10): its quantity, plus what was accepted on site after its day.
      */
     Map<String, BigDecimal> site(AppUser me, Header h) {
@@ -123,19 +122,11 @@ public class MarketQuery {
         MarketOpeningQuery.Opening start = openings.of(me, h.id());
         java.sql.Date day = start == null ? null : java.sql.Date.valueOf(start.asOf());
         jdbc.query("""
-                with link as (
-                  select distinct a.article_key, """ + KEY_SQL + """
-                         as market_key
-                    from bordereau_line bl join bordereau_version v on v.id = bl.version_id and v.status = 'ACTIVE'
-                    join bordereau_article a on a.org_id = v.org_id and a.project_id = v.project_id and a.sort_order = bl.sort_order
-                                            and a.article_label = concat_ws(' — ', nullif(trim(bl.article_no), ''), bl.designation)
-                   where v.org_id = ? and v.project_id = ? and bl.quantity is not null and bl.unit_price is not null),
-                sure as (select article_key, min(market_key) as market_key from link group by article_key having count(*) = 1)
-                select s.market_key, sum(w.done_quantity)
-                  from sure s join site_work_done w on w.org_id = ? and w.project_id = ? and w.article_key = s.article_key
-                                              and (?::date is null or (w.captured_at at time zone 'Africa/Tunis')::date > ?::date)
-                 group by s.market_key
-                """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), me.getOrgId(), h.projectId(), day, day);
+                select w.article_key, sum(w.done_quantity) from site_work_done w
+                 where w.org_id = ? and w.project_id = ? and w.article_key is not null
+                   and (?::date is null or (w.captured_at at time zone 'Africa/Tunis')::date > ?::date)
+                 group by w.article_key
+                """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), day, day);
         if (start != null && !out.isEmpty()) quantities(start.id()).forEach((k, q) -> out.merge(k, q, BigDecimal::add));
         return out;
     }
@@ -155,7 +146,7 @@ public class MarketQuery {
                 rs.getString(7), rs.getString(8), rs.getString(9), rs.getBigDecimal(10)), me.getOrgId(), marketId);
     }
 
-    /** The articles of the active bordereau of the chantier, one per key, with the cumul of the issued décomptes and the open draft. */
+    /** The articles of the active bordereau of the chantier, with the cumul of the issued décomptes and the open draft. */
     List<Line> lines(AppUser me, Header h) {
         return lines(me, h, null, billed(me, h.id()));
     }
@@ -183,12 +174,8 @@ public class MarketQuery {
                  order by bl.sort_order, bl.id
                 """, rs -> {
             String key = rs.getString(2);
-            BigDecimal q = rs.getBigDecimal(6), price = rs.getBigDecimal(7);
-            Line before = byKey.get(key);
-            if (before != null) q = q.add(before.quantity());   // the same article twice: one line, quantities added, first price kept
-            BigDecimal p = before != null ? before.unitPrice() : price;
-            byKey.put(key, line(before != null ? before.bordereauLineId() : rs.getObject(1, UUID.class), key, rs.getString(3), rs.getString(4),
-                    rs.getString(5), q, p, done.getOrDefault(key, List.of()), draft.get(key), false));
+            byKey.put(key, line(rs.getObject(1, UUID.class), key, rs.getString(3), rs.getString(4), rs.getString(5), rs.getBigDecimal(6), rs.getBigDecimal(7),
+                    done.getOrDefault(key, List.of()), draft.get(key), false));
         }, me.getOrgId(), h.projectId(), version, version);
         List<Line> out = new ArrayList<>(byKey.values());
         last.forEach((key, b) -> {

@@ -284,6 +284,10 @@ Rule PV11 of `docs/modules/cash/prevision-13-semaines.md`.
 French word or is not shown. Not chosen: a separate right « see the history » (one more thing to grant, and the people who ask the question are those who use the page); undoing from the history (a correction is made
 on the page and leaves its own entry). Rules HI1 to HI8 in `docs/modules/platform/historique.md`.
 
+**D210 (23/12/2026, recommended option taken, default of `52` U-05, T87)**: (a) an article of the bordereau has one identity, `project_article`, shared by bordereau, market, costs, site entries and
+subcontract; its words are what a version says of it; (b) same writing = same article; any other likeness is proposed by a named rule and answered by a person, never merged alone; (c) activation waits
+only for a proposal about an article already used; (d) an article gone from the bordereau keeps its history. Rules AR1 to AR9: `docs/modules/project/identite-article.md`.
+
 **D209 (23/12/2026, recommended option taken, T61)**: the Monday report leaves by e-mail with its PDF, off by default, only to the persons the gérant names among those who may see the company money. The amounts
 stay in the PDF. Not chosen: sending it to everybody with the right (the gérant would not know who holds a copy). Rules MR1 to MR6 in `docs/modules/platform/mail-du-matin.md` §4.
 
