@@ -32,7 +32,7 @@ import { ExpectedDateComponent } from './expected-date.component';
       <h2>Retenue de garantie</h2>
       <ul>
         <li>
-          <span><strong>À récupérer</strong><small>Gardée par le client : {{ kept() }}. {{ d.retention.left > 0 ? d.retention.when.why : 'Rien à récupérer.' }}</small></span>
+          <span><strong>À récupérer</strong><small>Gardée par le client : {{ kept() }} · {{ d.retention.left > 0 ? d.retention.when.why : 'rien à récupérer' }}</small></span>
           <b><hydra-money [value]="d.retention.left" /></b>
           @if (d.retention.left > 0) { <hydra-status [tone]="tone(d.retention.when)" [label]="date(d.retention.when)" /> } @else { <span></span> }
           @if (d.canSay) { <hydra-button icon="month" label="Réception et date" (press)="dates().showRetention(market(), d.retention)" /> }
@@ -63,13 +63,15 @@ import { ExpectedDateComponent } from './expected-date.component';
     h2 { font-size: var(--hy-text-l); }
     .title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--hy-2); }
     ul { display: grid; gap: var(--hy-2); padding: 0; list-style: none; }
-    li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(170px, auto) auto; gap: var(--hy-3); align-items: center; padding: var(--hy-3); border: 1px solid var(--hy-line);
+    li { display: grid; grid-template-columns: minmax(0, 1fr) 9rem 12rem 13rem; gap: var(--hy-3); align-items: center; padding: var(--hy-3); border: 1px solid var(--hy-line);
       border-radius: var(--hy-r); background: var(--hy-surface); }
     li.done { opacity: .75; }
+    li b { text-align: end; }
+    li hydra-button { justify-self: end; }
     b { font-variant-numeric: tabular-nums; }
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .hint { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
-    @media (max-width: 760px) { li { grid-template-columns: minmax(0, 1fr); justify-items: start; } }
+    @media (max-width: 760px) { li { grid-template-columns: minmax(0, 1fr); justify-items: start; } li hydra-button { justify-self: start; } }
   `,
 })
 export class MoneyToComeComponent {

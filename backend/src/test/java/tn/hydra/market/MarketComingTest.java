@@ -70,7 +70,7 @@ class MarketComingTest {
         String f = ok(get(owner, FORECAST));
         assertThat(JsonPath.<List<String>>read(f, "$.plan.lines[?(@.source == 'CLIENT')].label")).containsExactly("Décompte n°2");
         assertThat(sum(f, "$.plan.undated[*].amount")).isEqualByComparingTo(n3.add(kept));
-        assertThat(JsonPath.<List<String>>read(f, "$.sentence")).anyMatch(w -> w.startsWith("2 sommes attendues des clients n'ont pas de date"));
+        assertThat(JsonPath.<List<String>>read(f, "$.sentence")).anyMatch(w -> w.startsWith("2 sommes attendues n'ont pas de date"));
 
         done(put(owner, API + "/" + id + "/retention", "{\"finalAcceptance\":\"" + today.minusDays(100) + "\",\"expectedOn\":null}"));
         ok(post(owner, API + "/" + id + "/cautions", caution("6000", "1500", today.plusDays(30), null)));

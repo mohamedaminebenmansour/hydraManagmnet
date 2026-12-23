@@ -160,6 +160,8 @@ V108 site_start_file (T62, D214: `project_start_skip`, what a person said is not
 `docs/modules/project/dossier-de-depart.md`; test `project/start/SiteStartTest`).
 V109 dated_rates (T85, D216: tables `tax_rate`, `tax_rate_use`; back `tax/` (`TaxRates` reads, `TaxRateService` writes, `/api/tax-rates`), front `features/entreprise/tax-rates.component.ts` + `rate-form.component.ts`,
 `core/services/tax-rate.service.ts`; spec `docs/modules/platform/taux-dates.md`).
+V110 client_money_to_come (T65, D217: tables `mkt_expected_date`, `mkt_retention_back`, `mkt_caution`, columns `mkt_market.final_acceptance_on`, `retention_on`; back `market/ExpectedMoney` (pure), `MarketComing`, `MarketComingService`,
+`MarketComingController`, read by `cash/forecast/ForecastQuery`; front `features/market/money-to-come.component.ts` + `coming.api.ts`; spec `docs/modules/market/argent-attendu.md`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

@@ -26,7 +26,7 @@ public final class ForecastWords {
         if (p.assumed() > 0) words.add(many(p.assumed(), "facture sans échéance", "factures sans échéance") + " : date supposée à " + ForecastQuery.ASSUMED_DAYS + " jours.");
         if (p.pastTyped() > 0) words.add(many(p.pastTyped(), "ligne à la main dont la date est passée", "lignes à la main dont la date est passée") + " : à mettre à jour.");
         if (!p.undated().isEmpty()) {
-            words.add(many(p.undated().size(), "somme attendue d'un client n'a pas de date", "sommes attendues des clients n'ont pas de date") + " : "
+            words.add(many(p.undated().size(), "somme attendue n'a pas de date", "sommes attendues n'ont pas de date") + " : "
                     + DashboardWords.money(ForecastQuery.undatedSum(p)) + " TND, pas " + (p.undated().size() == 1 ? "comptée" : "comptées") + " dans les semaines.");
         }
         if (p.twice() > 0) {

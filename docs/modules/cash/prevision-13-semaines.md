@@ -34,6 +34,8 @@ A person who sees only some accounts or chantiers reads the forecast **of that p
   | Facture sans échéance | Same, without due date | Invoice date + 30 days, written « échéance supposée » (`52` N-06) |
   | Paiement en circuit | Payment waiting for its visa (draft in a running circuit). The invoice already counts it out of its « reste » | Its date |
   | Déjà saisi | An operation posted with a date after today | Its date |
+  | Décompte client (T65) | What is left on each issued décompte and on the advance | « Attendu le », else filing + real delay of this client |
+  | Retenue ou caution (T65) | Retention kept by the client, money blocked for a caution | Date said, else final acceptance + 4 months |
   | Impôts et CNSS | One date of the tax calendar (PV5) | The calendar day |
   | Prévu à la main | A line typed by a person: client money expected, salaries, a loan, a rent… | The date the person chose; monthly if asked |
 
@@ -52,7 +54,8 @@ A person who sees only some accounts or chantiers reads the forecast **of that p
   | Déclaration annuelle IS | March | 25 | [allAfrica, 28/02/2026](https://fr.allafrica.com/stories/202602280039.html), to confirm |
 
 - **PV6 — Client money is placed at the date chosen by a person**, never at the contractual date (doc 50 §3.4): public clients pay late. Client décomptes
-  and their real delays arrive with T27; until then a client receipt is a line « prévue à la main ».
+  are read from the markets since T65 (`docs/modules/market/argent-attendu.md`, AA1–AA11): without a date they are **outside** the weeks, in « Argent attendu, sans date », and the sentence says it.
+  An entry whose date is passed is no longer counted (AA5), unlike an exit (PV4).
 - **PV7 — Point bas** = the lowest balance at the end of a week, and its week (the first one when two are equal). It is compared with the **sum of the minimums** of the accounts this person sees
   (`Régler les alertes`, 0 when none):
   below → red « sous le minimum »; less than one average week of exits above it → orange « proche du minimum »; else green. Colour always with icon and word.
@@ -127,7 +130,7 @@ PV11: the example with the invoice in week 3, weeks and point bas to the millime
 Front: `forecast.spec.ts` (words, week table, form checks, links exist in the routes).
 
 ## 7. Not in this step
-Client décomptes and their real delays (T27), forecast per account or per chantier, saved scenarios (a trial lives on the page only, PV11), other amounts in a trial, public holidays, e-mail.
+Forecast per account or per chantier, saved scenarios (a trial lives on the page only, PV11), other amounts in a trial, public holidays, e-mail.
 
 ## 8. Acceptance (owner, by hand, with the demo money `HYDRA_DEMO_MONEY=true`)
 1. Argent → « Prévision »: « Aujourd'hui » equals « Argent disponible » of the dashboard (no post-dated operation in the demo).

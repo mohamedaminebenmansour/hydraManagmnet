@@ -58,10 +58,13 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | imports, stock |  |
 | `mkt_bill_step` | V107 | market | — |  |
+| `mkt_caution` | V110 | market | — |  |
 | `mkt_decompte` | V91 | market | project, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
+| `mkt_expected_date` | V110 | market | — |  |
 | `mkt_market` | V91 | market | config, project, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
+| `mkt_retention_back` | V110 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `notice_reader` | V104 | notice | — |  |
@@ -80,7 +83,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `payment_voucher_setting` | V77 | cash | — |  |
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
-| `process_instance` | V17 | config, process, purchase | cash, check, period, subcontract | ⚠ |
+| `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
