@@ -169,9 +169,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06) | — | todo | — | — |
 | T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08) | — | todo | — | — |
 | T98 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V115) | — |
-| T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | review | `claude/project-thread-2c0cxn` | T93, T98 |
-| T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | review | `claude/project-thread-2c0cxn` | T100 |
-| T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | review | `claude/project-thread-2c0cxn` | T101 |
+| T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T93, T98 |
+| T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T100 |
+| T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T101 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
