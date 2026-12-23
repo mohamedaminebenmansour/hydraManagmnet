@@ -13,6 +13,7 @@ Working on a module? Open **its `README.md` only**, then the documents it names.
 | [`cost`](cost/README.md) | Coûts par lot | `/couts`, `/couts/depenses` |
 | [`field`](field/README.md) | Saisies de terrain, Ma caisse | `/terrain`, `/ma-caisse` |
 | [`project`](project/README.md) | Chantiers, bordereau, ouvrages | `/projects`, `/projects/:id` |
+| [`line`](line/README.md) | Tracés : le lieu des travaux (**spécification seulement**) | — |
 | [`process`](process/README.md) | Circuits de visa, Mes actions | `/mes-actions`, `/processus` |
 | [`ticket`](ticket/README.md) | Signalements | `/tickets` |
 | [`document`](document/README.md) | Documents | `/projects/:projectId/folders/:folderId`, `/projects/:id/register`, `/documents/:id` |

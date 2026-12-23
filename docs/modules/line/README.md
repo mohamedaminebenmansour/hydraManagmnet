@@ -1,0 +1,8 @@
+# Tracés — start page
+
+**Specification only (T84). Nothing is built.** The place of the work: a line, its sections, its points, its steps, and what one metre gives in each article.
+It joins the photo of the site to the attachement, the décompte and the forecast.
+
+**Read.** [`spec.md`](spec.md): §2 how all modules work together, §3 one example from photo to payment, §6 tables, §7 rules LN1 to LN12, §12 steps.
+
+**Before any code.** Gate C of `docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`: the money is right, the test on paper worked, the owner accepted this specification.

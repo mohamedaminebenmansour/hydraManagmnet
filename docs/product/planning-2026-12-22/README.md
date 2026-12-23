@@ -12,6 +12,8 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | 5 | [5-IDEAS-FROM-VIDEOS.md](5-IDEAS-FROM-VIDEOS.md) | What videos of other software and construction courses teach; content of the daily site sheet (T59) |
 | 6 | [6-QUI-BLOQUE-QUOI.md](6-QUI-BLOQUE-QUOI.md) | Specification: who must act, on what, since when (T60) |
 | 7 | [7-ROLE-REVIEW.md](7-ROLE-REVIEW.md) | Role by role: ten problems, clicks, time, figures, who decides; ten ideas to work on and ten bad ones |
+| 8 | [8-VISION-REVIEWED.md](8-VISION-REVIEWED.md) | The owner's vision (phone, map, article, dangers) and what an expert keeps, corrects or drops |
+| 9 | [9-ROADMAP-BASE-MONEY-MAP.md](9-ROADMAP-BASE-MONEY-MAP.md) | **What to do next**: base, money, map; three gates; who does what |
 
 ## The short version
 
@@ -34,6 +36,8 @@ Documents only: **no application code, no migration**. SOC-A is the pilot compan
 | Split of `CashService` and `ProcessService` before or after the trial | **Decided: before real data** (D184, accepted by the merge of PR #160). These studies said after |
 | Documents 5 and 6 (T60 to T65): the order of the ideas, and the three choices at the end of document 6 | **Proposals**, not approved, except T60: built (D196) |
 | Document 7: the ten ideas and the ten bad ones | **Opinion**, not approved |
+| Order: base, then money, then map; the money code does not stop | **Said by the owner** (22/12/2026, evening) |
+| Documents 8 and 9: the cut of the base in three, the gates, T65 before the trial, T79 to T85 | **Proposals**, not approved |
 
 `TASKS.md` remains the work order. Do not start a proposal from this folder before it is a task there.
 
