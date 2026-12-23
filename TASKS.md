@@ -151,7 +151,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, then the Monday report (T61). Spec first | account1 | blocked | — | owner's yes |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
 | T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
-| T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map | account1 | todo | — | — |
+| T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; waits for the owner's reading and six questions | account1 | review | `claude/project-thread-y2qf50` | — |
 | T85 | **Rates with a start date** (TVA, retenue à la source); old papers keep their rate. Spec first; the accountant confirms the rates (`52` H-15) | account2 | blocked | — | owner's yes, T79 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
@@ -175,7 +175,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
-- **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. Left: the owner's yes for T79, T85 and T65 before the trial.
+- **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. T84 is written in `docs/modules/line/spec.md` (how phone, line, article and money work together, tables, rules LN1 to LN12). Left: the owner's yes for T79, T85 and T65 before the trial, and for the specification.
 - **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
   like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.
 - **T1 the four old branches (account2, 2026-12-22)** — compared on GitHub with `main`. `feature/approval-rules` (PR #1, #2), `feature/ouvrages`, `chore/cleanup` (PR #3): no commit that `main` does not have, **close**.

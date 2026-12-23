@@ -58,7 +58,7 @@ danger. A4 to A6 stay after the closed month: they need real figures to be teste
 | Step | What | Code? |
 |---|---|---|
 | M0 | Two weeks, one site, one team leader: each photo sent with the step and the metres, typed by a person in « Saisies de terrain » | No |
-| M1 | Specification of the **line**: sections, points, steps, place + article (T84) | No |
+| M1 | Specification of the **line**: sections, points, steps, place + article: written, [`docs/modules/line/spec.md`](../../modules/line/spec.md) (T84) | No |
 | M2 | In the office: one pipe drawn as a straight strip, coloured by step, from the accepted entries. No satellite background yet | Yes |
 | M3 | The accepted metres prepare the attachement. A person approves | Yes |
 | M4 | The strip on a real map, and « Fiche du lieu »: everything about one place (`docs/product/PROJECT-MAP.md` §4) | Yes |
@@ -85,7 +85,7 @@ One account at a time works on the money code (`TASKS.md`). Two accounts never t
 | Who | First | Then | Not now |
 |---|---|---|---|
 | **Account 2** | T79 | T85, then the specification of T65, and its code | A4 to A6, map, phone |
-| **Account 1** | T84, the specification of the line (documents only) | T81, T82, T83, one branch each | cash and market code |
+| **Account 1** | T84, the specification of the line: written, the owner reads it | T81, T82, T83, one branch each | cash and market code |
 | **Owner** | Start now what takes weeks: O11 server, O6 agreement, O12 lawyer. Then O10 before O9 | Choose the site, the closed month and the team leader of M0. Find the dates of the last five client payments | New ideas: write them in `TASKS.md`, stage 4 |
 
 T79 goes to account 2 because it touches orders and invoices, which the money code reads. T80 waits for the private repository, then goes to the free account.
