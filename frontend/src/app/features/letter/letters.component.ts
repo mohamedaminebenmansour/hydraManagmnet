@@ -93,7 +93,7 @@ export class LettersComponent {
       this.load();
       const id = p.get('courrier'), code = p.get('modele');
       if (id) this.api.letter(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: l => this.panel().show(l), error: () => {} });
-      if (code) { this.ask = { code, stopId: p.get('arret') ?? undefined, orderId: p.get('ordre') ?? undefined }; this.prepare(); }
+      if (code) { this.ask = { code, stopId: p.get('arret') ?? undefined, orderId: p.get('ordre') ?? undefined, claimId: p.get('reclamation') ?? undefined }; this.prepare(); }
       if (id || code) this.go(this.query(), true);
     });
     this.readOptions();

@@ -59,16 +59,19 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | imports, stock |  |
 | `let_file` | V123 | letter | — |  |
-| `let_letter` | V123 | letter | — |  |
+| `let_letter` | V123 | letter | market |  |
 | `let_model` | V123 | letter | — |  |
 | `let_setting` | V123 | letter | — |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_caution` | V110 | market | — |  |
+| `mkt_claim` | V124 | market | letter |  |
+| `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config |  |
 | `mkt_decompte` | V91 | market | project, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
+| `mkt_interest_rate` | V124 | market | — |  |
 | `mkt_market` | V91 | market | config, letter, project, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |

@@ -31,15 +31,14 @@ public class LetterModels {
                     HELLO + "Nous avons reçu le {ordre reçu le} l'ordre de service {ordre}, relatif au marché {marché}, projet « {chantier} ».\n\nNous l'exécutons avec les réserves suivantes :\n- \n\n"
                     + "Nous vous demandons de bien vouloir en tenir compte et nous restons à votre disposition pour une réunion." + BYE, 15, true),
             new Model(null, "ADVANCE", "Demande d'avance", "Demande de l'avance prévue au marché {marché}",
-                    HELLO + "Conformément au cahier des charges du marché {marché}, projet « {chantier} », nous vous demandons le versement de l'avance. La caution bancaire demandée est jointe à la présente." + BYE, 15, true),
+                    HELLO + "Conformément au cahier des charges du marché {marché}, projet « {chantier} », nous vous demandons le versement de l'avance, soit {montant} TND. La caution bancaire demandée est jointe à la présente." + BYE, 15, true),
             new Model(null, "PRICE_UPDATE", "Demande d'actualisation des prix", "Demande d'actualisation des prix du marché {marché}",
                     HELLO + "Le délai entre la remise de notre offre et l'ordre de service de commencement du marché {marché}, projet « {chantier} », dépasse la durée prévue. Nous vous demandons l'actualisation des prix, "
-                    + "selon la formule du cahier des charges. Notre calcul est joint à la présente." + BYE, 15, true),
+                    + "selon la formule du cahier des charges, soit {montant} TND. Notre calcul est joint à la présente." + BYE, 15, true),
             new Model(null, "LATE_INTEREST", "Demande d'intérêts de retard", "Retard de paiement, marché {marché}",
-                    HELLO + "Des décomptes du marché {marché}, projet « {chantier} », sont payés ou restent à payer après le délai prévu. Nous vous demandons le règlement des sommes dues et des intérêts de retard. "
-                    + "Le détail par décompte est joint à la présente." + BYE, 15, true),
+                    HELLO + "Des décomptes du marché {marché}, projet « {chantier} », sont payés ou restent à payer après le délai prévu. Nous vous demandons le règlement des sommes dues et des intérêts de retard, soit {montant} TND d'intérêts à ce jour.\n\n{détail}" + BYE, 15, true),
             new Model(null, "INDEMNITY", "Demande d'indemnité pour retard du client", "Demande d'indemnité, marché {marché}",
-                    HELLO + "L'exécution du marché {marché}, projet « {chantier} », a été retardée pour des raisons qui ne dépendent pas de notre entreprise. Nous vous demandons une indemnité. "
+                    HELLO + "L'exécution du marché {marché}, projet « {chantier} », a été retardée pour des raisons qui ne dépendent pas de notre entreprise. Motif : {motif}\n\nNous vous demandons une indemnité de {montant} TND. "
                     + "Notre demande chiffrée et ses preuves sont jointes à la présente." + BYE, 30, true),
             new Model(null, "DELIVERY", "Bordereau d'envoi de pièces", "Envoi de pièces, projet « {chantier} »",
                     HELLO + "Nous vous transmettons, pour le marché {marché}, les pièces suivantes :\n- \n\nNous vous prions de nous retourner une copie de la présente avec votre cachet et la date de réception." + BYE, null, true));

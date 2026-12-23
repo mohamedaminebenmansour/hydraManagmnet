@@ -24,7 +24,7 @@ public class DelayQuery {
     /** saved false: nobody has filled the card yet, and these are the usual values of the company. penaltyAmount null: the amount HT of the market. */
     public record Card(boolean saved, Integer delayValue, String delayUnit, String startRule, BigDecimal penaltyRate, BigDecimal penaltyCap, BigDecimal penaltyAmount, int requestDays, int answerDays,
                        int reserveDays, BigDecimal rainMm, BigDecimal windKmh, boolean journalRequired, boolean subApproval, BigDecimal guaranteePercent, Integer guaranteeDays, LocalDate notifiedOn,
-                       LocalDate finishedOn, String billPapers, String note, int version) {}
+                       LocalDate finishedOn, String billPapers, String note, int version, LocalDate offerOn, BigDecimal advancePercent) {}
 
     /** reserveDue: the last day to write reserves; null once they are written or for a cancelled order. */
     public record OrderRow(UUID id, String kind, String paper, String number, LocalDate datedOn, LocalDate receivedOn, LocalDate effectiveOn, Integer days, UUID stopId, String stop, String subject,
@@ -78,12 +78,12 @@ public class DelayQuery {
     Card card(UUID org, UUID marketId, DelaySettings.Settings s) {
         return jdbc.query("""
                 select delay_value, delay_unit, start_rule, penalty_rate, penalty_cap, penalty_amount, request_days, answer_days, reserve_days, rain_mm, wind_kmh, journal_required, sub_approval,
-                       guarantee_percent, guarantee_days, notified_on, finished_on, bill_papers, note, version from mkt_contract_card where org_id = ? and market_id = ?
+                       guarantee_percent, guarantee_days, notified_on, finished_on, bill_papers, note, version, offer_on, advance_percent from mkt_contract_card where org_id = ? and market_id = ?
                 """, (rs, n) -> new Card(true, rs.getObject(1, Integer.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getInt(7), rs.getInt(8),
                 rs.getInt(9), rs.getBigDecimal(10), rs.getBigDecimal(11), rs.getBoolean(12), rs.getBoolean(13), rs.getBigDecimal(14), rs.getObject(15, Integer.class), rs.getObject(16, LocalDate.class),
-                rs.getObject(17, LocalDate.class), rs.getString(18), rs.getString(19), rs.getInt(20)), org, marketId).stream().findFirst()
+                rs.getObject(17, LocalDate.class), rs.getString(18), rs.getString(19), rs.getInt(20), rs.getObject(21, LocalDate.class), rs.getBigDecimal(22)), org, marketId).stream().findFirst()
                 .orElseGet(() -> new Card(false, null, "DAY", s.startRule(), s.penaltyRate(), s.penaltyCap(), null, s.requestDays(), s.answerDays(), s.reserveDays(), null, null, false, true, null, null, null,
-                        null, null, null, 0));
+                        null, null, null, 0, null, null));
     }
 
     /** The papers that count, in their order; without: one left out, to ask what remains when it is cancelled. */

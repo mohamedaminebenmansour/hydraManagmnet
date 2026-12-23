@@ -47,6 +47,8 @@
 | How the end of a contract and its penalty are calculated | 🔧 | `B/market/delay/DelayClock.java` (pure calculation) | `T/market/delay/DelayClockTest.java` |
 | Number of the letters, their models, delays, signatory | ⚙ | `/courriers`, « Règles » | `T/letter/LetterTest.java` |
 | Where a letter is, what is late; the words a model may use | 🔧 | `B/letter/LetterRules.java`, `B/letter/LetterDraft.java` | `T/letter/LetterRulesTest.java` |
+| Interest rate for late payment, 360 or 365 days, days before a price update, minimum proposed | ⚙ | `/a-reclamer`, « Règles et taux » | `T/market/claim/ClaimTest.java` |
+| What can be claimed from a client, and how late interest is counted | 🔧 | `B/market/claim/ClaimQuery.java`, `B/market/claim/LateInterest.java` | `T/market/claim/ClaimRulesTest.java` |
 | Account of a subcontractor | 🔧 | `B/subcontract/Account.java` | `T/subcontract/SubcontractTest.java` |
 | Points before closing a month | 🔧 | `B/period/MonthChecks.java` | `T/period/MonthReviewTest.java` |
 

@@ -172,6 +172,8 @@ V122 contract_delay (T94, D232: tables `mkt_delay_setting`, `mkt_stop_cause`, `m
 `/api/markets/{id}/delay`), `document/service/PaperFiles` (attach a file to any record); front `features/market/delay/`; spec `docs/modules/market/delai-et-arrets.md`; tests `market/delay/*Test`, base of server tests `support/ServerTest`).
 V123 letter_register (T95, D233: tables `let_setting`, `let_model`, `let_letter`, `let_file`, trigger `hydra_letter_guard`, rights `LETTER_READ`, `LETTER_WRITE`; back `letter/`, `/api/letters`, `common/PdfFonts`; front `features/letter/`;
 start page `docs/modules/letter/README.md`; tests `letter/*Test`).
+V124 money_to_claim (T104, D234: tables `mkt_claim_setting`, `mkt_interest_rate`, `mkt_claim`, columns `mkt_contract_card.offer_on`, `advance_percent`, `let_letter.claim_id`; back `market/claim/`, `/api/claims`; front `features/market/claim/`,
+page `/a-reclamer`; spec `docs/modules/market/argent-a-reclamer.md`; tests `market/claim/*Test`).
 V92 party_address (T35 S1, D170: columns `party.address`, `city`, `rne`; back `cash/PartyAddressService`, `market/InvoiceMentions`, `common/AmountInWords`;
 front `features/cash/party-address-card.component.ts`; tests `market/InvoiceMentionsTest`, `market/MarketTest`).
 V91 client_market (D167: tables `mkt_market`, `mkt_decompte`, `mkt_decompte_line`; rights `MARKET_*`; trigger `hydra_mkt_guard`; client market and décompte T27:

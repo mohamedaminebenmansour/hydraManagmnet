@@ -437,6 +437,8 @@ guarantee_days = Jours pour le cautionnement | number
 notified_on = Marché notifié le | date
 finished_on = Réception provisoire le | date
 bill_papers = Pièces à joindre au décompte
+offer_on = Offre remise le | date
+advance_percent = Avance prévue | percent
 
 [mkt_service_order] Ordre de service (title = kind)
 market_id = -
@@ -492,6 +494,35 @@ weather = Cause météo | bool
 by_client = Causé par le client | bool
 sort_order = -
 
+[mkt_claim] Réclamation au client (title = kind)
+market_id = -
+kind = Type | ADVANCE:Avance, PRICE_UPDATE:Actualisation des prix, LATE_INTEREST:Intérêts de retard, INDEMNITY:Indemnité d'arrêt
+stop_id = Arrêt de chantier | ref:mkt_stop
+amount = Montant demandé | money
+reason = Pourquoi
+detail = Calcul par décompte
+drop_reason = Pas réclamé, raison
+asked_on = Demandé au client le | date
+ask_ref = N° de la lettre
+answered_on = Réponse du client le | date
+accepted_amount = Montant accepté | money
+answer_note = Raison de la réponse
+cancelled_at = Annulé le | time
+cancelled_by = Annulé par | ref:app_user
+cancel_reason = Raison de l'annulation
+
+[mkt_claim_setting] Règles de l'argent à réclamer
+update_days = Jours entre l'offre et l'ordre de commencer | number
+year_days = Jours dans l'année pour les intérêts | number
+min_amount = Montant minimum d'intérêts proposé | money
+answer_days = Jours pour la réponse du client | number
+
+[mkt_interest_rate] Taux d'intérêt de retard (title = starts_on)
+starts_on = À partir du | date
+rate = Taux par an | percent
+cancelled_at = Retiré le | time
+cancelled_by = Retiré par | ref:app_user
+
 [let_letter] Courrier
 direction = Sens | OUT:Envoyé, IN:Reçu
 dated_on = Daté du | date
@@ -507,6 +538,7 @@ reply_to_id = Répond à | ref:let_letter
 model_id = Modèle | ref:let_model
 stop_id = Arrêt de chantier | ref:mkt_stop
 order_id = Ordre de service | ref:mkt_service_order
+claim_id = Réclamation | ref:mkt_claim
 issued_at = Numéroté le | time
 issued_by = Numéroté par | ref:app_user
 closed_on = Terminé le | date

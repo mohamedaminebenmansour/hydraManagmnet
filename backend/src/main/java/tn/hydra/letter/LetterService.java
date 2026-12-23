@@ -13,6 +13,7 @@ import tn.hydra.document.service.PaperFiles;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.letter.LetterRules.State;
+import tn.hydra.market.claim.ClaimService;
 import tn.hydra.market.delay.DelayQuery;
 import tn.hydra.market.delay.DelayService;
 import tn.hydra.market.delay.StopQuery;
@@ -29,7 +30,7 @@ public class LetterService {
 
     /** id: chosen by the screen, so a letter sent twice is one letter (BE-08). receivedOn: only for a letter received. */
     public record LetterRequest(UUID id, UUID projectId, String direction, LocalDate datedOn, UUID partyId, String partyName, String partyAddress, String subject, String body, String theirRef, String channel,
-                                LocalDate receivedOn, Integer answerDays, UUID replyToId, UUID modelId, UUID stopId, UUID orderId, Integer version) {}
+                                LocalDate receivedOn, Integer answerDays, UUID replyToId, UUID modelId, UUID stopId, UUID orderId, UUID claimId, Integer version) {}
 
     public record StampRequest(LocalDate on, Integer version) {}
 
@@ -45,9 +46,10 @@ public class LetterService {
     private final StopService stopSteps;
     private final DelayQuery delays;
     private final DelayService orders;
+    private final ClaimService claims;
     private final EventLogService audit;
 
-    public LetterService(JdbcTemplate jdbc, LetterQuery query, LetterSettings settings, PaperFiles papers, StopQuery stops, StopService stopSteps, DelayQuery delays, DelayService orders, EventLogService audit) {
+    public LetterService(JdbcTemplate jdbc, LetterQuery query, LetterSettings settings, PaperFiles papers, StopQuery stops, StopService stopSteps, DelayQuery delays, DelayService orders, ClaimService claims, EventLogService audit) {
         this.jdbc = jdbc;
         this.query = query;
         this.settings = settings;
@@ -56,6 +58,7 @@ public class LetterService {
         this.stopSteps = stopSteps;
         this.delays = delays;
         this.orders = orders;
+        this.claims = claims;
         this.audit = audit;
     }
 
@@ -74,10 +77,10 @@ public class LetterService {
         String number = out ? null : settings.take(me.getOrgId(), false, r.receivedOn().getYear());
         jdbc.update("""
                 insert into let_letter (id, org_id, project_id, direction, number, dated_on, party_id, party_name, party_address, subject, body, their_ref, channel, received_on, answer_days, reply_to_id,
-                       model_id, stop_id, order_id, issued_at, issued_by, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, case when ? then now() end, ?, ?)
+                       model_id, stop_id, order_id, claim_id, issued_at, issued_by, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, case when ? then now() end, ?, ?)
                 """, r.id(), me.getOrgId(), r.projectId(), r.direction(), number, r.datedOn(), r.partyId(), need(r.partyName(), 2, 200, "Le correspondant"), text(r.partyAddress(), 300, "L'adresse"),
                 need(r.subject(), 2, 300, "L'objet"), text(r.body(), 8000, "Le texte"), text(r.theirRef(), 80, "Leur référence"), channel(r), out ? null : r.receivedOn(), r.answerDays(), r.replyToId(),
-                r.modelId(), out ? r.stopId() : null, out ? r.orderId() : null, !out, out ? null : me.getId(), me.getId());
+                r.modelId(), out ? r.stopId() : null, out ? r.orderId() : null, out ? r.claimId() : null, !out, out ? null : me.getId(), me.getId());
         for (MultipartFile f : files == null ? List.<MultipartFile>of() : files) file(auth, me, r.id(), r.projectId(), out ? "ANNEX" : "SCAN", r.subject(), f);
         audit.log(out ? "LETTER_DRAFTED" : "LETTER_RECEIVED", "let_letter", r.id(), "{}");
         return r.id();
@@ -90,8 +93,8 @@ public class LetterService {
         boolean out = "OUT".equals(l.direction());
         if (out && l.state() != State.DRAFT) throw numbered(l);
         LetterRequest same = new LetterRequest(id, r.projectId(), l.direction(), r.datedOn(), r.partyId(), r.partyName(), r.partyAddress(), r.subject(), r.body(), r.theirRef(), r.channel(), r.receivedOn(),
-                r.answerDays(), r.replyToId(), r.modelId(), l.stopId(), l.orderId(), r.version());
-        if ((l.stopId() != null || l.orderId() != null) && !l.projectId().equals(r.projectId())) throw new BadRequestException("LETTER_LINK_PROJECT", "Ce courrier parle d'un " + l.link() + " : il reste sur ce chantier.");
+                r.answerDays(), r.replyToId(), r.modelId(), l.stopId(), l.orderId(), null, r.version());
+        if ((l.stopId() != null || l.orderId() != null || l.claimId() != null) && !l.projectId().equals(r.projectId())) throw new BadRequestException("LETTER_LINK_PROJECT", "Ce courrier est lié : " + l.link() + " : il reste sur ce chantier.");
         check(me, same, out);
         saved(jdbc.update("""
                 update let_letter set project_id = ?, dated_on = ?, party_id = ?, party_name = ?, party_address = ?, subject = ?, body = ?, their_ref = ?, channel = ?, received_on = ?, answer_days = ?,
@@ -130,6 +133,7 @@ public class LetterService {
         UUID doc = scan == null || scan.isEmpty() ? null : file(auth, me, id, l.projectId(), "STAMPED", l.number() + " " + l.subject(), scan);
         if (first && doc != null && l.stopId() != null) stopSteps.askedByLetter(me, l.stopId(), on, l.number(), doc);
         if (first && l.orderId() != null) orders.reservedByLetter(me, l.orderId(), on);
+        if (first && l.claimId() != null) claims.askedByLetter(me, l.claimId(), on, l.number());
         audit.log("LETTER_STAMPED", "let_letter", id, "{\"on\":\"" + on + "\"}");
     }
 
@@ -198,6 +202,7 @@ public class LetterService {
             if (!s.canWrite()) throw new AccessDeniedException("Stop: " + r.stopId());
         }
         if (out && r.orderId() != null && !delays.order(me, r.orderId()).projectId().equals(r.projectId())) throw new BadRequestException("LETTER_LINK_PROJECT", "Cet ordre de service est sur un autre chantier.");
+        if (out && r.claimId() != null && !claims.forLetter(me, r.claimId()).projectId().equals(r.projectId())) throw new BadRequestException("LETTER_LINK_PROJECT", "Cette réclamation est sur un autre chantier.");
     }
 
     private static boolean out(LetterRequest r) {

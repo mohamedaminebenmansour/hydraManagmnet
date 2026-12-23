@@ -11,17 +11,17 @@ export interface LetterFile { id: string; kind: 'STAMPED' | 'SCAN' | 'ANNEX'; na
 export interface Letter {
   id: string; projectId: string; projectName: string; direction: Direction; number: string | null; datedOn: string; partyId: string | null; partyName: string; partyAddress: string | null; subject: string;
   body: string | null; theirRef: string | null; channel: Channel; receivedOn: string | null; answerDays: number | null; replyToId: string | null; replyTo: string | null; replies: string | null;
-  stopId: string | null; orderId: string | null; link: string | null; closeNote: string | null; state: LetterState; proven: boolean; due: string | null; late: boolean; files: LetterFile[]; by: string | null;
+  stopId: string | null; orderId: string | null; claimId: string | null; link: string | null; closeNote: string | null; state: LetterState; proven: boolean; due: string | null; late: boolean; files: LetterFile[]; by: string | null;
   cancelReason: string | null; version: number; canWrite: boolean;
 }
 export interface LetterRequest {
   id: string; projectId: string; direction: Direction; datedOn: string; partyId: string | null; partyName: string; partyAddress: string | null; subject: string; body: string | null; theirRef: string | null;
-  channel: Channel; receivedOn: string | null; answerDays: number | null; replyToId: string | null; modelId: string | null; stopId: string | null; orderId: string | null; version: number;
+  channel: Channel; receivedOn: string | null; answerDays: number | null; replyToId: string | null; modelId: string | null; stopId: string | null; orderId: string | null; claimId: string | null; version: number;
 }
-export interface Ask { modelId?: string; code?: string; projectId?: string; stopId?: string; orderId?: string; replyToId?: string }
+export interface Ask { modelId?: string; code?: string; projectId?: string; stopId?: string; orderId?: string; claimId?: string; replyToId?: string }
 export interface Draft {
   modelId: string; projectId: string; partyId: string | null; partyName: string | null; partyAddress: string | null; subject: string; body: string; answerDays: number | null;
-  stopId: string | null; orderId: string | null; replyToId: string | null; warning: string | null;
+  stopId: string | null; orderId: string | null; claimId: string | null; replyToId: string | null; warning: string | null;
 }
 export interface Model { id: string; code: string | null; label: string; subject: string; body: string; answerDays: number | null; active: boolean }
 export type ModelRequest = Omit<Model, 'id' | 'code'>;

@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.market.BillLife.Kind;
 import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketQuery.DecompteRow;
+import tn.hydra.market.claim.LateInterest;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -81,8 +82,25 @@ public class MarketBills {
         return bills(me, h, placed(me, h, receipts(me, h)), days(h.id()));
     }
 
+    /** R-54-12: an accepted bill whose payment has a last day. payments: what closed it, with the day. The starting position and the advance are not counted. */
+    public record Owed(int number, LocalDate due, BigDecimal left, List<LateInterest.Payment> payments) {}
+
+    public List<Owed> owed(AppUser me, Header h) {
+        BillLife.Placed placed = placed(me, h, receipts(me, h));
+        int[] days = days(h.id());
+        List<Owed> out = new ArrayList<>();
+        for (Bill b : bills(me, h, placed, days)) {
+            if (b.id() == null || b.opening() || b.number() == null || b.amount().signum() <= 0 || b.steps().isEmpty()) continue;
+            List<BillLife.Step> steps = steps(b.steps());
+            if (steps.getLast().kind() != Kind.ACCEPTED && steps.getLast().kind() != Kind.SENT) continue;
+            out.add(new Owed(b.number(), BillLife.dayOf(steps, Kind.ACCEPTED).plusDays(days[1]), b.paidOn() != null ? BigDecimal.ZERO : b.left(),
+                    placed.places().stream().filter(p -> b.id().equals(p.debt())).map(p -> new LateInterest.Payment(p.day(), p.amount())).toList()));
+        }
+        return out;
+    }
+
     /** CB10: this right, or the finance person who follows the payment, on this chantier. */
-    boolean may(AppUser me, Header h, String perm) {
+    public boolean may(AppUser me, Header h, String perm) {
         return List.of(perm, FOLLOW).stream().anyMatch(p -> access.has(me, p) && access.sees(me, h.projectId(), p));
     }
 

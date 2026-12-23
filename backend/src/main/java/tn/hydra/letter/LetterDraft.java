@@ -4,6 +4,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.market.claim.ClaimQuery;
+import tn.hydra.market.claim.ClaimService;
+import tn.hydra.market.claim.ClaimWords;
 import tn.hydra.market.delay.DelayQuery;
 import tn.hydra.market.delay.StopQuery;
 import tn.hydra.user.AppUser;
@@ -19,11 +22,11 @@ import java.util.UUID;
 public class LetterDraft {
 
     /** code: a model asked by a screen (STOP, RESERVES…). stopId, orderId, replyToId: what the letter is about. */
-    public record Ask(UUID modelId, String code, UUID projectId, UUID stopId, UUID orderId, UUID replyToId) {}
+    public record Ask(UUID modelId, String code, UUID projectId, UUID stopId, UUID orderId, UUID replyToId, UUID claimId) {}
 
     /** warning: what is missing before this letter leaves; null when nothing. */
     public record Draft(UUID modelId, UUID projectId, UUID partyId, String partyName, String partyAddress, String subject, String body, Integer answerDays, UUID stopId, UUID orderId, UUID replyToId,
-                        String warning) {}
+                        UUID claimId, String warning) {}
 
     private record Client(String market, LocalDate signedOn, UUID partyId, String name, String address) {}
 
@@ -32,13 +35,15 @@ public class LetterDraft {
     private final LetterQuery query;
     private final StopQuery stops;
     private final DelayQuery delays;
+    private final ClaimService claims;
 
-    public LetterDraft(JdbcTemplate jdbc, LetterModels models, LetterQuery query, StopQuery stops, DelayQuery delays) {
+    public LetterDraft(JdbcTemplate jdbc, LetterModels models, LetterQuery query, StopQuery stops, DelayQuery delays, ClaimService claims) {
         this.jdbc = jdbc;
         this.models = models;
         this.query = query;
         this.stops = stops;
         this.delays = delays;
+        this.claims = claims;
     }
 
     @Transactional
@@ -65,6 +70,13 @@ public class LetterDraft {
             v.put("ordre", (o.number() == null ? "" : "n° " + o.number() + " ") + "du " + LetterWords.day(o.datedOn()));
             v.put("ordre reçu le", LetterWords.day(o.receivedOn()));
         }
+        if (a.claimId() != null) {
+            ClaimQuery.Row c = claims.forLetter(me, a.claimId());
+            project = c.projectId();
+            v.put("montant", ClaimWords.money(c.amount()));
+            v.put("motif", c.reason());
+            v.put("détail", c.detail());
+        }
         LetterQuery.Row answered = a.replyToId() == null ? null : query.one(me, a.replyToId());
         if (answered != null) project = answered.projectId();
         UUID chosen = project;
@@ -83,7 +95,7 @@ public class LetterDraft {
         }
         boolean reply = answered != null;
         return new Draft(m.id(), chosen, reply ? answered.partyId() : c == null ? null : c.partyId(), reply ? answered.partyName() : c == null ? null : c.name(),
-                reply ? answered.partyAddress() : c == null ? null : c.address(), LetterFill.fill(m.subject(), v), LetterFill.fill(m.body(), v), m.answerDays(), a.stopId(), a.orderId(), a.replyToId(), warning);
+                reply ? answered.partyAddress() : c == null ? null : c.address(), LetterFill.fill(m.subject(), v), LetterFill.fill(m.body(), v), m.answerDays(), a.stopId(), a.orderId(), a.replyToId(), a.claimId(), warning);
     }
 
     private static String number(BigDecimal v) {

@@ -20,6 +20,7 @@
   <div class="title"><h2>Fiche contrat</h2>@if (d.canWrite) { <hydra-button [kind]="d.card.delayValue ? 'plain' : 'main'" icon="sign" [label]="d.card.saved ? 'Modifier la fiche' : 'Remplir la fiche'" (press)="card().show(market(), d.card)" /> }</div>
   @if (facts().length) { <dl class="facts">@for (f of facts(); track f[0]) { <div><dt>{{ f[0] }}</dt><dd>{{ f[1] }}</dd></div> }</dl> }
   @else { <p class="hint">Pas encore remplie.</p> }
+  <p class="hint"><a routerLink="/a-reclamer">Argent à réclamer à ce client : avance, prix, intérêts, arrêts</a></p>
 
   <div class="title"><h2>Ordres de service et avenants</h2>@if (d.canWrite) { <hydra-button icon="add" label="Ajouter un ordre" (press)="order().show(market(), likely(), d.stops)" /> }</div>
   @if (!d.orders.length) { <p class="hint">Aucun. Seul un papier du client change la date de fin.</p> }

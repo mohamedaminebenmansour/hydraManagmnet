@@ -10,7 +10,7 @@ import { LetterPanelComponent } from './letter-panel.component';
 import { STATES, holes, letterNext, stateOf, typedDays } from './letter-words';
 
 const letter = (o: Partial<Letter> = {}): Letter => ({ id: 'l1', projectId: 'p', projectName: 'PRJ-A', direction: 'OUT', number: 'COU-2026-0001', datedOn: '2026-12-01', partyId: null, partyName: 'MO-A', partyAddress: null,
-  subject: 'Demande d\'arrêt', body: 'Texte', theirRef: null, channel: 'HAND', receivedOn: null, answerDays: 10, replyToId: null, replyTo: null, replies: null, stopId: null, orderId: null, link: null, closeNote: null,
+  subject: 'Demande d\'arrêt', body: 'Texte', theirRef: null, channel: 'HAND', receivedOn: null, answerDays: 10, replyToId: null, replyTo: null, replies: null, stopId: null, orderId: null, claimId: null, link: null, closeNote: null,
   state: 'TO_PROVE', proven: false, due: '2026-12-04', late: false, files: [], by: 'Bureau', cancelReason: null, version: 1, canWrite: true, ...o });
 const options: LetterOptions = { projects: [{ id: 'p', label: 'PRJ-A' }], models: [{ id: 'm1', code: 'STOP', label: 'Demande d\'arrêt', subject: 's', body: 'b', answerDays: 10, active: true }],
   settings: { prefix: 'COU', inPrefix: 'ARR', numberStyle: 'PREFIX_YEAR', stampDays: 3, answerDays: 15, signatory: 'Le Gérant', next: 1, example: 'COU-2026-0001', version: 0 } };
@@ -63,7 +63,7 @@ describe('Courriers: screens (T95)', () => {
     f.componentInstance.show(options, null, null, { code: 'STOP', stopId: 's1' });
     const ask = http.expectOne('/api/letters/prepare');
     expect(ask.request.body).toEqual(jasmine.objectContaining({ modelId: 'm1', stopId: 's1' }));
-    ask.flush({ modelId: 'm1', projectId: 'p', partyId: 'c', partyName: 'MO-A', partyAddress: null, subject: 'Arrêt', body: 'Lieu : [à compléter : lieu]', answerDays: 10, stopId: 's1', orderId: null, replyToId: null, warning: 'Aucune preuve jointe' });
+    ask.flush({ modelId: 'm1', projectId: 'p', partyId: 'c', partyName: 'MO-A', partyAddress: null, subject: 'Arrêt', body: 'Lieu : [à compléter : lieu]', answerDays: 10, stopId: 's1', orderId: null, claimId: null, replyToId: null, warning: 'Aucune preuve jointe' });
     f.detectChanges();
     expect(flat(f.nativeElement.querySelector('.warn').textContent)).toContain('Aucune preuve jointe.');
     expect(f.nativeElement.querySelector('textarea').value).toContain('[à compléter : lieu]');

@@ -18,7 +18,7 @@ const stop = (o: Partial<Stop> = {}): Stop => ({ id: 's1', projectId: 'p', proje
 const order = (o: Partial<OrderRow> = {}): OrderRow => ({ id: 'o1', kind: 'START', paper: 'OS', number: '1', datedOn: '2026-03-01', receivedOn: '2026-03-01', effectiveOn: '2026-03-01', days: null, stopId: null, stop: null,
   subject: null, file: true, reservedOn: null, reserveDue: null, by: 'MO-A', cancelReason: null, ...o });
 const delay = (o: Partial<Delay> = {}): Delay => ({ card: { saved: true, delayValue: 100, delayUnit: 'DAY', startRule: 'DAY_AFTER', penaltyRate: 1, penaltyCap: 5, penaltyAmount: null, requestDays: 15, answerDays: 10,
-  reserveDays: 15, rainMm: null, windKmh: null, journalRequired: true, subApproval: true, guaranteePercent: null, guaranteeDays: null, notifiedOn: null, finishedOn: null, billPapers: null, note: null, version: 1 },
+  reserveDays: 15, rainMm: null, windKmh: null, journalRequired: true, subApproval: true, guaranteePercent: null, guaranteeDays: null, notifiedOn: null, finishedOn: null, billPapers: null, note: null, version: 1, offerOn: null, advancePercent: null },
   clock: clock(), amount: 100000, marketHt: 100000, orders: [order()], stops: [stop()], canWrite: true, ...o });
 const options = { projects: [{ id: 'p', label: 'PRJ-A' }], causes: [{ id: 'c1', label: 'Pluie', claimable: true, weather: true, byClient: false, active: true }], settings: {} };
 const flat = (s: string | null) => (s ?? '').replace(/[\s\u00a0\u202f]+/g, ' ').trim();

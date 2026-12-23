@@ -10,5 +10,7 @@ export const MARKET_MANIFEST: ModuleManifest = {
       tab: { place: 'chantiers', label: 'Marchés clients', order: 5 } },
     { label: 'Arrêts de chantier', icon: 'pi-stop-circle', path: '/arrets', perm: PERM.STOP_DECLARE, color: 'var(--hy-brand)', order: 72,
       tab: { place: 'chantiers', label: 'Arrêts', order: 6 } },
+    { label: 'Argent à réclamer', icon: 'pi-wallet', path: '/a-reclamer', perm: PERM.MARKET_READ, color: 'var(--hy-brand)', order: 74,
+      tab: { place: 'chantiers', label: 'À réclamer', order: 8 } },
   ]
 };

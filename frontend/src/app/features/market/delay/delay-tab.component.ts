@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { PERM } from '@app/core/permissions';
 import { AuthService } from '@app/core/auth.service';
@@ -22,7 +23,7 @@ import { StopPanelComponent } from './stop-panel.component';
 /** T94, tab « Délai » of a market: the end of the contract first, then the papers that made it, then the stops. */
 @Component({
   selector: 'app-delay-tab',
-  imports: [ButtonComponent, CardFormComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, OrderFormComponent, PanelComponent, StatusComponent, StopFormComponent, StopPanelComponent],
+  imports: [ButtonComponent, CardFormComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, OrderFormComponent, PanelComponent, StatusComponent, StopFormComponent, StopPanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './delay-tab.component.html',
   styleUrl: './delay-tab.component.scss',
@@ -77,6 +78,8 @@ export class DelayTabComponent {
     if (c.journalRequired) out.push(['Preuve demandée', 'journal de chantier']);
     if (c.rainMm || c.windKmh) out.push(['Seuils météo', [c.rainMm ? `pluie ${shown(c.rainMm)} mm` : '', c.windKmh ? `vent ${shown(c.windKmh)} km/h` : ''].filter(Boolean).join(', ')]);
     if (c.guaranteePercent) out.push(['Cautionnement', `${shown(c.guaranteePercent)} %` + (c.guaranteeDays ? `, dans les ${days(c.guaranteeDays)}` + (c.notifiedOn ? ` après le ${dateText(c.notifiedOn)}` : '') : '')]);
+    if (c.offerOn) out.push(['Offre remise le', dateText(c.offerOn)]);
+    if (c.advancePercent) out.push(['Avance prévue', `${shown(c.advancePercent)} %`]);
     if (c.finishedOn) out.push(['Réception provisoire', dateText(c.finishedOn)]);
     if (c.billPapers) out.push(['Pièces du décompte', c.billPapers]);
     if (c.note) out.push(['Note', c.note]);
