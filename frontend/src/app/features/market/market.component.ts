@@ -14,10 +14,14 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { BillLifeComponent } from './bill-life.component';
+import { BILL_STATES, awaited, delayText, placesText } from './bill-words';
+import { ClientDelaysComponent } from './client-delays.component';
 import { DecompteFormComponent } from './decompte-form.component';
 import { MarketFormComponent } from './market-form.component';
-import { DecompteRow, Detail, MarketApi } from './market.api';
+import { BillState, DecompteRow, Detail, MarketApi } from './market.api';
 import { MarketOpeningFormComponent } from './opening-form.component';
+import { ReceiptPlacesComponent } from './receipt-places.component';
 import { CHECK_LOOK, STATES, doneText, figureLines, missingLines, qtyText, rateText } from './market-words';
 
 type TabKey = 'compte' | 'travaux' | 'decomptes' | 'encaissements';
@@ -41,8 +45,8 @@ const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/T
  */
 @Component({
   selector: 'app-market',
-  imports: [HistoryComponent, ButtonComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, PageComponent,
-    RouterLink, StatusComponent],
+  imports: [HistoryComponent, BillLifeComponent, ButtonComponent, ClientDelaysComponent, DecompteFormComponent, ErrorComponent, GridComponent, IconComponent, MarketFormComponent, MarketOpeningFormComponent, MoneyComponent, PageComponent,
+    ReceiptPlacesComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './market.component.html',
   styleUrl: './market.component.scss',
@@ -56,6 +60,9 @@ export class MarketComponent {
   protected readonly form = viewChild.required(MarketFormComponent);
   protected readonly opening = viewChild.required(MarketOpeningFormComponent);
   protected readonly decompte = viewChild.required(DecompteFormComponent);
+  protected readonly places = viewChild.required(ReceiptPlacesComponent);
+  protected readonly delays = viewChild.required(ClientDelaysComponent);
+  protected readonly today = today();
 
   private id = '';
   protected readonly data = signal<Detail | null>(null);
@@ -67,7 +74,7 @@ export class MarketComponent {
   protected readonly states = STATES;
   protected readonly money = (v: number | null | undefined) => moneyText(v ?? 0) + ' TND';
   protected readonly day = dateText;
-  protected readonly look = (s: string) => DEC_LOOK[s] ?? { label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
+  protected readonly look = (s: string) => DEC_LOOK[s] ?? BILL_STATES[s as BillState]?.look ?? { label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
 
   protected readonly tabs = computed<{ key: TabKey; label: string }[]>(() => {
     const d = this.data(), n = (k: number) => (k ? ` (${k})` : '');
@@ -124,12 +131,13 @@ export class MarketComponent {
   protected readonly decColumns: GridColumn[] = [
     { key: 'status', label: 'État', kind: 'status' }, { key: 'name', label: 'Décompte', sub: 'by' }, { key: 'periodEnd', label: 'Fin de période', kind: 'date' },
     { key: 'periodHt', label: 'Travaux HT de la période', kind: 'money' }, { key: 'net', label: 'Net à payer', kind: 'money' },
+    { key: 'left', label: 'Reste à recevoir', kind: 'money' },
   ];
-  protected readonly decRows = computed(() => (this.data()?.decomptes ?? []).map(d => ({ ...d, name: `N°${d.number}` + (d.clientRef ? ` (client ${d.clientRef})` : ''),
-    by: d.opening ? 'Situation de départ' : d.issuedBy ? `Émis par ${d.issuedBy}` : 'Ne compte pas tant qu\'il n\'est pas émis', periodHt: d.figures?.periodHt ?? null, net: d.figures?.net ?? null })));
+  protected readonly decRows = computed(() => (this.data()?.decomptes ?? []).map(d => ({ ...d, status: this.billOf(d.id)?.state.code ?? d.status, left: this.billOf(d.id)?.left ?? null, name: `N°${d.number}` + (d.clientRef ? ` (client ${d.clientRef})` : ''),
+    by: this.lateOf(d.id) || (d.opening ? 'Situation de départ' : d.issuedBy ? `Émis par ${d.issuedBy}` : 'Ne compte pas tant qu\'il n\'est pas émis'), periodHt: d.figures?.periodHt ?? null, net: d.figures?.net ?? null })));
   protected readonly decTotals = computed(() => {
     const is = this.issued();
-    return { periodHt: is.reduce((n, d) => n + (d.figures?.periodHt ?? 0), 0), net: is.reduce((n, d) => n + (d.figures?.net ?? 0), 0) };
+    return { periodHt: is.reduce((n, d) => n + (d.figures?.periodHt ?? 0), 0), net: is.reduce((n, d) => n + (d.figures?.net ?? 0), 0), left: is.reduce((n, d) => n + (this.billOf(d.id)?.left ?? 0), 0) };
   });
   protected readonly shown = computed<DecompteRow | null>(() => {
     const is = this.issued();
@@ -137,10 +145,17 @@ export class MarketComponent {
   });
   protected readonly shownLines = computed(() => { const f = this.shown()?.figures; return f ? figureLines(f) : []; });
   protected readonly recColumns: GridColumn[] = [
-    { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' },
+    { key: 'state', label: 'État', kind: 'status' }, { key: 'date', label: 'Date', kind: 'date' }, { key: 'label', label: 'Libellé', sub: 'number' }, { key: 'amount', label: 'Montant', kind: 'money' }, { key: 'pays', label: 'Paie' },
   ];
-  protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, state: r.state ?? 'COUNTED', number: r.state === 'OPENING' ? 'Total reçu avant HYDRA' : r.number ? `Opération ${r.number}` : '' })));
+  protected readonly recRows = computed(() => (this.data()?.receipts ?? []).map(r => ({ ...r, state: r.state ?? 'COUNTED', number: r.state === 'OPENING' ? 'Total reçu avant HYDRA' : r.number ? `Opération ${r.number}` : '',
+    pays: r.state === 'COVERED' ? '' : placesText(this.data()?.life?.receipts.find(x => x.id === r.id)) })));
   protected readonly recTotals = computed(() => ({ amount: (this.data()?.receipts ?? []).filter(r => r.state !== 'COVERED').reduce((n, r) => n + r.amount, 0) }));
+
+  /** T88: the life of the bill shown, and the delay of the client. */
+  protected readonly bill = computed(() => { const s = this.shown(); return s ? this.billOf(s.id) : null; });
+  protected readonly delay = computed(() => { const l = this.data()?.life; return l ? delayText(l.delay) : ''; });
+  private billOf(id: string) { return this.data()?.life?.bills.find(b => b.id === id) ?? null; }
+  private lateOf(id: string): string { const b = this.billOf(id); return b && b.state.lateDays > 0 ? awaited(b) : ''; }
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
@@ -163,6 +178,11 @@ export class MarketComponent {
   protected pick(r: Record<string, unknown>): void {
     if (r['status'] === 'DRAFT') this.openDecompte();
     else this.picked.set(r['id'] as string);
+  }
+
+  protected pickReceipt(r: Record<string, unknown>): void {
+    const d = this.data(), found = d?.receipts.find(x => x.id && x.id === r['id'] && x.state !== 'COVERED');
+    if (d?.life?.rights.place && found) this.places().show(d, found);
   }
 
   protected decompteDone(warnings: string[]): void {

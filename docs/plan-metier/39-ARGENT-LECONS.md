@@ -286,6 +286,11 @@ same file twice creates nothing. A similar name waits for a person; other figure
 **D214 (23/12/2026, recommended option taken, T62)**: the page of a chantier says what is still missing for right figures (fiche, responsable, visas, bordereau, marché, situations de départ, caisse), only to who may
 complete it. Read from the records, never ticked by hand; « pas nécessaire » needs a name and a reason; nothing is blocked. `docs/modules/project/dossier-de-depart.md`.
 
+**D213 (23/12/2026, recommended option taken, T88)**: (a) an issued décompte gets dates (filed, sent back, accepted, sent for payment), which change no amount; (b) the money of the client goes to the oldest
+debt first, advance included, calculated each time and stored nowhere; a person may say which bill a receipt pays, and that comes first; (c) the real delay of a client is the median of his last five paid
+bills, from the last filing to the full payment; without a dated paid bill it is « inconnu », never guessed (default of `52` U-04); (d) late is said, never blocking, by two delays per market (8 and 45 days
+of the décret 2014-1039 by default). Rules CB1 to CB10: `docs/modules/market/vie-du-decompte.md`.
+
 **D212 (23/12/2026, recommended option taken, T79)**: orders, invoices, third parties, chantiers and users are saved only over the state the person read, taken from the history of the database (no new
 column); a refusal says who, when and what; deciding (confirm, validate) counts as saving; no « save anyway ». Rules CO1 to CO7: `docs/core/CHANGED-BY-OTHER.md`.
 

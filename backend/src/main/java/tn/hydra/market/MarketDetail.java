@@ -27,19 +27,22 @@ public class MarketDetail {
 
     /** draft: the quantities of the open draft (to edit it), null when there is none. site: the quantities accepted on site, by article (T40).
      * missing: what an invoice to this client would still need (T35 S1).
-     * opening: the starting position (T55), null when none, with its cumul in openingLines; openingNotices: what to check about it; canOpen: this person may type it now (SD1). */
+     * opening: the starting position (T55), null when none, with its cumul in openingLines; openingNotices: what to check about it; canOpen: this person may type it now (SD1).
+     * life: where each bill is, what is left on it, the delay of the client (T88). */
     public record Detail(Header market, Decompte.Account account, List<Line> lines, List<DecompteRow> decomptes, List<Receipt> receipts, Rights rights,
                          UUID draftId, List<DecompteService.Qty> draft, List<MarketChecks.Check> checks, Map<String, BigDecimal> site,
                          List<InvoiceMentions.Missing> missing, MarketOpeningQuery.Opening opening, List<DecompteService.Qty> openingLines,
-                         List<String> openingNotices, boolean canOpen) {}
+                         List<String> openingNotices, boolean canOpen, MarketBills.Life life) {}
 
     private final JdbcTemplate jdbc;
     private final MarketAccess access;
     private final MarketQuery query;
     private final InvoiceMentions mentions;
     private final MarketOpeningQuery openings;
+    private final MarketBills bills;
 
-    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, InvoiceMentions mentions, MarketOpeningQuery openings) {
+    public MarketDetail(JdbcTemplate jdbc, MarketAccess access, MarketQuery query, InvoiceMentions mentions, MarketOpeningQuery openings, MarketBills bills) {
+        this.bills = bills;
         this.openings = openings;
         this.jdbc = jdbc;
         this.access = access;
@@ -63,7 +66,7 @@ public class MarketDetail {
                 draft == null ? null : draft.id(), draftLines, query.checks(me, h, lines, account), query.site(me, h),
                 mentions.read(me.getOrgId(), h.partyId()), opening, opening == null ? List.of() : quantities(opening.id()),
                 opening == null ? List.of() : openings.notices(me, h, opening, receipts),
-                issues && decomptes.isEmpty());
+                issues && decomptes.isEmpty(), bills.life(me, h));
     }
 
     private List<DecompteService.Qty> quantities(UUID decompteId) {
