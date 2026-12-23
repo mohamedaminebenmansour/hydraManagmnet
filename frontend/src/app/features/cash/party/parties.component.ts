@@ -46,6 +46,7 @@ const LOOKS: Record<string, StatusLook> = {
     <hydra-page title="Tiers" [sub]="seesOwed() ? 'Fournisseurs, sous-traitants et autres. Ceux à qui on doit d\\'abord.' : 'Fournisseurs, sous-traitants et autres.'">
       <div action class="actions">
         @if (isOwner()) { <hydra-button label="Doublons probables" icon="search" (press)="merging.set(true)" /> }
+        @if (canCreate()) { <hydra-button label="Importer Excel" icon="export" link="/tresorerie/parties/importer" /> }
         @if (canCreate()) { <hydra-button label="Nouveau tiers" icon="add" kind="main" (press)="creating.set(true)" /> }
       </div>
       <div class="stack">

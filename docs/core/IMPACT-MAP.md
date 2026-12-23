@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, market, notice, period, process, project, purchase, role, security, stock, subcontract, ticket, timeline | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, market, notice, period, process, project, purchase, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
@@ -56,11 +56,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement` | V54 | organization | config |  |
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
-| `item_alias` | V30 | — | stock |  |
+| `item_alias` | V30 | — | imports, stock |  |
 | `mkt_bill_step` | V107 | market | — |  |
-| `mkt_decompte` | V91 | market | project |  |
+| `mkt_decompte` | V91 | market | project, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
-| `mkt_market` | V91 | market | config, project |  |
+| `mkt_market` | V91 | market | config, project, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
@@ -68,9 +68,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_refusal` | V103 | notice | — |  |
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
-| `organization` | V1 | config | cash, organization, subcontract, user |  |
+| `organization` | V1 | config | cash, organization, subcontract, tax, user |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config | check, cost, field, market, period, process, purchase, subcontract, ticket |  |
+| `party` | V20 | cash, config | check, cost, field, market, period, process, purchase, subcontract, tax, ticket |  |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | check, cost, period |  |
@@ -86,7 +86,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config, project |  |
 | `process_template_step` | V17 | process | cash, project |  |
-| `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, ticket, timeline, user |  |
+| `project` | V5 | config, project | cash, check, cost, document, event, field, home, market, organization, period, process, purchase, security, stock, subcontract, tax, ticket, timeline, user |  |
 | `project_article` | V105 | project | subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
@@ -100,19 +100,21 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_media` | V76 | field | cash |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
-| `stock_item` | V30 | — | field, purchase, stock, subcontract, timeline |  |
+| `stock_item` | V30 | — | field, imports, purchase, stock, subcontract, timeline |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | — |  |
-| `sub_attachment` | V87 | subcontract | project |  |
-| `sub_attachment_line` | V87 | subcontract | — |  |
+| `sub_attachment` | V87 | subcontract | project, tax |  |
+| `sub_attachment_line` | V87 | subcontract | tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | project |  |
-| `sub_contract_line` | V87 | subcontract | — |  |
+| `sub_contract` | V87 | subcontract | project, tax |  |
+| `sub_contract_line` | V87 | subcontract | tax |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | — |  |
+| `tax_rate` | V109 | tax | — |  |
+| `tax_rate_use` | V109 | tax | — |  |
 | `ticket` | V1 | config, process, ticket | cash, user | ⚠ |
 | `ticket_attachment` | V49 | ticket | — |  |
 | `ticket_comment` | V50 | ticket | config |  |
