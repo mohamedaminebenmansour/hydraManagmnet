@@ -55,7 +55,7 @@
           <hydra-money-input inputId="f-ht" [(value)]="ht" [invalid]="!!errors().ht" (unreadable)="readable('ht', $event)" />
         </hydra-field>
         <app-invoice-taxes [ht]="ht()" [date]="date()" [usual]="usualTva()" [error]="errors().taxes" [drafts]="taxes()" (draftsChange)="taxes.set($event); dirty.set(true)" />
-        <hydra-field label="Retenue" for="f-kept" [optional]="true" help="À la source ou de garantie : elle n'est pas payée au fournisseur." [error]="errors().withheld">
+        <hydra-field label="Retenue de garantie" for="f-kept" [optional]="true" help="Gardée sur cette facture. La retenue à la source se calcule au moment de payer." [error]="errors().withheld">
           <hydra-money-input inputId="f-kept" [(value)]="withheld" [invalid]="!!errors().withheld" (unreadable)="readable('withheld', $event)" />
         </hydra-field>
       </div>

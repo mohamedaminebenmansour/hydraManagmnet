@@ -6,6 +6,7 @@ import { DialogModule } from 'primeng/dialog';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageService } from 'primeng/api';
 import { VoucherCardComponent } from '@app/features/cash/voucher/voucher-card.component';
+import { PaymentWithholdingComponent } from '@app/features/cash/withholding/payment-withholding.component';
 import { PaymentRibComponent } from '@app/features/cash/rib/payment-rib.component';
 import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
@@ -38,7 +39,7 @@ import {
     selector: 'app-approval-desk',
     imports: [
         FormsModule, RouterLink,
-        ButtonModule, DialogModule, TextareaModule, PaymentRibComponent, VoucherCardComponent,
+        ButtonModule, DialogModule, TextareaModule, PaymentRibComponent, PaymentWithholdingComponent, VoucherCardComponent,
     ],
     styleUrl: './approval-desk.component.scss',
     template: `
@@ -111,6 +112,7 @@ import {
           </a>
         }
 
+        @if (d.movementId) { <app-payment-withholding [movementId]="d.movementId" /> }
         @if (d.movementId) { <app-voucher-card [movementId]="d.movementId" /> }
         @if (d.movementId) { <app-payment-rib [movementId]="d.movementId" /> }
 

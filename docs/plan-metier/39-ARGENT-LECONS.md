@@ -307,8 +307,25 @@ A date more than two months ahead or more than a year old is said too.
 **D224 (23/12/2026, recommended option, T99; it gives a right, so the owner says yes by merging)**: the holder of a cash box does his part without the right to read the cash pages: he receives,
 counts, signs and explains, for the boxes he holds now and nothing else. Without it a site manager was asked to confirm money he could not open. Rules MC7 to MC10: `docs/modules/field/ma-caisse.md`.
 
+**D229 (23/12/2026, recommended option taken, V119, T96)**: (a) one gate for all the checks before an action: the module finds the facts, the company chooses « ne rien dire, prévenir, demander un motif, bloquer » and from which amount; (b) on the first day
+everything warns, default of `52` U-13, except the person paid who certifies his own work, blocked; (c) who went on is kept with the reason; (d) a test proposed by HYDRA counts only once a person says yes; (e) the signed cumul is the reference, an issued
+décompte stays frozen. `docs/modules/platform/controles.md`, `docs/modules/market/preuves-avant-facturation.md`.
+
+**D230 (23/12/2026, recommended option taken, V120, T97)**: (a) a subcontract marked signed changes only by an avenant, before any work too; (b) a person says if the public buyer must accept the subcontractor (décret 2014-1039, art. 88 and 89); (c) the person
+paid by the contract neither types nor validates its work; (d) a price is compared without VAT with the client's, only on lines linked to an article in the same unit. `docs/modules/subcontract/contrat-signe.md`.
+
+**D231 (23/12/2026, recommended option taken, V121, T103)**: (a) the look of the BC number is a setting, its counter is not; (b) the same item in the same quantity for the same chantier within 30 days is said; (c) the need of a chantier is typed by a person, as
+a quantity or per unit of an article, and HYDRA never guesses it. `docs/modules/purchase/controles-commande.md`.
+
 **D225 (23/12/2026, recommended option taken, T93)**: (a) the taxes of a purchase are a list of the company, with a first day and a reason for each value; (b) an invoice takes the value of its own date and keeps a copy; (c) the normal TVA is the one of
 the company, typed once; (d) proposed, never imposed: the amount of the paper wins and a gap with the calculation is only said; (e) FODEC enters the base of the TVA, not yet the cost of the chantier (accountant, `52` K-18). `docs/modules/purchase/taxes-achat.md`.
+
+**D226 (23/12/2026, owner's words « make it flexible », T100)**: the withholding rules are lines of the same list as the purchase taxes, each value with a first day, a minimum and a maximum amount. The third party carries its rule. HYDRA never guesses a tax regime.
+
+**D227 (23/12/2026, recommended option taken, T101)**: (a) the payer types the amount settled, HYDRA keeps the tax and shows the net that leaves the bank; (b) the third party is settled for the whole and the chantier costs the gross; (c) the tax withheld is a debt to the State by month of
+payment, computed, never typed; (d) the minimum is compared with the invoice, the stamp is outside the base (accountant, `52` K-20, K-21); (e) proposed, never imposed: another amount asks for a reason.
+
+**D228 (23/12/2026, recommended option taken, T102)**: a certificate is one number per supplier and month (given) or per décompte (received). HYDRA prepares and records, it files nothing on TEJ. Cancelled with a reason, never erased. `docs/modules/cash/retenue-a-la-source.md`.
 
 **D232 (23/12/2026, recommended option taken, T94)**: (a) only a paper of the client (service order or avenant) moves the end of a contract; a stop declared on site gives a hoped date, said apart; (b) the end, the days left and the penalty are calculated each time,
 never stored; (c) a paper is cancelled with a reason, never corrected; (d) delays, alerts, causes, usual penalty and « request without proof: warn or block » are settings of the company, and a saved card keeps its own figures; (e) the penalty is counted on the

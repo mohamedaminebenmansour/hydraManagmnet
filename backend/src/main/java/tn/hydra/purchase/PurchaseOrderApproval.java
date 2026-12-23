@@ -96,6 +96,11 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
                 "bc-cumul|" + po.getOrgId() + "|" + po.getProjectId() + "|" + po.getSupplierPartyId());
     }
 
+    /** T103: a visa rule of the company covers this order, so somebody else sees it before it goes. */
+    public boolean covered(PurchaseOrder po) {
+        return rules.findRule(po.getOrgId(), SUBJECT, new RuleMatcher.PaymentFacts(po.getProjectId(), cumulative(po), null, null)).isPresent();
+    }
+
     /** @return true if a visa was started (the BC must go to PENDING_APPROVAL), false to confirm directly. */
     public boolean submit(Authentication auth, PurchaseOrder po) {
         BigDecimal amount = amount(po.getOrgId(), po.getId());
@@ -114,11 +119,11 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
     @Override
     public void onApproved(UUID subjectId, UUID orgId, UUID approvedBy) {
         // F8 (D136): the legal number is given now, inside the last visa's transaction.
-        java.util.List<java.time.LocalDate> day = jdbc.queryForList(
-                "select ordered_at from purchase_order where id = ? and org_id = ? and status = 'PENDING_APPROVAL' for update",
-                java.time.LocalDate.class, subjectId, orgId);
-        if (day.isEmpty()) return;
-        String number = numbering.next(orgId, "BC", day.get(0).getYear());
+        java.util.List<String> found = jdbc.query(
+                "select project_id, ordered_at from purchase_order where id = ? and org_id = ? and status = 'PENDING_APPROVAL' for update",
+                (rs, i) -> numbering.nextOrder(orgId, rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate().getYear()), subjectId, orgId);
+        if (found.isEmpty()) return;
+        String number = found.getFirst();
         int n = jdbc.update("""
                 update purchase_order set status = 'CONFIRMED', number = ?, updated_at = now()
                  where id = ? and org_id = ? and status = 'PENDING_APPROVAL'

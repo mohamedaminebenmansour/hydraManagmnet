@@ -1,0 +1,178 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { MessageService } from 'primeng/api';
+import { serverMessage } from '@app/core/services/bank.service';
+import { ControlMode, ControlPage, ControlPass, ControlService, ControlSetting, ListItem, ListKind } from '@app/core/services/control.service';
+import { dateText } from '@app/shared/forms/date-text';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { StatusComponent } from '@app/shared/ui/status.component';
+
+const GROUPS = [{ key: 'BILL', label: 'Avant de facturer le client' }, { key: 'SUB', label: 'Avant de valider le travail d\'un sous-traitant' }, { key: 'ORDER', label: 'Avant d\'envoyer un bon de commande' }] as const;
+const MODES: { value: ControlMode; label: string }[] = [{ value: 'OFF', label: 'Ne rien dire' }, { value: 'WARN', label: 'Prévenir' }, { value: 'REASON', label: 'Demander un motif' }, { value: 'BLOCK', label: 'Bloquer' }];
+const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
+  { key: 'TEST', label: 'Essais', help: 'HYDRA propose un essai quand un de ses mots est dans le nom de l\'article (séparez-les par une virgule). Une personne confirme toujours.', add: 'Ajouter un essai' },
+  { key: 'CLAUSE', label: 'Clauses d\'un contrat de sous-traitance', help: 'Cochées sur chaque contrat quand vous les avez vues dans le papier signé.', add: 'Ajouter une clause' },
+];
+const SIZE = 10;
+
+/** docs/modules/platform/controles.md: « Contrôles » of the page Entreprise: what HYDRA does before a bill, a subcontractor's work or an order; the short lists; who went on and why. */
+@Component({
+  selector: 'app-controls',
+  imports: [ButtonComponent, ErrorComponent, StatusComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (failed()) { <hydra-error text="Impossible de lire les contrôles." (retry)="load()" /> }
+    @else if (page(); as p) {
+      <p class="hint">Pour chaque contrôle, dites ce que HYDRA fait. « À partir de » : en dessous de ce montant, HYDRA ne dit rien. Le changement compte dès la prochaine action.</p>
+      @for (g of groups; track g.key) {
+        <section [attr.aria-label]="g.label">
+          <h2>{{ g.label }}</h2>
+          <ul>
+            @for (c of of(g.key); track c.code) {
+              <li class="control">
+                <span class="what"><strong>{{ c.label }}</strong><small>{{ c.help }}</small></span>
+                <label>Que fait HYDRA
+                  <select #m class="hy-input" (change)="save(c, { mode: $any(m.value) })">@for (o of modes; track o.value) { <option [value]="o.value" [selected]="o.value === c.mode">{{ o.label }}</option> }</select></label>
+                <label>À partir de (TND)
+                  <input #f class="hy-input num" inputmode="decimal" [value]="text(c.fromAmount)" [disabled]="c.mode === 'OFF'" (change)="save(c, { fromAmount: number(f.value) })" /></label>
+                @if (c.limitLabel) {
+                  <label>{{ c.limitLabel }} ({{ c.limitUnit }})
+                    <input #l class="hy-input num" inputmode="decimal" [value]="text(c.limit ?? 0)" [disabled]="c.mode === 'OFF'" (change)="save(c, { limit: number(l.value) })" /></label>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <section aria-label="Numéro des bons de commande">
+        <h2>Numéro des bons de commande</h2>
+        <div class="line">
+          <label class="wide">Modèle <input #n class="hy-input" maxlength="60" [value]="p.orderNumber.pattern" list="number-models" (change)="writeNumber(n.value)" /></label>
+          <span>Exemple : <strong>{{ p.orderNumber.example }}</strong></span>
+        </div>
+        <datalist id="number-models">@for (c of p.orderNumber.choices; track c) { <option [value]="c"></option> }</datalist>
+        <p class="hint">Gardez {{ '{' }}ANNEE{{ '}' }} et {{ '{' }}NUMERO{{ '}' }}. Ajoutez {{ '{' }}CHANTIER{{ '}' }} pour le code du chantier. Le compteur reste unique pour toute l'entreprise ; les anciens numéros ne changent pas.</p>
+      </section>
+      @for (l of lists; track l.key) {
+        <section [attr.aria-label]="l.label">
+          <h2>{{ l.label }}</h2>
+          <p class="hint">{{ l.help }}</p>
+          <ul>
+            @for (i of items(l.key); track i.id) {
+              <li class="item" [class.off]="i.stopped">
+                <input #a class="hy-input" maxlength="80" [attr.aria-label]="'Nom, ' + i.label" [value]="i.label" (change)="saveItem(l.key, { id: i.id, label: a.value, words: i.words, stopped: i.stopped })" />
+                @if (l.key === 'TEST') {
+                  <input #w class="hy-input" maxlength="300" [attr.aria-label]="'Mots, ' + i.label" placeholder="Mots de l'article" [value]="i.words ?? ''" (change)="saveItem(l.key, { id: i.id, label: i.label, words: w.value, stopped: i.stopped })" />
+                }
+                @if (i.stopped) { <hydra-status tone="off" label="Retiré" /> }
+                <hydra-button kind="quiet" [icon]="i.stopped ? 'redo' : 'remove'" [label]="i.stopped ? 'Remettre' : 'Retirer'" (press)="saveItem(l.key, { id: i.id, label: i.label, words: i.words, stopped: !i.stopped })" />
+              </li>
+            }
+          </ul>
+          <div class="line"><label class="wide">{{ l.add }} <input #x class="hy-input" maxlength="80" /></label><hydra-button icon="add" label="Ajouter" (press)="add(l.key, x)" /></div>
+        </section>
+      }
+      <section aria-label="Passés outre">
+        <h2>Qui a continué malgré un contrôle</h2>
+        @if (passes(); as k) {
+          @if (!k.items.length) { <p class="hint">Personne pour l'instant.</p> }
+          <ul>
+            @for (r of k.items; track r.id) {
+              <li class="pass"><span class="what"><strong>{{ r.label }}</strong><small>{{ r.message }}</small></span>
+                <span>{{ r.reason ? '« ' + r.reason + ' »' : 'Sans motif (prévenu)' }}<small>{{ r.by }} · {{ day(r.at.slice(0, 10)) }}{{ r.project ? ' · ' + r.project : '' }}</small></span></li>
+            }
+          </ul>
+          @if (k.total > (at() + 1) * size || at()) {
+            <div class="line"><hydra-button label="Plus récents" [disabled]="!at()" (press)="turn(-1)" /><span>{{ at() * size + 1 }} à {{ min(k.total, (at() + 1) * size) }} sur {{ k.total }}</span>
+              <hydra-button label="Plus anciens" [disabled]="k.total <= (at() + 1) * size" (press)="turn(1)" /></div>
+          }
+        }
+      </section>
+    } @else { <p role="status">Chargement…</p> }
+  `,
+  styles: `
+    :host { display: grid; gap: var(--hy-5); max-width: 980px; }
+    section { display: grid; gap: var(--hy-2); }
+    h2, p, ul { margin: 0; }
+    h2 { font-size: var(--hy-text-l); }
+    ul { display: grid; gap: var(--hy-2); padding: 0; list-style: none; }
+    li { padding: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); }
+    .control { display: grid; grid-template-columns: minmax(0, 1fr) 190px 130px 170px; gap: var(--hy-3); align-items: end; }
+    .pass { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--hy-3); }
+    .item { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; padding: var(--hy-2) var(--hy-3); }
+    .item input { flex: 1 1 200px; }
+    .item.off { background: var(--hy-ground); }
+    .what { align-self: center; }
+    small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 400; }
+    label { display: grid; gap: var(--hy-1); color: var(--hy-ink-2); font-size: var(--hy-text-s); font-weight: 600; }
+    .num { text-align: end; font-variant-numeric: tabular-nums; }
+    .line { display: flex; flex-wrap: wrap; gap: var(--hy-3); align-items: end; }
+    .line > span { align-self: center; }
+    .wide { flex: 0 1 380px; }
+    .hint { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    @media (max-width: 900px) { .control { grid-template-columns: repeat(2, minmax(0, 1fr)); } .control .what { grid-column: 1 / -1; } .pass { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 480px) { .control { grid-template-columns: minmax(0, 1fr); } }
+  `,
+})
+export class ControlsComponent {
+  private readonly api = inject(ControlService);
+  private readonly msgs = inject(MessageService);
+  protected readonly groups = GROUPS;
+  protected readonly modes = MODES;
+  protected readonly lists = LISTS;
+  protected readonly size = SIZE;
+  protected readonly min = Math.min;
+  protected readonly day = dateText;
+  protected readonly page = signal<ControlPage | null>(null);
+  protected readonly passes = signal<{ items: ControlPass[]; total: number } | null>(null);
+  protected readonly at = signal(0);
+  protected readonly failed = signal(false);
+  private readonly byGroup = computed(() => Object.fromEntries(GROUPS.map(g => [g.key, (this.page()?.controls ?? []).filter(c => c.group === g.key)])));
+
+  constructor() { this.load(); this.turn(0); }
+
+  protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
+  protected items(list: ListKind): ListItem[] { return (list === 'TEST' ? this.page()?.tests : this.page()?.clauses) ?? []; }
+  protected text(v: number): string { return String(v).replace('.', ','); }
+  protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }
+
+  protected load(): void {
+    this.failed.set(false);
+    this.api.page().subscribe({ next: p => this.page.set(p), error: () => this.failed.set(true) });
+  }
+
+  protected turn(step: number): void {
+    this.at.update(n => n + step);
+    this.api.passes(this.at(), SIZE).subscribe({ next: p => this.passes.set(p), error: () => this.passes.set({ items: [], total: 0 }) });
+  }
+
+  protected save(c: ControlSetting, change: Partial<Pick<ControlSetting, 'mode' | 'fromAmount' | 'limit'>>): void {
+    const next = { mode: c.mode, fromAmount: c.fromAmount, limit: c.limit, ...change };
+    if (Number.isNaN(next.fromAmount) || Number.isNaN(next.limit ?? 0)) return this.fail('Écrivez un nombre.');
+    this.api.change(c.code, next).subscribe({ next: () => this.done(c.label), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
+  }
+
+  protected writeNumber(pattern: string): void {
+    this.api.orderNumber(pattern).subscribe({ next: () => this.done('Numéro des bons de commande'), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
+  }
+
+  protected add(list: ListKind, box: HTMLInputElement): void {
+    this.api.addItem(list, box.value, null).subscribe({ next: () => { this.done(box.value.trim()); box.value = ''; }, error: e => this.fail(serverMessage(e, 'Réessayez.')) });
+  }
+
+  protected saveItem(list: ListKind, item: ListItem): void {
+    this.api.changeItem(list, item).subscribe({ next: () => this.done(item.label), error: e => this.fail(serverMessage(e, 'Réessayez.')) });
+  }
+
+  private done(what: string): void {
+    this.msgs.add({ severity: 'success', summary: 'Enregistré', detail: what });
+    this.load();
+  }
+
+  /** The page is read again, so the box shows what is really stored. */
+  private fail(detail: string): void {
+    this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail, life: 10000 });
+    this.page.set(null);
+    this.load();
+  }
+}

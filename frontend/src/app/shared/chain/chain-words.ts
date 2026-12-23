@@ -44,6 +44,7 @@ export function wentText(e: ChainEffect): string {
     case 'TO': return `${e.waiting ? 'Arrivera dans' : 'Arrivé dans'} « ${e.name} » : +${sum}`;
     case 'COST': return `${e.waiting ? 'Comptera' : 'Compté'} dans les coûts de ${e.name}${e.nature ? ', ' + (NATURE_LABEL[e.nature as keyof typeof NATURE_LABEL] ?? e.nature).toLowerCase() : ''} : +${sum}`;
     case 'ADVANCE': return `Avance à justifier par ${e.name ?? 'la personne'} : ${sum}`;
+    case 'TAX': return `Retenue à la source${e.name ? ' de ' + e.name : ''} : ${sum} ${e.waiting ? 'seront dus' : 'dus'} à l'État`;
     case 'INVOICE_LEFT': return (e.amount ?? 0) > 0 ? `Facture ${e.name ?? ''} : reste ${sum} après ce paiement` : `Facture ${e.name ?? ''} : plus rien à payer après ce paiement`;
     case 'NO_SOURCE': return 'Aucun document lié : HYDRA vous le demandera';
   }

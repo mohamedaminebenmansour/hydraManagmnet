@@ -26,6 +26,7 @@ import java.util.UUID;
  *   DELETE /api/purchase-taxes/{id}/values/{value}   cancel a value
  *   POST   /api/purchase-taxes/{id}/stop?from=       no longer proposed from this day
  *   POST   /api/purchase-taxes/{id}/resume           proposed again
+ *   POST   /api/purchase-taxes/{id}/withheld-on?yes=  is the withholding also calculated on it? (T100, RS5)
  */
 @RestController
 @RequestMapping("/api/purchase-taxes")
@@ -43,6 +44,13 @@ public class PurchaseTaxController {
     @PreAuthorize("hasAnyAuthority('PERM_INVOICE_WRITE', 'PERM_ORG_SETTINGS')")
     public List<PurchaseTaxes.InForce> on(@RequestParam(required = false) LocalDate on, Authentication auth) {
         return service.on(service.me(auth), on);
+    }
+
+    /** The rules that may be written on a third party (RS3). */
+    @GetMapping("/withholdings")
+    @PreAuthorize("hasAnyAuthority('PERM_PARTY_MANAGE', 'PERM_ORG_SETTINGS')")
+    public List<PurchaseTaxes.InForce> withholdings(Authentication auth) {
+        return service.withholdings(service.me(auth));
     }
 
     @GetMapping("/all")
@@ -74,6 +82,13 @@ public class PurchaseTaxController {
     @PreAuthorize(SETTINGS)
     public ResponseEntity<Void> stop(@PathVariable UUID id, @RequestParam(required = false) LocalDate from, Authentication auth) {
         service.stop(service.me(auth), id, from);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/withheld-on")
+    @PreAuthorize(SETTINGS)
+    public ResponseEntity<Void> withheldOn(@PathVariable UUID id, @RequestParam boolean yes, Authentication auth) {
+        service.withheldOn(service.me(auth), id, yes);
         return ResponseEntity.noContent().build();
     }
 

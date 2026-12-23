@@ -42,10 +42,11 @@
         }
       }
 
-      <hydra-field label="Montant" for="op-amount" [error]="errors().amount">
+      <hydra-field [label]="s.tax() && !s.tax()!.why ? 'Montant à régler, retenue comprise' : 'Montant'" for="op-amount" [error]="errors().amount">
         <hydra-money-input inputId="op-amount" [big]="true" [value]="s.amount()" [invalid]="!!errors().amount" (valueChange)="amount($event)"
                            (unreadable)="s.badAmount.set($event)" />
       </hydra-field>
+      @if (s.kind() === 'OUT') { <app-operation-withholding /> }
 
       @if (s.kind() !== 'IN') {
         <hydra-field [label]="s.kind() === 'OUT' ? 'Payé depuis' : 'De'" for="op-from" [origin]="s.accountOrigin()" [error]="errors().from">

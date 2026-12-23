@@ -13,7 +13,7 @@
           @for (t of taxes(); track $index) {
             <div><dt>{{ t.name }}{{ t.rate }}</dt><dd><hydra-money [value]="t.amount" /> @if (t.calculated != null) { <small>calcul : <hydra-money [value]="t.calculated" /></small> }</dd></div>
           }
-          @if (f.withheldAmount) { <div><dt>Retenue</dt><dd><hydra-money [value]="f.withheldAmount" /></dd></div> }
+          @if (f.withheldAmount) { <div><dt>Retenue écrite</dt><dd><hydra-money [value]="f.withheldAmount" /></dd></div> }
           <div><dt>Date</dt><dd>{{ (f.invoiceDate | date: 'dd/MM/yyyy') || '—' }}</dd></div>
           <div><dt>Échéance</dt><dd>{{ (f.dueDate | date: 'dd/MM/yyyy') || 'Non indiquée' }}</dd></div>
           @if (f.bcId) {
@@ -48,6 +48,7 @@
                   <hydra-status [tone]="payments[p.state].tone" [label]="payments[p.state].label" />
                   @if (p.byBank && p.state === 'PAID') { <app-bank-seen-mark [seenOn]="p.seenOn ?? null" /> }
                   <strong><hydra-money [value]="p.amount" /></strong>
+                  @if (p.withheld) { <small class="when">+ <hydra-money [value]="p.withheld" /> de retenue à la source</small> }
                 </li>
               }
             </ul>

@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
+import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -19,7 +20,7 @@ import { qtyText, readNumber } from './subcontract-words';
  */
 @Component({
   selector: 'app-attachment-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, ControlPointsComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open" [dirty]="dirty()">
@@ -52,12 +53,13 @@ import { qtyText, readNumber } from './subcontract-words';
         </ol>
         @for (w of preview()?.warnings ?? []; track $index) { <p class="warn"><hydra-icon name="late" /> {{ w }}</p> }
         @if (tried()) { @for (e of preview()?.errors ?? []; track $index) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ e }}</p> } }
+        @if (canValidate() && points().length) { <hydra-control-points title="Contrôles avant de valider" [points]="points()" [(reason)]="reason" /> }
         <hydra-field label="Note" for="at-note" [optional]="true" help="Où le métré a été pris, par qui.">
           <textarea #n id="at-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value); dirty.set(true)"></textarea>
         </hydra-field>
       </div>
       <hydra-button foot kind="main" icon="ok" label="Enregistrer le brouillon" [busy]="busy()" (press)="save(false)" />
-      @if (canValidate()) { <hydra-button foot icon="approve" label="Enregistrer et valider" [busy]="busy()" (press)="save(true)" /> }
+      @if (canValidate()) { <hydra-button foot icon="approve" label="Enregistrer et valider" [busy]="busy()" [disabled]="!mayValidate()" (press)="save(true)" /> }
       @if (draft()) { <hydra-button foot kind="quiet" icon="remove" label="Abandonner le brouillon" [busy]="busy()" (press)="abandon()" /> }
     </hydra-panel>
   `,
@@ -110,6 +112,9 @@ export class AttachmentFormComponent {
     return `Attachement n°${n}` + (this.draft() ? ' (brouillon)' : '');
   });
   protected readonly canValidate = computed(() => this.detail()?.rights.validate ?? false);
+  protected readonly reason = signal('');
+  protected readonly points = computed(() => this.preview()?.points ?? []);
+  protected readonly mayValidate = computed(() => mayGoOn(this.points(), this.reason()));
   /** The server's lines, or the contract lines before its first answer. */
   protected readonly lines = computed(() => this.preview()?.lines ?? (this.detail()?.lines ?? []).map(l => ({
     contractLineId: l.id, designation: l.designation, unit: l.unit, unitPrice: l.unitPrice, contractQuantity: l.quantity, before: l.done, period: 0, after: l.done,
@@ -130,6 +135,7 @@ export class AttachmentFormComponent {
     this.end.set(draft?.periodEnd ?? today);
     this.note.set(draft?.note ?? '');
     this.typed.set(Object.fromEntries((draft?.lines ?? []).map(q => [q.contractLineId, String(q.quantity).replace('.', ',')])));
+    this.reason.set('');
     this.preview.set(null);
     this.tried.set(false);
     this.dirty.set(false);
@@ -153,7 +159,7 @@ export class AttachmentFormComponent {
     const fail = (e: unknown) => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Attachement non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); };
     const then = (id: string, version: number) => {
       if (!validate) { this.finish([]); return; }
-      this.api.validate(id, version).subscribe({ next: r => this.finish(r.warnings), error: fail });
+      this.api.validate(id, version, this.reason().trim() || null).subscribe({ next: r => this.finish(r.warnings), error: fail });
     };
     if (draft) this.api.changeAttachment(draft.id, { ...body, version: draft.version }).subscribe({ next: () => then(draft.id, draft.version + 1), error: fail });
     else this.api.open(d.contract.id, body).subscribe({ next: r => then(r.id, 0), error: fail });

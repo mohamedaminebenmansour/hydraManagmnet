@@ -81,7 +81,8 @@ public class AccountQuery {
         Map<UUID, LocalDate> last = new HashMap<>();
         Map<UUID, Set<UUID>> payers = new HashMap<>();
         jdbc.query("""
-                select c.id, coalesce(sum(m.amount) filter (where s.state = 'PAID'), 0), coalesce(sum(m.amount) filter (where s.state = 'IN_PROGRESS'), 0),
+                select c.id, coalesce(sum(m.amount + hydra_movement_withheld(m.id)) filter (where s.state = 'PAID'), 0),
+                       coalesce(sum(m.amount + hydra_movement_withheld(m.id)) filter (where s.state = 'IN_PROGRESS'), 0),
                        max(m.movement_date) filter (where s.state <> 'NONE'),
                        string_agg(distinct m.created_by::text, ',') filter (where s.state <> 'NONE')
                   from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
@@ -243,7 +244,7 @@ public class AccountQuery {
     /** SD3: already in HYDRA when the starting position was saved, and dated up to its day: inside it. For a paid movement m of a contract c. */
     static final String COVERED_SQL = " hydra_sub_covered(c.id, m.movement_date, coalesce(m.posted_at, m.created_at))";
 
-    /** The payments of the account, the total paid before HYDRA first. */
+    /** The payments of the account, the total paid before HYDRA first. Each counts with the tax withheld on it (T101, RS7): he is settled for the whole. */
     List<Payment> payments(AppUser me, Header h) {
         List<Payment> out = new ArrayList<>();
         Opening start = openings.of(me, h.id());
@@ -261,7 +262,9 @@ public class AccountQuery {
 
     private List<Payment> read(AppUser me, Header h, String state) {
         return jdbc.query("""
-                select m.id, m.number, m.movement_date, coalesce(m.label, 'Paiement'), m.amount, """ + state + "\n" + """
+                select m.id, m.number, m.movement_date, coalesce(m.label, 'Paiement')
+                       || case when hydra_movement_withheld(m.id) > 0 then ' (dont retenue à la source ' || replace(hydra_movement_withheld(m.id)::text, '.', ',') || ')' else '' end,
+                       m.amount + hydra_movement_withheld(m.id), """ + state + "\n" + """
                   from cash_movement m join sub_contract c on c.id = ? cross join lateral (select """ + STATE_SQL + """
                    as state) s
                  where m.org_id = ? and m.party_id = ? and m.project_id = ? and s.state <> 'NONE'

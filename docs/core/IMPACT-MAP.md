@@ -8,22 +8,23 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, letter, market, notice, period, process, project, purchase, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, guard, history, letter, market, notice, period, process, project, purchase, quality, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | period |  |
 | `bon_livraison` | V33 | — | cash, field, purchase |  |
 | `bon_livraison_line` | V33 | purchase | field |  |
-| `bordereau_line` | V37 | config, project | market, subcontract |  |
-| `bordereau_version` | V37 | project | config, cost, market, subcontract |  |
+| `bordereau_line` | V37 | config, project | market, quality, subcontract, timeline |  |
+| `bordereau_version` | V37 | project | config, cost, market, quality, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
 | `cash_count` | V71 | cash | field, process |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | field, period, process |  |
-| `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract |  |
+| `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract, withholding |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
 | `cash_pot` | V20 | cash, config | field, home, period, process, project, purchase, timeline |  |
@@ -31,7 +32,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | — |  |
+| `company_list_item` | V119 | guard | quality |  |
 | `company_profile` | V54 | cash, organization, purchase | config, field, letter, market, subcontract | ⚠ |
+| `control_pass` | V119 | guard | — |  |
+| `control_rule` | V119 | guard | — |  |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
@@ -50,14 +54,15 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
-| `facture` | V34 | purchase | cash, check, cost, period |  |
+| `facture` | V34 | purchase | cash, check, cost, period, withholding |  |
 | `facture_line` | V34 | — | cost, purchase |  |
-| `facture_tax` | V114 | purchase | — |  |
+| `facture_tax` | V114 | purchase | withholding |  |
 | `folder_access` | V15 | security | — |  |
-| `groupement` | V54 | organization | config |  |
+| `groupement` | V54 | organization | config, market |  |
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | imports, stock |  |
+| `item_need` | V121 | purchase | — |  |
 | `let_file` | V123 | letter | — |  |
 | `let_letter` | V123 | letter | market |  |
 | `let_model` | V123 | letter | — |  |
@@ -66,16 +71,18 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_caution` | V110 | market | — |  |
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
-| `mkt_contract_card` | V122 | market | config |  |
+| `mkt_contract_card` | V122 | market | config, subcontract |  |
 | `mkt_decompte` | V91 | market | project, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_interest_rate` | V124 | market | — |  |
-| `mkt_market` | V91 | market | config, letter, project, tax |  |
+| `mkt_market` | V91 | market | config, letter, project, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | letter |  |
+| `mkt_signed` | V119 | market | — |  |
+| `mkt_signed_line` | V119 | market | — |  |
 | `mkt_stop` | V122 | market | letter |  |
 | `mkt_stop_cause` | V122 | market | letter |  |
 | `mkt_stop_file` | V122 | market | — |  |
@@ -85,34 +92,37 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_refusal` | V103 | notice | — |  |
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
-| `organization` | V1 | config | cash, letter, organization, purchase, subcontract, tax, user |  |
+| `number_format` | V121 | common | — |  |
+| `organization` | V1 | config | cash, letter, market, organization, purchase, subcontract, tax, user, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config | check, cost, field, letter, market, period, process, purchase, subcontract, tax, ticket |  |
+| `party` | V20 | cash, config, withholding | check, cost, field, letter, market, period, process, purchase, subcontract, tax, ticket | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
-| `payment_allocation` | V70 | cash | check, cost, period |  |
+| `payment_allocation` | V70 | cash | check, period, withholding |  |
 | `payment_mode_def` | V77 | cash | — |  |
 | `payment_reason` | V101 | cash | — |  |
 | `payment_voucher` | V77 | cash | — |  |
 | `payment_voucher_setting` | V77 | cash | — |  |
+| `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
-| `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract | ⚠ |
+| `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config, project |  |
 | `process_template_step` | V17 | process | cash, project |  |
-| `project` | V5 | config, project | cash, check, cost, document, event, field, home, letter, market, organization, period, process, purchase, security, stock, subcontract, tax, ticket, timeline, user |  |
-| `project_article` | V105 | project | subcontract |  |
+| `project` | V5 | config, project | cash, check, common, cost, document, event, field, guard, home, letter, market, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
+| `project_article` | V105 | project | purchase, quality, subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, cost, field, period, process, subcontract |  |
 | `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
-| `purchase_tax` | V114 | purchase | — |  |
+| `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
+| `quality_test` | V119 | quality | — |  |
 | `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `site_entry` | V76 | field | cash, period, process |  |
@@ -129,9 +139,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_attachment_line` | V87 | subcontract | tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
 | `sub_contract` | V87 | subcontract | project, tax |  |
+| `sub_contract_check` | V120 | subcontract | — |  |
+| `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | tax |  |
 | `tag` | V10 | — | document |  |
-| `tax_calendar_item` | V86 | cash | — |  |
+| `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |
 | `tax_rate_use` | V109 | tax | — |  |
 | `ticket` | V1 | config, process, ticket | cash, user | ⚠ |
@@ -139,3 +151,5 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
 | `user_role` | V1 | config, user | cash, field, process, project, role, security, ticket |  |
+| `withholding_certificate` | V116 | market, withholding | timeline | ⚠ |
+| `withholding_settlement` | V116 | withholding | cash |  |
