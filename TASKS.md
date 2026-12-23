@@ -149,7 +149,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 |---|---|---|---|---|---|
 | T79 | **« Someone else changed this »** on orders, invoices, suppliers, sites and users, as on contracts and décomptes. Before real money | account2 | blocked | — | owner's yes |
 | T80 | **Items on access**, before real money. The owner holds the list | — | blocked | — | O9 |
-| T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, then the Monday report (T61). Spec first | account1 | blocked | — | owner's yes |
+| T81 | **A job at a fixed hour**: one e-mail each morning with what waits for the person, off until the gérant turns it on (`docs/modules/platform/mail-du-matin.md`, V103, D208). The Monday report is T61 | claude | review | `claude/project-thread-3ahuvx` | — |
 | T82 | **Suppliers and articles from Excel**: preview, warning on similar names, confirm | account1 | blocked | — | owner's yes |
 | T83 | **« Historique » on every page**: the changes are already recorded | account1 | blocked | — | owner's yes |
 | T84 | **Specification of the line** (sections, points, steps, place + article), documents only; first step of the map. Written: `docs/modules/line/spec.md`; waits for the owner's reading and six questions | account1 | review | `claude/project-thread-y2qf50` | — |
@@ -176,6 +176,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **T81 the morning e-mail (claude, 2026-12-23)** — branch `claude/project-thread-3ahuvx`, migration V103, D208. New package `notice`; tests `NoticeTest`, `NoticeWordsTest`. No new right.
+  Left for the owner: choose an e-mail service and the sending address (`HYDRA_MAIL_*`), then turn it on in « Entreprise », « E-mails ». Nothing was sent to a real person.
 - **Vision and roadmap (account1, 2026-12-22)** — branch `claude/project-thread-y2qf50`, documents only: planning documents 8 and 9, tasks T79 to T85. T84 is written in `docs/modules/line/spec.md` (how phone, line, article and money work together, tables, rules LN1 to LN12). Left: the owner's yes for T79, T85 and T65 before the trial, and for the specification.
 - **T24d, the alert only (account2, 2026-12-22)** — branch `feature/subcontract-advance-alert`, after #201. Migration **V102** (one word more in a check, no table). `AlertQuery.subAdvances` reads `AccountQuery.standings`,
   like the list; test `SubAdvanceAlertTest`. The next free migration is V103, the next decision D208, the next task T77.

@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, market, period, process, project, purchase, role, security, stock, subcontract, ticket | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, history, market, notice, period, process, project, purchase, role, security, stock, subcontract, ticket | ⚠ |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
@@ -62,6 +62,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_market` | V91 | market | config |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
+| `notice_refusal` | V103 | notice | — |  |
+| `notice_sent` | V103 | notice | — |  |
+| `notice_setting` | V103 | notice | — |  |
 | `organization` | V1 | config | cash, organization, subcontract, user |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config | check, cost, field, market, period, process, purchase, subcontract, ticket |  |
