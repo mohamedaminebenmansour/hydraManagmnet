@@ -55,7 +55,7 @@ export class FactureDetailComponent {
   protected readonly taxes = computed(() => {
     const f = this.fac();
     if (!f) return [];
-    if (f.taxes?.length) return f.taxes.map(t => ({ name: t.name, amount: t.amount, rate: t.value == null || t.name.includes('%') ? '' : ` (${taxValueText(t.mode, t.value)})`,
+    if (f.taxes?.length) return f.taxes.map(t => ({ name: t.name, amount: t.amount, rate: t.value == null || t.mode === 'AMOUNT' || t.name.includes('%') ? '' : ` (${taxValueText(t.mode, t.value)})`,
       calculated: t.expected != null && Math.abs(t.amount - t.expected) > TAX_GAP ? t.expected : null }));
     const rest = f.amountHt == null || f.amountTtc == null ? 0 : Math.round((f.amountTtc - f.amountHt - (f.amountTva ?? 0)) * 1000) / 1000;
     return [{ name: 'TVA', amount: f.amountTva ?? null, rate: '', calculated: null }, ...(rest > 0 ? [{ name: 'Autres taxes', amount: rest, rate: '', calculated: null }] : [])];
