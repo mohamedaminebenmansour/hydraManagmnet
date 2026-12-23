@@ -16,7 +16,7 @@ const line = (id: string, more: Partial<WithheldLine> = {}): WithheldLine => ({
   settled: 2000, base: 2000, amount: 20, reason: null, state: 'PAID', certificateId: null, certificate: null, certificateOn: null, certificateBy: '2027-01-31', late: false, ...more,
 });
 const REGISTER: Register = {
-  dueDay: 28, left: 50, toCertify: 2, lines: [line('1'), line('2', { amount: 30, base: 3000 }), line('3', { state: 'IN_PROGRESS' })],
+  dueDay: 28, left: 50, toCertify: 2, wrong: [], lines: [line('1'), line('2', { amount: 30, base: 3000 }), line('3', { state: 'IN_PROGRESS' })],
   months: [{ month: '2026-12', dueOn: '2027-01-28', payments: 2, withheld: 50, waiting: 20, paid: 0, left: 50, state: 'DUE', settlements: [] }],
 };
 const BOARD: ClientBoard = { missing: 653.5, mayWrite: true, rows: [{ billId: 'd1', marketId: 'k1', market: 'M-1', partyId: 'c1', client: 'MO-A', project: 'PRJ-A', number: 2, paidOn: '2026-12-01', tax: 178.5, vat: 475,
@@ -54,6 +54,13 @@ describe('T101, T102: withholding tax', () => {
     expect(total(p.found, x => x.amount)).toBe(20);
     expect(taxLimitsText(1000, null)).toBe('à partir de 1\u00a0000\u00a0TND TTC');
     expect(taxLimitsText(null, null)).toBe('');
+  });
+
+  it('a payment cancelled after its certificate: the paper is to do again, even with no payment left', () => {
+    const paper = { partyId: 's1', party: 'Fournisseur A', taxId: null, month: '2026-12', issuedOn: '2026-12-20', now: 0 };
+    const g = givenGroups([line('1', { certificateId: 'c1', certificate: 'TEJ-1' }), line('2', { certificateId: 'c3', certificate: 'TEJ-3' })],
+      [{ ...paper, id: 'c1', number: 'TEJ-1', written: 50, now: 20 }, { ...paper, id: 'c2', number: 'TEJ-2', written: 30 }]);
+    expect(g.map(x => [x.certificate, x.state, x.amount, x.written])).toEqual([['TEJ-1', 'WRONG', 20, 50], ['TEJ-2', 'WRONG', 0, 30], ['TEJ-3', 'DONE', 20, undefined]]);
   });
 
   it('says what is due, and links a payment to the State', () => {

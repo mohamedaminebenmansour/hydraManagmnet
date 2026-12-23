@@ -11,7 +11,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { PaperFormComponent, newPaper, paperOk } from './paper-form.component';
-import { WithheldLine, WithholdingApi } from './withholding.api';
+import { WithheldLine, WrongPaper, WithholdingApi } from './withholding.api';
 import { GivenGroup, dayText, givenGroups, givenLook, monthText, pageOf, total } from './withholding-words';
 
 /** « Attestations à donner » (RS11): one line per supplier and month, with everything to copy on TEJ; then its number comes back here. */
@@ -42,8 +42,11 @@ import { GivenGroup, dayText, givenGroups, givenLook, monthText, pageOf, total }
                 <span class="num">{{ rate(l) }} de <hydra-money [value]="l.base" /><br /><strong><hydra-money [value]="l.amount" /></strong></span></li>
             }
           </ul>
-          @if (g.state === 'DONE') {
-            <p class="ok"><hydra-icon name="ok" /> <span>Attestation n° {{ g.certificate }} du {{ day(g.certificateOn) }}.</span></p>
+          @if (g.state === 'DONE' || g.state === 'WRONG') {
+            @if (g.state === 'WRONG') {
+              <p class="bad"><hydra-icon name="late" /> <span>L'attestation n° {{ g.certificate }} du {{ day(g.certificateOn) }} dit <hydra-money [value]="g.written!" /> TND, mais ses paiements ne gardent plus que
+                <hydra-money [value]="g.amount" /> TND : un paiement a été annulé après. Annulez-la ici et sur TEJ{{ g.lines.length ? ', puis faites-en une nouvelle' : '' }}, et prévenez le fournisseur.</span></p>
+            } @else { <p class="ok"><hydra-icon name="ok" /> <span>Attestation n° {{ g.certificate }} du {{ day(g.certificateOn) }}.</span></p> }
             @if (canWrite()) {
               @if (cancelling()) {
                 <hydra-field label="Pourquoi l'annuler ?" for="gc-why" [error]="tried() && reason().trim().length < 3 ? 'Écrivez la raison.' : ''" help="Annulez-la aussi sur TEJ. Les paiements attendront une nouvelle attestation.">
@@ -76,11 +79,13 @@ import { GivenGroup, dayText, givenGroups, givenLook, monthText, pageOf, total }
     li { display: flex; justify-content: space-between; gap: var(--hy-3); padding-block: var(--hy-2); border-block-start: 1px solid var(--hy-line); }
     small { display: block; }
     .num { text-align: end; white-space: nowrap; font-size: var(--hy-text-s); }
+    .bad { display: flex; gap: var(--hy-2); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-bad-soft); color: var(--hy-bad); }
     .ok { display: flex; gap: var(--hy-2); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-ok-soft); color: var(--hy-ok); font-weight: 600; }
   `,
 })
 export class GivenCertificatesComponent {
   readonly lines = input.required<WithheldLine[]>();
+  readonly wrong = input<WrongPaper[]>([]);
   readonly query = input.required<ListQuery>();
   readonly canWrite = input(false);
   readonly exporting = input(false);
@@ -102,13 +107,13 @@ export class GivenCertificatesComponent {
   protected readonly paper = signal(newPaper());
   protected readonly one = signal<GivenGroup | null>(null);
 
-  private readonly groups = computed(() => givenGroups(this.lines()));
+  private readonly groups = computed(() => givenGroups(this.lines(), this.wrong()));
   protected readonly shown = computed(() => pageOf(this.groups(), this.query(), g => [g.party, g.certificate, ...g.lines.flatMap(l => [l.invoice, l.number])].join(' '), (g, k) => (k === 'month' ? g.month : g.state)));
   protected readonly sums = computed(() => ({ base: total(this.shown().found, g => g.base), amount: total(this.shown().found, g => g.amount) }));
-  protected readonly rows = computed(() => this.shown().page.map(g => ({ ...g, monthText: monthText(g.month), by: g.state === 'DONE' ? '' : dayText(g.by) } as Record<string, unknown>)));
+  protected readonly rows = computed(() => this.shown().page.map(g => ({ ...g, monthText: monthText(g.month), by: g.state === 'DONE' || g.state === 'WRONG' ? '' : dayText(g.by) } as Record<string, unknown>)));
   protected readonly filtered = computed(() => isFiltered(this.query()));
   protected readonly filters = computed<FilterDef[]>(() => [
-    { key: 'state', label: 'État', icon: 'pi-filter', kind: 'select', options: (['TO_GIVE', 'LATE', 'DONE', 'WAITING'] as const).map(value => ({ value, label: givenLook(value).label })) },
+    { key: 'state', label: 'État', icon: 'pi-filter', kind: 'select', options: (['TO_GIVE', 'LATE', 'WRONG', 'DONE', 'WAITING'] as const).map(value => ({ value, label: givenLook(value).label })) },
     { key: 'month', label: 'Mois', icon: 'pi-calendar', kind: 'select', options: [...new Set(this.groups().map(g => g.month))].sort().reverse().map(value => ({ value, label: monthText(value) })) },
   ]);
   protected readonly columns: GridColumn[] = [

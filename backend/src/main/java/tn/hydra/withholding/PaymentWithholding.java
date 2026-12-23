@@ -38,6 +38,9 @@ public class PaymentWithholding {
 
     private record Invoice(BigDecimal total, BigDecimal typed, BigDecimal outside) {}
 
+    /** The parts already paid of an invoice. same: all with this rule, as calculated. */
+    private record Earlier(BigDecimal settled, BigDecimal base, BigDecimal tax, boolean same) {}
+
     private static final BigDecimal ZERO = BigDecimal.ZERO.setScale(3);
 
     private final JdbcTemplate jdbc;
@@ -90,6 +93,12 @@ public class PaymentWithholding {
         }
         BigDecimal base = invoice == null ? Withholding.base(settled, null, null) : Withholding.base(settled, invoice.total(), invoice.outside());
         BigDecimal expected = Withholding.amount(base, rule.value());
+        Earlier earlier = invoice == null ? null : earlier(org, factureId, rule);
+        if (earlier != null && earlier.same() && earlier.settled().signum() > 0 && earlier.settled().add(settled).compareTo(total) == 0) {        // the last part: no millime lost
+            BigDecimal whole = Withholding.base(total, total, invoice.outside());
+            base = Withholding.rest(whole, earlier.base());
+            expected = Withholding.rest(Withholding.amount(whole, rule.value()), earlier.tax());
+        }
         BigDecimal amount = choice.amount() == null ? expected : choice.amount();
         if (amount.signum() < 0 || amount.stripTrailingZeros().scale() > 3 || amount.compareTo(settled) >= 0) {
             throw new BadRequestException("WITHHOLDING_AMOUNT", "La retenue est un montant positif, plus petit que ce qui est réglé, avec trois décimales au plus.");
@@ -132,6 +141,13 @@ public class PaymentWithholding {
     public Kept kept(UUID org, UUID movementId) {
         List<Map<String, Object>> r = jdbc.queryForList("select purchase_tax_id, amount, expected, reason from payment_withholding where movement_id = ? and org_id = ?", movementId, org);
         return r.isEmpty() ? null : new Kept((UUID) r.get(0).get("purchase_tax_id"), (BigDecimal) r.get(0).get("amount"), (BigDecimal) r.get(0).get("expected"), (String) r.get(0).get("reason"));
+    }
+
+    private Earlier earlier(UUID org, UUID factureId, InForce rule) {
+        return jdbc.queryForObject("""
+                select coalesce(sum(settled), 0), coalesce(sum(base), 0), coalesce(sum(amount), 0), coalesce(bool_and(purchase_tax_id = ? and rate = ? and amount = expected), false)
+                  from payment_withholding_state where facture_id = ? and org_id = ? and state <> 'NONE'
+                """, (rs, n) -> new Earlier(rs.getBigDecimal(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBoolean(4)), rule.id(), rule.value(), factureId, org);
     }
 
     private Invoice invoice(UUID org, UUID factureId) {

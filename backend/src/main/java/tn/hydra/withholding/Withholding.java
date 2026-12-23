@@ -22,6 +22,11 @@ public final class Withholding {
         return base.multiply(rate).divide(HUNDRED, 3, RoundingMode.HALF_UP);
     }
 
+    /** RS5: the parts of an invoice add up to its tax. done: what the earlier parts kept with the same rule; the last part takes the rest. */
+    public static BigDecimal rest(BigDecimal whole, BigDecimal done) {
+        return whole.subtract(done).max(BigDecimal.ZERO);
+    }
+
     /** RS10: the tax of a month is due the next month, on this day or on its last day. */
     public static LocalDate dueOn(YearMonth month, int day) {
         YearMonth next = month.plusMonths(1);

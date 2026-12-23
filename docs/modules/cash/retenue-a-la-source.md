@@ -21,15 +21,15 @@
 
 **On a payment (T101)**
 - **RS4 — The form asks for the amount settled** (what the invoice says). HYDRA shows the tax withheld and the net that leaves the account. The day of the payment decides the value.
-- **RS5 — Base.** The amount settled, without the taxes marked « hors retenue » (stamp duty), in proportion when the invoice is paid in parts. Rounded at the third decimal.
+- **RS5 — Base.** The amount settled, without the taxes marked « hors retenue » (stamp duty), in proportion when the invoice is paid in parts. Rounded at the third decimal; the last part of an invoice takes the exact rest, so the parts add up to the tax of the invoice.
 - **RS6 — Minimum.** With an invoice, the total of the **invoice** is compared with the minimum, so paying in parts changes nothing. Without an invoice, the payment itself.
 - **RS7 — The third party is settled for the whole.** Money that left + tax withheld = what is paid on the invoice, and on the account of a subcontractor.
 - **RS8 — The chantier costs the gross.** The tax withheld is not a saving, and paying it to the State is not a second cost.
 - **RS9 — Proposed, never imposed.** The payer may choose another rule, no withholding, or another amount; a difference with the calculation asks for a reason. An invoice that already has a typed « Retenue » is not withheld twice: HYDRA says it and waits for the choice. A rule chosen for a third party that had none is kept for the next time.
-- **RS10 — The debt to the State** is the tax withheld on validated payments, by month of payment, minus what was paid to the State. A cancelled payment leaves the debt alone. Nobody types the debt. A payment to the State is linked to a month, for a part of it if it also pays the TVA.
+- **RS10 — The debt to the State** is the tax withheld on validated payments, by month of payment, minus what was paid to the State. A cancelled payment leaves the debt alone. Nobody types the debt. A payment to the State is linked to a month (its chantier is « Siège »: the chantier decides who validates, and it carries no cost), for a part of it if it also pays the TVA.
 
 **Certificates (T102)**
-- **RS11 — To give.** Per supplier and month: the payments, base, rate, tax; « Attestation faite » records the number and the date. It says « en retard » after the last day of the next month.
+- **RS11 — To give.** Per supplier and month: the payments, base, rate, tax; « Attestation faite » records the number and the date. It says « en retard » after the last day of the next month, and « à refaire » when a payment of the certificate is cancelled after: the paper then says too much, until it is cancelled.
 - **RS12 — To receive.** Each paid décompte with a withholding waits for the client's certificate: number, date, tax and TVA withheld. A difference with the décompte is said. Without this paper the tax already paid is lost.
 - **RS13 — Cancelled, never erased,** with a reason; the payments or the décompte wait again.
 

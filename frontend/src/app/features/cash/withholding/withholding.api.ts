@@ -10,7 +10,9 @@ export interface WithheldLine {
 }
 export interface Settlement { id: string; movementId: string; number: string | null; date: string; label: string | null; amount: number; waiting: boolean }
 export interface DebtMonth { month: string; dueOn: string; payments: number; withheld: number; waiting: number; paid: number; left: number; state: 'WAITING' | 'DUE' | 'LATE' | 'DONE'; settlements: Settlement[] }
-export interface Register { dueDay: number; left: number; toCertify: number; months: DebtMonth[]; lines: WithheldLine[] }
+/** A certificate given, then one of its payments was cancelled: the paper says too much. */
+export interface WrongPaper { id: string; partyId: string; party: string; taxId: string | null; month: string; number: string; issuedOn: string; written: number; now: number }
+export interface Register { dueDay: number; left: number; toCertify: number; months: DebtMonth[]; lines: WithheldLine[]; wrong: WrongPaper[] }
 export interface Candidate { movementId: string; number: string | null; date: string; party: string | null; label: string | null; amount: number; free: number; waiting: boolean }
 
 export interface ReceivedPaper { id: string; number: string; issuedOn: string; amount: number; vatAmount: number; note: string | null; by: string | null }

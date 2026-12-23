@@ -32,8 +32,11 @@ public class WithholdingQuery {
     /** withheld: on validated payments. waiting: payments not validated yet. left: withheld − paid; negative when a payment was cancelled after. state: WAITING, DUE, LATE or DONE. */
     public record Month(String month, LocalDate dueOn, int payments, BigDecimal withheld, BigDecimal waiting, BigDecimal paid, BigDecimal left, String state, List<Settlement> settlements) {}
 
+    /** A certificate given whose payments changed after: written on the paper, and what its living payments keep now. month: of its payments. */
+    public record WrongPaper(UUID id, UUID partyId, String party, String taxId, String month, String number, LocalDate issuedOn, BigDecimal written, BigDecimal now) {}
+
     /** dueDay: the day of the monthly return in the tax calendar. */
-    public record Register(int dueDay, BigDecimal left, int toCertify, List<Month> months, List<Line> lines) {}
+    public record Register(int dueDay, BigDecimal left, int toCertify, List<Month> months, List<Line> lines, List<WrongPaper> wrong) {}
 
     /** free: what no month took yet. */
     public record Candidate(UUID movementId, String number, LocalDate date, String party, String label, BigDecimal amount, BigDecimal free, boolean waiting) {}
@@ -67,7 +70,18 @@ public class WithholdingQuery {
         settled.keySet().forEach(m -> byMonth.computeIfAbsent(m, k -> new ArrayList<>()));
         List<Month> months = byMonth.descendingMap().entrySet().stream().map(e -> month(e.getKey(), day, e.getValue(), settled.getOrDefault(e.getKey(), List.of()), today)).toList();
         BigDecimal left = months.stream().map(Month::left).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new Register(day, left, (int) lines.stream().filter(l -> toCertify(l)).count(), months, lines);
+        return new Register(day, left, (int) lines.stream().filter(l -> toCertify(l)).count(), months, lines, wrong(org));
+    }
+
+    /** RS11: a payment cancelled after its certificate. The paper of the supplier and TEJ say too much: it is said until someone cancels the certificate. */
+    private List<WrongPaper> wrong(UUID org) {
+        return jdbc.query("""
+                select c.id, c.party_id, y.name, y.tax_id, to_char(max(w.movement_date), 'YYYY-MM'), c.number, c.issued_on, c.amount, coalesce(sum(w.amount) filter (where w.state <> 'NONE'), 0)
+                  from withholding_certificate c join payment_withholding_state w on w.certificate_id = c.id join party y on y.id = c.party_id
+                 where c.org_id = ? and c.direction = 'GIVEN' and c.cancelled_at is null
+                 group by c.id, y.id having c.amount <> coalesce(sum(w.amount) filter (where w.state <> 'NONE'), 0) order by c.issued_on desc
+                """, (rs, n) -> new WrongPaper(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
+                rs.getObject(7, LocalDate.class), rs.getBigDecimal(8), rs.getBigDecimal(9)), org);
     }
 
     static boolean toCertify(Line l) { return "PAID".equals(l.state()) && l.amount().signum() > 0 && l.certificateId() == null; }

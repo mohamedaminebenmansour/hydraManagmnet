@@ -73,7 +73,7 @@
               <p class="notice" [class.bad]="d.account.aboveCap" [class.wait]="!d.account.aboveCap"><hydra-icon name="late" /> Payé d'avance, pas encore couvert par des travaux : {{ money(d.account.advancePaid) }}
                 (plafond {{ money(d.account.advanceCap) }}).</p>
             }
-            <p class="hint">Chaque ligne vient d'un document : attachement validé, sortie de stock, paiement. Rien n'est retapé. La retenue à la source n'est pas encore déduite par HYDRA : faites-la sur le bon comme aujourd'hui.</p>
+            <p class="hint">Chaque ligne vient d'un document : attachement validé, sortie de stock, paiement. Rien n'est retapé. Un paiement compte pour son montant entier, retenue à la source comprise : HYDRA la garde au moment de payer, ne la déduisez pas vous-même.</p>
           </section>
         }
         @case ('travaux') {
