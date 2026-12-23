@@ -45,13 +45,13 @@ public class ControleImportService {
     private final AppUserRepository users;
     private final ObjectMapper objectMapper;
     private final EventLogService audit;
-
     private final ChangeContext changeContext;
+    private final ControleNames names;
 
     public ControleImportService(JdbcTemplate jdbc, AppUserRepository users,
                                   ObjectMapper objectMapper, EventLogService audit,
-                                  ChangeContext changeContext) {
-        this.jdbc = jdbc; this.users = users; this.changeContext = changeContext;
+                                  ChangeContext changeContext, ControleNames names) {
+        this.jdbc = jdbc; this.users = users; this.changeContext = changeContext; this.names = names;
         this.objectMapper = objectMapper; this.audit = audit;
     }
 
@@ -354,8 +354,8 @@ public class ControleImportService {
                 // Article = the org's alias for raw_key, else the analyse.py rule.
                 String rawKey = ControleArticleRules.plain(l.cat());
                 String alias = aliases.get(rawKey);
-                String article = alias != null ? alias : ControleArticleRules.article(l.cat(), l.party());
-                String rubrique = ControleRubriques.rubrique(article, rawKey);
+                String article = alias != null ? alias : ControleArticleRules.article(l.cat(), l.party(), names.notAnArticle());
+                String rubrique = ControleRubriques.rubrique(article, rawKey, names.rubriques());
                 ps.setString(21, rawKey);
                 ps.setString(22, article);
                 ps.setString(23, ControleArticleRules.piece(l.fct(), l.bon()));

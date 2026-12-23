@@ -1,7 +1,8 @@
 # tools/controle
 
 Scripts de référence du module « Contrôle de trésorerie ».
-Ils ne contiennent aucune donnée : les vrais fichiers restent HORS du dépôt.
+Ils ne contiennent aucune donnée et aucun nom réel : les vrais fichiers, et le fichier des noms
+(`docs/controle/NOMS-PRIVES.md`), restent HORS du dépôt.
 
 | Fichier | Rôle |
 | --- | --- |
@@ -11,17 +12,17 @@ Ils ne contiennent aucune donnée : les vrais fichiers restent HORS du dépôt.
 
 Utilisation (Python 3 + openpyxl) :
 
-    python3 tools/controle/convert.py  "<chemin>/Caisse des projets.xlsx"  "<chemin>/SIGAT_import.json"
-    python3 tools/controle/analyse.py  "<chemin>/SIGAT_import.json"  "<chemin>/Caisse des projets.xlsx"  "<chemin>/Controle_SIGAT.xlsx"
+    python3 tools/controle/convert.py  "<chemin>/Caisse des projets.xlsx"  "<chemin>/caisse_import.json"  "<chemin>/controle-noms.json"
+    python3 tools/controle/analyse.py  "<chemin>/caisse_import.json"  "<chemin>/Caisse des projets.xlsx"  "<chemin>/Controle_caisse.xlsx"  "<chemin>/controle-noms.json"
 
 Vérifier que l'application lit l'Excel exactement comme convert.py (Java 21) :
 
     cd backend
-    ./mvnw -q test -Dtest=ControleExcelDumpTest -Dcontrole.xlsx="<chemin>/Caisse des projets.xlsx" -Dcontrole.out="<chemin>/java.json"
+    ./mvnw -q test -Dtest=ControleExcelDumpTest -Dcontrole.xlsx="<chemin>/Caisse des projets.xlsx" -Dcontrole.names="<chemin>/controle-noms.json" -Dcontrole.out="<chemin>/java.json"
     cd ..
-    python3 tools/controle/compare.py  "<chemin>/SIGAT_import.json"  "<chemin>/java.json"
+    python3 tools/controle/compare.py  "<chemin>/caisse_import.json"  "<chemin>/java.json"
 
 Le résultat attendu est `IDENTIQUE`. Sinon, les 20 premières différences sont affichées.
 Utilisez des chemins absolus : le test tourne dans le dossier `backend/`.
 
-Ne jamais mettre dans le dépôt (ni java.json) : le vrai .xlsx, SIGAT_import.json, Controle_SIGAT*.xlsx.
+Ne jamais mettre dans le dépôt (ni java.json) : le vrai .xlsx, controle-noms.json, caisse_import.json, Controle_*.xlsx.

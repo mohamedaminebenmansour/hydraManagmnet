@@ -26,7 +26,7 @@ public class ControleValidationService {
 
     private static final Set<String> VALID_STATUS = Set.of("valide", "a-revoir", "conteste");
     private static final java.util.regex.Pattern KEY_PATTERN =
-            java.util.regex.Pattern.compile("^(person|st|ngnet)-[a-z0-9-]{1,150}$");
+            java.util.regex.Pattern.compile("^[a-z0-9]{1,50}-[a-z0-9-]{1,150}$");
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
     private final JdbcTemplate jdbc;
@@ -89,7 +89,7 @@ public class ControleValidationService {
     private Map<String, String> validateValid(String key, ValidBody body) {
         Map<String, String> errors = new LinkedHashMap<>();
 
-        // key must match ^(person|st|ngnet)-[a-z0-9-]{1,150}$
+        // « person-… », « st-… » or « <partner>-… »
         if (!KEY_PATTERN.matcher(key).matches()) {
             errors.put("key", "Clé invalide.");
         }

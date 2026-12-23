@@ -7,8 +7,8 @@
  },
  "accounts": [
   {
-   "id": "uib-test",
-   "name": "UIB TEST",
+   "id": "banque-test",
+   "name": "Banque Test",
    "kind": "banque",
    "owner": "SOCIETE TEST",
    "project": ""
@@ -43,7 +43,7 @@
    "sheet": "Caisse Central",
    "row": 10,
    "date": "2026-01-05",
-   "acct": "uib-test",
+   "acct": "banque-test",
    "proj": "Alpha",
    "e": 50000.0,
    "d": 0.0,
@@ -63,7 +63,7 @@
    "sheet": "Caisse Central",
    "row": 11,
    "date": "2026-01-06",
-   "acct": "uib-test",
+   "acct": "banque-test",
    "proj": "Alpha",
    "e": 0.0,
    "d": 1000.0,
@@ -83,7 +83,7 @@
    "sheet": "Caisse Central",
    "row": 12,
    "date": "2026-01-10",
-   "acct": "uib-test",
+   "acct": "banque-test",
    "proj": "Alpha",
    "e": 0.0,
    "d": 6500.0,

@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (23/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
 **Next** (order said by the owner on 22/12/2026: base, then money, then map): **T108**, then T106 step 1, then one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V125** (never V113, V117, V118), next decision **D235**, next task **T109**.
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V125** (never V113, V117, V118), next decision **D236**, next task **T110**.
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -178,6 +178,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T106 | **Circuits each company sets by itself**, with versions (`docs/modules/process/circuits-configurables.md`). Step 1, before the trial: a request keeps the circuit it started with, a test first | — | blocked | — | owner's yes, T108 |
 | T107 | **Design foundation**: one alert, one detail on hover, warning lights by role (`docs/product/design-study-2026-12/5-FOUNDATION.md`) | — | blocked | — | owner's seven decisions |
 | T108 | **« Total payé » of a third party**: a cancelled payment is not counted, the tax withheld is shown apart (`PartyMoneyQuery.cashSummary`; planning document 12 §4). A test first | — | todo | — | T101 |
+| T109 | **No real name in the repository**: names of the old cash Excel in a private file, invented names elsewhere (`docs/controle/NOMS-PRIVES.md`, D235). No migration | claude | review | `claude/project-thread-uz71a5` | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -205,6 +206,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 - **State of all sessions (account2, 2026-12-23, evening)** — branch `docs/state-2026-12-23`, documents only: planning document 12, `FIELD-LESSONS` C11 and part F, tasks T105 to T108, the specifications of T106 and T107 brought from a local branch (`docs/ui-foundation`: its content is all here).
   Merged tasks said « review »: corrected. Left: the owner's yes for T106 step 1 and T89; T108 is free, one account on the money code.
 
+- **No real name in the repository (claude, 2026-12-23)** — T109, D235, no migration. The Excel import reads its names from a private file on the server; without it only the `.xlsx` import stops, with a message. Same lines and ids as before. Never write a real name in a file, a branch, a commit or a pull request.
 - **Money to claim (claude, 2026-12-23)** — T104, branch `feature/money-to-claim` on top of T95, migration **V124**, D234. Interest needs the acceptance date of the bills and a rate typed by the company; without them HYDRA says what is missing.
 - **Register of letters (claude, 2026-12-23)** — T95, branch `feature/letter-register` on top of T94, migration **V123**, D233. A page that needs a letter opens `/courriers?modele=<code>`; it never writes a letter itself. Every PDF takes its letters from
   `common/PdfFonts`.

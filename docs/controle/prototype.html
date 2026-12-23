@@ -1,4 +1,4 @@
-<title>Trésorerie SIGAT</title>
+<title>Trésorerie SOC-A</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -127,9 +127,9 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 <header class="top">
   <div class="wrap">
     <div class="topbar">
-      <div class="brand"><b>Trésorerie SIGAT</b><small id="meta">Chargement des données…</small></div>
+      <div class="brand"><b>Trésorerie SOC-A</b><small id="meta">Chargement des données…</small></div>
       <div class="seg" role="group" aria-label="Projets affichés">
-        <button type="button" id="scope-grp" aria-pressed="true">Groupement NGNET · 3 projets</button>
+        <button type="button" id="scope-grp" aria-pressed="true">Groupement SOC-B · 3 projets</button>
         <button type="button" id="scope-all" aria-pressed="false">Tous les projets</button>
       </div>
     </div>
@@ -138,7 +138,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
       <a href="#comptes" data-tab="comptes">Comptes</a>
       <a href="#projets" data-tab="projets">Projets</a>
       <a href="#sous-traitants" data-tab="sous-traitants">Sous-traitants</a>
-      <a href="#ngnet" data-tab="ngnet">Réunion NGNET</a>
+      <a href="#partenaire" data-tab="partenaire">Réunion SOC-B</a>
       <a href="#justificatifs" data-tab="justificatifs">Justificatifs</a>
     </nav>
   </div>
@@ -149,7 +149,7 @@ dl.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 <script>
 (() => {
 'use strict';
-const GRP = ['Hajeb', 'Hammed', 'Ouled Khalfallah'];
+const GRP = ['Alpha', 'Beta', 'Gamma'];
 const STATUS = [
   ['none', 'Non vérifié'], ['justifie', 'Justifié'], ['partiel', 'Partiel'], ['non-justifie', 'Non justifié'], ['conteste', 'Contesté'],
 ];
@@ -401,7 +401,7 @@ function totals(rows) {
   for (const l of rows) { e += inAmt(l); d += outAmt(l); if (jStatus(l.id) === 'justifie') dj += outAmt(l); n++; }
   return { e, d, dj, n };
 }
-const scopeName = () => S.scope === 'grp' ? 'Hajeb, Hammed et Ouled Khalfallah' : 'tous les projets';
+const scopeName = () => S.scope === 'grp' ? 'Alpha, Beta et Gamma' : 'tous les projets';
 function projList() { const set = new Set(S.data.lines.map((l) => l.proj)); return [...set].filter(inScope).sort((a, b) => (GRP.indexOf(a) + 1 || 99) - (GRP.indexOf(b) + 1 || 99) || a.localeCompare(b, 'fr')); }
 
 function sourceMatrix(rows, groupBy, onClick) {
@@ -427,7 +427,7 @@ function pageHome() {
     h('div', null, h('h1', { text: 'Où est l\'argent de ' + scopeName() }),
       h('p', { class: 'lead', text: 'Chaque ligne de chaque compte, avec la feuille et la ligne de l\'Excel. Cliquez sur une ligne pour voir son détail et noter son justificatif (facture, attachement, reçu…).' })),
     h('div', { class: 'kpis' },
-      kpi('Entrées', nf.format(t.e), 'TND, y compris l\'argent mis par NGNET dans ses caisses', 'pos'),
+      kpi('Entrées', nf.format(t.e), 'TND, y compris l\'argent mis par SOC-B dans ses caisses', 'pos'),
       kpi('Sorties', nf.format(t.d), 'TND, hors transferts entre comptes', 'neg'),
       kpi('Lignes', t.n.toLocaleString('fr-FR'), 'dans tous les comptes'),
       kpi('Sorties justifiées', t.d ? pf.format(t.dj / t.d) : '—', nf.format(t.dj) + ' TND justifiés')),
@@ -463,9 +463,9 @@ function pageAccounts() {
     (groups[a.kind] ||= []).push([a, rows]);
   }
   const cc = S.data.lines.filter((l) => l.sheet === 'Caisse Central' && inScope(l.proj));
-  page(h('div', null, h('h1', { text: 'Les comptes' }), h('p', { class: 'lead', text: 'Les trois comptes UIB, la caisse SIGAT, les caisses chantier et les caisses NGNET de chaque projet. Les chiffres comptent seulement les lignes de ' + scopeName() + '. « Caisse Central » n\'est pas un compte : c\'est la somme des comptes UIB et de la caisse SIGAT.' })),
+  page(h('div', null, h('h1', { text: 'Les comptes' }), h('p', { class: 'lead', text: 'Les trois comptes en banque, la caisse SOC-A, les caisses chantier et les caisses SOC-B de chaque projet. Les chiffres comptent seulement les lignes de ' + scopeName() + '. « Caisse Central » n\'est pas un compte : c\'est la somme des comptes en banque et de la caisse SOC-A.' })),
     clickCard(() => go('compte-caisse-central'), h('div', { style: 'display:flex;justify-content:space-between;gap:8px;align-items:baseline' }, h('h2', { text: 'Caisse Central (vue réunie)' }), h('span', { class: 'badge', text: 'Vue' })),
-      h('p', { class: 'muted', style: 'font-size:12px', text: 'La feuille « Caisse Central » de l\'Excel : UIB SIGAT + UIB OMAR + UIB NGNET + caisse SIGAT, avec toutes ses lignes.' }),
+      h('p', { class: 'muted', style: 'font-size:12px', text: 'La feuille « Caisse Central » de l\'Excel : Banque 1 + Banque 2 + Banque SOC-B + caisse SOC-A, avec toutes ses lignes.' }),
       h('div', { class: 'row' }, h('span', { text: 'Entrées' }), h('b', { class: 'num pos', text: nf.format(cc.reduce((s, l) => s + l.e, 0)) })),
       h('div', { class: 'row' }, h('span', { text: 'Sorties' }), h('b', { class: 'num neg', text: nf.format(cc.reduce((s, l) => s + l.d, 0)) })),
       h('div', { class: 'row' }, h('span', { text: 'Lignes' }), h('b', { class: 'num', text: cc.length.toLocaleString('fr-FR') }))),
@@ -482,7 +482,7 @@ function pageAccounts() {
 }
 function pageAccount(id) {
   const virt = id === 'caisse-central';
-  const a = virt ? { id, name: 'Caisse Central', note: 'Ce n\'est pas un vrai compte : c\'est la feuille qui réunit UIB SIGAT, UIB OMAR, UIB NGNET et la caisse SIGAT.' } : S.acctById.get(id); if (!a) return pageAccounts();
+  const a = virt ? { id, name: 'Caisse Central', note: 'Ce n\'est pas un vrai compte : c\'est la feuille qui réunit Banque 1, Banque 2, Banque SOC-B et la caisse SOC-A.' } : S.acctById.get(id); if (!a) return pageAccounts();
   const match = virt ? (l) => l.sheet === 'Caisse Central' : (l) => l.acct === id;
   const rows = S.data.lines.filter((l) => match(l) && inScope(l.proj));
   const e = rows.reduce((s, l) => s + l.e, 0), d = rows.reduce((s, l) => s + l.d, 0);
@@ -519,7 +519,7 @@ function pageProject(sl) {
   let lt;
   const filterLines = (f) => { lt.replaceWith(lt = linesTable((l) => l.proj === p, { hideProj: true, title: 'Toutes les lignes du projet', filters: f })); lt.scrollIntoView({ behavior: 'smooth' }); };
   page(h('p', { class: 'crumb' }, h('a', { href: '#projets', text: 'Projets' }), ' / ', p),
-    h('div', null, h('h1', { text: p }), h('p', { class: 'lead', text: GRP.includes(p) ? 'Projet du groupement SIGAT – NGNET. Le coût vient des comptes UIB, de la caisse chantier et de la caisse NGNET du projet.' : 'Toutes les entrées et sorties de ce projet.' })),
+    h('div', null, h('h1', { text: p }), h('p', { class: 'lead', text: GRP.includes(p) ? 'Projet du groupement SOC-A – SOC-B. Le coût vient des comptes en banque, de la caisse chantier et de la caisse SOC-B du projet.' : 'Toutes les entrées et sorties de ce projet.' })),
     h('div', { class: 'kpis' }, kpi('Sorties (coût)', nf.format(t.d), 'TND, tous comptes', 'neg'), kpi('Entrées', nf.format(t.e), 'TND', 'pos'), kpi('Sorties justifiées', t.d ? pf.format(t.dj / t.d) : '—', nf.format(t.dj) + ' TND'), kpi('Lignes', t.n.toLocaleString('fr-FR'))),
     h('div', { class: 'card' }, h('h2', { text: 'Sorties par catégorie et par compte' }), h('p', { class: 'muted', text: 'Cliquez une catégorie pour voir ses lignes.' }),
       sourceMatrix(rows, (l) => l.poste, (k) => filterLines({ poste: k }))),
@@ -554,11 +554,11 @@ function pageSubs() {
           h('td', { class: 'num ' + (sol < -0.0005 ? 'neg' : sol > 0.0005 ? 'pos' : ''), text: o.accts.length ? nf.format(sol) : '—' }),
           h('td', { class: 'num', text: money(o.hors) }), h('td', { class: 'num', text: o.nf || '' }),
           h('td', null, h('span', { class: 'pill s-' + vs, text: VLABEL[vs] }))); })))),
-    h('p', { class: 'muted', style: 'font-size:12px', text: 'Solde positif : SIGAT lui doit encore. Négatif : il a reçu plus que ses travaux enregistrés.' }));
+    h('p', { class: 'muted', style: 'font-size:12px', text: 'Solde positif : SOC-A lui doit encore. Négatif : il a reçu plus que ses travaux enregistrés.' }));
 }
 function soldeSentence(sol) {
   if (Math.abs(sol) < 0.0005) return 'Compte soldé : travaux = paiements.';
-  return sol > 0 ? `SIGAT lui doit encore ${nf.format(sol)} TND.` : `Il a reçu ${nf.format(-sol)} TND de plus que ses travaux enregistrés.`;
+  return sol > 0 ? `SOC-A lui doit encore ${nf.format(sol)} TND.` : `Il a reçu ${nf.format(-sol)} TND de plus que ses travaux enregistrés.`;
 }
 function validationBlock(key, label, suggested) {
   const v = { ...(S.valid.get(key) || {}) };
@@ -619,29 +619,29 @@ function pageSub(sl) {
     validationBlock(vKey(o.person), 'Validation générale avec ' + o.person, sol));
 }
 
-/* ---------- NGNET meeting ---------- */
-function pageNgnet() {
+/* ---------- SOC-B meeting ---------- */
+function pagePartenaire() {
   const parts = GRP.map((p) => {
     const box = S.data.accounts.find((a) => a.kind === 'partenaire' && a.project === p);
     const ng = S.data.lines.filter((l) => l.acct === box.id);
-    const uibng = S.data.lines.filter((l) => l.acct === 'uib-ngnet' && l.proj === p);
+    const bankB = S.data.lines.filter((l) => l.acct === 'banque-soc-b' && l.proj === p);
     const sig = S.data.lines.filter((l) => l.proj === p && l.acct !== box.id);
     const enc = sig.filter((l) => inAmt(l) > 0);
     const byPoste = new Map(); for (const l of ng) byPoste.set(l.poste, (byPoste.get(l.poste) || 0) + l.d);
     const ngTotal = ng.reduce((s, l) => s + l.d, 0), sigOut = totals(sig).d, encT = enc.reduce((s, l) => s + inAmt(l), 0);
     return h('section', { class: 'card' },
       h('div', { style: 'display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px' }, h('h2', { text: p }), h('a', { href: '#projet-' + slug(p), text: 'Voir tout le projet' })),
-      h('div', { class: 'kpis' }, kpi('Payé par NGNET (caisse NGNET)', nf.format(ngTotal), 'TND'), kpi('Payé depuis les comptes UIB, caisse SIGAT et caisse chantier', nf.format(sigOut), 'TND'),
-        kpi('Coût total', nf.format(ngTotal + sigOut), pf.format(ngTotal / (ngTotal + sigOut || 1)) + ' payé par NGNET'), kpi('Reçu sur les comptes SIGAT', nf.format(encT), 'encaissements du projet', 'pos')),
+      h('div', { class: 'kpis' }, kpi('Payé par SOC-B (caisse SOC-B)', nf.format(ngTotal), 'TND'), kpi('Payé depuis les comptes en banque, caisse SOC-A et caisse chantier', nf.format(sigOut), 'TND'),
+        kpi('Coût total', nf.format(ngTotal + sigOut), pf.format(ngTotal / (ngTotal + sigOut || 1)) + ' payé par SOC-B'), kpi('Reçu sur les comptes SOC-A', nf.format(encT), 'encaissements du projet', 'pos')),
       h('div', { class: 'split' },
-        h('div', null, h('h3', { text: 'Ce que NGNET a payé, par catégorie' }), h('div', { class: 'tw' }, h('table', null, h('tbody', null, [...byPoste].sort((a, b) => b[1] - a[1]).map(([k, v]) => h('tr', null, h('td', { text: k }), h('td', { class: 'num', text: money(v) }))))))),
+        h('div', null, h('h3', { text: 'Ce que SOC-B a payé, par catégorie' }), h('div', { class: 'tw' }, h('table', null, h('tbody', null, [...byPoste].sort((a, b) => b[1] - a[1]).map(([k, v]) => h('tr', null, h('td', { text: k }), h('td', { class: 'num', text: money(v) }))))))),
         h('div', null, h('h3', { text: 'Ce qui est entré pour ce projet' }), h('div', { class: 'tw' }, h('table', null, h('tbody', null,
           Object.entries(enc.reduce((m, l) => { const k = S.acctById.get(l.acct)?.name + ' · ' + l.poste; m[k] = (m[k] || 0) + inAmt(l); return m; }, {})).sort((a, b) => b[1] - a[1]).map(([k, v]) => h('tr', null, h('td', { text: k }), h('td', { class: 'num pos', text: money(v) })))))))),
-      linesTable((l) => l.acct === box.id, { hideAcct: true, hideProj: true, title: 'Lignes de la caisse NGNET ' + p, filters: { sens: 'out' } }),
-      uibng.length ? linesTable((l) => l.acct === 'uib-ngnet' && l.proj === p, { hideAcct: true, hideProj: true, title: 'Lignes UIB NGNET pour ' + p }) : null,
-      validationBlock('ngnet-' + slug(p), 'Validation avec NGNET — ' + p, null));
+      linesTable((l) => l.acct === box.id, { hideAcct: true, hideProj: true, title: 'Lignes de la caisse SOC-B ' + p, filters: { sens: 'out' } }),
+      bankB.length ? linesTable((l) => l.acct === 'banque-soc-b' && l.proj === p, { hideAcct: true, hideProj: true, title: 'Lignes Banque SOC-B pour ' + p }) : null,
+      validationBlock('partenaire-' + slug(p), 'Validation avec SOC-B — ' + p, null));
   });
-  page(h('div', null, h('h1', { text: 'Réunion avec NGNET' }), h('p', { class: 'lead', text: 'Pour chaque projet du groupement : ce que NGNET a payé directement, ce que SIGAT a payé, et ce qui est entré sur les comptes. Les décomptes payés par le client ne sont pas dans l\'Excel : la marge et la part de chacun restent à établir avec NGNET.' })),
+  page(h('div', null, h('h1', { text: 'Réunion avec SOC-B' }), h('p', { class: 'lead', text: 'Pour chaque projet du groupement : ce que SOC-B a payé directement, ce que SOC-A a payé, et ce qui est entré sur les comptes. Les décomptes payés par le client ne sont pas dans l\'Excel : la marge et la part de chacun restent à établir avec SOC-B.' })),
     ...parts);
 }
 
@@ -673,7 +673,7 @@ function route(keepScroll) {
   else if (r === 'comptes') pageAccounts();
   else if (r === 'projets') pageProjects();
   else if (r === 'sous-traitants') pageSubs();
-  else if (r === 'ngnet') pageNgnet();
+  else if (r === 'partenaire') pagePartenaire();
   else if (r === 'justificatifs') pageJustif(f);
   else pageHome();
   if (keepScroll) window.scrollTo(0, y);

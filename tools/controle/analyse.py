@@ -1,5 +1,6 @@
 """Analyse data.json (from convert.py) and the source xlsx -> problems workbook.
-Usage: python3 analyse.py data.json in.xlsx out.xlsx
+Usage: python3 analyse.py data.json in.xlsx out.xlsx controle-noms.json
+The names come from the private file (docs/controle/NOMS-PRIVES.md).
 """
 import json, re, sys, unicodedata, collections, warnings
 import openpyxl
@@ -11,7 +12,12 @@ from openpyxl.worksheet.datavalidation import DataValidation
 warnings.filterwarnings('ignore')
 data = json.load(open(sys.argv[1]))
 SRC, OUT = sys.argv[2], sys.argv[3]
-GRP = ['Hajeb', 'Hammed', 'Ouled Khalfallah']
+NAMES = json.load(open(sys.argv[4], encoding='utf-8'))
+COMPANY = NAMES['company']
+# Projects shared with the main partner (the one with the most projects)
+OWNERS = collections.Counter(v['owner'] for v in NAMES['partners'])
+PARTNER = min(OWNERS, key=lambda o: (-OWNERS[o], o)) if OWNERS else ''
+GRP = [v['project'] for v in NAMES['partners'] if v['owner'] == PARTNER]
 ACC = {a['id']: a['name'] for a in data['accounts']}
 STA = {a['id']: a for a in data['stAccounts']}
 
@@ -24,11 +30,11 @@ def article(l):
     """Normalized article (poste of the marché) from the Excel 'Destination / ST' column."""
     raw = l['cat'] or ''
     p = plain(raw)
-    if not p or p in ('-', 'ngnet', 'sigat'):
+    if not p or p == '-' or p in NAMES['notAnArticle']:
         return 'Non classé'
     if p.startswith('st ') or p.startswith('s.t') or 'sous tra' in p:
         return 'ST ' + (l['party'] or raw[3:].strip()).strip()
-    if 'charge sur ngnet' in p: return 'Charge sur marché'
+    if any('charge sur ' + n in p for n in NAMES['notAnArticle']): return 'Charge sur marché'
     if 'charge' in p and 'march' in p: return 'Charge sur marché'
     m = re.match(r'mo ?(rsp|rse) ?(\d+)?', p)
     if m:
@@ -230,7 +236,7 @@ for sid, a in STA.items():
         rgv = 'Retenue pas encore créditée : à payer à la réception ≈ ' + fm(dec / 9) + ' (10 % du brut si décomptes nets à 90 %)'
     if trav > 0.5 and solde < -1: verdict = 'PAYÉ PLUS QUE LE CRÉDIT : ' + fm(-solde) + ' TND de trop'
     elif trav <= 0.5 and paye > 0: verdict = 'Payé ' + fm(paye) + ' sans aucun travail saisi'
-    elif solde > 1: verdict = 'SIGAT doit encore ' + fm(solde) + ' TND'
+    elif solde > 1: verdict = COMPANY + ' doit encore ' + fm(solde) + ' TND'
     else: verdict = 'Soldé'
     st_rows.append([a['person'], a['proj'], a['sheet'], len(s), r3(dec), r3(t['Attachement sans retenue']), r3(rg),
                     None if rate is None else rate, r3(t['TVA'] + t['Facture refacturée']), r3(t['Autre crédit'] + t['Paiement MO (crédit = paiement)']),
@@ -269,9 +275,9 @@ noworks = [r for r in st_rows if r[16].startswith('Retenue pas encore')]
 unk = [r for r in alias_rows if r[0] == 'Non classé' or 'à préciser' in r[0]]
 P = [
  ['Critique', 'Espèces > 5 000 TND', len(cash), amt(cash, lambda l: l['d']),
-  'Paiement en espèces de plus de 5 000 TND : amende de 20 % (minimum 2 000 TND) pour SIGAT si contrôle fiscal.',
+  f'Paiement en espèces de plus de 5 000 TND : amende de 20 % (minimum 2 000 TND) pour {COMPANY} si contrôle fiscal.',
   'Retrouver la pièce. À l’avenir payer par virement ou chèque.', 'Espèces > 5000'],
- ['Critique', 'Sorties sans pièce (3 projets)', len(nop), amt(nop),
+ ['Critique', f'Sorties sans pièce ({len(GRP)} projets)', len(nop), amt(nop),
   'Sortie d’argent sans numéro de facture ni de bon. Impossible à justifier en réunion.',
   'Retrouver la facture ou le bon, ou faire signer un reçu.', 'Sans pièce'],
  ['Critique', 'Sous-traitant payé plus que son crédit (travaux)', len(over), r3(sum(-r[12] for r in over)),
@@ -281,12 +287,12 @@ P = [
   'La retenue créditée n’a pas le bon taux (10 % du brut = 11,11 % des décomptes nets ; 5 % du brut = 5,26 %).',
   'Comparer avec le décompte papier : décompte brut ou net ?', 'Sous-traitants 90-10'],
  ['Important', 'Retenue de garantie encore à payer aux ST', len(noworks), r3(sum(r[4] / 9 for r in noworks)),
-  'Décomptes sans ligne de retenue : la retenue de 10 % reste chez SIGAT et sera due à la réception définitive.',
+  f'Décomptes sans ligne de retenue : la retenue de 10 % reste chez {COMPANY} et sera due à la réception définitive.',
   'Noter le montant dans l’accord avec chaque sous-traitant.', 'Sous-traitants 90-10'],
  ['Important', 'Caisse qui passe en négatif', len(neg), None,
   'Le solde cumulé d’une caisse devient négatif : on a dépensé de l’argent qui n’était pas encore dans la caisse.',
   'Il manque une alimentation (entrée) ou une date est fausse.', 'Comptes'],
- ['Important', 'Mode de paiement non renseigné (banques et caisses NGNET, 3 projets)', len(nomode), amt(nomode),
+ ['Important', f'Mode de paiement non renseigné (banques et caisses {PARTNER}, {len(GRP)} projets)', len(nomode), amt(nomode),
   'On ne sait pas si c’est espèces, virement ou chèque. Impossible de contrôler la règle des 5 000 TND.',
   'Compléter la colonne « Mode de paiement ».', 'Sans mode de paiement'],
  ['Important', 'Paiement à un ST absent de son compte ST', sum(1 for l in L if 'hors-compte' in l['flags']),
@@ -314,18 +320,18 @@ P = [
 # ---------------------------------------------------------------- write
 ws = wb.active; ws.title = 'Lisez-moi'
 txt = [
- 'Contrôle SIGAT — caisses, projets, articles et sous-traitants',
+ f'Contrôle {COMPANY} — caisses, projets, articles et sous-traitants',
  f'Fait à partir de « {data["meta"]["source"]} » : {len(L)} lignes de caisse, {len(data["stLines"])} lignes de comptes sous-traitants.',
  'Ce classeur ne modifie pas le fichier d’origine. Chaque ligne donne la feuille et le numéro de ligne Excel pour la retrouver.',
  '',
  'Onglets :',
  '• Problèmes : la liste des problèmes, du plus grave au moins grave, avec le nombre de lignes, le montant et l’onglet où les voir.',
- '• Projets : pour Hajeb, Hammed et Ouled Khalfallah, l’argent entré et sorti par compte (UIB SIGAT, UIB NGNET, UIB OMAR, caisses).',
+ f'• Projets : pour {", ".join(GRP)}, l’argent entré et sorti par compte (banques et caisses).',
  '• Articles : pour chaque projet et chaque article (RSP, RSE, conduite PEHD, ST…), entrées, sorties, espèces, et combien de sorties sans pièce.',
  '• Comptes : chaque banque et chaque caisse, avec le solde le plus bas atteint et la colonne jaune pour le relevé ou le comptage.',
  '• Sous-traitants 90-10 : décomptes, retenue de garantie (10 % ou 5 %), payé, solde, et si la retenue est bien calculée. « Détail travaux ST » montre chaque décompte.',
  '• Sans pièce / Espèces > 5000 / Sans mode de paiement / Autres alertes / ST non retrouvés : les lignes une par une.',
- '• Toutes les lignes : les 8 520 lignes avec l’article, le type de paiement et la pièce. Utilisez les filtres en haut des colonnes.',
+ '• Toutes les lignes : chaque ligne avec l’article, le type de paiement et la pièce. Utilisez les filtres en haut des colonnes.',
  '• Articles mal écrits : comment le texte Excel a été regroupé en article. Corrigez la colonne jaune si un regroupement est faux.',
  '• Contrôle des totaux : la ligne TOTAUX de chaque feuille comparée à la somme des lignes.',
  '',

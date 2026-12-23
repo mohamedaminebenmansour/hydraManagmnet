@@ -1,5 +1,6 @@
-"""Convertit « Caisse des projets.xlsx » en data.json pour l'application Trésorerie SIGAT.
-Usage : python3 convert.py <fichier.xlsx> <sortie.json>
+"""Convertit « Caisse des projets.xlsx » en data.json pour HYDRA (module Contrôle).
+Usage : python3 convert.py <fichier.xlsx> <sortie.json> <controle-noms.json>
+Les noms (feuilles, projets, personnes) viennent du fichier privé : docs/controle/NOMS-PRIVES.md.
 Chaque ligne garde sa feuille et son numéro de ligne Excel. L'identifiant d'une ligne
 ne dépend pas du numéro de ligne (feuille + date + montants + texte), pour que les
 justificatifs restent attachés quand une nouvelle version du fichier arrive."""
@@ -7,6 +8,8 @@ import sys, json, re, hashlib, datetime as dt
 import openpyxl
 
 SRC, OUT = sys.argv[1], sys.argv[2]
+NAMES = json.load(open(sys.argv[3], encoding='utf-8'))
+COMPANY = NAMES['company']
 wb = openpyxl.load_workbook(SRC, data_only=True)
 TODAY = dt.date.today()
 
@@ -32,22 +35,17 @@ def mode_of(m):
     for k, v in [('esp', 'Espèces'), ('vir', 'Virement'), ('prél', 'Prélèvement'), ('prel', 'Prélèvement'),
                  ('vers', 'Versement'), ('ch', 'Chèque'), ('carte', 'Carte'), ('mand', 'Mandat'), ('mond', 'Mandat'),
                  ('trait', 'Traite'), ('télécharg', 'Téléchargement'), ('telecharg', 'Téléchargement'),
-                 ('caisse chantier', 'Caisse chantier'), ('caisse ngnet', 'Caisse NGNET'), ('ngnet', 'NGNET'),
-                 ('hani', 'Hani Barkia')]:
+                 ('caisse chantier', 'Caisse chantier')]\
+            + [(w['text'], w['name']) for w in NAMES['modes']]:
         if t.startswith(k): return v
     return txt(m)
 
-PROJ = {'hajeb': 'Hajeb', 'hammed': 'Hammed', 'ouled khalfallah': 'Ouled Khalfallah', 'zaghdoud': 'Zaghdoud',
-        'guttar messiouta': 'Guttar Messiouta', 'soualem': 'Soualem', 'sigat': 'SIGAT (frais généraux)',
-        'sidi rebeh': 'Sidi Rebeh', 'msalsel': 'Msalsel', 'nebeur': 'Nebeur', 'alaa': 'Alaa'}
+PROJ = NAMES['projects']
 def proj_of(v):
     t = txt(v).lower()
     return PROJ.get(t, txt(v).title() if t else 'Sans projet')
 
-PERSONS = [('hamza', 'Hamza Msalmi'), ('ismai', 'Ismaiil Mansouri'), ('ismail', 'Ismaiil Mansouri'), ('hedi', 'Med Hedi El Abed'),
-           ('houimli', 'Ahmed Houimli'), ('moula', 'Abd El Moula'), ('aymen', 'Aymen Amri'), ('haider', 'Haider Methneni'),
-           ('taher', 'Taher'), ('nejib', 'Nejib'), ('ammar', 'Ammar Hamdi'), ('said', 'Said'), ('moncef', 'Moncef'),
-           ('hamed', 'Hamed'), ('aqua', 'Sté Aqua Réseau')]
+PERSONS = [(w['text'], w['name']) for w in NAMES['persons']]
 def person_of(v):
     t = txt(v).lower()
     if not re.match(r'^(st|s\.t|s\.t\.|mo|sous|sté|ste )', t) and 'st ' not in t[:4]: return ''
@@ -57,7 +55,8 @@ def person_of(v):
 
 def kw(t):
     t = t.lower()
-    if re.search(r'omar', t): return 'Versements « Omar » (à préciser)'
+    for w in NAMES['costs']:
+        if w['text'] in t: return w['name']
     if re.search(r'carbur|gazoil|gasoil|essence|recharge', t): return 'Carburant'
     if re.search(r'location|loyer|tractopelle|pelle|camion|voiture|transport|voyage', t): return 'Location et transport'
     if re.search(r'caution|enregistrement|timbre|frais banc|agios|commission|acte de|redressement|recette fiscale|cnss|comptable', t): return 'Cautions, fiscal et frais'
@@ -84,30 +83,25 @@ def nature_in(desig, cat):
     if 'remboursement prêt' in s or 'regule' in s: return 'Remboursement de prêt'
     if 'caution' in s: return 'Caution récupérée'
     if 'vente camion' in s: return "Vente d'un camion"
-    if 'karama' in s: return 'Contrat Karama'
-    if 'benefice' in s or 'bénéfice' in s: return 'Bénéfice SIGAT'
+    for w in NAMES['receipts']:
+        if w['text'] in s: return w['name']
+    if 'benefice' in s or 'bénéfice' in s: return 'Bénéfice ' + COMPANY
     if 'décompte' in s or 'decompte' in s or 'budjet' in s: return 'Décompte client'
     if 'encaissement projet' in s: return 'Encaissement projet'
     if 'alimentation' in s or 'virement' in s or 'versement' in s: return 'Alimentation / virement reçu'
     return 'Autre entrée'
 
-INTERNAL = {606, 607, 962, 963, 1647, 1648}
-ACCTS = {'UIB SIGAT': 'uib-sigat', 'UIB OMAR': 'uib-omar', 'UIB NGNET': 'uib-ngnet', 'Caisse SIGAT': 'caisse-sigat'}
-accounts = [
-    dict(id='uib-sigat', name='UIB SIGAT', kind='banque', owner='SIGAT', project=''),
-    dict(id='uib-omar', name='UIB OMAR', kind='banque', owner='SIGAT', project='', note="Compte SIGAT ; « OMAR » est seulement le nom de référence du compte."),
-    dict(id='uib-ngnet', name='UIB NGNET', kind='banque', owner='NGNET', project=''),
-    dict(id='caisse-sigat', name='Caisse SIGAT', kind='especes', owner='SIGAT', project='', note='À préciser : caisse espèces du bureau ?'),
-]
-SITE = {'Caisse Chantier Hajeb': ('chantier-hajeb', 'Hajeb'), 'Caisse Chantier Hammed': ('chantier-hammed', 'Hammed'),
-        'Caisse Chantier Ouled Khalfalah': ('chantier-okh', 'Ouled Khalfallah'), 'Caisse Chantier Zaghdoud': ('chantier-zaghdoud', 'Zaghdoud')}
-PARTNER = {'STE NGNET Hajeb': ('ngnet-hajeb', 'Hajeb', 'NGNET'), 'SOCIETE NGNET HAMMED': ('ngnet-hammed', 'Hammed', 'NGNET'),
-           'STE NGNET OULED KHALFALLAH': ('ngnet-okh', 'Ouled Khalfallah', 'NGNET'), 'SOCIETE HANI BARKIA': ('hb-zaghdoud', 'Zaghdoud', 'Hani Barkia')}
-for sh, (i, p) in SITE.items(): accounts.append(dict(id=i, name=f'Caisse chantier {p}', kind='chantier', owner='SIGAT', project=p))
+INTERNAL = set(NAMES['internalRows'])
+ACCTS = {b['label']: b['id'] for b in NAMES['banks']}
+accounts = [dict(id=b['id'], name=b['name'], kind=b['kind'], owner=b['owner'], project='', **({'note': b['note']} if b['note'] else {}))
+            for b in NAMES['banks']]
+SITE = {v['sheet']: (v['id'], v['project']) for v in NAMES['sites']}
+PARTNER = {v['sheet']: (v['id'], v['project'], v['owner']) for v in NAMES['partners']}
+for sh, (i, p) in SITE.items(): accounts.append(dict(id=i, name=f'Caisse chantier {p}', kind='chantier', owner=COMPANY, project=p))
 for sh, (i, p, o) in PARTNER.items(): accounts.append(dict(id=i, name=f'Caisse {o} {p}', kind='partenaire', owner=o, project=p))
 ECHEANCE = 'Caisse à échéance'
 if ECHEANCE in wb.sheetnames:
-    accounts.append(dict(id='caisse-echeance', name=ECHEANCE, kind='echeance', owner='SIGAT', project=''))
+    accounts.append(dict(id='caisse-echeance', name=ECHEANCE, kind='echeance', owner=COMPANY, project=''))
 
 seen = {}
 def make_id(sheet, date, e, d, desig):
@@ -146,7 +140,8 @@ for r in range(4, ws.max_row + 1):
         kind=kind, obs=txt(g(14))))
 
 # --- caisses chantier et partenaires
-def load_box(sheet, acct, proj, partner):
+def load_box(sheet, acct, proj, owner):
+    partner = owner is not None
     ws = wb[sheet]
     h, vals = header_row(ws)
     cD, cDes, cMode = col(vals, 'Date'), col(vals, 'Désignation'), col(vals, 'Mode')
@@ -163,25 +158,13 @@ def load_box(sheet, acct, proj, partner):
         if dest.lower().startswith('projet'): p = proj_of(dest[6:].strip()) if not partner else proj
         lines.append(dict(id=make_id(sheet, date, e, d, desig), sheet=sheet, row=r, date=date, acct=acct, proj=p,
             e=round(e, 3), d=round(d, 3), mode=mode_of(g(cMode)), bon=txt(g(cBon)), fct=txt(g(cFct)), cat=dest, desig=desig,
-            party=person_of(dest), poste=(('Financement ' + ('NGNET' if 'NGNET' in sheet else 'Hani Barkia') if partner else 'Alimentation reçue') if e and not d else poste_out('', dest, desig)) if (e or d) else '',
+            party=person_of(dest), poste=(('Financement ' + owner if partner else 'Alimentation reçue') if e and not d else poste_out('', dest, desig)) if (e or d) else '',
             kind=('partenaire' if partner else ('transfert' if e and not d else 'sortie')), obs=txt(g(cObs))))
-for sh, (i, p) in SITE.items(): load_box(sh, i, p, False)
-for sh, (i, p, o) in PARTNER.items(): load_box(sh, i, p, True)
+for sh, (i, p) in SITE.items(): load_box(sh, i, p, None)
+for sh, (i, p, o) in PARTNER.items(): load_box(sh, i, p, o)
 
 # --- comptes sous-traitants
-ST_SHEETS = {
- 'ST Ismail Hajeb': ('Ismaiil Mansouri', 'Hajeb'), 'S.T Ismaiil Mansouri zagh': ('Ismaiil Mansouri', 'Zaghdoud'),
- 'S.T Hamza Msalmi + AMIN Hajeb': ('Hamza Msalmi', 'Hajeb'), 'ST Hamza': ('Hamza Msalmi', 'Hajeb'), 'S.T Hamza Msalmi zagh': ('Hamza Msalmi', 'Zaghdoud'),
- 'S.T Med Hedi Abed': ('Med Hedi El Abed', 'Zaghdoud'), 'S.T Ahmed Houimli Hajeb': ('Ahmed Houimli', 'Hajeb'), 'S.T Ahmed Houimli': ('Ahmed Houimli', 'Hammed'),
- 'ST Abd El Moula ouled': ('Abd El Moula', 'Ouled Khalfallah'), 'ST Abd El Moula Hajeb': ('Abd El Moula', 'Hajeb'),
- 'S.T Aymen  Amri': ('Aymen Amri', 'Hammed'), 'ST Aymen Amri - Soualem': ('Aymen Amri', 'Soualem'), 'ST Haider Methneni': ('Haider Methneni', 'Hajeb'),
- 'S.T Taher Zagh': ('Taher', 'Zaghdoud'), 'ST TAHER o,kh ': ('Taher', 'Ouled Khalfallah'), 'st hamed O,KH': ('Hamed', 'Ouled Khalfallah'),
- 'ST NEJIB O,KH': ('Nejib', 'Ouled Khalfallah'), 'ST SAID TD O,KH': ('Said', 'Ouled Khalfallah'), 'st said R 500': ('Said', 'Ouled Khalfallah'),
- 'ST SAID ABRIS': ('Said', 'Ouled Khalfallah'), 'st said clôture': ('Said', 'Ouled Khalfallah'), 'ST Said BC': ('Said', 'Ouled Khalfallah'),
- 'MO RSE 150': ('Équipe MO RSE 150', 'Hajeb'), 'MO RSE 100': ('Équipe MO RSE 100', 'Hajeb'), 'MO RSP Hajeb': ('Équipe MO RSP', 'Hajeb'),
- 'MO Station surp': ('Équipe MO station surpresseur', 'Hajeb'), 'MO Hammed': ('Moncef', 'Hammed'), 'MO OULED KHALFALLAH': ('Équipe MO Ouled Khalfallah', 'Ouled Khalfallah'),
- 'Sté Aqua Réseau': ('Sté Aqua Réseau', 'Soualem / abris'),
-}
+ST_SHEETS = {v['sheet']: (v['person'], v['project']) for v in NAMES['subcontractors']}
 stAccounts = []; stLines = []
 for sh, (person, proj) in ST_SHEETS.items():
     ws = wb[sh]
@@ -259,7 +242,7 @@ for l in lines:
     k = (l['sheet'], l['date'], l['e'], l['d'], l['desig'].lower(), l['proj'], l['acct'])
     key.setdefault(k, []).append(l)
 for k, g in key.items():
-    if len(g) > 1 and k[0] in ('Caisse Central',) + tuple(SITE) and not re.match(r'^(cnss|agrement|prime|pour omar|gazoil|voiture omar)', k[4]) and (k[2] or k[3]):
+    if len(g) > 1 and k[0] in ('Caisse Central',) + tuple(SITE) and not k[4].startswith(('cnss', 'agrement', 'prime', 'gazoil', *NAMES['notDuplicate'])) and (k[2] or k[3]):
         for l in g[1:]: l['flags'].append('doublon')
 for s in stLines:
     s['flags'] = []

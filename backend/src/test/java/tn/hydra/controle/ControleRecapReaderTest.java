@@ -45,17 +45,17 @@ class ControleRecapReaderTest {
         assertThat(file.lines().subList(file.lines().size() - 2, file.lines().size())).isEqualTo(ech);
 
         var a = ech.get(0);
-        assertThat(a.id()).isEqualTo(sha10("Caisse à échéance|2024-03-10|0.000|6496.875|location chargeuse juillet"));
+        assertThat(a.id()).isEqualTo(sha10("Caisse à échéance|2024-03-10|0.000|6400.875|location chargeuse juillet"));
         assertThat(a.row()).isEqualTo(4);
         assertThat(a.date()).isEqualTo("2024-03-10");
         assertThat(a.acct()).isEqualTo("caisse-echeance");
         assertThat(a.e()).isZero();
-        assertThat(a.d()).isEqualTo(6496.875);
+        assertThat(a.d()).isEqualTo(6400.875);
         assertThat(a.bon()).isEqualTo("91");
-        assertThat(a.fct()).isEqualTo("N° 55349");
-        assertThat(a.cat()).isEqualTo("ST Ahmed Houimli");
-        assertThat(a.proj()).isEqualTo("Hajeb");
-        assertThat(a.party()).isEqualTo("Ahmed Houimli");
+        assertThat(a.fct()).isEqualTo("N° 10002");
+        assertThat(a.cat()).isEqualTo("ST Ali Exemple");
+        assertThat(a.proj()).isEqualTo("Alpha");
+        assertThat(a.party()).isEqualTo("Ali Exemple");
         assertThat(a.poste()).isEqualTo("Sous-traitants");
         assertThat(a.mode()).isEqualTo("Espèces");
         assertThat(a.kind()).isEqualTo("sortie");
@@ -65,9 +65,9 @@ class ControleRecapReaderTest {
         var b = ech.get(1);
         assertThat(b.row()).isEqualTo(6);
         assertThat(b.date()).isEmpty();
-        assertThat(b.d()).isEqualTo(202.719);
+        assertThat(b.d()).isEqualTo(200.719);
         assertThat(b.cat()).isEqualTo("charge sur marche");
-        assertThat(b.proj()).isEqualTo("Guttar Messioutta");
+        assertThat(b.proj()).isEqualTo("Lieu Exemple");
         assertThat(b.mode()).isEqualTo("Non renseigné");
         assertThat(b.flags()).containsExactly("sans-date");
     }
@@ -81,10 +81,10 @@ class ControleRecapReaderTest {
                 .extracting(ControleImportFile.Recap::proj, ControleImportFile.Recap::rubrique,
                         ControleImportFile.Recap::amount)
                 .containsExactly(
-                        tuple("Hajeb", "Abri Forage", 918.5),
-                        tuple("Hajeb", "Station de Surpresseur", 27417.504),
-                        tuple("Zaghdoud", "RSP", 174999.788),
-                        tuple("SIGAT (frais généraux)", "Abri Forage", 12.0));
+                        tuple("Alpha", "Abri Forage", 900.5),
+                        tuple("Alpha", "Station de Surpresseur", 20000.504),
+                        tuple("Beta", "RSP", 150000.123),
+                        tuple("SOC-A (frais généraux)", "Abri Forage", 12.0));
     }
 
     @Test
@@ -98,7 +98,7 @@ class ControleRecapReaderTest {
     // ── Fixture ────────────────────────────────────────────────────────────
 
     private static ControleImportFile.ImportFile read(byte[] xlsx) {
-        return new ControleExcelReader().read(new ByteArrayInputStream(xlsx), "fake.xlsx",
+        return new ControleExcelReader(ControleNamesFixture.names()).read(new ByteArrayInputStream(xlsx), "fake.xlsx",
                 TODAY, LocalDateTime.of(2024, 12, 31, 10, 0));
     }
 
@@ -114,26 +114,26 @@ class ControleRecapReaderTest {
             dateStyle.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("dd/mm/yyyy"));
 
             wb.createSheet("Caisse Central");
-            for (String sh : ControleExcelReader.SITE.keySet()) {
+            for (String sh : ControleNamesFixture.sites()) {
                 row(wb.createSheet(sh), 3, 1, dateStyle, "Date", "Désignation", "Mode", "Crédit", "Débit");
             }
-            for (String sh : ControleExcelReader.PARTNER.keySet()) {
+            for (String sh : ControleNamesFixture.partners()) {
                 row(wb.createSheet(sh), 3, 1, dateStyle, "Date", "Désignation", "Mode", "Encaissement", "Décaissement");
             }
-            for (String sh : ControleExcelReader.ST_SHEETS.keySet()) wb.createSheet(sh);
+            for (String sh : ControleNamesFixture.subcontractors()) wb.createSheet(sh);
 
             if (withNew) {
                 // « Caisse à échéance »: title row 1, TOTAUX row 2, header row 3 from column B
                 Sheet e = wb.createSheet("Caisse à échéance");
                 row(e, 1, 2, dateStyle, "Caisse à échéance");
-                row(e, 2, 2, dateStyle, "TOTAUX", null, null, null, null, null, null, null, null, null, 6699.594);
+                row(e, 2, 2, dateStyle, "TOTAUX", null, null, null, null, null, null, null, null, null, 6600.594);
                 row(e, 3, 2, dateStyle, "N°", "Mois", "Date", "Bon N°", "Fct N° / SF", "Sous-traitant / Chef Projet",
                         "Destination", "Désignation", "Mode de paiement", "Compte", "Débit", "Observation");
-                row(e, 4, 2, dateStyle, 1.0, null, LocalDate.of(2024, 3, 10), 91.0, "N° 55349", "ST Ahmed Houimli",
-                        "hajeb", "Location chargeuse  juillet ", "Espèces", null, 6496.875, "500 espèce");
-                row(e, 5, 2, dateStyle, 2.0, null, null, null, null, "ST Aymen Amri", "Soualem", "Sans montant");
-                row(e, 6, 2, dateStyle, 3.0, null, null, 11.0, null, "charge sur marche", "Guttar Messioutta",
-                        "Fac Bestoplast", null, null, 202.719);
+                row(e, 4, 2, dateStyle, 1.0, null, LocalDate.of(2024, 3, 10), 91.0, "N° 10002", "ST Ali Exemple",
+                        "alpha", "Location chargeuse  juillet ", "Espèces", null, 6400.875, "500 espèce");
+                row(e, 5, 2, dateStyle, 2.0, null, null, null, null, "ST Sami", "Gamma", "Sans montant");
+                row(e, 6, 2, dateStyle, 3.0, null, null, 11.0, null, "charge sur marche", "Lieu Exemple",
+                        "Facture exemple", null, null, 200.719);
 
                 // « Récap T.d.B dépenses »: another table above, then the recap
                 Sheet r = wb.createSheet("Récap T.d.B dépenses");
@@ -141,12 +141,12 @@ class ControleRecapReaderTest {
                 row(r, 5, 2, dateStyle, "Récap des dépenses par projet");
                 row(r, 6, 2, dateStyle, "Destination     Projet", "Abri Forage", "Station de Surpresseur ", "RSP",
                         "Total par Projet", "Après le total");
-                row(r, 7, 2, dateStyle, "Hajeb", 918.5, 27417.504, 0.0, 28336.004, 99.0);
-                row(r, 8, 2, dateStyle, "zaghdoud", 0.0, null, 174999.78795999993, 174999.788, 99.0);
+                row(r, 7, 2, dateStyle, "Alpha", 900.5, 20000.504, 0.0, 20901.004, 99.0);
+                row(r, 8, 2, dateStyle, "beta", 0.0, null, 150000.12295999993, 150000.123, 99.0);
                 row(r, 9, 2, dateStyle);                                   // empty name: skipped
-                row(r, 10, 2, dateStyle, "SIGAT", 12.0, 0.0, 0.0, 12.0);
-                row(r, 11, 2, dateStyle, "Total par Dést.", 930.5, 27417.504, 174999.788, 203347.792);
-                row(r, 12, 2, dateStyle, "Alaa", 7.0);                     // after the total: ignored
+                row(r, 10, 2, dateStyle, "SOC-A", 12.0, 0.0, 0.0, 12.0);
+                row(r, 11, 2, dateStyle, "Total par Dést.", 912.5, 20000.504, 150000.123, 170913.127);
+                row(r, 12, 2, dateStyle, "Delta", 7.0);                     // after the total: ignored
             }
 
             ByteArrayOutputStream out = new ByteArrayOutputStream();

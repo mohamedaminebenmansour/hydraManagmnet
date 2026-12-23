@@ -60,17 +60,17 @@ class ControleRecapServiceTest {
         importService.importParsed(auth, new ControleImportFile.ImportFile(
                 new ControleImportFile.Meta("fake.xlsx", "2024-12-31", lines.size(), 0),
                 List.of(new ControleImportFile.Account("c1", "Caisse Factice", "especes", "Société Factice", "", ""),
-                        new ControleImportFile.Account("caisse-echeance", "Caisse à échéance", "echeance", "SIGAT", "", null)),
+                        new ControleImportFile.Account("caisse-echeance", "Caisse à échéance", "echeance", "Société Factice", "", null)),
                 List.of(), lines, List.of(),
-                List.of(new ControleImportFile.Recap("Hajeb", "RSE 150 D", 69877.503),
-                        new ControleImportFile.Recap("Hajeb", "Local GDA", 7125.66))));
+                List.of(new ControleImportFile.Recap("Alpha", "RSE 150 D", 50000.503),
+                        new ControleImportFile.Recap("Alpha", "Local GDA", 7000.66))));
     }
 
     @AfterEach
     void clearContext() { SecurityContextHolder.clearContext(); }
 
     private static ControleImportFile.Line line(String id, int row, String acct, String cat) {
-        return new ControleImportFile.Line(id, "Caisse", row, "2024-03-01", acct, "Hajeb",
+        return new ControleImportFile.Line(id, "Caisse", row, "2024-03-01", acct, "Alpha",
                 0, 100, "especes", "", "", cat, "Ligne factice", "", "", "sortie", "", List.of(), null);
     }
 
@@ -90,11 +90,11 @@ class ControleRecapServiceTest {
         assertThat(lineOf("cb-3").famille()).isEqualTo("Ouvrages");
 
         // the gérant moves « rse 150 d » to a sous-traitant
-        articleService.putAlias(auth, new ControleArticleService.AliasBody("rse 150 d", "ST Hamza Msalmi", 0));
+        articleService.putAlias(auth, new ControleArticleService.AliasBody("rse 150 d", "ST Ali Exemple", 0));
         for (String id : new String[]{"cb-1", "cb-2"}) {
             var l = lineOf(id);
-            assertThat(l.article()).isEqualTo("ST Hamza Msalmi");
-            assertThat(l.rubrique()).isEqualTo("ST Hamza Msalmi");
+            assertThat(l.article()).isEqualTo("ST Ali Exemple");
+            assertThat(l.rubrique()).isEqualTo("ST Ali Exemple");
             assertThat(l.famille()).isEqualTo("Sous-traitance");
         }
 
@@ -111,8 +111,8 @@ class ControleRecapServiceTest {
         assertThat(data.accounts()).extracting(ControleQueryService.CtlAccount::kind).contains("echeance");
         assertThat(data.recap())
                 .extracting(ControleQueryService.CtlRecap::proj, ControleQueryService.CtlRecap::rubrique)
-                .containsExactly(tuple("Hajeb", "Local GDA"), tuple("Hajeb", "RSE 150 D"));
-        assertThat(data.recap().get(1).amount()).isEqualByComparingTo(new BigDecimal("69877.503"));
+                .containsExactly(tuple("Alpha", "Local GDA"), tuple("Alpha", "RSE 150 D"));
+        assertThat(data.recap().get(1).amount()).isEqualByComparingTo(new BigDecimal("50000.503"));
 
         // a re-import replaces the recap
         importService.importParsed(auth, new ControleImportFile.ImportFile(

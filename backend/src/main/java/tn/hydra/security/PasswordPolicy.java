@@ -22,8 +22,9 @@ import java.util.Set;
  * <ul>
  *   <li>min length = {@code hydra.password.min-length} (default 12); max 128; NO composition rules.</li>
  *   <li>reject if in common-passwords.txt (case-insensitive, loaded once at startup).</li>
- *   <li>reject if it contains (case-insensitive) one of: hydra, sigat, ngnet, chantier,
- *       tunisie, password, motdepasse, azerty, qwerty, the user's email local part,
+ *   <li>reject if it contains (case-insensitive) one of: hydra, chantier, tunisie,
+ *       password, motdepasse, azerty, qwerty, a word of {@code hydra.password.forbidden-words}
+ *       (names of the company and its partners: set on the server, never written here), the user's email local part,
  *       any word of the user's full name of 4+ letters.</li>
  *   <li>reject if equal to the current password (when known).</li>
  * </ul>
@@ -40,11 +41,15 @@ public class PasswordPolicy {
 
     /** Words that must not appear inside the password (case-insensitive). */
     private static final List<String> FORBIDDEN_WORDS = List.of(
-            "hydra", "sigat", "ngnet", "chantier", "tunisie",
+            "hydra", "chantier", "tunisie",
             "password", "motdepasse", "azerty", "qwerty");
 
     @Value("${hydra.password.min-length:12}")
     private int minLength;
+
+    /** Company names of this installation, separated by commas. */
+    @Value("${hydra.password.forbidden-words:}")
+    private List<String> companyWords = List.of();
 
     private final Set<String> commonPasswords = new HashSet<>();
 
@@ -99,6 +104,9 @@ public class PasswordPolicy {
             boolean personal = false;
             for (String w : FORBIDDEN_WORDS) {
                 if (lower.contains(w)) { personal = true; break; }
+            }
+            for (String w : companyWords) {
+                if (!w.isBlank() && lower.contains(w.trim().toLowerCase(Locale.ROOT))) { personal = true; break; }
             }
             if (!personal && user != null) {
                 String email = user.getEmail();

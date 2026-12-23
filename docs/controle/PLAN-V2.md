@@ -4,12 +4,12 @@ Nov 6, 2026 · @Work Shopify
 
 ## Résumé
 
-L'import échoue parce que la page n'accepte que le fichier `.json` produit par convert.py, pas l'Excel. Pour lundi, on importe le fichier `SIGAT_import.json` déjà prêt. Ensuite Claude Code construit la version 2, où le gérant charge directement son Excel.
+L'import échoue parce que la page n'accepte que le fichier `.json` produit par convert.py, pas l'Excel. Pour lundi, on importe le fichier `caisse_import.json` déjà prêt. Ensuite Claude Code construit la version 2, où le gérant charge directement son Excel.
 
 **Lundi 9 novembre (sans nouveau code)**
 
-1. Importer `SIGAT_import.json` dans HYDRA → Contrôle → Import. Il contient 8 520 lignes de caisse et 1 870 lignes sous-traitants, avec les numéros de facture et de bon des caisses NGNET (ils manquaient avant).
-2. Utiliser le classeur `Controle_SIGAT_articles.xlsx` pour la réunion : problèmes, projets, articles, comptes, sous-traitants 90/10, et chaque ligne avec sa feuille et son numéro de ligne Excel.
+1. Importer `caisse_import.json` dans HYDRA → Contrôle → Import. Il contient les lignes de caisse et les lignes sous-traitants, avec les numéros de facture et de bon des caisses SOC-B (ils manquaient avant).
+2. Utiliser le classeur `Controle_articles.xlsx` pour la réunion : problèmes, projets, articles, comptes, sous-traitants 90/10, et chaque ligne avec sa feuille et son numéro de ligne Excel.
 3. Garder la page prototype comme secours.
 
 **Version 2 (Claude Code, après lundi ou ce week-end si le temps le permet)**
@@ -24,55 +24,31 @@ Le module actuel (V55, P0 à P8, F1 à F3) reste la base : on l'étend, on ne le
 
 ## Ce que les vraies données montrent
 
-Les totaux de chaque feuille correspondent à la somme des lignes (0 écart sur 37 feuilles). Les problèmes sont donc dans le contenu des lignes, pas dans les formules.
+Les chiffres de l'entreprise ne sont pas dans ce dépôt : ils sont dans le classeur de contrôle
+(`Controle*.xlsx`, sorti par `tools/controle/analyse.py`), gardé par le gérant. Les noms sont remplacés
+par des noms inventés (SOC-A, SOC-B, Alpha, Beta, Gamma) : voir `NOMS-PRIVES.md`.
 
-| Gravité | Problème | Lignes | Montant (TND) |
-| --- | --- | --- | --- |
-| Critique | Espèces > 5 000 TND | 52 | 536 779,697 |
-| Critique | Sorties sans facture ni bon (3 projets) | 3 390 | 1 173 638,965 |
-| Critique | Sous-traitant payé plus que son crédit | 13 comptes | 187 242,038 |
-| Critique | Retenue de garantie mal calculée | 2 comptes | 128 230,995 |
-| Important | Retenue de garantie encore due aux ST | 10 comptes | 132 337,946 |
-| Important | Mode de paiement vide (banques et caisses NGNET) | 258 | 2 797 561,404 |
-| Important | Paiement à un ST absent de son compte ST | 85 | 453 981,662 |
-| Important | Paiement du compte ST introuvable dans les caisses | 109 | 297 756,333 |
-| Important | Caisse qui passe en négatif | 10 comptes | — |
-| Important | Doublons possibles | 50 | 29 569,766 |
-| À vérifier | Avance sur bénéfice | 9 | 285 500,000 |
-| À vérifier | Lignes sans date | 774 | 1 593 515,728 |
-| À vérifier | Dates impossibles | 22 | 6 226,470 |
+Les totaux de chaque feuille sont justes : les problèmes sont dans le contenu des lignes, pas dans les formules.
 
-**Trois points pour la réunion de lundi :**
-
-- **Hamza Msalmi (Hajeb)** : payé 22 076,499 TND de plus que son crédit. Sa ligne « 10% Retenue de garantie » (46 679,869) vaut exactement 10 % des décomptes listés. Si ces décomptes sont bruts, la retenue est comptée deux fois. Il faut le décompte papier.
-- **Abd El Moula (Ouled Khalfallah)** : 81 551,126 TND de retenue créditée, alors que 10 % du brut donne 41 051,126. La ligne « Décompte Provisoire N°5 (10%) » de 40 500 n'a pas de décompte N°5.
-- **Équipe MO Ouled Khalfallah** : 116 246,521 TND payés sans aucun attachement saisi.
-
-**Chiffres de contrôle** (ils doivent être identiques dans HYDRA après import) :
-
-| Où | Attendu (TND) |
+| Gravité | Problème |
 | --- | --- |
-| Caisse Central, entrées | 7 408 202,966 |
-| Caisse Central, sorties | 7 077 685,420 |
-| Caisse NGNET Hajeb, sorties | 3 288 118,354 |
-| Hamza Msalmi Hajeb, solde | −22 076,499 |
-| Ahmed Houimli Hajeb, solde | 51 054,998 |
+| Critique | Espèces > 5 000 TND |
+| Critique | Sorties sans facture ni bon |
+| Critique | Sous-traitant payé plus que son crédit |
+| Critique | Retenue de garantie mal calculée |
+| Important | Retenue de garantie encore due aux ST |
+| Important | Mode de paiement vide (banques et caisses du partenaire) |
+| Important | Paiement à un ST absent de son compte ST |
+| Important | Paiement du compte ST introuvable dans les caisses |
+| Important | Caisse qui passe en négatif |
+| Important | Doublons possibles |
+| À vérifier | Avance sur bénéfice |
+| À vérifier | Lignes sans date |
+| À vérifier | Dates impossibles |
 
-UIB SIGAT descend jusqu'à −133 760,610 TND le 11/07/2026 dans l'ordre de l'Excel. Soit une alimentation manque, soit il y a un découvert : à comparer avec le relevé.
-
-**Qui a payé chaque projet** (sorties hors transferts, TND). Les caisses NGNET portent 4 655 423,558 des 7 429 146,246 dépensés sur les trois projets.
-
-| Compte | Hajeb | Hammed | Ouled Khalfallah |
-| --- | --- | --- | --- |
-| UIB SIGAT | 310 014,327 | 105 785,206 | 141 547,227 |
-| UIB OMAR | 226 872,934 | 106 765,477 | 188 630,619 |
-| UIB NGNET | 793 688,257 | 33 794,256 | 514 617,874 |
-| Caisse SIGAT | 42 446,939 | 4 051,808 | 28 166,000 |
-| Caisse chantier | 93 525,614 | 51 543,850 | 132 272,300 |
-| Caisse NGNET | 3 288 118,354 | 689 946,454 | 677 358,750 |
-| **Total** | **4 754 666,425** | **991 887,051** | **1 682 592,770** |
-
-Pour Hammed, la ligne « Caisse chantier » inclut 360,000 payés par la caisse chantier d'Ouled Khalfallah.
+**Chiffres de contrôle** : après un import, ces chiffres sont identiques dans HYDRA et dans le classeur :
+entrées et sorties de « Caisse Central », sorties de chaque caisse de partenaire, solde de chaque
+sous-traitant, dépenses de chaque projet par compte.
 
 ## Règles métier
 
@@ -80,9 +56,9 @@ Ces règles sont déjà appliquées dans le classeur (script `analyse.py`). L'ap
 
 **Comptes et flux** (comme sur le dessin du gérant)
 
-- Trois banques : UIB SIGAT, UIB NGNET, UIB OMAR. « Omar » est un compte de l'entreprise, pas une erreur. La Caisse SIGAT est la caisse espèces du bureau.
+- Trois banques : Banque 1, Banque SOC-B, Banque 2. « Banque 2 » est un compte de l'entreprise, pas une erreur. La Caisse SOC-A est la caisse espèces du bureau.
 - « Caisse Central » est la feuille qui regroupe ces quatre comptes. Ce n'est pas un compte en plus.
-- Chaque projet du groupement (Hajeb, Hammed, Ouled Khalfallah) a une caisse chantier et une caisse NGNET.
+- Chaque projet du groupement (Alpha, Beta, Gamma) a une caisse chantier et une caisse SOC-B.
 - Une alimentation de caisse chantier est un **transfert** : elle ne compte pas comme dépense. C'est la dépense faite ensuite dans la caisse chantier qui compte.
 
 **Article** = le poste du marché où va l'argent. Il vient de la colonne « Sous-traitant / Chef Projet » ou « Destination » de l'Excel, nettoyée :
@@ -93,28 +69,28 @@ Ces règles sont déjà appliquées dans le classeur (script `analyse.py`). L'ap
 | RSE 100 M, RSE100 | RSE 100 |
 | RSE100 Existant, RES Existant | Réservoir existant |
 | MO RSE 100, MO RSE 150, MO RSE 500, MO RSP | même nom (main-d'œuvre) |
-| Charge sur marché, Charges sur marché, Charge sur NGNET | Charge sur marché |
+| Charge sur marché, Charges sur marché, Charge sur SOC-B | Charge sur marché |
 | Conduite en PEHD / Conduite en Fonte | Conduite en PEHD / Conduite en fonte |
 | Piéces spéciales / piéces des niches, Niches | Pièces spéciales / Pièces des niches |
 | Abri forage, ABRI FORAGE, Abris | Abri forage |
 | Station de Surpresseur, Surpresseur | Station de surpresseur |
-| ST Hamza Msalmi, st hamza Msalmi, sous trataint hamza | ST Hamza Msalmi (un par sous-traitant) |
+| ST Ali Exemple, st ali Exemple, sous trataint ali | ST Ali Exemple (un par sous-traitant) |
 | caisse chantier | Alimentation caisse chantier (transfert) |
 | Encaissement | Encaissement (décomptes) |
-| Hosni Hamzaoui, Mohamed Ali Laabar | Alimentation (personne) |
-| BC, RSE, MO RSE, vide, NGNET, SIGAT | À préciser (le gérant choisit) |
+| Nom d’une personne | Alimentation (personne) |
+| BC, RSE, MO RSE, vide, SOC-B, SOC-A | À préciser (le gérant choisit) |
 
 Dans l'application, ce tableau est une table modifiable (texte Excel → article). Le gérant corrige un regroupement sans réimporter.
 
 **Pièce** = « Facture » si le N° de facture contient un chiffre, « Bon » si le N° de bon contient un chiffre, « Mention sans numéro » pour un texte comme « O,B », et « Aucune pièce » pour vide, « - » ou « S ».
 
-**Espèces** : un paiement de strictement plus de 5 000 TND en espèces coûte une amende de 20 % au payeur, minimum 2 000 TND. Dans une caisse chantier, un mode vide veut dire espèces. Le mode « 350 » (12 lignes Hani Barkia) est une faute de frappe.
+**Espèces** : un paiement de strictement plus de 5 000 TND en espèces coûte une amende de 20 % au payeur, minimum 2 000 TND. Dans une caisse chantier, un mode vide veut dire espèces. Le mode « 350 » (caisse d’un partenaire) est une faute de frappe.
 
 **Retenue de garantie (le 90 / 10)**
 
 Côté client, le maître d'ouvrage garde 10 % de chaque paiement et les rend environ quatre mois après la réception définitive. Le cautionnement définitif est de 3 % du marché ([exemple de CCAP tunisien, articles 06 et 16](https://igppp.tn/sites/default/files/ERP%20IGPPP%2001-2024_6.pdf)).
 
-Côté sous-traitant, SIGAT fait la même chose : elle paie 90 % de chaque décompte et garde 10 % jusqu'à la réception. Certains contrats sont à 5 %, d'autres « sans retenue ».
+Côté sous-traitant, SOC-A fait la même chose : elle paie 90 % de chaque décompte et garde 10 % jusqu'à la réception. Certains contrats sont à 5 %, d'autres « sans retenue ».
 
 Chaque ligne de crédit d'un compte ST reçoit un type :
 
@@ -123,13 +99,13 @@ Chaque ligne de crédit d'un compte ST reçoit un type :
 | Décompte / attachement | Décompte Provisoire N°2, Attachament provisoire N°1, Niches Réalisé |
 | Retenue de garantie créditée | 10% Retenue de garentie, Total retenue de garantie (10%), Décompte N°1 (10%), Retenue décompte 5% |
 | Attachement sans retenue | Attachement N°3 (sans retenue) |
-| TVA et factures | Reste TVA, TVA, Facture Ahmed 19% |
+| TVA et factures | Reste TVA, TVA, Facture Karim 19% |
 | Paiement MO | Paiement MO RSE 500 (le crédit suit le paiement) |
 | Autre | avoir, relèvement du crédit ancien |
 
 Contrôle de la retenue : quand un décompte est noté net (90 %), la retenue de 10 % du brut vaut décompte ÷ 9, soit 11,11 % du net. Pour 5 %, c'est 5/95, soit 5,26 %. Un autre taux est une anomalie.
 
-Quand aucune ligne de retenue n'existe, SIGAT garde encore la retenue. Elle sera due au ST à la réception, et l'application l'affiche comme « Retenue à payer ».
+Quand aucune ligne de retenue n'existe, SOC-A garde encore la retenue. Elle sera due au ST à la réception, et l'application l'affiche comme « Retenue à payer ».
 
 Le taux de retenue est un champ de chaque compte ST (10, 5 ou 0 %), à confirmer par le gérant contrat par contrat.
 
@@ -141,12 +117,12 @@ Chaque écran répond à une seule question du gérant. Un clic sur un chiffre o
 
 | Écran | Question du gérant | Contenu |
 | --- | --- | --- |
-| Où va l'argent | D'où vient l'argent et où part-il ? | Le schéma du dessin : banques → 3 projets → caisses chantier et caisses NGNET → articles, avec le montant sur chaque flèche. En haut : entrées, sorties, sans pièce, espèces > 5 000, à valider. |
+| Où va l'argent | D'où vient l'argent et où part-il ? | Le schéma du dessin : banques → 3 projets → caisses chantier et caisses SOC-B → articles, avec le montant sur chaque flèche. En haut : entrées, sorties, sans pièce, espèces > 5 000, à valider. |
 | Comptes et caisses | Combien sur chaque compte ? | Un bloc par compte : entrées, sorties, transferts, solde calculé, solde le plus bas et sa date, solde réel saisi (relevé ou comptage) et écart. Clic → toutes les lignes avec le solde ligne par ligne. |
-| Projets | Qu'a coûté Hajeb, et qui a payé ? | Tableau par compte source (UIB SIGAT, UIB NGNET, UIB OMAR, caisses). Puis le tableau des articles : entrées, sorties, espèces, sorties sans pièce, % justifié. Puis les décomptes encaissés. |
+| Projets | Qu'a coûté Alpha, et qui a payé ? | Tableau par compte source (Banque 1, Banque SOC-B, Banque 2, caisses). Puis le tableau des articles : entrées, sorties, espèces, sorties sans pièce, % justifié. Puis les décomptes encaissés. |
 | Articles | Combien pour les RSE 100 sur tous les projets ? | Une matrice article × projet. Clic sur une case → ses lignes. |
-| Sous-traitants | Que dois-je à Hamza, ou que me doit-il ? | Une fiche par personne (tous projets) : décomptes, retenue créditée ou à payer, autres crédits, payé, solde, payé en espèces, paiements introuvables, validation. Bouton « Fiche réunion » (imprimable) et « Exporter Excel ». |
-| NGNET | Qu'a payé NGNET sur chaque projet ? | Par projet : caisse NGNET et UIB NGNET par article, total du groupement, validation. |
+| Sous-traitants | Que dois-je à Ali, ou que me doit-il ? | Une fiche par personne (tous projets) : décomptes, retenue créditée ou à payer, autres crédits, payé, solde, payé en espèces, paiements introuvables, validation. Bouton « Fiche réunion » (imprimable) et « Exporter Excel ». |
+| SOC-B | Qu'a payé SOC-B sur chaque projet ? | Par projet : caisse SOC-B et Banque SOC-B par article, total du groupement, validation. |
 | Anomalies | Qu'est-ce qui n'est pas logique ? | Les mêmes problèmes que le classeur, avec le nombre et le montant. Clic → les lignes filtrées. « Exporter le classeur des anomalies ». |
 | Justificatifs | Que reste-t-il à justifier ? | La file des lignes sans pièce, la plus grosse en premier. |
 
@@ -156,7 +132,7 @@ L'import se fait depuis un bouton dans le menu du haut, pas depuis une entrée d
 
 - Colonnes : date, compte, projet, article, désignation, bénéficiaire, paiement, bon, facture, pièce, entrée, sortie, alertes, statut du justificatif. L'utilisateur peut masquer des colonnes.
 - Filtres en haut : recherche libre, période, projet, compte, article, sous-traitant, mode de paiement, pièce, alerte, statut. Chaque filtre actif est une puce qu'on retire d'un clic. Les filtres restent dans l'adresse de la page.
-- Pagination : 50 lignes par page (25, 50, 100 ou 200), avec le numéro de page et « 1 à 50 sur 2 761 ».
+- Pagination : 50 lignes par page (25, 50, 100 ou 200), avec le numéro de page et « 1 à 50 sur N ».
 - Une ligne de total fixe en bas : nombre de lignes, entrées et sorties de **toutes les lignes filtrées**, pas seulement de la page.
 - Tri par clic sur l'en-tête.
 - « Exporter Excel » exporte toutes les lignes filtrées, avec ces colonnes, la feuille et le numéro de ligne Excel d'origine, et une ligne de total.
@@ -175,7 +151,7 @@ Le dépôt a déjà un `CLAUDE.md` et des règles (`docs/AI-RULES.md`), et `.cla
 
 1. Merger `feature/controle-tresorerie` (CI verte sur `4465076`).
 2. Copier dans le dépôt, sur la branche de la phase 0 : `tools/controle/convert.py` (la version corrigée envoyée aujourd'hui), `tools/controle/analyse.py` (le script du classeur), et ce plan dans `docs/controle/PLAN-V2.md`.
-3. Ne jamais mettre dans le dépôt le vrai Excel, `SIGAT_import.json` ou le classeur des anomalies. Ce sont des données réelles de l'entreprise. Ajouter `*.xlsx` et `SIGAT_import*.json` au `.gitignore` en phase 0.
+3. Ne jamais mettre dans le dépôt le vrai Excel, `caisse_import.json` ou le classeur des anomalies. Ce sont des données réelles de l'entreprise. Ajouter `*.xlsx` et `caisse_import*.json` au `.gitignore` en phase 0.
 
 **Remplacer la section « Your role » du CLAUDE.md par :**
 
@@ -231,9 +207,9 @@ Tâche : chore/controle-v2-setup. Lis CLAUDE.md et docs/AI-RULES.md.
    git mv docs/convert.py tools/controle/convert.py.
    Mets à jour docs/TEST-CONTROLE.md et docs/MAP.md avec les nouveaux chemins.
 3. Remplace tools/controle/convert.py par le fichier que je te donne (version corrigée :
-   les caisses chantier et NGNET lisent maintenant Bon N°, Facture N° et Observation).
+   les caisses chantier et SOC-B lisent maintenant Bon N°, Facture N° et Observation).
 4. Ajoute tools/controle/analyse.py (je te le donne) et docs/controle/PLAN-V2.md (ce plan).
-5. .gitignore : ajoute *.xlsx, SIGAT_import*.json, Controle_SIGAT*.xlsx
+5. .gitignore : ajoute *.xlsx, caisse_import*.json, Controle*.xlsx
    (sauf backend/src/test/resources/**).
 6. Remplace la section « Your role » du CLAUDE.md par le texte du plan.
 7. Un commit : chore(controle): v2 setup, reference scripts and plan.
@@ -268,7 +244,7 @@ en plus du .json. Le résultat en base doit être identique à convert.py + impo
 3. Frontend import : accept=".xlsx,.json", texte « Choisissez le fichier Excel
    Caisse des projets (.xlsx) ».
 4. Tests (nouveaux seulement) : ControleExcelReaderTest construit en code, avec POI,
-   un petit classeur (Caisse Central 6 lignes, une caisse chantier, une caisse NGNET
+   un petit classeur (Caisse Central 6 lignes, une caisse chantier, une caisse SOC-B
    avec Bon N° et Facture N°, un compte ST) et vérifie : nombre de lignes, ids
    attendus (calculés à la main dans le test avec la formule sha1), bon et facture lus,
    transferts, flags especes (> 5 000 strict), lien ST.
@@ -276,8 +252,8 @@ en plus du .json. Le résultat en base doit être identique à convert.py + impo
 5. Vérification locale (pas dans la CI) : un main de test ou une commande
    ./mvnw -q exec qui lit un .xlsx et écrit le JSON, pour que je compare avec
    python3 tools/controle/convert.py sur ma machine : mêmes ids, mêmes montants.
-Résultat attendu : importer le vrai Excel en production donne 8 520 lignes,
-1 870 lignes ST, et les chiffres de contrôle du plan.
+Résultat attendu : importer le vrai Excel en production donne les mêmes nombres de lignes
+et les mêmes chiffres de contrôle que convert.py et le classeur.
 ```
 
 ### Phase 2 — articles et pièces
@@ -303,7 +279,7 @@ les fonctions article() et piece() de tools/controle/analyse.py.
    champs dans controle.service.ts.
 5. Frontend : un petit écran « Regroupement des articles » (texte Excel → article,
    nb lignes, liste déroulante ou texte libre, enregistrer).
-6. Tests : CA-01 règles (RSE 150 D → RSE 150, st hamza Msalmi → ST Hamza Msalmi,
+6. Tests : CA-01 règles (RSE 150 D → RSE 150, st ali Exemple → ST Ali Exemple,
    caisse chantier → Alimentation caisse chantier, BC → BC (à préciser)) ; CA-02 pièce
    (N°53859 → Facture, S → Aucune pièce, O,B → Mention sans numéro) ; CA-03 un alias
    change l'article de toutes ses lignes ; CA-04 version périmée → 409 ; CA-05 org B
@@ -326,10 +302,10 @@ Tâche : feature/controle-table-v2. Frontend seulement. Lis PLAN-V2.md (Écrans,
    await import('exceljs') pour ne pas grossir le bundle. Exporte toutes les lignes
    filtrées avec feuille et ligne Excel d'origine, montants en nombres (format
    #,##0.000), une ligne de total, en-têtes figés, filtre auto. Nom :
-   SIGAT_<écran>_<filtre>_<aaaa-mm-jj>.xlsx.
+   HYDRA_<écran>_<filtre>_<aaaa-mm-jj>.xlsx.
 5. Ne change pas les budgets du build. Si le build dépasse, arrête et dis-le.
-Vérification : sur Hajeb, filtre article = RSE 150 → 93 lignes, sorties 71 411,606 ;
-l'export a 93 lignes + le total.
+Vérification : sur Alpha, filtre article = RSE 150 → le même nombre de lignes et le même total
+que le classeur ; l'export a ces lignes + le total.
 ```
 
 ### Phase 4 — Où va l'argent, Projets, Articles
@@ -337,8 +313,7 @@ l'export a 93 lignes + le total.
 ```text
 Tâche : feature/controle-pages-v2. Frontend seulement, calculs dans controle.store.ts.
 1. « Où va l'argent » (accueil) : schéma en SVG simple, 4 colonnes : banques
-   (UIB SIGAT, UIB NGNET, UIB OMAR, Caisse SIGAT) → projets (Hajeb, Hammed, Ouled
-   Khalfallah, autres) → caisses (chantier, NGNET) → 10 premiers articles du projet
+   (Banque 1, Banque SOC-B, Banque 2, Caisse SOC-A) → projets (Alpha, Beta, Gamma, autres) → caisses (chantier, SOC-B) → 10 premiers articles du projet
    choisi. Montant sur chaque flèche ; clic → tableau filtré. 5 chiffres en haut :
    entrées, sorties, sorties sans pièce, espèces > 5 000, comptes ST à valider.
 2. Projet : tableau par compte source (lignes, entrées, sorties, transferts,
@@ -346,8 +321,7 @@ Tâche : feature/controle-pages-v2. Frontend seulement, calculs dans controle.st
    nb et TND, % justifié), liste des encaissements (décomptes).
 3. Articles : matrice article × projet, clic sur une case → lignes.
 4. Chaque tableau a son « Exporter Excel ».
-Vérification : Hajeb total sorties 4 754 666,425 ; Hammed 991 887,051 ;
-Ouled Khalfallah 1 682 592,770 (mêmes chiffres que l'onglet Projets du classeur).
+Vérification : total des sorties de Alpha, Beta et Gamma = onglet Projets du classeur.
 ```
 
 ### Phase 5 — sous-traitants et retenue 90/10
@@ -364,15 +338,14 @@ credit_type() + la section 6 de tools/controle/analyse.py.
    règle de version, audit.
 3. Fiche sous-traitant (par personne, tous projets) : par compte ST, les colonnes
    de l'onglet « Sous-traitants 90-10 » du classeur, le verdict (payé plus que le
-   crédit, SIGAT doit, soldé) et le contrôle de retenue (11,11 % / 5,26 % /
+   crédit, SOC-A doit, soldé) et le contrôle de retenue (11,11 % / 5,26 % /
    à vérifier / retenue encore due). Liste des crédits par type.
 4. « Fiche réunion » : page imprimable A4 (CSS print) avec le résumé, les décomptes,
    les paiements, les lignes à discuter, et deux cadres de signature.
 5. Tests : CR-01 classification des crédits ; CR-02 retenue 1/9 → « déjà créditée » ;
    CR-03 retenue = 10 % des décomptes → « à vérifier » ; CR-04 pas de retenue →
    « encore due » = décomptes ÷ 9 ; CR-05 retenue_pct survit à un réimport.
-Vérification : Hamza Msalmi Hajeb solde −22 076,499 et « à vérifier » ;
-Haider Methneni « retenue 10 % déjà créditée (9 350,000) ».
+Vérification : les soldes et les retenues = onglet « Sous-traitants 90-10 » du classeur.
 ```
 
 ### Phase 6 — anomalies et soldes réels
@@ -382,7 +355,7 @@ Tâche : feature/controle-anomalies.
 1. Page Anomalies : les problèmes de l'onglet « Problèmes » du classeur, calculés
    dans le store avec les mêmes règles ; gravité, nb, montant ; clic → lignes filtrées.
 2. « Exporter le classeur des anomalies » : exceljs, mêmes onglets que
-   Controle_SIGAT_articles.xlsx (Problèmes, Projets, Articles, Comptes,
+   Controle_articles.xlsx (Problèmes, Projets, Articles, Comptes,
    Sous-traitants 90-10, Sans pièce, Espèces > 5000, …).
 3. Soldes réels : table ctl_account_check(org_id, account_id, check_date,
    real_balance numeric(18,3), note, version, updated_by, updated_at), écran
@@ -437,12 +410,12 @@ Une phase est finie quand ses chiffres sont égaux à ceux du classeur sur le m�
 **Questions à poser au gérant (elles changent les règles)**
 
 1. La retenue de garantie avec chaque sous-traitant : 10 %, 5 % ou aucune ? Elle est écrite dans le contrat ?
-2. Hamza Msalmi Hajeb : les décomptes notés sont-ils bruts ou nets ? (46 679,869 de retenue en jeu.)
-3. Abd El Moula Ouled Khalfallah : à quoi correspond « Décompte Provisoire N°5 (10%) » de 40 500 sans décompte N°5 ?
-4. Équipe MO Ouled Khalfallah : où sont les attachements ou les fiches de pointage pour 116 246,521 TND ?
-5. Que veut dire « BC » à Ouled Khalfallah (104 lignes, 42 944,537 TND) : béton, bon de commande, autre ?
-6. « S » dans la colonne Bon (1 243 lignes) veut-il dire « sans bon » ?
-7. UIB SIGAT descend à −133 760,610 en juillet 2026 : y a-t-il un découvert autorisé ?
+2. Un compte dont la retenue vaut 10 % des décomptes listés : ces décomptes sont-ils bruts ou nets ?
+3. Une retenue créditée sans décompte du même numéro : à quoi correspond-elle ?
+4. Une équipe payée sans attachement saisi : où sont les attachements ou les fiches de pointage ?
+5. Que veut dire « BC » : béton, bon de commande, autre ?
+6. « S » dans la colonne Bon veut-il dire « sans bon » ?
+7. Une banque qui descend en négatif : y a-t-il un découvert autorisé ?
 8. Les montants des décomptes client (brut, retenue 10 %, net reçu) de chaque projet, pour comparer avec les encaissements.
 
 Sources : [CCAP tunisien type, articles 06 et 16 (retenue 10 %, cautionnement 3 %)](https://igppp.tn/sites/default/files/ERP%20IGPPP%2001-2024_6.pdf) ; [décret n° 2014-1039 portant réglementation des marchés publics](https://legislation-securite.tn/latest-laws/decret-n-2014-1039-du-13-mars-2014-portant-reglementation-des-marches-publics/).

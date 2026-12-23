@@ -25,7 +25,7 @@ TUNEPS.
 
 ## Le problème réel (constaté sur les données de l'entreprise)
 
-L'analyse de l'Excel de caisse (8 520 lignes, `docs/controle/PLAN-V2.md`) montre que le
+L'analyse de l'Excel de caisse (`docs/controle/PLAN-V2.md`) montre que le
 risque principal n'est pas technique, il est **financier et de contrôle** :
 
 - 3 390 sorties sans facture ni bon (1,17 M TND) ;

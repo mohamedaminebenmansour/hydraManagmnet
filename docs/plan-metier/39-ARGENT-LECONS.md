@@ -337,6 +337,8 @@ the stamp, and the delay to answer starts on the date of the stamp; (d) numbers,
 **D234 (23/12/2026, recommended option taken, T104)**: (a) HYDRA proposes what can be claimed and a person decides; (b) interest is simple, by day, at the dated rate the company typed, on accepted bills only; (c) HYDRA gives no rate and no price formula; (d) 120 days, 365 days, 100 TND
 and 30 days for the answer are settings; (e) a claim writes no money. `docs/modules/market/argent-a-reclamer.md`.
 
+**D235 (23/12/2026, owner's request, T109)**: no real name of a company, project, partner, subcontractor or bank account in the repository, tests and documents included. What the program needs to read the company's old Excel is in a private file (`docs/controle/NOMS-PRIVES.md`); examples use invented names (SOC-A, Alpha, « Ali Exemple »).
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

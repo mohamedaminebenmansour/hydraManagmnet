@@ -13,8 +13,8 @@ interface ProjCard {
 
 /**
  * ControleProjetsComponent — port of pageProjects() from the prototype.
- * One card per project of store.projList() (groupement projects first:
- * Hajeb, Hammed, Ouled Khalfallah), with Sorties, Entrées, Justifié %,
+ * One card per project of store.projList() (projects of the
+ * main partner first), with Sorties, Entrées, Justifié %,
  * « Payé depuis : <account names> ». Click -> /controle/projets/<slug>.
  */
 @Component({

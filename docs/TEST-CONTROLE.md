@@ -18,19 +18,19 @@ FAKE fichier (noms et montants fictifs) produit par `tools/controle/convert.py`.
 
 | # | Action | Résultat attendu | OK / KO |
 |---|--------|------------------|---------|
-| 6 | Ouvrir **Contrôle caisse** → onglet **Vue d'ensemble** | La page affiche « Où est l'argent de Hajeb, Hammed et Ouled Khalfallah » avec 0 lignes (le projet Alpha n'est pas du groupement). | |
+| 6 | Ouvrir **Contrôle caisse** → onglet **Vue d'ensemble** | La page affiche « Où est l'argent de Alpha » avec 5 lignes (Alpha est le projet fait avec le partenaire de l'exemple). | |
 | 7 | Basculer le sélecteur en haut à droite sur « Tous les projets » | La page se recalcule : « Où est l'argent de tous les projets ». | |
 | 8 | Vérifier les KPI | Entrées **52 400,000** (50 000 + 2 400 mis par le partenaire), Sorties **8 900,000** (6 500 + 2 400 ; le transfert de 1 000 n'est pas compté), Lignes **5**, Sorties justifiées **—**. | |
 | 9 | Vérifier « Qui a payé quoi, projet par projet » | Le tableau montre le projet Alpha avec une colonne « Total sorties » à 8 900,000. | |
 | 10 | Vérifier « À vérifier en priorité » | Une ligne « Espèces > 5 000 TND » (1 ligne), une ligne « Sans date » (1 ligne), et « Paiement non retrouvé » (1 ligne). | |
-| 11 | Vérifier « Justificatifs par compte » | Une barre empilée pour UIB TEST et une pour Caisse Partenaire Alpha, toutes au 0 % justifié. | |
+| 11 | Vérifier « Justificatifs par compte » | Une barre empilée pour Banque Test et une pour Caisse Partenaire Alpha, toutes au 0 % justifié. | |
 
 ## Comptes
 
 | # | Action | Résultat attendu | OK / KO |
 |---|--------|------------------|---------|
-| 12 | Onglet **Comptes** | Une carte « Caisse Central (vue réunie) » en haut, puis une section « Banques » avec UIB TEST, une section « Caisses chantier » avec Caisse chantier Alpha, une section « Caisses partenaires » avec Caisse Partenaire Alpha. | |
-| 13 | Cliquer sur « UIB TEST » | Page du compte : 4 KPIs (Entrées 50 000,000, Sorties 7 500,000, Solde 42 500,000, Lignes 3), « Par projet » (Alpha), « Sorties par catégorie », puis le tableau des lignes (3 lignes). | |
+| 12 | Onglet **Comptes** | Une carte « Caisse Central (vue réunie) » en haut, puis une section « Banques » avec Banque Test, une section « Caisses chantier » avec Caisse chantier Alpha, une section « Caisses partenaires » avec Caisse Partenaire Alpha. | |
+| 13 | Cliquer sur « Banque Test » | Page du compte : 4 KPIs (Entrées 50 000,000, Sorties 7 500,000, Solde 42 500,000, Lignes 3), « Par projet » (Alpha), « Sorties par catégorie », puis le tableau des lignes (3 lignes). | |
 | 14 | Cliquer sur « Caisse Central » | Page de la vue réunie : le tableau des lignes montre les colonnes « Compte » (visible car c'est la vue réunie). | |
 
 ## Lignes et justificatif
@@ -40,7 +40,7 @@ FAKE fichier (noms et montants fictifs) produit par `tools/controle/convert.py`.
 | 15 | Dans le tableau, cliquer sur la ligne `t0000000003` (Avance ST Test, 6 500,000) | Le tiroir s'ouvre à droite : détails de la ligne, statut « Non vérifié ». | |
 | 16 | Dans le tiroir, cliquer « Justifié », Type = Facture, Référence = F-01, Montant = 6 500,000 | Le message « Le document couvre exactement la ligne. » apparaît. | |
 | 17 | Cliquer « Enregistrer » | Toast « Justificatif enregistré. », le tiroir se ferme. La ligne `t0000000003` affiche maintenant un pill vert « Justifié ». | |
-| 18 | Vérifier sur la page Vue d'ensemble | Le KPI « Sorties justifiées » affiche maintenant un pourcentage, et la barre de UIB TEST est partiellement verte. | |
+| 18 | Vérifier sur la page Vue d'ensemble | Le KPI « Sorties justifiées » affiche maintenant un pourcentage, et la barre de Banque Test est partiellement verte. | |
 | 19 | Re-importer `docs/controle/sample.json` | L'import réussit. Le justificatif de `t0000000003` est toujours là (pill vert « Justifié »). | |
 | 20 | Vérifier le résultat de l'import | « 0 justificatif(s) ne correspondent plus à aucune ligne » (la ligne t0000000003 existe toujours). | |
 
@@ -49,8 +49,8 @@ FAKE fichier (noms et montants fictifs) produit par `tools/controle/convert.py`.
 | # | Action | Résultat attendu | OK / KO |
 |---|--------|------------------|---------|
 | 21 | Onglet **Sous-traitants** | Le tableau affiche « Sous-traitant Test » avec Travaux **8 000,000**, Payé **7 000,000**, Solde **1 000,000** (vert), 0 hors compte, 1 paiement non retrouvé, pill « Pas encore vu ». | |
-| 22 | Cliquer sur « Sous-traitant Test » | La fiche s'ouvre : 4 KPIs (Travaux 8 000,000, Payé 7 000,000, Solde 1 000,000 « SIGAT lui doit encore 1 000,000 TND. », Payé hors compte 0). | |
-| 23 | Vérifier la feuille « ST Test Alpha » | Big solde 1 000,000. Table « Travaux (1) » avec une ligne à 8 000,000. Table « Paiements (2) » : une ligne à 6 500,000 (Payé depuis : chip « UIB TEST ») et une ligne à 500,000 (chip rouge « Non retrouvé »). | |
+| 22 | Cliquer sur « Sous-traitant Test » | La fiche s'ouvre : 4 KPIs (Travaux 8 000,000, Payé 7 000,000, Solde 1 000,000 « SOC-A lui doit encore 1 000,000 TND. », Payé hors compte 0). | |
+| 23 | Vérifier la feuille « ST Test Alpha » | Big solde 1 000,000. Table « Travaux (1) » avec une ligne à 8 000,000. Table « Paiements (2) » : une ligne à 6 500,000 (Payé depuis : chip « Banque Test ») et une ligne à 500,000 (chip rouge « Non retrouvé »). | |
 | 24 | Cliquer sur la ligne de paiement à 500,000 (Non retrouvé) | Le tiroir s'ouvre sur cette ligne sous-traitant. | |
 | 25 | Cliquer sur la ligne de paiement à 6 500,000 | Le tiroir s'ouvre sur la ligne `t0000000003` (qui est déjà justifiée). | |
 | 26 | Dans le bloc « Validation du compte Alpha », cliquer « Validé avec lui », solde = 1 000,000, « Enregistrer la validation » | Toast « Validation enregistrée. ». Le pill dans la liste des sous-traitants passe à « Validé avec lui ». | |
@@ -63,11 +63,11 @@ FAKE fichier (noms et montants fictifs) produit par `tools/controle/convert.py`.
 | 28 | Onglet **Justificatifs** | KPI « Sorties justifiées » avec un pourcentage, KPI « Alpha » avec un pourcentage. Le tableau affiche les sorties triées par montant décroissant (6 500,000 en premier), filtre par défaut « Non vérifié ». | |
 | 29 | Depuis la Vue d'ensemble, cliquer sur « Espèces > 5 000 TND » | Navigation vers Justificatifs avec `?flag=especes`. Le filtre « alerte » est sur « Espèces > 5 000 TND », le filtre « justificatif » est vide. | |
 
-## Réunion NGNET
+## Réunion avec le partenaire
 
 | # | Action | Résultat attendu | OK / KO |
 |---|--------|------------------|---------|
-| 30 | Onglet **Réunion NGNET** | « Aucun projet du groupement NGNET (Hajeb, Hammed, Ouled Khalfallah) dans les données importées. » (le sample ne contient que le projet Alpha). | |
+| 30 | Onglet **Réunion PARTENAIRE TEST** | Le projet Alpha, avec ce que le partenaire a payé : 2 400,000. L'onglet porte le nom du partenaire lu dans le fichier ; sans partenaire, il n'existe pas. | |
 
 ## Import — erreurs
 
@@ -98,10 +98,10 @@ FAKE fichier (noms et montants fictifs) produit par `tools/controle/convert.py`.
 
 ## Import direct de l'Excel (Phase 1)
 
-Avec le vrai fichier « Caisse des projets.xlsx » (sur votre PC, jamais dans le dépôt).
+Avec le vrai fichier « Caisse des projets.xlsx » (sur votre PC, jamais dans le dépôt). Le serveur doit avoir le fichier des noms : `docs/controle/NOMS-PRIVES.md`.
 
 | # | Action | Résultat attendu | OK / KO |
 |---|--------|------------------|---------|
-| 38 | Onglet **Importer** → « Choisir le fichier » → choisir « Caisse des projets.xlsx » → « Importer » → « Oui, importer » | « Import réussi » avec 8 520 lignes de caisse et 1 870 lignes sous-traitants. L'historique montre le nom du fichier .xlsx. | |
+| 38 | Onglet **Importer** → « Choisir le fichier » → choisir « Caisse des projets.xlsx » → « Importer » → « Oui, importer » | « Import réussi » avec les mêmes nombres de lignes que `convert.py`. L'historique montre le nom du fichier .xlsx. | |
 | 39 | Saisir un justificatif sur une ligne, puis ré-importer le même .xlsx | Le justificatif est toujours là : les identifiants des lignes ne changent pas. | |
-| 40 | Faire une copie de l'Excel, renommer la feuille « Caisse Chantier Zaghdoud », importer la copie | « Échec de l'import » avec le message « La feuille « Caisse Chantier Zaghdoud » est absente du fichier Excel. » Les lignes déjà importées ne changent pas. | |
+| 40 | Faire une copie de l'Excel, renommer la feuille d'une caisse chantier, importer la copie | « Échec de l'import » avec le message « La feuille « (son ancien nom) » est absente du fichier Excel. » Les lignes déjà importées ne changent pas. | |

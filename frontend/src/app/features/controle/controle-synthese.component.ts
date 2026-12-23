@@ -6,8 +6,8 @@ import { ControleStore } from './controle.store';
 import { LinesTableComponent } from './lines-table.component';
 import { csvAmount, downloadCsv, money, pct } from './controle-format';
 import {
-  DEFAULT_GROUPEMENT, FACTURE_LEVELS, FAMILLES_PAR_PROJET, FAMILLE_ORDER, FactureLevel, GROUPEMENTS,
-  GroupementKey, MOUVEMENTS_INTERNES, RECAP_RUBRIQUES, SOURCES, factureLevel, groupementOf, isFacturee, projectsOf, sourceOf,
+  FACTURE_LEVELS, FAMILLES_PAR_PROJET, FAMILLE_ORDER, FactureLevel, MOUVEMENTS_INTERNES,
+  factureLevel, isFacturee, projectsOf, recapRubriques, sourceOf, sourcesOf,
 } from './controle-groups';
 
 type Tab = 'synthese' | 'recap';
@@ -72,7 +72,7 @@ const LEVEL_CLASS: Record<FactureLevel, string> = {
 /**
  * ControleSyntheseComponent — « Synthèse » of a groupement: one card per account,
  * and the comparison with the Excel recap. The groupement, the project and the
- * inner tab live in the URL (?g=ngnet&p=Hajeb&tab=recap).
+ * inner tab live in the URL (?g=&p=&tab=recap).
  */
 @Component({
     selector: 'app-controle-synthese',
@@ -88,8 +88,8 @@ const LEVEL_CLASS: Record<FactureLevel, string> = {
     <!-- Selection -->
     <div class="sel">
       <div class="seg" role="group" aria-label="Groupement">
-        @for (gr of GROUPEMENTS; track gr.key) {
-          <button type="button" [attr.aria-pressed]="g() === gr.key" (click)="setGroupement(gr.key)">{{ gr.label }}</button>
+        @for (gr of GROUPEMENTS(); track gr.key) {
+          <button type="button" [attr.aria-pressed]="grp().key === gr.key" (click)="setGroupement(gr.key)">{{ gr.label }}</button>
         }
       </div>
       <label class="proj">
@@ -358,13 +358,14 @@ export class ControleSyntheseComponent {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  protected GROUPEMENTS = GROUPEMENTS;
+  protected GROUPEMENTS = this.store.groupements;
   protected LEVELS = FACTURE_LEVELS;
   protected LEVEL_CLASS = LEVEL_CLASS;
   protected pct = pct;
 
   // ── Selection (from the URL) ─────────────────────────────────────────────
-  g = signal<GroupementKey>(DEFAULT_GROUPEMENT);
+  private wanted = signal('');   // key of the groupement
+  grp = computed(() => this.GROUPEMENTS().find(x => x.key === this.wanted()) ?? this.GROUPEMENTS()[0]);
   p = signal('');
   tab = signal<Tab>('synthese');
   panel = signal<Panel | null>(null);
@@ -373,14 +374,14 @@ export class ControleSyntheseComponent {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(q => {
-      this.g.set(groupementOf(q.get('g')).key);
+      this.wanted.set(q.get('g') ?? '');
       this.p.set(q.get('p') ?? '');
       this.tab.set(q.get('tab') === 'recap' ? 'recap' : 'synthese');
     });
   }
 
   private go(params: { g?: string; p?: string | null; tab?: Tab }): void {
-    const next = { g: this.g(), p: this.p() || null, tab: this.tab(), ...params };
+    const next = { g: this.grp().key, p: this.p() || null, tab: this.tab(), ...params };
     this.panel.set(null);
     this.router.navigate([], {
       relativeTo: this.route, replaceUrl: true,
@@ -388,7 +389,7 @@ export class ControleSyntheseComponent {
     });
   }
 
-  setGroupement(key: GroupementKey): void { this.go({ g: key, p: null }); }
+  setGroupement(key: string): void { this.go({ g: key, p: null }); }
   setProject(p: string): void { this.go({ p: p || null }); }
   setTab(t: Tab): void { this.go({ tab: t }); }
 
@@ -397,7 +398,7 @@ export class ControleSyntheseComponent {
     const d = this.store.data();
     return [...(d?.lines ?? []).map(l => l.proj), ...(d?.recap ?? []).map(r => r.proj)];
   });
-  projects = computed(() => projectsOf(this.g(), this.allProjects()));
+  projects = computed(() => projectsOf(this.grp(), this.GROUPEMENTS(), this.allProjects()));
   /** Projects shown: the selected one (if it belongs to the groupement), else all of the groupement. */
   shownProjects = computed(() => {
     const p = this.p();
@@ -408,10 +409,8 @@ export class ControleSyntheseComponent {
     const s = this.shownSet();
     return (this.store.data()?.lines ?? []).filter(l => s.has(l.proj));
   });
-  private selLabel = computed(() => {
-    const p = this.p();
-    return p && this.projects().includes(p) ? p : groupementOf(this.g()).label;
-  });
+  private selLabel = computed(() =>
+    this.projects().includes(this.p()) ? this.p() : this.grp().label);
 
   // ── Totals ───────────────────────────────────────────────────────────────
   totalsOf(rows: CtlLine[]): SynthTotals {
@@ -441,12 +440,12 @@ export class ControleSyntheseComponent {
     for (const a of this.store.data()?.accounts ?? []) {
       const rows = byAcct.get(a.id);
       if (!rows) continue;
-      const src = sourceOf(a.id);
+      const src = sourceOf(a);
       const list = groups.get(src) ?? [];
       list.push({ acct: a, t: this.totalsOf(rows) });
       groups.set(src, list);
     }
-    return SOURCES.filter(s => groups.has(s)).map(s => ({ source: s, cards: groups.get(s)! }));
+    return sourcesOf(this.GROUPEMENTS()).filter(s => groups.has(s)).map(s => ({ source: s, cards: groups.get(s)! }));
   });
 
   // ── Dépenses par famille ─────────────────────────────────────────────────
@@ -565,7 +564,7 @@ export class ControleSyntheseComponent {
       const k = l.proj + '|' + l.rubrique;
       hydra.set(k, (hydra.get(k) ?? 0) + l.d);
     }
-    return RECAP_RUBRIQUES.map(rubrique => ({
+    return recapRubriques(this.store.data()?.recap ?? []).map(rubrique => ({
       rubrique,
       cells: projs.map(proj => {
         const rc = recap.get(proj + '|' + rubrique) ?? 0;
