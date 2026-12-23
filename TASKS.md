@@ -164,7 +164,11 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T91 | **Articles by hand**: add, paste, provisional price, remove, stop, avenant alert (`docs/modules/project/articles-a-la-main.md`, V111, D218) | claude | done | `claude/project-thread-2c0cxn` | T87 |
 | T92 | **Quick supplier**: from an order or an invoice, several roles, blocked state, terms, Achats right as a setting, ON at the start (`docs/modules/cash/fournisseur-rapide.md`, V112, D219) | claude | done | after T91 | T91 |
 | T93 | **Taxes of a purchase**: a list the company changes (TVA, FODEC, stamp, others), each value with its first day, kept by the invoice (`docs/modules/purchase/taxes-achat.md`, V114, D225) | claude | done (PR #220) | `claude/project-thread-2c0cxn` | T85, T92 |
-| T94 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V115) | — |
+| T94 | **Contract card, délai clock, suspension workflow** (`plan-metier/54` R-54-01, R-54-02). Spec first | — | todo | — | — |
+| T95 | **Letter register** with generated number and stamped scan (`54` R-54-03) | — | todo | — | — |
+| T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06) | — | todo | — | — |
+| T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08) | — | todo | — | — |
+| T98 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | review | `claude/project-thread-zifdiv` (V115) | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -187,7 +191,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
-- **Faults of the scenarios (claude, 2026-12-23)** — T94, migration **V115**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with
+- **Faults of the scenarios (claude, 2026-12-23)** — T98, migration **V115**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with
   `hydra_month_closed`, never by reading `period_close` for one month. Not done: a contract signed does not count in « Engagé » before the work is accepted. `ChainTest.aStepThatMayNotBeOpened` looks for « 400 » in an answer
   that holds random ids: it can fail by chance.
 - **Taxes of a purchase (claude, 2026-12-23)** — T93, branch `claude/project-thread-2c0cxn`, migration **V114**, D225. Read the taxes of a day with `PurchaseTaxes.on`; TVA and TTC of an

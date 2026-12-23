@@ -290,18 +290,18 @@ market, and billing it is a warning, not a refusal; (c) an article already used 
 **D219 (23/12/2026, recommended option taken, T92)**: (a) an order or an invoice creates its supplier with the name only; (b) buyers may do it (owner's yes of 23/12/2026), the gérant can switch it off, and it never opens a RIB; (c) one record has
 several roles, `party.type` is the main one; (d) a blocked supplier takes no new order, its debt stays payable; (e) usual delay and TVA are proposed, never imposed. `docs/modules/cash/fournisseur-rapide.md`.
 
-**D220 (23/12/2026, recommended option taken, T94)**: closing a month also closes every older month of the same scope. Before, an older payment changed the closing balances of a
+**D220 (23/12/2026, recommended option taken, T98)**: closing a month also closes every older month of the same scope. Before, an older payment changed the closing balances of a
 closed month. The page names the older months; one that still has something to settle blocks the close (the gérant may go on with a reason). Months re-open from the latest.
 Replaces the « the month only » of D136.
 
-**D221 (23/12/2026, recommended option taken, T94)**: a subcontractor with a contract costs his accepted work, without VAT, on the last day of each attachement. His payments and his
+**D221 (23/12/2026, recommended option taken, T98)**: a subcontractor with a contract costs his accepted work, without VAT, on the last day of each attachement. His payments and his
 invoices without order nor delivery are no longer a cost: they pay that work. What is taken off his account (supplies, payments for him) comes off the cost, because it is already a cost
 of its own. An advance is not a cost. The article of the contract line gives the lot. *Work 6 000 HT, 5 000 paid of 7 140 TTC: cost 6 000, paid 4 201,681.*
 
-**D222 (23/12/2026, recommended option taken, T94)**: the same delivery note number of the same supplier, with an article in common, is refused within a year. With other articles it is
+**D222 (23/12/2026, recommended option taken, T98)**: the same delivery note number of the same supplier, with an article in common, is refused within a year. With other articles it is
 the other half of the delivery: allowed.
 
-**D223 (23/12/2026, recommended option taken, T94)**: before a payment to a subcontractor, HYDRA says what is due to him, and what would become an advance. It warns, it never blocks.
+**D223 (23/12/2026, recommended option taken, T98)**: before a payment to a subcontractor, HYDRA says what is due to him, and what would become an advance. It warns, it never blocks.
 A date more than two months ahead or more than a year old is said too.
 
 **D225 (23/12/2026, recommended option taken, T93)**: (a) the taxes of a purchase are a list of the company, with a first day and a reason for each value; (b) an invoice takes the value of its own date and keeps a copy; (c) the normal TVA is the one of
