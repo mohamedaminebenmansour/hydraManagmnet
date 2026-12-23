@@ -45,8 +45,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `doc_folder` | V8 | cash, config, document, project, stock | purchase, security, timeline | ⚠ |
 | `doc_folder_template` | V8 | — | config, document, project |  |
 | `doc_number_series` | V65 | — | — | orpheline |
-| `document` | V10 | config | cash, document, process, project, purchase, stock, ticket, user |  |
-| `document_revision` | V10 | — | cash, document, field, process, project, ticket |  |
+| `document` | V10 | config | cash, document, market, process, project, purchase, stock, ticket, user |  |
+| `document_revision` | V10 | — | cash, document, field, market, process, project, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
@@ -60,12 +60,18 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `item_alias` | V30 | — | imports, stock |  |
 | `mkt_bill_step` | V107 | market | — |  |
 | `mkt_caution` | V110 | market | — |  |
+| `mkt_contract_card` | V122 | market | config |  |
 | `mkt_decompte` | V91 | market | project, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
+| `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_market` | V91 | market | config, project, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
+| `mkt_service_order` | V122 | market | — |  |
+| `mkt_stop` | V122 | market | — |  |
+| `mkt_stop_cause` | V122 | market | — |  |
+| `mkt_stop_file` | V122 | market | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `notice_reader` | V104 | notice | — |  |
