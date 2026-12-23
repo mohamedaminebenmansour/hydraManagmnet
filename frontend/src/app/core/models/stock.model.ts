@@ -8,6 +8,7 @@
  *  VISUAL records with FR labels + colors + icons.
  * ============================================================================
  */
+import { InvoiceTax } from '@app/core/services/purchase-tax.service';
 
 // ── Backend value types (mirror StockMoveType / StockLocationType enums) ──
 
@@ -625,6 +626,8 @@ export interface Facture {
   lines?: FactureLine[];
   /** V1.3: kept back (tax, guarantee), what is paid / in approval / left, and the payments. */
   withheldAmount?: number;
+  /** T93: the taxes of the paper; empty on an invoice entered before. */
+  taxes?: InvoiceTax[];
   leftToPay?: number | null;
   balance?: { netToPay: number | null; paid: number; inProgress: number; leftToPay: number | null } | null;
   payments?: { movementId: string; number: string | null; date: string; paymentMode: string | null; amount: number;
@@ -688,6 +691,7 @@ export function mapFacture(raw: any): Facture {
     lineCount: raw?.lineCount ?? raw?.line_count ?? undefined,
     lines: Array.isArray(raw?.lines) ? raw.lines.map(mapFactureLine) : undefined,
     withheldAmount: Number(raw?.withheldAmount ?? 0),
+    taxes: Array.isArray(raw?.taxes) ? raw.taxes : [],
     leftToPay: raw?.balance?.leftToPay ?? raw?.leftToPay ?? null,
     balance: raw?.balance ?? null,
     payments: Array.isArray(raw?.payments) ? raw.payments : [],

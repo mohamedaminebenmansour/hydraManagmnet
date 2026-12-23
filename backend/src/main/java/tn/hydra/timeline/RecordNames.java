@@ -29,6 +29,7 @@ class RecordNames {
             Map.entry("role", "t.label"),
             Map.entry("purchase_order", "coalesce(t.number, t.reference, 'BC sans numéro')"),
             Map.entry("bon_livraison", "coalesce(t.reference, 'Réception sans numéro')"),
+            Map.entry("purchase_tax", "t.name"),
             Map.entry("facture", "coalesce(t.reference, 'Facture sans numéro')"),
             Map.entry("cash_movement", "coalesce(t.number, t.label, 'Opération sans numéro')"),
             Map.entry("mkt_decompte", "'n°' || t.number"),

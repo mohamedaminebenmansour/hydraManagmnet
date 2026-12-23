@@ -5,6 +5,7 @@ h2 { margin: 0; font-size: var(--hy-text-l); }
 dl { display: flex; flex-wrap: wrap; gap: var(--hy-4) var(--hy-6); align-items: flex-end; margin: 0; }
 dt { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
 dd { margin: 0; font-weight: 600; }
+dd small { display: block; color: var(--hy-wait); font-size: var(--hy-text-s); }
 .big { font-size: var(--hy-title); line-height: 1.15; }
 a { color: var(--hy-brand); font-weight: 600; }
 .paper { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); color: var(--hy-ink-2); }
