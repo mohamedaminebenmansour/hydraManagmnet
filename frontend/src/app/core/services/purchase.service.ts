@@ -116,8 +116,8 @@ export class PurchaseService {
     );
   }
 
-  confirmBc(id: string, edition?: string | null): Observable<PurchaseOrder | null> {
-    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/confirm`, {}, seen(edition)).pipe(
+  confirmBc(id: string, edition?: string | null, reason: string | null = null): Observable<PurchaseOrder | null> {
+    return this.http.post<AnyRaw>(`/api/purchase-orders/${id}/confirm`, { reason }, seen(edition)).pipe(
       map(raw => mapPurchaseOrder(raw)),
       catchError(err => { this.toastError(err, 'Confirmation impossible'); return of(null); })
     );

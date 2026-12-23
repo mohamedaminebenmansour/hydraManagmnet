@@ -113,6 +113,12 @@ export const ACTIONS: Record<string, string> = {
   SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
   SUB_CHARGE_DECIDED: 'Charge du sous-traitant décidée', SUB_CHARGE_LINKED: 'Charge liée au sous-traitant',
   SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant',
+  // contrôles avant une action (docs/modules/platform/controles.md)
+  CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
+  MARKET_ATTACHMENT_SIGNED: 'Attachement signé saisi', MARKET_ATTACHMENT_SIGNATURE_CANCELLED: 'Attachement signé annulé',
+  ARTICLE_TESTS_SAID: 'Essais demandés par article', QUALITY_TEST_RECORDED: 'PV d\'essai ajouté', QUALITY_TEST_CANCELLED: 'PV d\'essai annulé',
+  SUBCONTRACT_PROOFS_CHANGED: 'Papiers du contrat modifiés', SUBCONTRACT_SIGNED: 'Contrat marqué signé', SUBCONTRACT_UNSIGNED: 'Signature du contrat retirée',
+  ITEM_NEED_ADDED: 'Besoin du chantier ajouté', ITEM_NEED_REMOVED: 'Besoin du chantier retiré',
   // contrôle Excel
   CONTROLE_IMPORTED: 'Excel de caisse importé', CONTROLE_JUSTIFIED: 'Ligne justifiée', CONTROLE_VALIDATED: 'Contrôle validé', CONTROLE_ARTICLE_CHANGED: 'Article du contrôle modifié',
 };
@@ -136,6 +142,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' },
   mkt_caution: { icon: 'pi-shield', label: 'Caution' },
   cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, withholding_certificate: { icon: 'pi-file', label: 'Attestation de retenue' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
+  mkt_signed: { icon: 'pi-file', label: 'Attachement signé' }, quality_test: { icon: 'pi-check-circle', label: 'PV d\'essai' }, item_need: { icon: 'pi-list', label: 'Besoin du chantier' },
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
   ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },

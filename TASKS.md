@@ -166,13 +166,14 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T93 | **Taxes of a purchase**: a list the company changes (TVA, FODEC, stamp, others), each value with its first day, kept by the invoice (`docs/modules/purchase/taxes-achat.md`, V114, D225) | claude | done (PR #220) | `claude/project-thread-2c0cxn` | T85, T92 |
 | T94 | **Contract card, délai clock, suspension workflow** (`plan-metier/54` R-54-01, R-54-02). Spec first | — | todo | — | — |
 | T95 | **Letter register** with generated number and stamped scan (`54` R-54-03) | — | todo | — | — |
-| T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06) | — | todo | — | — |
-| T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08) | — | todo | — | — |
+| T96 | **Test-gated billing; signed attachement as master** (`54` R-54-05, R-54-06; `docs/modules/market/preuves-avant-facturation.md`, `docs/modules/platform/controles.md`, V119, D229) | claude | review | `claude/project-thread-dh8c7b` | T98 |
+| T103 | **Checks before an order**: look of the number, supplier, price, visa, ordered twice, more than the chantier needs (`54` R-54-11; `docs/modules/purchase/controles-commande.md`, V121, D231) | claude | review | same branch as T96 | T96 |
+| T97 | **ST gate and locked ST price** (`54` R-54-07, R-54-08; `docs/modules/subcontract/contrat-signe.md`, V120, D230) | claude | review | same branch | T96 |
 | T98 | **Faults found by the real-life scenarios**: closed months, cost of a subcontractor, delivery note twice, what is due before paying, order page, « Signalements » (D220 to D223) | claude | done (PR #221) | `claude/project-thread-zifdiv` (V115) | — |
 | T99 | **The holder of a box does his part**: receive, count, sign and explain on « Ma caisse », for his own box only (D224). It gives a right: merging it is the owner's yes | claude | done (PR #223) | `fix/box-holder-own-box` | T98 |
-| T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T93, T98 |
-| T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T100 |
-| T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | review (PR #225) | `claude/project-thread-2c0cxn` | T101 |
+| T100 | **Editable withholding rules**: rate, first day, minimum and maximum amount; the rule of each third party (`docs/modules/cash/retenue-a-la-source.md`, V116, D226) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T93, T98 |
+| T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T100 |
+| T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T101 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -195,6 +196,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Checks before an action (claude, 2026-12-23)** — T96, T97, T103, branch `claude/project-thread-dh8c7b`, migrations **V119 to V121**, D229 to D231, on top of T98. A new « warn or block » is one line in `guard/Control`, never an `if` in a service:
+  give the fact to `ControlGate`. Not done: PV typed by the chef de chantier (`52` W-02), staff of the tender who becomes a subcontractor. SG2 will read the contract card of T94 when it is merged.
 - **Holder of a box (claude, 2026-12-23)** — T99, D224, no migration, on top of T98. `MyBoxDesk` checks « this box is mine » and « this thing belongs to this box », then calls the cash services. A line of « Accueil » or « Mes actions »
   opens with `actionTarget(action, can)`, which sends a holder without `CASH_READ` to « Ma caisse ». The demo's site manager has the role CONDUCTEUR: test rights with the real `CHEF_CHANTIER`.
 - **Faults of the scenarios (claude, 2026-12-23)** — T98, migration **V115**, D220 to D223. The cost of a subcontractor is read in `cost_part` (kind `SUBCONTRACT`), never from his payments. Ask « is this day closed » with

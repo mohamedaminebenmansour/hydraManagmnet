@@ -19,18 +19,29 @@ public class DocumentNumbering {
     static final Map<String, String> PREFIXES = Map.of("BC", "BC", "OP", "OP", "PV", "PV", "BP", "BP", "RC", "RC");
 
     private final JdbcTemplate jdbc;
+    private final NumberFormats formats;
 
-    public DocumentNumbering(JdbcTemplate jdbc) {
+    public DocumentNumbering(JdbcTemplate jdbc, NumberFormats formats) {
         this.jdbc = jdbc;
+        this.formats = formats;
+    }
+
+    /** The number of a BC, written as the company chose (T103); the counter is the same whatever the look. */
+    public String nextOrder(UUID orgId, UUID projectId, int year) {
+        return formats.write(orgId, projectId, year, take(orgId, "BC", year));
     }
 
     public String next(UUID orgId, String docType, int year) {
+        return format(PREFIXES.get(docType), year, take(orgId, docType, year));
+    }
+
+    private int take(UUID orgId, String docType, int year) {
         String prefix = PREFIXES.get(docType);
         if (prefix == null) throw new IllegalArgumentException("Unknown document type: " + docType);
         Integer n = jdbc.queryForObject("select hydra_next_number(?, ?, ?, ?)", Integer.class,
                 orgId, docType, year, prefix);
         if (n == null) throw new IllegalStateException("No number for " + docType);
-        return format(prefix, year, n);
+        return n;
     }
 
     /** {@code BC-2026-0001}; past 9999 the counter simply gets longer. */

@@ -310,6 +310,24 @@ Questions du plan `docs/product/planning-2026-12-22/11-REAL-SITE-FILE-AND-PLAN.m
 
 Accords demandés, sans rapport avec ces réponses : T87 (une identité par article), T79, T88, T85 et T89. L'état est dans `TASKS.md`.
 
+## W. Contrôles avant d'agir (T96, T97, T103)
+
+Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HYDRA garde la valeur par défaut.
+
+| # | Question | Qui | Par défaut | Où le changer |
+|---|---|---|---|---|
+| W-01 | Quels essais vos clients demandent-ils, pour quels articles ? Un essai de pression par quelle longueur ? | I, G | Pression, étanchéité, désinfection, béton 28 jours, compactage ; une personne confirme article par article | « Contrôles », liste « Essais » |
+| W-02 | Le chef de chantier saisit-il lui-même les PV d'essai ? | G | Non : conducteur, chef de projet, finance ou achats | Rôles et accès |
+| W-03 | Le client signe-t-il un cumul ou seulement la quantité du mois ? | I | Le cumul ; un article absent du papier garde son cumul d'avant | Code (petit) |
+| W-04 | Peut-on émettre un décompte sans attachement signé ? Ou avec une quantité différente ? | G | Oui, avec un avertissement | « Contrôles » |
+| W-05 | Pour quels marchés l'acheteur doit-il accepter le sous-traitant par écrit ? (complète H-11) | G, I | HYDRA demande la réponse sur chaque contrat | Contrat, onglet « Contrat » |
+| W-06 | Quelles clauses doivent toujours être dans un contrat de sous-traitance ? (complète H-10) | G | Fournitures, déductions, retenue de garantie, pénalités, assurances | « Contrôles », liste des clauses |
+| W-07 | Un associé ou un salarié payé comme sous-traitant : qui certifie son travail ? | G | Une autre personne, sinon HYDRA bloque | « Contrôles » |
+| W-08 | Prix du sous-traitant : « marché moins combien » ? Quel écart acceptez-vous ? | G | Pas de règle : HYDRA prévient au-dessus du prix du client | Contrat, et « Contrôles » |
+| W-09 | « Au-dessus de 1 000 TND il faut quelque chose comme ça » : pensiez-vous au timbre, à la retenue à la source ou à un visa ? | G | Retenue : T100 à T102. Commande sans visa : avertissement dès 1 000 TND | « Contrôles », « Taux » |
+| W-10 | Quel numéro voulez-vous sur vos bons de commande ? | G, A | BC-2026-0001 | « Contrôles » |
+| W-11 | Quelle perte acceptez-vous sur le tuyau et le béton (2 %, 5 %) ? À partir de quand une commande est-elle « en double » ? | I, A | 0 % de dépassement ; 30 jours | « Contrôles » |
+
 ## Z. Déjà répondu ou mis de côté
 
 | Question | Réponse | Source |

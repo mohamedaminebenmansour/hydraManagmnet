@@ -80,7 +80,7 @@
           <section aria-label="Travaux">
             <div class="bar">
               @if (d.rights.write) { <hydra-button icon="sign" label="Modifier le contrat" (press)="form().show(d)" /> }
-              @if (d.rights.validate && d.validatedCount) { <hydra-button icon="add" label="Avenant" (press)="openAmendment()" /> }
+              @if (d.rights.validate && (d.validatedCount || d.signed)) { <hydra-button icon="add" label="Avenant" (press)="openAmendment()" /> }
               @if (d.rights.validate && d.contract.receivedOn) {
                 <hydra-button icon="redo" [busy]="busy() === 'reception'" label="Retirer la libération" (press)="reception()" />
               } @else if (d.rights.validate) {
@@ -109,8 +109,8 @@
                   </li>
                 }
               </ul>
-            } @else if (d.validatedCount) {
-              <p class="hint">Un attachement est validé : une quantité en plus ou une ligne nouvelle passe par un avenant, qui garde la trace du changement.</p>
+            } @else if (d.validatedCount || d.signed) {
+              <p class="hint">{{ d.signed ? 'Le contrat est signé' : 'Un attachement est validé' }} : une quantité en plus ou une ligne nouvelle passe par un avenant, qui garde la trace du changement.</p>
             }
           </section>
         }
@@ -188,6 +188,7 @@
             </ul>
           </section>
         }
+        @case ('contrat') { <section aria-label="Contrat"><app-contract-proofs [contract]="d.contract.id" [mark]="d" (changed)="load()" /></section> }
         @case ('paiements') {
           <section aria-label="Paiements">
             <p class="hint">Les paiements à {{ d.contract.partyName }} sur {{ d.contract.projectName }}, payés ou en attente de visa. Un paiement contre-passé ne compte pas.

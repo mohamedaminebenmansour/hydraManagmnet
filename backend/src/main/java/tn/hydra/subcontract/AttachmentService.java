@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.subcontract.AccountQuery.Line;
 import tn.hydra.subcontract.SubcontractAccess.Header;
 import tn.hydra.user.AppUser;
@@ -19,9 +20,11 @@ import java.text.DecimalFormatSymbols;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -39,7 +42,8 @@ public class AttachmentService {
     public record PreviewLine(UUID contractLineId, String designation, String unit, BigDecimal unitPrice, BigDecimal contractQuantity,
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over) {}
 
-    public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors) {}
+    /** points: what the contract still lacks, with what the company does about it (T97). */
+    public record Preview(List<PreviewLine> lines, BigDecimal periodAmount, BigDecimal afterAmount, List<String> warnings, List<String> errors, List<ControlGate.Point> points) {}
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -48,7 +52,12 @@ public class AttachmentService {
     private final AccountQuery query;
     private final EventLogService audit;
 
-    public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit) {
+    private final ContractProofs proofs;
+    private final ControlGate gate;
+
+    public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit, ContractProofs proofs, ControlGate gate) {
+        this.proofs = proofs;
+        this.gate = gate;
         this.jdbc = jdbc;
         this.access = access;
         this.query = query;
@@ -93,7 +102,7 @@ public class AttachmentService {
             afterAmount = afterAmount.add(Account.money(after.multiply(l.unitPrice())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
-        return new Preview(out, periodAmount, afterAmount, warnings, errors);
+        return new Preview(out, periodAmount, afterAmount, warnings, errors, gate.points(me.getOrgId(), proofs.of(me, h, periodAmount, Set.of(me.getId()))));
     }
 
     @Transactional
@@ -128,9 +137,9 @@ public class AttachmentService {
         audit.log("SUB_ATTACHMENT_CHANGED", "sub_attachment", id, "{}");
     }
 
-    /** ST5: validated = frozen. Checked again here, on the stored quantities. Returns the warnings (over the contract), said once. */
+    /** ST5: validated = frozen. Checked again here, on the stored quantities. reason: asked by a control of the company (CT3). Returns the warnings (over the contract), said once. */
     @Transactional
-    public List<String> validate(AppUser me, UUID id, Integer version) {
+    public List<String> validate(AppUser me, UUID id, Integer version, String reason) {
         Header h = access.headerOf(me, "sub_attachment", id, SubcontractAccess.VALIDATE);
         draft(me, id, version);
         List<Qty> stored = jdbc.query("select contract_line_id, quantity from sub_attachment_line where attachment_id = ?",
@@ -140,12 +149,22 @@ public class AttachmentService {
         Preview p = preview(me, h, stored);
         if (!p.errors().isEmpty()) throw new BusinessRuleException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
+        gate.pass(me, "sub_attachment", id, h.projectId(), proofs.of(me, h, p.periodAmount(), hands(me, id)), reason);
         jdbc.update("""
                 update sub_attachment set status = 'VALIDATED', validated_by = ?, validated_at = now(), version = version + 1, updated_by = ?, updated_at = now()
                  where id = ?
                 """, me.getId(), me.getId(), id);
         audit.log("SUB_ATTACHMENT_VALIDATED", "sub_attachment", id, "{}");
         return p.warnings();
+    }
+
+    /** SG4: who validates, and who typed or changed the quantities. */
+    private Set<UUID> hands(AppUser me, UUID id) {
+        Set<UUID> out = new HashSet<>(Set.of(me.getId()));
+        jdbc.query("select created_by, updated_by from sub_attachment where id = ?", rs -> {
+            for (int i = 1; i <= 2; i++) if (rs.getObject(i) != null) out.add(rs.getObject(i, UUID.class));
+        }, id);
+        return out;
     }
 
     @Transactional

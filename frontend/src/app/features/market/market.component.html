@@ -93,8 +93,10 @@
           <section aria-label="Décomptes">
             <hydra-grid [columns]="decColumns" [rows]="decRows()" [total]="d.decomptes.length" [size]="100" [totals]="decTotals()" [statusVisual]="look"
                         emptyText="Aucun décompte : « Nouveau décompte » pour reprendre l'attachement signé de la période." (rowClick)="pick($event)" />
+            @if (signed(); as g) { @if (draft(); as x) { <app-signed-paper [decompte]="x" [lines]="d.lines" [page]="g" [today]="today" (changed)="loadSigned()" /> } }
             @if (shown(); as s) {
               <h2 class="sub">{{ s.opening ? 'Situation de départ, décompte' : 'Décompte' }} n°{{ s.number }} au {{ day(s.periodEnd) }}</h2>
+              @if (signed(); as g) { @if (!s.opening) { <app-signed-paper [decompte]="s" [lines]="d.lines" [page]="g" [today]="today" (changed)="loadSigned()" /> } }
               @if (bill(); as b) { <app-bill-life [bill]="b" [canSay]="!!d.life?.rights?.steps" [today]="today" (saved)="load()" /> }
               <table class="account calc" aria-label="Calcul du décompte">
                 <tbody>
@@ -119,6 +121,7 @@
             <p class="hint">Un encaissement se saisit dans Trésorerie (entrée d'argent), avec ce client comme tiers et ce chantier. HYDRA ne fait jamais de facture à partir d'un paiement.</p>
           </section>
         }
+        @case ('essais') { <section aria-label="Essais"><app-tests [project]="d.market.projectId" [today]="today" /></section> }
         @case ('attendu') { <section aria-label="À recevoir"><app-money-to-come [market]="d.market.id" [mark]="d" /></section> }
       }
     </div>

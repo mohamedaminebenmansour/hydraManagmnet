@@ -172,12 +172,15 @@ public class PurchaseOrderController {
         return Map.of("deleted", true);
     }
 
+    /** reason: when a control of the company asks for one (T103). */
+    public record ConfirmBody(String reason) {}
+
     // ── STATUS TRANSITIONS ───────────────────────────────────────────────
 
     @PostMapping("/{id}/confirm")
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
-    public PurchaseOrderService.BcResponse confirm(@PathVariable UUID id, Authentication auth) {
-        return editions.save(Editions.Kind.ORDER, id, () -> drafts.confirm(auth, id));
+    public PurchaseOrderService.BcResponse confirm(@PathVariable UUID id, @RequestBody(required = false) ConfirmBody body, Authentication auth) {
+        return editions.save(Editions.Kind.ORDER, id, () -> drafts.confirm(auth, id, body == null ? null : body.reason()));
     }
 
     @PostMapping("/{id}/cancel")

@@ -307,6 +307,16 @@ A date more than two months ahead or more than a year old is said too.
 **D224 (23/12/2026, recommended option, T99; it gives a right, so the owner says yes by merging)**: the holder of a cash box does his part without the right to read the cash pages: he receives,
 counts, signs and explains, for the boxes he holds now and nothing else. Without it a site manager was asked to confirm money he could not open. Rules MC7 to MC10: `docs/modules/field/ma-caisse.md`.
 
+**D229 (23/12/2026, recommended option taken, V119, T96)**: (a) one gate for all the checks before an action: the module finds the facts, the company chooses « ne rien dire, prévenir, demander un motif, bloquer » and from which amount; (b) on the first day
+everything warns, default of `52` U-13, except the person paid who certifies his own work, blocked; (c) who went on is kept with the reason; (d) a test proposed by HYDRA counts only once a person says yes; (e) the signed cumul is the reference, an issued
+décompte stays frozen. `docs/modules/platform/controles.md`, `docs/modules/market/preuves-avant-facturation.md`.
+
+**D230 (23/12/2026, recommended option taken, V120, T97)**: (a) a subcontract marked signed changes only by an avenant, before any work too; (b) a person says if the public buyer must accept the subcontractor (décret 2014-1039, art. 88 and 89); (c) the person
+paid by the contract neither types nor validates its work; (d) a price is compared without VAT with the client's, only on lines linked to an article in the same unit. `docs/modules/subcontract/contrat-signe.md`.
+
+**D231 (23/12/2026, recommended option taken, V121, T103)**: (a) the look of the BC number is a setting, its counter is not; (b) the same item in the same quantity for the same chantier within 30 days is said; (c) the need of a chantier is typed by a person, as
+a quantity or per unit of an article, and HYDRA never guesses it. `docs/modules/purchase/controles-commande.md`.
+
 **D225 (23/12/2026, recommended option taken, T93)**: (a) the taxes of a purchase are a list of the company, with a first day and a reason for each value; (b) an invoice takes the value of its own date and keeps a copy; (c) the normal TVA is the one of
 the company, typed once; (d) proposed, never imposed: the amount of the paper wins and a gap with the calculation is only said; (e) FODEC enters the base of the TVA, not yet the cost of the chantier (accountant, `52` K-18). `docs/modules/purchase/taxes-achat.md`.
 

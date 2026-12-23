@@ -1,0 +1,94 @@
+package tn.hydra.guard;
+
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.user.AppUser;
+
+import java.util.List;
+import java.util.UUID;
+
+/** CT5: the short lists a company edits itself: kinds of test (TEST), clauses of a subcontract (CLAUSE). An item is stopped, never deleted. */
+@Service
+public class CompanyLists {
+
+    public enum Kind { TEST, CLAUSE }
+
+    /** id null: a value of the first day, before the company opened its list. */
+    public record Item(UUID id, String label, String words, boolean stopped) {}
+
+    private static final List<Item> TESTS = List.of(
+            first("Pression", "conduite, canalisation, tuyau, pehd, pvc, fonte, refoulement, adduction"),
+            first("Étanchéité", "réservoir, bassin, bâche, cuve, château d'eau, station de pompage"),
+            first("Désinfection", "eau potable, réservoir, aep"),
+            first("Béton 28 jours", "béton armé, béton de structure, radier, voile, coupole"),
+            first("Compactage", "remblai, compactage"));
+    private static final List<Item> CLAUSES = List.of(first("Fournitures : qui fournit quoi", null), first("Déductions", null), first("Retenue de garantie", null),
+            first("Pénalités de retard", null), first("Assurances", null));
+
+    private final JdbcTemplate jdbc;
+    private final EventLogService audit;
+
+    public CompanyLists(JdbcTemplate jdbc, EventLogService audit) {
+        this.jdbc = jdbc;
+        this.audit = audit;
+    }
+
+    /** Reads only: safe anywhere. */
+    public List<Item> read(UUID orgId, Kind kind) {
+        List<Item> own = jdbc.query("select id, label, words, stopped_at is not null from company_list_item where org_id = ? and list = ? order by sort_order, label",
+                (rs, n) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBoolean(4)), orgId, kind.name());
+        return own.isEmpty() ? firstDay(kind) : own;
+    }
+
+    public List<Item> active(UUID orgId, Kind kind) {
+        return read(orgId, kind).stream().filter(i -> !i.stopped()).toList();
+    }
+
+    /** The list with its ids: the values of the first day are written the first time somebody opens it. */
+    @Transactional
+    public List<Item> open(UUID orgId, Kind kind) {
+        List<Item> now = read(orgId, kind);
+        if (now.getFirst().id() != null) return now;
+        int order = 10;
+        for (Item i : now) {
+            jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order) values (?, ?, ?, ?, ?) on conflict do nothing", orgId, kind.name(), i.label(), i.words(), order);
+            order += 10;
+        }
+        return read(orgId, kind);
+    }
+
+    /** id null: a new item. */
+    @Transactional
+    public void save(AppUser me, Kind kind, UUID id, String label, String words, boolean stopped) {
+        open(me.getOrgId(), kind);
+        String name = label == null ? "" : label.trim().replaceAll("\\s+", " "), w = words == null || words.isBlank() ? null : words.trim();
+        if (name.length() < 2 || name.length() > 80) throw new BadRequestException("LIST_LABEL_INVALID", "Le nom a de 2 à 80 caractères.");
+        if (w != null && w.length() > 300) throw new BadRequestException("LIST_WORDS_TOO_LONG", "Les mots ont 300 caractères au plus.");
+        try {
+            if (id == null) {
+                jdbc.update("insert into company_list_item (org_id, list, label, words, sort_order, created_by) values (?, ?, ?, ?, 1000, ?)", me.getOrgId(), kind.name(), name, w, me.getId());
+            } else if (jdbc.update("""
+                    update company_list_item set label = ?, words = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end where id = ? and org_id = ? and list = ?
+                    """, name, w, stopped, id, me.getOrgId(), kind.name()) == 0) {
+                throw new ResourceNotFoundException("LIST_ITEM_NOT_FOUND", "Cette ligne n'existe plus : rechargez la page.");
+            }
+        } catch (DuplicateKeyException e) {
+            throw new BusinessRuleException("LIST_LABEL_TAKEN", "« " + name + " » est déjà dans la liste.");
+        }
+        audit.log("COMPANY_LIST_CHANGED", "organization", me.getOrgId(), "{\"list\":\"" + kind + "\"}");
+    }
+
+    private static List<Item> firstDay(Kind kind) {
+        return kind == Kind.TEST ? TESTS : CLAUSES;
+    }
+
+    private static Item first(String label, String words) {
+        return new Item(null, label, words, false);
+    }
+}

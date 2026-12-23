@@ -1,0 +1,66 @@
+package tn.hydra.guard;
+
+import java.math.BigDecimal;
+
+/**
+ * The checks made before an action (docs/modules/platform/controles.md CT1). Each one has a value of the first day here; the company changes it on
+ * « Entreprise », tab « Contrôles ». A new check = one line here, and the module that knows the facts gives its {@link ControlGate.Found}.
+ */
+public enum Control {
+
+    TEST_MISSING(Group.BILL, "Essai manquant", "Des travaux facturés n'ont pas de PV d'essai conforme pour toute leur quantité.", Mode.WARN),
+    ATTACHMENT_UNSIGNED(Group.BILL, "Attachement non signé", "Le décompte part sans attachement signé par le client.", Mode.WARN),
+    SIGNED_DIFFERENT(Group.BILL, "Quantité différente du papier signé", "Le cumul du décompte n'est pas celui que le client a signé.", Mode.WARN),
+    SIGNED_OTHER_NAME(Group.BILL, "Signé au nom d'une autre entreprise", "Le papier n'est ni à votre raison sociale ni au nom d'un de vos groupements.", Mode.WARN),
+
+    SUB_NOT_SIGNED(Group.SUB, "Contrat pas signé", "Le travail d'un sous-traitant est validé avant son contrat signé.", Mode.WARN),
+    SUB_APPROVAL(Group.SUB, "Accord de l'acheteur public", "L'acheteur public n'a pas encore accepté ce sous-traitant, ou personne n'a dit s'il le faut.", Mode.WARN),
+    SUB_CLAUSES(Group.SUB, "Clauses absentes", "Une clause de votre liste n'est pas dans le contrat.", Mode.WARN),
+    SUB_PAYEE_CERTIFIES(Group.SUB, "Celui qui est payé certifie", "La personne qui valide ou saisit le travail est celle que ce contrat paie.", Mode.BLOCK),
+    SUB_PRICE_RULE(Group.SUB, "Prix du sous-traitant", "Un prix dépasse la règle du contrat (prix du marché moins x %), ou le prix du client.", Mode.WARN, "Écart accepté", "%", BigDecimal.ZERO),
+
+    ORDER_SUPPLIER(Group.ORDER, "Commande sans fournisseur", "Le bon de commande part sans fournisseur.", Mode.WARN),
+    ORDER_PRICE(Group.ORDER, "Ligne sans prix", "Une ligne du bon de commande n'a pas de prix.", Mode.WARN),
+    ORDER_APPROVER(Group.ORDER, "Commande sans visa", "Aucun circuit de visa ne s'applique à cette commande : personne d'autre ne la voit avant qu'elle parte.", Mode.WARN,
+            new BigDecimal("1000")),
+    ORDER_DUPLICATE(Group.ORDER, "Commande en double", "La même quantité du même article est déjà commandée pour ce chantier.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("30")),
+    ORDER_OVER_MARKET(Group.ORDER, "Plus que le besoin du chantier", "Le total commandé dépasse ce qu'il faut pour les quantités du marché.", Mode.WARN, "Dépassement accepté", "%", BigDecimal.ZERO);
+
+    public enum Group { BILL, SUB, ORDER }
+
+    /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. BLOCK: refused. */
+    public enum Mode { OFF, WARN, REASON, BLOCK }
+
+    final Group group;
+    final String label;
+    final String help;
+    final Mode mode;
+    final BigDecimal fromAmount;
+    /** null: this check has no limit. */
+    final String limitLabel;
+    final String limitUnit;
+    final BigDecimal limit;
+
+    Control(Group group, String label, String help, Mode mode) {
+        this(group, label, help, mode, BigDecimal.ZERO, null, null, null);
+    }
+
+    Control(Group group, String label, String help, Mode mode, BigDecimal fromAmount) {
+        this(group, label, help, mode, fromAmount, null, null, null);
+    }
+
+    Control(Group group, String label, String help, Mode mode, String limitLabel, String limitUnit, BigDecimal limit) {
+        this(group, label, help, mode, BigDecimal.ZERO, limitLabel, limitUnit, limit);
+    }
+
+    Control(Group group, String label, String help, Mode mode, BigDecimal fromAmount, String limitLabel, String limitUnit, BigDecimal limit) {
+        this.group = group;
+        this.label = label;
+        this.help = help;
+        this.mode = mode;
+        this.fromAmount = fromAmount;
+        this.limitLabel = limitLabel;
+        this.limitUnit = limitUnit;
+        this.limit = limit;
+    }
+}
