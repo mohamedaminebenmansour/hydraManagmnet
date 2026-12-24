@@ -26,4 +26,4 @@ receptions already made. **The old page was always empty**: it read the answer o
 Tests: `ReceptionListTest`, `bl-form.spec.ts`.
 
 ## 5. Not in this step
-The page of one reception keeps most of its old look (T22). A reception sent again after a cut can leave one unused draft: it changes no stock, abandon it.
+The page of one reception has the look of the site pages (T129): it says when it cannot be loaded, and asks before a draft is given up. A reception sent again after a cut can leave one unused draft: it changes no stock, abandon it.
