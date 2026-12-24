@@ -57,9 +57,10 @@ Proposals for `docs/core/FRONT-COMPONENTS.md` and `DESIGN-RULES.md`. The account
 
 `move-form.component.ts` will not get the new acts. A piece of `shared/` may change its look freely; if its **inputs** change, say it in « Handoff notes »: quotes and catalogue already use `hydra-page`, `hydra-field`, `hydra-pick`, `hydra-grid`, `hydra-filter-bar`, `hydra-panel`, `hydra-history`.
 
-## 6. Numbers and order: a real risk
-- Taken by the open branches: V139 (quotes), V140 (catalogue), V141 and V142 (T140, T141); T140 to T142; D262 to D264. **The material takes T143, T144, T145 and D265.** Its first specification said T140 to T142 and V141: that branch, `feature/material-tracking`, is replaced by this one.
-- **Flyway refuses an older number after a newer one.** If V141 reaches `main` first, V139 and V140 must be renumbered before their merge. Simplest order: PR 253, `feature/supplier-quotes`, `feature/item-catalogue`, then the branch with V141. The owner chooses; account2 renumbers if the order is another one.
+## 6. Numbers and order
+- The material takes T143, T144, T145 and D265. Its first specification said T140 to T142: that branch, `feature/material-tracking`, is replaced by this one.
+- V141 and V142 are on `main`, V143 is in PR 258. The quotes became **V144** and the catalogue **V145**: Flyway refuses an older number after a newer one. Order: PR 258, then the quotes, then the catalogue. Next free: V146.
+- Before taking a number, look at the open pull requests, not only at `main`.
 
 ## 7. When it is ready
 1. The design account makes pieces 1 and 2 (then 3 to 5) with their page in `FRONT-COMPONENTS.md` and a spec, on its own branch.
