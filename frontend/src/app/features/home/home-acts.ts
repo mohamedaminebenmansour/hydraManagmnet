@@ -17,7 +17,8 @@ const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'day' | '
   order: { label: 'Nouvelle commande', short: 'Commande', icon: 'buy', link: '/stock/commandes/new', perm: PERM.PURCHASE_WRITE },
   invoice: { label: 'Nouvelle facture', short: 'Facture', icon: 'document', link: '/stock/factures/new', perm: PERM.INVOICE_WRITE },
   receive: { label: 'Réceptionner', short: 'Réception', icon: 'delivery', link: '/stock/receptions/new', perm: PERM.STOCK_MOVE },
-  move: { label: 'Mouvement de matériel', short: 'Matériel', icon: 'stock', link: '/stock/mouvements/new', perm: PERM.STOCK_MOVE },
+  /** T117: what leaves the store, for which article. An entry has its own act: « Réceptionner ». */
+  move: { label: 'Sortir du matériel', short: 'Sortie', icon: 'stock', link: '/stock/sorties/new', perm: PERM.STOCK_MOVE },
   /** T59: people, machines, quantity and photos of the day in one form; it replaces « Travail réalisé » for who works on site. */
   day: { label: 'Fiche du jour', short: 'Fiche du jour', icon: 'work', link: '/fiches', params: { nouveau: '1' }, perm: PERM.SITE_DAY_READ },
   work: { label: 'Travail réalisé', short: 'Travail', icon: 'work', link: '/terrain', params: { nouveau: 'WORK' }, perm: PERM.FIELD_CREATE },

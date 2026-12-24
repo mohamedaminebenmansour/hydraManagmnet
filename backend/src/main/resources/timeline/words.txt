@@ -837,7 +837,7 @@ from_amount = À partir de | money
 limit_value = Limite | number
 
 [company_list_item] Liste de l'entreprise (title = label)
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel
 label = Nom
 words = Mots reconnus
 sort_order = -

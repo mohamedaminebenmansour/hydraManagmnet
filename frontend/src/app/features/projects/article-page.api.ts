@@ -13,6 +13,8 @@ export interface ArticlePage {
     works: { kind: 'PEOPLE' | 'MACHINE'; name: string; hours: number; amount: number | null; team?: string | null; fuel?: number | null }[] };
   contracts: { id: string; party: string; reference: string; quantity: number; done: number; unit: string }[] | null;
   materials: { name: string; unit: string; perUnit: number; needed: number | null; received: number }[] | null;
+  /** T117: what left the stores for this article. */
+  exits?: { name: string; unit: string; used: number; lost: number }[] | null;
   result: { billed: number; cost: number; margin: number } | null;
 }
 

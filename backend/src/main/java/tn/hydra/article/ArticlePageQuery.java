@@ -57,7 +57,10 @@ public class ArticlePageQuery {
     /** billed − cost, both without tax. */
     public record Result(BigDecimal billed, BigDecimal cost, BigDecimal margin) {}
 
-    public record Page(Head head, Laid laid, MarketQuery.ArticleBill billed, Cost cost, Time time, List<Contract> contracts, List<Material> materials, Result result) {}
+    /** T117: what left the stores for this article, cancelled exits left out. used: for the work. lost: said as a loss. */
+    public record Exit(String name, String unit, BigDecimal used, BigDecimal lost) {}
+
+    public record Page(Head head, Laid laid, MarketQuery.ArticleBill billed, Cost cost, Time time, List<Contract> contracts, List<Material> materials, Result result, List<Exit> exits) {}
 
     private final JdbcTemplate jdbc;
     private final MarketQuery markets;
@@ -79,7 +82,8 @@ public class ArticlePageQuery {
         Cost cost = sees.cost() ? cost(org, projectId, key, laid.quantity()) : null;
         Result result = billed == null || billed.amountHt() == null || cost == null ? null : new Result(billed.amountHt(), cost.cost(), billed.amountHt().subtract(cost.cost()));
         return new Page(head, laid, billed, cost, time(org, projectId, articleId, laid.quantity(), sees.cost()), sees.contracts() ? contracts(org, projectId, articleId) : null,
-                sees.material() ? materials(org, projectId, articleId, head.quantity()) : null, result);
+                sees.material() ? materials(org, projectId, articleId, head.quantity()) : null, result,
+                sees.material() ? exits(org, projectId, articleId) : null);
     }
 
     private Head head(UUID org, UUID project, UUID article, boolean prices) {
@@ -172,6 +176,15 @@ public class ArticlePageQuery {
                   from item_need n join stock_item i on i.id = n.item_id where n.org_id = ? and n.project_id = ? and n.article_id = ? order by i.name
                 """, (rs, i) -> new Material(rs.getString(1), rs.getString(2), rs.getBigDecimal(3),
                 planned == null ? null : rs.getBigDecimal(3).multiply(planned).setScale(3, RoundingMode.HALF_UP), rs.getBigDecimal(4)), org, project, article);
+    }
+
+    private List<Exit> exits(UUID org, UUID project, UUID article) {
+        return jdbc.query("""
+                select i.name, m.uom, coalesce(sum(m.qty) filter (where e.kind = 'WORK'), 0), coalesce(sum(m.qty) filter (where e.kind = 'LOSS'), 0)
+                  from stock_exit e join stock_exit_line x on x.exit_id = e.id join stock_move m on m.id = x.move_id join stock_item i on i.id = m.item_id
+                 where e.org_id = ? and e.project_id = ? and e.article_id = ? and not exists (select 1 from stock_move r where r.reverses_id = m.id)
+                 group by i.id, i.name, m.uom order by i.name
+                """, (rs, i) -> new Exit(rs.getString(1), rs.getString(2), rs.getBigDecimal(3), rs.getBigDecimal(4)), org, project, article);
     }
 
     private static BigDecimal hours(List<Work> works, String kind) {

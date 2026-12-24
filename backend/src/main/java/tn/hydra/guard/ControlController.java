@@ -41,7 +41,7 @@ public class ControlController {
         this.formats = formats;
     }
 
-    public record Page(List<ControlRules.Setting> controls, List<CompanyLists.Item> tests, List<CompanyLists.Item> clauses, NumberFormats.Look orderNumber) {}
+    public record Page(List<ControlRules.Setting> controls, List<CompanyLists.Item> tests, List<CompanyLists.Item> clauses, NumberFormats.Look orderNumber, List<CompanyLists.Item> lossCauses) {}
 
     public record RuleBody(Control.Mode mode, BigDecimal fromAmount, BigDecimal limit) {}
 
@@ -54,7 +54,8 @@ public class ControlController {
     @GetMapping
     public Page page(Authentication auth) {
         AppUser me = rules.me(auth);
-        return new Page(rules.settings(me), lists.open(me.getOrgId(), CompanyLists.Kind.TEST), lists.open(me.getOrgId(), CompanyLists.Kind.CLAUSE), formats.look(me.getOrgId()));
+        return new Page(rules.settings(me), lists.open(me.getOrgId(), CompanyLists.Kind.TEST), lists.open(me.getOrgId(), CompanyLists.Kind.CLAUSE), formats.look(me.getOrgId()),
+                lists.open(me.getOrgId(), CompanyLists.Kind.LOSS_CAUSE));
     }
 
     @PutMapping("/{code}")

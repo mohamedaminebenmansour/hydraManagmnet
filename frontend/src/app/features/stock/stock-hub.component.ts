@@ -16,6 +16,7 @@ interface QuickAction {
   label: string;
   hint: string;
   path: string;
+  params: Record<string, string>;
 }
 
 /**
@@ -63,7 +64,7 @@ interface QuickAction {
         <h2><i class="pi pi-bolt"></i> Actions rapides</h2>
         <div class="qa-grid">
           @for (qa of quickActions; track qa.type) {
-            <a class="qa-tile" [routerLink]="qa.path"
+            <a class="qa-tile" [routerLink]="qa.path" [queryParams]="qa.params"
                [style.--qa-color]="mtv(qa.type).color"
                [style.--qa-soft]="mtv(qa.type).soft"
                [class.disabled]="!canMove()">
@@ -325,10 +326,9 @@ export class StockHubComponent implements OnInit {
   });
 
   readonly quickActions: QuickAction[] = [
-    { type: 'IN',         icon: STOCK_MOVE_TYPE_VISUAL['IN'].icon,         label: 'Entrée',         hint: 'Réceptionner un article',  path: '/stock/mouvements/new?type=IN' },
-    { type: 'OUT',        icon: STOCK_MOVE_TYPE_VISUAL['OUT'].icon,        label: 'Sortie',          hint: 'Sortir du stock',          path: '/stock/mouvements/new?type=OUT' },
-    { type: 'TRANSFER',   icon: STOCK_MOVE_TYPE_VISUAL['TRANSFER'].icon,   label: 'Transfert',       hint: 'Déplacer entre emplacements', path: '/stock/mouvements/new?type=TRANSFER' },
-    { type: 'DIRECT_USE', icon: STOCK_MOVE_TYPE_VISUAL['DIRECT_USE'].icon, label: 'Consommation',    hint: 'Carburant / conso chantier', path: '/stock/mouvements/new?type=DIRECT_USE' },
+    { type: 'IN',         icon: STOCK_MOVE_TYPE_VISUAL['IN'].icon,         label: 'Entrée',         hint: 'Réceptionner un article',  path: '/stock/mouvements/new', params: { type: 'IN' } },
+    { type: 'OUT',        icon: STOCK_MOVE_TYPE_VISUAL['OUT'].icon,        label: 'Sortie',          hint: 'Pour un article, ou une perte', path: '/stock/sorties/new', params: {} },
+    { type: 'TRANSFER',   icon: STOCK_MOVE_TYPE_VISUAL['TRANSFER'].icon,   label: 'Transfert',       hint: 'Déplacer entre emplacements', path: '/stock/mouvements/new', params: { type: 'TRANSFER' } },
   ];
 
   mtv = moveTypeVisual;
