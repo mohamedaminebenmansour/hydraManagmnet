@@ -31,7 +31,7 @@ export const CASH_MANIFEST: ModuleManifest = {
     { label: 'Où va l\'argent', icon: 'pi-sitemap', path: '/tresorerie/ou-va-argent', perm: PERM.CASH_READ, color: '#0d9488', order: 32,
       tab: { place: 'argent', group: 'Décider', label: 'Où va l\'argent', order: 2 } },
     { label: 'État des comptes', icon: 'pi-shield', path: '/tresorerie/etat-comptes', perm: PERM.CASH_READ, color: 'var(--hy-brand)', order: 33,
-      tab: { place: 'argent', group: 'Contrôler', label: 'État des comptes', order: 3 } },
+      tab: { place: 'argent', group: 'Contrôler', label: 'État des comptes', order: 3, also: ['/soldes-de-depart'] } },
     { label: 'Prévision', icon: 'pi-chart-line', path: '/tresorerie/prevision', perm: PERM.BANK_READ, color: 'var(--hy-brand)', order: 34,
       tab: { place: 'argent', group: 'Décider', label: 'Prévision', order: 3.5 } },
     { label: 'Retenues à la source', icon: 'pi-percentage', path: '/tresorerie/retenues', perm: PERM.BANK_READ, color: 'var(--hy-brand)', order: 58,

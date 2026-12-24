@@ -7,6 +7,7 @@ import { PartyService } from '@app/core/services/party.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { CashPot, balanceText, potTypeVisual } from '@app/core/models/cash.model';
+import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 
 /**
  * The total of the accounts, only when every balance is known. One hidden until the count (D154), one not read or one still loading:
@@ -32,7 +33,7 @@ export function totalText(ids: readonly string[], balances: Readonly<Record<stri
  */
 @Component({
     selector: 'app-cash-hub',
-    imports: [ButtonModule, RouterLink],
+    imports: [StartMarkComponent, ButtonModule, RouterLink],
     styleUrl: './cash-hub.component.scss',
     template: `
     <section class="cash-hub">
@@ -40,6 +41,7 @@ export function totalText(ids: readonly string[], balances: Readonly<Record<stri
         <h1>Vue d'ensemble</h1>
         <p>Caisses, paiements et tiers, en un coup d'œil.</p>
       </header>
+      <app-start-mark />
 
       <!-- Quick stats -->
       <div class="hub-stats">

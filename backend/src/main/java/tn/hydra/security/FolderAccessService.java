@@ -51,6 +51,7 @@ public class FolderAccessService {
     /**
      * Default grants per folder code prefix ('01'..'08', also matches legacy
      * '01 ADMIN' / '07_INT' codes). KEEP IN SYNC with the V15 and V78 backfills.
+     * A whole code (« 02_TECH.BORDEREAUX ») is a sub-folder with its own rights. The company may choose others: {@link FolderDefaults}.
      */
     public static final List<MatrixRow> MATRIX = List.of(
             // 01_ADMIN
@@ -67,6 +68,11 @@ public class FolderAccessService {
             new MatrixRow("02", "QA",            true, false, true, true,  false),
             new MatrixRow("02", "DOC_CTRL",      true, true,  true, false, true),
             new MatrixRow("02", "METREUR",       true, true,  true, false, false),
+            // The prices of the client: who works in 02 and holds CLIENT_PRICE_READ (V131)
+            new MatrixRow(FolderDefaults.PRICES, "OWNER",       true, true,  true, true,  true),
+            new MatrixRow(FolderDefaults.PRICES, "CHEF_PROJET", true, true,  true, true,  true),
+            new MatrixRow(FolderDefaults.PRICES, "CONDUCTEUR",  true, true,  true, false, false),
+            new MatrixRow(FolderDefaults.PRICES, "METREUR",     true, true,  true, false, false),
             // 03_EXEC
             new MatrixRow("03", "OWNER",         true, true,  true, true,  true),
             new MatrixRow("03", "CHEF_PROJET",   true, true,  true, false, false),
@@ -122,9 +128,10 @@ public class FolderAccessService {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final FolderDefaults defaults;
 
-    public FolderAccessService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
-        this.jdbc = jdbc; this.users = users; this.audit = audit;
+    public FolderAccessService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, FolderDefaults defaults) {
+        this.jdbc = jdbc; this.users = users; this.audit = audit; this.defaults = defaults;
     }
 
 
@@ -235,31 +242,23 @@ public class FolderAccessService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int seedDefaults(UUID projectId) {
-        List<Map<String, Object>> folders = jdbc.queryForList("""
-                select f.id, f.code from doc_folder f
-                where f.project_id = ?
-                  and f.parent_id is null   -- sub-folders inherit their parent's rules (V46)
-                  and not exists (select 1 from folder_access fa where fa.folder_id = f.id)
-                """, projectId);
-        int inserted = 0;
-        for (Map<String, Object> f : folders) {
-            String code = (String) f.get("code");
-            String prefix = code == null || code.length() < 2 ? null : code.substring(0, 2);
-            UUID folderId = (UUID) f.get("id");
-            for (MatrixRow m : MATRIX) {
-                if (!m.prefix().equals(prefix)) continue;
-                inserted += jdbc.update("""
-                        insert into folder_access (folder_id, role_code, can_read, can_upload,
-                                                   can_download, can_approve, can_delete)
-                        values (?, ?, ?, ?, ?, ?, ?)
-                        on conflict (folder_id, role_code) where role_code is not null do nothing
-                        """, folderId, m.roleCode(), m.read(), m.upload(),
-                        m.download(), m.approve(), m.delete());
-            }
-        }
+        return seedNow(projectId);
+    }
+
+    /** The same in the transaction of the caller: for a folder that was just created in it. */
+    @Transactional
+    public int seedNow(UUID projectId) {
+        int inserted = defaults.seed(projectId);
         if (inserted > 0)
             audit.log("FOLDER_ACCESS_SEEDED", "project", projectId, "{\"grants\":" + inserted + "}");
         return inserted;
+    }
+
+    /** May this person open the document? False when it does not exist. */
+    public boolean canReadDocument(Authentication auth, UUID documentId) {
+        AppUser me = requireUser(auth);
+        return jdbc.queryForList("select folder_id from document where id = ? and deleted_at is null", UUID.class, documentId)
+                .stream().findFirst().map(f -> canAccessFolder(me.getId(), f, FolderAction.READ)).orElse(false);
     }
 
     // ══════════════════ ACL MANAGEMENT ══════════════════
@@ -293,10 +292,7 @@ public class FolderAccessService {
         if (hasRole) {
             String code = body.roleCode().trim();
             // hard rule first (before any DB lookup): never grant on a Finance folder
-            if (FINANCE_FOLDER_FORBIDDEN.contains(code) && folder.code() != null
-                    && folder.code().startsWith("06"))
-                throw new BadRequestException("FOLDER_ACCESS_FORBIDDEN",
-                        "Accès refusé : ce rôle ne peut pas accéder au dossier Finance");
+            refuseFinanceFolder(code, folder.code());
             Integer found = jdbc.queryForObject(
                     "select count(*) from role where code = ?", Integer.class, code);
             if (found == null || found == 0)
@@ -347,12 +343,24 @@ public class FolderAccessService {
                 "delete from folder_access where id = ? and folder_id = ?", accessId, folderId);
         if (deleted == 0)
             throw new ResourceNotFoundException("FOLDER_ACCESS_NOT_FOUND", "Accès introuvable");
+        // A folder without any row takes the rights of its parent or the first ones again: nobody left means the gérant alone.
+        jdbc.update("""
+                insert into folder_access (folder_id, role_code, can_read, can_upload, can_download, can_approve, can_delete, granted_by)
+                select ?, 'OWNER', true, true, true, true, true, ?
+                 where not exists (select 1 from folder_access where folder_id = ?)
+                """, folderId, me.getId(), folderId);
         audit.log("FOLDER_ACCESS_REVOKED", "doc_folder", folderId,
                 "{\"accessId\":\"" + accessId + "\"}");
     }
 
 
     // ══════════════════ HELPERS ══════════════════
+
+    static void refuseFinanceFolder(String roleCode, String folderCode) {
+        if (FINANCE_FOLDER_FORBIDDEN.contains(roleCode) && folderCode != null && folderCode.startsWith("06"))
+            throw new BadRequestException("FOLDER_ACCESS_FORBIDDEN",
+                    "Accès refusé : ce rôle ne peut pas accéder au dossier Finance");
+    }
 
     private AppUser requireUser(Authentication auth) {
         return users.findByEmail(auth.getName()).orElseThrow();

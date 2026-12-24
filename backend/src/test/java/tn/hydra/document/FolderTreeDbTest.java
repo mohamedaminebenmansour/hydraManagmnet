@@ -172,10 +172,11 @@ class FolderTreeDbTest {
     @Test
     void subFolderInheritsTheParentsAccess_grantedOrNot() {
         UUID projectId = insertProject();
-        UUID sub = filing.folderFor(projectId, "02_TECH.BORDEREAUX");
+        UUID sub = filing.folderFor(projectId, "02_TECH.PLANS");
         UUID tech = jdbc.queryForObject("select parent_id from doc_folder where id = ?", UUID.class, sub);
         assertThat(jdbc.queryForObject("select count(*) from folder_access where folder_id = ?", Integer.class, sub))
                 .isZero(); // no rows of its own: it inherits
+        jdbc.update("delete from folder_access where folder_id = ?", tech); // the first rights are not the subject
 
         // 02_TECH: INGENIEUR may read + upload (default matrix row).
         jdbc.update("""

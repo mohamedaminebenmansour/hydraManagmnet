@@ -10,6 +10,7 @@ import { MessageService } from 'primeng/api';
 import { CompanyService, CompanyProfile, Groupement } from '@app/core/services/company.service';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { ControlsComponent } from './controls.component';
+import { FolderDefaultsComponent } from './folder-defaults.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
 import { TaxRatesComponent } from './tax-rates.component';
@@ -22,7 +23,7 @@ import {
     selector: 'app-entreprise',
     imports: [
         HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, TaxRatesComponent, ControlsComponent
+        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
     <div class="page">
@@ -123,10 +124,12 @@ import {
           <button class="tab" [class.active]="tab() === 'taux'" (click)="tab.set('taux')">Taux</button>
           <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails</button>
           <button class="tab" [class.active]="tab() === 'controles'" (click)="tab.set('controles')">Contrôles</button>
+          <button class="tab" [class.active]="tab() === 'dossiers'" (click)="tab.set('dossiers')">Dossiers</button>
         </div>
 
         @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
         @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
+        @if (tab() === 'dossiers') { <div class="tab-content"><app-folder-defaults /></div> }
         @if (tab() === 'emails') { <div class="tab-content"><app-notice-settings /></div> }
 
         <!-- Identité tab -->

@@ -41,7 +41,7 @@ class FolderAccessServiceTest {
         jdbc = mock(JdbcTemplate.class);
         users = mock(AppUserRepository.class);
         audit = mock(EventLogService.class);
-        service = new FolderAccessService(jdbc, users, audit);
+        service = new FolderAccessService(jdbc, users, audit, new FolderDefaults(jdbc, users, audit));
         auth = new UsernamePasswordAuthenticationToken("admin@hydra.tn", "pw");
         SecurityContextHolder.clearContext();
 
@@ -136,7 +136,8 @@ class FolderAccessServiceTest {
         var folder = new HashMap<String, Object>();
         folder.put("id", FOLDER);
         folder.put("code", "06_FIN");
-        when(jdbc.queryForList(contains("not exists"), eq(PROJECT))).thenReturn(List.of(folder));
+        when(jdbc.queryForList(contains("select org_id from project"), eq(UUID.class), eq(PROJECT))).thenReturn(List.of(ORG));
+        when(jdbc.queryForList(contains("not exists"), eq(PROJECT), any(), eq(ORG))).thenReturn(List.of(folder));
         when(jdbc.update(contains("insert into folder_access"),
                 any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
 
@@ -152,7 +153,8 @@ class FolderAccessServiceTest {
         var folder = new HashMap<String, Object>();
         folder.put("id", FOLDER);
         folder.put("code", "07_INT");
-        when(jdbc.queryForList(contains("not exists"), eq(PROJECT))).thenReturn(List.of(folder));
+        when(jdbc.queryForList(contains("select org_id from project"), eq(UUID.class), eq(PROJECT))).thenReturn(List.of(ORG));
+        when(jdbc.queryForList(contains("not exists"), eq(PROJECT), any(), eq(ORG))).thenReturn(List.of(folder));
         when(jdbc.update(contains("insert into folder_access"),
                 any(), any(), any(), any(), any(), any(), any())).thenReturn(1);
 

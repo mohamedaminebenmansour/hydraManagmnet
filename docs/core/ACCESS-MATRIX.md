@@ -30,6 +30,7 @@ Migration V78 and step S0 (T16) apply §3 and the rules SE-01, SE-02, SE-05. The
 |---|---|
 | Each default role opens its modules and nothing else (§3) | `AccessMatrixTest.eachRole_opensItsPlaces_andNothingElse` |
 | Each default role receives only its folders | `AccessMatrixTest.eachRole_seesOnlyItsFolders` |
+| The folder of the client's prices, and the choice of each company on its folders (D247) | `FolderDefaultsTest` |
 | A member opens the team of the chantier; another chantier is unknown | `AccessMatrixTest.aMemberOpensTheTeamOfTheChantier_andAnotherChantierIsUnknown` |
 | Order to receive: no price, no draft, no history | `AccessMatrixTest.whoReceivesGoods_seesTheOrderToReceive_withoutPrice_andNoDraft` |
 | A payment form offers the accounts by name, without balance or bank details | `AccessMatrixTest.whoPreparesAPayment_choosesTheBankByName_withoutItsDetails` |
