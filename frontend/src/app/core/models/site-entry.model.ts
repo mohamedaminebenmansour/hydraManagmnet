@@ -28,6 +28,8 @@ export interface SiteEntry {
   decidedByName: string | null;
   decidedAt: string | null;
   refuseReason: string | null;
+  /** The office said it with its voice too (T141). */
+  refuseVoice?: boolean;
   blId: string | null;
   movementId: string | null;
   resultRef: string | null;

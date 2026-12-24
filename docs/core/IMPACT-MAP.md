@@ -8,6 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
+| `answer_voice` | V142 | answer | field, mobile |  |
 | `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, guard, history, letter, market, mobile, notice, opening, period, process, project, purchase, quality, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
@@ -123,7 +124,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_version` | V128 | — | — | orpheline |
 | `process_version_step` | V128 | — | cash, process |  |
 | `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, opening, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
-| `project_article` | V105 | project | article, market, purchase, quality, stock, subcontract |  |
+| `project_article` | V105 | project | article, market, mobile, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | config, project | document, field, mobile, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |

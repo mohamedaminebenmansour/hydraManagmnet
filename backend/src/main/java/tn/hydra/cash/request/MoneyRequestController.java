@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import tn.hydra.answer.Refusal;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 
@@ -20,14 +21,12 @@ import java.util.UUID;
  * T130 « Demandes d'argent », the side of the office.
  *   GET  /api/cash/money-requests              waiting first, then the answers of the last 30 days
  *   POST /api/cash/money-requests/{id}/send    prepares and sends the transfer; warning = it waits for a second person
- *   POST /api/cash/money-requests/{id}/refuse  with a reason, read on site
+ *   POST /api/cash/money-requests/{id}/refuse  with a reason or a voice, received on site
  */
 @RestController
 @RequestMapping("/api/cash/money-requests")
 @PreAuthorize("hasAuthority('PERM_CASH_READ') and hasAuthority('PERM_CASH_POST')")
 public class MoneyRequestController {
-
-    public record Refusal(String reason) {}
 
     public record Sent(UUID movementId, String warning) {}
 
@@ -57,5 +56,5 @@ public class MoneyRequestController {
 
     @PostMapping("/{id}/refuse")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void refuse(@PathVariable UUID id, @RequestBody Refusal body, Authentication auth) { service.refuse(auth, id, body == null ? null : body.reason()); }
+    public void refuse(@PathVariable UUID id, @RequestBody Refusal body, Authentication auth) { service.refuse(auth, id, body); }
 }

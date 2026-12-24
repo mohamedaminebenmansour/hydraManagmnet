@@ -3,6 +3,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { Choice, EntryArticle } from '@app/core/models/site-entry.model';
+import { TradeRule } from '@app/shared/phone-picture.component';
+import { PictureName } from '@app/shared/ui/picture.component';
 
 /** T59: « Fiches du jour », /api/site-days. Hours and quantities; an amount only in the list of trades and machines, for who sees the costs. */
 export type DayKind = 'PEOPLE' | 'MACHINE';
@@ -35,7 +37,9 @@ export interface NewDay {
   conditions: string[];
 }
 /** origin: a machine is ours or hired, null = not said yet. */
-export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number; origin: 'OWN' | 'HIRED' | null; supplierId: string | null; supplier: string | null }
+export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number; origin: 'OWN' | 'HIRED' | null; supplierId: string | null; supplier: string | null;
+  /** T140: chosen by the company for the phone; null = byRule. */
+  picture?: PictureName | null; nameAr?: string | null; nameEn?: string | null; byRule?: TradeRule | null }
 
 /** A sheet written without network, kept on this phone until it is sent. */
 export interface Kept { projectName: string; sheet: NewDay }
@@ -59,7 +63,7 @@ export class SiteDayApi {
   start(projectId: string, day: string): Observable<DayStart> { return this.http.get<DayStart>(`${this.base}/start`, { params: { projectId, day } }); }
   story(projectId: string, day: string): Observable<DayStory> { return this.http.get<DayStory>(`${this.base}/day`, { params: { projectId, day } }); }
   resources(): Observable<SiteResource[]> { return this.http.get<SiteResource[]>(`${this.base}/resources`); }
-  changeResource(id: string, body: { name: string; hourCost: number | null; from: string; archived: boolean; origin: SiteResource['origin']; supplierId: string | null }): Observable<void> { return this.http.put<void>(`${this.base}/resources/${id}`, body); }
+  changeResource(id: string, body: { name: string; hourCost: number | null; from: string; archived: boolean; origin: SiteResource['origin']; supplierId: string | null; picture: PictureName | null; nameAr: string | null; nameEn: string | null }): Observable<void> { return this.http.put<void>(`${this.base}/resources/${id}`, body); }
   addResource(kind: DayKind, name: string): Observable<void> { return this.http.post<void>(`${this.base}/resources`, { kind, name }); }
   conditions(): Observable<SiteCondition[]> { return this.http.get<SiteCondition[]>(`${this.base}/conditions`); }
   addCondition(family: ConditionFamily, label: string): Observable<SiteCondition> { return this.http.post<SiteCondition>(`${this.base}/conditions`, { family, label }); }

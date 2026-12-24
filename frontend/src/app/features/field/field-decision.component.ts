@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { ControlPoint } from '@app/core/services/control.service';
+import { Refusal, RefusalComponent } from '@app/shared/refusal.component';
 import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -28,7 +29,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ControlPointsComponent, DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
+    imports: [ControlPointsComponent, DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (entry().kind) {
@@ -114,12 +115,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
       }
       <p class="becomes"><i class="pi pi-arrow-right" aria-hidden="true"></i> {{ becomes[entry().kind] }}</p>
       @if (refusing()) {
-        <div class="f"><label for="fd-m">Motif du refus <span class="req">*</span></label>
-          <input pInputText id="fd-m" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)" placeholder="Ex. : photo illisible, quantité absente" /></div>
-        <div class="actions">
-          <button pButton type="button" label="Confirmer le refus" icon="pi pi-times" severity="danger" [loading]="busy()" [disabled]="!reason().trim()" (click)="refuse()"></button>
-          <button pButton type="button" label="Retour" severity="secondary" [text]="true" (click)="refusing.set(false)"></button>
-        </div>
+        <app-refusal to="entry" [busy]="busy()" (refused)="refuse($event)" (back)="refusing.set(false)" />
       } @else {
         <hydra-control-points [points]="points()" [(reason)]="goOn" />
         <div class="actions">
@@ -179,7 +175,6 @@ export class FieldDecisionComponent {
   uom = signal('');
   team = signal<string | null>(null);
   refusing = signal(false);
-  reason = signal('');
   busy = signal(false);
   /** D249: the checks of the company on what is written now, and why the person goes on. */
   points = signal<ControlPoint[]>([]);
@@ -279,8 +274,8 @@ export class FieldDecisionComponent {
     if (body) this.send(this.entries.accept(this.entry().id, this.goOn().trim() ? { ...body, reason: this.goOn().trim() } : body), 'Saisie acceptée');
   }
 
-  refuse(): void {
-    this.send(this.entries.refuse(this.entry().id, this.reason().trim()), 'Saisie refusée');
+  refuse(answer: Refusal): void {
+    this.send(this.entries.refuse(this.entry().id, answer), 'Saisie refusée');
   }
 
   private send(call: ReturnType<SiteEntryService['accept']>, done: string): void {

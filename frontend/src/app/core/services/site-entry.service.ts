@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { ControlPoint } from './control.service';
 import { Observable } from 'rxjs';
 import { AcceptBody, Choice, EntryOptions, NewEntry, SiteEntryDetail, SiteEntryPage } from '@app/core/models/site-entry.model';
+import type { Refusal } from '@app/shared/refusal.component';
 
 type Params = Record<string, string | string[]>;
 const API = '/api/field-entries';
@@ -48,7 +49,7 @@ export class SiteEntryService {
     return this.http.post<SiteEntryDetail>(`${API}/${id}/accept`, body);
   }
 
-  refuse(id: string, reason: string): Observable<SiteEntryDetail> {
-    return this.http.post<SiteEntryDetail>(`${API}/${id}/refuse`, { reason });
+  refuse(id: string, answer: Refusal): Observable<SiteEntryDetail> {
+    return this.http.post<SiteEntryDetail>(`${API}/${id}/refuse`, answer);
   }
 }

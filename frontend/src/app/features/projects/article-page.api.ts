@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PictureName } from '@app/shared/ui/picture.component';
 
 /** T115: the page of one article. A part this person may not see is null. */
 export interface ArticlePage {
@@ -21,10 +22,17 @@ export interface ArticlePage {
 export interface ArticleDoc { kind: 'BC' | 'FACTURE' | 'SUBCONTRACT' | 'MOVEMENT'; kindLabel: string; id: string; reference: string | null; date: string; party: string | null; nature: string | null;
   percent: number; committed: number; cost: number; paid: number }
 
+/** T140: chosen null = the rule of HYDRA decides. */
+export interface ArticlePicture { chosen: PictureName | null; byRule: PictureName }
+
 @Injectable({ providedIn: 'root' })
 export class ArticlePageApi {
   private readonly http = inject(HttpClient);
   read(projectId: string, articleId: string): Observable<ArticlePage> { return this.http.get<ArticlePage>(`/api/projects/${projectId}/articles/${articleId}`); }
+  picture(projectId: string, articleId: string): Observable<ArticlePicture> { return this.http.get<ArticlePicture>(`/api/projects/${projectId}/articles/${articleId}/picture`); }
+  choosePicture(projectId: string, articleId: string, picture: PictureName | null): Observable<ArticlePicture> {
+    return this.http.put<ArticlePicture>(`/api/projects/${projectId}/articles/${articleId}/picture`, { picture });
+  }
 }
 
 const LINKS: Record<ArticleDoc['kind'], string> = { BC: '/stock/commandes/', FACTURE: '/stock/factures/', SUBCONTRACT: '/sous-traitants/', MOVEMENT: '/tresorerie/operations/' };

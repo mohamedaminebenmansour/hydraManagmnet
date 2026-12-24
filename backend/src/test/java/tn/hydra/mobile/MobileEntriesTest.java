@@ -86,6 +86,34 @@ class MobileEntriesTest {
         assertThat(shape(ok(co.phoneSignIn(chef, "")))).isEqualTo(shape(example("sign-in-response")));
     }
 
+    /** T140: the office changes what the rule chose, and takes its choice back. */
+    @Test
+    void aPictureChosenByTheCompany_replacesTheOneOfTheRule() {
+        co.id("insert into site_resource (org_id, kind, name, created_by) values (?, 'PEOPLE', 'Équipe B', ?) returning id", co.org, co.gerant);
+        String office = co.signIn(co.gerant), trades = "/api/site-days/resources", picture = "/api/projects/" + co.site + "/articles/" + article + "/picture";
+        String start = ok(app("GET", START, null));
+        assertThat((String) JsonPath.read(start, "$.sites[0].articles[0].picture")).isEqualTo("layPipe");
+        assertThat((String) JsonPath.read(start, "$.tradeLooks[0].picture")).isEqualTo("labour");
+        assertThat((String) JsonPath.read(start, "$.tradeLooks[0].ar")).isNull();
+
+        String id = JsonPath.read(ok(co.get(office, trades)), "$[0].id"), body = "{\"name\":\"Équipe B\",\"archived\":false,\"picture\":\"%s\",\"nameAr\":\"فريق ب\",\"nameEn\":\" \"}";
+        refused(co.put(office, trades + "/" + id, body.formatted("unicorn")), 400, "PICTURE_UNKNOWN");
+        ok(co.put(office, trades + "/" + id, body.formatted("pipeman")));
+        refused(co.put(office, picture, "{\"picture\":\"mason\"}"), 400, "PICTURE_UNKNOWN");
+        refused(co.put(co.signIn(chef), picture, "{\"picture\":\"valve\"}"), 403, "FORBIDDEN");
+        assertThat((String) JsonPath.read(ok(co.put(office, picture, "{\"picture\":\"valve\"}")), "$.byRule")).isEqualTo("layPipe");
+        start = ok(app("GET", START, null));
+        assertThat((String) JsonPath.read(start, "$.sites[0].articles[0].picture")).isEqualTo("valve");
+        assertThat((String) JsonPath.read(start, "$.tradeLooks[0].picture")).isEqualTo("pipeman");
+        assertThat((String) JsonPath.read(start, "$.tradeLooks[0].ar")).isEqualTo("فريق ب");
+        assertThat((String) JsonPath.read(start, "$.tradeLooks[0].en")).as("an empty box is no name").isNull();
+
+        ok(co.put(office, picture, "{\"picture\":null}"));
+        assertThat((String) JsonPath.read(ok(co.get(office, picture)), "$.chosen")).isNull();
+        assertThat((String) JsonPath.read(ok(app("GET", START, null)), "$.sites[0].articles[0].picture")).isEqualTo("layPipe");
+        refused(co.get(office, "/api/projects/" + co.site + "/articles/" + UUID.randomUUID() + "/picture"), 404, "ARTICLE_NOT_FOUND");
+    }
+
     @Test
     void sentTenTimes_evenAtTheSameMoment_isOneEntry() {
         UUID work = UUID.randomUUID(), problem = UUID.randomUUID();

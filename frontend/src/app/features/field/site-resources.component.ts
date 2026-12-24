@@ -5,18 +5,20 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { PhonePictureComponent, TRADE_PICTURES } from '@app/shared/phone-picture.component';
 import { SupplierPickComponent } from '@app/shared/party/supplier-pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { PictureComponent } from '@app/shared/ui/picture.component';
 import { ConditionFamily, DayKind, FAMILIES, SiteCondition, SiteDayApi, SiteResource } from './site-day.api';
 import { todayInTunis } from './site-day-words';
 
 /** T59 (FJ8), T116 (FJ12, FJ15) « Métiers et engins »: what one hour costs, whose machine it is, and the words for the conditions of a day. Only for who sees the costs; the sheet itself never shows an amount. */
 @Component({
   selector: 'app-site-resources',
-  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, SupplierPickComponent],
+  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, PhonePictureComponent, PictureComponent, SupplierPickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Métiers et engins" [(open)]="open">
@@ -40,6 +42,17 @@ import { todayInTunis } from './site-day-words';
                 </select>
                 @if (now(r).origin === 'HIRED') { <app-supplier-pick [inputId]="'res-by-' + r.id" [value]="now(r).supplierId" [fallback]="r.supplier ?? ''" (picked)="change(r, { supplierId: $event?.id ?? null })" /> }
               </div>
+            }
+            @if (r.byRule; as rule) {
+              <details class="phone">
+                <summary><hydra-picture [name]="now(r).picture ?? rule.picture" /> Sur le téléphone</summary>
+                <app-phone-picture [label]="'Image de ' + r.name" [words]="pictures" [byRule]="rule.picture" [chosen]="now(r).picture ?? null" (picked)="change(r, { picture: $event })" />
+                <hydra-field label="Nom en arabe" [for]="'res-ar-' + r.id">
+                  <input [id]="'res-ar-' + r.id" class="hy-input" dir="rtl" lang="ar" maxlength="60" [placeholder]="rule.ar ?? ''" [value]="now(r).nameAr ?? ''" (change)="change(r, { nameAr: $any($event.target).value.trim() || null })" /></hydra-field>
+                <hydra-field label="Nom en anglais" [for]="'res-en-' + r.id">
+                  <input [id]="'res-en-' + r.id" class="hy-input" lang="en" maxlength="60" [placeholder]="rule.en ?? ''" [value]="now(r).nameEn ?? ''" (change)="change(r, { nameEn: $any($event.target).value.trim() || null })" /></hydra-field>
+                @if (!rule.ar && !now(r).nameAr) { <p class="hint">HYDRA ne connaît pas ce métier : sans nom en arabe, le téléphone montre l'image et le nom français.</p> }
+              </details>
             }
           </div>
         } @empty { @if (!failed()) { <p>Aucun métier ni engin. Ils arrivent ici quand on les écrit dans une fiche du jour.</p> } }
@@ -69,6 +82,11 @@ import { todayInTunis } from './site-day-words';
     p { margin: 0; }
     .hint, small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .row { display: grid; grid-template-columns: minmax(0, 1fr) 150px auto; gap: var(--hy-2); align-items: center; }
+    .phone { grid-column: 1 / -1; --picture: 32px; }
+    .phone[open] { padding-bottom: var(--hy-3); border-bottom: 1px solid var(--hy-line); }
+    .phone > * + * { display: flex; margin-top: var(--hy-3); }
+    .phone > hydra-field { display: block; }
+    .phone summary { display: flex; align-items: center; gap: var(--hy-2); font-weight: 400; }
     .whose { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--hy-2); }
     .add { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     .add select { width: 110px; }
@@ -91,6 +109,7 @@ export class SiteResourcesComponent {
   protected readonly list = signal<SiteResource[]>([]);
   protected readonly changed = signal<ReadonlyMap<string, SiteResource>>(new Map());
   protected readonly words = signal<SiteCondition[]>([]);
+  protected readonly pictures = TRADE_PICTURES;
   protected readonly families = FAMILIES;
   protected readonly kind = signal<DayKind>('MACHINE');
   protected readonly failed = signal(false);
@@ -139,7 +158,8 @@ export class SiteResourcesComponent {
 
   private send(r: SiteResource, archived: boolean, then: () => void): void {
     this.error.set('');
-    this.api.changeResource(r.id, { name: r.name, hourCost: r.hourCost, from: this.from(), archived, origin: r.origin, supplierId: r.supplierId }).pipe(takeUntilDestroyed(this.gone)).subscribe({
+    this.api.changeResource(r.id, { name: r.name, hourCost: r.hourCost, from: this.from(), archived, origin: r.origin, supplierId: r.supplierId,
+      picture: r.picture ?? null, nameAr: r.nameAr ?? null, nameEn: r.nameEn ?? null }).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: then,
       error: e => { this.busy.set(false); this.error.set(serverMessage(e, 'Rien n\'est changé. Réessayez.')); },
     });

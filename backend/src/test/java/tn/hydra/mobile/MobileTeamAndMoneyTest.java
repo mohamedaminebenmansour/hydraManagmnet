@@ -64,6 +64,7 @@ class MobileTeamAndMoneyTest {
         refused(co.post(office, REQUESTS + "/" + id + "/send", "{\"fromPotId\":\"" + co.bank + "\"}"), 409, "REQUEST_DECIDED");
         assertThat(this.<String>mine(id, "state")).isEqualTo("ACCEPTED");
         assertThat(this.<String>mine(id, "stateLabel")).isEqualTo("Argent en route");
+        assertThat(this.<String>mine(id, "step")).isEqualTo("IN_TRANSIT");
         assertThat(this.<String>mine(id, "result")).as("what is sent, not what was asked").isEqualTo("250 TND");
 
         String movement = JsonPath.read(sent, "$.movementId");
@@ -83,6 +84,34 @@ class MobileTeamAndMoneyTest {
         assertThat(this.<String>mine(id, "state")).isEqualTo("REFUSED");
         assertThat(this.<String>mine(id, "reason")).isEqualTo("Envoyez d'abord vos tickets");
         assertThat(state(send(money(UUID.randomUUID(), box, "100")))).isEqualTo("created");
+    }
+
+    /** T141 (docs/modules/field/refus.md): a reason that the phone says in its language, and the voice of the office. */
+    @Test
+    void aRefusal_hasAReasonOfTheList_andAVoice_forThePersonWhoSentIt() {
+        UUID request = UUID.randomUUID(), work = UUID.randomUUID();
+        send(money(request, box, "300"));
+        send("{\"id\":\"" + work + "\",\"projectId\":\"" + co.site + "\",\"kind\":\"WORK\",\"capturedAt\":\"" + java.time.Instant.now() + "\",\"note\":\"R1\"}");
+        String entry = "/api/field-entries/" + work, sound = java.util.Base64.getEncoder().encodeToString(new byte[]{0x1A, 0x45, (byte) 0xDF, (byte) 0xA3, 1, 2});
+
+        refused(co.post(office, entry + "/refuse", "{\"code\":\"TICKETS_FIRST\"}"), 400, "REASON_UNKNOWN");
+        refused(co.post(office, entry + "/refuse", "{\"voice\":\"" + sound + "\"}"), 400, "REASON_REQUIRED");
+        refused(co.post(office, entry + "/refuse", "{\"code\":\"QUANTITY\",\"voice\":\"AAAA\"}"), 400, "VOICE_TYPE");
+        assertThat(this.<String>mine(work, "state")).as("a bad voice refuses nothing").isEqualTo("PENDING");
+        ok(co.post(office, entry + "/refuse", "{\"code\":\"QUANTITY\",\"reason\":\"R1 fait 12 m\",\"voice\":\"" + sound + "\"}"));
+        assertThat(this.<String>mine(work, "reason")).isEqualTo("Quantité à revoir : R1 fait 12 m");
+        assertThat(this.<String>mine(work, "reasonCode")).isEqualTo("QUANTITY");
+        assertThat(this.<String>mine(work, "reasonNote")).isEqualTo("R1 fait 12 m");
+        assertThat(this.<Boolean>mine(work, "reasonVoice")).isTrue();
+        assertThat(co.get(office, entry + "/answer-voice").headers().firstValue("Content-Type")).contains("audio/webm");
+
+        assertThat(co.post(office, REQUESTS + "/" + request + "/refuse", "{\"code\":\"TICKETS_FIRST\",\"voice\":\"" + sound + "\"}").statusCode()).isEqualTo(204);
+        assertThat(this.<String>mine(request, "reason")).isEqualTo("Envoyez d'abord vos tickets");
+        assertThat(this.<String>mine(request, "reasonNote")).isNull();
+        for (UUID id : List.of(work, request)) assertThat(app("GET", "/api/mobile/answers/" + id + "/voice", null).statusCode()).isEqualTo(200);
+
+        UUID other = co.member("CHEF_CHANTIER");
+        refused(co.phone(co.phone(other), "GET", "/api/mobile/answers/" + work + "/voice", null), 404, "VOICE_NOT_FOUND");
     }
 
     @Test

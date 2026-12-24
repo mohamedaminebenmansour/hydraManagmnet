@@ -21,12 +21,14 @@ import java.util.UUID;
 @Service
 public class SiteResourceService {
 
-    /** used: written in a sheet; it is then put away, never deleted. */
-    public record Resource(UUID id, String kind, String name, BigDecimal hourCost, long sheets, String origin, UUID supplierId, String supplier) {}
+    /** used: written in a sheet; it is then put away, never deleted.
+     *  picture, nameAr, nameEn: what the company chose for the phone, null = the rule; byRule: what the rule gives, null for a machine (T140). */
+    public record Resource(UUID id, String kind, String name, BigDecimal hourCost, long sheets, String origin, UUID supplierId, String supplier,
+                           String picture, String nameAr, String nameEn, WorkPictures.Trade byRule) {}
 
     /** hourCost null = not known; it counts from the day « from » (empty: today), the hours before keep their cost. archived: no longer proposed in the sheets.
-     *  origin: a machine is OWN or HIRED, null = not said; supplierId only when it is hired (FJ12). */
-    public record Change(String name, BigDecimal hourCost, LocalDate from, boolean archived, String origin, UUID supplierId) {}
+     *  origin: a machine is OWN or HIRED, null = not said; supplierId only when it is hired (FJ12). picture, nameAr, nameEn: for a trade, null = the rule. */
+    public record Change(String name, BigDecimal hourCost, LocalDate from, boolean archived, String origin, UUID supplierId, String picture, String nameAr, String nameEn) {}
 
     /** A machine or a trade written before the first sheet that names it. */
     public record NewResource(String kind, String name) {}
@@ -42,10 +44,11 @@ public class SiteResourceService {
     public List<Resource> list(AppUser me) {
         return jdbc.query("""
                 select r.id, r.kind, r.name, hydra_hour_cost(r.org_id, r.id, ?), (select count(distinct l.day_id) from site_day_line l where l.org_id = r.org_id and l.resource_id = r.id),
-                       r.origin, r.supplier_id, t.name
+                       r.origin, r.supplier_id, t.name, r.picture, r.name_ar, r.name_en
                   from site_resource r left join party t on t.id = r.supplier_id where r.org_id = ? and r.archived_at is null order by r.kind desc, lower(r.name)
                 """, (rs, i) -> new Resource(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getLong(5),
-                rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8)), Date.valueOf(today()), me.getOrgId());
+                rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8),
+                rs.getString(9), rs.getString(10), rs.getString(11), "PEOPLE".equals(rs.getString(2)) ? WorkPictures.trade(rs.getString(3)) : null), Date.valueOf(today()), me.getOrgId());
     }
 
     @Transactional
@@ -61,13 +64,15 @@ public class SiteResourceService {
         if (c.supplierId() != null && jdbc.queryForList("select 1 from party where id = ? and org_id = ?", c.supplierId(), me.getOrgId()).isEmpty()) {
             throw new BadRequestException("RESOURCE_SUPPLIER", "Fournisseur introuvable.");
         }
+        if (c.picture() != null && !WorkPictures.TRADES.contains(c.picture())) throw new BadRequestException("PICTURE_UNKNOWN", "Choisissez une image de la liste.");
         LocalDate from = c.from() == null ? today() : c.from();
         if (from.isAfter(today())) throw new BadRequestException("RESOURCE_COST_DAY", "Le nouveau coût commence aujourd'hui ou avant.");
         try {
             int done = jdbc.update("""
-                    update site_resource set name = ?, origin = case when kind = 'MACHINE' then ? end, supplier_id = case when kind = 'MACHINE' then ?::uuid end, archived_at = case when ? then now() end, updated_by = ?, updated_at = now()
+                    update site_resource set name = ?, origin = case when kind = 'MACHINE' then ? end, supplier_id = case when kind = 'MACHINE' then ?::uuid end,
+                           picture = case when kind = 'PEOPLE' then ? end, name_ar = case when kind = 'PEOPLE' then ? end, name_en = case when kind = 'PEOPLE' then ? end, archived_at = case when ? then now() end, updated_by = ?, updated_at = now()
                      where id = ? and org_id = ? and archived_at is null
-                    """, name, c.origin(), c.supplierId(), c.archived(), me.getId(), id, me.getOrgId());
+                    """, name, c.origin(), c.supplierId(), c.picture(), word(c.nameAr()), word(c.nameEn()), c.archived(), me.getId(), id, me.getOrgId());
             if (done == 0) throw new ResourceNotFoundException("RESOURCE_NOT_FOUND", "Métier ou engin introuvable.");
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("RESOURCE_EXISTS", "Ce nom existe déjà dans la liste.");
@@ -93,6 +98,12 @@ public class SiteResourceService {
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("RESOURCE_EXISTS", "Ce nom existe déjà dans la liste.");
         }
+    }
+
+    private static String word(String s) {
+        String name = SiteEntryService.blank(s);
+        if (name != null && (name.length() < 2 || name.length() > 60)) throw new BadRequestException("RESOURCE_NAME", "Le nom a 2 à 60 lettres.");
+        return name;
     }
 
     private static LocalDate today() { return LocalDate.now(ZoneId.of("Africa/Tunis")); }

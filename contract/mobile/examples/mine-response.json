@@ -22,7 +22,11 @@
       "correctsId": null,
       "files": [
         "00000000-0000-4000-8000-000000000021"
-      ]
+      ],
+      "step": null,
+      "reasonCode": null,
+      "reasonNote": null,
+      "reasonVoice": false
     },
     {
       "id": "00000000-0000-4000-8000-000000000015",
@@ -44,7 +48,11 @@
       "articleId": null,
       "article": "Panne d'engin : La pompe ne démarre plus",
       "correctsId": null,
-      "files": []
+      "files": [],
+      "step": null,
+      "reasonCode": null,
+      "reasonNote": null,
+      "reasonVoice": false
     },
     {
       "id": "00000000-0000-4000-8000-000000000017",
@@ -66,7 +74,11 @@
       "articleId": null,
       "article": null,
       "correctsId": null,
-      "files": []
+      "files": [],
+      "step": null,
+      "reasonCode": null,
+      "reasonNote": null,
+      "reasonVoice": false
     },
     {
       "id": "00000000-0000-4000-8000-000000000018",
@@ -88,7 +100,11 @@
       "articleId": null,
       "article": "Caisse Exemple",
       "correctsId": null,
-      "files": []
+      "files": [],
+      "step": "IN_TRANSIT",
+      "reasonCode": null,
+      "reasonNote": null,
+      "reasonVoice": false
     }
   ]
 }

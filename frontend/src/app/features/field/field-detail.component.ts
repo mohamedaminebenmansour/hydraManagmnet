@@ -69,6 +69,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
             <p>{{ e.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }} par {{ e.decidedByName }}, le {{ at(e.decidedAt) }}.
               @if (e.sameChecker) { <span class="muted">Saisie et vérifiée par la même personne.</span> }</p>
             @if (e.refuseReason) { <p class="warn">Motif : {{ e.refuseReason }}</p> }
+            @if (e.refuseVoice) { <audio controls preload="none" [src]="'/api/field-entries/' + e.id + '/answer-voice'" aria-label="Motif dit avec la voix"></audio> }
             @if (d.batch?.id && d.batch?.number) { <p>Vérifié dans le relevé <a [routerLink]="['/tresorerie/releves', d.batch?.id]">{{ d.batch?.number }}</a>.</p> }
             @if (result(); as r) {
               <p class="result"><i class="pi pi-arrow-right" aria-hidden="true"></i>

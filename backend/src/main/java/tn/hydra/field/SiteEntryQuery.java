@@ -47,7 +47,7 @@ public class SiteEntryQuery {
     public record EntryRow(UUID id, UUID projectId, String projectName, String kind, String source, String status, String authorName,
                            String reportedBy, Instant capturedAt, Instant receivedAt, String note, String partyName, String paperRef,
                            BigDecimal quantity, String uom, BigDecimal amount, long photos, List<String> warnings, boolean canCheck,
-                           String decidedByName, Instant decidedAt, String refuseReason, UUID blId, UUID movementId, String resultRef,
+                           String decidedByName, Instant decidedAt, String refuseReason, boolean refuseVoice, UUID blId, UUID movementId, String resultRef,
                            String resultStatus, String lot, String article, BigDecimal doneQuantity, String doneUom,
                            BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, UUID correctsId, UUID correctedById,
                            boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind) {}
@@ -233,6 +233,7 @@ public class SiteEntryQuery {
     private static final String COLUMNS = """
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
                    (select count(*) from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') as photos,
+                   exists (select 1 from answer_voice v where v.id = e.id) as refuse_voice,
                    e.status = 'PENDING' and hydra_can_check_entry(e.project_id, e.kind, ?) as can_check,
                    coalesce(bl.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, cm.status) as result_status,
                    (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
@@ -266,7 +267,7 @@ public class SiteEntryQuery {
                 at(rs, "captured_at"), at(rs, "received_at"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
                 rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getLong("photos"),
                 List.of((String[]) rs.getArray("warnings").getArray()), rs.getBoolean("can_check"), rs.getString("decided_name"),
-                at(rs, "decided_at"), rs.getString("refuse_reason"), rs.getObject("bl_id", UUID.class), rs.getObject("movement_id", UUID.class),
+                at(rs, "decided_at"), rs.getString("refuse_reason"), rs.getBoolean("refuse_voice"), rs.getObject("bl_id", UUID.class), rs.getObject("movement_id", UUID.class),
                 rs.getString("result_ref"), rs.getString("result_status"), rs.getString("lot"), rs.getString("article_label"),
                 rs.getBigDecimal("done_quantity"), rs.getString("done_uom"), rs.getBigDecimal("lat"), rs.getBigDecimal("lng"),
                 rs.getBigDecimal("accuracy_m"), rs.getObject("corrects_id", UUID.class), rs.getObject("corrected_by", UUID.class),

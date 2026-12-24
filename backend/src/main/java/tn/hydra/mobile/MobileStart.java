@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.auth.phone.PhoneService;
 import tn.hydra.field.SiteEntryQuery;
+import tn.hydra.field.WorkPictures;
 import tn.hydra.ticket.TicketType;
 import tn.hydra.user.AppUser;
 
@@ -28,7 +29,8 @@ import java.util.UUID;
 @RestController
 public class MobileStart {
 
-    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Kind> problems, PhoneService.Setting setting) {}
+    /** trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
+    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting) {}
 
     /** team: the people of the last sheet of the day, « comme hier ». */
     public record Site(UUID id, String name, List<Article> articles, List<Last> team) {}
@@ -36,7 +38,10 @@ public class MobileStart {
     /** company: the subcontractor of these people, null = ours. */
     public record Last(String trade, BigDecimal count, BigDecimal hours, UUID contractId, String company) {}
 
-    public record Article(UUID id, String label, String lot, String unit) {}
+    public record Article(UUID id, String label, String lot, String unit, String picture) {}
+
+    /** SV12: name is what the app sends back; ar and en are null when nobody wrote them and HYDRA does not know the trade. */
+    public record Look(String name, String picture, String ar, String en) {}
 
     public record Kind(String code, String label) {}
 
@@ -72,10 +77,15 @@ public class MobileStart {
             Map<UUID, List<Last>> team = lastTeams(me);
             List<Site> sites = entries.carriers(me).stream().map(p -> new Site(p.id(), p.label(), articles.getOrDefault(p.id(), List.of()),
                     team.getOrDefault(p.id(), List.of()))).toList();
-            List<String> trades = jdbc.queryForList("select name from site_resource where org_id = ? and kind = 'PEOPLE' and archived_at is null order by name", String.class, me.getOrgId());
+            List<Look> trades = jdbc.query("select name, picture, name_ar, name_en from site_resource where org_id = ? and kind = 'PEOPLE' and archived_at is null order by name", (rs, i) -> {
+                WorkPictures.Trade rule = WorkPictures.trade(rs.getString(1));
+                return new Look(rs.getString(1), or(rs.getString(2), rule.picture()), or(rs.getString(3), rule.ar()), or(rs.getString(4), rule.en()));
+            }, me.getOrgId());
             List<Kind> problems = TicketType.PROBLEME.categories().entrySet().stream().map(c -> new Kind(c.getKey(), c.getValue())).toList();
-            return new Start(me.getId(), me.getFullName(), rights, sites, trades, problems, phones.setting(me.getOrgId()));
+            return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()));
         }
+
+        private static String or(String chosen, String rule) { return chosen == null ? rule : chosen; }
 
         private Map<UUID, List<Last>> lastTeams(AppUser me) {
             Map<UUID, List<Last>> out = new HashMap<>();
@@ -98,14 +108,15 @@ public class MobileStart {
         private Map<UUID, List<Article>> articles(AppUser me) {
             Map<UUID, List<Article>> out = new HashMap<>();
             jdbc.query("""
-                    select b.project_id, b.article_key::uuid as id, min(b.article_label) as label, min(b.lot) as lot, min(b.unit) as unit
-                      from bordereau_article b where b.org_id = ? and not b.stopped
+                    select b.project_id, b.article_key::uuid as id, min(b.article_label) as label, min(b.lot) as lot, min(b.unit) as unit, min(a.picture) as picture
+                      from bordereau_article b left join project_article a on a.id = b.article_key::uuid where b.org_id = ? and not b.stopped
                        and (exists (select 1 from app_user u where u.id = ? and u.is_owner)
                             or exists (select 1 from project_member m where m.project_id = b.project_id and m.user_id = ?))
                      group by b.project_id, b.article_key order by b.project_id, min(b.sort_order), b.article_key
                     """, rs -> {
                 out.computeIfAbsent(rs.getObject("project_id", UUID.class), p -> new ArrayList<>())
-                        .add(new Article(rs.getObject("id", UUID.class), rs.getString("label"), rs.getString("lot"), rs.getString("unit")));
+                        .add(new Article(rs.getObject("id", UUID.class), rs.getString("label"), rs.getString("lot"), rs.getString("unit"),
+                                or(rs.getString("picture"), WorkPictures.work(rs.getString("label"), rs.getString("lot")))));
             }, me.getOrgId(), me.getId(), me.getId());
             return out;
         }

@@ -36,6 +36,8 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 3. `docs/modules/field/mes-tickets.md` — « Mes tickets, mon avance » of the home page, rules MA1–MA6, D195
 4. `docs/modules/field/ma-caisse.md` — « Ma caisse », rules MC1–MC10, D198, D224
 5. `docs/modules/field/feuille-du-jour.md` — sheet of the day FJ1–FJ11, quantities typed once QT1–QT4, D240, D241
+6. `docs/modules/field/images-telephone.md` — a picture for each trade and article on the phone IM1–IM5, D262
+7. `docs/modules/field/refus.md` — a refusal understood without reading, RF1–RF5, D263
 
 ## 5. State and next step
-Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130).
+Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130), with pictures and refusals for people who do not read (T140, T141).

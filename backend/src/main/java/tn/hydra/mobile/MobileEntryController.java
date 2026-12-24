@@ -2,6 +2,7 @@ package tn.hydra.mobile;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.hydra.answer.AnswerVoice;
 
 import java.io.IOException;
 import java.util.UUID;
@@ -21,6 +23,7 @@ import java.util.UUID;
  *   POST /api/mobile/entries                                     up to 50 entries, one answer per entry
  *   PUT  /api/mobile/media/{id}?entryId&kind=PHOTO|VOICE&sha256  the raw bytes of one file: 201 received, 200 already here
  *   GET  /api/mobile/entries                                     what became of my entries (ETag: 304 when nothing changed)
+ *   GET  /api/mobile/answers/{id}/voice                          the voice of the office in a refusal of my entry
  */
 @RestController
 public class MobileEntryController {
@@ -53,4 +56,11 @@ public class MobileEntryController {
     @GetMapping("/api/mobile/entries")
     @PreAuthorize(SENDS)
     public MobileMine.Mine mine(Authentication auth) { return mine.read(auth); }
+
+    @GetMapping("/api/mobile/answers/{id}/voice")
+    @PreAuthorize(SENDS)
+    public ResponseEntity<byte[]> voice(@PathVariable UUID id, Authentication auth) {
+        AnswerVoice.Sound s = mine.voice(auth, id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(s.contentType())).body(s.content());
+    }
 }
