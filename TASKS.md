@@ -179,8 +179,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T107 | **Design foundation**: one alert, one detail on hover, warning lights by role (`docs/product/design-study-2026-12/5-FOUNDATION.md`) | — | blocked | — | owner's seven decisions |
 | T108 | **« Total payé » of a third party**: a cancelled payment is not counted, the tax withheld is shown apart (`PartyMoneyQuery.cashSummary`; planning document 12 §4). A test first | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T101 |
 | T109 | **No real name in the repository**: names of the old cash Excel in a private file, invented names elsewhere (`docs/controle/NOMS-PRIVES.md`, D235). No migration | claude | done (PR #231) | `claude/project-thread-uz71a5` | — |
-| T125 | **The full story, each step by its role**, and the faults it found: money received waits in the list of who validates it, amount of the market from the contract (`docs/core/FULL-STORY.md`). No migration | account2 | done (merged) | `chore/full-story` | T123 |
-| T126 | **Small points seen while playing the full story** (`docs/core/FULL-STORY.md`): 1. the page of a client says « Total payé 0 » and « Payer ce tiers »: show what the client paid us, and « Encaisser »; 2. a person who may not validate their own receipt still sees « Valider »: say who must validate instead. A test first | — | todo | — | — |
+| T125 | **The full story, each step by its role**, and the faults it found: money received waits in the list of who validates it, amount of the market from the contract (`docs/core/FULL-STORY.md`). No migration | account2 | done (PR #246) | `chore/full-story` | T123 |
+| T126 | **Small points seen while playing the full story** (`docs/core/FULL-STORY.md`): 1. the page of a client says « Total payé 0 » and « Payer ce tiers »: show what the client paid us, and « Encaisser »; 2. a person who may not validate their own receipt still sees « Valider »: say who must validate instead. No migration, no decision | account2 | done (PR #248) | `fix/client-page-receipts` | T125 |
 | T127 | **The pages of the site on a phone** (D254): « Accueil » per role, a problem in one press and never twice, a delivery received in one press with what is left, the same forms, photo and save buttons, French message without network (`docs/modules/purchase/receptions.md` §4). No migration. Not here: work without network (application of the phone) | claude | review | `claude/project-thread-1gu3ff` | T125 |
 | T110 | **Prices of the client follow a right** (`docs/core/ACCESS-MATRIX.md` §3, V125, D236) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
 | T111 | **Who sees a problem says it**: chef de chantier, quality, safety (V125, D237) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
@@ -200,7 +200,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
-Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
+Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123). A plan is ready (24/12/2026, `hydra_v0` `docs/PLAN.md`): it starts only when the owner lifts D123. Its server part is step 1: `docs/modules/terrain-mobile.md` §0 (SV1 to SV10). Task numbers are taken on that day.
 
 ## Shared findings
 
@@ -220,6 +220,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 ## Handoff notes
 
 - **The site on a phone (claude, 2026-12-24)** — T127, D254, branch `claude/project-thread-1gu3ff`, no migration. New shared piece `hydra-photos`; `NO_NETWORK` is written once in `api.interceptor`. Left: `/tickets/:id` and `/stock/receptions/:id` keep their old look, the office pages still have PrimeNG dialogs. Next free: V136, D255, T128.
+- **Client page and own receipt (account2, 2026-12-24)** — T126, branch `fix/client-page-receipts`, no migration, no decision. The server says which side the page of a third party shows (`PartyMoneyQuery.receives`, `pays`; rule TI5 in `docs/modules/cash/tiers.md`); a cancelled operation and its reversal count on no side. The page of an operation shows the server's own refusal in place of « Valider » (`OperationQuery.Draft.otherMustPost`, `operation/draft-post.component.ts`). Tests: `PartyMoneyTest`, `SelfPostTest`, `party-detail.spec.ts`, `draft-post.spec.ts`. Left: nothing.
+
 - **The full story (account2, 2026-12-24)** — T125, branch `chore/full-story`, no migration, no decision. Thirteen people, one per role, played one chantier on the real application, then `FullStoryTest` keeps it. Totals agree. Corrected: a receipt above the limit waited for nobody (`MONEY_CHECK` in `MyActionsSql`), « montant du marché n'est pas rempli » with a signed contract, the stock message. Board: the merged tasks said « review », corrected. Left: T126.
 
 - **Models to press are in the repository (account2, 2026-12-24)** — branch `docs/interactive-pages`, documents only, no migration, no task number. The map of the modules, the style guide, the circuits and the comparison of screens were private pages: now in `docs/core/maquette/` (its README says which are approved). Left: the owner's seven decisions (T107), and PR 224 (T105) to put up to date with `main`.

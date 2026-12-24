@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { PartyService } from '@app/core/services/party.service';
@@ -19,7 +19,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
 
 /**
  * PartyDetailComponent — /tresorerie/parties/:id
- * Fiche tiers: avatar + type + téléphone + "Payer ce tiers" CTA
+ * Fiche tiers: avatar + type + téléphone + "Payer ce tiers" and/or "Encaisser" CTA (T126: the server says which side)
  * + total payé (POSTED OUT) + count + lastDate + table of recent movements
  * linked to the movement detail view.
  *
@@ -66,13 +66,18 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
               </div>
             }
           </div>
-          @if (canDraft && !p.mergedInto) {
+          @if (canDraft && !p.mergedInto && !asking()) {
             <div class="pd-cta">
+              @if (receives()) {
+                <button pButton label="Encaisser" icon="pi pi-arrow-circle-down" [routerLink]="['/tresorerie/operations/new']" [queryParams]="{ partyId: p.id, type: 'IN' }"></button>
+              }
+              @if (pays()) {
               <button pButton label="Payer ce tiers" icon="pi pi-arrow-circle-up"
                       severity="danger"
                       [routerLink]="['/tresorerie/operations/new']"
                       [queryParams]="{ partyId: p.id, type: 'OUT' }"></button>
-              @if (canSubmit) {
+              }
+              @if (pays() && canSubmit) {
                 <button pButton label="Ses factures à payer" icon="pi pi-file" [outlined]="true" [routerLink]="'/tresorerie/a-payer'" [queryParams]="{ supplierId: p.id }"></button>
               }
             </div>
@@ -82,6 +87,14 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
         <!-- TASK 4 — total paid + count + lastDate (from cash-summary endpoint) -->
         @if (summary()) {
           @let s = summary()!;
+          @if (s.receives) {
+            <div class="pd-stats received">
+              <div class="stat"><span class="s-n">{{ fmt(s.received) }}</span><span class="s-l">Total encaissé (comptabilisé)</span></div>
+              <div class="stat"><span class="s-n">{{ s.receiptCount }}</span><span class="s-l">Encaissement(s)</span></div>
+              <div class="stat"><span class="s-n">{{ s.lastReceiptDate ? formatDate(s.lastReceiptDate) : '—' }}</span><span class="s-l">Dernier encaissement</span></div>
+            </div>
+          }
+          @if (s.pays) {
           <div class="pd-stats">
             <div class="stat stat-paid">
               <span class="s-n">{{ fmt(s.totalPaid) }}</span>
@@ -102,6 +115,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
               <span class="s-l">Dernier paiement</span>
             </div>
           </div>
+          }
         }
 
         <app-party-terms-card [partyId]="p.id" [readOnly]="!!p.mergedInto" (changed)="reload()" />
@@ -111,7 +125,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
         <!-- Movement history (full list — broader than cash-summary recent) -->
         <section class="pd-movements">
           <header class="pdm-head">
-            <h2><i class="pi pi-list"></i> Paiements</h2>
+            <h2><i class="pi pi-list"></i> {{ receives() ? (pays() ? 'Paiements et encaissements' : 'Encaissements') : 'Paiements' }}</h2>
           </header>
 
           @if (movementsLoading()) {
@@ -119,8 +133,8 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
           } @else if (movements().length === 0) {
             <div class="pdm-empty">
               <i class="pi pi-inbox"></i>
-              <p>Aucun paiement pour ce tiers.</p>
-              <small>Utilisez « Payer ce tiers » pour créer le premier.</small>
+              <p>Aucun {{ pays() ? 'paiement' : 'encaissement' }} pour ce tiers.</p>
+              @if (canDraft) { <small>Utilisez « {{ pays() ? 'Payer ce tiers' : 'Encaisser' }} » pour créer le premier.</small> }
             </div>
           } @else {
             <div class="pdm-list">
@@ -174,6 +188,10 @@ export class PartyDetailComponent implements OnInit {
 
   party = signal<Party | null>(null);
   summary = signal<CashSummary | null>(null);
+  /** Until the server says which side it is, no button: a client must not be offered « Payer ce tiers ». Unknown: as a supplier. */
+  asking = signal(true);
+  receives = computed(() => this.summary()?.receives ?? false);
+  pays = computed(() => this.summary()?.pays ?? true);
   movements = signal<any[]>([]);
   loading = signal(true);
   movementsLoading = signal(true);
@@ -216,6 +234,7 @@ export class PartyDetailComponent implements OnInit {
     // 10 recent POSTED OUT). Single round-trip via the new endpoint.
     this.cashService.getCashSummary(this.id).subscribe(s => {
       this.summary.set(s);
+      this.asking.set(false);
     });
 
     // Also load the broader movement list (DRAFT + POSTED + VOID, all OUT

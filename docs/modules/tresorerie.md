@@ -160,7 +160,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
 
 | Control | Checks | Mode | Message FR |
 |---------|--------|------|-----------|
-| `SELF_POST_LIMIT` | author posts own movement above the limit | BLOCK (owner logged) | « Au-delà de X TND, une autre personne doit valider ce mouvement. » |
+| `SELF_POST_LIMIT` | author posts own movement above the limit | BLOCK (owner logged) | « Au-delà de X TND, une autre personne doit valider ce mouvement. » The page of the operation says it to the author in place of « Valider » (T126, `LedgerRules.selfPostRefusal`) |
 | `PERIOD_CLOSED` | movement in a closed month | BLOCK | « Le mois est clôturé : utilisez « Contre-passer ». » |
 | `CASH_LOCKED` | change of a posted movement | BLOCK | « Mouvement validé : il ne se modifie plus. » |
 | `FACTURE_OVERPAID` | payment above what is left on the invoice | BLOCK | « Le montant dépasse ce qui reste. Reste à payer : X TND. » |

@@ -88,7 +88,8 @@ public class PartyController {
      *
      * <p>Returns: totalPaid (SUM POSTED OUT amount), movementCount,
      * lastMovementDate, and a list of the 10 most recent POSTED OUT
-     * movements to this party (deep-linkable to movement detail).
+     * movements to this party (deep-linkable to movement detail). The same totals for what
+     * it paid us, and which side the page shows (T126).
      */
     @GetMapping("/{id}/cash-summary")
     @PreAuthorize("hasAuthority('PERM_CASH_READ')")

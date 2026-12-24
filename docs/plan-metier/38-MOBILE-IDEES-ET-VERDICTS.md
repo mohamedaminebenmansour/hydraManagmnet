@@ -1,5 +1,7 @@
 # 38 — Les idées pour le mobile : recherche et verdict, maintenant ou plus tard
 
+> **24/12/2026** : idées et raisons. Le plan actuel de l'application, avec la table de ce qu'il remplace ici, est dans le dépôt `hydra_v0`, `docs/PLAN.md` (§6). Ce que le serveur répond : `docs/modules/terrain-mobile.md` §0.
+
 Date : 13/12/2026. Suite de `37` (hors ligne, synchronisation). Les idées du propriétaire,
 une par une : ce que font les autres, ce qu'il faut en garder, **quand** le faire.
 Sources en fin de page.
