@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.guard.CompanyLists;
 import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.List;
 import java.util.UUID;
@@ -40,14 +39,14 @@ public class ItemController {
     private final ItemService service;
     private final Families families;
     private final CompanyLists lists;
-    private final AppUserRepository users;
+    private final CatalogueAccess access;
 
-    public ItemController(ItemQuery query, ItemService service, Families families, CompanyLists lists, AppUserRepository users) {
+    public ItemController(ItemQuery query, ItemService service, Families families, CompanyLists lists, CatalogueAccess access) {
         this.query = query;
         this.service = service;
         this.families = families;
         this.lists = lists;
-        this.users = users;
+        this.access = access;
     }
 
     @GetMapping
@@ -110,5 +109,5 @@ public class ItemController {
         return one(id, auth);
     }
 
-    private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user")); }
+    private AppUser me(Authentication auth) { return access.me(auth); }
 }

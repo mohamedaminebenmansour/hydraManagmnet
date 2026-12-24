@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.List;
 import java.util.UUID;
@@ -23,12 +22,12 @@ public class CatalogueSettingsController {
 
     private final CatalogueSettings settings;
     private final Families families;
-    private final AppUserRepository users;
+    private final CatalogueAccess access;
 
-    public CatalogueSettingsController(CatalogueSettings settings, Families families, AppUserRepository users) {
+    public CatalogueSettingsController(CatalogueSettings settings, Families families, CatalogueAccess access) {
         this.settings = settings;
         this.families = families;
-        this.users = users;
+        this.access = access;
     }
 
     @GetMapping
@@ -50,5 +49,5 @@ public class CatalogueSettingsController {
         return all(auth);
     }
 
-    private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user")); }
+    private AppUser me(Authentication auth) { return access.me(auth); }
 }
