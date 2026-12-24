@@ -3,6 +3,7 @@
 > 23/12/2026, at the owner's request. **Step 1 (§2) is approved and built (V128, D244). The rest is a proposal, not approved, no code.** Task **T106**.
 > It extends the engine of this module (D21: one engine) and the « Contrôles » (T96, D229, merged). It never adds a second engine or a second list of controls.
 > Older source: `docs/plan-metier/11` §4 (sequence, parallel, visual editor, versions), D98.
+> Model to press: [circuits.html](../../core/maquette/circuits.html).
 
 ## 1. Purpose
 Each company works in its own way. The gérant chooses how strict HYDRA is, builds the circuits without help, tries them before use, and sees later who changed what.

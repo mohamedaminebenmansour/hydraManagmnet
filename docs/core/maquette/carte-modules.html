@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HYDRA module map</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#112b36);--ink:light-dark(#13242e,#e6efe9);
+--soft:light-dark(#4b5c64,#9fb3b9);--brown:#a8551b;--brownl:light-dark(#a8551b,#d9874e);--mag:#d6127e;
+--card:light-dark(#ffffff,#132a33);--line:light-dark(#d9d6c4,#24414c);--dim:.16}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px}
+h2{font-weight:800;font-size:clamp(26px,3.4vw,36px);line-height:1.1;margin:0 0 14px}
+h3{font-size:18px;margin:18px 0 6px}
+p{max-width:70ch;margin:0 0 12px}
+a{color:var(--brownl)}
+.lead{font-size:18px;color:var(--soft)}
+.top{background:var(--sea)}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px}
+.stats b{display:block;font-size:34px;font-weight:800;line-height:1}
+.stats span{font-size:14px;color:var(--soft)}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+nav a{flex:none;white-space:nowrap;text-decoration:none;font-weight:600;font-size:15px}
+/* map */
+.mapzone{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0;background:var(--sea)}
+@media(max-width:980px){.mapzone{grid-template-columns:minmax(0,1fr)}}
+.stage{padding:12px max(2vw,10px) 16px}
+.flows{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+button{font:600 15px Overpass,system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--mag);border-color:var(--mag);color:#fff}
+button:focus-visible,.node:focus-visible{outline:3px solid var(--mag);outline-offset:3px}
+svg.map{width:100%;min-width:720px;height:auto;display:block}
+.mapscroll{overflow-x:auto}
+.ring{fill:none;stroke:var(--brown);stroke-opacity:.35}
+.ringt{fill:var(--brownl);font-size:12px;opacity:.8}
+.edge{fill:none;stroke:var(--ink);stroke-width:1.4;opacity:.45;transition:opacity .25s}
+.edge.ind{stroke-dasharray:5 5;opacity:.22}
+.edge.on{opacity:1;stroke:var(--mag);stroke-width:2.4}
+.route{fill:none;stroke:var(--mag);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.node{cursor:pointer;transition:opacity .25s}
+.node text{font-size:13px;font-weight:600;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.node .b{stroke-width:2}
+.node.done .b{fill:var(--ink);stroke:var(--ink)} .node.done text{fill:var(--bg)}
+.node.review .b{fill:var(--brown);stroke:var(--brown)} .node.review text{fill:#fff}
+.node.todo .b{fill:var(--card);stroke:var(--brownl);stroke-dasharray:6 4}
+.node.spec .b{fill:var(--card);stroke:var(--ink);stroke-dasharray:2 4}
+.node.new .b{fill:var(--card);stroke:var(--mag);stroke-dasharray:7 4}
+.node.axis .b{fill:var(--bg);stroke:var(--mag)} .node.axis text{fill:var(--mag)}
+.node.sel .b{stroke:var(--mag);stroke-width:4}
+.dimmed .node:not(.hl),.dimmed .edge:not(.on){opacity:var(--dim)}
+.core circle{fill:var(--mag)} .core text{fill:#fff;font-weight:800;text-anchor:middle;pointer-events:none}
+.pulse{fill:none;stroke:var(--mag);opacity:.6}
+.dot{fill:var(--mag)}
+.dot2{fill:var(--brownl)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--soft);margin-top:8px}
+.legend i{display:inline-block;width:26px;height:14px;border-radius:7px;vertical-align:-2px;margin-right:6px;border:2px solid var(--ink)}
+.l-done{background:var(--ink)} .l-review{background:var(--brown);border-color:var(--brown)!important}
+.l-todo{border:2px dashed var(--brownl)!important} .l-spec{border:2px dotted var(--ink)!important} .l-new{border:2px dashed var(--mag)!important}
+.l-dir{height:0!important;border:0!important;border-top:2px solid var(--ink)!important;border-radius:0!important}
+.l-ind{height:0!important;border:0!important;border-top:2px dashed var(--ink)!important;border-radius:0!important}
+/* panel */
+aside{background:var(--bg);border-left:1px solid var(--line);padding:18px 20px 24px;max-height:min(980px,100vh);overflow:auto}
+@media(max-width:980px){aside{border-left:0;border-top:1px solid var(--line);max-height:none}}
+aside h2{font-size:28px;margin-bottom:4px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:12px;border:1.5px solid var(--ink);margin:0 6px 6px 0}
+.tag.done{background:var(--ink);color:var(--bg)} .tag.review{background:var(--brown);border-color:var(--brown);color:#fff}
+.tag.todo{border-style:dashed;border-color:var(--brownl)} .tag.spec{border-style:dotted} .tag.new{border-style:dashed;border-color:var(--mag);color:var(--mag)}
+aside ul{margin:4px 0 10px;padding-left:18px} aside li{margin:2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:36px;padding:4px 12px;font-size:14px}
+.steps{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0 10px;font-size:14px}
+.steps span{padding:3px 9px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.steps span.cur{background:var(--mag);color:#fff;border-color:var(--mag)}
+.steps em{font-style:normal;color:var(--soft)}
+.note{font-size:14px;color:var(--soft)}
+/* sections */
+.axes{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-top:16px}
+.axes div{border-top:4px solid var(--brown);padding-top:10px}
+.axes div.m{border-color:var(--mag)}
+.axes b{font-size:20px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--card)}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-weight:800;background:var(--sea)}
+td:first-child{font-weight:600}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px;margin-top:10px}
+.vs h3{margin-top:0}
+.sea{background:var(--sea)}
+.src li{margin:4px 0;font-size:15px}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--soft)}.stack td:empty{display:none}}
+.crumb{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 8px;font-weight:600}
+.lane{fill:var(--bg);opacity:.55;stroke:var(--line)}
+.lanet{font-size:14px;font-weight:800;fill:var(--ink)}
+.arr{stroke:var(--ink);stroke-width:1.6;color:var(--ink)}
+.xl{fill:none;stroke:var(--brownl);stroke-width:1.6;stroke-dasharray:5 4;color:var(--brownl)}
+.xlt{font-size:12px;fill:var(--brownl)}
+.inode{cursor:pointer;color:var(--ink)}
+.inode text{font-size:13px;font-weight:600;text-anchor:middle;fill:var(--ink);pointer-events:none}
+.inode.state .b{fill:var(--ink)} .inode.state text{fill:var(--bg)}
+.inode.gate .b{fill:var(--card);stroke-width:2.5}
+.inode .mt{font-size:13px;font-weight:800}
+.m-BLOCK .b{stroke:var(--mag)} .m-BLOCK .mt{fill:var(--mag)}
+.m-WARN .b{stroke:var(--brownl)} .m-WARN .mt{fill:var(--brownl)}
+.m-VISA .b,.m-LOCK .b,.m-INFO .b{stroke:var(--ink)}
+.inode .outt{font-size:12px;fill:var(--mag)!important;font-weight:800}
+.inode.sel .b{stroke:var(--mag);stroke-width:4}
+.inode:focus-visible{outline:3px solid var(--mag)}
+.node.deep .b{filter:none}
+#feats{margin-top:12px}
+.zin{animation:zin .45s ease both}
+@keyframes zin{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.anim{display:none}.zin{animation:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div role="note" style="padding:10px 20px;background:#fff4d6;color:#3b2f0b;font:15px/1.5 system-ui,sans-serif"><b>Map drawn on 23/12/2026, statuses updated on 24/12/2026.</b> The states inside a module show the design; the specification of the module decides. What is true today is in <code>TASKS.md</code> and the module README files.</div>
+<header class="band top">
+ <div class="wrap">
+  <h1>Everything in HYDRA turns around the article</h1>
+  <p class="lead">One price line of the bordereau is the key that the client bill, the subcontractor, the purchase, the site entry and the cost all share. Click a module to see what it does and how it is tied to the others; double-click to go inside it and see every state and validation. Play a workflow to watch a document travel.</p>
+  <div class="stats" id="stats"></div>
+ </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+ <a href="#map">The map</a><a href="#centre">Is the article the right centre?</a><a href="#problems">Real problems and how big software solves them</a><a href="#ux">UI and UX advice</a><a href="#sources">Sources</a>
+</nav>
+
+<section id="map" class="mapzone">
+ <div class="stage">
+  <div class="flows" id="flows" role="group" aria-label="Workflows"></div>
+  <div id="crumb" class="crumb" hidden><button id="back">← Plan</button><span>Plan › <b id="cname"></b></span><span class="note">Escape to go back</span></div>
+  <div class="mapscroll"><svg class="map" id="svg" viewBox="0 0 1000 800" role="img" aria-label="Map of HYDRA modules around the article, with direct and indirect links"></svg></div>
+  <div class="mapscroll" hidden><svg class="map" id="svg2" viewBox="0 0 1000 400" role="img" aria-label="Map of one module: its records, states and validations"></svg></div>
+  <div id="feats" hidden></div>
+  <div class="legend">
+   <span><i class="l-done"></i>Done</span><span><i class="l-review"></i>In review</span><span><i class="l-todo"></i>To do</span>
+   <span><i class="l-spec"></i>Specification only</span><span><i class="l-new"></i>Proposed by the field studies</span>
+   <span><i class="l-dir"></i>Direct: shares the article key</span><span><i class="l-ind"></i>Indirect: through a document or money</span>
+  </div>
+  <p class="note">Status read from the HYDRA task board on 24/12/2026. Rings, from the centre: the article, its four axes, the modules that use the article, the modules that support all others.</p>
+ </div>
+ <aside id="panel" aria-live="polite"></aside>
+</section>
+
+<section id="centre" class="band">
+ <div class="wrap">
+  <h2>Yes, the article is the right centre — with three axes beside it</h2>
+  <p>Your idea is right, and it is what the strongest construction software does. RIB iTWO hangs the estimate, the 3D model, the schedule and the billing on the same bill-of-quantities position; Procore puts every budget, commitment and change on a cost code; SAP puts them on a WBS element. HYDRA already has « one identity for the article » shared by bordereau, market, cost, site entries and subcontract (task T87, done).</p>
+  <p>But an article alone cannot answer the questions that cost money on site. Each record must also say <b>where</b>, <b>when</b> and <b>under which contract</b>. With these four, every number in the company can be found from two sides, which is what the controls need.</p>
+  <div class="axes">
+   <div class="m"><b>Article</b><p>What: the price line of the bordereau (unit, marché quantity, price). Ties the client bill, the subcontractor, the purchase and the cost.</p></div>
+   <div><b>Place</b><p>Where: ouvrage, section of pipe, point. Without it, « pipe billed but not laid » cannot be found on the ground.</p></div>
+   <div><b>Time</b><p>When: the day of the site entry, the month of the attachement, the délai clock. Without it, a stop request has no proof.</p></div>
+   <div><b>Contract and party</b><p>Under which agreement: client marché, sub-contract, purchase order, with its rules (price, retention, penalty). Without it, the same article is paid at two prices.</p></div>
+  </div>
+  <p style="margin-top:14px">Money that has no article (rent, salaries of the office, bank fees) goes to « Siège » and is spread later, never forced onto a fake article. That keeps the centre honest.</p>
+ </div>
+</section>
+
+<section id="problems" class="band sea">
+ <div class="wrap">
+  <h2>What goes wrong on real sites, and how big software answers</h2>
+  <p>From the field studies of two real marchés (kept private, here as general lessons) and from public studies in Tunisia and other African countries.</p>
+  <div class="scroll">
+  <table class="stack">
+   <thead><tr><th>Real problem</th><th>Seen where</th><th>How big software solves it</th><th>Where in HYDRA</th></tr></thead>
+   <tbody id="probs"></tbody>
+  </table>
+  </div>
+ </div>
+</section>
+
+<section id="ux" class="band">
+ <div class="wrap">
+  <h2>UI and UX advice, as the designer who would ship it</h2>
+  <div class="vs" id="uxlist"></div>
+ </div>
+</section>
+
+<section id="sources" class="band sea">
+ <div class="wrap">
+  <h2>Sources</h2>
+  <ul class="src">
+   <li><a href="https://www.leconomistemaghrebin.com/2025/01/27/paiement-etat-entrepreneurs-tunisiens/">L'Économiste Maghrébin, 01/2025: state arrears to Tunisian contractors above one billion dinars since 2021</a></li>
+   <li><a href="https://businessnews.com.tn/2026/12/15/marches-publics-un-nouveau-decret-pour-accelerer-les-projets-et-soulager-les-entreprises/1433875/">Business News, 12/2026: a décompte can wait three to four months in the administrative circuit</a></li>
+   <li><a href="https://www.jurisitetunisie.com/tunisie/codes/lf2025/loifinances2025-65_fr.html">Loi de finances 2025, abandonment of late penalties on public works for some réceptions</a></li>
+   <li><a href="https://www.cidb.org.za/download/98/other-reports/6076/subcontracting-in-the-sa-construction-industry-opportunities-for-development.pdf">CIDB South Africa: late payment, under-payment and « pay-when-paid » as the main subcontractor complaints</a></li>
+   <li><a href="https://pure.uj.ac.za/en/publications/delayed-payments-the-impacts-on-construction-subcontractors-in-so/">University of Johannesburg: delayed payments and subcontractors</a></li>
+   <li><a href="https://www.researchgate.net/publication/400481848_CAUSES_AND_EFFECTS_OF_DELAYED_PAYMENTS_BY_CLIENTS_ON_CONSTRUCTION_PROJECTS_IN_GHANA">Causes and effects of delayed payments, Ghana</a></li>
+   <li><a href="https://www.hka.com/article/project-records-from-a-delay-analysis-perspective/">HKA: project records from a delay-analysis perspective</a></li>
+   <li><a href="https://rdj.ie/insights/evidencing-construction-delay-claims-the-importance-of-maintaining-site-records-when-substantiating-or-defending-delay-claims">RDJ: site records and delay claims</a></li>
+   <li><a href="https://www.oracle.com/construction-engineering/aconex/">Oracle Aconex: controlled correspondence, changes, payment applications</a></li>
+   <li><a href="https://v2.support.procore.com/product-manuals/change-events-project/">Procore: change events by cost code</a></li>
+   <li><a href="https://en-ca.support.procore.com/products/online/user-guide/project-level/daily-log/tutorials/view-a-daily-logs-change-history">Procore: daily log and its change history</a></li>
+   <li><a href="https://www.rib-software.com/pdf/de/rib-itwo-broschure.pdf">RIB iTWO brochure: estimate, tender and award in iTWO, commercial steps in SAP</a></li>
+   <li><a href="https://kolonell.com/fr/blog/logiciel-facturation-btp-chantier-afrique-2026">Kolonell: international site software priced per user in dollars and built for a stable connection</a></li>
+  </ul>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">General map of the HYDRA software. No real company, project, person or amount is shown.</div></footer>
+
+<script>
+{
+const S={done:'Done',review:'In review',todo:'To do',spec:'Specification only',new:'Proposed by the field studies',axis:'Axis of the article'};
+// ring: 1 axes, 2 modules using the article, 3 support modules; a = angle in degrees (0 = right, clockwise)
+const N=[
+ {id:'place',n:'Place',ring:1,a:-90,st:'axis',d:'Ouvrage, section of pipe, point. Every quantity says where it is.',sv:['Ouvrages of the chantier (done)','Sections and points: module « Tracés » (specification)'],g:['Billed but not laid, with no trace']},
+ {id:'time',n:'Time',ring:1,a:0,st:'axis',d:'Day of the site entry, month of the attachement, the délai clock.',sv:['Month close « Valider le mois » (done)','Délai clock (T94, done)'],g:['Stop requests with no proof','Late months edited after close']},
+ {id:'contract',n:'Contract',ring:1,a:90,st:'axis',d:'Client marché, sub-contract or purchase order, each with its rules: price, retention, penalty, approval.',sv:['Marché client (done)','Sub-contract (done, short version)','Contract card (T94, done)'],g:['Same article paid at two prices','Sub-contract unsigned']},
+ {id:'party',n:'Party',ring:1,a:180,st:'axis',d:'One record per supplier, subcontractor or client, with tax id, duplicates merged.',sv:['One record per third party (done)','Quick supplier from an order (done)'],g:['Same supplier under three names']},
+
+ {id:'bord',n:'Bordereau',ring:2,a:-57,st:'done',route:'/projects/:id',d:'Imports the bordereau of prices from Excel, keeps versions, ties each article to an ouvrage, pairs supply and laying.',sv:['Excel import with warnings','Versions, articles by hand, avenant alert','One identity of the article (T87)'],dir:['market','st','cost','field','buy','tender','line'],ind:['docs'],g:['Several versions told apart by file name only'],t:['T91 done','T86 done']},
+ {id:'market',n:'Marché client',ring:2,a:-24,st:'done',route:'/marches',d:'The client marché and its décomptes: lines A–J, retention, avance, « Reste à encaisser », life of each bill.',sv:['Décompte from quantities','Bill filed → accepted → paid','Overrun warnings W-04, W-05'],dir:['bord'],ind:['cash','check','docs'],g:['Three versions of one décompte','Quantity above the marché with no avenant'],t:['T27 done','T40 done','T88 done','T26 to do: account with the main contractor']},
+ {id:'st',n:'Sous-traitants',ring:2,a:9,st:'done',route:'/sous-traitants',d:'Contract, measured work, material given and bills of each subcontractor, and the account between them.',sv:['ST contract and attachements','Material handed over, deducted','ST account « what we owe »'],dir:['bord','stock'],ind:['cash','check'],g:['ST paid at the client price','Materials given and not deducted'],t:['T24 done','T39 to do: vente and margin per price','T97 done: ST gate and locked price']},
+ {id:'buy',n:'Achats',ring:2,a:41,st:'done',route:'/stock/commandes',d:'Bon de commande → bon de livraison → facture, compared per line, with visa and numbers from the system.',sv:['BC with visa and number','BL against BC','Invoice against delivery (T23)','Taxes of a purchase (T93, done)'],dir:['bord','stock'],ind:['cash','docs'],g:['BC with no price or supplier','Double orders','Invoice with no delivery'],t:['T23 done','T92 done','T93 done']},
+ {id:'stock',n:'Stock',ring:2,a:74,st:'done',route:'/stock',d:'Items, places, moves in and out, balances, reversals.',sv:['Moves in from BL','Moves out to a team or ST','Balance per place'],dir:['buy','st'],ind:['field'],g:['Pipe delivered, laid and billed never compared'],t:['T41 to do: material and fuel reconciliation']},
+ {id:'cost',n:'Coûts',ring:2,a:106,st:'done',route:'/couts',d:'Cost per lot against the work done; material bought and not yet laid shown apart.',sv:['Cost per lot','Spending list'],dir:['bord'],ind:['cash','buy','st'],g:['Margin cannot be computed'],t:['T63 blocked: cost against work done']},
+ {id:'field',n:'Terrain',ring:2,a:139,st:'done',route:'/terrain',d:'Site entries on the phone and « Ma caisse » for who holds a box.',sv:['Site entries','Ma caisse (T68, done)','Daily site sheet (T59, merged)'],dir:['bord'],ind:['cash','stock','ticket'],g:['No journal, no pointage, no fuel log'],t:['T59 merged','T68 done']},
+ {id:'line',n:'Tracés',ring:2,a:172,st:'spec',d:'The place of the works: sections, points, steps, place + article. Network without map or phone.',sv:['Register of sections','Measured length per section'],dir:['bord'],ind:['field'],g:['Pipe billed far ahead of what is laid'],t:['T84 done (spec)','T89, T90 blocked']},
+ {id:'tender',n:'Offres',ring:2,a:205,st:'spec',d:'Answering a tender: Word bordereau import, price build-up, frozen versions.',sv:['Bordereau from Word','Sous-détail des prix','Frozen bid versions'],dir:['bord'],ind:['docs'],g:['No sous-détail','Costs guessed as a share of the price','Lines sold under the ST price'],t:['T36 to do']},
+ {id:'ctr',n:'Contrat et délais',ring:2,a:238,st:'done',route:'/arrets',d:'Contract card from the CCAP, délai clock moved by each OS, suspension workflow with proof.',sv:['Contract card','Délai clock and projected penalty','Suspension request with proof and follow-up'],dir:['contract'],ind:['market','docs','field'],g:['Penalties up to the 5 % cap','Stop requests that protect nothing'],t:['T94 done']},
+ {id:'tests',n:'Essais et PV',ring:2,a:-90,st:'done',route:'/essais',d:'Test plan per ouvrage; an article tied to a test cannot be billed before its PV.',sv:['Test plan','PV attached to the article','Réception checklist'],dir:['bord'],ind:['market','docs'],g:['Tests billed with no PV'],t:['T96 done']},
+ {id:'cash',n:'Trésorerie',ring:3,a:-74,st:'done',route:'/tresorerie',d:'Banks and cash boxes, every payment with a source, blind counts, bank matching, 13-week forecast.',sv:['One form for all money','Bank file matching','Blind cash count','Prévision 13 weeks'],dir:[],ind:['market','st','buy','field','cost'],g:['Cash box never counted','Payment with no source'],t:['T12 done','T57 done','T66 done']},
+ {id:'ctl',n:'Contrôle caisse',ring:3,a:-41,st:'done',route:'/controle',d:'Imports the company cash Excel, gives each line an article and a rubrique, keeps justifications.',sv:['Excel import','Article per line','Justifications kept across imports'],dir:['bord'],ind:['cash'],g:['Cash workbook with hidden rows'],t:['done']},
+ {id:'check',n:'Deux preuves',ring:3,a:-8,st:'done',route:'/deux-preuves',d:'The controls engine: A against B by key, with a tolerance and an owner role, both proofs on screen.',sv:['Controls by key','Owner role per control','W-04, W-05 quantity checks'],dir:[],ind:['market','st','buy','cash'],g:['Gaps between records, each right alone'],t:['T38 done','T42 to do: gates G0, G7']},
+ {id:'period',n:'Clôtures',ring:3,a:25,st:'done',route:'/clotures',d:'Month close per company or chantier, blocks and warnings, Excel pack.',sv:['Valider le mois','Reopen with a reason'],dir:[],ind:['cash','market','time'],g:['Closed months edited later'],t:['done']},
+ {id:'docs',n:'Documents',ring:3,a:57,st:'done',route:'/documents',d:'Folders per chantier, revisions, register; every import keeps its source file.',sv:['Folders by stable code','Revisions','Register'],dir:[],ind:['bord','market','buy','tender','reg'],g:['Same letter in three folders'],t:['T62 done: dossier de départ']},
+ {id:'reg',n:'Registre courrier',ring:3,a:90,st:'done',route:'/courriers',d:'Every outgoing letter gets a number; the stamped scan is attached; a letter without it shows « not proven ».',sv:['Generated number','Stamped scan attached','Answer follow-up'],dir:[],ind:['docs','ctr'],g:['Letters without number or receipt stamp'],t:['T95 done']},
+ {id:'proc',n:'Visas',ring:3,a:123,st:'done',route:'/mes-actions',d:'Approval circuits with rules, « Mes actions », absences and substitutes.',sv:['Rules by amount','Mes actions','Qui bloque quoi (T60, done)'],dir:[],ind:['buy','cash','st','ticket'],g:['Payee approves his own work'],t:['T8 done','T60 done']},
+ {id:'ticket',n:'Signalements',ring:3,a:156,st:'done',route:'/tickets',d:'Problems, réserves, requests, tasks and document visas, with photos and timeline.',sv:['Five ticket types','Photos before and after','Timeline'],dir:[],ind:['field','proc','place'],g:['Réserves not followed'],t:['done']},
+ {id:'org',n:'Entreprise',ring:3,a:188,st:'done',route:'/entreprise',d:'Legal identity, bank, logo, groupements with shares.',sv:['Company profile','Groupements'],dir:[],ind:['contract'],g:['Wrong entity on a signed paper'],t:['done']},
+ {id:'users',n:'Utilisateurs',ring:3,a:221,st:'done',route:'/users',d:'Users, rights per job and scope, password rules.',sv:['Rights per job','Scope per chantier'],dir:[],ind:['proc'],g:['One person measures and certifies'],t:['T16 done']},
+ {id:'home',n:'Accueil',ring:3,a:254,st:'done',route:'/',d:'« À faire » per role, morning e-mail, Monday report, history on every page.',sv:['À faire per role','Morning e-mail (T81)','Monday report (T61)','Historique (T83)'],dir:[],ind:['proc','cash','ticket'],g:['Nobody owns the waiting item'],t:['T19, T61, T81, T83 done']}
+];
+const byId=Object.fromEntries(N.map(x=>[x.id,x]));
+const F=[
+ {id:'sell',n:'Selling: work → money in',p:['field','bord','market','check','cash'],s:['Site entry per article and place','Article of the bordereau','Attachement → décompte','Control against site laid','Money received on the oldest bill']},
+ {id:'buyf',n:'Buying: need → paid',p:['bord','buy','stock','st','buy','cash'],s:['Need per article','BC with visa','BL into stock','Issue note to a ST or ouvrage','Invoice against delivery','Payment with its source']},
+ {id:'stf',n:'Subcontractor',p:['contract','st','field','st','check','cash'],s:['Signed sub-contract and approval','ST attachement per article','Checked against site entries','Material given deducted','Two proofs','ST paid']},
+ {id:'cashf',n:'Cash box',p:['cash','field','proc','ctl','period'],s:['Box fed','Bon de caisse on site','Visa','Article and justification','Month closed']},
+ {id:'delay',n:'Délai and contract',p:['ctr','time','field','reg','docs','market'],s:['Contract card, OS start','Délai clock','Daily sheet as proof','Letter with stamped scan','Filed','Avenant before billing above 100 %']},
+ {id:'quality',n:'Test to réception',p:['bord','tests','docs','market','period'],s:['Article tied to a test','PV of the test','Filed','Article may be billed','Réception, retention clock']}
+];
+const W=1000,H=800,C={x:500,y:400},R={1:115,2:255,3:360};
+const rx={1:1.3,2:1.4,3:1.2};
+const pos=n=>{const t=n.a*Math.PI/180;return{x:C.x+Math.cos(t)*R[n.ring]*rx[n.ring],y:C.y+Math.sin(t)*R[n.ring]}};
+N.forEach(n=>Object.assign(n,pos(n)));
+const ns='http://www.w3.org/2000/svg',svg=document.getElementById('svg');
+const el=(t,a,p=svg)=>{const e=document.createElementNS(ns,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// rings
+[1,2,3].forEach(r=>el('ellipse',{class:'ring',cx:C.x,cy:C.y,rx:R[r]*rx[r],ry:R[r],'stroke-dasharray':r==3?'2 6':'1 0'}));
+// edges
+const gE=el('g',{}),edges=[];
+const curve=(a,b)=>{const mx=(a.x+b.x)/2,my=(a.y+b.y)/2,k=.18;return`M${a.x},${a.y} Q${mx+(C.x-mx)*k},${my+(C.y-my)*k} ${b.x},${b.y}`};
+const seen=new Set();
+const addE=(a,b,ind)=>{const k=[a.id,b.id].sort().join('|');if(seen.has(k))return;seen.add(k);
+ const p=el('path',{class:'edge'+(ind?' ind':''),d:curve(a,b)},gE);edges.push({a:a.id,b:b.id,p,ind})};
+N.filter(n=>n.ring==1).forEach(n=>addE(C,n,false));
+edges.forEach(e=>e.a=e.a||'core');
+N.forEach(n=>{(n.dir||[]).forEach(t=>addE(n,byId[t],false));(n.ind||[]).forEach(t=>addE(n,byId[t],true));
+ if(n.ring==2&&(n.dir||[]).includes('bord')===false&&n.id!=='bord'&&(n.dir||[]).length)return;});
+// article spokes: ring 2 modules with direct article use connect to the core through their nearest axis
+const axisOf={bord:'place',market:'contract',st:'contract',buy:'party',stock:'place',cost:'time',field:'time',line:'place',tender:'contract',ctr:'contract',tests:'place'};
+for(const k in axisOf)addE(byId[k],byId[axisOf[k]],false);
+const gR=el('g',{}),route=el('path',{class:'route anim',d:'',opacity:0},gR);
+// core
+const core=el('g',{class:'core node',tabindex:0,role:'button','aria-label':'Article: the centre'});
+el('circle',{class:'pulse anim',cx:C.x,cy:C.y,r:58},core).innerHTML='<animate attributeName="r" values="58;92" dur="2.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="2.6s" repeatCount="indefinite"/>';
+el('circle',{cx:C.x,cy:C.y,r:58},core);
+el('text',{x:C.x,y:C.y-2,'font-size':22},core).textContent='Article';
+el('text',{x:C.x,y:C.y+20,'font-size':12,'font-weight':600},core).textContent='du bordereau';
+// flowing dots on direct article edges (ambient)
+const gD=el('g',{class:'anim'});
+edges.filter(e=>!e.ind).forEach((e,i)=>{const c=el('circle',{class:'dot2',r:2.6},gD);
+ c.innerHTML=`<animateMotion dur="${4+(i%5)}s" repeatCount="indefinite" path="${e.p.getAttribute('d')}"/>`});
+// nodes
+const gN=el('g',{}),nodeEl={};
+N.forEach(n=>{const g=el('g',{class:'node '+n.st,tabindex:0,role:'button','aria-label':n.n+', '+S[n.st]},gN);
+ const w=Math.max(84,n.n.length*8.4+26),h=34;
+ if(n.ring==1)el('circle',{class:'b',cx:n.x,cy:n.y,r:36},g);
+ else el('rect',{class:'b',x:n.x-w/2,y:n.y-h/2,width:w,height:h,rx:17},g);
+ el('text',{x:n.x,y:n.y+4.5},g).textContent=n.n;
+ g.addEventListener('click',()=>pick(n.id));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(n.id)}});
+ nodeEl[n.id]=g});
+core.addEventListener('click',()=>pick('core'));core.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick('core')}});
+svg.appendChild(core);
+// stats
+const mods=N.filter(n=>n.ring>1),cnt=s=>mods.filter(n=>n.st==s).length;
+document.getElementById('stats').innerHTML=[[mods.length,'modules on the map'],[cnt('done'),'done'],[cnt('review'),'in review'],[cnt('spec'),'specification only'],[cnt('new'),'proposed by the field studies']].filter(([b])=>b).map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+// panel
+const panel=document.getElementById('panel');
+const chip=id=>{const t=id==='core'?{n:'Article'}:byId[id];return`<button data-go="${id}">${esc(t.n)}</button>`};
+function linksOf(id){const d=[],i=[];edges.forEach(e=>{const o=e.a===id?e.b:e.b===id?e.a:null;if(o)(e.ind?i:d).push(o)});return{d,i}}
+function hl(ids,eds){svg.classList.toggle('dimmed',!!ids);Object.values(nodeEl).forEach(g=>g.classList.remove('hl','sel'));edges.forEach(e=>e.p.classList.remove('on'));
+ if(!ids)return;ids.forEach(x=>nodeEl[x]&&nodeEl[x].classList.add('hl'));core.classList.add('hl');eds.forEach(e=>e.p.classList.add('on'))}
+function pick(id){stopFlow();
+ if(id==='core'){hl(N.filter(n=>n.ring==1).map(n=>n.id),edges.filter(e=>e.a==='core'||e.b==='core'));
+  panel.innerHTML=`<h2>Article</h2><span class="tag done">Done: one identity (T87)</span><p>The price line of the bordereau: number, unit, marché quantity, price. It is the key that the client bill, the subcontractor, the purchase, the site entry and the cost share.</p><h3>Its four axes</h3><div class="chips">${['place','time','contract','party'].map(chip).join('')}</div><h3>Guards against</h3><ul><li>The same work paid at two prices</li><li>Supply billed and never laid</li><li>Margin that cannot be computed per price</li></ul><p class="note">Money with no article goes to « Siège », never to a fake article.</p>`;bindChips();return}
+ const n=byId[id],{d,i}=linksOf(id);
+ hl([id,...d,...i],edges.filter(e=>e.a===id||e.b===id));nodeEl[id].classList.add('sel');
+ const fl=F.filter(f=>f.p.includes(id));
+ panel.innerHTML=`<h2>${esc(n.n)}</h2><span class="tag ${n.st}">${S[n.st]}</span>${n.route?`<span class="tag">${esc(n.route)}</span>`:''}
+ <p>${esc(n.d)}</p>
+ <h3>Services</h3><ul>${n.sv.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ ${d.length?`<h3>Direct links</h3><div class="chips">${d.map(chip).join('')}</div>`:''}
+ ${i.length?`<h3>Indirect links</h3><div class="chips">${i.map(chip).join('')}</div>`:''}
+ <h3>Guards against (seen on real sites)</h3><ul>${n.g.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ ${n.t?`<h3>Tasks</h3><ul>${n.t.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:''}
+ ${IN[id]?`<div class="chips" style="margin:10px 0"><button data-in="${id}" style="background:var(--mag);border-color:var(--mag);color:#fff">Enter the map of ${esc(n.n)}</button></div>`:''}
+ ${fl.length?`<h3>Workflows through it</h3><div class="chips">${fl.map(f=>`<button data-flow="${f.id}">${esc(f.n)}</button>`).join('')}</div>`:''}`;
+ bindChips()}
+function bindChips(){panel.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>enter(b.dataset.in));panel.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>pick(b.dataset.go));panel.querySelectorAll('[data-flow]').forEach(b=>b.onclick=()=>play(b.dataset.flow))}
+// workflows
+const fb=document.getElementById('flows');
+fb.innerHTML=F.map(f=>`<button id="f-${f.id}" aria-pressed="false" data-f="${f.id}">${esc(f.n)}</button>`).join('')+'<button id="f-none" aria-pressed="false">Show all</button>';
+fb.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>play(b.dataset.f));
+document.getElementById('f-none').onclick=()=>{stopFlow();hl(null);showIntro()};
+let timer=null,runner=null;
+function stopFlow(){clearInterval(timer);timer=null;runner&&runner.remove();runner=null;route.setAttribute('opacity',0);fb.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'))}
+function play(fid){stopFlow();const f=F.find(x=>x.id===fid);document.getElementById('f-'+fid).setAttribute('aria-pressed','true');
+ const pts=f.p.map(id=>byId[id]);let d=`M${pts[0].x},${pts[0].y}`;for(let k=1;k<pts.length;k++)d+=' '+curve(pts[k-1],pts[k]).replace(/^M[^Q]+/,'');
+ route.setAttribute('d',d);route.setAttribute('opacity',.9);
+ const L=route.getTotalLength();route.style.strokeDasharray=L;route.style.strokeDashoffset=L;route.getBoundingClientRect();
+ route.style.transition='stroke-dashoffset 2.4s ease';route.style.strokeDashoffset=0;
+ const ids=[...new Set(f.p)];hl(ids,edges.filter(e=>f.p.some((x,k)=>k&&((f.p[k-1]===e.a&&x===e.b)||(f.p[k-1]===e.b&&x===e.a)))));
+ runner=el('circle',{class:'dot anim',r:9},gR);runner.innerHTML=`<animateMotion dur="${f.p.length*1.3}s" repeatCount="indefinite" path="${d}"/>`;
+ let step=0;const draw=()=>{panel.innerHTML=`<h2>${esc(f.n)}</h2><p class="note">Watch the magenta dot. The current step is lit.</p><div class="steps">${f.p.map((id,k)=>`<span class="${k===step?'cur':''}">${esc(byId[id].n)}</span>${k<f.p.length-1?'<em>→</em>':''}`).join('')}</div><h3>Step ${step+1}: ${esc(byId[f.p[step]].n)}</h3><p>${esc(f.s[step])}</p><h3>What each step proves</h3><ol>${f.s.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><div class="chips">${ids.map(chip).join('')}</div>`;bindChips();
+  Object.values(nodeEl).forEach(g=>g.classList.remove('sel'));nodeEl[f.p[step]].classList.add('sel')};
+ draw();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)timer=setInterval(()=>{step=(step+1)%f.p.length;draw()},1300)}
+function showIntro(){panel.innerHTML=`<h2>How to read the map</h2><p>The magenta circle is the article. The four round signs around it are its axes: place, time, contract, party. Each pill is a module; its fill says if it is built.</p><p>A solid line means the two share the article key directly. A dashed line means they meet through a document or through money.</p><p><b>Go inside:</b> double-click a module, or open it and press « Enter the map », to see its records, their states and every validation between them.</p><h3>Start here</h3><div class="chips">${chip('core')}${chip('market')}${chip('st')}${chip('buy')}${chip('ctr')}</div><h3>Or play a workflow</h3><div class="chips">${F.map(f=>`<button data-flow="${f.id}">${esc(f.n)}</button>`).join('')}</div>`;bindChips()}
+showIntro();
+// problems table
+const P=[
+ ['The client pays late; a décompte waits months in the administrative circuit','Tunisia (state arrears above one billion dinars); Ghana, Kenya, South Africa','Payment-application tracking with due dates and late-payment interest (Aconex, Procore pay apps, Textura)','Marché client: life of each bill (T88); Prévision with décompte dates (T65); interest reminder (R-54-12)'],
+ ['Pay-when-paid passes the delay to the subcontractor; disputes and insolvency follow','South Africa (CIDB), Ghana','Subcontractor ledger and commitments per cost code; retention tracked per contract','Sous-traitants: ST account (T24); ST gate and locked price (T97)'],
+ ['Délai claims lost: no daily diary, stop letters without proof or receipt','Both field files; HKA and court cases on delay analysis','Daily log with weather, labour, plant and change history (Procore); controlled correspondence register (Aconex)','Contrat et délais (T94), Registre courrier (T95), daily site sheet (T59)'],
+ ['Extra work done before an avenant; part above 100 % cannot be paid','Both field files','Change events → change orders → budget and contract changes, by cost code','Avenant alert (T91), extra works register (T64), quantity controls W-05 (T40)'],
+ ['Excel copies drift from the signed paper; nobody knows the true version','Both field files','One controlled record per payment application, locked once certified','Signed attachement as master (T96); month close (done)'],
+ ['Purchase cost unknown: BC without price, no BL, no supplier invoice','Field files','Three-way match PO ↔ receipt ↔ invoice (SAP, Dynamics, Procore ERP links)','Achats: BC → BL → facture, invoice against delivery (T23)'],
+ ['Material handed to subcontractors and never deducted; supply billed and not laid','Field files','Inventory issues to a cost code or WBS; quantity reconciliation','Stock moves out to a ST or ouvrage; reconciliation W-06/W-07 (T41)'],
+ ['No sous-détail; prices guessed; lines sold under the subcontractor price','Field files','Estimate built from resources (labour, plant, material) on each BoQ position (RIB iTWO)','Offres (T36); under-cost alert on bid lines (R-54-09)'],
+ ['Tests billed with no PV; réception delayed; retention not released','Field files','Inspections and punch lists tied to items; closeout packages','Essais et PV (T96); Signalements for réserves (done)'],
+ ['International software priced per user in dollars and built for a stable connection','West and Central Africa (vendor articles)','Local tools, offline-first field apps','HYDRA: French screens, Tunisian taxes, one-minute phone entries, works on a weak link']
+];
+document.getElementById('probs').innerHTML=P.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+// UX advice
+const U=[
+ ['One question per screen','The site manager opens the phone to answer one thing: what did you lay today, where, for which article. The office reads the rest. Never show him the bordereau.'],
+ ['The proof sits beside the number','Every amount opens its source in one tap: the BL, the signed page, the photo. A number without a source shows a small grey « not proven », never red panic.'],
+ ['Red only for what someone must do now','Alerts carry one person and one action. Everything else is a calm list. Too many reds and people stop looking.'],
+ ['This map belongs in HYDRA','Make it the « Plan » page for the gérant: same layout, but each pill shows live counts (waiting visas, gaps, late bills) and opens the module. It is the view from a distance you asked for.'],
+ ['Article first, but searchable three ways','Let people start from an article, a place on the map of the network, or a party. All three land on the same line, so nobody has to know the code of a price.'],
+ ['Show the clock','Délai left, retention release date, bill waiting since: one strip on the chantier page, so time becomes visible before it costs money.']
+];
+document.getElementById('uxlist').innerHTML=U.map(([t,d])=>`<div><h3>${esc(t)}</h3><p>${esc(d)}</p></div>`).join('');
+// hash
+// ---------- second level: the map of one module ----------
+const M={BLOCK:'Blocks',WARN:'Warns',INFO:'Informs',LOCK:'Freezes',NUM:'Legal number',VISA:'Visa circuit'};
+const IN={
+ buy:{lanes:[
+  {n:'Bon de commande',it:[
+   {id:'bc1',n:'Brouillon',who:'Achats, chef de projet',h:['Can be edited (« Modifier »)','No number yet','History records every save']},
+   {id:'bcg',g:1,n:'Visa',m:'VISA',who:'Gérant or the role of the rule',r:'Above a threshold set by the company (example: 5 000 TND), counted per supplier and chantier over 30 days',h:['The circuit is chosen by rule: amount, chantier, kind','Absent approver → his substitute','Refused → back to draft with the reason']},
+   {id:'bc2',n:'Validé',who:'—',h:['Legal number given after the last visa','Event « BC créé » written','Lines frozen; changes only through « Corriger »']},
+   {id:'bc3',n:'Livré en partie',who:'Magasin',h:['Each BL line lowers what is left to deliver','What should have arrived is listed first in Réceptions']},
+   {id:'bc4',n:'Livré',who:'—',h:['Nothing left to deliver','Can still receive its invoice']}]},
+  {n:'Bon de livraison',it:[
+   {id:'bl1',n:'Saisi',who:'Magasinier, chef de chantier',h:['Lines taken from the BC','Photo of the signed BL attached']},
+   {id:'blg',g:1,n:'Contre le BC',m:'WARN',who:'—',r:'More than ordered, or an item not on the BC, is said on its line',h:['Excess said once','Another price of the same supplier is said, never applied']},
+   {id:'bl2',n:'Reçu',who:'—',h:['Stock entry created at the place of receipt','Event « BL reçu » written'],out:'stock'}]},
+  {n:'Facture fournisseur',it:[
+   {id:'f1',n:'Brouillon',who:'Comptable',h:['A draft cannot be edited: cancel and enter again']},
+   {id:'fg',g:1,n:'Rapprochement',m:'BLOCK',who:'Comptable; the gérant decides a gap',r:'Invoiced vs received vs ordered, line by line. Mode set by the company: warn, reason required, or block. No order → gap « NO_ORDER »',h:['One definition of a line state (the view of line states)','A gap accepted keeps its reason']},
+   {id:'f2',n:'Validée',who:'—',h:['Taxes of the purchase computed from their dated rates','Event « facture enregistrée » written'],out:'cash'}]}],
+  x:[['bc2','bl1','livré contre'],['bl2','f1','facturé contre']],
+  feats:['BC with visa and legal number','Modifier a draft, Corriger a validated BC','Réceptions: what should have arrived','Invoice against delivery (Rapprochement)','Quick supplier from an order','Taxes of a purchase','Excel export of every list','Historique on every page']},
+ market:{lanes:[
+  {n:'Marché',it:[
+   {id:'m1',n:'Créé',who:'Gérant, métreur',h:['Linked to the active bordereau version','Retention, avance, tax rates read from the contract']},
+   {id:'m2',n:'En cours',who:'—',h:['Starting position possible for a marché already running']}]},
+  {n:'Décompte',it:[
+   {id:'d1',n:'Aperçu',who:'Métreur',h:['Lines A–J computed from quantities','Nothing saved']},
+   {id:'dg',g:1,n:'Contrôles',m:'WARN',who:'Métreur, chef de projet',r:'Client quantity ≤ quantity laid on site (W-04); above the marché quantity (W-05). Said, never blocking, never in the Excel sent to the client',h:['« Nothing entered on site » is never « in order »']},
+   {id:'d2',n:'Brouillon',who:'Métreur',h:['Editable']},
+   {id:'d3',n:'Émis',who:'Gérant',h:['Frozen; work already billed is kept even if the bordereau changes','Excel of the décompte for the client']},
+   {id:'d4',n:'Déposé',who:'Administratif',h:['Date of filing kept']},
+   {id:'d5',n:'Accepté',who:'—',h:['Amount accepted by the client kept']},
+   {id:'d6',n:'Payé',who:'Trésorerie',h:['Money received is placed on the oldest bill','« Reste à encaisser » goes down'],out:'cash'}]}],
+  x:[['m2','d1','quantities of the period']],
+  feats:['Marché and its articles','Décompte: preview, draft, issue','Life of each bill: filed, accepted, paid','« Reste à encaisser »','Retention and caution dates in Prévision','« Pour facturer, il manque… »']},
+ st:{lanes:[
+  {n:'Contrat ST',it:[
+   {id:'c1',n:'Brouillon',who:'Chef de projet',h:['Prices per article, retention, deductions']},
+   {id:'c2',n:'Actif',who:'Gérant',h:['Starting position possible (money before HYDRA)']},
+   {id:'c3',n:'Avenant',who:'Gérant',h:['Adds quantities; never changes a price; final']}]},
+  {n:'Attachement ST',it:[
+   {id:'a1',n:'Aperçu',who:'Métreur',h:['Quantities per article of the contract']},
+   {id:'ag',g:1,n:'Valider',m:'LOCK',who:'Who has the right « valider »',r:'A validated attachement is frozen; a line used by one keeps its price and quantity',h:['Changes only through an avenant']},
+   {id:'a2',n:'Validé',who:'—',h:['Adds to « what we owe »']}]},
+  {n:'Déductions',it:[
+   {id:'k1',n:'Matériel donné',who:'Magasin',h:['Material handed over is deducted']},
+   {id:'k2',n:'Avances',who:'Trésorerie',h:['Cash given on site is deducted']}]},
+  {n:'Paiement',it:[
+   {id:'p1',n:'À payer',who:'—',h:['Read from the account: validated − deductions − paid']},
+   {id:'pg',g:1,n:'Visa paiement',m:'VISA',who:'Rule of the company',r:'Paying needs the money right; circuit by amount',h:['Payments are read from the cash movements, never typed twice']},
+   {id:'p2',n:'Payé',who:'—',h:['Paid = posted and not reversed'],out:'cash'}]}],
+  x:[['c2','a1','under the contract'],['a2','p1','owed'],['k1','p1','deducted'],['k2','p1','deducted']],
+  feats:['Contract per subcontractor','Attachements with preview and validation','Material and advances deducted','Account « what we owe »','Starting position','Avenant']},
+ cash:{lanes:[
+  {n:'Opération',it:[
+   {id:'o1',n:'Brouillon',who:'Who has « CASH_DRAFT »',h:['One form for all money','Source: invoice, attachement, décompte or a written reason']},
+   {id:'og',g:1,n:'Visa',m:'VISA',who:'Circuit by amount (cumulative threshold)',r:'Own request cannot be approved by its author; the author may take it back before the gérant’s visa',h:['« Bon pour paiement » made automatically']},
+   {id:'o2',n:'Posté',who:'Who has « CASH_POST »',h:['Legal number (OP)','Balance of the box or bank changes','Event « mouvement posté » written']},
+   {id:'o3',n:'Contre-passé',who:'Who has « CASH_VOID »',h:['Never deleted: a reverse movement with its reason']}]},
+  {n:'Caisse',it:[
+   {id:'b1',n:'Bons de caisse',who:'Chef de chantier',h:['Photo of the receipt']},
+   {id:'bg',g:1,n:'Relevé',m:'LOCK',who:'A second person',r:'Validated once by a second person; a validated relevé is frozen',h:['One payment per retained ticket','Refill of the same total']},
+   {id:'b2',n:'Comptage',who:'Holder + witness',h:['Blind count: the counter does not see the expected balance']},
+   {id:'b3',n:'Écart',m:'WARN',g:1,who:'Gérant decides',r:'A gap between counted and expected needs a decision',h:['Decision kept with its reason']}]},
+  {n:'Banque',it:[
+   {id:'k1',n:'Relevé importé',who:'Comptable',h:['Excel or CSV of the bank']},
+   {id:'kg',g:1,n:'Rapprochement',m:'INFO',who:'Comptable',r:'Each bank line matched to a movement',h:['Unmatched lines listed']},
+   {id:'k2',n:'Rapproché',who:'—',h:['The month can close on this bank']}]}],
+  x:[['o2','k1','appears on'],['b1','o1','becomes']],
+  feats:['One form for all money','Visa by cumulative amount','Bon pour paiement','Blind cash count and gap decision','Bank import and matching','RIB approved before a transfer','Où va l’argent','Prévision 13 weeks']},
+ stock:{lanes:[
+  {n:'Mouvements',it:[
+   {id:'s1',n:'Entrée',who:'From a BL',h:['Quantity at a place']},
+   {id:'s2',n:'En stock',who:'—',h:['Balance per item and place']},
+   {id:'s3',n:'Sortie',who:'Magasinier',h:['To a team, a subcontractor or an ouvrage'],out:'st'},
+   {id:'s4',n:'Contre-passement',who:'Magasinier',h:['Moves are never edited; a reverse move with its reason']}]}],
+  x:[],feats:['Items and places','Moves in and out','Balance per place','Reversals']},
+ field:{lanes:[
+  {n:'Saisie de terrain',it:[
+   {id:'t1',n:'Saisie',who:'Chef de chantier, on the phone',h:['Article, place, quantity, photo','One minute']},
+   {id:'tg',g:1,n:'Vérifiée',m:'WARN',who:'Chef de projet',r:'An unchecked entry warns at month close, never blocks',h:[]},
+   {id:'t2',n:'Comptée',who:'—',h:['Feeds the control « client ≤ laid »'],out:'market'}]},
+  {n:'Ma caisse',it:[
+   {id:'mc1',n:'Bon de caisse',who:'Holder of the box',h:['Own box only, read only for the rest']},
+   {id:'mc2',n:'Mes tickets',who:'—',h:['Accepted, refused, waiting'],out:'cash'}]}],
+  x:[],feats:['Site entries on the phone','Ma caisse','« Mes tickets, mon avance »','Daily site sheet (T59)']},
+ period:{lanes:[
+  {n:'Mois',it:[
+   {id:'pm1',n:'Ouvert',who:'—',h:['Everything can be entered']},
+   {id:'pmg',g:1,n:'Valider le mois',m:'BLOCK',who:'Gérant',r:'Blocks (for example a bank not matched) stop the close; warnings (missing lot, unchecked entry) do not; open gaps of Deux preuves warn or block as the company chose',h:['Overrides kept with their reason','Excel pack of the month']},
+   {id:'pm2',n:'Fermé',who:'—',h:['Locked: nothing dated in the month can change','Picture of the open gaps taken']},
+   {id:'pm3',n:'Réouvert',who:'Gérant',h:['Only with a reason, kept in the history']}]}],
+  x:[],feats:['One page: what blocks, what needs attention','Close per company or chantier','Reopen with a reason','Excel pack']},
+ check:{lanes:[
+  {n:'Contrôle',it:[
+   {id:'ch1',n:'A contre B',who:'—',h:['Two independent records of the same fact','Computed at each reading, never stored']},
+   {id:'ch2',n:'Écart',who:'Owner role of the control',h:['« Pas de preuve » is neither zero nor agreement']},
+   {id:'chg',g:1,n:'Décision',m:'LOCK',who:'Owner role',r:'« Accepté » with a reason; a decision is never edited or deleted',h:['Kept forever']},
+   {id:'ch3',n:'Réglé',who:'—',h:['At month close the open gaps are photographed'],out:'period'}]}],
+  x:[],feats:['Paid above work','Double payment','Delivery against payments','Two persons','Advance cap','Settings per control']},
+ proc:{lanes:[
+  {n:'Demande',it:[
+   {id:'v1',n:'Envoyée',who:'Author',h:['The rule chooses the circuit']},
+   {id:'v2',n:'Étape 1',who:'One (ANY) or all (ALL) of the role',h:['Due days per step','Absent → substitute']},
+   {id:'vg',g:1,n:'Étape n',m:'VISA',who:'Up to the gérant',r:'An author never approves his own request',h:['« Qui bloque quoi »: who must act, since when']},
+   {id:'v3',n:'Approuvée',who:'—',h:['The document becomes what its handler says (BC validated, payment ready…)']},
+   {id:'v4',n:'Refusée / reprise',who:'Approver / author',h:['Reason required','Author may take it back before the gérant’s visa']}]}],
+  x:[],feats:['Rules with conditions and priority','ANY or ALL steps','Substitutes and absences','Mes actions','Morning e-mail','Qui bloque quoi']},
+ ctr:{lanes:[
+  {n:'Contrat client',it:[
+   {id:'cc1',n:'Carte du contrat',who:'Administratif',h:['Délai, penalty rate and cap, caution deadline, avance, actualisation, weather thresholds']},
+   {id:'cc2',n:'OS de commencement',who:'—',h:['The délai clock starts']},
+   {id:'ccg',g:1,n:'Demande d’arrêt',m:'BLOCK',who:'Chef de projet',r:'Cannot be sent without cause, start date and proof; open until an OS answers',h:['Alert after 10 days without answer']},
+   {id:'cc3',n:'OS / avenant',who:'Client',h:['Clock moves; projected penalty recomputed']},
+   {id:'cc4',n:'Réception',g:1,m:'BLOCK',who:'Chef de projet',r:'Checklist: every test PV, récolement, end-of-works letter',h:['Guarantee clock starts']},
+   {id:'cc5',n:'Retenue libérée',who:'Trésorerie',h:['Date known in Prévision'],out:'cash'}]}],
+  x:[],feats:['Contract card, délai clock, stops with proof (T94, done)','Tests before billing (T96, done)','This drawing is the proposal of 23/12: docs/modules/market/delai-et-arrets.md decides']}
+};
+const svg2=document.getElementById('svg2'),crumb=document.getElementById('crumb'),feats=document.getElementById('feats');
+let innerId=null;
+function enter(id,focus){const D=IN[id];if(!D)return;stopFlow();innerId=id;
+ const n=byId[id],ox=(n.x/W*100).toFixed(1)+'%',oy=(n.y/H*100).toFixed(1)+'%';
+ svg.parentElement.hidden=true;fb.hidden=true;crumb.hidden=false;document.getElementById('cname').textContent=n.n;
+ svg2.innerHTML='';svg2.parentElement.hidden=false;svg2.style.transformOrigin=ox+' '+oy;svg2.classList.remove('zin');svg2.getBoundingClientRect();svg2.classList.add('zin');
+ const LH=118,top=40,maxN=Math.max(...D.lanes.map(l=>l.it.length)),x0=190,step=(W-x0-60)/Math.max(maxN,1);
+ const h=top+D.lanes.length*LH+20;svg2.setAttribute('viewBox',`0 0 ${W} ${h}`);
+ const P={};const e2=(t,a,p=svg2)=>el(t,a,p);
+ e2('defs',{}).innerHTML='<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker>';
+ D.lanes.forEach((l,li)=>{const y=top+li*LH+LH/2;
+  e2('rect',{class:'lane',x:10,y:y-LH/2+6,width:W-20,height:LH-12,rx:14});
+  const t=e2('text',{class:'lanet',x:26,y:y+5});t.textContent=l.n;
+  l.it.forEach((it,k)=>{P[it.id]={x:x0+step*k+step/2,y,it}});
+  l.it.forEach((it,k)=>{if(k)e2('line',{class:'arr',x1:P[l.it[k-1].id].x+(l.it[k-1].g?24:62),y1:y,x2:P[it.id].x-(it.g?26:64),y2:y,'marker-end':'url(#ar)'})});
+ });
+ D.x.forEach(([a,b,lab])=>{const A=P[a],B=P[b];if(!A||!B)return;const d=`M${A.x},${A.y+20} C${A.x},${(A.y+B.y)/2} ${B.x},${(A.y+B.y)/2} ${B.x},${B.y-20}`;
+  e2('path',{class:'xl',d,'marker-end':'url(#ar)'});const t=e2('text',{class:'xlt',x:A.x+10,y:A.y+36});t.textContent=lab});
+ Object.values(P).forEach(({x,y,it})=>{const g=e2('g',{class:'inode '+(it.g?'gate m-'+it.m:'state'),tabindex:0,role:'button','aria-label':it.n});
+  if(it.g){e2('path',{class:'b',d:`M${x},${y-24} L${x+24},${y} L${x},${y+24} L${x-24},${y}Z`},g);const t=e2('text',{x,y:y+40},g);t.textContent=it.n;const m=e2('text',{class:'mt',x,y:y+4},g);m.textContent=it.m==='VISA'?'V':it.m[0]}
+  else{const w=Math.min(step-14,128);e2('rect',{class:'b',x:x-w/2,y:y-19,width:w,height:38,rx:19},g);const t=e2('text',{x,y:y+5},g);t.textContent=it.n}
+  if(it.out){const o=byId[it.out];const t=e2('text',{class:'outt',x,y:y-28},g);t.textContent='→ '+o.n}
+  g.addEventListener('click',()=>info(it));g.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();info(it)}});it.el=g});
+ feats.hidden=false;feats.innerHTML=`<h3>Features of ${esc(n.n)}</h3><div class="chips">${D.feats.map(f=>`<span class="tag">${esc(f)}</span>`).join('')}</div>`;
+ panel.innerHTML=`<h2>Inside ${esc(n.n)}</h2><span class="tag ${n.st}">${S[n.st]}</span><p>${esc(n.d)}</p><p>Each row is a record. Pills are its states, from left to right. Diamonds are validations between states: click one to see who acts, the rule, and what happens.</p><h3>Kinds of validation</h3><ul><li><b>V</b> visa circuit</li><li><b>B</b> blocks until fixed</li><li><b>W</b> warns, never blocks</li><li><b>L</b> freezes the record</li><li><b>I</b> informs</li></ul><p class="note">In HYDRA the mode of each validation comes from the company settings; here it shows the usual default.</p><div class="chips"><button id="back2">← Back to the plan</button></div>`;
+ document.getElementById('back2').onclick=leave;
+ if(focus&&P[focus])info(P[focus].it);
+ history.replaceState(null,'','#in-'+id)}
+function info(it){Object.values(svg2.querySelectorAll('.inode')).forEach(g=>g.classList.remove('sel'));it.el&&it.el.classList.add('sel');
+ panel.innerHTML=`<h2>${esc(it.n)}</h2><span class="tag ${it.g?'review':'done'}">${it.g?'Validation':'State'}</span>${it.m?`<span class="tag">${M[it.m]}</span>`:''}
+ ${it.r?`<h3>Rule</h3><p>${esc(it.r)}</p>`:''}<h3>Who acts</h3><p>${esc(it.who||'—')}</p>
+ <h3>What happens</h3><ul>${(it.h.length?it.h:['Nothing more']).map(s=>`<li>${esc(s)}</li>`).join('')}</ul>
+ ${it.out?`<h3>Leaves the module</h3><div class="chips"><button id="goout">${IN[it.out]?'Enter ':'See '}${esc(byId[it.out].n)}</button></div>`:''}
+ <div class="chips" style="margin-top:12px"><button id="back2">← Back to the plan</button></div>`;
+ document.getElementById('back2').onclick=leave;
+ const go=document.getElementById('goout');if(go)go.onclick=()=>IN[it.out]?enter(it.out):(leave(),pick(it.out))}
+function leave(){if(!innerId)return;const id=innerId;innerId=null;svg2.parentElement.hidden=true;feats.hidden=true;crumb.hidden=true;fb.hidden=false;svg.parentElement.hidden=false;history.replaceState(null,'','#'+id);pick(id)}
+document.getElementById('back').onclick=leave;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&innerId)leave()});
+Object.keys(IN).forEach(id=>{const g=nodeEl[id];if(!g)return;g.addEventListener('dblclick',()=>enter(id));g.classList.add('deep')});
+
+const fromHash=()=>{const h=location.hash.slice(1);if(h.startsWith('in-')&&IN[h.slice(3)])enter(h.slice(3));else if(byId[h])pick(h)};addEventListener('hashchange',fromHash);fromHash();
+}
+</script>
+</body>
+</html>

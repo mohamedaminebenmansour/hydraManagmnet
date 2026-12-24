@@ -11,6 +11,7 @@
 | 4 | [4-ONE-TRUTH.md](4-ONE-TRUTH.md) | Where each fact is typed once, and where it is read; money from one place |
 | 5 | [5-FOUNDATION.md](5-FOUNDATION.md) | Alerts, mistakes, details on hover, warning lights by role, order of work |
 | 6 | [Model to try](../../core/maquette/etude-2026-12.html) | Three roles, to press, in French |
+| 7 | [Style guide to press](../../core/maquette/guide-de-style.html), [our screens beside others](../../core/maquette/face-a-face/index.html) | The look to approve (seven decisions, T107), and why it feels uneven today |
 
 ## In short
 

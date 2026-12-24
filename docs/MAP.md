@@ -294,6 +294,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role
 - `core/ACCESS-MATRIX.md` — who sees what (menu, pages, data, folders), session rules, the test that proves it
 - `product/design-study-2026-12/` — design study (README = start): each component, each role in taps, every page with its type, where each fact is typed once. Proposals, not approved. `5-FOUNDATION.md`: messages, details on hover, warning lights by role (T107)
+- `core/maquette/README.md` — **list of every model to press** (what it shows, its date, approved or not). New: `carte-modules.html` how everything connects, `guide-de-style.html` one look (T107), `circuits.html` rules of each company (T106), `face-a-face/` our screens beside other software
 - `core/maquette/v2.html` — clickable mock-up of the new front, per role (invented data)
 - `core/maquette/etude-2026-12.html` — clickable model of the design study: approval in the line, list with panel, narrow menu, site manager's phone (invented data)
 - `core/maquette/argent.html` — clickable mock-up of the money tree, dashboards and bank state (`plan-metier/50`, invented data)
