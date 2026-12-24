@@ -40,6 +40,7 @@ export const ACTIONS: Record<string, string> = {
   BORDEREAU_ARTICLE_PRICED: 'Prix d\'un article changé',
   BORDEREAU_ARTICLE_STOPPED: 'Article arrêté',
   BORDEREAU_ARTICLE_RESUMED: 'Article repris',
+  ARTICLE_PICTURE_CHOSEN: 'Image d\'un article choisie',
   BORDEREAU_LIMIT_CHANGED: 'Alerte avenant changée',
   BORDEREAU_LINE_UPDATED: 'Ligne du bordereau modifiée', BORDEREAU_LINES_OUVRAGE_ASSIGNED: 'Lignes du bordereau rangées par ouvrage',
   STARTING_BALANCE_CHECKED: 'Solde de départ vérifié', STARTING_BALANCE_UNCHECKED: 'Solde de départ remis « non vérifié »',
