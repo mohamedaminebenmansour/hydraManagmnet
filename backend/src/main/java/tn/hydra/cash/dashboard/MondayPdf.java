@@ -51,7 +51,7 @@ final class MondayPdf {
     private static final Color LINE = new Color(0xCB, 0xD5, 0xE1);
     private static final Color SOFT = new Color(0xF1, 0xF5, 0xF9);
     private static final Color BAD = new Color(0xB9, 0x1C, 0x1C);
-    private static final Map<String, String> KINDS = Map.of("CASH_MOVEMENT", "Paiement", "PURCHASE_ORDER", "Commande", "BANK_APPROVAL", "Ligne de banque",
+    private static final Map<String, String> KINDS = Map.of("CASH_MOVEMENT", "Paiement", "PURCHASE_ORDER", "Commande", "BANK_APPROVAL", "Ligne de banque", "MONEY_CHECK", "Argent à valider",
             "PARTY_RIB", "RIB", "CASH_GAP", "Écart de caisse");
 
     private MondayPdf() {}

@@ -78,7 +78,8 @@ public class SiteDashboardQuery {
         LocalDate today = LocalDate.now(CompanyDashboardQuery.TUNIS);
         Period period = Period.of(today);
         boolean seesPrice = ClientPrices.seen(auth);
-        BigDecimal market = seesPrice ? (BigDecimal) p.get("contract_value") : null;
+        ClientMargin.Client account = clients.byProject(auth, me).get(projectId);
+        BigDecimal market = seesPrice ? ClientMargin.worth((BigDecimal) p.get("contract_value"), account) : null;
 
         BigDecimal committed = null, cost = null;
         Integer percent = null;
@@ -103,7 +104,6 @@ public class SiteDashboardQuery {
             alert = alerts.state(auth).alerts().stream().anyMatch(a -> a.code() == AlertKind.SITE_CASH && projectId.equals(a.subject()) && !a.snoozed());
         }
         BigDecimal limit = rules.siteLimit(me.getOrgId());
-        ClientMargin.Client account = clients.byProject(auth, me).get(projectId);
         List<String> sentence = new ArrayList<>(DashboardWords.site(all == null ? null : all.in(), all == null ? null : all.out(), market, percent, seesCost && seesPrice, limit, alert));
         if (account != null) sentence.addAll(DashboardWords.client(account));
         return new Board(projectId, (String) p.get("name"), (String) p.get("client_name"), (String) p.get("status"), today,

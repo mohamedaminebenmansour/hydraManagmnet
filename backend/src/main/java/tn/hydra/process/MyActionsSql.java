@@ -146,6 +146,20 @@ final class MyActionsSql {
                          select 1 from user_role ur5 join role_permission rp5 on rp5.role_id = ur5.role_id
                           where ur5.user_id = me.id and rp5.permission_id = 'BANK_RECONCILE'))
                 union all
+                -- T125: money received or sent, written by someone who may not validate it alone (cash_self_post_limit)
+                select nm.id, null::uuid, nm.project_id, coalesce(nj.name, 'Bureau'), 'MONEY_CHECK', nm.id,
+                       'Opération d''argent', case nm.movement_type when 'IN' then 'Argent reçu à valider' else 'Envoi d''argent à valider' end,
+                       'PENDING', null::text, nm.created_at, null::timestamptz, nm.created_at < now() - interval '2 days',
+                       coalesce(nm.label, np.name, 'Opération'), nm.amount, 'TODO'
+                  from cash_movement nm join app_user nu on nu.id = nm.created_by
+                  left join project nj on nj.id = nm.project_id left join party np on np.id = nm.party_id
+                 where nm.org_id = me.org_id and nm.status = 'DRAFT' and nm.movement_type in ('IN', 'TRANSFER') and nm.process_instance_id is null
+                   and not nu.is_owner and (me.sees_all or nu.id <> me.id)
+                   and (nm.amount > coalesce((select cp.cash_self_post_limit from company_profile cp where cp.org_id = nm.org_id), 1000)
+                        or not hydra_has_permission(nu.id, 'CASH_POST'))
+                   and (me.is_owner or hydra_has_permission(me.id, 'CASH_POST')
+                        and hydra_sees_money(nm.project_id, nm.from_pot_id, nm.to_pot_id, nm.created_by, me.id))
+                union all
                 select sc.id, null::uuid, sp1.project_id, coalesce(sj.name, 'Bureau'), 'CASH_COUNT', sp1.id,
                        'Comptage de caisse', 'Comptage surprise à faire', 'PENDING', null::text,
                        sc.requested_at, null::timestamptz, sc.requested_at < now() - interval '2 days',

@@ -63,7 +63,7 @@ public class HomeQuery {
                        MyTicketsQuery.Mine tickets) {}
 
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
-    static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
+    static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "MONEY_CHECK", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
             "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 

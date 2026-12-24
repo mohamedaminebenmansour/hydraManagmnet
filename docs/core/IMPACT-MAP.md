@@ -33,7 +33,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | — |  |
 | `company_list_item` | V119 | guard | market, quality, stock |  |
-| `company_profile` | V54 | cash, organization, purchase | config, field, letter, market, subcontract | ⚠ |
+| `company_profile` | V54 | cash, organization, purchase | config, field, letter, market, process, subcontract | ⚠ |
 | `control_pass` | V119 | guard | process |  |
 | `control_rule` | V119 | guard | — |  |
 | `cost_key` | V75 | cost | cash |  |

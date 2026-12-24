@@ -118,5 +118,8 @@ public class StockExitService {
         if (files.isEmpty()) throw new BusinessRuleException("EXIT_PHOTO_REQUIRED", "Ajoutez une photo de la perte. Pour un vol : le lieu, ou la déclaration.");
     }
 
+    /** « 1200,5 »: a French reader sees « 200.000 » as two hundred thousand. */
+    static String number(BigDecimal q) { return q == null || q.signum() == 0 ? "0" : q.stripTrailingZeros().toPlainString().replace('.', ','); }
+
     static String blank(String s) { return s == null || s.isBlank() ? null : s.trim(); }
 }
