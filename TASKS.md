@@ -215,6 +215,7 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
+- **Models to press are in the repository (account2, 2026-12-24)** — branch `docs/interactive-pages`, documents only, no migration, no task number. The map of the modules, the style guide, the circuits and the comparison of screens were private pages: now in `docs/core/maquette/` (its README says which are approved). Left: the owner's seven decisions (T107), and PR 224 (T105) to put up to date with `main`.
 - **Real mistakes (claude, 2026-12-24)** — T120, branch `fix/real-mistakes`, migration **V132**, D248, D249. Merge after PR 237 (V130) and PR 238 (V131). Next free: V133, D250, T121. A new check of the company is one line in `guard/Control`; a question with a reason is `AskService.askWhy`.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.

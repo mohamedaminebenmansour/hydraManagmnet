@@ -79,6 +79,6 @@ Trial of 4 weeks on one site. Targets are proposals; nothing is measured yet.
 - The five timed tasks of `docs/plan-metier/51`, part F, before and after step 3.
 
 ## 7. Questions for the owner
-1. Style: the seven decisions of the style guide.
+1. Style: the seven decisions of the [style guide](../../core/maquette/guide-de-style.html).
 2. Create the roles Magasinier and Métreur, or give their rights to an existing role?
 3. The limits that turn a light orange or red: keep today's values for the trial?
