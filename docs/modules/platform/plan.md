@@ -1,8 +1,11 @@
 # Page « Plan » (`platform`, tab of « Accueil »)
 
-_Spec, 23/12/2026. Not accepted yet. No code before the owner says yes (`docs/product/MODULE-SPEC-TEMPLATE.md`).
-Picture of the idea: a static prototype was made outside the repository with invented content (map with the article
-at the centre, modules around it, workflows that play)._
+_T105. Spec, 23/12/2026, compared with `main` on 24/12/2026. Not accepted yet, and not before the real month (T12). No code before the owner says yes (`docs/product/MODULE-SPEC-TEMPLATE.md`).
+Picture of the idea, with invented content: `docs/core/maquette/carte-modules.html`._
+
+> **To decide first (24/12/2026):** « Qui bloque quoi » (T60, `docs/modules/process/qui-bloque.md`) and « Tableau de bord » already show what waits
+> in the company and what is late. The Plan must not become a third list of the same things: it adds only the links between modules and the
+> place where a flow stops. After the real month, ask the gérant if they missed this. If not, do not build it.
 
 ## 1. Purpose
 The gérant and the direction see the whole company from a distance, on one screen:
@@ -15,7 +18,7 @@ Today they open six places and add the counts in their head. The « Plan » answ
 Lifecycle phase: execution and closing (`docs/product/VISION.md` §3). It reads; it never writes a business record.
 
 ## 2. Today (before HYDRA)
-- « À faire » on Accueil lists what waits for **me**. Nothing shows what waits in the **company**, or how one waiting item blocks another (a BL not received blocks the invoice, which blocks the payment).
+- « À faire » on Accueil lists what waits for **me**. « Qui bloque quoi » shows what waits in the **company**, person by person. Nothing shows how one waiting item blocks another (a BL not received blocks the invoice, which blocks the payment).
 - Field lessons: the gaps are between records, not inside them (`core/FIELD-LESSONS.md` D1). Studies D and E (`plan-metier/53`, `54`) show documents stopping between two modules, with nobody seeing the chain.
 - No sample file: the page has no data of its own.
 
@@ -81,7 +84,7 @@ The permission opens the page. **Every count still obeys the right of its module
 | Old count | data older than 5 minutes (tab left open) | INFO | « Chiffres d'il y a X min — Actualiser » |
 
 ## 8. Screens
-**Entry:** Accueil, third tab « Plan » (`À faire · Mes demandes · Plan`), for those who have `PLAN_READ`. Also `Ctrl K` « plan ».
+**Entry:** Accueil, last tab « Plan » (`Aujourd'hui · À faire · Tableau de bord · Qui bloque quoi · Demandes et circuits · Plan`), for those who have `PLAN_READ`. Also `Ctrl K` « plan ».
 
 **Computer (≥ 900 px):** the map takes about 60 % of the width, and a side panel takes the rest.
 - **Map:** the article at the centre, then the axes, then ring 1, then ring 2. Each module is a pill with its name and, if something waits, a badge with the count (red if late).
