@@ -8,8 +8,8 @@ import type { MenuEntry, ModuleManifest } from './menu';
  */
 export type PlaceCode = 'accueil' | 'chantiers' | 'achats' | 'stock' | 'argent' | 'reglages' | 'compte';
 
-/** T58 (D197): the pages of « Argent » by moment: what is done each day, what is checked, what helps to decide. In this order. */
-export const TAB_GROUPS = ['Chaque jour', 'Contrôler', 'Décider'] as const;
+/** T58 (D197), T138: the pages of « Argent » and « Chantiers » by moment: what is done each day, what is checked, what helps to decide, what is with the client. In this order. */
+export const TAB_GROUPS = ['Chaque jour', 'Contrôler', 'Décider', 'Client'] as const;
 export type TabGroup = (typeof TAB_GROUPS)[number];
 
 const PLACES: { code: PlaceCode; label: string; icon: IconName }[] = [
@@ -51,8 +51,12 @@ export function buildPlaces(manifests: ModuleManifest[], visible: (e: MenuEntry)
   }).filter(p => p.pages.length > 0);
 }
 
-/** The groups of a place that have a page for this person, with their pages. Empty when there is nothing to choose between. */
+/** Up to here one line of tabs is read faster than groups of one or two pages. */
+const ONE_LINE = 5;
+
+/** The groups of a place that have a page for this person, with their pages. Empty when there is nothing to choose between, or few pages. */
 export function groupsOf(place: Place): { label: TabGroup; pages: MenuEntry[] }[] {
+  if (place.pages.length <= ONE_LINE) return [];
   const groups = TAB_GROUPS.map(label => ({ label, pages: place.pages.filter(p => p.tab.group === label) })).filter(g => g.pages.length > 0);
   return groups.length > 1 ? groups : [];
 }

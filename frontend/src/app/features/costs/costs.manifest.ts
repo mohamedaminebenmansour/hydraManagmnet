@@ -7,6 +7,6 @@ export const COSTS_MANIFEST: ModuleManifest = {
   label: 'Coûts',
   menu: [
     { label: 'Coûts par lot', icon: 'pi-chart-bar', path: '/couts', perm: PERM.COST_READ, color: '#be185d', order: 72,
-      tab: { place: 'chantiers', label: 'Coûts', order: 4 } },
+      tab: { place: 'chantiers', group: 'Contrôler', label: 'Coûts', order: 4 } },
   ]
 };
