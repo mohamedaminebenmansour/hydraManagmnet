@@ -234,7 +234,7 @@ Ideas 9 and 10 are written in the role documents, not built. Remove them from th
 
 - The header says « 1 à faire » when the list below has three lines, and « 4 » when there are eight: it counts only the visas and decisions of « Mes actions ».
 - The main button of the finance person is « Nouvelle commande ». It should be the payment.
-- « Espace Finance » still has its own green design.
+- « Espace Finance » still has its own green design (corrected 24/12, T138).
 - « Paiements à valider : 3 » has no amount. The dashboard shows it, one tab further.
 - « À payer » on a phone uses ten rows for one invoice. Four are enough: supplier, amount left, date, site.
 - The storage warning is technical. Only the person who runs the server should see it.

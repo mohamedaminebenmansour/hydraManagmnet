@@ -10,7 +10,8 @@ There is no list of exceptions: what exists on the base branch is accepted, noth
   3. more PrimeNG pieces used directly in the screens, when HYDRA has its own;
   4. more fixed sizes (text, spaces, corners) in the screens, when _tokens.scss has them;
   5. a second place for corner messages: each one draws every message again (T138);
-  6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T138, D261).
+  6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T138, D261);
+  7. a button that shows only a sign and has no name: a screen reader says « button », and nobody can learn it (T138).
 """
 import json
 import re
@@ -29,6 +30,10 @@ SIZE = re.compile(r"(?<![\w-])(?:font-size|padding|margin|gap|border-radius)(?:-
 NUMBER = re.compile(r"(?<![\w.-])(?!999px)(?:[4-9]|\d{2,})(?:\.\d+)?px")
 
 
+# A tag, its attributes (a « > » inside quotes is not its end), and for a button what is inside.
+SIGN_BUTTON = re.compile(r"""<(button|p-button)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>(?:(.*?)</\1>)?""", re.S)
+NAMED = re.compile(r"aria-?label|(?:^|[\s\[])label\]?\s*=", re.I)
+
 LAST_FREE = {"primeng": 21, "primeicons": 7, "@primeuix/themes": 2}
 TOAST_HOME = "frontend/src/app/app.component.html"
 
@@ -44,6 +49,11 @@ def lines(rev, pattern, root):
     for line in git("grep", "-I", "-E", pattern, rev, "--", root, ok=(0, 1)).splitlines():
         path, _, text = line[len(rev) + 1:].partition(":")
         yield path, text
+
+
+def files_with(rev, pattern, root="frontend/src/app/"):
+    found = git("grep", "-l", "-I", "-E", pattern, rev, "--", root, ok=(0, 1)).splitlines()
+    return [p for p in (line[len(rev) + 1:] for line in found) if not p.endswith(".spec.ts")]
 
 
 def module_links(found):
@@ -74,6 +84,15 @@ def total(found, count):
     return out
 
 
+def nameless(text):
+    """How many buttons of a template show only a sign and have no name. A line « ng-container » can bring words: not counted."""
+    n = 0
+    for tag, attributes, inside in SIGN_BUTTON.findall(text):
+        words = re.sub(r"@(?:if|else|for)[^{]*\{|(?<!\})\}(?!\})|<[^>]*>|[×✕\s]", "", inside) if tag == "button" else ""
+        n += not (NAMED.search(attributes) or words or "ng-container" in inside or "<img" in inside)
+    return n
+
+
 def not_free(package_json):
     """{package: version asked} for the packages of LAST_FREE that go past their last free major version."""
     asked = json.loads(package_json)
@@ -89,6 +108,7 @@ def measure(rev):
             "pieces": total(lines(rev, "primeng/", SCREENS), lambda t: len(PIECE.findall(t))),
             "sizes": total(lines(rev, "[0-9]px", SCREENS), sizes),
             "toasts": {p for p, t in lines(rev, "<p-toast[ />]", "frontend/src/app/") if not p.endswith(".spec.ts") and not t.lstrip().startswith("*")},
+            "nameless": {p: n for p in files_with(rev, "<(p-)?button") if (n := nameless(git("show", rev + ":" + p)))},
             "paid": not_free(git("show", rev + ":frontend/package.json"))}
 
 
@@ -101,6 +121,8 @@ def judge(before, now):
     out += [f"{p} contient une deuxième place pour les messages : chaque message serait dessiné deux fois. Il n'y en a qu'une, dans {TOAST_HOME}."
             for p in sorted(now["toasts"] - {TOAST_HOME})]
     out += [f"{k} {v} n'est plus gratuit. Gardez la version {LAST_FREE[k]}, écrite avec des chiffres (D261)." for k, v in sorted(now["paid"].items())]
+    out += [f"{p} : {n} bouton(s) avec un signe et sans nom. Écrivez aria-label=\"ce que fait le bouton\"." for p, n in sorted(now["nameless"].items())
+            if n > before["nameless"].get(p, 0)]
     for key, words in (("pieces", "pièces PrimeNG utilisées directement dans les écrans. Utilisez celles de shared/ui et shared/forms : "
                                   + ", ".join(f"{k} → {v}" for k, v in OWN.items())),
                        ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss")):
@@ -117,7 +139,8 @@ def main():
     base = git("merge-base", sys.argv[1] if len(sys.argv) > 1 else "origin/main", "HEAD").strip()
     before, now = measure(base), measure("HEAD")
     for key, words in (("pairs", "Modules liés dans les deux sens"), ("sql", "Contrôleurs qui lisent la base"),
-                       ("pieces", "Pièces PrimeNG remplaçables dans les écrans"), ("sizes", "Tailles fixes dans les écrans")):
+                       ("pieces", "Pièces PrimeNG remplaçables dans les écrans"), ("sizes", "Tailles fixes dans les écrans"),
+                       ("nameless", "Boutons avec un signe et sans nom")):
         a, b = (sum(m[key].values()) if isinstance(m[key], dict) else len(m[key]) for m in (before, now))
         print(f"{words} : {b}, {a} avant.")
     problems = judge(before, now)

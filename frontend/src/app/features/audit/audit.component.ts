@@ -129,11 +129,11 @@ interface UserOption { id: string; fullName: string; }
       @if (hasActiveFilters()) {
         <div class="a-active">
           <span class="a-active-label">Filtres actifs :</span>
-          @if (userId) { <span class="a-active-chip"><i class="pi pi-user"></i> {{ userName(userId) }} <button (click)="clearUser()"><i class="pi pi-times"></i></button></span> }
-          @if (action) { <span class="a-active-chip"><i class="pi pi-bolt"></i> {{ actV(action).label }} <button (click)="clearAction()"><i class="pi pi-times"></i></button></span> }
-          @if (entityType) { <span class="a-active-chip" [style.--chip-color]="evV(entityType).color"><i class="pi" [class]="evV(entityType).icon"></i> {{ evV(entityType).label }} <button (click)="clearEntityType()"><i class="pi pi-times"></i></button></span> }
-          @if (fromDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Du {{ fromDate | date:'dd/MM/yyyy' }} <button (click)="clearFrom()"><i class="pi pi-times"></i></button></span> }
-          @if (toDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Au {{ toDate | date:'dd/MM/yyyy' }} <button (click)="clearTo()"><i class="pi pi-times"></i></button></span> }
+          @if (userId) { <span class="a-active-chip"><i class="pi pi-user"></i> {{ userName(userId) }} <button type="button" aria-label="Retirer le filtre personne" (click)="clearUser()"><i class="pi pi-times"></i></button></span> }
+          @if (action) { <span class="a-active-chip"><i class="pi pi-bolt"></i> {{ actV(action).label }} <button type="button" aria-label="Retirer le filtre action" (click)="clearAction()"><i class="pi pi-times"></i></button></span> }
+          @if (entityType) { <span class="a-active-chip" [style.--chip-color]="evV(entityType).color"><i class="pi" [class]="evV(entityType).icon"></i> {{ evV(entityType).label }} <button type="button" aria-label="Retirer le filtre type" (click)="clearEntityType()"><i class="pi pi-times"></i></button></span> }
+          @if (fromDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Du {{ fromDate | date:'dd/MM/yyyy' }} <button type="button" aria-label="Retirer le filtre date de début" (click)="clearFrom()"><i class="pi pi-times"></i></button></span> }
+          @if (toDate) { <span class="a-active-chip"><i class="pi pi-calendar"></i> Au {{ toDate | date:'dd/MM/yyyy' }} <button type="button" aria-label="Retirer le filtre date de fin" (click)="clearTo()"><i class="pi pi-times"></i></button></span> }
         </div>
       }
 

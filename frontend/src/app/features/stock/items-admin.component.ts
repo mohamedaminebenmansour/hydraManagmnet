@@ -98,7 +98,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
                     } @else {
                       <span class="c-noalias">—</span>
                       @if (canAdmin()) {
-                        <button pButton icon="pi pi-plus" [text]="true" severity="info"
+                        <button aria-label="Ajouter un alias" pButton icon="pi pi-plus" [text]="true" severity="info"
                                 pTooltip="Ajouter un alias" tooltipPosition="left"
                                 (click)="openAliases(it)"></button>
                       }
@@ -114,7 +114,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
                     <button pButton icon="pi pi-history" [text]="true" severity="secondary" [attr.aria-label]="'Historique de ' + it.name"
                             pTooltip="Historique" tooltipPosition="left" (click)="historyOf.set(it); historyOpen.set(true)"></button>
                     @if (canAdmin()) {
-                      <button pButton icon="pi pi-pencil" [text]="true"
+                      <button aria-label="Modifier" pButton icon="pi pi-pencil" [text]="true"
                               pTooltip="Modifier" tooltipPosition="left"
                               (click)="openEdit(it)"></button>
                     }
@@ -173,7 +173,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
         <div class="alias-add">
           <input pInputText [(ngModel)]="newAlias" placeholder="Ex : gris foncé"
                  (keyup.enter)="addAlias()" />
-          <button pButton icon="pi pi-plus" [disabled]="!newAlias.trim()"
+          <button aria-label="Ajouter l'alias" pButton icon="pi pi-plus" [disabled]="!newAlias.trim()"
                   (click)="addAlias()"></button>
         </div>
         @if (aliases().length === 0) {
@@ -183,7 +183,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
             @for (a of aliases(); track a.id) {
               <li>
                 <span class="alias-name">{{ a.alias }}</span>
-                <button pButton icon="pi pi-trash" [text]="true" severity="danger"
+                <button aria-label="Supprimer cet alias" pButton icon="pi pi-trash" [text]="true" severity="danger"
                         (click)="removeAlias(a)"></button>
               </li>
             }

@@ -2,9 +2,9 @@
 """Tests of guards.py: python tools/guards/test_guards.py"""
 import unittest
 
-from guards import BACK, PIECE, TOAST_HOME, both_ways, judge, module_links, not_free, sizes
+from guards import BACK, PIECE, TOAST_HOME, both_ways, judge, module_links, nameless, not_free, sizes
 
-NOTHING = {"pairs": set(), "sql": set(), "pieces": {}, "sizes": {}, "toasts": set(), "paid": {}}
+NOTHING = {"pairs": set(), "sql": set(), "pieces": {}, "sizes": {}, "toasts": set(), "paid": {}, "nameless": {}}
 
 
 class GuardsTest(unittest.TestCase):
@@ -27,7 +27,7 @@ class GuardsTest(unittest.TestCase):
         self.assertFalse(PIECE.search("import { DialogModule } from 'primeng/dialog';"))
 
     def test_what_exists_is_accepted_what_is_new_is_refused(self):
-        old = {"pairs": {("cash", "process")}, "sql": {"X"}, "pieces": {"a": 2}, "sizes": {"a": 5}, "toasts": {TOAST_HOME}, "paid": {}}
+        old = {"pairs": {("cash", "process")}, "sql": {"X"}, "pieces": {"a": 2}, "sizes": {"a": 5}, "toasts": {TOAST_HOME}, "paid": {}, "nameless": {}}
         self.assertEqual(judge(old, old), [])
         self.assertEqual(judge(old, NOTHING), [])
         self.assertEqual(judge(old, {**old, "sizes": {"a": 3, "b": 2}}), [])
@@ -37,6 +37,11 @@ class GuardsTest(unittest.TestCase):
     def test_one_place_for_messages(self):
         self.assertEqual(judge(NOTHING, {**NOTHING, "toasts": {TOAST_HOME}}), [])
         self.assertIn("shell.html", judge(NOTHING, {**NOTHING, "toasts": {TOAST_HOME, "shell.html"}})[0])
+
+    def test_a_sign_alone_is_not_a_name(self):
+        self.assertEqual(nameless('<button pButton icon="pi pi-times" [disabled]="a > 1" (click)="x()"></button><p-button icon="pi pi-plus" /><button (click)="y()">@if (a) { <i class="pi"></i> }</button>'), 3)
+        self.assertEqual(nameless('<button pButton icon="pi pi-times" aria-label="Fermer"></button><p-button icon="a" ariaLabel="B" /><button pButton [label]="l()"></button><button><i class="pi"></i> Payer</button><button>{{ name }}</button>'), 0)
+        self.assertIn("a.ts", judge(NOTHING, {**NOTHING, "nameless": {"a.ts": 1}})[0])
 
     def test_refuses_the_versions_that_are_no_longer_free(self):
         self.assertEqual(not_free('{"dependencies": {"primeng": "21.1.10", "primeicons": "^7.0.0"}}'), {})

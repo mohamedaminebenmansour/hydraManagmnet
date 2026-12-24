@@ -185,7 +185,7 @@ import {
                 <h3>Valider l'étape « {{ cs.name }} »</h3>
                 <p>Un commentaire est optionnel. Les documents joints (le cas échéant) seront liés à cette étape.</p>
               </div>
-              <button pButton icon="pi pi-times" [text]="true" (click)="cancelAction()"></button>
+              <button pButton icon="pi pi-times" [text]="true" aria-label="Fermer sans décider" (click)="cancelAction()"></button>
             </header>
             <textarea pTextarea [(ngModel)]="actionComment"
                       rows="3" placeholder="Commentaire (optionnel)"
@@ -205,7 +205,7 @@ import {
                 <h3>Rejeter l'étape « {{ cs.name }} »</h3>
                 <p>Le processus sera marqué REJECTED. Un motif est obligatoire.</p>
               </div>
-              <button pButton icon="pi pi-times" [text]="true" (click)="cancelAction()"></button>
+              <button pButton icon="pi pi-times" [text]="true" aria-label="Fermer sans décider" (click)="cancelAction()"></button>
             </header>
             <textarea pTextarea [(ngModel)]="actionComment" rows="3"
                       placeholder="Motif du rejet (obligatoire)"
