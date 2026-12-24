@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V137** (never V113, V117, V118; V130 to V136 are taken by T118 to T123 and T128), next decision **D256** (D254 is T127), next task **T130**.
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V137** (never V113, V117, V118; V130 to V136 are taken by T118 to T123 and T128), next decision **D256** (D254 is T127), next task **T132** (T129, T130, D256, D257, V137, V138 are in the server pull request of the phone app).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -182,7 +182,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T125 | **The full story, each step by its role**, and the faults it found: money received waits in the list of who validates it, amount of the market from the contract (`docs/core/FULL-STORY.md`). No migration | account2 | done (PR #246) | `chore/full-story` | T123 |
 | T126 | **Small points seen while playing the full story** (`docs/core/FULL-STORY.md`): 1. the page of a client says « Total payé 0 » and « Payer ce tiers »: show what the client paid us, and « Encaisser »; 2. a person who may not validate their own receipt still sees « Valider »: say who must validate instead. No migration, no decision | account2 | done (PR #248) | `fix/client-page-receipts` | T125 |
 | T127 | **The pages of the site on a phone** (D254): « Accueil » per role, a problem in one press and never twice, a delivery received in one press with what is left, the same forms, photo and save buttons, French message without network (`docs/modules/purchase/receptions.md` §4). No migration. Not here: work without network (application of the phone) | claude | done (PR #249) | `claude/project-thread-1gu3ff` | T125 |
-| T129 | **The page of one « signalement » and of one « réception »** like the other site pages: same buttons, states, photos and questions, the button no longer hidden behind the bar of the phone, a page that cannot be loaded says so. No migration, no decision | claude | review | `claude/project-thread-1gu3ff` | T127 |
+| T131 | **The page of one « signalement » and of one « réception »** like the other site pages: same buttons, states, photos and questions, the button no longer hidden behind the bar of the phone, a page that cannot be loaded says so. No migration, no decision | claude | review | `claude/project-thread-1gu3ff` | T127 |
 | T110 | **Prices of the client follow a right** (`docs/core/ACCESS-MATRIX.md` §3, V125, D236) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
 | T111 | **Who sees a problem says it**: chef de chantier, quality, safety (V125, D237) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
 | T112 | **Roles Magasinier and Métreur**, finance reads « Contrôle caisse » (V125, D238) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T110 |
@@ -221,7 +221,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 ## Handoff notes
 
-- **Two last site pages (claude, 2026-12-24)** — T129, branch `claude/project-thread-1gu3ff`, front only. `ticket-detail` is cut in three (`ticket-photos`, `ticket-resolve`); `AskService.askWhy` takes `min` (letters the server wants) and `written` (a reason that could not be sent comes back). Left: `/terrain/:id` (one entry) keeps its old look, the office pages still have PrimeNG dialogs.
+- **Two last site pages (claude, 2026-12-24)** — T131, branch `claude/project-thread-1gu3ff`, front only. `ticket-detail` is cut in three (`ticket-photos`, `ticket-resolve`); `AskService.askWhy` takes `min` (letters the server wants) and `written` (a reason that could not be sent comes back). Left: `/terrain/:id` (one entry) keeps its old look, the office pages still have PrimeNG dialogs.
 - **The site on a phone (claude, 2026-12-24)** — T127, D254, branch `claude/project-thread-1gu3ff`, no migration. New shared piece `hydra-photos`; `NO_NETWORK` is written once in `api.interceptor`. Merged (PR #249).
 - **Client page and own receipt (account2, 2026-12-24)** — T126, branch `fix/client-page-receipts`, no migration, no decision. The server says which side the page of a third party shows (`PartyMoneyQuery.receives`, `pays`; rule TI5 in `docs/modules/cash/tiers.md`); a cancelled operation and its reversal count on no side. The page of an operation shows the server's own refusal in place of « Valider » (`OperationQuery.Draft.otherMustPost`, `operation/draft-post.component.ts`). Tests: `PartyMoneyTest`, `SelfPostTest`, `party-detail.spec.ts`, `draft-post.spec.ts`. Left: nothing.
 
@@ -231,7 +231,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 - **Real mistakes (claude, 2026-12-24)** — T120, branch `fix/real-mistakes`, migration **V132**, D248, D249. Merge after PR 237 (V130) and PR 238 (V131). Next free: V133, D250, T121. A new check of the company is one line in `guard/Control`; a question with a reason is `AskService.askWhy`.
 
 - **Closed month of an invoice (claude, 2026-12-24)** — T124, D253, branch `feature/closed-month-invoice`, No migration. Next free: V136, D254, T125.
-- **Sign-in of a phone (claude, 2026-12-24)** — T128, D255, V136, branch `claude/project-thread-au2iw4`. Next, in the same series: entries and photos sent by the phone (`docs/modules/terrain-mobile.md` §0, SV2 to SV8, SV10). An address of the app is under `/api/mobile/`, opens with the token only, and is tested with `TestCompany.phone(…)`. Next free: V137, D256, T129.
+- **Sign-in of a phone (claude, 2026-12-24)** — T128, D255, V136, branch `claude/project-thread-au2iw4`. Next, in the same series: entries and photos sent by the phone (`docs/modules/terrain-mobile.md` §0, SV2 to SV8, SV10). An address of the app is under `/api/mobile/`, opens with the token only, and is tested with `TestCompany.phone(…)`. Next free: V137, D256, T131.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 

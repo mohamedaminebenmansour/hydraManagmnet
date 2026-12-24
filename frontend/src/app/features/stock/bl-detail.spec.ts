@@ -11,7 +11,7 @@ import { BlDetailComponent } from './bl-detail.component';
 const BL = { id: 'b1', reference: null, status: 'DRAFT', projectName: 'Chantier A', bcReference: 'BC-1', locationName: 'Dépôt', receivedAt: null, documentId: null,
   lines: [{ id: 'l1', itemName: 'Tuyau', qtyReceived: 12.5, uom: 'ML' }] };
 
-describe('One delivery (T129)', () => {
+describe('One delivery (T131)', () => {
   let api: jasmine.SpyObj<PurchaseService>;
   const page = () => { const f = TestBed.createComponent(BlDetailComponent); f.detectChanges(); return f; };
   beforeEach(() => {

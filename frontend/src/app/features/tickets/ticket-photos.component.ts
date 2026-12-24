@@ -6,7 +6,7 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 
-/** T129: the photos of a signalement, before and after the work, and the papers delivered. A photo opens in large; removing one asks first. */
+/** T131: the photos of a signalement, before and after the work, and the papers delivered. A photo opens in large; removing one asks first. */
 @Component({
   selector: 'app-ticket-photos',
   imports: [IconComponent, PanelComponent],

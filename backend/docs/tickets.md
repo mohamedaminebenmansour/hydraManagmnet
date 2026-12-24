@@ -138,7 +138,7 @@ Each = one transaction: status change + STATUS_CHANGE row in ticket_comment + TI
 `POST /api/tickets/{id}/comments` `{body}` (1-2000 chars).
 `GET /api/tickets/{id}/timeline` → comments + status changes, oldest first (authorName, authorRole, fromStatusLabel, toStatusLabel).
 
-### Page of one ticket (T129)
+### Page of one ticket (T131)
 Front `ticket-detail`, `ticket-photos`, `ticket-resolve`: only the actions of `GET /actions` are shown, one main button. The length of a note or reason (5) is said before sending. A réserve without an « Après » photo is stopped on the screen; the server refuses it too.
 
 ### Documents (old, kept)

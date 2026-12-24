@@ -13,7 +13,7 @@ import { TicketResolveComponent } from './ticket-resolve.component';
 const T = { id: 't1', title: 'Fuite DN110', status: 'IN_PROGRESS', type: 'RESERVE', createdAt: '2026-12-24T08:00:00Z', projectName: 'Chantier A', ouvrageName: null, dueAt: null };
 const cut = () => throwError(() => new HttpErrorResponse({ status: 0, error: { message: 'Pas de connexion internet.' } }));
 
-describe('One signalement (T129)', () => {
+describe('One signalement (T131)', () => {
   let api: jasmine.SpyObj<TicketService>;
   beforeEach(() => {
     api = jasmine.createSpyObj<TicketService>('TicketService', ['get', 'actions', 'timeline', 'photos', 'cancel', 'resolve', 'addPhoto', 'addFile', 'deletePhoto', 'comment']);
@@ -61,7 +61,7 @@ describe('One signalement (T129)', () => {
   });
 });
 
-describe('« Marquer résolu » (T129)', () => {
+describe('« Marquer résolu » (T131)', () => {
   let api: jasmine.SpyObj<TicketService>, f: ComponentFixture<TicketResolveComponent>, ref: ComponentRef<TicketResolveComponent>;
   const send = async () => { await (f.componentInstance as unknown as { send(): Promise<void> }).send(); f.detectChanges(); };
   const inside = () => f.componentInstance as unknown as { files: { set(x: File[]): void; (): File[] }; note: { set(x: string): void } };

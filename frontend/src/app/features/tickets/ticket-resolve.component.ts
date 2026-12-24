@@ -13,7 +13,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 /** Letters the server asks for in a note, a reason or a comment that changes the state (`TicketService.requireBody`). */
 export const NOTE_MIN = 5;
 
-/** T129: « Marquer résolu »: what was done, with the photos after the work. A task gives its document instead. */
+/** T131: « Marquer résolu »: what was done, with the photos after the work. A task gives its document instead. */
 @Component({
   selector: 'app-ticket-resolve',
   imports: [ButtonComponent, ErrorComponent, FieldComponent, FileInputComponent, PanelComponent, PhotosComponent],
