@@ -59,6 +59,7 @@
                 @if (o.reason) { Corrigée : {{ o.reason }}. }
                 @if (d.rights.validate) { <button type="button" class="link" (click)="openOpening()">Corriger</button> }</p>
             }
+            @if (d.opening) { <app-start-mark [target]="d.contract.id" [mark]="d" /> }
             @for (n of d.openingNotices ?? []; track $index) { <p class="notice wait"><hydra-icon name="late" /> {{ n }}</p> }
             @if (d.account.toDecideCount) {
               <p class="notice wait"><hydra-icon name="waiting" /> {{ d.account.toDecideCount }} {{ d.account.toDecideCount === 1 ? 'déduction à décider' : 'déductions à décider' }} :

@@ -27,6 +27,7 @@ What every module uses: company isolation, history of every change, events, numb
 - Work at a fixed hour goes through `notice/NoticeJob` and its line in `notice_sent`; never a second `@Scheduled` (T81, `mail-du-matin.md`). A new line of « À faire » has its words in `NoticeWords` too.
 - A rate of the law (TVA, RS and retenue de TVA of the client) has a first day (T85, `tax/`, `taux-dates.md`): read it with `TaxRates.on`, never write 19 in the code. The taxes of a purchase are another list (T93, `docs/modules/purchase/taxes-achat.md`).
 - What a company does before a bill, a subcontractor's work or an order is a setting (D229, `guard/`, `controles.md`): the module finds the facts and gives them to `ControlGate`; it never decides alone to warn or to block.
+- A new kind of balance typed at the start joins `opening/StartingBalanceQuery` and its page shows `<app-start-mark>` (D246, `soldes-de-depart.md`).
 - A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
 - A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 

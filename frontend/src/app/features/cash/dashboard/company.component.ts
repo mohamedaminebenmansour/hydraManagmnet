@@ -19,6 +19,7 @@ import { compareText, day, decisionDetail, decisionLink, decisionTitle, flowLink
 import { leftText } from '../source/source-words';
 import { DashFigureComponent } from './figure.component';
 import { lowLook, lowNote } from '../forecast/forecast-words';
+import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 
 const KEYS = ['state'];
 
@@ -28,7 +29,7 @@ const KEYS = ['state'];
  */
 @Component({
   selector: 'app-company-dashboard',
-  imports: [ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, IconComponent, ListRowComponent, PageComponent, RouterLink],
+  imports: [StartMarkComponent, ButtonComponent, DashFigureComponent, EmptyComponent, ErrorComponent, FilterBarComponent, GridComponent, IconComponent, ListRowComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './company.component.html',
   styles: `

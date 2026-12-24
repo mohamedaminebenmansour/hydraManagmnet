@@ -51,6 +51,7 @@ final class NoticeWords {
             word("LETTER_ANSWER", "Courrier reçu, à répondre", "Courriers reçus, à répondre"),
             word("LETTER_CHASE", "Courrier envoyé, sans cachet ou sans réponse", "Courriers envoyés, sans cachet ou sans réponse"),
             word("CHECK_GAP", "Deux preuves : écart à régler", "Deux preuves : écarts à régler"),
+            word("START_CHECK", "Solde de départ à vérifier", "Soldes de départ à vérifier"),
             word("TO_CLASS", "Dépense à classer par lot", "Dépenses à classer par lot"),
             word("STUCK", "Élément bloqué dans la société", "Éléments bloqués dans la société"),
             word("MONTH", "Mois à clôturer", "Mois à clôturer"),

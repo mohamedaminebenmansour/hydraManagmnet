@@ -18,6 +18,7 @@ import { balanceText,
   formatAmount, formatDate,
   movementTypeVisual, movementStatusVisual, movementPending, potDirection, potTypeVisual, isBox } from '@app/core/models/cash.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
+import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 
 /**
  * PotDetailComponent — /tresorerie/caisses/:potId
@@ -31,7 +32,7 @@ import { HistoryComponent } from '@app/shared/history/history.component';
  */
 @Component({
     selector: 'app-pot-detail',
-    imports: [HistoryComponent, ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    imports: [StartMarkComponent, HistoryComponent, ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
     styleUrl: './pot-detail.component.scss',
     template: `
     <section class="pot-detail">
@@ -68,6 +69,7 @@ import { HistoryComponent } from '@app/shared/history/history.component';
         @if (p.type === 'BANK' && (p.bankName || p.ribMasked)) {
           <p class="pd-bank">{{ p.bankName }} @if (p.ribMasked) { · RIB {{ p.ribMasked }} }</p>
         }
+        @if (p.type !== 'CURRENT') { <app-start-mark [target]="p.id" [mark]="counted()" /> }
         <app-pot-ledger-panel [pot]="p" [refresh]="counted()" />
         @if (isBox(p)) { <app-cash-box-card [pot]="p" (changed)="afterCount()" /> }
         @if (p.type === 'BANK') { <app-bank-account-card [potId]="p.id" /> }
