@@ -1,6 +1,6 @@
 # Twenty steps to a HYDRA that a company really uses
 
-> 24/12/2026. **The order of the first ten was approved by the owner the same day (D269)**; they then asked for workers, machines, chef d'équipe, requests that climb, and all the money of the subcontractor. This page puts them in, in the same order. **The ten added steps wait for the owner's yes.**
+> 24/12/2026. **The order of the first ten was approved by the owner the same day (D269)**; they then asked for workers, machines, chef d'équipe, requests that climb, and all the money of the subcontractor. This page puts them in, in the same order. **The owner then said yes to steps 5, 6, 7, 9 and 10 (D270).** Steps 11 to 20 of the added ones wait for a yes.
 > Usable in two months (about 24/02/2027); easy to change; any AI must understand it. Task **T153**.
 > Read with [`argent-du-sous-traitant.md`](../modules/subcontract/argent-du-sous-traitant.md) (T161, why and rules AS, OM, DM, VA), [`MONEY-PLAN.md`](../core/MONEY-PLAN.md) (D267), [`DESIGN-PLAN.md`](../core/DESIGN-PLAN.md) (D266). The chain was first described in [`plan-metier/49`](../plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md).
 
@@ -75,6 +75,7 @@ Step 3 uses the present engine (`process/`) and does not change it; step 6 chang
 
 ---
 ### Step 1 — Close what is open (T154)
+> Built on 24/12/2026, branch `fix/role-scope`, D271 and D272.
 **Why**: five branches finished and not merged are five sources of conflict.
 **Do**: owner merges, in this order: PR 266, 267 and 268 are merged; then PR 269 (this plan), then PR 270 (the paper, V147); then the full server and front tests on `main`, and `FULL-STORY` played once in the browser. Correct only what breaks.
 **Done**: `main` green, no open branch older than a week, `TASKS.md` with the true next numbers.

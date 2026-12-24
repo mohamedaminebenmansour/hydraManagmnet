@@ -46,5 +46,7 @@ Corrected with T126:
 4. **The page of a client said « Total payé 0,000 » and « Payer ce tiers ».** Now « Total encaissé » and « Encaisser » (`docs/modules/cash/tiers.md` TI5).
 5. **The author of a receipt above the limit still saw « Valider »**, which the server refused. Now the page says that another person must validate it.
 
+**Played a second time in the browser with T154 (24/12/2026)**, thirteen people, a new chantier, after pull requests 266 to 270: the same figures, the same refusals, nothing to correct in the story. The automatic tests had one failure, only between midnight and one o'clock in Tunisia: a payment typed then was dated the day before (D272).
+
 ## Not covered by the automatic test
 The bank statement, the cash box and the close of the month: `BankReconcileTest`, `MyBoxTest`, `ScenarioFaultsTest`. Clicks in the browser: by hand (`SCREEN-TESTS.md`).

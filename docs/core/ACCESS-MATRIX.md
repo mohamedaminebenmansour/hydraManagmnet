@@ -29,6 +29,7 @@ Migration V78 and step S0 (T16) apply §3 and the rules SE-01, SE-02, SE-05. The
 | Rule | Test |
 |---|---|
 | Each default role opens its modules and nothing else (§3) | `AccessMatrixTest.eachRole_opensItsPlaces_andNothingElse` |
+| A copied role with « Chantiers affectés » never reads another chantier, on any address | `RoleScopeTest` |
 | Each default role receives only its folders | `AccessMatrixTest.eachRole_seesOnlyItsFolders` |
 | The folder of the client's prices, and the choice of each company on its folders (D247) | `FolderDefaultsTest` |
 | A member opens the team of the chantier; another chantier is unknown | `AccessMatrixTest.aMemberOpensTheTeamOfTheChantier_andAnotherChantierIsUnknown` |

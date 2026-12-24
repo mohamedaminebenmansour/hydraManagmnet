@@ -21,8 +21,8 @@ public class RoleController {
         this.service = service;
     }
 
-    public record CreateRoleRequest(String label, List<String> permissionCodes) {}
-    public record UpdateRoleRequest(String label, List<String> permissionCodes, Boolean confirm) {}
+    public record CreateRoleRequest(String label, List<String> permissionCodes, String scope) {}
+    public record UpdateRoleRequest(String label, List<String> permissionCodes, String scope, Boolean confirm) {}
     public record DuplicateRoleRequest(String label) {}
 
     @GetMapping
@@ -46,7 +46,7 @@ public class RoleController {
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_ROLE_MANAGE')")
     public RoleService.RoleResponse create(@RequestBody CreateRoleRequest body, Authentication auth) {
-        return service.createRole(auth, body.label(), body.permissionCodes());
+        return service.createRole(auth, body.label(), body.permissionCodes(), RoleScope.asked(body.scope(), RoleScope.ASSIGNED));
     }
 
     @PutMapping("/{id}")
@@ -55,7 +55,7 @@ public class RoleController {
                                            Authentication auth) {
         try {
             boolean confirm = Boolean.TRUE.equals(body.confirm());
-            var result = service.updateRole(auth, id, body.label(), body.permissionCodes(), confirm);
+            var result = service.updateRole(auth, id, body.label(), body.permissionCodes(), RoleScope.asked(body.scope(), null), confirm);
             return ResponseEntity.ok(result);
         } catch (BusinessRuleException e) {
             if ("CONFIRM_IMPACT".equals(e.getCode())) {

@@ -25,13 +25,7 @@ public class RoleService {
     // ══════════════════ RESPONSE SHAPE ══════════════════
 
     public record RoleResponse(UUID id, String code, String label, boolean isSystem,
-                               List<String> permissions, int userCount, List<String> moduleKeys) {
-
-        /** Old 5-arg shape kept for callers that don't need the new fields. */
-        public RoleResponse(UUID id, String code, String label, boolean isSystem, List<String> permissions) {
-            this(id, code, label, isSystem, permissions, 0, List.of());
-        }
-    }
+                               List<String> permissions, int userCount, List<String> moduleKeys, RoleScope scope) {}
     public record PermissionResponse(String id, String description) {}
     public record RoleUserResponse(UUID id, String fullName, String email, String status) {}
 
@@ -40,7 +34,7 @@ public class RoleService {
     public List<RoleResponse> listRoles(Authentication auth) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select r.id, r.code, r.label, r.org_id, p.id as permission_id
+                select r.id, r.code, r.label, r.org_id, r.scope_type, p.id as permission_id
                 from role r
                 left join role_permission rp on rp.role_id = r.id
                 left join permission p on p.id = rp.permission_id
@@ -84,7 +78,7 @@ public class RoleService {
                     row.get("org_id") == null,
                     perms,
                     userCounts.getOrDefault(id, 0),
-                    moduleKeysOf(perms)));
+                    moduleKeysOf(perms), RoleScope.stored(row.get("scope_type"))));
         }
         return out;
     }
@@ -98,8 +92,14 @@ public class RoleService {
 
     // ══════════════════ 3. CREATE CUSTOM ROLE ══════════════════
 
+    /** Without a scope said, the new role sees only the chantiers of the person (D271). */
     @Transactional
     public RoleResponse createRole(Authentication auth, String label, List<String> permissionCodes) {
+        return createRole(auth, label, permissionCodes, RoleScope.ASSIGNED);
+    }
+
+    @Transactional
+    public RoleResponse createRole(Authentication auth, String label, List<String> permissionCodes, RoleScope scope) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         if (isBlank(label))
             throw new BusinessRuleException("REQUIRED_FIELDS", "Le libellé est obligatoire");
@@ -115,12 +115,12 @@ public class RoleService {
             throw new BusinessRuleException("CODE_EXISTS", "Un rôle avec ce code existe déjà");
 
         UUID id = jdbc.queryForObject("""
-                insert into role (org_id, code, label, scope_type) values (?, ?, ?, 'ALL') returning id
-                """, UUID.class, me.getOrgId(), code, label.trim());
+                insert into role (org_id, code, label, scope_type) values (?, ?, ?, ?) returning id
+                """, UUID.class, me.getOrgId(), code, label.trim(), scope.name());
         List<String> permissions = insertPermissions(id, permissionCodes);
 
-        audit.log("ROLE_CREATED", "role", id, "{\"code\":\"" + jsonEscape(code) + "\"}");
-        return new RoleResponse(id, code, label.trim(), false, permissions, 0, moduleKeysOf(permissions));
+        audit.log("ROLE_CREATED", "role", id, "{\"code\":\"" + jsonEscape(code) + "\",\"scope\":\"" + scope.name() + "\"}");
+        return new RoleResponse(id, code, label.trim(), false, permissions, 0, moduleKeysOf(permissions), scope);
     }
 
     // ══════════════════ 4. UPDATE CUSTOM ROLE ══════════════════
@@ -133,8 +133,15 @@ public class RoleService {
     @Transactional
     public RoleResponse updateRole(Authentication auth, UUID id, String label,
                                    List<String> permissionCodes, boolean confirm) {
+        return updateRole(auth, id, label, permissionCodes, null, confirm);
+    }
+
+    /** scope null: the role keeps its own. */
+    @Transactional
+    public RoleResponse updateRole(Authentication auth, UUID id, String label,
+                                   List<String> permissionCodes, RoleScope scope, boolean confirm) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
-        List<Map<String, Object>> found = jdbc.queryForList("select org_id, code from role where id = ?", id);
+        List<Map<String, Object>> found = jdbc.queryForList("select org_id, code, scope_type from role where id = ?", id);
         if (found.isEmpty())
             throw new BusinessRuleException("ROLE_NOT_FOUND", "Rôle introuvable");
         if (found.get(0).get("org_id") == null)
@@ -145,50 +152,54 @@ public class RoleService {
             throw new BusinessRuleException("REQUIRED_FIELDS", "Le libellé est obligatoire");
 
         String code = (String) found.get(0).get("code");
+        RoleScope before = RoleScope.stored(found.get(0).get("scope_type"));
+        RoleScope after = scope == null ? before : scope;
 
         // before permissions (for audit)
         List<String> beforePerms = jdbc.queryForList(
                 "select permission_id from role_permission where role_id = ? order by permission_id",
                 String.class, id);
 
-        // confirm impact: if the role has active users and confirm is false, return 409
-        if (!confirm) {
-            List<Map<String, Object>> affectedUsers = jdbc.queryForList("""
-                    select u.id, u.full_name from user_role ur
-                    join app_user u on u.id = ur.user_id and u.is_active = true
-                    where ur.role_id = ? and u.org_id = ?
-                    order by u.full_name limit 11
-                    """, id, me.getOrgId());
-            if (!affectedUsers.isEmpty()) {
-                int count = jdbc.queryForObject(
-                        "select count(distinct u.id) from user_role ur join app_user u on u.id = ur.user_id and u.is_active = true where ur.role_id = ? and u.org_id = ?",
-                        Integer.class, id, me.getOrgId());
-                List<String> names = affectedUsers.stream().limit(10)
-                        .map(r -> (String) r.get("full_name")).toList();
-                throw new BusinessRuleException("CONFIRM_IMPACT",
-                        "Ce changement s'applique à " + count + " personne(s)");
-                // The GlobalExceptionHandler turns BusinessRuleException into 409 CONFLICT.
-                // The controller wraps the count + names into the response body.
-            }
-        }
+        // The role has active users: say how many first. GlobalExceptionHandler and the controller answer 409.
+        int people = activeUsers(id, me.getOrgId());
+        if (!confirm && people > 0)
+            throw new BusinessRuleException("CONFIRM_IMPACT", before == after
+                    ? "Ce changement s'applique à " + people + " personne(s)"
+                    : RoleScope.impact(before, after, people, after == RoleScope.ASSIGNED ? withoutSite(id, me.getOrgId()) : 0));
 
         jdbc.update("update role set label = ? where id = ?", label.trim(), id);
-        jdbc.update("delete from role_permission where role_id = ?", id);
-        List<String> afterPerms = insertPermissions(id, permissionCodes);
+        if (before != after) jdbc.update("update role set scope_type = ? where id = ?", after.name(), id);
+        // The same rights are not written again: the history would show them all as removed and added.
+        List<String> afterPerms = beforePerms;
+        if (permissionCodes == null || !new HashSet<>(beforePerms).equals(new HashSet<>(permissionCodes))) {
+            jdbc.update("delete from role_permission where role_id = ?", id);
+            afterPerms = insertPermissions(id, permissionCodes);
+        }
 
         audit.log("ROLE_UPDATED", "role", id,
                 "{\"code\":\"" + jsonEscape(code) + "\",\"before\":\"" + jsonEscape(String.join(",", beforePerms))
-                        + "\",\"after\":\"" + jsonEscape(String.join(",", afterPerms)) + "\"}");
+                        + "\",\"after\":\"" + jsonEscape(String.join(",", afterPerms)) + "\""
+                        + (before == after ? "" : ",\"scopeBefore\":\"" + before.label() + "\",\"scopeAfter\":\"" + after.label() + "\"") + "}");
 
-        int userCount = 0;
-        try {
-            Integer uc = jdbc.queryForObject(
-                    "select count(distinct u.id) from user_role ur join app_user u on u.id = ur.user_id and u.is_active = true where ur.role_id = ? and u.org_id = ?",
-                    Integer.class, id, me.getOrgId());
-            if (uc != null) userCount = uc;
-        } catch (Exception ignored) {}
-        return new RoleResponse(id, code, label.trim(), false, afterPerms,
-                userCount, moduleKeysOf(afterPerms));
+        return new RoleResponse(id, code, label.trim(), false, afterPerms, people, moduleKeysOf(afterPerms), after);
+    }
+
+    private int activeUsers(UUID role, UUID org) {
+        Integer n = jdbc.queryForObject(
+                "select count(distinct u.id) from user_role ur join app_user u on u.id = ur.user_id and u.is_active = true where ur.role_id = ? and u.org_id = ?",
+                Integer.class, role, org);
+        return n == null ? 0 : n;
+    }
+
+    /** Active people of the role who are on no chantier and have no other role for the whole company: once limited, they see none. */
+    private int withoutSite(UUID role, UUID org) {
+        Integer n = jdbc.queryForObject("""
+                select count(distinct u.id) from user_role ur join app_user u on u.id = ur.user_id and u.is_active = true and not u.is_owner
+                 where ur.role_id = ? and u.org_id = ?
+                   and not exists (select 1 from project_member pm where pm.user_id = u.id)
+                   and not exists (select 1 from user_role o join role r on r.id = o.role_id and r.scope_type = 'ALL' where o.user_id = u.id and o.role_id <> ur.role_id)
+                """, Integer.class, role, org);
+        return n == null ? 0 : n;
     }
 
     // ══════════════════ 4b. USERS OF A ROLE ══════════════════
@@ -222,11 +233,11 @@ public class RoleService {
 
     // ══════════════════ 4c. DUPLICATE A ROLE ══════════════════
 
-    /** POST /api/roles/{id}/duplicate {label} → new custom role with the same permissions. */
+    /** POST /api/roles/{id}/duplicate {label} → new custom role with the same permissions and the same scope (D271). */
     @Transactional
     public RoleResponse duplicateRole(Authentication auth, UUID id, String label) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
-        List<Map<String, Object>> found = jdbc.queryForList("select org_id, code from role where id = ?", id);
+        List<Map<String, Object>> found = jdbc.queryForList("select org_id, code, scope_type from role where id = ?", id);
         if (found.isEmpty())
             throw new BusinessRuleException("ROLE_NOT_FOUND", "Rôle introuvable");
         UUID roleOrgId = (UUID) found.get(0).get("org_id");
@@ -247,15 +258,16 @@ public class RoleService {
                 "select permission_id from role_permission where role_id = ? order by permission_id",
                 String.class, id);
 
+        RoleScope scope = RoleScope.stored(found.get(0).get("scope_type"));
         UUID newId = jdbc.queryForObject("""
-                insert into role (org_id, code, label, scope_type) values (?, ?, ?, 'ALL') returning id
-                """, UUID.class, me.getOrgId(), code, label.trim());
+                insert into role (org_id, code, label, scope_type) values (?, ?, ?, ?) returning id
+                """, UUID.class, me.getOrgId(), code, label.trim(), scope.name());
         List<String> permissions = insertPermissions(newId, sourcePerms);
 
         audit.log("ROLE_DUPLICATED", "role", newId,
-                "{\"from\":\"" + jsonEscape((String) found.get(0).get("code")) + "\",\"code\":\"" + jsonEscape(code) + "\"}");
+                "{\"from\":\"" + jsonEscape((String) found.get(0).get("code")) + "\",\"code\":\"" + jsonEscape(code) + "\",\"scope\":\"" + scope.name() + "\"}");
         return new RoleResponse(newId, code, label.trim(), false, permissions,
-                0, moduleKeysOf(permissions));
+                0, moduleKeysOf(permissions), scope);
     }
 
     // ══════════════════ HELPERS ══════════════════

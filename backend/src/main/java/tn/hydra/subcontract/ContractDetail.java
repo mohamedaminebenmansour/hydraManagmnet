@@ -89,13 +89,14 @@ public class ContractDetail {
 
     public record Options(List<Option> projects, List<Option> parties) {}
 
-    /** ST14: the subcontractors with an active contract on this chantier, « Nom — contrat ». */
+    /** ST14: the subcontractors with an active contract on this chantier, « Nom — contrat », for who sees this chantier. */
     @Transactional(readOnly = true)
     public List<Option> onSite(AppUser me, UUID projectId) {
         return jdbc.query("""
                 select t.id, t.name || ' — ' || c.reference from sub_contract c join party t on t.id = c.party_id
-                 where c.org_id = ? and c.project_id = ? and c.archived_at is null order by t.name
-                """, (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), projectId);
+                 where c.org_id = ? and c.project_id = ? and c.archived_at is null
+                   and (? or hydra_sees_project_any(c.project_id, ?, 'STOCK_MOVE', 'SUBCONTRACT_READ', 'CASH_DRAFT', 'CASH_SUBMIT')) order by t.name
+                """, (rs, n) -> new Option(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId(), projectId, Boolean.TRUE.equals(me.getIsOwner()), me.getId());
     }
 
     @Transactional(readOnly = true)

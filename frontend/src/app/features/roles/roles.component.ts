@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { TableModule } from 'primeng/table';
@@ -8,6 +8,11 @@ import { MessageService } from 'primeng/api';
 import { roleVisual, type RoleVisual } from '../../shared/hydra-design';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error.component';
+import { AlertComponent } from '@app/shared/ui/alert.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { RoleCreateComponent } from './role-create.component';
+import { RoleScope, SCOPE_WORDS } from './role-scope';
 
 interface RoleRow {
   id: string;
@@ -17,6 +22,7 @@ interface RoleRow {
   permissions: string[];
   userCount: number;
   moduleKeys: string[];
+  scope: RoleScope;
 }
 
 interface ModuleIcon { icon: string; label: string; }
@@ -40,6 +46,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
         TooltipModule,
         EmptyStateComponent,
         LoadErrorComponent,
+        AlertComponent, ButtonComponent, IconComponent, RoleCreateComponent,
     ],
     template: `
     <div class="page">
@@ -52,9 +59,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
           <a routerLink="/roles/matrice" class="ghost-btn" pTooltip="Vue croisée permissions × rôles">
             <i class="pi pi-th-large"></i> Vue matrice
           </a>
-          <button class="primary-btn" disabled pTooltip="Création de rôle non disponible ici — ouvrez un rôle existant et dupliquez-le.">
-            <i class="pi pi-plus"></i> Nouveau rôle
-          </button>
+<hydra-button kind="main" icon="add" label="Nouveau rôle" (press)="creating.set(true)" />
         </div>
       </header>
 
@@ -65,11 +70,18 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
       } @else if (roles().length === 0) {
         <app-empty-state icon="pi pi-id-card" message="Aucun rôle." />
       } @else {
-        <p-table [value]="roles()" styleClass="roles-table" [tableStyle]="{ 'min-width': '860px' }">
+        @if (toCheck().length; as n) {
+          <hydra-alert tone="info" [title]="n === 1 ? '1 rôle de votre société voit tous les chantiers' : n + ' rôles de votre société voient tous les chantiers'"
+                       text="Vérifiez que c'est voulu. Pour limiter un rôle, ouvrez-le et choisissez « Chantiers affectés ».">
+            <hydra-button [icon]="onlyToCheck() ? 'close' : 'read'" [label]="onlyToCheck() ? 'Voir tous les rôles' : 'Voir ces rôles'" (press)="onlyToCheck.set(!onlyToCheck())" />
+          </hydra-alert>
+        }
+        <p-table [value]="shown()" styleClass="roles-table" [tableStyle]="{ 'min-width': '860px' }">
           <ng-template #header>
             <tr>
               <th>Rôle</th>
               <th>Type</th>
+              <th>Chantiers visibles</th>
               <th class="num">Personnes</th>
               <th class="num">Permissions</th>
               <th>Modules</th>
@@ -92,6 +104,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
                   <span class="type-tag custom">Personnalisé</span>
                 }
               </td>
+              <td><span class="scope"><hydra-icon [name]="r.scope === 'ALL' ? 'manage' : 'site'" /> {{ words(r.scope) }}</span></td>
               <td class="num">
                 <a [routerLink]="['/users']" [queryParams]="{ role: r.code }" class="count-link"
                    [class.zero]="r.userCount === 0">
@@ -134,6 +147,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
           </ng-template>
         </p-table>
       }
+      <app-role-create [(open)]="creating" (created)="router.navigate(['/roles', $event])" />
     </div>
   `,
     styles: [`
@@ -144,7 +158,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
     .sub { margin: 4px 0 0; color: #64748b; font-size: 14px; }
     .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-    .ghost-btn, .primary-btn, .act-btn {
+    .ghost-btn, .act-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 8px 14px; border-radius: 8px; font-size: 14px; font-weight: 600;
       cursor: pointer; text-decoration: none; border: 1px solid transparent;
@@ -152,8 +166,6 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
     }
     .ghost-btn { background: #fff; color: #334155; border-color: #cbd5e1; }
     .ghost-btn:hover { background: #f8fafc; }
-    .primary-btn { background: #0f172a; color: #fff; }
-    .primary-btn:disabled { opacity: .5; cursor: not-allowed; }
 
     .state { padding: 40px; text-align: center; color: #64748b; font-size: 15px; }
     .state i { margin-right: 6px; }
@@ -188,6 +200,7 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
     .type-tag.system { background: #f1f5f9; color: #475569; }
     .type-tag.custom { background: #ecfeff; color: #0891b2; }
 
+    .scope { display: inline-flex; align-items: center; gap: var(--hy-1); white-space: nowrap; }
     .count-link { color: var(--hy-brand); font-weight: 700; text-decoration: none; }
     .count-link:hover { text-decoration: underline; }
     .count-link.zero { color: #94a3b8; font-weight: 600; }
@@ -212,13 +225,19 @@ const MODULE_ICONS: Record<string, ModuleIcon> = {
 })
 export class RolesComponent implements OnInit {
   private http = inject(HttpClient);
-  private router = inject(Router);
+  protected readonly router = inject(Router);
   private msgs = inject(MessageService);
 
   readonly roles = signal<RoleRow[]>([]);
   readonly loading = signal<boolean>(true);
   readonly loadError = signal<boolean>(false);
   readonly duplicatingId = signal<string | null>(null);
+
+  readonly creating = signal(false);
+  readonly onlyToCheck = signal(false);
+  /** Roles of the company that open every chantier: HYDRA changes none, the gérant looks (T154). */
+  readonly toCheck = computed(() => this.roles().filter(r => !r.isSystem && r.scope === 'ALL'));
+  readonly shown = computed(() => (this.onlyToCheck() ? this.toCheck() : this.roles()));
 
   readonly moduleIcons = MODULE_ICONS;
 
@@ -234,6 +253,8 @@ export class RolesComponent implements OnInit {
       error: () => { this.loadError.set(true); this.loading.set(false); },
     });
   }
+
+  words(scope: RoleScope): string { return SCOPE_WORDS[scope]; }
 
   visual(code: string): RoleVisual { return roleVisual(code); }
 
@@ -254,7 +275,7 @@ export class RolesComponent implements OnInit {
     this.http.post<RoleRow>(`/api/roles/${r.id}/duplicate`, { label: trimmed }).subscribe({
       next: created => {
         this.duplicatingId.set(null);
-        this.msgs.add({ severity: 'success', summary: 'Rôle dupliqué' });
+        this.msgs.add({ severity: 'success', summary: 'Rôle dupliqué', detail: 'Il voit : ' + SCOPE_WORDS[created.scope] + '.' });
         this.router.navigate(['/roles', created.id]);
       },
       error: err => {

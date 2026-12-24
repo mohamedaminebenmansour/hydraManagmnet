@@ -78,10 +78,10 @@ class RoleServiceTest {
     // ── create ──────────────────────────────────────────────────────────
 
     @Test
-    void createRole_slugsTheLabel_insertsWithScopeAll_andAudits() {
+    void createRole_slugsTheLabel_insertsWithTheNarrowScope_andAudits() {
         when(jdbc.queryForList(anyString(), eq(String.class), eq("QA_LEAD"), eq(ORG)))
                 .thenReturn(List.of());
-        when(jdbc.queryForObject(anyString(), eq(UUID.class), eq(ORG), eq("QA_LEAD"), eq("QA lead")))
+        when(jdbc.queryForObject(anyString(), eq(UUID.class), eq(ORG), eq("QA_LEAD"), eq("QA lead"), eq("ASSIGNED")))
                 .thenReturn(ROLE_ID);
         when(jdbc.queryForList(anyString(), eq(String.class), eq("TICKET_READ")))
                 .thenReturn(List.of("TICKET_READ"));
@@ -92,7 +92,7 @@ class RoleServiceTest {
                 service.createRole(auth, "QA lead", List.of("TICKET_READ", "NOPE"));
 
         verify(jdbc).queryForObject(contains("insert into role"),
-                eq(UUID.class), eq(ORG), eq("QA_LEAD"), eq("QA lead"));
+                eq(UUID.class), eq(ORG), eq("QA_LEAD"), eq("QA lead"), eq("ASSIGNED"));
         verify(jdbc).update(contains("insert into role_permission"), eq(ROLE_ID), eq("TICKET_READ"));
         verify(audit).log(eq("ROLE_CREATED"), eq("role"), eq(ROLE_ID), any());
         assertThat(res.id()).isEqualTo(ROLE_ID);
@@ -110,7 +110,7 @@ class RoleServiceTest {
         assertThatThrownBy(() -> service.createRole(auth, "QA lead", List.of()))
                 .isInstanceOfSatisfying(BusinessRuleException.class,
                         e -> assertThat(e.getCode()).isEqualTo("CODE_EXISTS"));
-        verify(jdbc, never()).queryForObject(anyString(), eq(UUID.class), any(), any(), any());
+        verify(jdbc, never()).queryForObject(anyString(), eq(UUID.class), any(), any(), any(), any());
     }
 
     @Test
