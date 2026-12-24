@@ -48,6 +48,7 @@ inbox) and **GitHub** (history and review) — without their jargon.
 | Avertissement | amber, `pi-exclamation-triangle` | User may continue; optional reason; owner sees it in « Exceptions » |
 | Bloquant | red, `pi-ban` | Action refused; message says how to fix or who can override |
 - Messages say **what**, **why**, and **what to do**, in one or two short sentences.
+- A message that says « no » never leaves by itself (T138): it is closed, or corrected. A message that says « done » leaves alone.
 - Due dates: reminder before (configurable), then overdue alert, then escalation to the owner.
 - Alerts come from control policies (`OFF/INFO/WARN/BLOCK`), never hard-coded.
 

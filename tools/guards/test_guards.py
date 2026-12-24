@@ -2,9 +2,9 @@
 """Tests of guards.py: python tools/guards/test_guards.py"""
 import unittest
 
-from guards import BACK, PIECE, both_ways, judge, module_links, sizes
+from guards import BACK, PIECE, TOAST_HOME, both_ways, judge, module_links, not_free, sizes
 
-NOTHING = {"pairs": set(), "sql": set(), "pieces": {}, "sizes": {}}
+NOTHING = {"pairs": set(), "sql": set(), "pieces": {}, "sizes": {}, "toasts": set(), "paid": {}}
 
 
 class GuardsTest(unittest.TestCase):
@@ -27,12 +27,21 @@ class GuardsTest(unittest.TestCase):
         self.assertFalse(PIECE.search("import { DialogModule } from 'primeng/dialog';"))
 
     def test_what_exists_is_accepted_what_is_new_is_refused(self):
-        old = {"pairs": {("cash", "process")}, "sql": {"X"}, "pieces": {"a": 2}, "sizes": {"a": 5}}
+        old = {"pairs": {("cash", "process")}, "sql": {"X"}, "pieces": {"a": 2}, "sizes": {"a": 5}, "toasts": {TOAST_HOME}, "paid": {}}
         self.assertEqual(judge(old, old), [])
         self.assertEqual(judge(old, NOTHING), [])
         self.assertEqual(judge(old, {**old, "sizes": {"a": 3, "b": 2}}), [])
-        self.assertEqual(len(judge(old, {"pairs": {("cash", "process"), ("a", "b")}, "sql": {"X", "Y"}, "pieces": {"a": 3}, "sizes": {"a": 6}})), 4)
+        self.assertEqual(len(judge(old, {**old, "pairs": {("cash", "process"), ("a", "b")}, "sql": {"X", "Y"}, "pieces": {"a": 3}, "sizes": {"a": 6}})), 4)
         self.assertIn("b (+1)", judge(old, {**old, "pieces": {"a": 2, "b": 1}})[0])
+
+    def test_one_place_for_messages(self):
+        self.assertEqual(judge(NOTHING, {**NOTHING, "toasts": {TOAST_HOME}}), [])
+        self.assertIn("shell.html", judge(NOTHING, {**NOTHING, "toasts": {TOAST_HOME, "shell.html"}})[0])
+
+    def test_refuses_the_versions_that_are_no_longer_free(self):
+        self.assertEqual(not_free('{"dependencies": {"primeng": "21.1.10", "primeicons": "^7.0.0"}}'), {})
+        self.assertEqual(not_free('{"dependencies": {"primeng": "^22.0.0"}, "devDependencies": {"primeicons": "latest"}}'), {"primeng": "^22.0.0", "primeicons": "latest"})
+        self.assertIn("primeng 22.0.0", judge(NOTHING, {**NOTHING, "paid": {"primeng": "22.0.0"}})[0])
 
 
 if __name__ == "__main__":

@@ -8,6 +8,8 @@ import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent } from '@app/shared/forms/pick.component';
 import { TreeGridComponent, TreeRow } from '@app/shared/list/tree-grid.component';
+import { MessageService } from 'primeng/api';
+import { AlertComponent } from '@app/shared/ui/alert.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
@@ -29,7 +31,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
+  imports: [AlertComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
     MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -48,6 +50,15 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
         <hydra-button label="Ouvrir une fenêtre" (press)="window.set(true)" />
         <hydra-button label="Poser une question" (press)="question()" />
         @if (answer()) { <span role="status">Réponse : {{ answer() }}</span> }
+      </div>
+
+      <h2>Messages</h2>
+      <div class="form">
+        <hydra-alert tone="bad" title="Paiement refusé" text="La caisse n'a pas assez d'argent. Choisissez une autre source." [closable]="true" />
+        <hydra-alert tone="wait" title="Papier manquant" text="Ajoutez la photo de la facture." />
+        <hydra-alert tone="info" title="Mois clôturé" text="Ce mois ne change plus." /><hydra-alert tone="ok" title="Payé" />
+        <div class="line"><hydra-button label="Une erreur" (press)="failed()" />
+          <hydra-button label="Une réussite" (press)="done()" /></div>
       </div>
 
       <h2>Boutons</h2>
@@ -103,6 +114,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
 
     <hydra-panel title="Panneau avec une saisie" [(open)]="open" [dirty]="true">
       <p>Fermez-le : il demande avant de perdre la saisie.</p>
+      <hydra-button label="Une erreur" (press)="failed()" />
       <hydra-button foot kind="main" label="Enregistrer" (press)="open.set(false)" />
     </hydra-panel>
 
@@ -131,6 +143,9 @@ export class ModelesComponent {
     { key: 'f', level: 2, kind: 'node', label: 'PRJ-B', amount: 4, share: .4, proven: 100, count: 1, todo: 0, open: true, busy: true },
   ];
   private readonly asker = inject(AskService);
+  private readonly messages = inject(MessageService);
+  protected failed(): void { this.messages.add({ severity: 'error', summary: 'Paiement refusé', detail: 'La caisse n\'a pas assez d\'argent.' }); }
+  protected done(): void { this.messages.add({ severity: 'success', summary: 'Payé', detail: 'Le bon est classé.' }); }
   protected readonly steps = ['-50', '-100', '-200', '-300', '-400', '-500', '-600', '', '-800', '-900', '-950'];
   protected readonly open = signal(false);
   protected readonly window = signal(false);

@@ -12,6 +12,12 @@ body {
 }
 * { box-sizing: border-box; }
 button, input, select, textarea { font-family: inherit; }
+/* One place for messages (app.component): above every window of PrimeNG, also one opened after the message; on a phone it fits, and scrolls when several errors stay. */
+.p-toast { z-index: 20000 !important; max-width: calc(100vw - 2 * var(--hy-3)); max-height: calc(100dvh - 2 * var(--hy-5)); overflow-y: auto; }
+/* Under the top bar: an error that stays must not hide its buttons. */
+.p-toast.p-toast-top-right { top: calc(var(--hy-touch) + var(--hy-5)) !important; right: var(--hy-3) !important; }
+.p-toast .p-toast-message-error { background: var(--hy-bad-soft); }
+.p-toast .p-toast-close-button { width: var(--hy-touch); height: var(--hy-touch); margin: calc(-1 * var(--hy-2)) calc(-1 * var(--hy-2)) 0 0; right: 0; }
 /* ==========================================================================
    Processus UX color system (mandatory)
    Color + icon carry the meaning; words stay short in French.
