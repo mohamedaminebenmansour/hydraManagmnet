@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /** T74: the list « Réceptions », its Excel file, and the deliveries that should have arrived. Reads only; a reception is written by BonLivraisonController. */
@@ -51,5 +52,17 @@ public class ReceptionController {
     @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
     public ReceptionQuery.Waiting expected(Authentication auth) {
         return receptions.expected(auth);
+    }
+
+    @GetMapping("/orders")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    public List<ReceptionQuery.ToReceive> orders(Authentication auth, @RequestParam UUID projectId) {
+        return receptions.toReceive(auth, projectId);
+    }
+
+    @GetMapping("/left")
+    @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
+    public List<ReceptionQuery.Left> left(Authentication auth, @RequestParam UUID orderId) {
+        return receptions.left(auth, orderId);
     }
 }

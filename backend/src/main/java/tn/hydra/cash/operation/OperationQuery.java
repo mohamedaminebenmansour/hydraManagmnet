@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tn.hydra.cash.PartyIdentity;
+import tn.hydra.cash.ledger.LedgerRules;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -39,15 +40,18 @@ public class OperationQuery {
                            String paymentMode, Invoice invoice, List<Invoice> openInvoices) {}
 
     /** refusal: the words of the person who refused it; null when nobody did. canCancel: its author or the gérant.
-     *  canTakeBack: it is being judged and nobody approved it yet. withheld: the tax taken off it (T101), null when there is none. */
+     *  canTakeBack: it is being judged and nobody approved it yet. withheld: the tax taken off it (T101), null when there is none.
+     *  otherMustPost: why this person may not validate this receipt or transfer (SELF_POST_LIMIT), null when they may (T126). */
     public record Draft(UUID factureId, UUID bcId, String noInvoiceReason, String refusal, boolean canCancel, UUID forPartyId, String deliveryRefs,
-                        boolean canTakeBack, PaymentWithholding.Kept withheld) {}
+                        boolean canTakeBack, PaymentWithholding.Kept withheld, String otherMustPost) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final PaymentWithholding withholdings;
+    private final LedgerRules ledger;
 
-    public OperationQuery(JdbcTemplate jdbc, AppUserRepository users, PaymentWithholding withholdings) {
+    public OperationQuery(JdbcTemplate jdbc, AppUserRepository users, PaymentWithholding withholdings, LedgerRules ledger) {
+        this.ledger = ledger;
         this.withholdings = withholdings;
         this.jdbc = jdbc;
         this.users = users;
@@ -137,11 +141,13 @@ public class OperationQuery {
                        m.status = 'DRAFT' and m.process_instance_id is null and (m.created_by = ? or ?) as can_cancel, m.for_party_id,
                        array_to_string(m.delivery_refs, ', '),
                        (m.created_by = ? or ?) and exists (select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'
-                          and not exists (select 1 from process_step_instance s where s.instance_id = i.id and s.step_key = 'APPROVE' and s.status = 'DONE'))
+                          and not exists (select 1 from process_step_instance s where s.instance_id = i.id and s.step_key = 'APPROVE' and s.status = 'DONE')),
+                       m.status = 'DRAFT' and m.movement_type <> 'OUT', m.created_by, m.amount   -- a payment has its own approval
                   from cash_movement m
                  where m.id = ? and m.org_id = ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                 """, (rs, i) -> new Draft(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBoolean(5),
-                        rs.getObject(6, UUID.class), rs.getString(7), rs.getBoolean(8), withholdings.kept(me.getOrgId(), id)),
+                        rs.getObject(6, UUID.class), rs.getString(7), rs.getBoolean(8), withholdings.kept(me.getOrgId(), id),
+                        rs.getBoolean(9) ? ledger.selfPostRefusal(me, rs.getObject(10, UUID.class), rs.getBigDecimal(11)) : null),
                 me.getId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), Boolean.TRUE.equals(me.getIsOwner()), id, me.getOrgId(), me.getId()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("MOVEMENT_NOT_FOUND", "Opération introuvable"));
     }

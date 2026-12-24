@@ -1,12 +1,6 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpEventType } from '@angular/common/http';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { TextareaModule } from 'primeng/textarea';
-import { SelectModule } from 'primeng/select';
-import { DatePickerModule } from 'primeng/datepicker';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
@@ -19,19 +13,25 @@ import { Project } from '@app/core/models/project.model';
 import { Ouvrage } from '@app/core/models/ouvrage.model';
 import { Party } from '@app/core/models/cash.model';
 import { TicketCatalogType } from '@app/core/models/ticket.model';
-import { CheckboxModule } from 'primeng/checkbox';
-import { compressImage } from '@app/shared/image-compress';
-import { typeVisual } from './signalement-visual';
+import { serverMessage } from '@app/core/services/bank.service';
+import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
+import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { PhotosComponent } from '@app/shared/forms/photos.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { PageComponent } from '@app/shared/ui/page.component';
 
-interface PhotoItem { file: File; url: string; }
+const LAST_SITE = 'hydra.signalement.chantier';
 
+/** « Nouveau signalement ». `?type=PROBLEME` (home page) goes straight to the form; the type can still be changed. `?projectId=` chooses the chantier. */
 @Component({
-    selector: 'app-ticket-create',
-    imports: [
-        FormsModule, ButtonModule, InputTextModule, TextareaModule, SelectModule, DatePickerModule, CheckboxModule
-    ],
-    templateUrl: './ticket-create.component.html',
-    styleUrl: './ticket-create.component.scss'
+  selector: 'app-ticket-create',
+  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, PhotosComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './ticket-create.component.html',
+  styleUrl: './ticket-create.component.scss',
 })
 export class TicketCreateComponent implements OnInit {
   private ticketService = inject(TicketService);
@@ -42,14 +42,20 @@ export class TicketCreateComponent implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private msgs = inject(MessageService);
+  private injector = inject(Injector);
+  private alert = viewChild<ElementRef<HTMLElement>>('alert');
+  /** Same id until the server answers: a second press after a cut never makes two signalements (T127). */
+  private readonly id = crypto.randomUUID();
+
+  readonly origins: ChoiceOption[] = [{ value: 'CLIENT', label: 'Visite du client', icon: 'person' }, { value: 'INTERNE', label: 'Contrôle interne', icon: 'search' }];
+  failed = signal(false);
 
   catalog = signal<TicketCatalogType[]>([]);
   selectedType = signal<string | null>(null);
   title = signal('');
   category = signal<string | null>(null);
   origin = signal('INTERNE');
-  photos = signal<PhotoItem[]>([]);
-  compressing = signal(false);
+  photos = signal<File[]>([]);
   projects = signal<Project[]>([]);
   ouvrages = signal<Ouvrage[]>([]);
   users = signal<SelectOption[]>([]);
@@ -59,14 +65,13 @@ export class TicketCreateComponent implements OnInit {
   locationText = signal('');
   assignee = signal<string | null>(null);
   responsibleParty = signal<string | null>(null);
-  dueAt = signal<Date | null>(null);
+  dueAt = signal('');
   description = signal('');
   isPrivate = signal(false);
   showDetails = signal(false);
   sending = signal(false);
   progress = signal(0);
   error = signal<string | null>(null);
-  networkLost = signal(false);
   attemptedSave = signal(false);
 
   readonly maxPhotos = 10;
@@ -77,7 +82,6 @@ export class TicketCreateComponent implements OnInit {
       .map(p => ({ label: p.code ? `${p.code} — ${p.name}` : p.name, value: p.id })));
   ouvrageOpts = computed(() =>
     this.ouvrages().map(o => ({ label: o.name, value: o.id })));
-  assigneeOpts = computed(() => this.users());
   partyOpts = computed(() =>
     this.parties().map(p => ({ label: p.name, value: p.id })));
 
@@ -113,13 +117,6 @@ export class TicketCreateComponent implements OnInit {
   showChantierFields = computed(() => !this.isTache());
   showPhotos = computed(() => !this.isTache());
 
-  /** Project options with a « Bureau » first entry for TACHE. */
-  projectOptsTache = computed(() => {
-    const opts = this.projects().filter(p => p.status === 'ACTIF')
-      .map(p => ({ label: p.code ? `${p.code} — ${p.name}` : p.name, value: p.id }));
-    return [{ label: 'Bureau (aucun chantier)', value: null }, ...opts];
-  });
-
   /** Help lines for the type tiles. */
   readonly typeHelp: Record<string, string> = {
     PROBLEME: 'Quelque chose bloque ou ralentit le chantier',
@@ -130,13 +127,14 @@ export class TicketCreateComponent implements OnInit {
   };
 
   ngOnInit(): void {
-    this.ticketService.catalog().subscribe({ next: c => this.catalog.set(c ?? []), error: () => {} });
+    this.readCatalog();
     this.projectService.list().subscribe({ next: list => {
       this.projects.set(list ?? []);
-      // pre-fill project from query param or first ACTIF project
-      const qp = this.route.snapshot.queryParamMap.get('projectId');
-      const first = (list ?? []).find(p => p.status === 'ACTIF');
-      const pid = qp ?? first?.id ?? null;
+      // The chantier asked, else the only one, else the last one used on this phone. Never the first of a list: a problem would go to the wrong chantier.
+      const mine = this.projectOpts(), known = (id: string | null) => mine.some(p => p.value === id) ? id : null;
+      let last: string | null = null;
+      try { last = localStorage.getItem(LAST_SITE); } catch { /* only a comfort */ }
+      const pid = known(this.route.snapshot.queryParamMap.get('projectId')) ?? (mine.length === 1 ? mine[0].value : known(last));
       this.selectedProject.set(pid);
       if (pid) { this.loadOuvrages(pid); }
     }, error: () => {} });
@@ -148,13 +146,25 @@ export class TicketCreateComponent implements OnInit {
     }
   }
 
+  readCatalog(): void {
+    this.failed.set(false);
+    this.ticketService.catalog().subscribe({
+      next: c => {
+        this.catalog.set(c ?? []);
+        const asked = this.route.snapshot.queryParamMap.get('type');
+        if (!this.selectedType() && asked && this.selectable(asked)) this.onSelectType(asked);
+      },
+      error: () => this.failed.set(true),
+    });
+  }
+
+  private selectable(code: string): boolean { return this.catalog().some(t => t.code === code); }
+
   loadOuvrages(projectId: string): void {
     this.projectService.listOuvrages(projectId).subscribe({
       next: o => this.ouvrages.set(o ?? []), error: () => this.ouvrages.set([])
     });
   }
-
-  typeV = typeVisual;
 
   onSelectType(code: string): void {
     this.selectedType.set(code);
@@ -166,9 +176,9 @@ export class TicketCreateComponent implements OnInit {
     const ct = this.catalog().find(t => t.code === code);
     if (ct?.defaultDays) {
       const d = new Date(); d.setDate(d.getDate() + ct.defaultDays);
-      this.dueAt.set(d);
+      this.dueAt.set(this.toYmd(d));
     } else {
-      this.dueAt.set(null);
+      this.dueAt.set('');
     }
   }
 
@@ -182,34 +192,6 @@ export class TicketCreateComponent implements OnInit {
     if (v) { this.loadOuvrages(v); } else { this.ouvrages.set([]); }
   }
 
-  async onPickPhoto(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    if (!input.files || input.files.length === 0) { return; }
-    const remaining = this.maxPhotos - this.photos().length;
-    if (remaining <= 0) { return; }
-    this.compressing.set(true);
-    try {
-      for (let i = 0; i < Math.min(input.files.length, remaining); i++) {
-        const compressed = await compressImage(input.files[i]);
-        const url = URL.createObjectURL(compressed);
-        this.photos.update(arr => [...arr, { file: compressed, url }]);
-      }
-    } finally {
-      this.compressing.set(false);
-      input.value = ''; // allow re-picking the same file
-    }
-  }
-
-  removePhoto(index: number): void {
-    this.photos.update(arr => {
-      const item = arr[index];
-      if (item) { URL.revokeObjectURL(item.url); }
-      return arr.filter((_, i) => i !== index);
-    });
-  }
-
-  get photoCount(): number { return this.photos().length; }
-
   private toYmd(d: Date): string {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -220,9 +202,9 @@ export class TicketCreateComponent implements OnInit {
   private validate(): string | null {
     if (!this.selectedType()) { return 'Choisissez un type de signalement.'; }
     const t = this.title().trim();
-    if (t.length < 5 || t.length > 120) { return 'Le titre doit faire entre 5 et 120 caractères.'; }
+    if (t.length < 5 || t.length > 120) { return 'Dites en quelques mots de quoi il s\'agit (5 lettres au moins).'; }
     if (this.selectedType() !== 'VISA_DOCUMENT' && !this.category()) {
-      return 'Choisissez une catégorie.';
+      return 'Choisissez une catégorie parmi les réponses.';
     }
     // TACHE: assignee required, project optional; other types: project required
     if (this.isTache()) {
@@ -237,19 +219,20 @@ export class TicketCreateComponent implements OnInit {
   save(): void {
     this.attemptedSave.set(true);
     const err = this.validate();
-    if (err) { this.error.set(err); return; }
+    if (this.sending()) return;
+    if (err) { this.say(err); return; }
     this.error.set(null);
-    this.networkLost.set(false);
     this.sending.set(true);
     this.progress.set(0);
 
     const ticket: Record<string, any> = {
+      id: this.id,
       title: this.title().trim(),
       description: this.description().trim() || null,
       projectId: this.isTache() ? (this.selectedProject() || null) : this.selectedProject(),
       assignedToId: this.assignee() || null,
       priority: 'MEDIUM',
-      dueAt: this.dueAt() ? this.toYmd(this.dueAt()!) : null,
+      dueAt: this.dueAt() || null,
       type: this.selectedType(),
       category: this.selectedType() === 'VISA_DOCUMENT' ? null : this.category(),
       origin: this.selectedType() === 'RESERVE' ? this.origin() : null,
@@ -258,7 +241,7 @@ export class TicketCreateComponent implements OnInit {
       responsiblePartyId: this.isTache() ? null : (this.responsibleParty() || null),
       isPrivate: this.isTache() ? this.isPrivate() : false,
     };
-    const files = this.photos().map(p => p.file);
+    const files = this.isTache() ? [] : this.photos();
 
     this.ticketService.createWithPhotos(ticket, files).subscribe({
       next: (event) => {
@@ -267,23 +250,23 @@ export class TicketCreateComponent implements OnInit {
         } else if (event.type === HttpEventType.Response) {
           this.sending.set(false);
           const id = event.body?.id;
-          this.msgs.add({ severity: 'success', summary: 'Signalement créé' });
+          try { if (this.selectedProject()) localStorage.setItem(LAST_SITE, this.selectedProject()!); } catch { /* only a comfort */ }
+          this.msgs.add({ severity: 'success', summary: 'Signalement envoyé' });
           this.router.navigate(['/tickets', id]);
         }
       },
       error: (err) => {
         this.sending.set(false);
-        if (err?.status === 0 || err?.status === undefined && !err?.error) {
-          this.networkLost.set(true);
-          this.error.set('Connexion perdue. Vos données sont gardées, réessayez.');
-        } else {
-          this.error.set(err?.error?.message ?? err?.message ?? 'Création impossible.');
-        }
+        this.say('Pas enregistré. ' + serverMessage(err, 'Appuyez de nouveau : ce que vous avez écrit est gardé.'));
       }
     });
   }
 
-  retry(): void { this.save(); }
+  /** On a phone the sentence is under the fold: it is brought into view. */
+  private say(text: string): void {
+    this.error.set(text);
+    afterNextRender(() => this.alert()?.nativeElement.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
+  }
 
   cancel(): void { this.router.navigate(['/tickets']); }
 }

@@ -148,6 +148,33 @@ class TicketPhotoTest {
         assertThat(documentsInFolder(t.id(), "04_QUAL.RESERVES")).isEqualTo(2);
     }
 
+    // ── T127: the phone sends again after a cut -> one ticket, its photos once ──
+
+    @Test
+    void withPhotos_sentTwiceWithTheSameId_makesOneTicket() {
+        UUID id = UUID.randomUUID();
+        String title = "Fuite " + id;
+        for (int i = 0; i < 2; i++) {
+            TicketService.TicketResponse t = photoService.createWithPhotos(auth, id, title, "Desc", projectId, null, null, null, null, null,
+                    "PROBLEME", "METEO", null, null, null, null, false, List.of(jpeg("p1.jpg")));
+            assertThat(t.id()).isEqualTo(id);
+        }
+        assertThat(ticketCountByTitle(title)).isEqualTo(1);
+        assertThat(attachments(id, "BEFORE")).isEqualTo(1);
+    }
+
+    @Test
+    void withPhotos_idOfAnotherPerson_isRefused() {
+        UUID id = UUID.randomUUID(), other = UUID.randomUUID();
+        jdbc.update("insert into app_user (id, org_id, email, password_hash, full_name) values (?, ?, ?, 'hash', 'Autre personne')",
+                other, orgId, "autre-" + other + "@soc-a.example");
+        jdbc.update("insert into ticket (id, org_id, title, project_id, created_by, status, type, category) values (?, ?, 'Déjà là', ?, ?, 'OPEN', 'PROBLEME', 'METEO')", id, orgId, projectId, other);
+        assertThatThrownBy(() -> photoService.createWithPhotos(auth, id, "Le mien", null, projectId, null, null, null, null, null,
+                "PROBLEME", "METEO", null, null, null, null, false, null))
+                .isInstanceOf(BusinessRuleException.class).hasMessageContaining("existe déjà");
+        assertThat(ticketCountByTitle("Le mien")).isZero();
+    }
+
     // ── with-photos: 2nd file text/plain -> 400 and NO ticket row ──
 
     @Test

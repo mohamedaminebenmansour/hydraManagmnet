@@ -9,3 +9,8 @@ textarea.hy-input { padding: var(--hy-2) var(--hy-3); resize: vertical; }
 .hy-input:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 0; }
 .hy-input[aria-invalid='true'] { border-color: var(--hy-bad); box-shadow: inset 0 0 0 1px var(--hy-bad); }
 .hy-input:disabled { background: var(--hy-ground); color: var(--hy-ink-2); }
+
+/* T127: several buttons at the foot of a panel: one under the other on a phone, over the whole width (DESIGN-RULES §2). */
+@media (max-width: 640px) {
+  hydra-panel dialog footer > [foot][foot]:not(hydra-button):not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-2); }
+}

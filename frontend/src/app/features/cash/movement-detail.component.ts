@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { PaymentRibComponent } from './rib/payment-rib.component';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -20,6 +21,7 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
 import { AskService } from '@app/shared/ui/ask.service';
 import { serverMessage } from '@app/core/services/bank.service';
 import { DraftExtra, OperationApi } from './operation/operation.api';
+import { DraftPostComponent } from './operation/draft-post.component';
 import { PartyService } from '@app/core/services/party.service';
 import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
@@ -34,7 +36,7 @@ import {
 
 /**
  * /tresorerie/operations/:id : all fields + status chip + audit timeline (B6, GET /timeline).
- * DRAFT (no process) IN/TRANSFER → Valider (poster, CASH_POST) + Modifier
+ * DRAFT (no process) IN/TRANSFER → Valider (poster, CASH_POST) + Modifier; its author above the limit: why another person validates (T126)
  * DRAFT (no process) OUT → NO direct post (B5): payments must go through the
  *   approval workflow — « Compléter et envoyer » opens the form on this draft (T21)
  * DRAFT (process en cours) → "En attente" chip, no action buttons
@@ -45,7 +47,7 @@ import {
 @Component({
     selector: 'app-movement-detail',
     imports: [HistoryComponent, RecordChainComponent, BankSeenComponent, ButtonModule, DialogModule, InputTextModule, InputNumberModule, TextareaModule, FormsModule, RouterLink,
-        DocumentFileActionsComponent, PaymentRibComponent, PaymentSourceComponent, PaymentWithholdingComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
+        DocumentFileActionsComponent, DraftPostComponent, PaymentRibComponent, PaymentSourceComponent, PaymentWithholdingComponent, CostKeyCardComponent, VoucherCardComponent], // PHASE-B-DOC-ACTIONS
     styleUrl: './movement-detail.component.scss',
     template: `
     <section class="mv-detail">
@@ -287,15 +289,8 @@ import {
                 <button pButton [label]="isRejected() ? 'Corriger et renvoyer' : 'Compléter et envoyer'" icon="pi pi-send"
                         [routerLink]="['/tresorerie/operations', m.id, 'edit']"></button>
               }
-            } @else if (canPost) {
-              <button pButton label="Valider (poster)" icon="pi pi-check"
-                      [loading]="acting()"
-                      (click)="post()"></button>
             } @else {
-              <div class="md-note muted">
-                <i class="pi pi-lock"></i>
-                Seul un utilisateur autorisé peut comptabiliser cette opération — soumettez-la via un processus d'approbation.
-              </div>
+              <app-draft-post [allowed]="canPost" [refusal]="extra()?.otherMustPost ?? null" [busy]="acting() || asking()" (post)="post()" />
             }
             @if (extra()?.canCancel) {
               <button pButton label="Abandonner" icon="pi pi-times" severity="danger" [outlined]="true" [loading]="acting()" (click)="giveUp()"></button>
@@ -473,6 +468,7 @@ export class MovementDetailComponent implements OnInit {
   canSubmit = this.auth.can(PERM.CASH_SUBMIT);
   /** What this person may do with a draft or a waiting request, and why it was refused. */
   extra = signal<DraftExtra | null>(null);
+  asking = signal(false);
   private operations = inject(OperationApi);
   canReadDocs = this.auth.can(PERM.DOCUMENT_READ);
 
@@ -569,7 +565,8 @@ export class MovementDetailComponent implements OnInit {
       this.loading.set(false);
       this.extra.set(null);
       if (m?.status === 'DRAFT' && this.canDraft) {
-        this.operations.draft(m.id).subscribe({ next: d => this.extra.set(d), error: () => {} });
+        this.asking.set(true);
+        this.operations.draft(m.id).pipe(finalize(() => this.asking.set(false))).subscribe({ next: d => this.extra.set(d), error: () => {} });
       }
       // If the movement has a linked process, fetch the process timeline
       // to show the step strip (visual progress: done / current / waiting).

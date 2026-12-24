@@ -7,7 +7,7 @@ import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { PageComponent } from '@app/shared/ui/page.component';
-import { actsFor, cashTicketFor } from './home-acts';
+import { actsFor, rareActs, siteTiles } from './home-acts';
 import { Home, HomeApi, HomeMoney } from './home.api';
 import { lineView } from './home-lines';
 import { HomeMoneyComponent } from './money-card.component';
@@ -56,7 +56,7 @@ const FIRST = 6;
           }
         </section>
         <div class="side">
-          @if (acts.all.length) { <app-home-shortcuts [acts]="acts.all" [main]="acts.main" [ticket]="ticket" /> }
+          @if (acts.all.length) { <app-home-shortcuts [acts]="site?.others ?? acts.all" [main]="acts.main" [first]="site?.first ?? null" [rare]="rare" /> }
           @if (home()?.tickets; as t) { <app-home-tickets [tickets]="t" /> }
           @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
           @if (home()?.money; as m) { @if (showsMoney(m)) { <app-home-money [money]="m" /> } }
@@ -96,7 +96,9 @@ export class HomeComponent {
 
   protected readonly day = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   protected readonly acts = actsFor(this.can);
-  protected readonly ticket = cashTicketFor(this.can);
+  /** Who works on site: their most used act first (T127). */
+  protected readonly site = siteTiles(this.can);
+  protected readonly rare = rareActs(this.can);
   protected readonly home = signal<Home | null>(null);
   /** The card only with something in it: who must count first, or may read no total, sees no empty « Argent » (T34). */
   protected showsMoney(m: HomeMoney): boolean {

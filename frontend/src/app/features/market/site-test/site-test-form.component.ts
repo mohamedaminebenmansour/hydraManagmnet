@@ -6,7 +6,7 @@ import { addDays, num, qty, todayInTunis } from '@app/features/field/site-day-wo
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
-import { compressImage } from '@app/shared/image-compress';
+import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
@@ -19,7 +19,7 @@ type Sure = '' | 'twin' | 'outside';
 /** T123 (EC1 to EC4) « Noter un essai »: the photo of the instrument, what was measured, and the result, or the day it is expected. */
 @Component({
   selector: 'app-site-test-form',
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="old()?.state === 'WAITING_RESULT' ? 'Écrire le résultat' : old() ? 'Corriger l\\'essai' : 'Noter un essai'" [(open)]="open" [dirty]="dirty()">
@@ -37,16 +37,7 @@ type Sure = '' | 'twin' | 'outside';
         @if (start(); as s) {
           @if (!s.articles.length) { <p class="bad" role="alert"><hydra-icon name="info" /> Ce chantier n'a pas de bordereau actif. Demandez au bureau de l'activer.</p> } @else {
           @if (!old() || canAdd()) {
-            <section>
-              <h3>Photo <small>{{ old() ? 'ajoutez-en une nouvelle si la première ne montre pas tout' : needPhoto() ? 'obligatoire : l\\'appareil de mesure, l\\'échantillon ou le PV signé' : 'facultative' }}</small></h3>
-              <div class="pick">
-                <label><input type="file" accept="image/*" capture="environment" (change)="pick($event)" /><hydra-icon name="photo" /> Prendre une photo</label>
-                <label><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple (change)="pick($event)" /><hydra-icon name="upload" /> Choisir</label>
-              </div>
-              @for (f of files(); track f.name + $index; let i = $index) {
-                <p class="file"><span>{{ f.name }}</span><hydra-button kind="quiet" icon="close" label="Retirer" (press)="dropFile(i)" /></p>
-              }
-            </section>
+            <hydra-photos label="Photo" [hint]="old() ? 'ajoutez-en une nouvelle si la première ne montre pas tout' : needPhoto() ? 'obligatoire : l\\'appareil de mesure, l\\'échantillon ou le PV signé' : 'facultative'" [max]="maxFiles" [pdf]="true" [(files)]="files" />
           }
           <hydra-field label="Article du bordereau" for="st-article">
             <select id="st-article" class="hy-input" (change)="pickArticle($any($event.target).value)">
@@ -106,13 +97,7 @@ type Sure = '' | 'twin' | 'outside';
     select { width: 100%; min-width: 0; text-overflow: ellipsis; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); align-items: start; }
     .num { text-align: end; }
-    .pick, .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
-    .pick label { display: inline-flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface);
-      font-weight: 600; cursor: pointer; }
-    .pick label:focus-within { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
-    .pick input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .file { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-2); }
-    .file span { min-width: 0; overflow-wrap: anywhere; }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     .bad { display: flex; gap: var(--hy-2); align-items: flex-start; color: var(--hy-bad); font-weight: 600; }
   `,
 })
@@ -147,6 +132,7 @@ export class SiteTestFormComponent {
   protected readonly reference = signal('');
   protected readonly note = signal('');
   protected readonly files = signal<File[]>([]);
+  protected readonly maxFiles = MAX_FILES;
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
   protected readonly sure = signal<Sure>('');
@@ -221,15 +207,6 @@ export class SiteTestFormComponent {
   protected limit(m: TestMeasure): string { return limitText(m); }
   protected outside(m: TestMeasure): boolean { return isOutside(m, num(this.values()[m.id!] ?? '')); }
   protected put(id: string, v: string): void { this.values.update(all => ({ ...all, [id]: v })); }
-
-  protected async pick(e: Event): Promise<void> {
-    const box = e.target as HTMLInputElement, chosen = Array.from(box.files ?? []).slice(0, MAX_FILES - this.files().length);
-    box.value = '';
-    const ready = await Promise.all(chosen.map(f => f.type.startsWith('image/') ? compressImage(f).catch(() => f) : f));
-    this.files.update(all => [...all, ...ready].slice(0, MAX_FILES));
-    this.dirty.set(true);
-  }
-  protected dropFile(i: number): void { this.files.update(all => all.filter((_, x) => x !== i)); }
 
   /** The sentence that says what is missing, or ''. */
   private missing(): string {

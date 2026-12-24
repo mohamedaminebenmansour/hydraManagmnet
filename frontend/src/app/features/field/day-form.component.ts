@@ -7,7 +7,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
-import { compressImage } from '@app/shared/image-compress';
+import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
@@ -26,7 +26,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
  */
 @Component({
   selector: 'app-day-form',
-  imports: [ButtonComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Fiche du jour" [(open)]="open" [dirty]="dirty() && !said()">
@@ -86,16 +86,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
                   <div><hydra-button kind="quiet" icon="add" label="Un autre article fait" (press)="addWork('')" /></div>
                 </section>
               }
-              <section>
-                <h3>Photos <small>{{ files().length }}/{{ max }}</small></h3>
-                <div class="pick">
-                  <label><input type="file" accept="image/*" capture="environment" (change)="pick($event)" /><hydra-icon name="photo" /> Prendre une photo</label>
-                  <label><input type="file" accept="image/jpeg,image/png,image/webp" multiple (change)="pick($event)" /><hydra-icon name="upload" /> Choisir</label>
-                </div>
-                @for (f of files(); track f.name + $index; let i = $index) {
-                  <p class="file"><span>{{ f.name }}</span><hydra-button kind="quiet" icon="close" label="Retirer" (press)="dropFile(i)" /></p>
-                }
-              </section>
+              <hydra-photos label="Photos" hint="facultatives" [max]="max" [(files)]="files" />
               <hydra-field label="Note" for="day-note" [optional]="true">
                 <textarea #n id="day-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value)"></textarea>
               </hydra-field>
@@ -122,13 +113,6 @@ const LAST_SITE = 'hydra.fiche.chantier';
     .work label { display: flex; align-items: center; gap: var(--hy-1); }
     .work label input { text-align: end; }
     .work small { grid-column: 1 / -1; }
-    .pick { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
-    .pick label { display: inline-flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-4); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r);
-      font-weight: 600; cursor: pointer; }
-    .pick label:focus-within { outline: 3px solid var(--hy-focus); }
-    .pick input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .file { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-2); }
-    .file span { min-width: 0; overflow-wrap: anywhere; }
     .good, .wait, .bad { display: flex; gap: var(--hy-2); align-items: flex-start; font-weight: 600; }
     .good { color: var(--hy-ok); font-size: var(--hy-text-l); }
     .wait { color: var(--hy-wait); }
@@ -227,15 +211,6 @@ export class DayFormComponent {
   }
   protected addWork(article: string): void { this.works.update(w => [...w, { id: crypto.randomUUID(), article, quantity: '' }]); }
   protected patchWork(i: number, change: Partial<DraftWork>): void { this.works.update(all => all.map((w, x) => x === i ? { ...w, ...change } : w)); this.dirty.set(true); }
-
-  protected async pick(e: Event): Promise<void> {
-    const box = e.target as HTMLInputElement, chosen = Array.from(box.files ?? []).filter(f => f.type.startsWith('image/')).slice(0, MAX_FILES - this.files().length);
-    box.value = '';
-    const ready = await Promise.all(chosen.map(f => compressImage(f).catch(() => f)));
-    this.files.update(all => [...all, ...ready].slice(0, MAX_FILES));
-    this.dirty.set(true);
-  }
-  protected dropFile(i: number): void { this.files.update(all => all.filter((_, x) => x !== i)); }
 
   /** What to send, or the sentence that says what is missing. */
   private body(): NewDay | string {
