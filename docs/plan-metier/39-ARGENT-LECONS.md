@@ -352,6 +352,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 **D245 (24/12/2026, owner's go, T117)**: an exit of the stock says its article (or the whole chantier) and who took it; a loss says its cause and has a photo. It is a quantity, never an expense: the material was paid by its invoice. A move is taken back once. `docs/modules/stock/sortie.md` SX1 to SX8.
 **D247 (24/12/2026, owner's words, T119)**: who opens a folder is limited at first and each company changes it; « Bordereaux et DQE » has its own rights, the ones of the client's prices. `docs/modules/document/acces-dossiers.md`.
 
+**D246 (24/12/2026, owner's go, T118)**: a balance typed at the start is « non vérifié » until another person names the paper it was compared with. The owner may verify what he typed. A correction brings the mark back. The mark changes no amount and blocks no payment.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

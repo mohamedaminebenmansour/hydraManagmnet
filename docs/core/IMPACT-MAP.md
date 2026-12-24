@@ -8,12 +8,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, guard, history, letter, market, notice, period, process, project, purchase, quality, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, guard, history, letter, market, notice, opening, period, process, project, purchase, quality, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
-| `bank_line` | V67 | cash | period, process |  |
+| `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
-| `bank_statement` | V67 | cash | period |  |
+| `bank_statement` | V67 | cash | opening, period |  |
 | `bon_livraison` | V33 | — | article, cash, field, purchase |  |
 | `bon_livraison_line` | V33 | purchase | article, field |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
@@ -23,11 +23,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_batch_line` | V88 | cash | field |  |
 | `cash_count` | V71 | cash | field, process |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
-| `cash_gap` | V71 | cash | field, period, process |  |
-| `cash_movement` | V20 | cash, config | check, cost, field, home, market, period, process, purchase, subcontract, withholding |  |
+| `cash_gap` | V71 | cash | field, opening, period, process |  |
+| `cash_movement` | V20 | cash, config | check, cost, field, home, market, opening, period, process, purchase, subcontract, withholding |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, home, period, process, project, purchase, timeline |  |
+| `cash_pot` | V20 | cash, config | field, home, opening, period, process, project, purchase, timeline |  |
 | `change_log` | V61 | — | history, timeline |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
@@ -73,12 +73,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_claim` | V124 | market | letter |  |
 | `mkt_claim_setting` | V124 | market | — |  |
 | `mkt_contract_card` | V122 | market | config, subcontract |  |
-| `mkt_decompte` | V91 | market | project, tax |  |
+| `mkt_decompte` | V91 | market | opening, project, tax |  |
 | `mkt_decompte_line` | V91 | market | — |  |
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_interest_rate` | V124 | market | — |  |
-| `mkt_market` | V91 | market | config, letter, project, subcontract, tax |  |
+| `mkt_market` | V91 | market | config, letter, opening, project, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | letter |  |
@@ -96,7 +96,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `number_format` | V121 | common | — |  |
 | `organization` | V1 | config | cash, letter, market, organization, purchase, subcontract, tax, user, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config, withholding | article, check, cost, field, letter, market, period, process, purchase, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `party` | V20 | cash, config, withholding | article, check, cost, field, letter, market, opening, period, process, purchase, stock, subcontract, tax, ticket, timeline | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | check, period, withholding |  |
@@ -115,7 +115,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_template_step` | V17 | process | cash, project |  |
 | `process_version` | V128 | — | — | orpheline |
 | `process_version_step` | V128 | — | cash, process |  |
-| `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
+| `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, opening, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
 | `project_article` | V105 | project | article, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
@@ -138,6 +138,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_resource_rate` | V126 | field | — |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
+| `starting_check` | V130 | opening | — |  |
 | `stock_exit` | V129 | stock | article |  |
 | `stock_exit_line` | V129 | stock | article |  |
 | `stock_exit_photo` | V129 | stock | — |  |
@@ -147,10 +148,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article |  |
-| `sub_attachment` | V87 | subcontract | article, project, tax |  |
+| `sub_attachment` | V87 | subcontract | article, opening, project, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, field, project, stock, tax |  |
+| `sub_contract` | V87 | subcontract | article, field, opening, project, stock, tax |  |
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |

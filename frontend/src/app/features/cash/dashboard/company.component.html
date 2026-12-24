@@ -8,6 +8,7 @@
         @if (b.part) { <p class="part"><hydra-icon name="info" /> Vous voyez une partie de l'argent seulement : ces chiffres sont ceux de votre partie.</p> }
       </section>
 
+      <app-start-mark />
       <section class="figures" aria-label="Les chiffres">
         <app-dash-figure label="Argent disponible" icon="money" [value]="b.money.available" [words]="b.money.countFirst ? 'Comptez d\'abord' : null"
                          [note]="statement()" link="/tresorerie/etat-comptes" />

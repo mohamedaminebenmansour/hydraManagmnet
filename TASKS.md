@@ -187,7 +187,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | review | `claude/project-thread-qxx5pe` | T59, T114 |
 | T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | review | `claude/project-thread-y2qf50` | T59 |
 | T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | review | `claude/project-thread-y2qf50` | T116, T106 step 1 |
-| T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (V130, D246) | claude | todo | `claude/project-thread-y2qf50` | T117 |
+| T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | review | `claude/project-thread-y2qf50` | T117 |
 | T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | review | `claude/project-thread-qxx5pe` | T110 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
