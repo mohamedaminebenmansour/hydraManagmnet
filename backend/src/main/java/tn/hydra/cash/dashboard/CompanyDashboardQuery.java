@@ -77,7 +77,7 @@ public class CompanyDashboardQuery {
                           List<Decision> decisions, int decisionCount, List<Site> sites, BigDecimal siteLimit, boolean seesCost,
                           ForecastQuery.Low low, List<ForecastQuery.Week> weeks, Owed owed, Sources sources) {}
 
-    static final List<String> DECISIONS = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP");
+    static final List<String> DECISIONS = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "MONEY_CHECK", "PARTY_RIB", "CASH_GAP");
     static final int DECISIONS_SHOWN = 5;
     /** Counted up to this number for the sentence; beyond, « 200 décisions » is already the message. */
     static final int DECISIONS_COUNTED = 200;
@@ -228,7 +228,7 @@ public class CompanyDashboardQuery {
             SiteMoney.Sums s = sums.getOrDefault(id, SiteMoney.Sums.ZERO);
             AlertQuery.Alert a = all.stream().filter(x -> x.code() == AlertKind.SITE_CASH && id.equals(x.subject())).findFirst().orElse(null);
             ClientMargin.Client market = markets.get(id);
-            return new Site(id, rs.getString("name"), rs.getString("client_name"), rs.getBigDecimal("contract_value"),
+            return new Site(id, rs.getString("name"), rs.getString("client_name"), ClientMargin.worth(rs.getBigDecimal("contract_value"), market),
                     seesCost ? rs.getBigDecimal("committed") : null, seesCost ? rs.getBigDecimal("cost") : null, s.in(), s.out(), s.balance(),
                     a != null, a != null && a.snoozed(), market == null || market.margin() == null ? null : market.margin().amount());
         }, me.getOrgId(), owner, me.getId()).stream()

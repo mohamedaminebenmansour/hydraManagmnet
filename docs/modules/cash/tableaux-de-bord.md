@@ -33,7 +33,7 @@ A finance person who sees only some chantiers reads the company figures **of tho
   The margin compares HT with HT only (TB11).
 - **TB6 — Argent disponible** = banks + boxes + money on the road, from `cash_pot_leg` and `money_road`. Its date is the **oldest** last statement of a bank:
   « relevé le plus ancien : BQ-2, il y a 19 jours ». A box that must be counted first (D154) makes the total absent for that person.
-- **TB7 — Decisions**: what waits for **this** person in « Mes actions » among payments, orders, bank lines, RIB and cash gaps; five at most, the largest amount first.
+- **TB7 — Decisions**: what waits for **this** person in « Mes actions » among payments, money received or sent to validate, orders, bank lines, RIB and cash gaps; five at most, the largest amount first.
 - **TB8 — A12 « Chantier : payé plus qu'encaissé »**: Payé − Encaissé of a chantier above the limit of the company (default 20,000 TND, a setting of
   « Régler les alertes »). Orange. The gérant is responsible unless the company chose a person. It is one more value of `AlertKind` (`SITE_CASH`), so it
   is calculated, postponed and set like every money alert (AL1–AL8).
@@ -74,7 +74,7 @@ On a phone (390 px): sentence, figures two by two, decisions, chantiers as cards
 
 ### 4.2 Chantier dashboard (first tab of `/projects/:id`; T72 adds progress and problems: `docs/modules/project/page-du-chantier.md`)
 1. Name, client, the sentence (« Encaissé − payé : −12 000 TND : le chantier vit de l'argent de la société »).
-2. Six figures: Marché (contract value of the chantier; « à remplir » with a link when empty), Engagé HT (% of the market), Coût HT, Encaissé, Payé, Encaissé − payé.
+2. Six figures: Marché (amount typed on the chantier, else the total HT of its client contract, T125; « à remplir » with a link when empty), Engagé HT (% of the market), Coût HT, Encaissé, Payé, Encaissé − payé.
    Avancé is written under Payé when not zero. Each one opens its lines: « Coûts » or « Où va l'argent » filtered on the chantier.
 3. « Mois par mois »: the last six months, Encaissé, Payé, the month, the running total since the start.
    « Avec le client » (T43): Travaux décomptés HT, Reste à encaisser (both open the market), Marge HT.

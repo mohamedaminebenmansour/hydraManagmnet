@@ -56,7 +56,7 @@ export function decisionLink(d: Decision): Target {
 
 const KINDS: Record<string, string> = {
   CASH_MOVEMENT: 'Paiement à valider', PURCHASE_ORDER: 'Commande à valider', BANK_APPROVAL: 'Ligne de banque à valider',
-  PARTY_RIB: 'RIB à valider', CASH_GAP: 'Écart de caisse à décider',
+  MONEY_CHECK: 'Argent à valider', PARTY_RIB: 'RIB à valider', CASH_GAP: 'Écart de caisse à décider',
 };
 
 export function decisionTitle(d: Decision): string {

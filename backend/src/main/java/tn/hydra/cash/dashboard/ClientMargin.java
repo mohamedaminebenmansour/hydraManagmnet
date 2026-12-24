@@ -64,6 +64,12 @@ public class ClientMargin {
                 p.openedOn() == null ? null : p.openedOn().plusDays(1)), day, day, me.getOrgId(), p.projectId(), start, start);
     }
 
+    /** The amount of the market typed on the chantier; without it, the total HT of the client's contract (T125). Null when nobody wrote either. */
+    static BigDecimal worth(BigDecimal typed, Client client) {
+        if (typed != null && typed.signum() > 0 || client == null || client.position().marketHt() == null || client.position().marketHt().signum() <= 0) return typed;
+        return client.position().marketHt();
+    }
+
     static Margin of(BigDecimal worksHt, BigDecimal cost, BigDecimal costAfter, LocalDate asOf, LocalDate since) {
         BigDecimal c = cost.setScale(3, RoundingMode.HALF_UP), amount = worksHt.subtract(c).setScale(3, RoundingMode.HALF_UP);
         Integer percent = worksHt.signum() <= 0 ? null : amount.multiply(BigDecimal.valueOf(100)).divide(worksHt, 0, RoundingMode.HALF_UP).intValue();

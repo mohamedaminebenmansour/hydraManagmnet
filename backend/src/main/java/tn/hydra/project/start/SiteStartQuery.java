@@ -55,13 +55,15 @@ class SiteStartQuery {
         };
     }
 
+    /** The amount is known when it is typed on the chantier, or when its client contract is there (T125: ClientMargin.worth). */
     private State identity(UUID org, UUID project) {
+        boolean contract = exists("select 1 from mkt_market where org_id = ? and project_id = ? and archived_at is null", org, project);
         return jdbc.queryForObject("select client_name, start_date, end_date, contract_value from project where id = ? and org_id = ?", (rs, i) -> {
             List<String> empty = new ArrayList<>();
             if (rs.getString(1) == null || rs.getString(1).isBlank()) empty.add("CLIENT");
             if (rs.getObject(2, LocalDate.class) == null) empty.add("START");
             if (rs.getObject(3, LocalDate.class) == null) empty.add("END");
-            if (rs.getBigDecimal(4) == null || rs.getBigDecimal(4).signum() <= 0) empty.add("AMOUNT");
+            if (!contract && (rs.getBigDecimal(4) == null || rs.getBigDecimal(4).signum() <= 0)) empty.add("AMOUNT");
             return new State(!empty.isEmpty(), empty, null);
         }, project, org);
     }

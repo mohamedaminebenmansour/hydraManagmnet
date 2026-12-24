@@ -695,8 +695,8 @@ public class StockService {
         BigDecimal projected = (current == null ? BigDecimal.ZERO : current).add(delta);
         if (projected.compareTo(BigDecimal.ZERO) < 0) {
             throw new BusinessRuleException("STOCK_NEGATIVE_BALANCE",
-                    "Stock insuffisant à l'emplacement '" + loc.getName()
-                            + "' — solde actuel: " + current + ", demandé: " + delta.negate());
+                    "Stock insuffisant à « " + loc.getName() + " » : il reste " + StockExitService.number(current)
+                            + ", vous demandez " + StockExitService.number(delta.negate()) + ".");
         }
     }
 

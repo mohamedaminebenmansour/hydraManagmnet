@@ -22,6 +22,7 @@ final class NoticeWords {
             word("CASH_MOVEMENT", "Paiement à valider", "Paiements à valider"),
             word("PURCHASE_ORDER", "Commande à valider", "Commandes à valider"),
             word("BANK_APPROVAL", "Ligne de banque à valider", "Lignes de banque à valider"),
+            word("MONEY_CHECK", "Argent reçu ou envoyé, à valider", "Opérations d'argent à valider"),
             word("PARTY_RIB", "RIB à valider", "RIB à valider"),
             word("CASH_GAP", "Écart de caisse à décider", "Écarts de caisse à décider"),
             word("CASH_TRANSIT", "Envoi d'argent à confirmer", "Envois d'argent à confirmer"),

@@ -52,6 +52,7 @@ names, months never closed (`15` §1, 31 problems P01–P31). Bank statements ar
   box only when the holder clicks « Reçu ». « Reçu en partie » 4 800 of 5 000 → 200 stays « écart de transit ».
 - **T3 (R5, A3) Correction**: void only while the month is open; after closing, « Contre-passer » creates the
   mirror movement (same amount, pockets swapped), dated today, linked, with a reason. A movement is reversed once.
+- **T4, who is told (T125)**: money received or sent that waits for a second person is in « Mes actions » (`MONEY_CHECK`) of everybody with `CASH_POST` who may read it, except its author; late after 2 days.
 - **T4 (BR-X-07) Two people**: above the company's limit (default 1 000 TND) the author cannot post their own
   movement. The gérant can, and it is logged. Approval chains already involve two people.
 - **T5 Lock**: a posted or in-transit movement keeps amount, pockets, date, project, party, type and number —

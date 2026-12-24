@@ -4,9 +4,9 @@ Shared by the owner, Claude account1, Claude account2, GitHub Copilot and GLM.
 How to use it: `AGENTS.md` §1. Status: `todo`, `doing`, `done`, `blocked`.
 Update this file **in the same branch** as the work. Newest handoff note first.
 
-**Current phase (23/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
-**Next** (order said by the owner on 22/12/2026: base, then money, then map): the seven steps before the trial (T108, T110 to T115, T59; owner's go of 23/12/2026, in review), then T116, T106 step 1, T117, T118 (owner's go of 23/12/2026, in this order), then one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V136** (never V113, V117, V118; V130 to V135 are taken by T118 to T123), next decision **D253**, next task **T124**.
+**Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
+**Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V136** (never V113, V117, V118; V130 to V135 are taken by T118 to T123), next decision **D253** (D254 when PR #244 is merged), next task **T127** (T124 is PR #244).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -131,7 +131,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T56 | **« Mes tickets, mon avance »** on the home page of the site manager: accepted, refused, still to justify. The box balance stays hidden before a count (`docs/modules/field/mes-tickets.md`, D195) | claude | done (PR #183) | `claude/project-thread-5vkpco` | T14 |
 | T57 | **Every payment has a source** or a written reason; one figure per month: share of the money paid with a source. Warns, never blocks. Spec first | claude | done | `claude/project-thread-oyqge9` (V101, D191) | T14 |
 | T58 | **Prévision with a picture**: done in T66 (PR #176). **Argent menu in three groups** (Chaque jour, Contrôler, Décider): `docs/core/FRONT-V2.md` §3, D197 | claude | done (PR #188) | `feature/argent-menu` | T49 |
-| T59 | **Sheet of the day**: people, machines, hours, reason of a stop, quantity, photos; the whole day of a chantier on one page (`docs/modules/field/feuille-du-jour.md`, V126, D241). Asked by the owner before the trial | claude | review | `claude/project-thread-qxx5pe` | T114 |
+| T59 | **Sheet of the day**: people, machines, hours, reason of a stop, quantity, photos; the whole day of a chantier on one page (`docs/modules/field/feuille-du-jour.md`, V126, D241). Asked by the owner before the trial | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T114 |
 
 **Ideas waiting for the owner's yes** (stage 4; `docs/product/planning-2026-12-22/5-IDEAS-FROM-VIDEOS.md`). Proposed, **not approved**: do not start one before the owner says so
 
@@ -175,24 +175,26 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T101 | **Withholding on payments**: net to the supplier, gross on the chantier, debt to the State by month (V116, D227) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T100 |
 | T102 | **Withholding certificates** to give to suppliers and to receive from clients (V116, D228) | claude | done (PR #225) | `claude/project-thread-2c0cxn` | T101 |
 | T105 | **« Plan » page**: map of the company, article in the centre, live counts. Specification in PR 224, which says T98 (taken): give it this number and put it up to date with `main` | — | todo | `feature/plan-page-spec` | owner's yes, the trial |
-| T106 | **Circuits each company sets by itself**, with versions (`docs/modules/process/circuits-configurables.md`). Step 1 (V128, D244), before the trial: a request keeps the circuit it started with. The other steps wait for the owner's yes | claude | review | `claude/project-thread-y2qf50` | T108 |
+| T106 | **Circuits each company sets by itself**, with versions (`docs/modules/process/circuits-configurables.md`). Step 1 (V128, D244), before the trial: a request keeps the circuit it started with. The other steps wait for the owner's yes | claude | step 1 done (PR #235) | `claude/project-thread-y2qf50` | T108 |
 | T107 | **Design foundation**: one alert, one detail on hover, warning lights by role (`docs/product/design-study-2026-12/5-FOUNDATION.md`) | — | blocked | — | owner's seven decisions |
-| T108 | **« Total payé » of a third party**: a cancelled payment is not counted, the tax withheld is shown apart (`PartyMoneyQuery.cashSummary`; planning document 12 §4). A test first | claude | review | `claude/project-thread-qxx5pe` | T101 |
+| T108 | **« Total payé » of a third party**: a cancelled payment is not counted, the tax withheld is shown apart (`PartyMoneyQuery.cashSummary`; planning document 12 §4). A test first | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T101 |
 | T109 | **No real name in the repository**: names of the old cash Excel in a private file, invented names elsewhere (`docs/controle/NOMS-PRIVES.md`, D235). No migration | claude | done (PR #231) | `claude/project-thread-uz71a5` | — |
-| T110 | **Prices of the client follow a right** (`docs/core/ACCESS-MATRIX.md` §3, V125, D236) | claude | review | `claude/project-thread-qxx5pe` | — |
-| T111 | **Who sees a problem says it**: chef de chantier, quality, safety (V125, D237) | claude | review | `claude/project-thread-qxx5pe` | — |
-| T112 | **Roles Magasinier and Métreur**, finance reads « Contrôle caisse » (V125, D238) | claude | review | `claude/project-thread-qxx5pe` | T110 |
-| T113 | **Page « Essais de qualité »** for who has no access to the market (V125, D239) | claude | review | `claude/project-thread-qxx5pe` | T96 |
-| T114 | **Quantities typed once**: accepted on site, proposed in the décompte and the attachement (`docs/modules/field/feuille-du-jour.md` §3, V126, D240) | claude | review | `claude/project-thread-qxx5pe` | T87 |
-| T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | review | `claude/project-thread-qxx5pe` | T59, T114 |
-| T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | review | `claude/project-thread-y2qf50` | T59 |
-| T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | review | `claude/project-thread-y2qf50` | T116, T106 step 1 |
-| T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | review | `claude/project-thread-y2qf50` | T117 |
-| T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | review | `claude/project-thread-qxx5pe` | T110 |
-| T120 | **Real mistakes that HYDRA did not stop or could not repair**: cancel a received delivery, wrong article or unit, cheque used twice, a zero too many, same entry twice, bill issued by mistake (`docs/modules/purchase/annuler-reception.md`, `docs/modules/platform/controles.md` CT7, V132, D248, D249) | claude | review | `fix/real-mistakes` | T118, T119 |
-| T121 | **Sign-in in two steps**, asked of whom the company chooses (`docs/modules/user/connexion-deux-etapes.md`, V133, D250) | claude | review | `claude/project-thread-y2qf50` | T118 |
-| T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | review | `claude/project-thread-y2qf50-step8` | T121 |
-| T123 | **Tests noted on the site** with the phone, their measures and photo, then checked and counted as reports (`docs/modules/market/essais-chantier.md`, V135, D252) | claude | review | `claude/project-thread-y2qf50-step9` | T122 |
+| T110 | **Prices of the client follow a right** (`docs/core/ACCESS-MATRIX.md` §3, V125, D236) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
+| T111 | **Who sees a problem says it**: chef de chantier, quality, safety (V125, D237) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | — |
+| T112 | **Roles Magasinier and Métreur**, finance reads « Contrôle caisse » (V125, D238) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T110 |
+| T113 | **Page « Essais de qualité »** for who has no access to the market (V125, D239) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T96 |
+| T114 | **Quantities typed once**: accepted on site, proposed in the décompte and the attachement (`docs/modules/field/feuille-du-jour.md` §3, V126, D240) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T87 |
+| T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | done (PR #233) | `claude/project-thread-qxx5pe` | T59, T114 |
+| T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | done (PR #234) | `claude/project-thread-y2qf50` | T59 |
+| T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | done (PR #236) | `claude/project-thread-y2qf50` | T116, T106 step 1 |
+| T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | done (PR #237) | `claude/project-thread-y2qf50` | T117 |
+| T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | done (PR #238) | `claude/project-thread-qxx5pe` | T110 |
+| T120 | **Real mistakes that HYDRA did not stop or could not repair**: cancel a received delivery, wrong article or unit, cheque used twice, a zero too many, same entry twice, bill issued by mistake (`docs/modules/purchase/annuler-reception.md`, `docs/modules/platform/controles.md` CT7, V132, D248, D249) | claude | done (PR #239) | `fix/real-mistakes` | T118, T119 |
+| T121 | **Sign-in in two steps**, asked of whom the company chooses (`docs/modules/user/connexion-deux-etapes.md`, V133, D250) | claude | done (PR #241) | `claude/project-thread-y2qf50` | T118 |
+| T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | done (PR #242) | `claude/project-thread-y2qf50-step8` | T121 |
+| T123 | **Tests noted on the site** with the phone, their measures and photo, then checked and counted as reports (`docs/modules/market/essais-chantier.md`, V135, D252) | claude | done (PR #243) | `claude/project-thread-y2qf50-step9` | T122 |
+| T125 | **The full story, each step by its role**, and the faults it found: money received waits in the list of who validates it, amount of the market from the contract (`docs/core/FULL-STORY.md`). No migration | account2 | review | `chore/full-story` | T123 |
+| T126 | **Small points seen while playing the full story** (`docs/core/FULL-STORY.md`): 1. the page of a client says « Total payé 0 » and « Payer ce tiers »: show what the client paid us, and « Encaisser »; 2. a person who may not validate their own receipt still sees « Valider »: say who must validate instead. A test first | — | todo | — | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -214,6 +216,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **The full story (account2, 2026-12-24)** — T125, branch `chore/full-story`, no migration, no decision. Thirteen people, one per role, played one chantier on the real application, then `FullStoryTest` keeps it. Totals agree. Corrected: a receipt above the limit waited for nobody (`MONEY_CHECK` in `MyActionsSql`), « montant du marché n'est pas rempli » with a signed contract, the stock message. Board: the merged tasks said « review », corrected. Left: T126. PR #244 not merged yet: it holds T124 and D253.
 
 - **Models to press are in the repository (account2, 2026-12-24)** — branch `docs/interactive-pages`, documents only, no migration, no task number. The map of the modules, the style guide, the circuits and the comparison of screens were private pages: now in `docs/core/maquette/` (its README says which are approved). Left: the owner's seven decisions (T107), and PR 224 (T105) to put up to date with `main`.
 - **Real mistakes (claude, 2026-12-24)** — T120, branch `fix/real-mistakes`, migration **V132**, D248, D249. Merge after PR 237 (V130) and PR 238 (V131). Next free: V133, D250, T121. A new check of the company is one line in `guard/Control`; a question with a reason is `AskService.askWhy`.

@@ -36,6 +36,7 @@ export const KINDS: Record<string, Kind> = {
   CASH_MOVEMENT: { icon: 'approve', one: 'Paiement à valider', many: 'Paiements à valider' },
   PURCHASE_ORDER: { icon: 'approve', one: 'Commande à valider', many: 'Commandes à valider' },
   BANK_APPROVAL: { icon: 'bank', one: 'Ligne de banque à valider', many: 'Lignes de banque à valider' },
+  MONEY_CHECK: { icon: 'approve', one: 'Argent reçu ou envoyé, à valider', many: 'Opérations d\'argent à valider' },
   PARTY_RIB: { icon: 'bank', one: 'RIB à valider', many: 'RIB à valider' },
   CASH_GAP: { icon: 'money', one: 'Écart de caisse à décider', many: 'Écarts de caisse à décider' },
   CASH_TRANSIT: { icon: 'receive', one: 'Envoi d\'argent à confirmer', many: 'Envois d\'argent à confirmer' },
