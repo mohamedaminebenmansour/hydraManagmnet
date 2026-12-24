@@ -8,8 +8,11 @@ There is no list of exceptions: what exists on the base branch is accepted, noth
   1. two modules that start to use each other in both directions (BE-01);
   2. one more controller that reads the database itself (BE-03);
   3. more PrimeNG pieces used directly in the screens, when HYDRA has its own;
-  4. more fixed sizes (text, spaces, corners) in the screens, when _tokens.scss has them.
+  4. more fixed sizes (text, spaces, corners) in the screens, when _tokens.scss has them;
+  5. a second place for corner messages: each one draws every message again (T132);
+  6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T132, D258).
 """
+import json
 import re
 import subprocess
 import sys
@@ -24,6 +27,10 @@ PIECE = re.compile(r"""from ['"]primeng/(%s)['"]""" % "|".join(OWN))
 SIZE = re.compile(r"(?<![\w-])(?:font-size|padding|margin|gap|border-radius)(?:-(?:top|right|bottom|left))?\s*:([^;}\"'`]*)")
 # 1 to 3 px are lines, 999 px is a round end: no token for them.
 NUMBER = re.compile(r"(?<![\w.-])(?!999px)(?:[4-9]|\d{2,})(?:\.\d+)?px")
+
+
+LAST_FREE = {"primeng": 21, "primeicons": 7, "@primeuix/themes": 2}
+TOAST_HOME = "frontend/src/app/app.component.html"
 
 
 def git(*args, ok=(0,)):
@@ -67,11 +74,22 @@ def total(found, count):
     return out
 
 
+def not_free(package_json):
+    """{package: version asked} for the packages of LAST_FREE that go past their last free major version."""
+    asked = json.loads(package_json)
+    asked = {**asked.get("dependencies", {}), **asked.get("devDependencies", {})}
+    # Anything that is not a plain number (« latest », « >=7 », a tag) could bring the paid one.
+    plain = {k: re.fullmatch(r"[~^]?(\d+)\.\d+\.\d+", asked[k]) for k in LAST_FREE if k in asked}
+    return {k: asked[k] for k, m in plain.items() if not m or int(m.group(1)) > LAST_FREE[k]}
+
+
 def measure(rev):
     return {"pairs": both_ways(module_links(lines(rev, r"tn\.hydra\.[a-z]+\.", BACK))),
             "sql": {p for p, _ in lines(rev, r"\b(JdbcTemplate|EntityManager|[A-Z][A-Za-z]*Repository)\b", BACK) if p.endswith("Controller.java")},
             "pieces": total(lines(rev, "primeng/", SCREENS), lambda t: len(PIECE.findall(t))),
-            "sizes": total(lines(rev, "[0-9]px", SCREENS), sizes)}
+            "sizes": total(lines(rev, "[0-9]px", SCREENS), sizes),
+            "toasts": {p for p, t in lines(rev, "<p-toast[ />]", "frontend/src/app/") if not p.endswith(".spec.ts") and not t.lstrip().startswith("*")},
+            "paid": not_free(git("show", rev + ":frontend/package.json"))}
 
 
 def judge(before, now):
@@ -80,6 +98,9 @@ def judge(before, now):
            "Gardez un seul sens : un événement (DomainEventService) ou une interface dans le module du bas (BE-01)."
            for a, b in sorted(now["pairs"] - before["pairs"])]
     out += [f"{p} lit la base lui-même : mettez la requête dans une classe …Query ou …Service (BE-03)." for p in sorted(now["sql"] - before["sql"])]
+    out += [f"{p} contient une deuxième place pour les messages : chaque message serait dessiné deux fois. Il n'y en a qu'une, dans {TOAST_HOME}."
+            for p in sorted(now["toasts"] - {TOAST_HOME})]
+    out += [f"{k} {v} n'est plus gratuit. Gardez la version {LAST_FREE[k]}, écrite avec des chiffres (D258)." for k, v in sorted(now["paid"].items())]
     for key, words in (("pieces", "pièces PrimeNG utilisées directement dans les écrans. Utilisez celles de shared/ui et shared/forms : "
                                   + ", ".join(f"{k} → {v}" for k, v in OWN.items())),
                        ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss")):

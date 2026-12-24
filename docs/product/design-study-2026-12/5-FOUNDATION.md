@@ -1,6 +1,7 @@
 # 5. Foundation: messages, details, warning lights
 
 23/12/2026, at the owner's request. **Proposal, not approved. No application code.** Task **T107**. It completes `1-COMPONENTS.md`; it does not replace `FRONT-V2.md` (D151).
+**24/12/2026: the owner said yes to five small steps before the trial (D258).** From this page they take `hydra-alert`, `hydra-peek` and « where a message goes »; the lights (§4) and the replacement of old pieces (§5, step 4) still wait.
 Order: the owner validates the style, then step 1 is built.
 
 ## 1. Why

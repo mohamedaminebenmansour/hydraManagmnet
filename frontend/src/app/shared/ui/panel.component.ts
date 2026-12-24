@@ -1,16 +1,19 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, input, model, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inject, input, model, signal, untracked, viewChild } from '@angular/core';
+import { AlertComponent } from './alert.component';
 import { ButtonComponent } from './button.component';
+import { Messages, SaidError } from './messages.service';
 
 /**
  * Side panel, or a small window in the middle (`kind="window"`, with its own « Annuler » in `foot`): the list stays behind, with its filters. Closes with Échap, « Fermer » or a click beside it.
  * `kind="sheet"` (T70): the side panel, which comes from the bottom on a phone. For filters, so the list stays in view.
  * With `dirty`, closing asks first, so typing is never lost. The browser's own dialog keeps the keyboard inside
  * and gives the focus back to the button that opened it.
+ * T132: an error said while it is open is written above its buttons, because the corner of the page is behind it.
  * `<hydra-panel title="Nouvelle opération" [(open)]="open" [dirty]="form.dirty"> … <div foot> … </div></hydra-panel>`
  */
 @Component({
   selector: 'hydra-panel',
-  imports: [ButtonComponent],
+  imports: [AlertComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #box [class.window]="kind() === 'window'" [class.sheet]="kind() === 'sheet'" [attr.aria-label]="title()" (cancel)="$event.preventDefault(); ask()"
@@ -29,6 +32,9 @@ import { ButtonComponent } from './button.component';
             </div>
           }
           <div class="body"><ng-content /></div>
+          @for (e of errors(); track e) {
+            <hydra-alert tone="bad" [title]="e.summary ?? 'Erreur'" [text]="e.detail" [closable]="true" (closed)="close(e)" />
+          }
           <footer><ng-content select="[foot]" /></footer>
         </div>
       }
@@ -51,11 +57,12 @@ import { ButtonComponent } from './button.component';
       border-bottom: 1px solid var(--hy-line); }
     h2 { margin: 0; font-size: var(--hy-text-l); }
     .body { flex: 1; overflow: auto; padding: var(--hy-4) var(--hy-5); }
+    hydra-alert { padding: var(--hy-2) var(--hy-5); }
     footer { padding: var(--hy-3) var(--hy-5); border-top: 1px solid var(--hy-line); }
     footer:empty { display: none; }
     /* T127, DESIGN-RULES §2: on a phone the button that saves takes the whole width, under the thumb. */
     @media (max-width: 640px) {
-      header, .body, footer { padding-inline: var(--hy-4); }
+      header, .body, footer, hydra-alert { padding-inline: var(--hy-4); }
       footer:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-2); }
       .window footer { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
     }
@@ -72,12 +79,21 @@ export class PanelComponent {
   protected readonly asking = signal(false);
   private readonly box = viewChild.required<ElementRef<HTMLDialogElement>>('box');
 
+  protected readonly errors = signal<SaidError[]>([]);
+  private readonly messages = inject(Messages);
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.messages.windowClosed(this.errors));
     effect(() => {
       const el = this.box().nativeElement;
-      if (this.open() && !el.open) { this.asking.set(false); el.showModal(); }
-      if (!this.open() && el.open) el.close();
+      const open = this.open();
+      if (open && !el.open) { this.asking.set(false); el.showModal(); untracked(() => this.messages.windowOpened(this.errors)); }
+      if (!open && el.open) { el.close(); untracked(() => this.messages.windowClosed(this.errors)); }
     });
+  }
+
+  protected close(e: SaidError): void {
+    this.errors.update(list => list.filter(x => x !== e));
   }
 
   protected ask(): void {

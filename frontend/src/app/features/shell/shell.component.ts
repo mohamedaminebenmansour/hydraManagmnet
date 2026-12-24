@@ -3,7 +3,6 @@ import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map, tap } from 'rxjs';
-import { ToastModule } from 'primeng/toast';
 import { AuthService } from '@app/core/auth.service';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
 import { buildPlaces, groupsOf, locate } from '@app/core/modules/places';
@@ -30,7 +29,7 @@ function wasNarrow(): boolean {
 /** Frame of every signed-in page: places on the left (at the bottom on a phone), search and account on top, tabs of the place. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, ToastModule, IconComponent, TabGroupsComponent, TabsComponent, AccountMenuComponent, BottomBarComponent,
+  imports: [RouterOutlet, RouterLink, IconComponent, TabGroupsComponent, TabsComponent, AccountMenuComponent, BottomBarComponent,
     ButtonComponent, OperationPanelComponent, PageFinderComponent, SideNavComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'navOpen.set(false)' },

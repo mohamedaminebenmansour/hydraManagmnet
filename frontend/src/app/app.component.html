@@ -1,5 +1,4 @@
 <router-outlet />
 <hydra-ask />
-<!-- PHASE-B-DOC-ACTIONS: global toast so MessageService.add() renders app-wide. -->
-<p-toast position="top-right" />
-
+<!-- The only place for corner messages. A second one draws every message twice (tools/guards). -->
+<p-toast position="top-right" (onClose)="messages.closed($event.message)" />
