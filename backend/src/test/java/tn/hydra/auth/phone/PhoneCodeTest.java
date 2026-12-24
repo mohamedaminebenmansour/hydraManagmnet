@@ -83,8 +83,8 @@ class PhoneCodeTest {
         refused(co.post(boss, CODES, person(UUID.randomUUID())), 409, "USER_NOT_FOUND");
         TestCompany elsewhere = new TestCompany(jdbc, encoder, port);
         refused(elsewhere.post(elsewhere.signIn(elsewhere.gerant), CODES, person(chef)), 409, "USER_NOT_FOUND");
-        // A role that the company made, with the right to manage the accounts.
-        UUID office = co.stranger(), role = co.id("insert into role (org_id, code, label) values (?, 'BUREAU', 'Bureau') returning id", co.org);
+        // A role that the company made, with the right to manage the accounts. Its code is its own: other tests look for the roles of HYDRA by their code.
+        UUID office = co.stranger(), role = co.id("insert into role (org_id, code, label) values (?, 'ACCOUNT_KEEPER', 'Bureau') returning id", co.org);
         jdbc.update("insert into role_permission (role_id, permission_id) values (?, 'USER_UPDATE')", role);
         jdbc.update("insert into user_role (user_id, role_id) values (?, ?)", office, role);
         String admin = co.signIn(office);
