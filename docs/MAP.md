@@ -322,6 +322,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `product/roles/` — one file per role (README = index): problems, services, home screen, clicks, time gained, modules needed
 - `product/MODULE-SPEC-TEMPLATE.md` — spec every new module fills before code (`docs/modules/<module>/spec.md`)
 - `modules/line/` — « Tracés », **specification only** (T84): the place of the work, and how phone, article, attachement, décompte and forecast work together
+- `modules/stock/suivi-materiel.md` — where the material is and who answers for it: deliveries to subcontractors, loans, returns (T143): plan, no code; `suivi-ecrans.md` screens and shared pieces needed; `suivi-scenarios.md` 26 scenarios and the law
 - `product/planning-2026-12-22/` — planning of 22/12/2026 (README = start; 13 = ideas of the first conversation): opinion on the founder review with data per role, steps to one real site, hosting in Tunisia (D185), comparison with construction software and drag-and-drop rules, ideas from videos and courses, spec of « Qui bloque quoi » (T60), review role by role with the ten best and ten worst ideas (7), the owner's vision reviewed (8), roadmap base → money → map with gates and who does what (9), how the parts work together and the corrected order (10), what a real site file teaches and the plan from today to the map (11). Proposals, not a work order **State of 23/12/2026, evening, for every account: document 12**
 
 ## Real server — `deploy/real/` (T54, guide `docs/REAL-SERVER.md`)
