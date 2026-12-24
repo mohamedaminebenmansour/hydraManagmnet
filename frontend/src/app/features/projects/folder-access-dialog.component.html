@@ -24,6 +24,10 @@
           <div class="fa-warn"><i class="pi pi-exclamation-triangle"></i> {{ financeWarning() }}</div>
         }
 
+        @if (followsParent()) {
+          <div class="fa-warn"><i class="pi pi-info-circle"></i> Ce dossier suit les accès de son dossier principal. Dès que vous enregistrez un accès ici, seuls les accès choisis ici comptent.</div>
+        }
+
         <!-- Section: accès par rôle (entreprise-wide) -->
         <div class="fa-section">
           <div class="fa-section-head">
@@ -31,7 +35,7 @@
             <p class="fa-section-sub">Activez les permissions pour chaque rôle d'entreprise.</p>
           </div>
           <div class="fa-role-list">
-            @for (code of roleOpts; track code) {
+            @for (code of roleOpts(); track code) {
               <div class="fa-role-row" [class.blocked]="roleBlocked(code)"
                    [style.--role-color]="roleColor(code)"
                    [style.--role-soft]="roleSoft(code)">
@@ -54,7 +58,7 @@
                       class="fa-perm-btn"
                       [class.on]="rolePermsFor(code)[i]"
                       [class.off]="!rolePermsFor(code)[i]"
-                      [disabled]="roleBlocked(code) || i === 0"
+                      [disabled]="roleBlocked(code)"
                       (click)="setRolePerm(code, i, !rolePermsFor(code)[i])"
                       [pTooltip]="permLabels[i]" tooltipPosition="top"
                       [attr.aria-label]="permLabels[i]"
@@ -66,7 +70,7 @@
               </div>
             }
           </div>
-          <p class="fa-hint"><i class="pi pi-info-circle"></i> La lecture est toujours accordée. Les rôles bloqués ne peuvent pas recevoir d'accès sur le dossier Finance.</p>
+          <p class="fa-hint"><i class="pi pi-info-circle"></i> Sans « Lecture », le rôle ne voit pas le dossier. Un choix fait ici vaut pour ce chantier seul ; pour toute l'entreprise : Entreprise, onglet « Dossiers ».</p>
         </div>
 
         <!-- Section: accès par personne (avec rôle visible) -->

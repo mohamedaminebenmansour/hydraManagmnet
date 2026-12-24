@@ -1,4 +1,4 @@
-import { Component, inject, Input, Output, signal, EventEmitter, SimpleChanges, SimpleChange, OnChanges } from '@angular/core';
+import { Component, computed, inject, Input, Output, signal, EventEmitter, SimpleChanges, SimpleChange, OnChanges } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { first } from 'rxjs/operators';
@@ -21,7 +21,7 @@ import { ProjectFolder } from '@app/core/models/project.model';
 import { roleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 
-const D = [true, false, false, false, false];
+const D = [false, false, false, false, false];
 
 @Component({
     selector: 'app-folder-access-dialog',
@@ -30,7 +30,6 @@ const D = [true, false, false, false, false];
     styleUrl: './folder-access-dialog.component.scss'
 })
 export class FolderAccessDialogComponent implements OnChanges {
-  readonly roleOpts = COMPANY_ROLE_OPTS;
   private readonly fa = inject(FolderAccessService);
   private readonly us = inject(UserService);
   private readonly msgs = inject(MessageService);
@@ -45,6 +44,8 @@ export class FolderAccessDialogComponent implements OnChanges {
   readonly usersError = signal(false);
   readonly saveError = signal<string | null>(null);
   readonly access = signal<FolderAccess[]>([]);
+  /** The default roles, and the roles of the company that have a rule here. */
+  readonly roleOpts = computed<string[]>(() => [...new Set<string>([...COMPANY_ROLE_OPTS, ...this.access().flatMap(a => a.roleCode ? [a.roleCode] : [])])]);
   readonly users = signal<UserDto[]>([]);
   readonly userResults = signal<UserDto[]>([]);
   readonly searchText = signal('');
@@ -113,8 +114,10 @@ export class FolderAccessDialogComponent implements OnChanges {
   roleIsActive(code: string): boolean { return this.access().some(g => g.userId == null && g.roleCode === code); }
   rolePermsFor(code: string): boolean[] { return this.rolePerms()[code] ?? [...D]; }
   setRolePerm(code: string, idx: number, value: boolean): void {
-    this.rolePerms.update(prev => { const next = [...(prev[code] ?? [...D])]; next[idx] = !!value; if (idx !== 0 && (next[1] || next[2] || next[3] || next[4])) { next[0] = true; } return { ...prev, [code]: next }; });
+    this.rolePerms.update(prev => { const next = [...(prev[code] ?? [...D])]; next[idx] = !!value; if (idx === 0 && !value) { next.fill(false); } else if (next.some(v => v)) { next[0] = true; } return { ...prev, [code]: next }; });
   }
+  /** A sub-folder without a rule of its own opens to the same people as its main folder. */
+  followsParent(): boolean { return !!this.folder?.parentId && !this.access().length; }
   isFinanceFolder(): boolean { return !!(this.folder?.code ?? '').startsWith('06'); }
   roleBlocked(code: string): boolean { if (!this.isFinanceFolder()) { return false; } return code === 'SOUS_TRAITANT' || code === 'CHEF_CHANTIER' || code === 'CONDUCTEUR'; }
   financeWarning(): string | null {
@@ -156,10 +159,12 @@ export class FolderAccessDialogComponent implements OnChanges {
     const existing = new Map<string, FolderAccess>();
     for (const g of this.access()) { existing.set(g.userId != null ? `user:${g.userId}` : `role:${g.roleCode}`, g); }
     const posts: any[] = []; const deletes: string[] = [];
-    for (const code of COMPANY_ROLE_OPTS) {
-      const p = this.rolePermsFor(code);
+    for (const code of this.roleOpts()) {
+      const p = this.rolePermsFor(code), was = existing.get(`role:${code}`);
+      // Only what changed is sent: the other rules keep following the choice of the company.
+      if (was && [was.canRead, was.canUpload, was.canDownload, was.canApprove, was.canDelete].every((v, i) => v === p[i])) { continue; }
       if (p.some(v => v)) { posts.push(this.fa.grant(this.projectId, folder.id, { roleCode: code, userId: null, canRead: true, canUpload: p[1], canDownload: p[2], canApprove: p[3], canDelete: p[4] })); }
-      else { const e = existing.get(`role:${code}`); if (e) { deletes.push(e.id); } }
+      else if (was) { deletes.push(was.id); }
     }
     for (const id of this.selectedUserIds()) { if (!existing.get(`user:${id}`)) { posts.push(this.fa.grant(this.projectId, folder.id, { userId: id, roleCode: null, canRead: true, canUpload: false, canDownload: true, canApprove: false, canDelete: false })); } }
     for (const g of this.access()) { if (g.userId != null && !this.selectedUserIds().includes(g.userId)) { deletes.push(g.id); } }

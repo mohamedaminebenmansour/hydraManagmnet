@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, injec
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
-import { folderTotalCount } from '@app/core/models/folder.model';
+import { PRICE_FOLDER, folderTotalCount } from '@app/core/models/folder.model';
 import { ProjectFolder } from '@app/core/models/project.model';
 import { PERM } from '@app/core/permissions';
 import { FolderAccessService } from '@app/core/services/folder-access.service';
@@ -53,7 +53,12 @@ export class SiteFoldersComponent implements OnInit {
   protected readonly rules = signal<Partial<Record<string, number>>>({});
   protected readonly target = signal<ProjectFolder | null>(null);
   protected readonly open = signal(false);
-  protected readonly main = computed(() => (this.folders() ?? []).filter(f => !f.parentId));
+  /** The main folders, a sub-folder opened without its main folder, and the folder of the prices, which has its own rights. */
+  protected readonly main = computed(() => {
+    const all = this.folders() ?? [], ids = new Set(all.map(f => f.id));
+    const top = all.filter(f => !f.parentId || !ids.has(f.parentId)), prices = all.find(f => f.code === PRICE_FOLDER);
+    return top.flatMap(f => prices && prices.parentId === f.id ? [f, prices] : [f]);
+  });
   protected readonly canConfigure = computed(() => this.auth.can(PERM.PROJECT_ASSIGN) || this.auth.can(PERM.PROJECT_MANAGE));
 
   ngOnInit(): void { this.load(); }
@@ -76,6 +81,7 @@ export class SiteFoldersComponent implements OnInit {
 
   protected detail(f: ProjectFolder): string {
     const n = folderTotalCount(this.folders() ?? [], f);
+    if (f.code === PRICE_FOLDER) return ['Prix du client, accès à part', n === 1 ? '1 document' : `${n || 'Aucun'} document${n ? 's' : ''}`].join(' · ');
     return [f.code, n === 0 ? 'Aucun document' : n === 1 ? '1 document' : `${n} documents`].filter(Boolean).join(' · ');
   }
 
