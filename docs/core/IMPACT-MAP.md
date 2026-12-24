@@ -116,6 +116,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
 | `phone_code` | V143 | auth | — |  |
+| `price_request` | V144 | purchase | — |  |
+| `price_request_line` | V144 | purchase | — |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
@@ -176,6 +178,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |
+| `supplier_item_name` | V144 | purchase | — |  |
+| `supplier_quote` | V144 | purchase | — |  |
+| `supplier_quote_line` | V144 | purchase | — |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |
