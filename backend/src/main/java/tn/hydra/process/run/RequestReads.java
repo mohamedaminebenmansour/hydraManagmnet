@@ -143,8 +143,8 @@ public class RequestReads {
                           order by psi5.step_order asc limit 1),
                          ''
                        ) as current_assignee_role,
-                       (select count(*) from process_template_step ts
-                        where ts.template_id = pi.template_id) as total_steps
+                       (select count(*) from process_version_step ts
+                        where ts.version_id = pi.version_id) as total_steps
                 from process_instance pi
                 join process_template pt on pt.id = pi.template_id
                 where pi.project_id = ? and pi.org_id = ? and hydra_sees_process(pi.id, ?)
@@ -197,8 +197,8 @@ public class RequestReads {
                 from process_step_instance psi
                 join process_instance pi on pi.id = psi.instance_id
                 join process_template pt on pt.id = pi.template_id
-                left join process_template_step pts
-                       on pts.template_id = pi.template_id and pts.step_order = psi.step_order
+                left join process_version_step pts
+                       on pts.version_id = pi.version_id and pts.step_order = psi.step_order
                 left join app_user u on u.id = psi.assignee_user_id
                 left join cash_movement cm
                        on pi.subject_type = 'CASH_MOVEMENT' and cm.id = pi.subject_id

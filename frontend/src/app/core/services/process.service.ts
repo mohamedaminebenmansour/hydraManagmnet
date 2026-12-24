@@ -178,6 +178,7 @@ export class ProcessService {
       key: String(raw['key'] ?? raw['templateKey'] ?? ''),
       name: String(raw['name'] ?? raw['templateName'] ?? ''),
       active: Boolean(raw['active'] ?? true),
+      running: Number(raw['running'] ?? 0),
       description: raw['description'] ?? null,
       orgId: raw['orgId'] ?? raw['org_id'] ?? null,
       subjectType: raw['subjectType'] ?? raw['subject_type'] ?? null,

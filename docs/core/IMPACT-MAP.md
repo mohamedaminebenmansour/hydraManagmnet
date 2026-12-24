@@ -112,6 +112,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | process | config, project |  |
 | `process_template_step` | V17 | process | cash, project |  |
+| `process_version` | V128 | — | — | orpheline |
+| `process_version_step` | V128 | — | cash, process |  |
 | `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
 | `project_article` | V105 | project | article, purchase, quality, subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |

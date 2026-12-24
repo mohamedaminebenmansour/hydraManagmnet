@@ -226,6 +226,8 @@ export interface TemplateDetail {
   conditions?: Record<string, any>;
   priority?: number | null;
   steps: TemplateStep[];
+  /** Requests still running: each keeps the circuit it started with. */
+  running?: number;
 }
 
 /** Body POST /api/processes/templates. */

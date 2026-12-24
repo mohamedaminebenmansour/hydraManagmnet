@@ -210,6 +210,11 @@ interface DraftStep {
             <h2><i class="pi pi-users"></i> Qui — étapes de validation</h2>
             <p>Ordonnez les étapes. Chaque étape a un rôle, un mode (un seul suffit / tous) et un délai.</p>
           </header>
+          @if (running(); as n) {
+            <p class="kept" role="note"><i class="pi pi-info-circle"></i>
+              {{ n === 1 ? '1 demande en cours garde le circuit avec lequel elle a commencé.' : n + ' demandes en cours gardent le circuit avec lequel elles ont commencé.' }}
+              Vos changements comptent pour les prochaines.</p>
+          }
 
           <ol class="steps-list">
             @for (s of steps(); track s.id; let i = $index) {
@@ -340,6 +345,7 @@ export class ProcessBuilderComponent implements OnInit {
 
   // Steps
   steps = signal<DraftStep[]>([]);
+  running = signal(0);
 
   // Aperçu
   sentence = signal('');
@@ -627,6 +633,7 @@ export class ProcessBuilderComponent implements OnInit {
   }
 
   private syncSteps(detail: TemplateDetail): void {
+    this.running.set(detail.running ?? 0);
     const list: DraftStep[] = (detail.steps || []).map((s: TemplateStep) => ({
       id: s.id,
       stepOrder: s.stepOrder,

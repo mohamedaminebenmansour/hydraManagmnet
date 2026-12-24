@@ -155,17 +155,17 @@ public class RequestStart {
                 instanceId, orgId, projectId, templateId,
                 subjectType, subjectId, me.getId());
 
-        // (6) Load ALL template steps up front — collect warnings for any role
+        // (6) Load ALL steps of the version this request keeps (V128, CV1) up front — collect warnings for any role
         //     that doesn't resolve to a concrete user (the process still starts;
         //     the role-based fallback keeps it alive).
         List<Map<String, Object>> allSteps = jdbc.queryForList(
                 """
                 select step_order, step_key, name, assignee_role, requires_attachment
-                from process_template_step
-                where template_id = ?
+                from process_version_step
+                where version_id = (select version_id from process_instance where id = ?)
                 order by step_order asc
                 """,
-                templateId);
+                instanceId);
 
         List<String> warnings = new ArrayList<>();
         for (Map<String, Object> s : allSteps) {
