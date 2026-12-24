@@ -1,5 +1,7 @@
 # HYDRA mobile app (Flutter) — plan
 
+> **24/12/2026**: ideas and reasons. The current plan of the app, and the table of what it replaced here, are in the repository `hydra_v0`, `docs/PLAN.md` (§6). What the server answers: `docs/modules/terrain-mobile.md` §0.
+
 > The phone app for **every** role, not only the site. Starts from the hydra_v0 prototype.
 > Technical connection to the backend: `docs/modules/terrain-mobile.md` (steps S0–S8).
 > Rules it builds on: DESIGN-RULES « Mode Terrain », 25 §H (T1–T7), 29 (offline, voice, GPS).
