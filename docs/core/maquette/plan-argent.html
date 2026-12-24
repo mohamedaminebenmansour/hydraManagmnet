@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HYDRA money plan</title>
+<meta name="claude:search" content="A press-through model of the money screens of HYDRA. One paper goes from a phone photo to an invoice, a payment and the bank, while a strip shows the same fact in every other place. The last tab lists the part of each role. White page with a deep blue band.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--brand:#0369a1;--deep:#0b3c5a;--soft:#e3f1f9;--ink:#12222d;--ink2:#516472;--ground:#f6f8f9;--line:#dfe6ea;--field:#7d919e;--ok:#15803d;--oks:#e7f5ec;--wait:#a65308;--waits:#fdf1dd;--bad:#c22525;--bads:#fcebea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:400 16px/1.5 'Hanken Grotesk',system-ui,'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+header,main,footer{padding:0 max(16px,calc((100vw - 1180px)/2))}
+header{background:var(--deep);color:#fff;padding-top:28px;padding-bottom:0}
+h1{font-size:34px;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+header p{margin:0 0 20px;max-width:64ch;color:#d5e6f0}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;min-height:48px;padding:0 16px;border:0;border-radius:10px 10px 0 0;background:transparent;color:#d5e6f0;font-family:inherit;font-weight:600;font-size:15px;line-height:1;cursor:pointer}
+nav button[aria-selected=true]{background:#fff;color:var(--ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #58b3e6;outline-offset:2px}
+main{padding-top:28px;padding-bottom:48px}
+.why{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-bottom:24px}
+.why h2{font-size:26px;line-height:1.15;margin:0 0 6px}.why p{margin:0;max-width:60ch}.why ul{margin:0;padding-left:18px;color:var(--ink2)}
+.stage{background:#cfe0ea;border-radius:14px;padding:28px;display:flex;justify-content:center;align-items:flex-start}
+.phone{width:372px;max-width:100%;height:700px;background:var(--ground);border:9px solid #12222d;border-radius:38px;overflow:hidden;display:flex;flex-direction:column}
+.pc{width:100%;background:var(--ground);border-radius:12px;overflow:hidden;display:grid;grid-template-columns:104px minmax(0,1fr);min-height:600px;box-shadow:0 8px 28px rgba(18,34,45,.16)}
+.side{background:#fff;border-right:1px solid var(--line);padding:12px 8px;display:flex;flex-direction:column;gap:4px}
+.side span{padding:9px 4px;text-align:center;font-size:13px;border-radius:8px;color:var(--ink2);display:grid;justify-items:center;gap:3px}.side .on{background:var(--soft);color:var(--brand);font-weight:600}
+.body{padding:20px;position:relative}.scr{flex:1;overflow:auto;padding:18px 16px}
+.bar{display:flex;border-top:1px solid var(--line);background:#fff}.bar span{flex:1;text-align:center;font-size:13px;padding:9px 0 13px;color:var(--ink2);display:grid;justify-items:center;gap:2px}.bar .on{color:var(--brand);font-weight:600}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h3{font-size:24px;line-height:1.2;margin:0}h4{font-size:15px;margin:20px 0 8px}
+.sub{color:var(--ink2);font-size:14px;margin:2px 0 0}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-weight:600;font-size:15px;line-height:1.2;cursor:pointer}
+.b.m{background:var(--brand);border-color:var(--brand);color:#fff}.b.big{min-height:64px;width:100%;font-size:17px}.b:disabled{opacity:.45;cursor:default}
+.q{background:none;border:0;padding:8px 0;color:var(--brand);font-family:inherit;font-weight:600;font-size:14px;line-height:1.2;cursor:pointer;text-align:left;min-height:44px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.two{display:flex;gap:8px;margin-top:12px}.two .b{flex:1}
+.n{font-size:26px;font-weight:700;line-height:1.15}.r{text-align:right}
+.st{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}.st svg{width:15px;height:15px}
+.ok{background:var(--oks);color:var(--ok)}.wait{background:var(--waits);color:var(--wait)}.bad{background:var(--bads);color:var(--bad)}
+.note{border-radius:10px;padding:12px;font-size:14px;margin-top:12px}
+.views{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.views .b[aria-pressed=true]{background:var(--soft);border-color:var(--brand);color:var(--brand)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}th{font-size:13px;text-align:left;color:var(--ink2)}th,td{padding:11px 12px;border-bottom:1px solid var(--line)}tbody tr{cursor:pointer}tbody tr:hover,tr.sel{background:var(--soft)}tfoot td{font-weight:700;border:0}
+.panel{position:absolute;inset:0 0 0 auto;width:min(390px,100%);background:#fff;border-left:1px solid var(--line);box-shadow:-10px 0 28px rgba(18,34,45,.14);padding:20px;overflow:auto}
+@media(min-width:1000px){.body.open{padding-right:410px}}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 5px}input{width:100%;min-height:48px;border:1px solid var(--field);border-radius:10px;padding:0 12px;font-family:inherit;font-weight:600;font-size:17px;color:var(--ink);background:#fff}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.tile{min-height:104px;border:1px solid var(--line);border-radius:14px;background:#fff;font-family:inherit;font-weight:600;font-size:17px;line-height:1.2;color:var(--ink);display:grid;place-items:center;align-content:center;gap:9px;cursor:pointer}.tile svg{width:36px;height:36px;color:var(--brand)}
+.chain{display:flex;flex-wrap:wrap;gap:10px 26px;margin:16px 0;padding:0;list-style:none}.chain li{position:relative;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px}.chain li+li::before{content:'→';position:absolute;left:-20px;top:16px;color:var(--ink2)}.chain b{display:block}.chain .now{border:2px solid var(--wait)}
+.fig{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fig .card{margin:0}
+.photo{height:150px;border-radius:12px;background:linear-gradient(#c5b9a4,#a99c85);display:grid;place-items:center;overflow:hidden}.photo i{display:block;width:92px;height:132px;background:#fffdf6;transform:rotate(-4deg);box-shadow:0 5px 12px rgba(0,0,0,.25);padding:12px 10px;font:600 11px/1.6 monospace}
+.menus{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%}.menus>div{background:#fff;border-radius:12px;padding:18px}.menus h3 b{font-size:44px;line-height:1}.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{font-size:13px;border:1px solid var(--line);border-radius:7px;padding:3px 8px}.chips .new{background:var(--soft);border-color:#a9d3ea;font-weight:600}
+.ppl{width:100%;background:#fff;border-radius:12px;padding:18px;margin-top:24px}.ppl div{display:grid;grid-template-columns:130px 1fr 74px;gap:10px;align-items:center;margin:7px 0;font-size:14px}.ppl u{display:block;height:20px;border-radius:4px;background:#b9ccd8;text-decoration:none;position:relative}.ppl u i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--brand)}
+footer{color:var(--ink2);font-size:14px;padding-bottom:36px}
+@media(max-width:760px){h1{font-size:28px}.why,.menus{grid-template-columns:minmax(0,1fr)}.stage{padding:14px 10px}.pc{grid-template-columns:minmax(0,1fr)}.side{display:none}.body{padding:14px}.hide{display:none}.fig{grid-template-columns:1fr}th,td{padding:10px 7px}.ppl div{grid-template-columns:92px 1fr 62px}}
+
+.strip{background:var(--deep);color:#fff;border-radius:14px;padding:18px 20px;margin-bottom:20px}.strip h2{font-size:18px;margin:0 0 12px}.strip dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin:0}.strip dt{font-size:14px;color:#d5e6f0}.strip dd{margin:0;font-size:20px;font-weight:700;line-height:1.25}.strip small{display:block;font-size:13px;font-weight:400;color:#d5e6f0}.strip .new dd{color:#ffd68a}
+.split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;margin-top:16px}.split .photo{height:auto;min-height:380px}.split .photo i{width:200px;height:290px;padding:18px 14px;font-size:15px;line-height:1.55}
+.kinds{display:grid;gap:10px;margin-top:16px}.kinds .b{justify-content:flex-start}
+select{width:100%;min-height:48px;border:1px solid var(--field);border-radius:10px;padding:0 12px;font-family:inherit;font-weight:600;font-size:17px;color:var(--ink);background:#fff}select:focus-visible{outline:3px solid #58b3e6;outline-offset:2px}
+.calc p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:8px 0;border-bottom:1px solid var(--line)}.calc p:last-child{border:0;font-weight:700}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}.acts div{border-radius:12px;padding:16px;background:#fff;border:1px solid var(--line)}.acts b{display:block;font-size:17px;margin-bottom:4px}.acts .no{background:transparent;color:var(--ink2);border-style:dashed}
+@media(max-width:900px){.strip dl{grid-template-columns:repeat(2,minmax(0,1fr))}.acts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+td:first-child,td.r{white-space:nowrap}
+@media(max-width:760px){td .st{white-space:normal;border-radius:10px}th,td{padding:10px 6px}.split{grid-template-columns:minmax(0,1fr)}.split .photo{min-height:300px}.split .photo i{width:150px;height:235px;font-size:13px;padding:12px}}
+</style>
+</head>
+<body>
+<header><h1>One paper, one truth, every role</h1><p>Follow one invoice from the phone to the bank. Press the blue buttons in order. The dark strip shows the same fact in every other place: nobody types it twice. All names and amounts are invented.</p><nav role="tablist" aria-label="Steps" id="nav"></nav></header>
+<main><section class="strip" aria-live="polite"><h2>The same fact, read everywhere</h2><dl id="strip"></dl></section><div class="why" id="why"></div><div class="stage" id="stage"></div></main>
+<footer>A drawing, not the application. Written version: docs/core/MONEY-PLAN.md (T147). A proposal: not approved, not coded.</footer>
+<script>{
+const P={home:'M4 11 12 4l8 7M6 10v10h12V10M10 20v-6h4v6',site:'M3 20h18M6 20V9l6-4 6 4v11M10 20v-5h4v5M10 11h4',money:'M3 7h18v11H3zM3 11h18M7 15h3',buy:'M4 5h2l2 10h10l2-7H7M9 19h.01M17 19h.01',stock:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',set:'M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M8 15v4',ok:'M5 12l5 5 9-10',wait:'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18',bad:'M12 4l9 16H3zM12 10v4M12 17h.01',ticket:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',truck:'M2 7h12v9H2zM14 10h4l3 3v3h-7M6 19h.01M17 19h.01',work:'M4 20l8-8M10 6l4-3 7 7-3 4zM12 8l4 4',cam:'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7'};
+const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||P.home}"/></svg>`;
+const st=(t,w)=>`<span class="st ${t}">${I(t)}${w}</span>`;
+const f=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:3,maximumFractionDigits:3}).replace(/\u202f/g,' ');
+const $=s=>document.querySelector(s);
+const side=on=>`<div class="side">${[['home','Accueil'],['site','Chantiers'],['buy','Achats'],['stock','Stock'],['money','Argent'],['set','Réglages']].map(x=>`<span class="${x[1]===on?'on':''}">${I(x[0])}${x[1]}</span>`).join('')}</div>`;
+const pc=(on,h,open)=>`<div class="pc">${side(on)}<div class="body ${open?'open':''}">${h}</div></div>`;
+const phone=h=>`<div class="phone"><div class="scr">${h}</div></div>`;
+// at: 0 nothing, 1 handed in, 2 invoice, 3 asked, 4 paid, 5 seen by the bank
+const S={at:0,ph:0,who:'HSE',no:'',dup:false,side:'we',sel:null,role:'HSE'};
+const A0=357,HT=300;
+const paper='FRN-D<br>FACTURE FA-77<br>24/12<br><br>Casques, gants<br>chantier PRJ-A<br><br>HT 300,000<br>TVA 57,000<br>TTC 357,000';
+const we=[{n:'FRN-B',w:'Facture FA-310',s:'PRJ-A',d:'En retard de 4 jours',t:'bad',a:1250,c:[['Facture',1250],['Déjà payé',0]]},{n:'FRN-A',w:'Facture FA-112',s:'PRJ-A',d:'Demain',t:'wait',a:4250,c:[['Facture',6250],['Déjà payé',-2000]]},{n:'ST-A',w:'Situation 3',s:'PRJ-B',d:'31/12',t:'ok',a:9600,c:[['Travail validé',32000],['Retenue de garantie',-3200],['Déjà payé',-19200]]}];
+const us=[{n:'CLIENT-A',w:'Décompte 4',s:'PRJ-B',d:'Attendu le 20/01',t:'ok',a:32000,c:[['Décompte accepté',32000],['Déjà reçu',0]]},{n:'CLIENT-A',w:'Retenue de garantie',s:'PRJ-B',d:'Après la réception',t:'wait',a:6000,c:[['Gardé par le client',6000]]},{n:'Chef de PRJ-A',w:'Avance à justifier',s:'PRJ-A',d:'En retard de 2 jours',t:'bad',a:500,c:[['Avance reçue',800],['Tickets donnés',-300]]}];
+const owed=()=>S.at===2||S.at===3?[...we,{n:'FRN-D',w:'Facture FA-77',s:'PRJ-A',d:S.at===3?'Attend le gérant':'Dans 30 jours',t:S.at===3?'wait':'ok',a:A0,mine:1,c:[['Facture',A0],['Déjà payé',0]]}]:we;
+const sum=l=>l.reduce((a,x)=>a+x.a,0);
+const roles={
+'Gérant':['Tout papier','Grands paiements, écarts, contrats','Approuve','Tout'],
+'Direction':['Tout papier','Clôture du mois','Ne paie pas','Tout, en lecture'],
+'Finance':['Factures, relevé de banque','Classe les papiers, prépare les paiements','Prépare et exécute','Toute la société'],
+'Comptable externe':['Papiers d\'impôt','','','Banque, factures, coûts, en lecture'],
+'Chef de projet':['Demandes, situations','Travail du sous-traitant, décompte client','Demande','Coûts et paiements de ses chantiers'],
+'Conducteur':['Demandes, tickets','Vérifie les saisies du chantier','Demande','Ses chantiers'],
+'Achats':['Commandes, factures','Fournisseur et prix','','Commandes et factures, pas les comptes'],
+'Bureau':['Tout papier reçu','','','Commandes'],
+'Métreur':['Quantités','Prépare les attachements','','Contrats et marchés, pas les paiements'],
+'Chef de chantier':['Tickets, livraisons, papiers','','','Sa caisse seulement'],
+'Magasinier':['Livraisons, papiers','Quantité reçue','','Aucun prix'],
+'Ingénieur':['Travaux, papiers','','','Rien'],
+'Qualité':['Papiers du laboratoire','','','Ce que son papier est devenu'],
+'HSE':['Papiers d\'équipement','','','Ce que son papier est devenu'],
+'Contrôle des documents':['Tout papier','Classe les papiers sans argent','','Rien'],
+'Sous-traitant':['Plus tard : sa facture','Accepte ou conteste','','Son contrat seulement, dans un espace à part']};
+const back=(i,t)=>`<div class="note wait">${t}</div><button class="b m" data-t="${i}" style="margin-top:14px">Go to that step</button>`;
+const T=[
+{n:'Déposer',h:'Anybody hands in a paper in three presses',p:'The person on site never types an amount and never chooses an account. HYDRA knows who, when and where.',l:['Today, HSE and quality cannot do it','Handing in moves no money','The person sees what the paper became'],
+v:()=>phone(S.at?`<h3>Mes papiers</h3><div class="card"><div class="row"><b>Facture, PRJ-A</b>${S.at===1?st('wait','À classer'):st('ok','Classé')}</div><p class="sub">${['','Finance va la regarder.','Devenue la facture FA-77.','Devenue la facture FA-77.','Facture FA-77, payée.','Facture FA-77, payée.'][S.at]}</p></div><div class="note ok">Merci. Vous n'avez plus rien à faire.</div>`:
+[`<h3>Bonjour</h3><p class="sub">${S.who}, chantier PRJ-A</p><button class="b m big" data-a="ph" style="margin-top:18px">${I('cam')}Déposer un papier</button><div class="card"><b>Mes papiers</b><p class="sub">Aucun papier en attente.</p></div>`,
+`<h3>Photo du papier</h3><div class="photo" style="height:430px;margin:16px 0"><i style="width:190px;height:280px;padding:16px">${paper}</i></div><button class="b m big" data-a="ph">${I('cam')}Prendre la photo</button>`,
+`<h3>C'est quoi ?</h3><p class="sub">Vous ne savez pas ? Choisissez « Autre ».</p><div class="kinds">${['Une facture','Un bon de livraison','Un ticket de caisse','Autre'].map((k,i)=>`<button class="b big ${i?'':'m'}" data-a="${i?'oth':'send'}">${k}</button>`).join('')}</div>${S.oth?'<div class="note wait">Dans ce modèle, le papier est une facture.</div>':''}`][S.ph])},
+{n:'Classer',h:'The paper becomes an invoice, beside its photo',p:'HYDRA does not read the photo: a person types four fields and the link is made. Today this press files the photo and creates nothing.',l:['Same supplier and same number: HYDRA shows the first one','« Refuser » asks for a reason, and the author reads it','Type FA-310 with FRN-B to see the double'],
+v:()=>pc('Accueil',S.at===0?`<h3>Papiers à classer</h3>${back(0,'Aucun papier. Déposez-en un depuis le téléphone.')}`:S.at>1?`<h3>Papiers à classer</h3><div class="note ok">Facture FA-77 créée depuis la photo. Elle est dans « À payer ».</div><button class="b m" data-t="2" style="margin-top:14px">Voir dans « À payer »</button>`:
+`<div class="row"><div><h3>Un papier à classer</h3><p class="sub">Déposé par ${S.who}, PRJ-A, aujourd'hui</p></div>${st('wait','À classer')}</div><div class="split"><div class="photo"><i>${paper}</i></div><div><label for="sup" style="margin-top:0">Fournisseur</label><select id="sup"><option${S.sup==='FRN-B'?'':' selected'}>FRN-D</option><option${S.sup==='FRN-B'?' selected':''}>FRN-B</option></select><label for="no">Numéro de la facture</label><input id="no" value="${S.no}" autocomplete="off" placeholder="FA-…"><div class="fig" style="grid-template-columns:1fr 1fr;gap:12px"><div><label for="ht">Montant HT</label><input id="ht" value="300,000" readonly></div><div><label for="tt">Total TTC</label><input id="tt" value="357,000" readonly></div></div><p class="sub" style="margin-top:8px">Chantier PRJ-A : connu depuis le téléphone.</p>${S.dup==='dup'?'<div class="note bad"><b>Cette facture existe déjà.</b><br>FRN-B, FA-310, 1 250,000 TND, à payer.</div>':S.dup==='none'?'<div class="note bad">Écrivez le numéro : il évite de payer deux fois.</div>':S.dup==='other'?'<div class="note bad">Le papier dit FRN-D, FA-77.</div>':''}<div class="two"><button class="b m" data-a="inv">Créer la facture</button><button class="b" data-a="ref">Refuser</button></div>${S.dup==='ref'?'<div class="note wait">HYDRA demande pourquoi : illisible, pas pour nous, déjà donné.</div>':''}</div></div>`)},
+{n:'On doit, on nous doit',h:'One list for every debt, both ways',p:'Invoice, subcontractor, client, guarantee, advance: one list, one calculation. The forecast and the page of each third party read the same lines.',l:['Press a line: « D\'où vient ce chiffre »','The late ones say it with a word, not only a colour','No balance is typed or stored'],
+v:()=>{const L=S.side==='we'?owed():us,x=L[S.sel];return pc('Argent',`<h3>À payer</h3><div class="views">${[['we','On doit',owed()],['us','On nous doit',us]].map(v=>`<button class="b" data-a="side" data-v="${v[0]}" aria-pressed="${S.side===v[0]}">${v[1]} : ${f(sum(v[2]))}</button>`).join('')}</div><table><thead><tr><th>${S.side==='we'?'À qui':'Qui'}</th><th class="hide">Pour quoi</th><th class="hide">Chantier</th><th>Quand</th><th class="r">Reste, TND</th></tr></thead><tbody>${L.map((y,i)=>`<tr tabindex="0" data-a="open" data-i="${i}" class="${S.sel===i?'sel':''}"><td><b>${y.n}</b></td><td class="hide">${y.w}</td><td class="hide">${y.s}</td><td>${st(y.t,y.d)}</td><td class="r"><b>${f(y.a)}</b></td></tr>`).join('')}</tbody></table>${x?`<aside class="panel"><div class="row"><h3>${x.n}</h3><button class="b" data-a="close">Fermer</button></div><p class="sub">${x.w}, ${x.s}</p><h4>D'où vient ce chiffre</h4><div class="calc">${x.c.map(c=>`<p><span>${c[0]}</span><span>${c[1]<0?'− ':''}${f(Math.abs(c[1]))}</span></p>`).join('')}<p><span>Reste</span><span>${f(x.a)} TND</span></p></div>${x.mine&&S.at===2?`<button class="b m" style="width:100%;margin-top:16px" data-a="ask">Demander le paiement de ${f(x.a)} TND</button>`:x.mine?'<div class="note wait">Attend le gérant. La photo est jointe.</div><button class="b m" data-t="3" style="margin-top:14px">Voir comme le gérant</button>':`<button class="b" style="width:100%;margin-top:16px" disabled>${S.side==='we'?'Demander le paiement':'Relancer'} (pas dans ce modèle)</button>`}</aside>`:''}`,x)}},
+{n:'Valider',h:'The gérant decides with the proof under their eyes',p:'Who handed it in, who checked it and who asks for the money are three different people. HYDRA writes it, so the gérant only decides.',l:['If one person did two acts, it is said here','« Refuser » asks for a reason','After the press, HYDRA says where the money went'],
+v:()=>phone(S.at<3?`<h3>À décider</h3>${back(S.at===2?2:S.at,'Rien ne vous attend.')}`:S.at===3?`<h3>À décider : 1</h3><div class="card"><div class="row"><b>FRN-D</b><b>${f(A0)} TND</b></div><p class="sub">Casques et gants, PRJ-A</p><div class="photo" style="margin-top:12px"><i>${paper.slice(0,60)}</i></div><div class="calc" style="margin-top:8px"><p><span>Papier déposé</span><span>${S.who}</span></p><p><span>Facture créée</span><span>Finance</span></p><p style="font-weight:400"><span>Paiement demandé</span><span>Trésorerie</span></p></div>${st('ok','Trois personnes différentes')}<div class="two"><button class="b m" data-a="pay" style="min-height:64px">Valider ${f(A0)}</button><button class="b" disabled style="min-height:64px">Refuser</button></div></div>`:
+`<h3>C'est validé</h3><div class="card"><b>Où c'est allé</b><div class="calc"><p><span>Banque A</span><span>− ${f(A0)}</span></p><p style="font-weight:400"><span>FRN-D, facture FA-77</span><span>payée</span></p></div></div><button class="b m big" data-t="4" style="margin-top:14px">Voir le dossier</button>`)},
+{n:'Le dossier',h:'One record tells the whole story, for ten years',p:'From the photo to the bank. The accountant, the gérant and finance open the same record, and each step shows only to who has its right.',l:['Every step keeps who and when','The bank has the last word: « payé » is not enough','Later the export for the accountant reads the same record'],
+v:()=>pc('Argent',S.at<2?`<h3>Le dossier</h3>${back(S.at,'Le dossier commence avec un papier classé.')}`:`<div class="row"><div><h3>Facture FA-77</h3><p class="sub">FRN-D, chantier PRJ-A, ${f(A0)} TND</p></div>${S.at===5?st('ok','Prouvée'):S.at===4?st('wait','Payée, pas encore vue en banque'):st('wait','Pas encore payée')}</div><ol class="chain">${[['Papier',S.who,1],['Facture','Finance',2],['Demande','Trésorerie',3],['Visa','Gérant',4],['Paiement','Banque A',4],['Banque','Relevé',5]].map(x=>`<li class="${S.at>=x[2]?'':'off'}"${S.at>=x[2]?'':' style="color:var(--ink2);border-style:dashed"'}><b>${x[0]}</b><br>${S.at>=x[2]?x[1]:'pas encore'}</li>`).join('')}</ol><div class="fig"><div class="card"><p class="sub">Coût du chantier, HT</p><div class="n">${f(HT)}</div></div><div class="card"><p class="sub">TVA</p><div class="n">${f(57)}</div></div><div class="card"><p class="sub">Reste à payer</p><div class="n">${f(S.at>=4?0:A0)}</div></div></div>${S.at===4?`<div class="card"><b>Relevé de la banque</b><p class="sub">Ligne du 26/12 : FRN-D, 357,000</p><button class="b m" data-a="bank" style="margin-top:12px">Rapprocher cette ligne</button></div>`:S.at===5?`<div class="note ok">Le papier, le paiement et la banque disent la même chose.</div><button class="b" data-a="again" style="margin-top:14px">Recommencer</button>`:`<button class="b m" data-t="${S.at===2?2:3}" style="margin-top:16px">Aller à l'étape suivante</button>`}`)},
+{n:'Rôles',h:'Everybody hands in, few decide',p:'Choose a role. These are the proposed defaults; the company changes them in « Rôles et accès ».',l:['Hand in, check, approve, pay: never one person alone','A small company may join two acts, and HYDRA says it','A subcontractor never sees another one'],
+v:()=>{const r=roles[S.role];return `<div style="width:100%"><label for="role" style="margin-top:0">Rôle</label><select id="role" style="max-width:420px">${Object.keys(roles).map(x=>`<option${x===S.role?' selected':''}>${x}</option>`).join('')}</select><div class="acts">${[['Dépose',r[0]],['Décide',r[1]],['Paiement',r[2]],['Voit de l\'argent',r[3]]].map(x=>`<div class="${x[1]&&x[1]!=='Rien'?'':'no'}"><b>${x[0]}</b>${x[1]||'Rien'}</div>`).join('')}</div></div>`}}
+];
+let cur=0,was='';
+const strip=()=>{const v=[['Papiers à classer',S.at===1?'1':'0','Accueil de Finance'],['On doit',f(sum(owed())),'À payer, prévision, tiers'],['Coût de PRJ-A, HT',f(12400+(S.at>1?HT:0)),'Page du chantier'],['Argent en banque',f(48200-(S.at>3?A0:0)),'Comptes'],['Vu par la banque',S.at===5?'Oui':S.at===4?'Pas encore':'—','Fin de mois']],old=was?was.split('|'):null;$('#strip').innerHTML=v.map((x,i)=>`<div class="${old&&old[i]!==x[1]?'new':''}"><dt>${x[0]}</dt><dd>${x[1]}<small>${x[2]}</small></dd></div>`).join('');was=v.map(x=>x[1]).join('|')};
+const draw=()=>{const t=T[cur];$('#nav').innerHTML=T.map((x,i)=>`<button role="tab" id="t${i}" aria-selected="${i===cur}" data-t="${i}">${x.n}</button>`).join('');$('#why').innerHTML=`<div><h2>${t.h}</h2><p>${t.p}</p></div><ul>${t.l.map(x=>`<li>${x}</li>`).join('')}</ul>`;$('#stage').innerHTML=t.v();strip()};
+const A={ph:()=>S.ph++,oth:()=>S.oth=1,send:()=>{S.at=1},inv:()=>{const n=S.no.trim().toUpperCase().replace(/[^A-Z0-9]/g,''),b=S.sup==='FRN-B';S.dup=!n?'none':b&&n==='FA310'?'dup':b||n!=='FA77'?'other':'';if(!S.dup)S.at=2},ref:()=>S.dup='ref',side:(i,e)=>{S.side=e.dataset.v;S.sel=null},open:i=>S.sel=i,close:()=>S.sel=null,ask:()=>S.at=3,pay:()=>{S.at=4;S.sel=null},bank:()=>S.at=5,again:()=>{Object.assign(S,{at:0,ph:0,no:'',dup:false,sel:null,oth:0,sup:''});cur=0;was=''}};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){cur=+t.dataset.t;S.sel=null;draw();$('#t'+cur).focus();return}const a=e.target.closest('[data-a]');if(a&&A[a.dataset.a]){A[a.dataset.a](+a.dataset.i,a);draw()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-a]'))e.target.click();if(e.key==='Escape'&&S.sel!==null){S.sel=null;draw()}});
+document.addEventListener('input',e=>{if(e.target.id==='no')S.no=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id==='sup')S.sup=e.target.value;if(e.target.id==='role'){S.role=e.target.value;draw();$('#role').focus()}});
+draw();
+}</script>
+</body>
+</html>
