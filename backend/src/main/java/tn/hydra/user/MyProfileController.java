@@ -1,9 +1,11 @@
 package tn.hydra.user;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import tn.hydra.auth.second.SecondStepService;
 import tn.hydra.security.SessionRevoker;
 
 import java.time.LocalDate;
@@ -19,10 +21,12 @@ public class MyProfileController {
 
     private final UserService users;
     private final SessionRevoker sessions;
+    private final SecondStepService steps;
 
-    public MyProfileController(UserService users, SessionRevoker sessions) {
+    public MyProfileController(UserService users, SessionRevoker sessions, SecondStepService steps) {
         this.users = users;
         this.sessions = sessions;
+        this.steps = steps;
     }
 
     /** GET /api/me/profile — full profile (name, email, phone, jobTitle, roles, projects, absence). */
@@ -56,18 +60,9 @@ public class MyProfileController {
     /** POST /api/me/sessions/revoke-others — revoke all my sessions except the current one. */
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/sessions/revoke-others")
-    public ResponseEntity<?> revokeOthers(Authentication auth,
-                                           org.springframework.web.context.request.ServletRequestAttributes attrs) {
-        String email = users.findMyEmail(auth);
-        String currentSessionId = currentSessionId(attrs);
-        if (currentSessionId != null) sessions.revokeAllExcept(email, currentSessionId);
-        else sessions.revokeAllFor(email);
+    public ResponseEntity<?> revokeOthers(Authentication auth, HttpSession session) {
+        sessions.revokeAllExcept(users.findMyEmail(auth), session.getId());
+        steps.forgetDevices(auth);
         return ResponseEntity.ok().build();
-    }
-
-    private String currentSessionId(org.springframework.web.context.request.ServletRequestAttributes attrs) {
-        if (attrs == null) return null;
-        var session = attrs.getRequest().getSession(false);
-        return session == null ? null : session.getId();
     }
 }

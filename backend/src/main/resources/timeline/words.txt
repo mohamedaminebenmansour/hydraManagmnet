@@ -895,3 +895,23 @@ unsign_reason = Motif du retrait de la signature
 [sub_contract_clause] Clause vue (title = clause_id)
 contract_id = -
 clause_id = Clause | ref:company_list_item
+
+[second_step_setting] Connexion en deux étapes
+who = Demandée à | NOBODY:Personne, SENSITIVE:Argent et administration, ALL:Tout le monde
+device_days = Appareil reconnu pendant (jours) | number
+
+[second_step] Téléphone de la connexion en deux étapes (title = user_id)
+user_id = Personne | ref:app_user
+secret_box = -
+confirmed_at = Activé le | time
+last_step = -
+
+[second_step_code] Code de secours (title = user_id)
+user_id = Personne | ref:app_user
+code_hash = -
+used_at = Utilisé le | time
+
+[known_device] Appareil reconnu (title = user_id)
+user_id = Personne | ref:app_user
+token_hash = -
+expires_at = Jusqu'au | time

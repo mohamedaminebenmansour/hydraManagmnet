@@ -7,27 +7,17 @@ import jakarta.servlet.http.HttpSession;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
-import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.*;
 import tn.hydra.audit.EventLogService;
-import tn.hydra.cash.count.HeldMoney;
-import tn.hydra.security.PasswordChangeRequiredFilter;
 import tn.hydra.security.PasswordPolicy;
-import tn.hydra.security.PermissionService;
 import tn.hydra.security.SessionRules;
 import tn.hydra.mail.MailService;
-import tn.hydra.tenant.TenantContext;
-import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.time.Instant;
 import java.util.Map;
@@ -39,31 +29,23 @@ import java.util.UUID;
 public class AuthController {
 
     private final AuthenticationManager authManager;
-    private final SecurityContextRepository contextRepository = new HttpSessionSecurityContextRepository();
-    private final AppUserRepository users;
-    private final PermissionService permissions;
     private final EventLogService audit;
     private final tn.hydra.user.UserService userService;
     private final LoginRateLimiter rateLimiter;
-    private final JdbcTemplate jdbc;
     private final PasswordPolicy passwordPolicy;
     private final MailService mailService;
-    private final HeldMoney held;
+    private final SignIn signIn;
 
-    public AuthController(AuthenticationManager authManager, AppUserRepository users,
-                          PermissionService permissions, EventLogService audit,
+    public AuthController(AuthenticationManager authManager, EventLogService audit,
                           tn.hydra.user.UserService userService, LoginRateLimiter rateLimiter,
-                          JdbcTemplate jdbc, PasswordPolicy passwordPolicy, MailService mailService, HeldMoney held) {
+                          PasswordPolicy passwordPolicy, MailService mailService, SignIn signIn) {
         this.authManager = authManager;
-        this.users = users;
-        this.permissions = permissions;
         this.audit = audit;
         this.userService = userService;
         this.rateLimiter = rateLimiter;
-        this.jdbc = jdbc;
         this.passwordPolicy = passwordPolicy;
         this.mailService = mailService;
-        this.held = held;
+        this.signIn = signIn;
     }
 
     public record LoginRequest(String email, String password) {}
@@ -73,12 +55,13 @@ public class AuthController {
                              String phone, String jobTitle,
                              Instant lastLoginAt, Instant passwordChangedAt,
                              Set<String> permissions,
-                             boolean holdsCashBox) {
+                             boolean holdsCashBox,
+                             boolean mustSetSecondStep) {
 
         /** Old 6-arg shape kept for the LoginRateLimitDbTest which constructs MeResponse directly. */
         public MeResponse(UUID id, String email, String fullName, boolean isOwner,
                           boolean mustChangePassword, Set<String> permissions) {
-            this(id, email, fullName, isOwner, mustChangePassword, null, null, null, null, permissions, false);
+            this(id, email, fullName, isOwner, mustChangePassword, null, null, null, null, permissions, false, false);
         }
     }
 
@@ -102,49 +85,28 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("code", "LOGIN_FAILED", "message", "Email ou mot de passe incorrect"));
         }
-        rateLimiter.recordSuccess(body.email());
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(auth);
-        SecurityContextHolder.setContext(context);
-        SessionRules.renewNumber(request);
-        contextRepository.saveContext(context, request, response);
+        Integer deviceDays = signIn.needsCode(body.email(), request);
+        if (deviceDays != null) return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("secondStep", true, "deviceDays", deviceDays));
+        return ResponseEntity.ok(signIn.finish(auth, false, request, response));
+    }
 
-        // F2: no company is known yet in this request (TenantContextFilter ran before login):
-        // run the rest inside the user's company, found through hydra_login_lookup (SECURITY DEFINER).
-        Map<String, Object> ids = jdbc.queryForMap(
-                "select id, org_id from hydra_login_lookup(?)", body.email());
-        MeResponse me = TenantContext.callAs((UUID) ids.get("org_id"), (UUID) ids.get("id"), () -> {
-            // U1: set last_login_at = now(), first_login_at = now() if null
-            AppUser u = users.findByEmail(body.email()).orElseThrow();
-            jdbc.update("""
-                    update app_user set last_login_at = now(),
-                                        first_login_at = coalesce(first_login_at, now())
-                    where id = ?
-                    """, u.getId());
+    /** remember: this device is not asked again, for the time chosen by the company. */
+    public record CodeRequest(String code, boolean remember) {}
 
-            // U1: store the must_change_password flag in the session so the filter doesn't hit the DB
-            HttpSession session = request.getSession(false);
-            if (session != null) {
-                session.setAttribute(PasswordChangeRequiredFilter.SESSION_FLAG,
-                        Boolean.TRUE.equals(u.getMustChangePassword()));
-            }
-
-            audit.log("LOGIN_SUCCESS", "app_user", null, "{\"email\":\"" + body.email() + "\"}");
-            MeResponse answer = meResponse(body.email());
-            if (session != null) SessionRules.started(session, answer.permissions());
-            return answer;
-        });
-        return ResponseEntity.ok(me);
+    /** T120: the second step, after a good password in the same session. */
+    @PostMapping("/login/code")
+    public ResponseEntity<?> loginCode(@RequestBody CodeRequest body, HttpServletRequest request, HttpServletResponse response) {
+        return signIn.withCode(body, request, response);
     }
 
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")
-    public ResponseEntity<?> me() {
+    public ResponseEntity<?> me(HttpServletRequest request) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
-        return ResponseEntity.ok(meResponse(auth.getName()));
+        return ResponseEntity.ok(signIn.me(auth.getName(), request.getSession(false)));
     }
 
     /** GET /api/auth/password-policy (public) — {minLength, maxLength, rules}. */
@@ -181,18 +143,5 @@ public class AuthController {
         HttpSession session = request.getSession(false);
         if (session != null) session.invalidate();
         return ResponseEntity.ok().build();
-    }
-
-    private MeResponse meResponse(String email) {
-        AppUser u = users.findByEmail(email).orElseThrow();
-        Set<String> perms = Boolean.TRUE.equals(u.getIsOwner())
-                ? permissions.allPermissions()
-                : permissions.permissionsOf(u.getId());
-        return new MeResponse(u.getId(), u.getEmail(), u.getFullName(),
-                Boolean.TRUE.equals(u.getIsOwner()),
-                Boolean.TRUE.equals(u.getMustChangePassword()),
-                u.getPhone(), u.getJobTitle(),
-                u.getLastLoginAt(), u.getPasswordChangedAt(),
-                perms, held.holdsBox(u));
     }
 }

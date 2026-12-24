@@ -10,15 +10,16 @@ Accounts, roles, permissions, login, passwords, absences.
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/user/`, `backend/src/main/java/tn/hydra/role/`, `backend/src/main/java/tn/hydra/auth/`, `backend/src/main/java/tn/hydra/security/` |
 | Screens | `frontend/src/app/features/users/`, `frontend/src/app/features/roles/`, `frontend/src/app/features/account/`, `frontend/src/app/features/login/` |
-| Pages | `/users`, `/roles`, `/mon-compte`, `/login` |
-| API | `/api/auth`, `/api/me`, `/api/projects/{projectId}/folders`, `/api/roles`, `/api/users` |
-| Tables | `app_user`, `user_role`, `role`, `role_permission`, `permission`, `password_token`, `incompatible_role_pair`, `toxic_pair_override`, `folder_access` |
+| Pages | `/users`, `/roles`, `/mon-compte`, `/login`, `/deux-etapes` |
+| API | `/api/auth`, `/api/me`, `/api/second-step`, `/api/projects/{projectId}/folders`, `/api/roles`, `/api/users` |
+| Tables | `app_user`, `user_role`, `role`, `role_permission`, `permission`, `password_token`, `incompatible_role_pair`, `toxic_pair_override`, `folder_access`, `second_step_setting`, `second_step`, `second_step_code`, `known_device` |
 | Permissions | `CASH_POT_MANAGE`, `FOLDER_MANAGE`, `PROJECT_ASSIGN`, `PROJECT_READ`, `PROJECT_WRITE`, `ROLE_ASSIGN`, `ROLE_MANAGE`, `TICKET_ASSIGN`, `TICKET_WRITE`, `USER_CREATE`, `USER_DEACTIVATE`, `USER_UPDATE` |
 | Tests | `backend/src/test/java/tn/hydra/user/`, `backend/src/test/java/tn/hydra/role/`, `backend/src/test/java/tn/hydra/auth/`, `backend/src/test/java/tn/hydra/security/` |
 
 ## 3. Rules not to break
 - Check a permission (`hasAuthority('PERM_X')`), never a role name (BE-12).
 - Every endpoint has a `@PreAuthorize` (`EndpointPermissionTest`).
+- A sign-in ends in `auth/SignIn`, after the password or after the code of the phone (T120, `connexion-deux-etapes.md`): never open a session elsewhere.
 - After a migration that adds permissions, everyone signs in again.
 
 ## 4. Read next, in this order

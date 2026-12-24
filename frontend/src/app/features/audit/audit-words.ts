@@ -14,6 +14,8 @@ export const ACTIONS: Record<string, string> = {
   LOGIN_SUCCESS: 'Connexion', LOGIN_FAILURE: 'Connexion refusée', LOGOUT: 'Déconnexion',
   FORGOT_PASSWORD_REQUESTED: 'Mot de passe oublié : lien demandé', RESET_LINK_SENT: 'Lien de réinitialisation envoyé', INVITATION_RESENT: 'Invitation renvoyée',
   PASSWORD_CHANGED: 'Mot de passe changé', PASSWORD_RESET: 'Mot de passe réinitialisé', PASSWORD_RESET_BY_TOKEN: 'Mot de passe réinitialisé par lien',
+  SECOND_STEP_ON: 'Connexion en deux étapes activée', SECOND_STEP_OFF: 'Connexion en deux étapes arrêtée', SECOND_STEP_RESET: 'Connexion en deux étapes remise à zéro par un responsable',
+  SECOND_STEP_CODES: 'Nouveaux codes de secours', SECOND_STEP_PAPER: 'Connexion avec un code de secours', SECOND_STEP_FAILURE: 'Code de connexion refusé', SECOND_STEP_RULE: 'Règle de la connexion en deux étapes modifiée',
   ACCOUNT_ACTIVATED: 'Compte activé', PROFILE_UPDATED: 'Profil modifié',
   USER_CREATED: 'Utilisateur créé', USER_UPDATED: 'Utilisateur modifié', USER_ROLES_UPDATED: 'Rôles modifiés', USER_ABSENCE_SET: 'Absence enregistrée',
   USER_DEACTIVATED: 'Utilisateur désactivé', USER_REACTIVATED: 'Utilisateur réactivé', USER_LEFT_WITH_MONEY: "Personne partie avec de l'argent à rendre", TOXIC_PAIR_OVERRIDDEN: 'Cumul de droits accepté',
@@ -139,7 +141,7 @@ export const ACTIONS: Record<string, string> = {
 
 export const ENTITIES: Record<string, { icon: string; label: string }> = {
   app_user: { icon: 'pi-user', label: 'Utilisateur' }, role: { icon: 'pi-id-card', label: 'Rôle' }, organization: { icon: 'pi-building', label: 'Entreprise' },
-  notice_setting: { icon: 'pi-envelope', label: 'E-mail du matin' }, company_profile: { icon: 'pi-building', label: "Fiche de l'entreprise" }, groupement: { icon: 'pi-users', label: 'Groupement' }, period_close: { icon: 'pi-calendar', label: 'Clôture' },
+  second_step_setting: { icon: 'pi-shield', label: 'Connexion en deux étapes' }, notice_setting: { icon: 'pi-envelope', label: 'E-mail du matin' }, company_profile: { icon: 'pi-building', label: "Fiche de l'entreprise" }, groupement: { icon: 'pi-users', label: 'Groupement' }, period_close: { icon: 'pi-calendar', label: 'Clôture' },
   project: { icon: 'pi-briefcase', label: 'Chantier' }, project_role_assignee: { icon: 'pi-users', label: "Rôle dans l'équipe" }, project_process_template: { icon: 'pi-sitemap', label: 'Circuit du chantier' },
   project_article: { icon: 'pi-list', label: 'Article' }, ouvrage: { icon: 'pi-box', label: 'Ouvrage' }, bordereau_version: { icon: 'pi-list', label: 'Bordereau' }, bordereau_line: { icon: 'pi-list', label: 'Ligne du bordereau' },
   site_entry: { icon: 'pi-camera', label: 'Saisie de terrain' }, site_day: { icon: 'pi-calendar', label: 'Fiche du jour' }, site_resource: { icon: 'pi-truck', label: 'Métier ou engin' }, site_condition: { icon: 'pi-calendar', label: 'Condition de chantier' }, document: { icon: 'pi-file', label: 'Document' }, doc_folder: { icon: 'pi-folder', label: 'Dossier' },

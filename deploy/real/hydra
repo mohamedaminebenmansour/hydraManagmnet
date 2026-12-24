@@ -8,6 +8,7 @@
 #   hydra restore [id]      rebuild HYDRA on a NEW server; refuses if there is already data
 #   hydra watch             is everything well? then tell the alert service (every 5 minutes by itself)
 #   hydra status            version, last backup, last proof, disk
+#   hydra second-step-off <e-mail>   the gérant lost the phone and the paper codes: the password alone opens again
 #
 # It never deletes a backup and never writes over existing data.
 set -euo pipefail
@@ -240,6 +241,26 @@ cmd_status() {
   dc ps --format 'table {{.Service}}\t{{.Status}}'
 }
 
+# ---------------------------------------------------------------- lost phone (T120)
+cmd_second_step_off() {
+  local email=${1:-} done
+  [[ $email =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || die "say whose: hydra second-step-off <e-mail>"
+  done=$(dc exec -T db psql -X -q -At -v ON_ERROR_STOP=1 -v email="$email" -U postgres -d hydra <<'SQL'
+begin;
+create temp table person on commit drop as select u.id, u.org_id, u.email from app_user u join second_step s on s.user_id = u.id where lower(u.email) = lower(:'email');
+delete from second_step_code where user_id in (select id from person);
+delete from known_device where user_id in (select id from person);
+delete from second_step where user_id in (select id from person);
+delete from spring_session where principal_name in (select email from person);
+insert into event_log (org_id, action, entity_type, entity_id, details) select org_id, 'SECOND_STEP_RESET', 'app_user', id, '{"by":"server"}' from person;
+select count(*) from person;
+commit;
+SQL
+)
+  [ "$done" = 1 ] || die "no account with a second step has this e-mail"
+  say "Done. $email signs in with the password alone and must set up the new phone now, in « Mon compte »."
+}
+
 # ---------------------------------------------------------------- first install
 cmd_setup() {
   local line name
@@ -277,7 +298,8 @@ main() {
     restore) load_env; lock; cmd_restore "$@" ;;
     watch) load_env; cmd_watch ;;
     status) load_env; cmd_status ;;
-    *) sed -n '2,12p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
+    second-step-off) load_env; cmd_second_step_off "$@" ;;
+    *) sed -n '2,13p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
   esac
 }
 main "$@"
