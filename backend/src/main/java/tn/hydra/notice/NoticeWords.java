@@ -51,6 +51,7 @@ final class NoticeWords {
             word("STOP_TODO", "Arrêt de chantier à faire suivre au client", "Arrêts de chantier à faire suivre au client"),
             word("MONEY_TO_CLAIM", "Argent à réclamer à un client", "Sommes à réclamer aux clients"),
             word("EXTRA_PRICE", "Travail en plus sans prix", "Travaux en plus sans prix"),
+            word("PHONE_SILENT", "Téléphone de chantier sans nouvelles", "Téléphones de chantier sans nouvelles"),
             word("SITE_TEST_CHECK", "Essai du chantier à vérifier", "Essais du chantier à vérifier"),
             word("SITE_TEST_BACK", "Essai à corriger", "Essais à corriger"),
             word("SITE_TEST_RESULT", "Résultat d'essai pas encore reçu", "Résultats d'essai pas encore reçus"),

@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
+import { Observable } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
 import { PhoneSetting, PhonesService, SitePhone, SitePhones } from '@app/core/services/phones.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -11,7 +12,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 
-const DAYS = [7, 14, 30, 60, 90], VOICE = [30, 60, 120, 180], HOURS = [16, 17, 18, 19, 20];
+const DAYS = [7, 14, 30, 60, 90], VOICE = [30, 60, 120, 180], HOURS = [16, 17, 18, 19, 20], SILENCE = [1, 2, 3, 5];
 /** The choices, with the value of the company when it is another one. */
 const withOwn = (list: number[], own: number | null | undefined) => own == null || list.includes(own) ? list : [...list, own].sort((a, b) => a - b);
 const STATES: Record<SitePhone['state'], [Tone, string]> = {
@@ -57,11 +58,19 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
             @for (x of hours(); track x) { <option [value]="x" [selected]="x === s.setting.reminderHour">À {{ x }} h</option> }
           </select>
         </hydra-field>
+        <hydra-field label="Prévenir le bureau si un téléphone ne donne plus de nouvelles" for="ph-silent" help="Sur la page d'accueil de la personne qui gère les comptes. Le dimanche ne compte pas.">
+          <select #q id="ph-silent" class="hy-input" [disabled]="busy()" (change)="tellAfter(q.value ? +q.value : null)">
+            <option value="" [selected]="s.silentDays === null">Jamais</option>
+            @for (x of silence(); track x) { <option [value]="x" [selected]="x === s.silentDays">Après {{ x }} {{ x > 1 ? 'jours' : 'jour' }} de travail</option> }
+          </select>
+        </hydra-field>
+        @if (quiet()) { <p>« Sans nouvelles » : appelez la personne. Ce qu'elle a saisi est peut-être encore sur son téléphone, et partira dès qu'il aura du réseau.</p> }
         <ul>
           @for (p of s.items; track p.id) {
             <li>
               <span class="name"><strong>{{ p.personName }}</strong><small>{{ p.name }}, vu le {{ p.lastSeen | date: 'dd/MM/yyyy à HH:mm' }}</small></span>
-              <hydra-status [tone]="states[p.state][0]" [label]="states[p.state][1]" />
+              @if (p.quiet) { <hydra-status tone="bad" label="Sans nouvelles" /> }
+              @else { <hydra-status [tone]="states[p.state][0]" [label]="states[p.state][1]" /> }
               @if (p.state !== 'STOPPED') { <hydra-button label="Arrêter" kind="quiet" [busy]="stopping() === p.id" (press)="stop(p)" /> }
             </li>
           } @empty { <li>Aucun téléphone connecté pour le moment.</li> }
@@ -95,6 +104,9 @@ export class PhonesComponent {
   protected readonly voice = computed(() => withOwn(VOICE, this.saved()?.setting.voiceSeconds));
   protected readonly hours = computed(() => withOwn(HOURS, this.saved()?.setting.reminderHour));
 
+  protected readonly silence = computed(() => withOwn(SILENCE, this.saved()?.silentDays));
+  protected readonly quiet = computed(() => this.saved()?.items.some(p => p.quiet) ?? false);
+
   constructor() { this.load(); }
 
   protected load(): void {
@@ -109,9 +121,14 @@ export class PhonesComponent {
 
   protected change(part: Partial<PhoneSetting>): void {
     const now = this.saved()?.setting;
-    if (!now) return;
+    if (now) this.keep(this.api.change({ ...now, ...part }));
+  }
+
+  protected tellAfter(days: number | null): void { this.keep(this.api.tellAfter(days)); }
+
+  private keep(saving: Observable<SitePhones>): void {
     this.busy.set(true);
-    this.api.change({ ...now, ...part }).subscribe({
+    saving.subscribe({
       next: r => { this.busy.set(false); this.saved.set(r); this.msgs.add({ severity: 'success', summary: 'Réglage enregistré' }); },
       error: err => { this.busy.set(false); this.load(); this.msgs.add({ severity: 'error', summary: 'Enregistrement impossible', detail: serverMessage(err, 'Réessayez.') }); },
     });
