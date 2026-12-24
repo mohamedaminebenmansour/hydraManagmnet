@@ -140,7 +140,8 @@ public class MovementApproval {
         }
         return Boolean.TRUE.equals(jdbc.queryForObject("""
                 select exists (select 1 from cash_movement m join party p on p.id = m.party_id
-                                where m.id = ? and m.org_id = ? and p.type = 'SUPPLIER')
+                                where m.id = ? and m.org_id = ? and p.type = 'SUPPLIER'
+                                  and m.amount > (select coalesce(sum(a.amount), 0) from payment_allocation a where a.movement_id = m.id))
                 """, Boolean.class, movementId, orgId));
     }
 

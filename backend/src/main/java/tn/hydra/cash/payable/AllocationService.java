@@ -98,8 +98,45 @@ public class AllocationService {
         return share;
     }
 
+    /**
+     * T155 (FS6): a payment to a subcontractor, no invoice chosen, settles the joined invoices of his account in the same act, the oldest work first. What
+     * remains is paid without an invoice, or ahead of the work. Calculated again when the draft changes and when the money leaves.
+     */
+    public void settleAccount(UUID orgId, UUID movementId) {
+        List<Map<String, Object>> rows = jdbc.queryForList("""
+                select m.amount, m.created_by, c.id as contract_id from cash_movement m
+                  left join sub_contract c on c.org_id = m.org_id and c.party_id = m.party_id and c.project_id = m.project_id and c.archived_at is null
+                 where m.id = ? and m.org_id = ? and m.movement_type = 'OUT' and m.status = 'DRAFT' and m.facture_id is null and m.reverses_id is null
+                """, movementId, orgId);
+        if (rows.isEmpty()) return;
+        Map<String, Object> m = rows.get(0);
+        jdbc.update("""
+                delete from payment_allocation a using facture f where a.movement_id = ? and a.org_id = ? and f.id = a.facture_id and f.sub_contract_id is not null
+                """, movementId, orgId);
+        if (m.get("contract_id") == null) return;
+        List<UUID> invoices = jdbc.queryForList("select id from facture where org_id = ? and sub_contract_id = ? and status = 'VALIDATED' order by id for no key update",
+                UUID.class, orgId, m.get("contract_id"));
+        if (invoices.isEmpty()) return;
+        BigDecimal free = ((BigDecimal) m.get("amount")).subtract(jdbc.queryForObject(
+                "select coalesce(sum(amount), 0) from payment_allocation where movement_id = ? and org_id = ?", BigDecimal.class, movementId, orgId));
+        List<Map<String, Object>> oldest = jdbc.queryForList("""
+                select f.id, hydra_sub_invoice_left(f.id, ?) as owed from facture f
+                 where f.org_id = ? and f.sub_contract_id = ? and f.status = 'VALIDATED'
+                 order by (select min(a.number) from facture_situation s join sub_attachment a on a.id = s.attachment_id where s.facture_id = f.id) nulls last,
+                          f.invoice_date, f.created_at, f.id
+                """, movementId, orgId, m.get("contract_id"));
+        for (Map<String, Object> f : oldest) {
+            BigDecimal share = free.min((BigDecimal) f.get("owed"));
+            if (share.signum() <= 0) continue;
+            jdbc.update("insert into payment_allocation (org_id, facture_id, movement_id, amount, created_by) values (?, ?, ?, ?, ?)",
+                    orgId, f.get("id"), movementId, share, m.get("created_by"));
+            free = free.subtract(share);
+        }
+    }
+
     /** Checked once the tax withheld is written (T101), and again when the money leaves: the invoice may have changed since the payment was prepared. */
     public void checkAtPosting(UUID orgId, UUID movementId) {
+        settleAccount(orgId, movementId);
         List<Map<String, Object>> rows = jdbc.queryForList("""
                 select a.facture_id, a.amount + coalesce(w.amount, 0) as amount, m.party_id from payment_allocation a
                   join cash_movement m on m.id = a.movement_id
@@ -128,8 +165,11 @@ public class AllocationService {
 
     /** A corrected draft: its invoice share follows the new amount (checked when it is posted). */
     public void followDraft(UUID orgId, UUID movementId, BigDecimal amount) {
-        jdbc.update("update payment_allocation set amount = ? where movement_id = ? and org_id = ?",
-                amount, movementId, orgId);
+        jdbc.update("""
+                update payment_allocation a set amount = ? from cash_movement m, facture f
+                 where a.movement_id = ? and a.org_id = ? and m.id = a.movement_id and f.id = a.facture_id and (m.facture_id is not null or f.sub_contract_id is null)
+                """, amount, movementId, orgId);
+        settleAccount(orgId, movementId);
     }
 
     private Map<String, Object> lockPayable(UUID orgId, UUID factureId) {
@@ -149,16 +189,16 @@ public class AllocationService {
         return f;
     }
 
-    /** Net to pay minus every other payment, validated or in approval. */
+    /** Net to pay minus every other payment, validated or in approval. For the invoice of a subcontractor: what his account still owes for it (T155). */
     private BigDecimal left(UUID orgId, UUID factureId, UUID exceptMovement) {
         return jdbc.queryForObject("""
-                select f.amount_ttc - f.withheld_amount
+                select case when f.sub_contract_id is not null then hydra_sub_invoice_left(f.id, ?) else f.amount_ttc - f.withheld_amount
                        - coalesce((select sum(a.amount) from payment_allocation_state a
                                     where a.facture_id = f.id and a.state <> 'NONE' and a.movement_id <> ?), 0)
                        - coalesce((select sum(w.amount) from payment_withholding_state w
-                                    where w.facture_id = f.id and w.state <> 'NONE' and w.movement_id <> ?), 0)
+                                    where w.facture_id = f.id and w.state <> 'NONE' and w.movement_id <> ?), 0) end
                   from facture f where f.id = ? and f.org_id = ?
-                """, BigDecimal.class, exceptMovement, exceptMovement, factureId, orgId);
+                """, BigDecimal.class, exceptMovement, exceptMovement, exceptMovement, factureId, orgId);
     }
 
     private static void checkLeft(BigDecimal left, BigDecimal amount) {

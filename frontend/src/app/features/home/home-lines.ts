@@ -72,6 +72,8 @@ export const KINDS: Record<string, Kind> = {
     date: 'Période jusqu\'au', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'attachements' }] : ['/sous-traitants'] },
   SUB_DECIDE: { icon: 'team', one: 'Sous-traitant : déduction à décider', many: 'Sous-traitants : déductions à décider',
     date: 'La plus ancienne :', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'deductions' }] : ['/sous-traitants', { state: 'TO_DECIDE' }] },
+  SUB_INVOICE: { icon: 'document', one: 'Sous-traitant : facture à rattacher', many: 'Sous-traitants : factures à rattacher',
+    detail: () => 'Dire pour quelle situation elle est', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'attachements' }] : ['/sous-traitants'] },
   START_CHECK: { icon: 'start', one: 'Solde de départ à vérifier', many: 'Soldes de départ à vérifier',
     detail: () => 'À comparer avec un papier', opens: () => ['/soldes-de-depart', { state: 'TODO' }] },
   MARKET_CHECK: { icon: 'market', one: 'Marché client : quantités à vérifier', many: 'Marchés clients : quantités à vérifier',

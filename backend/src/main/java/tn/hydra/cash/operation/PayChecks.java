@@ -55,7 +55,20 @@ public class PayChecks {
         if (a.partyId() != null) same(me, a, out);
         if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
         if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
+        if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
         return out;
+    }
+
+    /** T155 (FS4): the part of this payment that pays work already validated, whose invoice did not come. Money ahead of the work is said by {@link SubcontractorDue}. */
+    private void withoutInvoice(AppUser me, Ask a, List<Found> out) {
+        jdbc.query("""
+                select least(?, greatest(hydra_sub_left(c.id, ?), 0))
+                       - coalesce((select sum(hydra_sub_invoice_left(f.id, ?)) from facture f where f.sub_contract_id = c.id and f.status = 'VALIDATED'), 0)
+                  from sub_contract c where c.org_id = ? and c.party_id = ? and c.project_id = hydra_cash_project(?, ?, null) and c.archived_at is null
+                """, rs -> {
+            BigDecimal bare = rs.getBigDecimal(1);
+            if (bare != null && bare.signum() > 0) out.add(new Found(Control.SUB_NO_INVOICE, bare, tnd(bare) + " TND de ce paiement n'ont pas de facture. Demandez-la, ou écrivez pourquoi il n'y en a pas."));
+        }, a.amount(), a.replaces(), a.replaces(), me.getOrgId(), a.partyId(), a.projectId(), a.fromPotId());
     }
 
     private void same(AppUser me, Ask a, List<Found> out) {

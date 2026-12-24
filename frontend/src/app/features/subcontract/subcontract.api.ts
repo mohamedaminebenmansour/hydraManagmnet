@@ -129,6 +129,13 @@ export interface ProofsRequest {
 
 export interface Option { id: string; label: string }
 
+/** T155: the invoices beside the attachements. unsaid: nobody said what they are for. waiting: they came before the work. */
+export interface InvoicePaper { id: string; reference: string | null; status: string; amount: number | null }
+export interface InvoiceBoard {
+  situations: { id: string; number: number; invoice: InvoicePaper | null; amount: number; opening: boolean }[];
+  toReceive: number; toReceiveAmount: number; unsaid: InvoicePaper[]; waiting: InvoicePaper[]; mayAnswer: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SubcontractApi {
   private readonly http = inject(HttpClient);
@@ -180,6 +187,7 @@ export class SubcontractApi {
   }
   unlink(cid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/charges/${cid}`, { params: { version } }); }
   proofs(id: string): Observable<Proofs> { return this.http.get<Proofs>(`${this.base}/${id}/proofs`); }
+  invoices(id: string): Observable<InvoiceBoard> { return this.http.get<InvoiceBoard>(`${this.base}/${id}/invoices`); }
   saveProofs(id: string, r: ProofsRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/proofs`, r); }
   sign(id: string, signedOn: string, version: number): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/sign`, { signedOn, version }); }
   unsign(id: string, reason: string, version: number): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/unsign`, { reason, version }); }

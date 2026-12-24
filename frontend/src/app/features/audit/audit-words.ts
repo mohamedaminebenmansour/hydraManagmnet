@@ -138,7 +138,7 @@ export const ACTIONS: Record<string, string> = {
   SUBCONTRACT_RECEIVED: 'Travaux du sous-traitant réceptionnés', SUBCONTRACT_RECEPTION_UNDONE: 'Réception du sous-traitant annulée', SUBCONTRACT_ARCHIVED: 'Contrat de sous-traitance archivé',
   SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
   SUB_CHARGE_DECIDED: 'Charge du sous-traitant décidée', SUB_CHARGE_LINKED: 'Charge liée au sous-traitant',
-  SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant',
+  SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant', SUB_INVOICE_ANSWERED: 'Facture du sous-traitant rattachée',
   // contrôles avant une action (docs/modules/platform/controles.md)
   CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', FOLDER_DEFAULT_CHANGED: 'Accès aux dossiers de l\'entreprise modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
   MARKET_ATTACHMENT_SIGNED: 'Attachement signé saisi', MARKET_ATTACHMENT_SIGNATURE_CANCELLED: 'Attachement signé annulé',

@@ -46,6 +46,7 @@ final class NoticeWords {
             word("TO_PRICE", "Livraison sans prix, à valoriser", "Livraisons sans prix, à valoriser"),
             word("SUB_ATTACHMENT", "Attachement de sous-traitant à valider", "Attachements de sous-traitants à valider"),
             word("SUB_DECIDE", "Sous-traitant : déduction à décider", "Sous-traitants : déductions à décider"),
+            word("SUB_INVOICE", "Sous-traitant : facture à rattacher", "Sous-traitants : factures à rattacher"),
             word("MARKET_CHECK", "Marché client : quantités à vérifier", "Marchés clients : quantités à vérifier"),
             word("CONTRACT_DELAY", "Délai de marché : la fin approche ou est dépassée", "Délais de marché : la fin approche ou est dépassée"),
             word("STOP_TODO", "Arrêt de chantier à faire suivre au client", "Arrêts de chantier à faire suivre au client"),

@@ -32,7 +32,7 @@ public class InvoiceMatch {
     public record Match(String needs, List<Compared> lines, List<Gaps.Gap> gaps, String reason, String acceptedBy, Instant acceptedAt,
                         List<ControlGate.Point> points) {}
 
-    private record Head(UUID orgId, UUID projectId, UUID supplierId, UUID bcId, BigDecimal ht, String reason, String by, Instant at) {}
+    private record Head(UUID orgId, UUID projectId, UUID supplierId, UUID bcId, BigDecimal ht, String reason, String by, Instant at, boolean forWork) {}
 
     private final JdbcTemplate jdbc;
     private final MatchRule rules;
@@ -49,10 +49,10 @@ public class InvoiceMatch {
     public Match of(Authentication auth, AppUser me, UUID factureId) {
         Head f = jdbc.query("""
                 select f.org_id, f.project_id, f.supplier_party_id, f.bc_id, coalesce(f.amount_ht, f.amount_ttc - f.amount_tva),
-                       f.match_reason, coalesce(u.full_name, u.email), f.match_accepted_at
+                       f.match_reason, coalesce(u.full_name, u.email), f.match_accepted_at, f.sub_contract_id is not null
                   from facture f left join app_user u on u.id = f.match_accepted_by where f.id = ? and f.org_id = ?
                 """, (rs, i) -> new Head(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class), rs.getObject(4, UUID.class),
-                rs.getBigDecimal(5), rs.getString(6), rs.getString(7), rs.getTimestamp(8) == null ? null : rs.getTimestamp(8).toInstant()),
+                rs.getBigDecimal(5), rs.getString(6), rs.getString(7), rs.getTimestamp(8) == null ? null : rs.getTimestamp(8).toInstant(), rs.getBoolean(9)),
                 factureId, me.getOrgId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("FACTURE_NOT_FOUND", "Facture introuvable"));
         MatchRule.Rule rule = rules.of(f.orgId());
         List<Gaps.Line> lines = lines(factureId);
@@ -72,7 +72,7 @@ public class InvoiceMatch {
         List<Gaps.Gap> whole = new ArrayList<>(Gaps.whole(lines, hasOrder ? f.ht() : null, f.bcId() != null, value, others));
         // A line already says « en trop » or « plus cher »: the total of the order would say it a second time.
         if (compared.stream().anyMatch(c -> c.gaps().stream().anyMatch(g -> !g.soft()))) whole.removeIf(g -> "VALUE".equals(g.code()));
-        if (!hasOrder) {
+        if (!hasOrder && !f.forWork()) {   // the invoice of a subcontractor is compared with his attachement (T155)
             // Nothing to compare with: the company rule asks why (WARN shows it, REASON asks a reason, BLOCK asks the gérant).
             whole.add(0, new Gaps.Gap("NO_ORDER", "Facture sans commande ni réception : HYDRA ne peut rien comparer.", false));
             forgottenOrder(f).forEach(whole::add);

@@ -61,6 +61,12 @@
             }
             @if (d.opening) { <app-start-mark [target]="d.contract.id" [mark]="d" /> }
             @for (n of d.openingNotices ?? []; track $index) { <p class="notice wait"><hydra-icon name="late" /> {{ n }}</p> }
+            @if (invoices()?.toReceive || toClass().length) {
+              <p class="notice wait"><hydra-icon name="document" />
+                @if (invoices()!.toReceive; as n) { {{ n === 1 ? '1 facture à recevoir' : n + ' factures à recevoir' }} : {{ money(invoices()!.toReceiveAmount) }}. }
+                @if (toClass().length; as n) { {{ n === 1 ? '1 facture à rattacher' : n + ' factures à rattacher' }}. }
+                <button type="button" class="link" (click)="show('attachements')">Voir</button></p>
+            }
             @if (d.account.toDecideCount) {
               <p class="notice wait"><hydra-icon name="waiting" /> {{ d.account.toDecideCount }} {{ d.account.toDecideCount === 1 ? 'déduction à décider' : 'déductions à décider' }} :
                 {{ money(d.account.toDecide) }} ne sont pas déduits. <button type="button" class="link" (click)="show('deductions')">Décider</button></p>
@@ -117,6 +123,22 @@
         }
         @case ('attachements') {
           <section aria-label="Attachements">
+            @if (invoices(); as i) {
+              @if (i.toReceive) {
+                <p class="notice wait"><hydra-icon name="late" /> <b>{{ i.toReceive === 1 ? '1 facture à recevoir' : i.toReceive + ' factures à recevoir' }}</b> : {{ money(i.toReceiveAmount) }} de travail validé sans facture.</p>
+              }
+              @if (toClass().length) {
+                <h2 class="sub">Factures à rattacher</h2>
+                <ul class="cards">
+                  @for (f of toClass(); track f.id) {
+                    <li class="handed"><div class="foot">
+                      <strong>{{ f.reference || 'Sans numéro' }}</strong> <span>{{ money(f.amount) }}</span> <small>{{ f.why }}</small>
+                      @if (i.mayAnswer) { <a class="link" [routerLink]="['/stock/factures', f.id]">Rattacher</a> }
+                    </div></li>
+                  }
+                </ul>
+              }
+            }
             <hydra-grid [columns]="attColumns" [rows]="attRows()" [total]="d.attachments.length" [size]="100" [totals]="attTotals()" [statusVisual]="look"
                         emptyText="Aucun attachement : « Nouvel attachement » pour saisir le métré de la période." (rowClick)="openAttachment($event)" />
           </section>

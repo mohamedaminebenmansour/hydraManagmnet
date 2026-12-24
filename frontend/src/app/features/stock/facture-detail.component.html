@@ -42,6 +42,7 @@
             <div><dt>Net à payer</dt><dd><hydra-money [value]="b.netToPay" /></dd></div>
             <div><dt>Payé</dt><dd><hydra-money [value]="b.paid" /></dd></div>
             <div><dt>En validation</dt><dd><hydra-money [value]="b.inProgress" /></dd></div>
+            @if (byAccount(); as a) { <div><dt>{{ a.label }}</dt><dd><hydra-money [value]="a.amount" /></dd></div> }
           </dl>
           @if (f.payments?.length) {
             <ul aria-label="Paiements de cette facture">
@@ -59,7 +60,9 @@
         </section>
       }
 
-      <app-invoice-match [invoice]="f" [mayValidate]="mayWrite" (validated)="validated($event)" />
+      <app-sub-invoice-card [invoice]="f" (changed)="classed($event)" />
+
+      <app-invoice-match [invoice]="f" [more]="workPoints()" [mayValidate]="mayWrite" (validated)="validated($event)" />
 
       @if (f.status !== 'CANCELLED') { <app-cost-key-card kind="FACTURE" [docId]="f.id" /> }
 

@@ -13,6 +13,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.match.InvoiceMatch;
 import tn.hydra.purchase.tax.InvoiceTaxes;
+import tn.hydra.subcontract.SubInvoices;
 import tn.hydra.purchase.domain.BonLivraison;
 import tn.hydra.purchase.domain.Facture;
 import tn.hydra.purchase.domain.FactureLine;
@@ -74,12 +75,14 @@ public class FactureService {
     private final FactureQuery query;
     private final InvoiceMatch match;
     private final InvoiceTaxes taxes;
+    private final SubInvoices forWork;
 
     public FactureService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit,
                           FactureRepository factures, FactureLineRepository facLines,
                           PurchaseOrderRepository pos, BonLivraisonRepository bls,
                           StockItemRepository items,
-            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match, InvoiceTaxes taxes) {
+            DomainEventService domainEvents, FactureRules rules, FactureQuery query, InvoiceMatch match, InvoiceTaxes taxes, SubInvoices forWork) {
+        this.forWork = forWork;
         this.taxes = taxes;
         this.match = match;
         this.rules = rules;
@@ -123,7 +126,8 @@ public class FactureService {
                                         String reference, LocalDate invoiceDate, LocalDate dueDate,
                                         BigDecimal amountHt, BigDecimal amountTva, BigDecimal amountTtc,
                                         UUID documentId, String notes,
-                                        List<CreateFactureLineRequest> lines, BigDecimal withheldAmount, List<InvoiceTaxes.Asked> taxes) {
+                                        List<CreateFactureLineRequest> lines, BigDecimal withheldAmount, List<InvoiceTaxes.Asked> taxes,
+                                        SubInvoices.Answer sub) {
         @com.fasterxml.jackson.annotation.JsonCreator
         public CreateFactureRequest {}
 
@@ -133,7 +137,7 @@ public class FactureService {
                                     BigDecimal amountTtc, UUID documentId, String notes,
                                     List<CreateFactureLineRequest> lines, BigDecimal withheldAmount) {
             this(projectId, supplierPartyId, bcId, blId, reference, invoiceDate, dueDate, amountHt, amountTva,
-                    amountTtc, documentId, notes, lines, withheldAmount, null);
+                    amountTtc, documentId, notes, lines, withheldAmount, null, null);
         }
 
         /** Before V1.3 (no withheld amount). */
@@ -243,6 +247,7 @@ public class FactureService {
         rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
         factures.saveAndFlush(f);
         taxes.store(f, detail, me.getId());
+        if (req.sub() != null) forWork.answer(me, f.getId(), req.sub());   // T155: « Pour quelle situation ? »
 
         List<FactureLineResponse> lineResps = new ArrayList<>();
         if (req.lines() != null) {
@@ -314,6 +319,7 @@ public class FactureService {
         if (req.reference() != null) f.setReference(req.reference().isBlank() ? null : req.reference());
         if (req.supplierPartyId() != null) {
             validateSupplier(req.supplierPartyId(), me.getOrgId());
+            if (!req.supplierPartyId().equals(f.getSupplierPartyId())) forWork.forget(me.getOrgId(), factureId);
             f.setSupplierPartyId(req.supplierPartyId());
         }
         if (req.invoiceDate() != null) f.setInvoiceDate(req.invoiceDate());
@@ -427,6 +433,7 @@ public class FactureService {
         }
         rules.checkComplete(f);
         rules.refuseDuplicate(f.getOrgId(), f.getId(), f.getSupplierPartyId(), f.getReference(), f.getInvoiceDate());
+        forWork.accept(me, factureId, reason);       // T155: joined to an attachement, or « Autre chose »
         match.accept(auth, me, factureId, reason);   // T23: not more than received, not dearer than ordered
         f.setStatus(FactureStatus.VALIDATED);
         f.setUpdatedAt(Instant.now());

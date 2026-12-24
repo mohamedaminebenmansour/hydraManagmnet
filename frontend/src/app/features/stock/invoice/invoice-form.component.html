@@ -39,6 +39,10 @@
       @if (!from()) { <hydra-field label="Photo ou PDF de la facture" for="f-file" [optional]="true"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field> }
     </section>
 
+    @if (question(); as q) {
+      <section><app-sub-answer [question]="q" [amount]="ttc()" [answer]="answer()" (answerChange)="answered.set(true); answer.set($event); dirty.set(true)" /></section>
+    }
+
     <section>
       <h2>Ce qui est facturé</h2>
       @if (linesFailed()) {

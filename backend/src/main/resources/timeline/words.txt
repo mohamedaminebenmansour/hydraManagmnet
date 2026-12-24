@@ -89,10 +89,16 @@ amount_ht = Montant HT | money
 amount_tva = TVA | money
 amount_ttc = Montant TTC | money
 withheld_amount = Retenue à la source | money
+sub_contract_id = Pour le travail du contrat | ref:sub_contract
+sub_other = Pour autre chose que son travail | bool
 document_id = Facture numérisée | file
 match_reason = Raison de l'écart accepté
 match_accepted_by = Écart accepté par | ref:app_user
 match_accepted_at = Écart accepté le | time
+
+[facture_situation] Situation (title = attachment_id)
+facture_id = -
+attachment_id = Situation | ref:sub_attachment
 
 [facture_tax] Taxe
 facture_id = -
