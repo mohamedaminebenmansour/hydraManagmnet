@@ -36,8 +36,8 @@ Money `numeric(18,3)`, `org_id` and isolation everywhere, nothing deleted.
 | `price_request_line` | item, quantity, unit | What must be compared: **the quantity is ours**, not the supplier's |
 | `supplier_quote` | supplier, request (optional), number, day, valid until, discount %, transport INCLUDED / EXTRA / UNKNOWN and its amount, delivery days, payment days, printed total HT, document, **read by** TYPED / EXCEL / TEXT_PDF / AI, state DRAFT / CHECKED / CANCELLED | The paper as it was sent |
 | `supplier_quote_line` | position, reference and **words of the supplier**, item (empty until linked), quantity, unit, unit price, discount %, VAT rate, printed line total, **what the reader read** (kept unchanged), doubt | What was read stays beside what the person confirmed |
-| `supplier_item_name` | supplier, reference or words (normalised key), item, **factor** between his unit and ours, who, when | « Many names »: taught once |
-| `item_trait` | item, family, DN, PN, length, angle, material | Two valves are the same only when these are the same |
+| `supplier_item_name` | supplier, reference **and** words (normalised key), unit, item, **factor** between his unit and ours, who, when | « Many names »: taught once |
+| characteristics of a material | family, DN, DE, PN, length, angle… : `docs/modules/stock/catalogue.md` (T136), not in S1 | Two valves are the same only when these are the same |
 | `price_choice` | request line, quote line chosen, reason, order created | Why this supplier; also which quotes **lost** |
 
 `item_alias` (V30) has no supplier and no unit: it stays the search help of the stock.
@@ -48,7 +48,7 @@ Money `numeric(18,3)`, `org_id` and isolation everywhere, nothing deleted.
 - **DV1 — A quote is a photograph.** Once « Vérifié » it does not change; a correction is a new version that names the old one.
 - **DV2 — Read is not confirmed.** Whatever read it, a quote is a draft until a person confirms it. A draft enters no comparison, no order, no history.
 - **DV3 — The arithmetic is checked.** quantity × price − discount = line total, and Σ lines = total HT, to 0,005 per line. A line that does not fall right is a doubt; a quote with a doubt is not « Vérifié ».
-- **DV4 — A name is linked by a person, once.** The same supplier with the same reference (or the same words) is then linked alone, and it says so. HYDRA may **propose** a material with the same traits; it never links alone the first time.
+- **DV4 — A name is linked by a person, once.** The same supplier with the same reference, the same words and the same unit is then linked alone, and it says so. The reference alone only proposes: one reference is printed for several lengths. HYDRA may **propose** a material with the same traits; it never links alone the first time.
 - **DV5 — Different traits, different materials.** DN, PN, length, angle or type that differ are never proposed as the same.
 - **DV6 — Same unit, or a factor.** A pipe sold by the bar of 6 m is compared by the metre: 60,000 the bar = 10,000 the metre. No factor = not compared, and said.
 - **DV7 — Compared for our quantity.** Cost of a quote = Σ (our quantity × net unit price) + its transport. Never a sum of unit prices.
