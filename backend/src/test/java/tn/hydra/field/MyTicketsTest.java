@@ -90,10 +90,10 @@ class MyTicketsTest {
         assertThat(total(gerant, "PENDING")).isZero();
         assertThat(JsonPath.<Object>read(home(gerant), "$.tickets")).isNull();
 
-        // No FIELD_CREATE: neither the card nor the list. Another company: nothing.
+        // No FIELD_CREATE: no card, and nobody's ticket in the list (T148: it holds their own papers only). Another company: nothing.
         String hse = company.signIn(company.member("HSE"));
         assertThat(JsonPath.<Object>read(home(hse), "$.tickets")).isNull();
-        assertThat(company.get(hse, "/api/field-entries?source=mine").statusCode()).isEqualTo(403);
+        assertThat(total(hse, "PENDING")).isZero();
         TestCompany other = new TestCompany(jdbc, encoder, port);
         assertThat(JsonPath.<Object>read(home(other.signIn(other.gerant)), "$.tickets")).isNull();
     }

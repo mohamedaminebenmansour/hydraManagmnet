@@ -469,8 +469,16 @@ public class DocumentService {
      */
     void assertCanUpload(Authentication auth, AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (jdbc.queryForList("select 1 from project_member where project_id = ? and user_id = ? and (can_upload or project_role in ('ADMIN', 'MANAGER'))", projectId, me.getId()).isEmpty())
-            throw new tn.hydra.common.BusinessRuleException("UPLOAD_NOT_ALLOWED", "Vous n'avez pas le droit de téléverser dans ce projet");
+
+        Boolean allowed = jdbc.query("""
+                select (can_upload = true or project_role in ('ADMIN','MANAGER')) as ok
+                from project_member
+                where project_id = ? and user_id = ?
+                """, rs -> rs.next() ? rs.getBoolean("ok") : false, projectId, me.getId());
+
+        if (!Boolean.TRUE.equals(allowed))
+            throw new tn.hydra.common.BusinessRuleException("UPLOAD_NOT_ALLOWED",
+                    "Vous n'avez pas le droit de téléverser dans ce projet");
     }
 
     private Ticket loadTicket(UUID ticketId, UUID orgId) {
