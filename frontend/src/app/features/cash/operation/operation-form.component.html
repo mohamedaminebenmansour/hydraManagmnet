@@ -27,6 +27,9 @@
             <span>
               <strong>@if (start().factureId) { {{ s.party()?.name }}, facture } @else { Facture } {{ f.reference || 'sans numéro' }}</strong>
               <em>Reste {{ money(f.leftToPay) }} TND@if (f.dueDate) {, échéance {{ f.dueDate | date: 'dd/MM/yyyy' }}}. {{ f.projectName }}</em>
+              @if (f.netToPay != null) {
+                <hydra-peek label="Où en est la facture"><hydra-bar label="Où en est la facture" [parts]="progress(f)" /></hydra-peek>
+              }
             </span>
             @if (!start().factureId) { <hydra-button kind="quiet" icon="close" label="Retirer" (press)="s.dropInvoice()" /> }
           </div>
@@ -50,13 +53,13 @@
 
       @if (s.kind() !== 'IN') {
         <hydra-field [label]="s.kind() === 'OUT' ? 'Payé depuis' : 'De'" for="op-from" [origin]="s.accountOrigin()" [error]="errors().from">
-          <hydra-pick inputId="op-from" [options]="accounts()" [chosen]="accountName(s.from())" [invalid]="!!errors().from" placeholder="Compte ou caisse"
+          <hydra-pick inputId="op-from" remember="compte" [options]="accounts()" [chosen]="accountName(s.from())" [invalid]="!!errors().from" placeholder="Compte ou caisse"
                       (picked)="s.setAccount('from', $event?.id ?? null)" />
         </hydra-field>
       }
       @if (s.kind() !== 'OUT') {
         <hydra-field [label]="s.kind() === 'IN' ? 'Reçu sur' : 'Vers'" for="op-to" [origin]="s.kind() === 'IN' ? s.accountOrigin() : ''" [error]="errors().to">
-          <hydra-pick inputId="op-to" [options]="accounts()" [chosen]="accountName(s.to())" [invalid]="!!errors().to" placeholder="Compte ou caisse"
+          <hydra-pick inputId="op-to" remember="compte" [options]="accounts()" [chosen]="accountName(s.to())" [invalid]="!!errors().to" placeholder="Compte ou caisse"
                       (picked)="s.setAccount('to', $event?.id ?? null)" />
         </hydra-field>
       }
@@ -64,7 +67,7 @@
       @if (s.kind() !== 'TRANSFER') {
         @if (!s.invoice()) {
           <hydra-field label="Chantier" for="op-site" [optional]="s.kind() === 'IN'" [origin]="s.projectOrigin()" [error]="errors().project">
-            <hydra-pick inputId="op-site" [options]="siteOptions()" [chosen]="siteName()" [invalid]="!!errors().project" placeholder="Choisir le chantier"
+            <hydra-pick inputId="op-site" remember="chantier" [options]="siteOptions()" [chosen]="siteName()" [invalid]="!!errors().project" placeholder="Choisir le chantier"
                         (picked)="s.setProject($event?.id ?? null)" />
           </hydra-field>
         }

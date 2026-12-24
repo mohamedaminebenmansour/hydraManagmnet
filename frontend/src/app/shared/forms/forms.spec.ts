@@ -5,7 +5,7 @@ import { PickComponent, PickOption } from './pick.component';
 import { leaveGuard } from './leave.guard';
 import { readMoney } from './money-text';
 import { DateInputComponent } from './date-input.component';
-import { dateText, readDate } from './date-text';
+import { dateText, quickDates, readDate } from './date-text';
 
 describe('shared/forms', () => {
   it('reads a date day first, whatever the browser language, and refuses a date that does not exist', () => {
@@ -30,6 +30,47 @@ describe('shared/forms', () => {
     box.value = '32/01/2027'; box.dispatchEvent(new Event('input')); f.detectChanges();
     expect(f.componentInstance.value()).toBe('');
     expect(box.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('date: the usual dates in one press, on the calendar of the person (T138)', () => {
+    const late = new Date(2027, 0, 31, 0, 20);
+    expect(quickDates('past', late).map(q => q.value)).toEqual(['2027-01-31', '2027-01-30']);
+    expect(quickDates('due', new Date(2028, 1, 1)).map(q => q.value)).toEqual(['2028-02-01', '2028-02-29']);
+    expect(quickDates('due', new Date(2026, 11, 5))[1].value).toBe('2026-12-31');
+    const f = TestBed.createComponent(DateInputComponent);
+    f.componentRef.setInput('inputId', 'd');
+    f.detectChanges();
+    expect(f.nativeElement.querySelectorAll('button').length).withContext('only where a page asks for it').toBe(0);
+    f.componentRef.setInput('quick', 'past');
+    f.detectChanges();
+    const yesterday = f.nativeElement.querySelectorAll('button')[1] as HTMLButtonElement;
+    expect(yesterday.textContent).toBe('Hier');
+    yesterday.click(); f.detectChanges();
+    expect(f.componentInstance.value()).toBe(quickDates('past')[1].value);
+    expect(f.nativeElement.querySelector('input').value).toBe(dateText(quickDates('past')[1].value));
+    expect(yesterday.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('list: the last choice comes first, and only when it helps (T138)', () => {
+    localStorage.removeItem('hydra-last-essai');
+    const list: PickOption[] = [{ id: '1', label: 'PRJ-A' }, { id: '2', label: 'PRJ-B' }, { id: '3', label: 'PRJ-C', detail: 'Nord' }];
+    const make = (options: PickOption[]) => {
+      const f = TestBed.createComponent(PickComponent);
+      f.componentRef.setInput('inputId', 'p'); f.componentRef.setInput('options', options); f.componentRef.setInput('remember', 'essai');
+      f.detectChanges();
+      const box = f.nativeElement.querySelector('input') as HTMLInputElement;
+      box.click(); f.detectChanges();
+      return { f, box, lines: () => Array.from<HTMLElement>(f.nativeElement.querySelectorAll('.opt')).map(o => o.textContent!.trim()) };
+    };
+    const a = make(list);
+    expect(a.lines()).toEqual(['PRJ-A', 'PRJ-B', 'PRJ-CNord']);
+    a.f.nativeElement.querySelectorAll('.opt')[2].click();
+    const b = make(list);
+    expect(b.lines()).toEqual(['PRJ-CDernier choix · Nord', 'PRJ-A', 'PRJ-B']);
+    b.box.value = 'prj'; b.box.dispatchEvent(new Event('input')); b.f.detectChanges();
+    expect(b.lines()[0]).withContext('a search keeps its own order').toBe('PRJ-A');
+    expect(make(list.slice(0, 2)).lines()).withContext('no longer in the list').toEqual(['PRJ-A', 'PRJ-B']);
+    localStorage.removeItem('hydra-last-essai');
   });
 
   it('reads every way of writing an amount, and never rounds in silence', () => {

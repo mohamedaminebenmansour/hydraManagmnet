@@ -10,6 +10,9 @@ import { PickComponent } from '@app/shared/forms/pick.component';
 import { TreeGridComponent, TreeRow } from '@app/shared/list/tree-grid.component';
 import { MessageService } from 'primeng/api';
 import { AlertComponent } from '@app/shared/ui/alert.component';
+import { BarComponent, BarPart } from '@app/shared/ui/bar.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
+import { PeekComponent } from '@app/shared/ui/peek.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
@@ -31,7 +34,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [AlertComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
+  imports: [AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
     MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -59,6 +62,13 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
         <hydra-alert tone="info" title="Mois clôturé" text="Ce mois ne change plus." /><hydra-alert tone="ok" title="Payé" />
         <div class="line"><hydra-button label="Une erreur" (press)="failed()" />
           <hydra-button label="Une réussite" (press)="done()" /></div>
+      </div>
+
+      <h2>Où on en est, détail, attente</h2>
+      <div class="form">
+        <hydra-bar label="Facture" [parts]="parts" />
+        <div class="line"><span>Facture FA-7</span><hydra-peek label="Détail"><hydra-bar label="Facture FA-7" [parts]="parts" /></hydra-peek></div>
+        <div class="card"><hydra-loading [lines]="2" /></div>
       </div>
 
       <h2>Boutons</h2>
@@ -95,8 +105,9 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
         <hydra-field label="Montant" for="m-a"><hydra-money-input inputId="m-a" [big]="true" [value]="1250.5" /></hydra-field>
         <hydra-field label="Montant" for="m-b" error="Saisissez le montant."><hydra-money-input inputId="m-b" [invalid]="true" /></hydra-field>
         <hydra-field label="Chantier" for="m-c" origin="Chantier de cette caisse">
-          <hydra-pick inputId="m-c" [options]="sites" [chosen]="site()" (picked)="site.set($event?.label ?? '')" /></hydra-field>
-        <hydra-field label="Date" for="m-e"><hydra-date-input inputId="m-e" value="2026-02-03" /></hydra-field>
+          <hydra-pick inputId="m-c" remember="modele" [options]="sites" [chosen]="site()" (picked)="site.set($event?.label ?? '')" /></hydra-field>
+        <hydra-field label="Date" for="m-e"><hydra-date-input inputId="m-e" quick="past" value="2026-02-03" /></hydra-field>
+        <hydra-field label="Échéance" for="m-g"><hydra-date-input inputId="m-g" quick="due" /></hydra-field>
         <hydra-field label="Désignation" for="m-d" [optional]="true" help="Ce qui sera écrit sur le bon."><input id="m-d" class="hy-input" /></hydra-field>
         <hydra-field label="Justificatif" for="m-f" [optional]="true"><hydra-file-input inputId="m-f" /></hydra-field>
         <hydra-photos hint="facultatives" />
@@ -144,6 +155,7 @@ export class ModelesComponent {
   ];
   private readonly asker = inject(AskService);
   private readonly messages = inject(MessageService);
+  protected readonly parts: BarPart[] = [{ label: 'Payé', value: 6000, tone: 'done' }, { label: 'En validation', value: 1500, tone: 'doing' }, { label: 'Reste à payer', value: 2500, tone: 'left' }];
   protected failed(): void { this.messages.add({ severity: 'error', summary: 'Paiement refusé', detail: 'La caisse n\'a pas assez d\'argent.' }); }
   protected done(): void { this.messages.add({ severity: 'success', summary: 'Payé', detail: 'Le bon est classé.' }); }
   protected readonly steps = ['-50', '-100', '-200', '-300', '-400', '-500', '-600', '', '-800', '-900', '-950'];

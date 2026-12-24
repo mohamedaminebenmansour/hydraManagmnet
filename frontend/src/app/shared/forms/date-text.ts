@@ -29,3 +29,13 @@ export function dateText(iso: string | null | undefined): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
   return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso ?? '');
 }
+
+/** What is chosen most: `past` for what already happened, `due` for what will be paid. */
+export type QuickDates = 'past' | 'due';
+
+/** « Aujourd'hui », « Hier », « Fin du mois », on the calendar of the person (not UTC: after midnight it would be the day before). */
+export function quickDates(kind: QuickDates, now = new Date()): { label: string; value: string }[] {
+  const iso = (d: number, m = now.getMonth()) => new Date(now.getFullYear(), m, d).toLocaleDateString('sv-SE');
+  const today = { label: 'Aujourd\'hui', value: iso(now.getDate()) };
+  return [today, kind === 'past' ? { label: 'Hier', value: iso(now.getDate() - 1) } : { label: 'Fin du mois', value: iso(0, now.getMonth() + 1) }];
+}

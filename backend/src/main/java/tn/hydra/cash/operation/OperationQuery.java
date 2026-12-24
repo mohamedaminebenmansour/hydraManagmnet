@@ -32,7 +32,8 @@ public class OperationQuery {
     /** One answer of the search: a third party, or one of its open invoices. */
     public record Who(UUID partyId, String name, String type, UUID factureId, String reference, BigDecimal leftToPay) {}
 
-    public record Invoice(UUID id, String reference, LocalDate dueDate, BigDecimal leftToPay, UUID projectId, String projectName) {}
+    public record Invoice(UUID id, String reference, LocalDate dueDate, BigDecimal leftToPay, UUID projectId, String projectName,
+                          BigDecimal netToPay, BigDecimal paid, BigDecimal inProgress) {}
 
     /** label: for the whole rest of the invoice; partLabel: for a part of it. accountOrigin says why the account is there. */
     public record Prepared(UUID accountId, String accountOrigin, UUID partyId, String partyName, String partyType, UUID projectId,
@@ -174,7 +175,7 @@ public class OperationQuery {
 
     /** Arguments: me, company. Reading what is left to pay asks for the right of « À payer ». */
     private static final String INVOICES = """
-            select f.id, f.reference, f.due_date, f.project_id, p.name as project_name, f.supplier_party_id, f.bc_id, b.left_to_pay,
+            select f.id, f.reference, f.due_date, f.project_id, p.name as project_name, f.supplier_party_id, f.bc_id, b.left_to_pay, b.net_to_pay, b.paid, b.in_progress,
                    (select count(*) from payment_allocation_state a where a.facture_id = f.id and a.state <> 'NONE') as payments
               from facture f join facture_balance b on b.facture_id = f.id join project p on p.id = f.project_id
               join app_user u on u.id = ? and hydra_has_permission(u.id, 'CASH_SUBMIT')
@@ -183,7 +184,8 @@ public class OperationQuery {
 
     private static Invoice invoice(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Invoice(rs.getObject("id", UUID.class), rs.getString("reference"), rs.getObject("due_date", LocalDate.class),
-                rs.getBigDecimal("left_to_pay"), rs.getObject("project_id", UUID.class), rs.getString("project_name"));
+                rs.getBigDecimal("left_to_pay"), rs.getObject("project_id", UUID.class), rs.getString("project_name"),
+                rs.getBigDecimal("net_to_pay"), rs.getBigDecimal("paid"), rs.getBigDecimal("in_progress"));
     }
 
     /** The account this person used last for this kind of operation, if it is still open. */
