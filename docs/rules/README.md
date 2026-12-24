@@ -10,7 +10,7 @@ Always: `AGENTS.md` §3 and `docs/AI-RULES.md`.
 | **Backend** | `22` §2 (BE) | `…Controller` speaks HTTP, `…Service` writes, `…Query` reads, `…Rules` holds pure rules. One user action = one transaction. Check a permission, never a role |
 | **Database** | `22` §3 (DB), `docs/core/DB-ROLES.md`, `docs/core/CHANGE-IMPACT.md` | Never edit an applied migration. Every table: `org_id`, isolation policy, history. Money `numeric(18,3)` |
 | **Frontend** | `22` §4 (FE), `docs/core/FRONT-FOUNDATION.md`, then the plan `docs/core/FRONT-V2.md` (FV, waits for the owner) | OnPush + signals. Lists use `shared/list/`. A feature never imports another feature |
-| **Design** | `docs/core/DESIGN-RULES.md`, `UX-RULES.md`, `VIEWS-RULES.md` (same folder), `22` §5 (DS) | French text; colour + icon + word; daily task = 1 click; table, filters, total, « Exporter Excel » |
+| **Design** | **`docs/core/DESIGN-PLAN.md` first (D266)**, then `docs/core/DESIGN-RULES.md`, `UX-RULES.md`, `VIEWS-RULES.md` (same folder), `22` §5 (DS) | French text; colour + icon + word; daily task = 1 click; table, filters, total, « Exporter Excel » |
 | **Performance** | `22` §1 (PERF) | Pages on the server, no query in a loop, exports in a stream |
 | **Who sees what** (roles, menu, routes, folders, session) | `docs/core/ACCESS-MATRIX.md`, `docs/product/ROLES-AND-ACCESS.md` | Same right on the menu, the page, the API, the rows and the files. Hiding is not protecting |
 | **Money** | `docs/modules/cash/README.md`, `docs/modules/cash/QUI-FAIT-FOI.md`, `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 | Posted money is never edited; balances are computed |

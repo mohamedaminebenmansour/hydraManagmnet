@@ -2,7 +2,7 @@
 
 23/12/2026, at the owner's request. **Proposal, not approved. No application code.** Task **T107**. It completes `1-COMPONENTS.md`; it does not replace `FRONT-V2.md` (D151).
 **24/12/2026: the owner said yes to five small steps before the trial (D261).** From this page they take `hydra-alert`, `hydra-peek` (both built) and « where a message goes »; the lights (§4) and the replacement of old pieces (§5, step 4) still wait.
-Order: the owner validates the style, then step 1 is built.
+**24/12/2026 (D266): the owner accepted the style decisions, with four lights instead of eight, after the trial.**
 
 ## 1. Why
 Counted on `main` c0dd9ff, folder `frontend/src/app/features`:
@@ -43,7 +43,7 @@ One function turns a server refusal into a sentence and says where it goes (fiel
 | No network | « Gardé sur ce téléphone », with the number waiting | When sent |
 
 ## 4. Warning lights, by role
-Eight at most, fixed places, above « À faire ». Off = checked and well. Dashed = not measured; never shown as well.
+Four at most (D266), fixed places, above « À faire ». Off = checked and well. Dashed = not measured; never shown as well.
 The server returns the state and the time of the check, from the same query as the page it opens: no second calculation.
 Chosen by **permission**, never by the name of a role. The code between brackets is today's `HomeQuery` or `AlertKind`.
 
@@ -80,6 +80,6 @@ Trial of 4 weeks on one site. Targets are proposals; nothing is measured yet.
 - The five timed tasks of `docs/plan-metier/51`, part F, before and after step 3.
 
 ## 7. Questions for the owner
-1. Style: the seven decisions of the [style guide](../../core/maquette/guide-de-style.html).
+1. ~~Style: the seven decisions of the [style guide](../../core/maquette/guide-de-style.html).~~ Answered (D266): yes to six; four lights, not eight.
 2. Create the roles Magasinier and Métreur, or give their rights to an existing role?
 3. The limits that turn a light orange or red: keep today's values for the trial?

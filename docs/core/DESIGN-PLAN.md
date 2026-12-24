@@ -1,7 +1,7 @@
 # Design plan — one book, five levels, 32 pages
 
-24/12/2026, asked by the owner. **Proposal, not approved. Documents only, no application code.** Task **T146**.
-Model to press: [`maquette/plan-design.html`](maquette/plan-design.html) (invented data). Decisions asked: §9.
+24/12/2026, asked by the owner. **Approved by the owner on 24/12/2026: the four decisions of §9 (D266).** Task **T146**. Nothing of it is coded yet.
+Model to press: [`maquette/plan-design.html`](maquette/plan-design.html) (invented data). Decisions: §9.
 
 ## 1. The problem, in numbers
 Read in the code of `main` at `163934cf` (`*.manifest.ts`, `core/modules/places.spec.ts`, `features/`).
@@ -47,7 +47,7 @@ Construction is complex; HYDRA cannot remove that. It decides **who meets it, an
 | Opening a line | Panel (`UX-RULES` §4), page in most lists | Panel to look and to act; page only from a link or « Ouvrir » |
 | Phone | Web first (`DESIGN-RULES` §8), native app (D255) | D255: the phone app for the site; the web stays usable on a phone |
 
-After the owner's yes, these eight lines are corrected **in the old documents**, so nobody finds the old answer.
+These eight lines were corrected **in the old documents** the same day.
 
 ## 4. Structure: 56 pages become 32
 A merged page keeps every act, right and address (the old one redirects). The old pages become **views** of it, chosen by state buttons; each person
@@ -200,24 +200,24 @@ Nothing new to install. The structure of `FRONT-V2` §6 stays; four additions.
 `tools/guards` gains two counts that may only go down: pages in the menu, and old pieces (`p-dialog`, `p-button`, raw `pi pi-`).
 A view costs no loading before it is opened. The limit of the first load (500 kB) does not change.
 
-## 9. Order, and decisions asked
+## 9. Order, and decisions
 One step, one branch, one pull request. **Nothing here blocks the trial on a real site.** Never design and money rules in the same pull request.
 
 | Step | Content | Before the trial? |
 |---|---|---|
 | 0 | Close what the « Sous-traitant » role can read of others on the page of an article (DP-23), with its test | **Yes, first** |
-| 1 | The owner answers; the eight disagreements corrected in the old documents; words of §6 | **Yes** |
+| 1 | The eight disagreements corrected in the old documents (**done**); words of §6 on the screens | **Yes** |
 | 2 | `views` in the manifest; the two easy merges: Essais, Devis | Yes, if there is time |
 | 3 | The five tasks of `plan-metier/51` F, timed with three people, on the model then on HYDRA | **Yes** |
 | 4 | `hydra-record`, `hydra-work-list`; Comptes drawn, tried, then built | After |
 | 5 | The other merges, one place at a time: Argent, Achats, Chantiers, Stock, Réglages | After |
 | 6 | Space of the subcontractor (`product/SUBCONTRACT-MODEL.md`) | After three real answers |
 
-| # | Decision | Recommended |
+| # | Decision | Answer of the owner, 24/12/2026 |
 |---|---|---|
 | 1 | The five levels (§2) and the rules DP-01 to DP-32 | Yes |
 | 2 | 32 pages instead of 56 (§4), « Comptes » tried first | Yes |
-| 3 | The words of §6 | Yes, « Ordre de paiement » after the accountant |
+| 3 | The words of §6 | Yes; « Ordre de paiement » only after the accountant |
 | 4 | The seven decisions of the style guide (T107) | Yes to six; the eight lights become **four**, after the trial |
 
 ## 10. How we know it is easier
