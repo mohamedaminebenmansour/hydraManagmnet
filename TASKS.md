@@ -199,7 +199,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
-Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123).
+Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`35` D123). A plan is ready (24/12/2026, `hydra_v0` `docs/PLAN.md`): it starts only when the owner lifts D123. Its server part is step 1: `docs/modules/terrain-mobile.md` §0 (SV1 to SV10). Task numbers are taken on that day.
 
 ## Shared findings
 

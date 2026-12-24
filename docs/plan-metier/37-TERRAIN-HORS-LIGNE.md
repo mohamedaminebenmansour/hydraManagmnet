@@ -1,5 +1,7 @@
 # 37 — Le terrain hors ligne : application mobile et synchronisation
 
+> **24/12/2026** : idées et raisons. Le plan actuel de l'application, avec la table de ce qu'il remplace ici, est dans le dépôt `hydra_v0`, `docs/PLAN.md` (§6). Ce que le serveur répond : `docs/modules/terrain-mobile.md` §0.
+
 Date : 13/12/2026. Réponse du propriétaire : **sur les chantiers, le réseau est rare, parfois
 absent ; au bureau, toujours présent.** L'exception prévue dans `35` §10 s'applique : l'application
 mobile hors ligne entre dans la **V1**, limitée aux saisies de terrain.

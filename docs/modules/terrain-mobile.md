@@ -6,6 +6,36 @@
 > 25 §H (screens T1–T7, click budget), DESIGN-RULES « Mode Terrain ».
 > Status: **plan**, nothing coded. Each step in §11 is one branch.
 
+> **24/12/2026 — read this first.** The plan of the app is now in its own repository: `hydra_v0`, `AGENTS.md` then `docs/PLAN.md` (steps 0 to 9, proposed, the owner's yes is awaited, D123 still holds).
+> This page keeps what the **server** answers. §0 below wins over the rest of this page, over `37` §6 and over `docs/product/MOBILE-APP.md`.
+
+## 0. What the server must offer to the app (step 1 of the app plan)
+
+### Already there
+| Need | Where |
+|---|---|
+| Work, delivery, cash ticket, with photos and the id made by the phone (sent twice = one) | `POST /api/field-entries`, `SiteEntryService`: 5 files, 5 MB each, JPEG, PNG, WebP or PDF |
+| Sheet of the day by trade and machine, last team proposed | `/api/site-days` (`docs/modules/field/feuille-du-jour.md`) |
+| My cash box, my tickets | `/api/my-cash-boxes` (`ma-caisse.md`), home page (`mes-tickets.md`) |
+| Accept or refuse with a reason | `SiteEntryService.accept`, `refuse` |
+
+### To build
+| # | Need | Rule |
+|---|---|---|
+| SV1 | **Sign-in of a phone**, registered, long, revocable by the office (§5 `mobile_device`, `mobile_refresh_token`) | Length after the last contact: a company setting, 30 days by default. The rights are read at each call, never kept in the phone's token |
+| SV2 | `GET /api/mobile/bootstrap`: person, rights, sites, articles in use, trades, settings (voice and video seconds, Wi-Fi for photos) | Only the sites of the person (`hydra_sees_project`) |
+| SV3 | `POST /api/mobile/entries`: up to 50, answer **per entry** `created` / `duplicate` / `rejected` + reason | Same services as the office pages. Never a second set of rules |
+| SV4 | `PUT /api/mobile/media/{id}`: one photo or voice of an entry already received, with its SHA-256 | **Replaces TER-03**: entry first, media after. The entry says how many files it waits for |
+| SV5 | `GET /api/mobile/changes?after=` : statuses, reasons, articles, settings | Cursor = sequence of the server, never a clock |
+| SV6 | Position, accuracy, false-position sign, clock gap, author's phone on the entry; `source` = `mobile` | Shown to the office, never blocks |
+| SV7 | Kind « PAPER »: ticket, supplier invoice, delivery note, other. A ticket is today's CASH entry. The others reach a list « Papiers à classer » | A paper never makes an invoice or a payment by itself |
+| SV8 | An id from the phone for « Problème » (`/api/tickets/with-photos` has none) and voice files | Sent twice = one |
+| SV9 | « Demander de l'argent »: a request of the holder of a box, that follows a circuit | It moves no money. Spec first (`cash`) |
+| SV10 | `contract/mobile/examples/*.json`, read by a server test; the same files are in `hydra_v0` | A changed field breaks a test on both sides |
+
+Each new column or table takes the next free migration number on the day (the V59 and V60 of §5 are old).
+Later steps of the app: workers by name (step 5, new records, after the lawyer's answer O12), decisions on the phone (6), account of a subcontractor (7), map (8, after T90).
+
 ## 1. Purpose
 
 Site staff record what happens on site (photo, voice, GPS, offline) on their phone,
@@ -65,7 +95,7 @@ A correction is a new entry pointing to the first one (`parent_entry_id`), never
 |---|---|
 | TER-01 | Every entry and every media carries a `client_key` (UUID made on the phone at capture). Same key twice = same result, nothing created twice (OFF-01). |
 | TER-02 | The server answers each item of a batch separately: `created`, `duplicate` (with the existing id) or `rejected` (with a reason the phone shows). One bad item never blocks the others. |
-| TER-03 | Media first, entry second. An entry that references a media not yet received is kept as `waiting_media` and completed when the file arrives. |
+| TER-03 | *(replaced by SV4)* Media first, entry second. An entry that references a media not yet received is kept as `waiting_media` and completed when the file arrives. |
 | TER-04 | `occurred_at` comes from the phone, `received_at` from the server; both are shown (OFF-06). An `occurred_at` more than 7 days old or in the future is accepted but flagged. |
 | TER-05 | A `PROBLEM` entry creates a ticket PROBLEME (project, ouvrage, category, GPS) with its photos as phase BEFORE; `FIX_DONE` adds phase AFTER photos; `TL_VALIDATE` / `TL_REJECT` add timeline lines. Done on the server, in the same transaction as the entry. |
 | TER-06 | `WORK` and `RECEPTION` entries are stored now and shown on the map; they feed progress (PROGRESS-AND-METRE) and stock (V30) in later steps, not in this module. |
