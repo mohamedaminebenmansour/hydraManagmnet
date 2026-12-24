@@ -264,7 +264,7 @@ commune → flux d'argent V1 avec la boîte des saisies → M0 API de synchronis
 
 | # | Décision |
 |---|---|
-| D123 | Le bureau d'abord ; le mobile après le flux d'argent V1. Remplace D109 |
+| D123 | Le bureau d'abord ; le mobile après le flux d'argent V1. Remplace D109. **Levée le 24/12/2026 par le gérant pour les étapes 0 à 4 de l'application** (`hydra_v0` `docs/PLAN.md`, D255) |
 | D124 | Les saisies de terrain sont un objet à part, vérifié au bureau, alimenté d'abord par le web puis par le mobile (SAI-01…06) |
 | D125 | Limite de 3 mois avant de démarrer le mobile ; maquette vue par 3 utilisateurs SOC-A avant de coder les écrans |
 

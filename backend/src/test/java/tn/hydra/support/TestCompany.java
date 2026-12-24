@@ -169,6 +169,30 @@ public final class TestCompany {
         return "--" + edge + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\n\r\n" + value + "\r\n";
     }
 
+    // ── phone app (T128) ────────────────────────────────────────────────────────────────────────────────────────
+
+    /** Signs in as the site app does; the token of the phone. */
+    public String phone(UUID user) {
+        return JsonPath.read(ok(phoneSignIn(user, "")), "$.token");
+    }
+
+    /** more: other fields of the body, « ,"code":"…" ». */
+    public HttpResponse<String> phoneSignIn(UUID user, String more) {
+        return phone(null, "POST", "/api/mobile/sign-in", "{\"email\":\"" + user + "@hydra.test\",\"password\":\"" + secret + "\"" + more + "}");
+    }
+
+    /** A call of the app: a token, no cookie. */
+    public HttpResponse<String> phone(String token, String method, String path, String body) {
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).header("Content-Type", "application/json")
+                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        if (token != null) request.header("Authorization", "Bearer " + token);
+        try {
+            return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     public HttpResponse<String> put(String session, String path, String body) { return call(session, "PUT", path, body); }
 
     public HttpResponse<String> delete(String session, String path) { return call(session, "DELETE", path, null); }

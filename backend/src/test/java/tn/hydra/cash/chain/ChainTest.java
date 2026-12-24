@@ -92,7 +92,7 @@ class ChainTest {
         assertThat(JsonPath.<Boolean>read(c, "$.went[0].waiting")).as("nothing left the bank yet").isTrue();
         assertThat(JsonPath.<String>read(c, "$.went[1].name")).isEqualTo("PRJ-A");
         assertThat(number(c, "$.went[2].amount")).as("as on the page of the invoice").isEqualTo(600.0);
-        assertThat(c).as("never a balance").doesNotContain("50000").doesNotContain("49600");
+        assertThat(withoutIds(c)).as("never a balance").doesNotContain("50000").doesNotContain("49600");
 
         UUID bare = UUID.fromString(JsonPath.read(ok(co.post(asFinance, "/api/cash/movements/submit-payment",
                 co.payment("75").replace(",\"noInvoiceReason\":\"Avance\"", ""))), "$.movement.id"));
@@ -118,7 +118,7 @@ class ChainTest {
         // The buyer sees the purchase and no money; finance has no stock right: no delivery step, and nothing says there is none.
         String buyer = ok(co.get(co.signIn(co.member("ACHAT")), "/api/chain/invoices/" + invoice));
         assertThat(states(buyer)).containsExactly("ORDER DONE", "DELIVERY DONE", "INVOICE DONE");
-        assertThat(buyer).doesNotContain("400");
+        assertThat(withoutIds(buyer)).doesNotContain("400");
         assertThat(states(ok(co.get(asFinance, "/api/chain/payments/" + payment)))).noneMatch(s -> s.startsWith("DELIVERY"));
 
         String hse = co.signIn(co.member("HSE"));
@@ -146,6 +146,9 @@ class ChainTest {
         List<String> codes = JsonPath.read(chain, "$.steps[*].code"), states = JsonPath.read(chain, "$.steps[*].state");
         return java.util.stream.IntStream.range(0, codes.size()).mapToObj(i -> codes.get(i) + " " + states.get(i)).toList();
     }
+
+    /** An id is drawn at random and can hold the digits of an amount: it is taken out before looking for one. */
+    private static String withoutIds(String body) { return body.replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "id"); }
 
     private static double number(String body, String path) { return JsonPath.<Number>read(body, path).doubleValue(); }
 }

@@ -157,7 +157,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
 
     <p-dialog header="Déconnecter les autres appareils" [visible]="showRevoke()" (visibleChange)="showRevoke.set($event)"
               [modal]="true" [style]="{width: '420px'}">
-      <p>Vous allez être déconnecté de tous les autres appareils. Continuer ?</p>
+      <p>Vous allez être déconnecté de tous les autres appareils, et de l'application du téléphone. Continuer ?</p>
       <ng-template pTemplate="footer">
         <p-button label="Annuler" [text]="true" (onClick)="showRevoke.set(false)"></p-button>
         <p-button label="Déconnecter" icon="pi pi-power-off" severity="danger"
