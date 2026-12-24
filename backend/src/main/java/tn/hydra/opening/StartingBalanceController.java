@@ -13,8 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.UUID;
 
@@ -31,33 +29,29 @@ public class StartingBalanceController {
 
     private final StartingBalanceQuery query;
     private final StartingCheckService service;
-    private final AppUserRepository users;
 
-    public StartingBalanceController(StartingBalanceQuery query, StartingCheckService service, AppUserRepository users) {
+    public StartingBalanceController(StartingBalanceQuery query, StartingCheckService service) {
         this.query = query;
         this.service = service;
-        this.users = users;
     }
 
     @GetMapping
     public StartingBalanceQuery.Page list(@RequestParam(required = false) String kind, @RequestParam(required = false) String state, @RequestParam(required = false) UUID target,
                                           @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
-        return query.list(me(auth), kind, state, target, q, page, size);
+        return query.list(query.me(auth), kind, state, target, q, page, size);
     }
 
     @GetMapping("/export")
     public ResponseEntity<byte[]> export(@RequestParam(required = false) String kind, @RequestParam(required = false) String state, @RequestParam(required = false) String q, Authentication auth) {
         return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"soldes-de-depart.xlsx\"")
-                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).body(query.export(me(auth), kind, state, q));
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")).body(query.export(query.me(auth), kind, state, q));
     }
 
     @PostMapping("/{kind}/{ref}/check")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void check(@PathVariable String kind, @PathVariable UUID ref, @RequestBody StartingCheckService.CheckRequest body, Authentication auth) { service.check(me(auth), kind, ref, body); }
+    public void check(@PathVariable String kind, @PathVariable UUID ref, @RequestBody StartingCheckService.CheckRequest body, Authentication auth) { service.check(query.me(auth), kind, ref, body); }
 
     @PostMapping("/{kind}/{ref}/undo")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void undo(@PathVariable String kind, @PathVariable UUID ref, @RequestBody StartingCheckService.UndoRequest body, Authentication auth) { service.undo(me(auth), kind, ref, body); }
-
-    private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
+    public void undo(@PathVariable String kind, @PathVariable UUID ref, @RequestBody StartingCheckService.UndoRequest body, Authentication auth) { service.undo(query.me(auth), kind, ref, body); }
 }

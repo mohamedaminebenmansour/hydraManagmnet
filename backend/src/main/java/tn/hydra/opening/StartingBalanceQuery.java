@@ -1,9 +1,11 @@
 package tn.hydra.opening;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.math.BigDecimal;
 import java.sql.Date;
@@ -73,7 +75,14 @@ public class StartingBalanceQuery {
 
     private final JdbcTemplate jdbc;
 
-    public StartingBalanceQuery(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final AppUserRepository users;
+
+    public StartingBalanceQuery(JdbcTemplate jdbc, AppUserRepository users) {
+        this.jdbc = jdbc;
+        this.users = users;
+    }
+
+    public AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
 
     /** target: only the balance of this contract, market or pot. state: TODO or DONE. */
     public Page list(AppUser me, String kind, String state, UUID target, String q, int page, int size) {
