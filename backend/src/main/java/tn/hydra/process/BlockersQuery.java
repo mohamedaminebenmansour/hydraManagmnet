@@ -62,7 +62,7 @@ public class BlockersQuery {
     private static final String BOX_LEFT = "BOX_LEFT";
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     /** Work given by a right: the gérant may always do it, so the gérant is named only when no other person can. */
-    private static final List<String> BY_RIGHT = List.of("BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL", "MONEY_CHECK", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY");
+    private static final List<String> BY_RIGHT = List.of("BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY");
 
     private record Person(UUID id, String name, LocalDate absentUntil) {
         boolean absent() { return absentUntil != null; }

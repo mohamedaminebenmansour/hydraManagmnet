@@ -1,0 +1,98 @@
+package tn.hydra.mobile;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.ticket.TicketStatus;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.math.BigDecimal;
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * T129 (SV5): what became of the entries of this person, from the phone or typed at the office. The whole list each time, not
+ * « since the last time »: it is short (90 days), it repairs a phone that missed something, and no change can be skipped.
+ */
+@Service
+public class MobileMine {
+
+    private static final int DAYS = 90, MAX = 1000;
+
+    /**
+     * state: PENDING, ACCEPTED or REFUSED; for a PROBLEM the state of its ticket, with its words in stateLabel.
+     * MONEY: ACCEPTED when somebody sends the money, stateLabel says where it is. TEAM: ACCEPTED, the sheet of the day is written.
+     * files: the ids already received. result: what the office kept (« 38 ML »). article: null while the entry waits, the phone knows the name of articleId.
+     */
+    public record Item(UUID id, String kind, UUID projectId, String state, String stateLabel, Instant capturedAt, Instant decidedAt,
+                       String decidedBy, String reason, String result, String note, String partyName, String paperRef, BigDecimal quantity,
+                       String uom, BigDecimal amount, UUID articleId, String article, UUID correctsId, List<UUID> files) {}
+
+    public record Mine(List<Item> items) {}
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+
+    public MobileMine(JdbcTemplate jdbc, AppUserRepository users) {
+        this.jdbc = jdbc;
+        this.users = users;
+    }
+
+    @Transactional(readOnly = true)
+    public Mine read(Authentication auth) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        return new Mine(jdbc.query("""
+                select e.id, e.kind, e.project_id, e.status as state, null as state_label, e.captured_at, e.decided_at, d.full_name as decided_by, e.refuse_reason as reason,
+                       case when e.done_quantity is not null then trim(to_char(e.done_quantity, 'FM999999999990.###'), '.') || ' ' || e.done_uom end as result,
+                       e.note, e.party_name, e.paper_ref, e.quantity, e.uom, e.amount, coalesce(e.article_id, e.asked_article_id) as article_id,
+                       e.article_label as article, e.corrects_id,
+                       (select array_agg(m.id order by m.created_at, m.id) from site_media m where m.entry_id = e.id) as files, e.received_at
+                  from site_entry e left join app_user d on d.id = e.decided_by
+                 where e.org_id = ? and e.author_id = ? and (e.status = 'PENDING' or coalesce(e.decided_at, e.received_at) > now() - make_interval(days => ?))
+                union all
+                select s.id, 'PROBLEM', t.project_id, t.status, t.status, s.captured_at, t.closed_at, null, null, null,
+                       t.description, null, null, null, null, null, null, t.title, null,
+                       (select array_agg(m.id order by m.created_at, m.id) from site_problem_media m where m.problem_id = s.id), s.received_at
+                  from site_problem s join ticket t on t.id = s.ticket_id
+                 where s.org_id = ? and s.author_id = ? and (t.status not in ('CLOSED', 'CANCELLED') or s.received_at > now() - make_interval(days => ?))
+                union all
+                select r.id, 'MONEY', coalesce(r.project_id, p.project_id), case r.status when 'SENT' then 'ACCEPTED' else r.status end,
+                       case when r.status = 'SENT' then case m.status when 'DRAFT' then 'Accordé, envoi à valider' when 'IN_TRANSIT' then 'Argent en route'
+                                                                      when 'POSTED' then 'Argent reçu' else 'Envoi annulé' end end,
+                       r.captured_at, r.decided_at, d.full_name, r.refuse_reason,
+                       case when m.id is not null then trim(to_char(m.amount, 'FM999999999990.###'), '.') || ' TND' end,
+                       r.reason, null, null, null, null, r.amount, null, p.name, null, null, r.created_at
+                  from money_request r join cash_pot p on p.id = r.pot_id left join app_user d on d.id = r.decided_by left join cash_movement m on m.id = r.movement_id
+                 where r.org_id = ? and r.asked_by = ? and (r.status = 'PENDING' or r.decided_at > now() - make_interval(days => ?))
+                union all
+                select h.id, 'TEAM', y.project_id, 'ACCEPTED', 'Reçu', h.captured_at, h.received_at, null, null, null,
+                       null, null, null, h.people, null, null, null, null, null, null, h.received_at
+                  from site_day_phone h join site_day y on y.id = h.day_id
+                 where h.org_id = ? and h.author_id = ? and h.received_at > now() - make_interval(days => ?)
+                 order by received_at desc, id limit ?
+                """, (rs, i) -> item(rs), me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS,
+                me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS, MAX));
+    }
+
+    private static Item item(ResultSet rs) throws SQLException {
+        String label = rs.getString("state_label");
+        Array files = rs.getArray("files");
+        return new Item(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getObject("project_id", UUID.class), rs.getString("state"),
+                label == null ? null : "PROBLEM".equals(rs.getString("kind")) ? TicketStatus.from(label).label() : label, at(rs, "captured_at"), at(rs, "decided_at"), rs.getString("decided_by"),
+                rs.getString("reason"), rs.getString("result"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
+                rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getObject("article_id", UUID.class),
+                rs.getString("article"), rs.getObject("corrects_id", UUID.class), files == null ? List.of() : List.of((UUID[]) files.getArray()));
+    }
+
+    private static Instant at(ResultSet rs, String column) throws SQLException {
+        Timestamp t = rs.getTimestamp(column);
+        return t == null ? null : t.toInstant();
+    }
+}

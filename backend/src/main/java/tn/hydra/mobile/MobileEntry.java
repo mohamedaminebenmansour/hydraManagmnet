@@ -1,0 +1,37 @@
+package tn.hydra.mobile;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * T129: what the site app sends and receives (contract/mobile/examples, the same files in hydra_v0). A field that an old
+ * app does not send is null; a field that this server does not know is ignored.
+ */
+public final class MobileEntry {
+
+    private MobileEntry() {}
+
+    /** sentAt: clock of the phone at this moment; the server keeps the gap with its own. */
+    public record Batch(Instant sentAt, List<Entry> entries) {}
+
+    /**
+     * kind: RECEPTION, WORK, CASH, PAPER, PROBLEM, TEAM or MONEY. files: how many photos and voices will follow.
+     * paperKind: INVOICE, DELIVERY, OTHER (PAPER only). category, blocking: PROBLEM only.
+     * team: TEAM only, who is present today. boxId: MONEY only, the box that asks for the amount.
+     */
+    public record Entry(UUID id, UUID projectId, String kind, Instant capturedAt, String note, String partyName, String paperRef,
+                        BigDecimal quantity, String uom, BigDecimal amount, UUID articleId, UUID correctsId, String paperKind,
+                        String category, Boolean blocking, Integer files, Position position, List<Present> team, UUID boxId) {}
+
+    /** hours: of each person. contractId: people of this subcontractor, null = ours. */
+    public record Present(String trade, BigDecimal count, BigDecimal hours, UUID contractId) {}
+
+    public record Position(BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, Instant at, Boolean mocked) {}
+
+    /** state: created, duplicate, rejected (code and message: the person must do something) or retry (our fault: send again later). */
+    public record Result(UUID id, String state, String code, String message) {}
+
+    public record Results(List<Result> results) {}
+}

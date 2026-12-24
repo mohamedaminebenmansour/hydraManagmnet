@@ -23,7 +23,7 @@ export const CASH_MANIFEST: ModuleManifest = {
     { label: 'À expliquer (banque)', icon: 'pi-question-circle', path: '/tresorerie/a-expliquer', perm: PERM.BANK_RECONCILE, color: '#1d4ed8', order: 55,
       tab: { place: 'argent', group: 'Chaque jour', label: 'Banque', order: 5, also: ['/tresorerie/non-vues'] } },
     { label: 'Caisses et comptes', icon: 'pi-wallet', path: '/tresorerie/caisses', perm: PERM.CASH_READ, color: '#0d9488', order: 31,
-      tab: { place: 'argent', group: 'Chaque jour', label: 'Caisses', order: 4 } },
+      tab: { place: 'argent', group: 'Chaque jour', label: 'Caisses', order: 4, also: ['/tresorerie/demandes'] } },
     { label: 'Écarts de caisse', icon: 'pi-exclamation-triangle', path: '/tresorerie/ecarts', perm: PERM.CASH_READ, color: '#7c3aed', order: 56,
       tab: { place: 'argent', group: 'Contrôler', label: 'Écarts de caisse', order: 12 } },
     { label: 'Sous-traitants et fournisseurs', icon: 'pi-users', path: '/tresorerie/parties', perm: PERM.CASH_READ, color: '#0d9488', order: 57,

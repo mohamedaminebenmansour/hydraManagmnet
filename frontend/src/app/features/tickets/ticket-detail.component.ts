@@ -73,6 +73,8 @@ export class TicketDetailComponent implements OnInit {
   visaTransitions = computed(() => this.isVisa() ? this.actions() : []);
   beforePhotos = computed(() => this.photos().filter(p => p.phase === 'BEFORE'));
   afterPhotos = computed(() => this.photos().filter(p => p.phase === 'AFTER'));
+  /** T129: said on the phone with the problem. */
+  voices = computed(() => this.photos().filter(p => p.phase === 'VOICE'));
   deliverables = computed(() => this.photos().filter(p => p.phase === 'DELIVERABLE'));
   canAddPhoto = computed(() => this.actions().includes('ADD_PHOTO'));
   creatorName = computed(() => this.timeline().find(e => e.kind === 'SYSTEM')?.authorName ?? null);

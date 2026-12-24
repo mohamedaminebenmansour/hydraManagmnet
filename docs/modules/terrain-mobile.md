@@ -23,20 +23,22 @@
 | # | What | Where |
 |---|---|---|
 | SV1 | **Sign-in of a phone** (T128, D255, V136): one token per phone, stopped by the office, 30 days after the last contact by default. It replaces the access and refresh tokens and the tables of §5 | `docs/modules/user/connexion-telephone.md` |
-| SV2, first part | `GET /api/mobile/start`: person, rights of this moment, time of the server | `mobile/MobileStart` |
+| SV2 | `GET /api/mobile/start`: person, rights of this moment, only the sites where this person may write with their articles (no price), kinds of problem, settings. ETag: 304 when nothing changed. The hour is in the header `Date` | `mobile/MobileStart` |
+| SV3 | `POST /api/mobile/entries`: `{sentAt, entries[≤50]}`, answer per entry `created`, `duplicate`, `rejected` (code, message) or `retry` (our fault, send again). Each entry is its own transaction | `mobile/MobileIntake`, `field/SiteEntryIntake` (same rules as the office page) |
+| SV4 | `PUT /api/mobile/media/{id}?entryId&kind=PHOTO\|VOICE&sha256`, body = raw JPEG or M4A, 5 MB. 201 received, 200 already here, 400 `MEDIA_DAMAGED` (send again), 404 `ENTRY_NOT_FOUND` (send the entry first), 409 `TOO_MANY_PHOTOS`. At most 6 files, said by `files` of the entry | `mobile/MobileFiles`, `field/SiteEntryFiles` |
+| SV5 | `GET /api/mobile/entries`: what became of my entries, waiting or of the last 90 days, with the ids of the files received. ETag. **The whole list, no cursor**: a sequence can skip a change written by a longer transaction; the whole short list also repairs a phone that missed something | `mobile/MobileMine` |
+| SV6 | Position, accuracy, false-position sign, clock gap, phone; `source` = `mobile`. A wrong clock or position never refuses an entry; a moment in the future is kept as now, with the gap | `site_entry`, `site_problem` (V137) |
+| SV7 | Kind `PAPER` with `paperKind` `INVOICE`, `DELIVERY`, `OTHER`. The office presses « Classer » in « Saisies à vérifier » (filter « Papier à classer »); it makes no invoice and no payment | `SiteEntryService.accept` |
+| SV8 | Kind `PROBLEM`: a ticket « Problème chantier », `category` from `start`, `blocking` = high priority; its voice is on the page of the ticket | `mobile/MobileProblems` |
+| SV9 | « Demander de l'argent » (T130, D257, V138): kind `MONEY` with `boxId`, `amount`, `note`. It moves no money; the office sends a transfer or refuses with a reason | `cash/request/`, `docs/modules/cash/demande-argent.md` |
+| SV10 | `contract/mobile/examples/*.json`, read by `MobileEntriesTest`; the same files are in `hydra_v0` | A changed field breaks a test on both sides |
+
+| SV11 | « Équipe du jour »: kind `TEAM` with `team: [{trade, count, hours, contractId}]` writes the sheet of the day (T59). Said again the same day, it replaces the people; machines, note and quantities stay. The sheet written by somebody else is not changed in silence (`DAY_EXISTS`). `start` gives the `trades` of the company and the last `team` of each site. « Mon argent »: `GET /api/mobile/money`, the same numbers as « Ma caisse », ETag | `mobile/MobileTeam`, `mobile/MobileMoney` |
+
+Settings of the company (« Entreprise », « Connexion », « Téléphones de chantier »): days signed in 30, voice 60 s, photos at once or on Wi-Fi, hour of the reminder 18 h.
 
 ### To build
-| # | Need | Rule |
-|---|---|---|
-| SV2 | The rest of `GET /api/mobile/start`: sites, articles in use, trades, settings (voice and video seconds, Wi-Fi for photos) | Only the sites of the person (`hydra_sees_project`) |
-| SV3 | `POST /api/mobile/entries`: up to 50, answer **per entry** `created` / `duplicate` / `rejected` + reason | Same services as the office pages. Never a second set of rules |
-| SV4 | `PUT /api/mobile/media/{id}`: one photo or voice of an entry already received, with its SHA-256 | **Replaces TER-03**: entry first, media after. The entry says how many files it waits for |
-| SV5 | `GET /api/mobile/changes?after=` : statuses, reasons, articles, settings | Cursor = sequence of the server, never a clock |
-| SV6 | Position, accuracy, false-position sign, clock gap, author's phone on the entry; `source` = `mobile` | Shown to the office, never blocks |
-| SV7 | Kind « PAPER »: ticket, supplier invoice, delivery note, other. A ticket is today's CASH entry. The others reach a list « Papiers à classer » | A paper never makes an invoice or a payment by itself |
-| SV8 | An id from the phone for « Problème » (`/api/tickets/with-photos` has none) and voice files | Sent twice = one |
-| SV9 | « Demander de l'argent »: a request of the holder of a box, that follows a circuit | It moves no money. Spec first (`cash`) |
-| SV10 | `contract/mobile/examples/*.json`, read by a server test; the same files are in `hydra_v0` | A changed field breaks a test on both sides |
+Nothing for steps 0 to 4.
 
 Each new column or table takes the next free migration number on the day (the V59 and V60 of §5 are old).
 Later steps of the app: workers by name (step 5, new records, after the lawyer's answer O12), decisions on the phone (6), account of a subcontractor (7), map (8, after T90).

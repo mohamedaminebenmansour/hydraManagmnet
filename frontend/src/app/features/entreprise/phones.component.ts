@@ -2,14 +2,16 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
-import { PhonesService, SitePhone, SitePhones } from '@app/core/services/phones.service';
+import { PhoneSetting, PhonesService, SitePhone, SitePhones } from '@app/core/services/phones.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 
-const DAYS = [7, 14, 30, 60, 90];
+const DAYS = [7, 14, 30, 60, 90], VOICE = [30, 60, 120, 180], HOURS = [16, 17, 18, 19, 20];
+/** The choices, with the value of the company when it is another one. */
+const withOwn = (list: number[], own: number | null | undefined) => own == null || list.includes(own) ? list : [...list, own].sort((a, b) => a - b);
 const STATES: Record<SitePhone['state'], [Tone, string]> = {
   ON: ['ok', 'Connecté'], STOPPED: ['off', 'Arrêté'], SILENT: ['wait', 'À reconnecter'],
 };
@@ -26,8 +28,25 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
       @if (failed()) { <hydra-error text="Impossible de lire la liste des téléphones." (retry)="load()" /> }
       @else if (saved(); as s) {
         <hydra-field label="Un téléphone reste connecté" for="ph-days" help="Compté depuis son dernier contact avec HYDRA. Ce qui n'est pas encore envoyé reste sur le téléphone.">
-          <select #d id="ph-days" class="hy-input" [disabled]="busy()" (change)="change(+d.value)">
-            @for (x of options(); track x) { <option [value]="x" [selected]="x === s.signedInDays">{{ x }} jours</option> }
+          <select #d id="ph-days" class="hy-input" [disabled]="busy()" (change)="change({ signedInDays: +d.value })">
+            @for (x of days(); track x) { <option [value]="x" [selected]="x === s.setting.signedInDays">{{ x }} jours</option> }
+          </select>
+        </hydra-field>
+        <hydra-field label="Durée d'un message vocal" for="ph-voice">
+          <select #v id="ph-voice" class="hy-input" [disabled]="busy()" (change)="change({ voiceSeconds: +v.value })">
+            @for (x of voice(); track x) { <option [value]="x" [selected]="x === s.setting.voiceSeconds">{{ x }} secondes au plus</option> }
+          </select>
+        </hydra-field>
+        <hydra-field label="Envoyer les photos" for="ph-wifi" help="Les saisies partent toujours tout de suite. Une photo pèse environ 0,5 Mo.">
+          <select #w id="ph-wifi" class="hy-input" [disabled]="busy()" (change)="change({ photosOnWifi: w.value === 'wifi' })">
+            <option value="now" [selected]="!s.setting.photosOnWifi">Dès qu'il y a du réseau</option>
+            <option value="wifi" [selected]="s.setting.photosOnWifi">Seulement avec le Wi-Fi</option>
+          </select>
+        </hydra-field>
+        <hydra-field label="Rappeler les saisies qui ne sont pas parties" for="ph-hour">
+          <select #h id="ph-hour" class="hy-input" [disabled]="busy()" (change)="change({ reminderHour: h.value ? +h.value : null })">
+            <option value="" [selected]="s.setting.reminderHour === null">Jamais</option>
+            @for (x of hours(); track x) { <option [value]="x" [selected]="x === s.setting.reminderHour">À {{ x }} h</option> }
           </select>
         </hydra-field>
         <ul>
@@ -62,7 +81,9 @@ export class PhonesComponent {
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
   protected readonly stopping = signal<string | null>(null);
-  protected readonly options = computed(() => [...new Set([...DAYS, this.saved()?.signedInDays ?? 30])].sort((a, b) => a - b));
+  protected readonly days = computed(() => withOwn(DAYS, this.saved()?.setting.signedInDays));
+  protected readonly voice = computed(() => withOwn(VOICE, this.saved()?.setting.voiceSeconds));
+  protected readonly hours = computed(() => withOwn(HOURS, this.saved()?.setting.reminderHour));
 
   constructor() { this.load(); }
 
@@ -71,10 +92,12 @@ export class PhonesComponent {
     this.api.list().subscribe({ next: r => this.saved.set(r), error: () => this.failed.set(true) });
   }
 
-  protected change(days: number): void {
+  protected change(part: Partial<PhoneSetting>): void {
+    const now = this.saved()?.setting;
+    if (!now) return;
     this.busy.set(true);
-    this.api.change(days).subscribe({
-      next: r => { this.busy.set(false); this.saved.set(r); this.msgs.add({ severity: 'success', summary: 'Durée enregistrée' }); },
+    this.api.change({ ...now, ...part }).subscribe({
+      next: r => { this.busy.set(false); this.saved.set(r); this.msgs.add({ severity: 'success', summary: 'Réglage enregistré' }); },
       error: err => { this.busy.set(false); this.load(); this.msgs.add({ severity: 'error', summary: 'Enregistrement impossible', detail: serverMessage(err, 'Réessayez.') }); },
     });
   }

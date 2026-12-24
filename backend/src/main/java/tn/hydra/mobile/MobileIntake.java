@@ -1,0 +1,100 @@
+package tn.hydra.mobile;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import tn.hydra.auth.phone.PhoneTokens;
+import tn.hydra.common.BusinessRuleException;
+import tn.hydra.cash.request.MoneyRequestService;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.field.SiteEntryIntake;
+import tn.hydra.field.SiteEntryIntake.FromPhone;
+import tn.hydra.field.SiteEntryService.NewEntry;
+import tn.hydra.mobile.MobileEntry.Batch;
+import tn.hydra.mobile.MobileEntry.Entry;
+import tn.hydra.mobile.MobileEntry.Position;
+import tn.hydra.mobile.MobileEntry.Result;
+import tn.hydra.mobile.MobileEntry.Results;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+/** T129 (SV3): each entry is its own transaction and has its own answer: one bad entry never stops the others. */
+@Service
+public class MobileIntake {
+
+    private static final Logger log = LoggerFactory.getLogger(MobileIntake.class);
+    private static final int MAX = 50, MAX_FILES = 6;
+    private static final long DAY = 86_400;
+
+    private final SiteEntryIntake entries;
+    private final MobileProblems problems;
+    private final MobileTeam team;
+    private final MoneyRequestService money;
+
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money) {
+        this.entries = entries;
+        this.problems = problems;
+        this.team = team;
+        this.money = money;
+    }
+
+    Results receive(Authentication auth, Batch b) {
+        if (b == null || b.entries() == null || b.entries().isEmpty()) throw new BadRequestException("ENTRIES_REQUIRED", "Aucune saisie à recevoir.");
+        if (b.entries().size() > MAX) throw new BadRequestException("TOO_MANY_ENTRIES", MAX + " saisies au maximum par envoi.");
+        UUID phone = PhoneTokens.phoneOf(auth);
+        Integer gap = b.sentAt() == null ? null : (int) Math.clamp(Duration.between(Instant.now(), b.sentAt()).toSeconds(), -3650 * DAY, 3650 * DAY);
+        return new Results(b.entries().stream().map(e -> one(auth, e, phone, gap)).toList());
+    }
+
+    private Result one(Authentication auth, Entry e, UUID phone, Integer gap) {
+        UUID id = e == null ? null : e.id();
+        try {
+            if (id == null) throw new BadRequestException("ENTRY_ID_REQUIRED", "La saisie n'a pas d'identifiant.");
+            return new Result(id, save(auth, e, from(e, phone, gap)) ? "created" : "duplicate", null, null);
+        } catch (BadRequestException x) {
+            return new Result(id, "rejected", x.getCode(), x.getMessage());
+        } catch (BusinessRuleException x) {
+            return new Result(id, "rejected", x.getCode(), x.getMessage());
+        } catch (ResourceNotFoundException x) {
+            return new Result(id, "rejected", x.getCode(), x.getMessage());
+        } catch (AccessDeniedException x) {
+            return new Result(id, "rejected", "FORBIDDEN", "Vous n'avez plus le droit de faire cette saisie. Voyez avec le bureau.");
+        } catch (RuntimeException x) {
+            log.error("Entry {} of phone {} not received", id, phone, x);
+            return new Result(id, "retry", "SERVER", "HYDRA n'a pas pu recevoir cette saisie. Elle repartira seule.");
+        }
+    }
+
+    private boolean save(Authentication auth, Entry e, FromPhone from) {
+        if ("PROBLEM".equals(e.kind())) {
+            require(auth, "PERM_TICKET_WRITE");
+            return problems.receive(auth, e, from);
+        }
+        require(auth, "PERM_FIELD_CREATE");
+        if ("TEAM".equals(e.kind())) return team.receive(auth, e, from);
+        if ("MONEY".equals(e.kind())) return money.ask(auth, new MoneyRequestService.Ask(e.id(), e.boxId(), e.amount(), e.note(), e.projectId(), from.phoneId(), e.capturedAt()));
+        return entries.receive(auth, new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),
+                e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId()), from);
+    }
+
+    /** A half position, or one outside the world, is left out: a bad sensor never blocks an entry. */
+    private static FromPhone from(Entry e, UUID phone, Integer gap) {
+        int files = e.files() == null ? 0 : e.files();
+        if (files < 0 || files > MAX_FILES) throw new BadRequestException("TOO_MANY_PHOTOS", MAX_FILES + " fichiers au maximum par saisie.");
+        Position p = e.position();
+        boolean good = p != null && p.lat() != null && p.lng() != null && Math.abs(p.lat().doubleValue()) <= 90 && Math.abs(p.lng().doubleValue()) <= 180;
+        if (!good) return new FromPhone(phone, gap, null, null, null, null, false, files, e.paperKind());
+        boolean measured = p.accuracyM() != null && p.accuracyM().signum() >= 0 && p.accuracyM().doubleValue() < 1_000_000;
+        return new FromPhone(phone, gap, p.lat(), p.lng(), measured ? p.accuracyM() : null, p.at(), Boolean.TRUE.equals(p.mocked()), files, e.paperKind());
+    }
+
+    private static void require(Authentication auth, String right) {
+        if (auth.getAuthorities().stream().noneMatch(a -> right.equals(a.getAuthority()))) throw new AccessDeniedException(right);
+    }
+}

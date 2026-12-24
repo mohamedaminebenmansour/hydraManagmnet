@@ -20,6 +20,7 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.filter.ShallowEtagHeaderFilter;
 import tn.hydra.auth.phone.PhoneTokenFilter;
 import tn.hydra.auth.phone.PhoneTokens;
 import tn.hydra.security.HydraUserDetailsService;
@@ -62,6 +63,10 @@ public class SecurityConfig {
             .exceptionHandling(e -> e.authenticationEntryPoint(
                     (request, response, ex) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)));
         http.addFilterBefore(new PhoneTokenFilter(phones), BasicAuthenticationFilter.class);
+        // Opening the app costs a few bytes when nothing changed (304). Weak, or the server would no longer compress.
+        ShallowEtagHeaderFilter unchanged = new ShallowEtagHeaderFilter();
+        unchanged.setWriteWeakETag(true);
+        http.addFilterBefore(unchanged, PhoneTokenFilter.class);
         http.addFilterAfter(new TenantContextFilter(jdbc), BasicAuthenticationFilter.class);
         return http.build();
     }

@@ -193,7 +193,7 @@ is_private = Privé | bool
 [ticket_attachment] Pièce jointe
 ticket_id = -
 document_id = Fichier | file
-phase = Moment | BEFORE:Avant, AFTER:Après, OTHER:Autre, DELIVERABLE:Livrable
+phase = Moment | BEFORE:Avant, AFTER:Après, OTHER:Autre, DELIVERABLE:Livrable, VOICE:Message vocal
 
 [cash_movement] Opération
 movement_type = Sens | IN:Entrée, OUT:Sortie, TRANSFER:Transfert
@@ -598,7 +598,10 @@ answer_days = Jours pour la réponse | number
 sort_order = -
 
 [site_entry] Saisie de terrain
-kind = Type | RECEPTION:Réception, WORK:Travaux faits, CASH:Ticket de caisse
+kind = Type | RECEPTION:Réception, WORK:Travaux faits, CASH:Ticket de caisse, PAPER:Papier à classer
+paper_kind = Papier | INVOICE:Facture, DELIVERY:Bon de livraison, OTHER:Autre papier
+phone_id = -
+files_expected = -
 source = Saisie depuis | web:Bureau, mobile:Téléphone
 author_id = Auteur | ref:app_user
 reported_by = Signalé par
@@ -660,6 +663,7 @@ starts_on = À partir du | date
 hour_cost = Coût d'une heure | money | @COST_READ
 
 [site_media] Photo
+kind = Nature | PHOTO:Photo, VOICE:Message vocal
 entry_id = -
 document_id = Fichier | file
 imported = Prise avant, puis importée | bool
@@ -989,3 +993,29 @@ used_at = Utilisé le | time
 user_id = Personne | ref:app_user
 token_hash = -
 expires_at = Jusqu'au | time
+
+[money_request] Demande d'argent
+pot_id = Caisse | ref:cash_pot
+amount = Montant demandé | money
+reason = Motif
+asked_by = Demandé par | ref:app_user
+captured_at = Demandé le | time
+phone_id = -
+status = Réponse | PENDING:Attend, SENT:Acceptée, REFUSED:Refusée
+decided_by = Répondu par | ref:app_user
+decided_at = Répondu le | time
+refuse_reason = Raison du refus
+movement_id = -
+
+[site_day_phone] Équipe dite sur le téléphone
+day_id = -
+phone_id = -
+author_id = Dit par | ref:app_user
+people = Personnes | number
+captured_at = Dit le | time
+received_at = Arrivé le | time
+clock_gap_seconds = -
+lat = -
+lng = -
+accuracy_m = -
+position_mocked = -

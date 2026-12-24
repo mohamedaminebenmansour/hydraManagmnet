@@ -1,7 +1,8 @@
 /** V1.8 (D148) — field entries: types of /api/field-entries, French labels and the rules of the decision form. */
 import { StatusLook } from '@app/shared/list/grid.component';
 
-export type EntryKind = 'RECEPTION' | 'WORK' | 'CASH';
+export type EntryKind = 'RECEPTION' | 'WORK' | 'CASH' | 'PAPER';
+export type PaperKind = 'INVOICE' | 'DELIVERY' | 'OTHER';
 export type EntryStatus = 'PENDING' | 'ACCEPTED' | 'REFUSED';
 
 export interface SiteEntry {
@@ -45,6 +46,8 @@ export interface SiteEntry {
   /** T114: the article said on site, and the subcontractor who did the work (said at the check). */
   askedArticleKey?: string | null;
   madeBy?: string | null;
+  /** T129: what the photographed paper is. */
+  paperKind?: PaperKind | null;
 }
 
 export interface SiteEntryPage { items: SiteEntry[]; total: number; page: number; size: number; totalAmount: number; pending: number }
@@ -97,6 +100,7 @@ export const ENTRY_KINDS: { value: EntryKind; label: string; icon: string; hint:
   { value: 'RECEPTION', label: 'Livraison reçue', icon: 'pi-truck', hint: 'Photo du bon de livraison' },
   { value: 'WORK', label: 'Travaux réalisés', icon: 'pi-wrench', hint: 'Quantité faite sur le chantier' },
   { value: 'CASH', label: 'Bon de caisse', icon: 'pi-wallet', hint: 'Dépense payée en espèces' },
+  { value: 'PAPER', label: 'Papier à classer', icon: 'pi-file', hint: 'Facture, bon ou autre papier' },
 ];
 
 export const ENTRY_STATUSES: { value: EntryStatus; label: string }[] = [
@@ -126,8 +130,11 @@ export function kindOf(kind: EntryKind): { label: string; icon: string } {
   return ENTRY_KINDS.find(k => k.value === kind) ?? ENTRY_KINDS[0];
 }
 
+export const PAPERS: Record<PaperKind, string> = { INVOICE: 'Facture', DELIVERY: 'Bon de livraison', OTHER: 'Autre papier' };
+
 const WARNINGS: Record<string, string> = {
   NO_PHOTO: 'Sans photo',
+  FILES_COMING: 'Photos ou voix en route',
   PHOTO_REUSED: 'Photo déjà utilisée dans une autre saisie',
   LATE: 'Reçue plus de 7 jours après',
   CLOCK: 'Heure du téléphone à vérifier',
@@ -150,6 +157,7 @@ export function resultOf(e: SiteEntry): { label: string; link: string[] | null }
     const state = e.resultStatus === 'POSTED' ? 'payé' : e.resultStatus === 'VOID' ? 'annulé' : 'en attente de validation';
     return { label: `Paiement ${e.resultRef ?? ''} — ${state}`.replace('  ', ' '), link: ['/tresorerie/operations', e.movementId] };
   }
+  if (e.kind === 'PAPER') return { label: 'Papier classé', link: null };
   return { label: `${(e.doneQuantity ?? 0).toLocaleString('fr-FR')} ${e.doneUom ?? ''} — ${e.article ?? 'Hors bordereau'}`
     + (e.madeBy ? ` (fait par ${e.madeBy})` : '')
     + (e.correctedById ? ' (une correction existe)' : ''), link: null };

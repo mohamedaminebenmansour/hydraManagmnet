@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V137** (never V113, V117, V118; V130 to V136 are taken by T118 to T123 and T128), next decision **D256** (D254 is T127), next task **T129**.
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V139** (never V113, V117, V118; V130 to V138 are taken by T118 to T123 and T128 to T130), next decision **D258** (D254 is T127), next task **T131**.
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -198,6 +198,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T123 | **Tests noted on the site** with the phone, their measures and photo, then checked and counted as reports (`docs/modules/market/essais-chantier.md`, V135, D252) | claude | done (merged) | `claude/project-thread-y2qf50-step9` | T122 |
 | T124 | **An invoice of a supplier dated in a closed month is said**, as a control of the company (`docs/modules/platform/controles.md`, no migration, D253) | claude | done (merged) | `feature/closed-month-invoice` | T123 |
 | T128 | **A phone signs in once, the office stops a lost one**: first part of the server for the phone app (`docs/modules/user/connexion-telephone.md`, V136, D255) | claude | review | `claude/project-thread-au2iw4` | T121 |
+| T129 | **The server receives what the phone sends**: entries, photos, voice, papers to file, problems; and says what became of them (`docs/modules/terrain-mobile.md` §0, V137, D256) | claude | review | `claude/project-thread-au2iw4` | T128 |
+| T130 | **The site asks for money and says its team on the phone**, the office answers in one press (`docs/modules/cash/demande-argent.md`, `terrain-mobile.md` SV9 and SV11, V138, D257) | claude | review | `claude/project-thread-au2iw4` | T129 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -230,6 +232,8 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 - **Closed month of an invoice (claude, 2026-12-24)** — T124, D253, branch `feature/closed-month-invoice`, No migration. Next free: V136, D254, T125.
 - **Sign-in of a phone (claude, 2026-12-24)** — T128, D255, V136, branch `claude/project-thread-au2iw4`. Next, in the same series: entries and photos sent by the phone (`docs/modules/terrain-mobile.md` §0, SV2 to SV8, SV10). An address of the app is under `/api/mobile/`, opens with the token only, and is tested with `TestCompany.phone(…)`. Next free: V137, D256, T129.
+- **The phone sends its entries and photos (claude, 2026-12-24)** — T129, D256, V137, after T128 (PR #250). How an entry comes in is now in `field/SiteEntryIntake`, its files in `field/SiteEntryFiles`; `SiteEntryService` keeps the decision. A changed field of the app: change `contract/mobile/examples` first, then copy it to `hydra_v0`. SV9 and SV11 are T130.
+- **Money and team from the phone (claude, 2026-12-24)** — T130, D257, V138, same pull request as T129. The server is ready for steps 0 to 4 of the app; steps 5 to 9 wait for the test on site. Next free: V139, D258, T131.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 

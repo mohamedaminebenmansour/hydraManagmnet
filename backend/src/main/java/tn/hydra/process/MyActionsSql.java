@@ -160,6 +160,13 @@ final class MyActionsSql {
                    and (me.is_owner or hydra_has_permission(me.id, 'CASH_POST')
                         and hydra_sees_money(nm.project_id, nm.from_pot_id, nm.to_pot_id, nm.created_by, me.id))
                 union all
+                select mr.id, null::uuid, coalesce(mr.project_id, mp.project_id), coalesce(mj.name, 'Bureau'), 'MONEY_REQUEST', mr.id,
+                       'Demande d''argent', 'Argent demandé par le chantier', 'PENDING', null::text, mr.created_at, null::timestamptz,
+                       mr.created_at < now() - interval '2 days', concat_ws(' — ', mp.name, left(mr.reason, 80)), mr.amount, 'TODO'
+                  from money_request mr join cash_pot mp on mp.id = mr.pot_id left join project mj on mj.id = coalesce(mr.project_id, mp.project_id)
+                 where mr.org_id = me.org_id and mr.status = 'PENDING' and (me.sees_all or mr.asked_by <> me.id)
+                   and (me.is_owner or hydra_has_permission(me.id, 'CASH_POST') and hydra_sees_pot(mr.pot_id, me.id))
+                union all
                 select sc.id, null::uuid, sp1.project_id, coalesce(sj.name, 'Bureau'), 'CASH_COUNT', sp1.id,
                        'Comptage de caisse', 'Comptage surprise à faire', 'PENDING', null::text,
                        sc.requested_at, null::timestamptz, sc.requested_at < now() - interval '2 days',
@@ -208,7 +215,7 @@ final class MyActionsSql {
                           where ur7.user_id = me.id and rp7.permission_id = 'RIB_APPROVE')))
                 union all
                 select se.id, null::uuid, se.project_id, sj.name, 'SITE_ENTRY', se.id, 'Saisie de terrain',
-                       case se.kind when 'RECEPTION' then 'Livraison à vérifier' when 'WORK' then 'Travaux à vérifier'
+                       case se.kind when 'RECEPTION' then 'Livraison à vérifier' when 'WORK' then 'Travaux à vérifier' when 'PAPER' then 'Papier à classer'
                                     else 'Bon de caisse à vérifier' end,
                        case se.status when 'PENDING' then 'PENDING' when 'ACCEPTED' then 'DONE' else 'REJECTED' end, null::text,
                        se.received_at, se.decided_at, se.status = 'PENDING' and se.received_at < now() - interval '2 days',

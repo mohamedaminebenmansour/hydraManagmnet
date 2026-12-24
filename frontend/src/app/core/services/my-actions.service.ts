@@ -43,6 +43,7 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   BANK_REVIEW: 'Banque à vérifier',
   BANK_APPROVAL: 'Banque à valider',
   MONEY_CHECK: 'Argent à valider',
+  MONEY_REQUEST: 'Argent demandé',
   CASH_COUNT: 'Caisse à compter',
   CASH_SIGN: 'Comptage à signer',
   CASH_GAP: 'Écart de caisse à décider',
@@ -56,6 +57,7 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
 export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 'instanceId'> & { subjectId?: string }): string[] {
   if (a.subjectType === 'CASH_TRANSIT') return ['/tresorerie/operations', a.subjectId ?? ''];   // V1.1: « Reçu »
   if (a.subjectType === 'MONEY_CHECK') return ['/tresorerie/operations', a.subjectId ?? ''];    // T125: « Valider »
+  if (a.subjectType === 'MONEY_REQUEST') return ['/tresorerie/demandes'];                        // T130
   if (a.subjectType === 'BANK_LINE' || a.subjectType === 'BANK_REVIEW' || a.subjectType === 'BANK_APPROVAL') {
     return ['/tresorerie/a-expliquer'];                                                         // V1.2 / D141
   }

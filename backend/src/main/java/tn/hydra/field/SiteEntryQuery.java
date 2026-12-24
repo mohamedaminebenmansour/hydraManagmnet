@@ -43,14 +43,14 @@ public class SiteEntryQuery {
     /** T56. status: also TO_FIX (refused, not sent again) and ACCEPTED_MONTH (accepted this month). source: also mine (what I wrote). */
     public record Filter(UUID projectId, String status, String kind, String source, String q) {}
 
-    /** warnings: NO_PHOTO, PHOTO_REUSED, LATE, CLOCK, NO_POSITION, MOCKED. resultStatus: state of the receipt or payment. */
+    /** warnings: NO_PHOTO, FILES_COMING, PHOTO_REUSED, LATE, CLOCK, NO_POSITION, MOCKED. resultStatus: state of the receipt or payment. */
     public record EntryRow(UUID id, UUID projectId, String projectName, String kind, String source, String status, String authorName,
                            String reportedBy, Instant capturedAt, Instant receivedAt, String note, String partyName, String paperRef,
                            BigDecimal quantity, String uom, BigDecimal amount, long photos, List<String> warnings, boolean canCheck,
                            String decidedByName, Instant decidedAt, String refuseReason, UUID blId, UUID movementId, String resultRef,
                            String resultStatus, String lot, String article, BigDecimal doneQuantity, String doneUom,
                            BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, UUID correctsId, UUID correctedById,
-                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy) {}
+                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind) {}
 
     public record EntryPage(List<EntryRow> items, long total, int page, int size, BigDecimal totalAmount, long pending) {}
 
@@ -163,6 +163,7 @@ public class SiteEntryQuery {
         UUID project = (UUID) e.get("project_id");
         String kind = (String) e.get("kind");
         requireChecker(me, project, kind);
+        if ("PAPER".equals(kind)) return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
         if ("WORK".equals(kind)) {
             return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project), contracts(org, project));
         }
@@ -231,13 +232,14 @@ public class SiteEntryQuery {
 
     private static final String COLUMNS = """
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
-                   (select count(*) from site_media m where m.entry_id = e.id) as photos,
+                   (select count(*) from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') as photos,
                    e.status = 'PENDING' and hydra_can_check_entry(e.project_id, e.kind, ?) as can_check,
                    coalesce(bl.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, cm.status) as result_status,
                    (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
                    (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,
                    array_remove(array[
-                     case when not exists (select 1 from site_media m where m.entry_id = e.id) then 'NO_PHOTO' end,
+                     case when (select count(*) from site_media m where m.entry_id = e.id) < e.files_expected then 'FILES_COMING'
+                          when not exists (select 1 from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') then 'NO_PHOTO' end,
                      case when exists (select 1 from site_media m
                                          join site_media o on o.org_id = m.org_id and o.sha256 = m.sha256 and o.entry_id <> m.entry_id
                                          join site_entry x on x.id = o.entry_id
@@ -268,7 +270,7 @@ public class SiteEntryQuery {
                 rs.getString("result_ref"), rs.getString("result_status"), rs.getString("lot"), rs.getString("article_label"),
                 rs.getBigDecimal("done_quantity"), rs.getString("done_uom"), rs.getBigDecimal("lat"), rs.getBigDecimal("lng"),
                 rs.getBigDecimal("accuracy_m"), rs.getObject("corrects_id", UUID.class), rs.getObject("corrected_by", UUID.class),
-                me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)), rs.getString("asked_article_id"), rs.getString("made_by"));
+                me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)), rs.getString("asked_article_id"), rs.getString("made_by"), rs.getString("paper_kind"));
     }
 
     /** Same name, or the only one that contains what is written on the paper. A suggestion: the person sees it and can change it. */
@@ -342,7 +344,7 @@ public class SiteEntryQuery {
         } else {
             one(w, args, "status", f.status(), STATUSES);
         }
-        one(w, args, "kind", f.kind(), SiteEntryService.KINDS);
+        one(w, args, "kind", f.kind(), SiteEntryIntake.KINDS);
         if ("mine".equals(f.source())) {
             w.append(" and e.author_id = ?");
             args.add(me.getId());
@@ -375,6 +377,7 @@ public class SiteEntryQuery {
     static String kindLabel(String kind) {
         return switch (kind) {
             case "RECEPTION" -> "Livraison reçue";
+            case "PAPER" -> "Papier à classer";
             case "WORK" -> "Travaux réalisés";
             default -> "Bon de caisse";
         };

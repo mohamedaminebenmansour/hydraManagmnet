@@ -87,6 +87,13 @@
             </div>
           </div>
 
+          @if (voices().length) {
+            <div class="photo-group">
+              <h3>Message vocal</h3>
+              @for (p of voices(); track p.id) { <audio controls preload="none" [src]="p.downloadUrl" aria-label="Message vocal"></audio> }
+            </div>
+          }
+
           <!-- TACHE deliverable files -->
           @if (deliverables().length) {
             <div class="photo-group">

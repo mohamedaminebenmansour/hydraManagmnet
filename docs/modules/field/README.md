@@ -11,8 +11,8 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 | Backend | `backend/src/main/java/tn/hydra/field/` |
 | Screens | `frontend/src/app/features/field/` |
 | Pages | `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
-| API | `/api/field-entries`, `/api/site-days`, `/api/my-cash-boxes` |
-| Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127) |
+| API | `/api/field-entries`, `/api/site-days`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
+| Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127), `site_problem`, `site_problem_media` (V137), `site_day_phone` (V138) |
 | Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `SITE_DAY_READ` |
 | Tests | `backend/src/test/java/tn/hydra/field/` |
 
@@ -26,6 +26,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 - « Ma caisse » (T68) shows the boxes held by the person who asks, whatever other right they have; the lines added up are the balance.
 - A « Bon de caisse » inside a relevé being prepared is decided by the relevé only (`cash/batch/`, CB11); the entry page links to it.
 
+- An entry comes in through `SiteEntryIntake`, its files through `SiteEntryFiles`, from the page and from the phone; `SiteEntryService` keeps the decision (T129).
 - A quantity said on the sheet of the day is an ordinary entry: it counts only after the check. Hours are never an expense (PA6).
 - Who did the work (`site_entry.contract_id`) is said by the person who checks, never guessed (QT2, QT3).
 
@@ -37,4 +38,4 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 5. `docs/modules/field/feuille-du-jour.md` — sheet of the day FJ1–FJ11, quantities typed once QT1–QT4, D240, D241
 
 ## 5. State and next step
-Automatic test for accepting a cash voucher. Phone app: step M0 (`37` §6).
+Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130).

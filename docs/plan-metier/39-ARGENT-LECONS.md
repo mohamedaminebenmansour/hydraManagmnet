@@ -366,6 +366,10 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D255 (24/12/2026, owner's go, T128)**: the owner starts steps 0 to 4 of the phone app, which lifts D123 for them. A person signs in once on the phone with the password (and the code, if the person has the second step). The phone keeps one token that opens only the app. The office sees every phone and stops a lost one; a phone silent for the days of the company (30 by default, 1 to 90) stops alone. A new password stops it too. Rights are read at each call. `docs/modules/user/connexion-telephone.md`.
 
+**D256 (24/12/2026, owner's go « always the best option », T129)**: the phone sends the entry first, then its photos and its voice one by one; the office sees « photos ou voix en route ». The same rules as the office page, one answer per entry. A wrong clock or position is shown, never refused. A photographed paper is filed by a person and makes no invoice and no payment. The phone reads the whole list of its last 90 days, not the changes since a moment. `docs/modules/terrain-mobile.md` §0.
+
+**D257 (24/12/2026, owner's go « always the best option », T130)**: the holder of a box asks for money on the phone. Asking moves nothing. The office sends an ordinary transfer, with all its rules, or refuses with a reason; another person than the one who asked answers, except the gérant. One waiting request per box. The team of the day said on the phone is the sheet of the day of T59, never a second record. `docs/modules/cash/demande-argent.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.
