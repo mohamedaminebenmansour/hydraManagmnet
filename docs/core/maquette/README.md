@@ -7,7 +7,7 @@ All names and amounts are invented; the screenshots show the demo company of the
 | Page | Shows | Date | Approved? | Written version |
 |---|---|---|---|---|
 | [plan-design.html](plan-design.html) | **The design plan to press**: approval in the line, list and panel, cash ticket, record with its chain, a setting that shows its effect, the subcontractor's space, the menu before and after | 24/12 | Yes (D266) | `docs/core/DESIGN-PLAN.md` |
-| [`plan-argent.html`](plan-argent.html) | Money plan (T147): one paper from the phone to the bank, the two sides of « À payer », the part of each role | No: four decisions wait for the owner |
+| [`plan-argent.html`](plan-argent.html) | **The money plan to press**: one paper from the phone to the bank, the two sides of « À payer », the part of each role | 24/12 | No: four decisions wait for the owner (T147) | `docs/core/MONEY-PLAN.md` |
 | [carte-modules.html](carte-modules.html) | **How everything connects**: the article in the centre, place, time, contract, party, every module, six workflows to play, the inside of each module | 23/12, statuses 24/12 | Idea of the « Plan » page (T105), not built | `docs/product/planning-2026-12-22/10-HOW-IT-WORKS-TOGETHER.md` |
 | [guide-de-style.html](guide-de-style.html) | **One look**: warning lights by role, alerts, buttons, details on hover, icons, order of work in Angular | 23/12 | Yes to six decisions; four lights, not eight (D266) | `docs/product/design-study-2026-12/5-FOUNDATION.md` |
 | [face-a-face/index.html](face-a-face/index.html) | Real screens beside Jira, GitHub, Linear, Procore, Odoo, SAP: what is right, what feels off, fix plan | 23/12 | No | This page only |
