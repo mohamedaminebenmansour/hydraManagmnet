@@ -55,6 +55,9 @@ export function folderTreeOptions<T extends FolderLike>(folders: T[]): { id: str
   ]);
 }
 
+/** The sub-folder where the imported bordereau is filed, with the prices of the client: it has its own rights (D247). */
+export const PRICE_FOLDER = '02_TECH.BORDEREAUX';
+
 /** Folder access grant returned by GET /access. */
 export interface FolderAccess {
   id: string;
@@ -86,7 +89,7 @@ export interface FolderAccessGrant {
 /** Static company role catalog used by the folder ACL UI. */
 export const COMPANY_ROLE_OPTS = [
   'OWNER', 'DIRECTION', 'CHEF_PROJET', 'DOC_CTRL', 'INGENIEUR', 'CONDUCTEUR',
-  'QA', 'CHEF_CHANTIER', 'FINANCE', 'ACHAT', 'HSE', 'SOUS_TRAITANT'
+  'METREUR', 'BUREAU', 'QA', 'CHEF_CHANTIER', 'MAGASIN', 'FINANCE', 'COMPTABLE_EXT', 'ACHAT', 'HSE', 'SOUS_TRAITANT'
 ] as const;
 
 /** Static French labels for role codes (fallback when backend labels missing). */
@@ -97,6 +100,10 @@ export const COMPANY_ROLE_LABELS: Record<string, string> = {
   DOC_CTRL: 'Contrôle documentaire',
   INGENIEUR: 'Ingénieur',
   CONDUCTEUR: 'Conducteur de travaux',
+  METREUR: 'Métreur',
+  BUREAU: 'Bureau',
+  MAGASIN: 'Magasinier',
+  COMPTABLE_EXT: 'Comptable externe',
   QA: 'Qualité',
   CHEF_CHANTIER: 'Chef de chantier',
   FINANCE: 'Finance',

@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.security.FolderAccessService;
 
 import java.util.List;
 import java.util.Map;
@@ -15,16 +16,18 @@ import java.util.UUID;
  * main folder '02_TECH', sub-folder '02_TECH.BORDEREAUX'. Names are display only.
  *
  * <p>{@link #folderFor} returns the chantier's folder with that code, creating it (and
- * its main folder) from the template when missing. New folders get no folder_access
- * rows: a sub-folder inherits its parent's rules (FolderAccessService).
+ * its main folder) from the template when missing. A sub-folder follows its parent's
+ * rules, except the ones with their own rights (FolderDefaults).
  */
 @Service
 public class FolderFilingService {
 
     private final JdbcTemplate jdbc;
+    private final FolderAccessService folderAccess;
 
-    public FolderFilingService(JdbcTemplate jdbc) {
+    public FolderFilingService(JdbcTemplate jdbc, FolderAccessService folderAccess) {
         this.jdbc = jdbc;
+        this.folderAccess = folderAccess;
     }
 
     private record Template(String code, String name, int sortOrder, String parentCode) {}
@@ -55,7 +58,9 @@ public class FolderFilingService {
 
         UUID parentId = findMain(projectId, t.parentCode());
         if (parentId == null) parentId = insert(projectId, null, template(orgId, t.parentCode()));
-        return insert(projectId, parentId, t);
+        UUID created = insert(projectId, parentId, t);
+        folderAccess.seedNow(projectId); // a folder with its own rights (the prices) has them from its first minute
+        return created;
     }
 
     /**

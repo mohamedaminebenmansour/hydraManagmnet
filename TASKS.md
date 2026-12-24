@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (23/12/2026): easy to change, before real data** (D184). Foundation, money V1, subcontractors, client market, controls and month close are merged.
 **Next** (order said by the owner on 22/12/2026: base, then money, then map): the seven steps before the trial (T108, T110 to T115, T59; owner's go of 23/12/2026, in review), then T116, T106 step 1, T117, T118 (owner's go of 23/12/2026, in this order), then one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V131** (never V113, V117, V118; V128 to V130 are taken by T106 step 1, T117, T118), next decision **D247**, next task **T119**.
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V132** (never V113, V117, V118; V129 and V130 are taken by T117, T118, V131 by T119), next decision **D248**, next task **T120**.
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -188,6 +188,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | review | `claude/project-thread-y2qf50` | T59 |
 | T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (V129, D245) | claude | todo | `claude/project-thread-y2qf50` | T116, T106 step 1 |
 | T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (V130, D246) | claude | todo | `claude/project-thread-y2qf50` | T117 |
+| T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T117 and T118 (order of the migrations) | claude | review | `claude/project-thread-qxx5pe` | T110 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 

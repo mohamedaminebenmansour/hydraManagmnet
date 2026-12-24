@@ -836,6 +836,15 @@ mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BL
 from_amount = À partir de | money
 limit_value = Limite | number
 
+[folder_access_default] Accès à un dossier (title = folder_code)
+folder_code = Dossier | 01:Administratif, 02:Technique, 02_TECH.BORDEREAUX:Bordereaux et DQE, 03:Exécution, 04:Qualité et réception, 05:Achats, 06:Finance, 07:HSE, 08:Sous-traitants
+role_code = Rôle
+can_read = Voir | bool
+can_upload = Ajouter | bool
+can_download = Télécharger | bool
+can_approve = Approuver | bool
+can_delete = Supprimer | bool
+
 [company_list_item] Liste de l'entreprise (title = label)
 list = Liste | TEST:Essais, CLAUSE:Clauses des contrats
 label = Nom

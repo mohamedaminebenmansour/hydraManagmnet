@@ -47,9 +47,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ctl_st_line` | V55 | controle | — |  |
 | `ctl_validation` | V55 | controle | — |  |
 | `doc_folder` | V8 | cash, config, document, project, stock | purchase, security, timeline | ⚠ |
-| `doc_folder_template` | V8 | — | config, document, project |  |
+| `doc_folder_template` | V8 | — | config, document, project, security |  |
 | `doc_number_series` | V65 | letter | — |  |
-| `document` | V10 | config | cash, document, letter, market, process, project, purchase, stock, ticket, user |  |
+| `document` | V10 | config | cash, document, letter, market, process, project, purchase, security, stock, ticket, user |  |
 | `document_revision` | V10 | — | cash, document, field, letter, market, process, project, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
@@ -58,6 +58,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `facture_line` | V34 | — | cost, purchase |  |
 | `facture_tax` | V114 | purchase | withholding |  |
 | `folder_access` | V15 | security | — |  |
+| `folder_access_default` | V131 | security | — |  |
 | `groupement` | V54 | organization | config, market |  |
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
