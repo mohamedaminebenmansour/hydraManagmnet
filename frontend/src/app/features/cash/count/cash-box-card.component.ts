@@ -76,13 +76,13 @@ import { CountDialogComponent } from './count-dialog.component';
     <p-dialog header="Réglages de la caisse" [(visible)]="settingsVisible" [modal]="true" [style]="{ width: 'min(440px, 96vw)' }">
       <div class="field">
         <label for="cbc-float">Fonds fixe (TND)</label>
-        <p-inputnumber inputId="cbc-float" [(ngModel)]="floatAmount" mode="decimal" [min]="0" [maxFractionDigits]="3"
+        <p-inputnumber locale="fr-FR" inputId="cbc-float" [(ngModel)]="floatAmount" mode="decimal" [min]="0" [maxFractionDigits]="3"
                        placeholder="Aucun" />
         <small>Le montant que la caisse doit contenir après chaque réapprovisionnement.</small>
       </div>
       <div class="field">
         <label for="cbc-days">À compter tous les … jours</label>
-        <p-inputnumber inputId="cbc-days" [(ngModel)]="everyDays" [min]="1" [max]="92" placeholder="Pas de rappel" />
+        <p-inputnumber locale="fr-FR" inputId="cbc-days" [(ngModel)]="everyDays" [min]="1" [max]="92" placeholder="Pas de rappel" />
         <small>Après deux fois ce délai sans comptage, la caisse ne reçoit plus d'argent. Vide : aucun rappel.</small>
       </div>
       <div class="actions">

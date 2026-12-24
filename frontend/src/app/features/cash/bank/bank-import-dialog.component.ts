@@ -62,7 +62,7 @@ type Step = 'file' | 'columns' | 'done';
             @if (profile().balance == null) {
               <div class="bi-field">
                 <label for="bi-opening">Solde de départ du relevé (sans colonne Solde)</label>
-                <p-inputNumber inputId="bi-opening" [(ngModel)]="openingBalance" mode="decimal"
+                <p-inputNumber locale="fr-FR" inputId="bi-opening" [(ngModel)]="openingBalance" mode="decimal"
                                [minFractionDigits]="0" [maxFractionDigits]="3" />
               </div>
             }

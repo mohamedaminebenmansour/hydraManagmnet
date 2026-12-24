@@ -26,6 +26,9 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
 | `DELIVERY_INVOICED` | warn | a delivery is cancelled after its invoice |
 
+
+Before any control, the number fields read what people type: a dot is a comma (12.5 is 12,5, never 125) and thousands are written with a space whatever the language of the browser (`shared/forms/decimal-dot.ts`, `locale="fr-FR"`).
+
 ## 3. Data (V119)
 `control_rule` (company, code, mode, from, limit) · `control_pass` · `company_list_item`. No row in `control_rule` = the value written in `Control`. Isolation, history on all.
 

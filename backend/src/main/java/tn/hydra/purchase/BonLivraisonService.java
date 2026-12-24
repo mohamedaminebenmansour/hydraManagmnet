@@ -222,7 +222,7 @@ public class BonLivraisonService {
 
         StringBuilder sql = new StringBuilder("""
                 select bl.id, bl.project_id, p.name as project_name,
-                       bl.bc_id, po.reference as bc_reference,
+                       bl.bc_id, coalesce(po.number, po.reference) as bc_reference,
                        bl.supplier_party_id, party.name as supplier_name,
                        bl.status::text as status, bl.reference, bl.received_at,
                        bl.location_id, loc.name as location_name,
@@ -648,7 +648,7 @@ public class BonLivraisonService {
 
     private String bcReference(UUID bcId, UUID orgId) {
         if (bcId == null) return null;
-        try { return jdbc.queryForObject("select reference from purchase_order where id = ? and org_id = ?",
+        try { return jdbc.queryForObject("select coalesce(number, reference) from purchase_order where id = ? and org_id = ?",
                 String.class, bcId, orgId); }
         catch (Exception e) { return null; }
     }

@@ -110,7 +110,7 @@
               </table>
               @if (s.opening) { <p class="hint">Saisie par {{ s.issuedBy ?? '—' }}, depuis le dernier papier. Elle se corrige dans « Compte ».</p> }
               @else { <p class="hint">Émis par {{ s.issuedBy ?? '—' }}. Un décompte déposé chez le client ne change plus : une erreur se corrige sur le décompte suivant.</p>
-                @if (canTakeBack()) { <hydra-button kind="quiet" icon="redo" label="Émis par erreur : le reprendre en brouillon" (press)="takeBack(s)" /> }
+                @if (canTakeBack()) { <hydra-button class="take-back" kind="quiet" icon="redo" label="Émis par erreur : le reprendre en brouillon" (press)="takeBack(s)" /> }
               }
             }
           </section>

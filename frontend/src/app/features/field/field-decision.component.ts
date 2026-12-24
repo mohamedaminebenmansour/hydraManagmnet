@@ -59,7 +59,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
                 }
               </div>
               <div class="f qty"><label [for]="'fd-q' + i">Quantité {{ l.uom ? '(' + l.uom + ')' : '' }} <span class="req">*</span></label>
-                <p-inputnumber [inputId]="'fd-q' + i" [ngModel]="l.quantity" (ngModelChange)="patch(i, { quantity: $event })" mode="decimal"
+                <p-inputnumber locale="fr-FR" [inputId]="'fd-q' + i" [ngModel]="l.quantity" (ngModelChange)="patch(i, { quantity: $event })" mode="decimal"
                                [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             </div>
           }
@@ -74,7 +74,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
               <p-select inputId="fd-n" [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="nature.set($event)"
                         placeholder="Choisir une nature" appendTo="body" styleClass="w-100" /></div>
             <div class="f"><label for="fd-a">Montant payé (TND) <span class="req">*</span></label>
-              <p-inputnumber inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
+              <p-inputnumber locale="fr-FR" inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
                              [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             <div class="f"><label for="fd-d">Date de paiement</label>
               <hydra-date-input inputId="fd-d" [value]="date()" (valueChange)="date.set($event)" /></div>
@@ -94,7 +94,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
                         placeholder="Choisir un article" [filter]="true" appendTo="body" styleClass="w-100" />
               @if (chosen(); as a) { <small>{{ a.lot }} — déjà fait {{ num(a.done) }} sur {{ num(a.market) }} {{ a.unit }}</small> }</div>
             <div class="f"><label for="fd-w">Quantité retenue <span class="req">*</span></label>
-              <p-inputnumber inputId="fd-w" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
+              <p-inputnumber locale="fr-FR" inputId="fd-w" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
                              [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             <div class="f"><label for="fd-u">Unité</label>
               @if (chosen()?.unit; as u) { <span class="fixed">{{ u }}</span> }
@@ -190,7 +190,8 @@ export class FieldDecisionComponent {
     const found = (this.options()?.contracts ?? []).filter(c => c.articles.includes(this.article() ?? ''));
     return found.length ? [OUR_TEAM, ...found] : [];
   });
-  over = computed(() => overMarket(this.chosen(), this.quantity()));
+  /** A small excess; the control of the company says the large one. */
+  over = computed(() => this.points().some(p => p.code === 'SITE_OVER') ? null : overMarket(this.chosen(), this.quantity()));
   differs = computed(() => this.entry().amount != null && !!this.amount() && this.amount() !== this.entry().amount);
 
   body = computed<AcceptBody | null>(() => {

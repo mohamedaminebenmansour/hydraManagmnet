@@ -48,7 +48,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
             </tbody>
           </table>
           @if (bl()?.status === 'CANCELLED') { <p class="cancelled">Cette réception ne compte plus : ses articles sont sortis du stock et la commande les attend de nouveau. Le motif est dans l'historique.</p> }
-          <div class="actions">
+          @if (canMove() && bl()?.status !== 'CANCELLED') { <div class="actions">
             @if (bl()?.status === 'DRAFT' && canMove()) {
               <button pButton label="Poster (réceptionner)" icon="pi pi-check" [loading]="posting()" (click)="post()"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
@@ -56,7 +56,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
             @if (bl()?.status === 'POSTED' && canMove()) {
               <button pButton label="Annuler la réception" icon="pi pi-undo" severity="danger" [outlined]="true" [loading]="posting()" (click)="takeBack()"></button>
             }
-          </div>
+          </div> }
         </div>
         <hydra-history kind="RECEIPT" [id]="bl()!.id" [mark]="bl()" />
       } @else if (loading()) { <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div> }
