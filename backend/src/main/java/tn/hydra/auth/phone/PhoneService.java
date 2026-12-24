@@ -27,7 +27,10 @@ public class PhoneService {
     /** reminderHour: « some entries have not left your phone »; null = never. */
     public record Setting(Integer signedInDays, Integer voiceSeconds, Boolean photosOnWifi, Integer reminderHour) {}
 
-    public record Phones(Setting setting, List<Phone> items) {}
+    /** Somebody whose phone the office can connect (T142). */
+    public record Person(UUID id, String name) {}
+
+    public record Phones(Setting setting, List<Phone> items, List<Person> people) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -41,7 +44,8 @@ public class PhoneService {
 
     @Transactional(readOnly = true)
     public Phones list(Authentication auth) {
-        UUID org = me(auth).getOrgId();
+        AppUser me = me(auth);
+        UUID org = me.getOrgId();
         Setting setting = setting(org);
         // The phones in use, and those stopped or silent since three months: older ones only fill the page.
         return new Phones(setting, jdbc.query("""
@@ -52,7 +56,9 @@ public class PhoneService {
                  where m.org_id = ? and coalesce(m.revoked_at, m.last_seen_at) > now() - interval '3 months'
                  order by state, m.last_seen_at desc limit 500
                 """, (rs, i) -> new Phone(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class),
-                rs.getObject(5, OffsetDateTime.class), rs.getString(6)), setting.signedInDays(), org));
+                rs.getObject(5, OffsetDateTime.class), rs.getString(6)), setting.signedInDays(), org), jdbc.query("""
+                select id, full_name from app_user where org_id = ? and is_active and not is_owner and id <> ? order by full_name
+                """, (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), org, me.getId()));
     }
 
     /** What the company chose for the site app, or the defaults. */

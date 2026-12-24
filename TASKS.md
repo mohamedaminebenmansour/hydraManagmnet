@@ -202,8 +202,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T128 | **A phone signs in once, the office stops a lost one**: first part of the server for the phone app (`docs/modules/user/connexion-telephone.md`, V136, D255) | claude | done (PR #250) | `claude/project-thread-au2iw4` | T121 |
 | T129 | **The server receives what the phone sends**: entries, photos, voice, papers to file, problems; and says what became of them (`docs/modules/terrain-mobile.md` §0, V137, D256) | claude | done (PR #252) | `claude/project-thread-au2iw4` | T128 |
 | T130 | **The site asks for money and says its team on the phone**, the office answers in one press (`docs/modules/cash/demande-argent.md`, `terrain-mobile.md` SV9 and SV11, V138, D257) | claude | done (PR #252) | `claude/project-thread-au2iw4` | T129 |
-| T140 | **A picture and a name in three languages for each trade and article on the phone**, chosen by a list of words, changeable by the company (`docs/modules/field/images-telephone.md`, V141, D262) | claude | review | `claude/project-thread-au2iw4` | T130 |
-| T141 | **A refusal with a reason in one press and the voice of the office** (`docs/modules/field/refus.md`, V142, D263) | claude | review | `claude/project-thread-au2iw4` | T140 |
+| T140 | **A picture and a name in three languages for each trade and article on the phone**, chosen by a list of words, changeable by the company (`docs/modules/field/images-telephone.md`, V141, D262) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T130 |
+| T141 | **A refusal with a reason in one press and the voice of the office** (`docs/modules/field/refus.md`, V142, D263) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T140 |
+| T142 | **A phone signs in with a code shown by the office**, no e-mail and no password on site (`docs/modules/user/connexion-telephone.md` TP7 to TP10, V143, D264) | claude | review | `claude/project-thread-au2iw4` | T141 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -241,7 +242,8 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 - **Sign-in of a phone (claude, 2026-12-24)** — T128, D255, V136, branch `claude/project-thread-au2iw4`. Next, in the same series: entries and photos sent by the phone (`docs/modules/terrain-mobile.md` §0, SV2 to SV8, SV10). An address of the app is under `/api/mobile/`, opens with the token only, and is tested with `TestCompany.phone(…)`. 
 - **The phone sends its entries and photos (claude, 2026-12-24)** — T129, D256, V137, after T128 (PR #250). How an entry comes in is now in `field/SiteEntryIntake`, its files in `field/SiteEntryFiles`; `SiteEntryService` keeps the decision. A changed field of the app: change `contract/mobile/examples` first, then copy it to `hydra_v0`. SV9 and SV11 are T130.
 - **Money and team from the phone (claude, 2026-12-24)** — T130, D257, V138, same pull request as T129. The server is ready for steps 0 to 4 of the app; steps 5 to 9 wait for the test on site. Next free: V139, D258, T132.
-- **Pictures, names and refusals for people who do not read (claude, 2026-12-24)** — T140, T141, D262, D263, V141, V142, after T130. Numbers T132 to T138 and D258 to D261 are used by other open branches. A new picture or a new reason changes both repositories (the two specs say where).
+- **Pictures, names and refusals for people who do not read (claude, 2026-12-24)** — T140, T141, D262, D263, V141, V142, after T130. Numbers T132 to T138, D258 to D261, V139 and V140 are used by other open branches: merge in the order of the migrations. A new picture or a new reason changes both repositories (the two specs say where).
+- **Sign-in with a code (claude, 2026-12-24)** — T142, D264, V143, after T141. By default only the gérant has the right to make a code for somebody else (`USER_UPDATE`); a company gives it to another role. Next free: T143, D265, V144.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 

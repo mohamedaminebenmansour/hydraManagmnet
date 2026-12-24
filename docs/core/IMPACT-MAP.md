@@ -115,6 +115,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
+| `phone_code` | V143 | auth | — |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |

@@ -20,7 +20,7 @@ Accounts, roles, permissions, login, passwords, absences.
 - Check a permission (`hasAuthority('PERM_X')`), never a role name (BE-12).
 - Every endpoint has a `@PreAuthorize` (`EndpointPermissionTest`).
 - A sign-in ends in `auth/SignIn`, after the password or after the code of the phone (T121, `connexion-deux-etapes.md`): never open a session elsewhere.
-- The site app signs in through `auth/phone/PhoneSignIn` (T128, `connexion-telephone.md`): same password, code and limit of tries. Its token opens only `/api/mobile/**`, never an office page.
+- The site app signs in through `auth/phone/PhoneSignIn` (T128, `connexion-telephone.md`): same password, code and limit of tries, or a code shown by the office (T142). Its token opens only `/api/mobile/**`, never an office page.
 - After a migration that adds permissions, everyone signs in again.
 
 ## 4. Read next, in this order

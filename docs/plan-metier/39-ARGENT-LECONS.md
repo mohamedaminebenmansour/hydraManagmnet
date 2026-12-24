@@ -374,6 +374,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D263 (24/12/2026, same yes, T141)**: a refusal has a reason of a short list, said by the phone in the language of the person, and the office can add its voice, one minute at most. The voice never replaces the reason. `docs/modules/field/refus.md`.
 
+**D264 (24/12/2026, same yes, T142)**: a phone signs in with a code shown by the office, by scanning an image or typing 8 digits: one use, 10 minutes. E-mail and password stay possible. The image is read by an ordinary algorithm, no model (D160). `docs/modules/user/connexion-telephone.md` TP7 to TP10.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

@@ -16,7 +16,7 @@ describe('PhonesComponent (T128)', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), MessageService, { provide: AskService, useValue: { ask: async () => answer } }],
     });
     const page = TestBed.createComponent(PhonesComponent), http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/phones').flush({ setting, items: [phone('a', 'ON'), phone('b', 'STOPPED')] });
+    http.expectOne('/api/phones').flush({ setting, items: [phone('a', 'ON'), phone('b', 'STOPPED')], people: [{ id: 'p1', name: 'MO-B' }] });
     page.detectChanges();
     const buttons = Array.from((page.nativeElement as HTMLElement).querySelectorAll('button')).filter(b => b.textContent?.includes('Arrêter'));
     return { page, http, buttons };
@@ -30,6 +30,24 @@ describe('PhonesComponent (T128)', () => {
     http.expectOne('/api/phones/a/stop').flush(null);
     http.expectOne('/api/phones').flush({ setting, items: [] });
     http.verify();
+  });
+
+  it('connects the phone of the person that was chosen', () => {
+    const { page, http } = open(true);
+    const el = page.nativeElement as HTMLElement;
+    const button = () => Array.from(el.querySelectorAll('button')).find(b => b.textContent?.includes('Connecter un téléphone'))!;
+    expect(button().disabled).withContext('nobody chosen').toBeTrue();
+    el.querySelector<HTMLInputElement>('#ph-who')!.click();
+    page.detectChanges();
+    el.querySelector<HTMLElement>('#ph-who-0')!.click();
+    page.detectChanges();
+    button().click();
+    const sent = http.expectOne('/api/phones/codes');
+    expect(sent.request.body).toEqual({ person: 'p1' });
+    sent.flush({ personName: 'MO-B', code: '4827 1935', rows: ['01', '10'], until: new Date(Date.now() + 600000).toISOString() });
+    page.detectChanges();
+    expect(el.textContent).toContain('4827 1935');
+    expect(el.querySelector('hydra-qr path')!.getAttribute('d')).toBe('M1 0h1v1h-1zM0 1h1v1h-1z');
   });
 
   it('changes one setting and keeps the others', () => {

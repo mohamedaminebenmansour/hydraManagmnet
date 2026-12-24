@@ -1,10 +1,5 @@
 package tn.hydra.auth.second;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.EncodeHintType;
-import com.google.zxing.WriterException;
-import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -13,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.auth.PasswordResetController;
 import tn.hydra.common.BusinessRuleException;
+import tn.hydra.common.QrSquares;
 import tn.hydra.mail.MailService;
 import tn.hydra.security.PermissionService;
 import tn.hydra.security.SessionRevoker;
@@ -28,7 +24,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.OptionalLong;
 import java.util.UUID;
 
@@ -87,7 +82,7 @@ public class SecondStepService {
                 on conflict (user_id) do update set secret_box = excluded.secret_box, last_step = 0, created_at = now()
                 """, me.getOrgId(), me.getId(), box.close(secret, me.getId().toString()));
         String letters = Totp.letters(secret), address = Totp.address(me.getEmail(), letters);
-        return new Start(letters, address, squares(address));
+        return new Start(letters, address, QrSquares.of(address));
     }
 
     /** DE3: it is on only after a first good code, so nobody is locked out by a phone that did not read the image. */
@@ -175,9 +170,10 @@ public class SecondStepService {
         stopPhones(me, me);
     }
 
-    /** The phones where this person uses the site app (V136, D255). */
+    /** The phones where this person uses the site app (V136, D255), and a code not used yet. */
     private void stopPhones(AppUser person, AppUser by) {
         jdbc.update("update mobile_phone set revoked_at = now(), revoked_by = ? where user_id = ? and revoked_at is null", by.getId(), person.getId());
+        jdbc.update("update phone_code set used_at = now() where user_id = ? and used_at is null", person.getId());
     }
 
     private String print(AppUser user, String device) { return box.print(device + "|" + user.getPasswordHash()); }
@@ -227,21 +223,6 @@ public class SecondStepService {
 
     private static BusinessRuleException wrong() {
         return new BusinessRuleException("WRONG_CODE", "Code incorrect ou déjà utilisé. Attendez le code suivant. Si l'erreur continue, vérifiez que l'heure du téléphone est automatique.");
-    }
-
-    private static List<String> squares(String text) {
-        try {
-            BitMatrix m = new QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, 1, 1, Map.of(EncodeHintType.MARGIN, 2));
-            List<String> rows = new ArrayList<>();
-            for (int y = 0; y < m.getHeight(); y++) {
-                StringBuilder row = new StringBuilder();
-                for (int x = 0; x < m.getWidth(); x++) row.append(m.get(x, y) ? '1' : '0');
-                rows.add(row.toString());
-            }
-            return rows;
-        } catch (WriterException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
