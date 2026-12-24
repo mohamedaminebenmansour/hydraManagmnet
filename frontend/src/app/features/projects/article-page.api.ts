@@ -7,11 +7,11 @@ import { PictureName } from '@app/shared/ui/picture.component';
 export interface ArticlePage {
   head: { projectId: string; projectName: string; articleId: string; articleNo: string | null; designation: string; unit: string; lot: string | null; quantity: number | null;
     unitPrice: number | null; amount: number | null; provisional: boolean; stoppedOn: string | null; inBordereau: boolean };
-  laid: { quantity: number; waiting: number; first: string | null; last: string | null; days: number; teams: { name: string | null; quantity: number }[] };
+  laid: { quantity: number; waiting: number; first: string | null; last: string | null; days: number; teams: { name: string | null; quantity: number }[] } | null;
   billed: { quantity: number; amountHt: number | null; opening: number } | null;
   cost: { committed: number; cost: number; paid: number; perUnit: number | null; natures: { nature: string | null; label: string; committed: number; cost: number; paid: number }[]; documents: ArticleDoc[] } | null;
   time: { peopleHours: number; machineHours: number; perUnit: number | null; days: number; amount: number | null; withoutCost: number; teamHours?: number; fuel?: number | null;
-    works: { kind: 'PEOPLE' | 'MACHINE'; name: string; hours: number; amount: number | null; team?: string | null; fuel?: number | null }[] };
+    works: { kind: 'PEOPLE' | 'MACHINE'; name: string; hours: number; amount: number | null; team?: string | null; fuel?: number | null }[] } | null;
   contracts: { id: string; party: string; reference: string; quantity: number; done: number; unit: string }[] | null;
   materials: { name: string; unit: string; perUnit: number; needed: number | null; received: number }[] | null;
   /** T117: what left the stores for this article. */
