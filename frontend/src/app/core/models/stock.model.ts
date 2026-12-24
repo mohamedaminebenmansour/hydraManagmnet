@@ -107,19 +107,6 @@ export interface LinkedDocument {
 
 // ── Request bodies (mirror StockService.*Request records) ──────────────────
 
-export interface CreateItemBody {
-  code?: string | null;
-  name: string;
-  uom: string;
-}
-
-export interface UpdateItemBody {
-  code?: string | null;
-  name: string;
-  uom: string;
-  active?: boolean;
-}
-
 export interface CreateAliasBody {
   alias: string;
 }

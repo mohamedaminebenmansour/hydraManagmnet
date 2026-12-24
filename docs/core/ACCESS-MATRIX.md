@@ -87,9 +87,10 @@ Money to claim (V124, T104): no new permission; finance also receives `LETTER_WR
 Every job can work (V125, V126, T110 to T113, T59). Proof: `JobRightsTest`, `SiteDayTest`.
 - `CLIENT_PRICE_READ`: prices of the bordereau and amount of the market. Gérant, direction, finance, comptable externe, chef de projet, conducteur, bureau, métreur, and each role made by a company that
   had `MARKET_READ` or `PROJECT_WRITE`. `ProjectService`, the bordereau and the article pages leave the price out for the others.
+- `ITEM_WRITE` (T136, D259): creates, corrects and imports articles. Gérant, achat, and each role made by a company that had `STOCK_ADMIN`.
 - `QUALITY_WRITE`: tests of quality, page `/essais`. Gérant, QA. `SITE_DAY_READ`: sheets of the day. Who has `FIELD_CREATE` or `FIELD_CHECK`, and direction, QA, HSE.
 - `TICKET_WRITE` for chef de chantier, QA, HSE; `TICKET_READ` and `STOP_DECLARE` for HSE; `CTL_READ` for finance.
-- Two more default roles: **Magasinier** (`MAGASIN`: stock with its articles and places, deliveries, problems; no price, no money) and **Métreur** (`METREUR`: bordereau with prices, décompte and attachement in
+- Two more default roles: **Magasinier** (`MAGASIN`: stock and its places, chooses the articles without creating them (T136), deliveries, problems; no price, no money) and **Métreur** (`METREUR`: bordereau with prices, décompte and attachement in
   draft, check of the entries; never issues a bill, no cash, no bank).
 
 - « Own box »: the rule exists (`hydra_sees_pot`), but the cash pages still ask for `CASH_READ`. The holder reads the own

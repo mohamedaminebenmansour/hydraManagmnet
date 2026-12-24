@@ -12,6 +12,7 @@ import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
+import { ItemCreateComponent } from '../catalogue/item-create.component';
 import { Need, QuoteApi } from './quote.api';
 
 interface NeedDraft { itemId: string | null; name: string; unit: string; quantity: number | null }
@@ -20,7 +21,7 @@ const empty = (): NeedDraft => ({ itemId: null, name: '', unit: '', quantity: nu
 /** « Nouveau besoin »: our materials and our quantities. Every quote is compared on them (DV7). */
 @Component({
   selector: 'app-need-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, PageComponent, PickComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, ItemCreateComponent, PageComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'touched.set(true)', '(window:beforeunload)': 'dirty() && $event.preventDefault()' },
   template: `
@@ -40,7 +41,7 @@ const empty = (): NeedDraft => ({ itemId: null, name: '', unit: '', quantity: nu
           @for (l of lines(); track $index; let i = $index) {
             <li>
               <div class="name"><label [for]="'n-item-' + i">Article</label>
-                <hydra-pick [inputId]="'n-item-' + i" [options]="options()" [chosen]="l.name" placeholder="Choisir l'article" emptyText="Aucun article de ce nom." (picked)="choose(i, $event)" /></div>
+                <hydra-pick [inputId]="'n-item-' + i" [options]="options()" [chosen]="l.name" placeholder="Choisir l'article" emptyText="Aucun article de ce nom." [addWord]="create.word" (add)="for.set(i); create.start()" (picked)="choose(i, $event)" /></div>
               <div class="qty"><label [for]="'n-qty-' + i">Quantité{{ l.unit ? ' (' + l.unit + ')' : '' }}</label>
                 <input #q class="hy-input" type="number" inputmode="decimal" min="0" step="any" [id]="'n-qty-' + i" [value]="l.quantity ?? ''" (input)="set(i, { quantity: q.value === '' ? null : +q.value })" (wheel)="q.blur()" /></div>
               @if (lines().length > 1) { <hydra-button kind="quiet" icon="close" [label]="'Retirer la ligne ' + (i + 1)" (press)="drop(i)" /> }
@@ -52,6 +53,7 @@ const empty = (): NeedDraft => ({ itemId: null, name: '', unit: '', quantity: nu
         @if (refused()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ refused() }}</p> }
         <hydra-button kind="main" icon="approve" label="Enregistrer le besoin" [busy]="busy()" [disabled]="!!id && !old()" (press)="save()" />
       </form>
+      <app-item-create #create (chosen)="set(for(), { itemId: $event.id, name: $event.name, unit: $event.uom })" />
     </hydra-page>
   `,
   styles: `
@@ -79,6 +81,8 @@ export class NeedFormComponent implements Unsaved {
   protected readonly site = signal<string | null>(null);
   protected readonly day = signal('');
   protected readonly lines = signal<NeedDraft[]>([empty()]);
+  /** The line that asked for a new article. */
+  protected readonly for = signal(0);
   protected readonly touched = signal(false);
   protected readonly tried = signal(false);
   protected readonly busy = signal(false);

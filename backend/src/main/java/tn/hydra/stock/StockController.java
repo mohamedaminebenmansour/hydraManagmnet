@@ -44,18 +44,10 @@ public class StockController {
     }
 
     @PostMapping("/items")
-    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAuthority('PERM_ITEM_WRITE')")
     public StockService.ItemResponse createItem(@RequestBody StockService.CreateItemRequest body,
                                                 Authentication auth) {
         return service.createItem(auth, body);
-    }
-
-    @PutMapping("/items/{id}")
-    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
-    public StockService.ItemResponse updateItem(@PathVariable UUID id,
-                                                @RequestBody StockService.UpdateItemRequest body,
-                                                Authentication auth) {
-        return service.updateItem(auth, id, body);
     }
 
     // ── aliases ─────────────────────────────────────────────────────────
@@ -68,7 +60,7 @@ public class StockController {
     }
 
     @PostMapping("/items/{id}/aliases")
-    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_STOCK_ADMIN', 'PERM_ITEM_WRITE')")
     public StockService.AliasResponse createAlias(@PathVariable UUID id,
                                                   @RequestBody StockService.CreateAliasRequest body,
                                                   Authentication auth) {
@@ -76,7 +68,7 @@ public class StockController {
     }
 
     @DeleteMapping("/items/{id}/aliases/{aliasId}")
-    @PreAuthorize("hasAuthority('PERM_STOCK_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('PERM_STOCK_ADMIN', 'PERM_ITEM_WRITE')")
     public Map<String, Object> deleteAlias(@PathVariable UUID id, @PathVariable UUID aliasId,
                                            Authentication auth) {
         service.deleteAlias(auth, id, aliasId);

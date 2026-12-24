@@ -98,6 +98,7 @@ export const ACTIONS: Record<string, string> = {
   STOCK_FACTURE_CANCELLED: 'Facture annulée', STOCK_FACTURE_DOCUMENT_LINKED: 'Document lié à la facture', INVOICE_MATCH_RULE_CHANGED: 'Règle de contrôle des factures modifiée',
   // stock et coûts
   STOCK_ITEM_CREATED: 'Article créé', STOCK_ITEM_UPDATED: 'Article modifié', STOCK_ITEM_ALIAS_CREATED: "Autre nom d'article ajouté", STOCK_ITEM_ALIAS_DELETED: "Autre nom d'article supprimé",
+  ITEM_CODE_CHANGED: "Code d'article corrigé", ITEM_STOPPED: 'Article retiré', ITEM_RESUMED: 'Article remis', ITEM_FAMILY_CREATED: "Famille d'articles ajoutée", ITEM_FAMILY_CHANGED: "Famille d'articles modifiée",
   STOCK_LOCATION_CREATED: 'Lieu de stock créé', STOCK_MOVE_CREATED: 'Mouvement de stock créé', STOCK_MOVE_REVERSED: 'Mouvement de stock annulé',
   STOCK_MOVE_DOCUMENT_LINKED: 'Document lié au mouvement de stock', COST_KEY_SAVED: 'Clé de répartition enregistrée',
   // marchés et sous-traitance
@@ -167,7 +168,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   supplier_quote: { icon: 'pi-file', label: 'Devis fournisseur' }, price_request: { icon: 'pi-shopping-cart', label: 'Besoin à comparer' },
   bon_livraison: { icon: 'pi-truck', label: 'Réception' }, bon_livraison_line: { icon: 'pi-truck', label: 'Ligne de réception' },
   facture: { icon: 'pi-file', label: 'Facture' }, facture_line: { icon: 'pi-file', label: 'Ligne de facture' },
-  stock_item: { icon: 'pi-box', label: 'Article' }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' }, starting_check: { icon: 'pi-check-circle', label: 'Solde de départ' }, stock_exit: { icon: 'pi-box', label: 'Sortie de matériel' },
+  stock_item: { icon: 'pi-box', label: 'Article' }, item_family: { icon: 'pi-box', label: "Famille d'articles" }, stock_location: { icon: 'pi-map-marker', label: 'Lieu de stock' }, stock_move: { icon: 'pi-box', label: 'Mouvement de stock' }, starting_check: { icon: 'pi-check-circle', label: 'Solde de départ' }, stock_exit: { icon: 'pi-box', label: 'Sortie de matériel' },
   mkt_caution: { icon: 'pi-shield', label: 'Caution' },
   let_letter: { icon: 'pi-envelope', label: 'Courrier' }, let_model: { icon: 'pi-envelope', label: 'Modèle de courrier' }, let_setting: { icon: 'pi-cog', label: 'Règles des courriers' },
   cost_key: { icon: 'pi-percentage', label: 'Clé de répartition' }, tax_rate: { icon: 'pi-percentage', label: 'Taux légal' }, purchase_tax: { icon: 'pi-percentage', label: 'Taxe sur les achats' }, withholding_certificate: { icon: 'pi-file', label: 'Attestation de retenue' }, mkt_market: { icon: 'pi-briefcase', label: 'Marché' }, mkt_decompte: { icon: 'pi-file', label: 'Décompte' },
