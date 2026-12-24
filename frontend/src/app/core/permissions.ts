@@ -69,6 +69,7 @@ export const PERM = {
   MARKET_WRITE: 'MARKET_WRITE',
   MARKET_ISSUE: 'MARKET_ISSUE',
   STOP_DECLARE: 'STOP_DECLARE',
+  EXTRA_WRITE: 'EXTRA_WRITE',
   CLIENT_PRICE_READ: 'CLIENT_PRICE_READ',
   SITE_DAY_READ: 'SITE_DAY_READ',
   QUALITY_WRITE: 'QUALITY_WRITE',
@@ -135,6 +136,7 @@ export const PERM_LABELS: Record<string, string> = {
   MARKET_WRITE: 'Créer un marché client et préparer un décompte',
   MARKET_ISSUE: 'Émettre un décompte au client',
   STOP_DECLARE: 'Déclarer un arrêt de chantier',
+  EXTRA_WRITE: 'Noter un travail en plus',
   CLIENT_PRICE_READ: 'Voir les prix du client',
   SITE_DAY_READ: 'Voir les fiches du jour',
   QUALITY_WRITE: 'Enregistrer les essais de qualité',
@@ -201,6 +203,7 @@ export const PERM_SENTENCES: Record<string, string> = {
   CLIENT_PRICE_READ: 'Peut voir les prix du client : bordereau et montant du marché',
   SITE_DAY_READ: 'Peut voir les fiches du jour de ses chantiers : personnes, engins, heures',
   QUALITY_WRITE: 'Peut enregistrer les essais de qualité et dire quels essais un article demande',
+  EXTRA_WRITE: 'Peut noter un travail qui n\'est pas dans le marché et joindre sa photo, sans voir de prix',
   STOP_DECLARE: 'Peut déclarer un arrêt de chantier et joindre ses preuves',
 };
 
@@ -208,7 +211,7 @@ export const PERM_GROUPS: { key: string; icon: string; title: string; ids: strin
   { key: 'tickets',    icon: 'pi pi-exclamation-triangle', title: 'Signalements',
     ids: ['TICKET_READ','TICKET_WRITE','TICKET_ASSIGN'] },
   { key: 'projects',   icon: 'pi pi-briefcase', title: 'Chantiers',
-    ids: ['PROJECT_READ','PROJECT_WRITE','PROJECT_ASSIGN','PROJECT_MANAGE','PROJECT_ADMIN','MARKET_READ','MARKET_WRITE','MARKET_ISSUE','CLIENT_PRICE_READ','QUALITY_WRITE','STOP_DECLARE','LETTER_READ','LETTER_WRITE'] },
+    ids: ['PROJECT_READ','PROJECT_WRITE','PROJECT_ASSIGN','PROJECT_MANAGE','PROJECT_ADMIN','MARKET_READ','MARKET_WRITE','MARKET_ISSUE','CLIENT_PRICE_READ','QUALITY_WRITE','STOP_DECLARE','EXTRA_WRITE','LETTER_READ','LETTER_WRITE'] },
   { key: 'documents',  icon: 'pi pi-file', title: 'Documents',
     ids: ['DOCUMENT_READ','DOCUMENT_UPLOAD','DOCUMENT_DOWNLOAD','DOCUMENT_DELETE','DOCUMENT_APPROVE','FOLDER_MANAGE','FOLDER_GRANT'] },
   { key: 'cash',       icon: 'pi pi-wallet', title: 'Trésorerie',

@@ -40,6 +40,9 @@ public class LetterModels {
             new Model(null, "INDEMNITY", "Demande d'indemnité pour retard du client", "Demande d'indemnité, marché {marché}",
                     HELLO + "L'exécution du marché {marché}, projet « {chantier} », a été retardée pour des raisons qui ne dépendent pas de notre entreprise. Motif : {motif}\n\nNous vous demandons une indemnité de {montant} TND. "
                     + "Notre demande chiffrée et ses preuves sont jointes à la présente." + BYE, 30, true),
+            new Model(null, "EXTRA_WORK", "Demande de travaux supplémentaires", "Travaux supplémentaires, marché {marché}",
+                    HELLO + "Dans le cadre du marché {marché}, projet « {chantier} », nous avons exécuté des travaux qui ne sont pas prévus au marché :\n\n{détail}\n\nMontant total hors taxes : {montant} TND.\n\n"
+                    + "Nous vous demandons de confirmer ces travaux et de les régulariser par un ordre de service ou un avenant. Les photos et les ordres reçus sont joints à la présente." + BYE, 15, true),
             new Model(null, "DELIVERY", "Bordereau d'envoi de pièces", "Envoi de pièces, projet « {chantier} »",
                     HELLO + "Nous vous transmettons, pour le marché {marché}, les pièces suivantes :\n- \n\nNous vous prions de nous retourner une copie de la présente avec votre cachet et la date de réception." + BYE, null, true));
 

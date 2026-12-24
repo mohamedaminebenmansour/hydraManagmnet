@@ -141,7 +141,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T61 | **Monday report sent by e-mail by itself**, only to the persons the gérant names (`docs/modules/platform/mail-du-matin.md` §4, V104, D209) | claude | done (PR #209) | `feature/monday-report` | T81 |
 | T62 | **« Dossier de départ »**: what is still missing on a new site (`docs/modules/project/dossier-de-depart.md`, V108, D214) | claude | done (PR #213) | `feature/site-start-file` | T79 merged first |
 | T63 | **Cost against work done, per lot**; material bought and not yet laid shown apart. Spec first | — | blocked | — | owner's yes, the trial |
-| T64 | **Register of extra works and client delays**, before the avenant (M13-8). Spec first | — | blocked | — | owner's yes, the trial |
+| T64 | **Register of extra works and client delays**, before the avenant (M13-8) | claude | done as T122 (works); the delays are T94 and T104 | — | — |
 | T65 | **Client décomptes in Prévision**, dates to recover retentions and cautions. Spec first | claude | done (PR #217) | `feature/client-bills-forecast` (V110, D217) | T85 merged first |
 
 **Base, money, map** (`docs/product/planning-2026-12-22/9-ROADMAP-BASE-MONEY-MAP.md`; T61, T63, T64 and T65 above belong to it). Proposed, **not approved**: no code before the owner says so
@@ -190,6 +190,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | review | `claude/project-thread-y2qf50` | T117 |
 | T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | review | `claude/project-thread-qxx5pe` | T110 |
 | T121 | **Sign-in in two steps**, asked of whom the company chooses (`docs/modules/user/connexion-deux-etapes.md`, V133, D250) | claude | review | `claude/project-thread-y2qf50` | T118 |
+| T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | review | `claude/project-thread-y2qf50` | T121 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 

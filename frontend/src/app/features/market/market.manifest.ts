@@ -12,6 +12,8 @@ export const MARKET_MANIFEST: ModuleManifest = {
       tab: { place: 'chantiers', label: 'Arrêts', order: 6 } },
     { label: 'Essais de qualité', icon: 'pi-verified', path: '/essais', perm: PERM.QUALITY_WRITE, color: 'var(--hy-brand)', order: 73,
       tab: { place: 'chantiers', label: 'Essais', order: 7 } },
+    { label: 'Travaux en plus', icon: 'pi-plus-circle', path: '/travaux-en-plus', perm: PERM.EXTRA_WRITE, color: 'var(--hy-brand)', order: 73,
+      tab: { place: 'chantiers', label: 'En plus', order: 7 } },
     { label: 'Argent à réclamer', icon: 'pi-wallet', path: '/a-reclamer', perm: PERM.MARKET_READ, color: 'var(--hy-brand)', order: 74,
       tab: { place: 'chantiers', label: 'À réclamer', order: 8 } },
   ]

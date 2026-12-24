@@ -13,6 +13,7 @@ const SITE: { code: string; label: string; icon: IconName; path: string; short?:
   { code: 'caisse', label: 'Ma caisse', icon: 'money', path: '/ma-caisse' },
   { code: 'problemes', label: 'Problèmes', icon: 'problem', path: '/tickets', short: true },
   { code: 'arrets', label: 'Arrêts', icon: 'late', path: '/arrets', short: true },
+  { code: 'en-plus', label: 'En plus', icon: 'add', path: '/travaux-en-plus', short: true },
   { code: 'chantier', label: 'Chantier', icon: 'site', path: '/projects' },
 ];
 
@@ -27,7 +28,7 @@ export function worksOnSite(can: (perm: string) => boolean): boolean {
 }
 
 /**
- * The words of the menu. Everybody: the places. Who works on site: seven pages at most (« Arrêts » and « Fiche du jour » are under « Menu » on a phone, where the home page has a tile for the sheet; T94, T59), each only if it is among the pages of this person.
+ * The words of the menu. Everybody: the places. Who works on site: eight pages at most (« Arrêts », « En plus » and « Fiche du jour » are under « Menu » on a phone, where the home page has a tile for the sheet; T94, T59), each only if it is among the pages of this person.
  * It hides, it never removes: the places are unchanged, so « Ctrl K » finds every page and Stock keeps its tabs.
  */
 export function navOf(places: Place[], can: (perm: string) => boolean): NavItem[] {

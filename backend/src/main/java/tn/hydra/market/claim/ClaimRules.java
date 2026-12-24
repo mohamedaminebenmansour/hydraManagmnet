@@ -8,7 +8,7 @@ import java.time.temporal.ChronoUnit;
 /** R-54-12: when something can be asked, and where a claim is. Pure. */
 public final class ClaimRules {
 
-    public enum Kind { ADVANCE, PRICE_UPDATE, LATE_INTEREST, INDEMNITY }
+    public enum Kind { ADVANCE, PRICE_UPDATE, LATE_INTEREST, INDEMNITY, EXTRA_WORK }
 
     /** FOUND: HYDRA proposes it, nobody decided yet. TO_ASK: decided, the client has not received the request. DROPPED: the company chose not to ask. */
     public enum State { FOUND, TO_ASK, WAITING, ACCEPTED, REFUSED, DROPPED }
