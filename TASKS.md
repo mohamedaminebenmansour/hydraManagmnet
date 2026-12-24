@@ -192,6 +192,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T120 | **Real mistakes that HYDRA did not stop or could not repair**: cancel a received delivery, wrong article or unit, cheque used twice, a zero too many, same entry twice, bill issued by mistake (`docs/modules/purchase/annuler-reception.md`, `docs/modules/platform/controles.md` CT7, V132, D248, D249) | claude | review | `fix/real-mistakes` | T118, T119 |
 | T121 | **Sign-in in two steps**, asked of whom the company chooses (`docs/modules/user/connexion-deux-etapes.md`, V133, D250) | claude | review | `claude/project-thread-y2qf50` | T118 |
 | T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | review | `claude/project-thread-y2qf50-step8` | T121 |
+| T123 | **Tests noted on the site** with the phone, their measures and photo, then checked and counted as reports (`docs/modules/market/essais-chantier.md`, V135, D252) | claude | review | `claude/project-thread-y2qf50-step9` | T122 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 

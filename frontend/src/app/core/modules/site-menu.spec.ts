@@ -21,6 +21,12 @@ describe('The pages of the site manager (T76)', () => {
     expect(phoneBar(navOf(places(stops), can(stops))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Chantier']);
   });
 
+  it('« Essais » comes with its right, under « Menu » on a phone (T123)', () => {
+    const tests = SITE + ' TEST_NOTE';
+    expect(words(tests)).toEqual(['Accueil', 'Mes saisies', 'Fiche du jour', 'Ma caisse', 'Problèmes', 'Essais', 'Chantier']);
+    expect(phoneBar(navOf(places(tests), can(tests))).map(i => i.label)).toEqual(['Accueil', 'Mes saisies', 'Ma caisse', 'Chantier']);
+  });
+
   it('« En plus » comes with its right, under « Menu » on a phone (T122)', () => {
     const extra = SITE + ' EXTRA_WRITE';
     expect(words(extra)).toEqual(['Accueil', 'Mes saisies', 'Fiche du jour', 'Ma caisse', 'Problèmes', 'En plus', 'Chantier']);

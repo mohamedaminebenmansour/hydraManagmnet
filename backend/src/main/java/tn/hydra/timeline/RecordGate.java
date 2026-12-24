@@ -14,6 +14,7 @@ import tn.hydra.letter.LetterQuery;
 import tn.hydra.market.MarketAccess;
 import tn.hydra.market.delay.StopQuery;
 import tn.hydra.market.extra.ExtraQuery;
+import tn.hydra.quality.site.SiteTestQuery;
 import tn.hydra.project.ProjectService;
 import tn.hydra.purchase.BonLivraisonService;
 import tn.hydra.purchase.FactureService;
@@ -47,13 +48,14 @@ public class RecordGate {
     private final MarketAccess markets;
     private final StopQuery stops;
     private final ExtraQuery extras;
+    private final SiteTestQuery siteTests;
     private final LetterQuery letters;
     private final SiteEntryQuery entries;
     private final SiteDayQuery days;
 
     RecordGate(JdbcTemplate jdbc, AppUserRepository users, ProjectService projects, TicketService tickets, DocumentService documents,
                PurchaseOrderService orders, BonLivraisonService receipts, FactureService invoices, CashService cash, PartyService parties,
-               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, StopQuery stops, ExtraQuery extras, LetterQuery letters, SiteEntryQuery entries,
+               BatchQuery batches, SubcontractAccess contracts, MarketAccess markets, StopQuery stops, ExtraQuery extras, SiteTestQuery siteTests, LetterQuery letters, SiteEntryQuery entries,
                SiteDayQuery days) {
         this.jdbc = jdbc;
         this.users = users;
@@ -70,6 +72,7 @@ public class RecordGate {
         this.markets = markets;
         this.stops = stops;
         this.extras = extras;
+        this.siteTests = siteTests;
         this.letters = letters;
         this.entries = entries;
         this.days = days;
@@ -98,6 +101,7 @@ public class RecordGate {
             case MARKET -> markets.header(me, id, MarketAccess.READ) != null;
             case STOP -> stops.one(me, id) != null;
             case EXTRA -> extras.one(me, id) != null;
+            case SITE_TEST -> siteTests.one(me, id) != null;
             case LETTER -> letters.one(me, id) != null;
             case SITE_ENTRY -> entries.detail(me, id) != null;
             case SITE_DAY -> days.sheet(me, id) != null;

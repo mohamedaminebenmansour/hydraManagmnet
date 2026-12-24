@@ -127,6 +127,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/market/delay/stops.component').then(m => m.StopsComponent) },
       { path: 'travaux-en-plus', canActivate: [permGuard(PERM.EXTRA_WRITE)],
         loadComponent: () => import('./features/market/extra/extras.component').then(m => m.ExtrasComponent) },
+      { path: 'essais-chantier', canActivate: [permGuard(PERM.TEST_NOTE)],
+        loadComponent: () => import('./features/market/site-test/site-tests.component').then(m => m.SiteTestsComponent) },
       { path: 'essais', canActivate: [permGuard(PERM.QUALITY_WRITE)],
         loadComponent: () => import('./features/market/tests-page.component').then(m => m.TestsPageComponent) },
       { path: 'a-reclamer', canActivate: [permGuard(PERM.MARKET_READ)],
