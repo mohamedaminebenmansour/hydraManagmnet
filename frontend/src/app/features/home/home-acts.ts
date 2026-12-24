@@ -32,6 +32,10 @@ const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'day' | '
 
 const CASH_TICKET: Act = { label: 'Bon de caisse', short: 'Bon de caisse', icon: 'ticket', picture: 'receipt', link: '/terrain', params: { nouveau: 'CASH' }, perm: PERM.FIELD_CREATE };
 
+/** T148: the photo of a paper. Who sends nothing else begins with it, and finds under it what the papers became. */
+const PAPER: Act = { label: 'Déposer un papier', short: 'Déposer un papier', icon: 'photo', picture: 'paper', link: '/terrain', params: { nouveau: 'PAPER' }, perm: PERM.PAPER_SEND };
+const MY_PAPERS: Act = { label: 'Mes papiers', short: 'Mes papiers', icon: 'document', picture: 'paper', link: '/terrain', params: { source: 'mine' }, perm: PERM.PAPER_SEND };
+
 const runsMoney = (can: (perm: string) => boolean) => can(PERM.BANK_READ) && can(PERM.CASH_DRAFT);
 const isOffice = (can: (perm: string) => boolean) => runsMoney(can) || can(PERM.PURCHASE_WRITE);
 
@@ -102,12 +106,15 @@ const TILES = 4;
  */
 export function homeTiles(can: (perm: string) => boolean, owner = false): { tiles: Act[]; rest: Act[] } {
   const site = siteTiles(can), acts = actsFor(can);
-  const usual = site ? [site.first, ...site.others]
+  const onlyPapers = !owner && can(PERM.PAPER_SEND) && !can(PERM.FIELD_CREATE);
+  const usual = onlyPapers ? [PAPER, ...acts]
+    : site ? [site.first, ...site.others]
     : owner ? [GO.decide, GO.money, GO.sites, GO.stuck]
     : runsMoney(can) ? [GO.pay, GO.collect, ACT.invoice, GO.bank, GO.papers]
     : can(PERM.PURCHASE_WRITE) && !can(PERM.INVOICE_WRITE) ? [ACT.order, GO.markets, GO.costs, ACT.receive]
     : acts;
   // « Payer » and « Encaisser » are « Nouvelle opération »: not a third way to the same form.
   const all = [...usual, ...acts.filter(a => !(a === ACT.money && usual.includes(GO.pay)))].filter((a, i, l) => (!a.perm || can(a.perm)) && l.indexOf(a) === i);
-  return { tiles: all.slice(0, TILES), rest: [...all.slice(TILES), ...rareActs(can)] };
+  if (onlyPapers) return { tiles: all.slice(0, TILES), rest: [...all.slice(TILES), MY_PAPERS] };
+  return { tiles: all.slice(0, TILES), rest: [...all.slice(TILES), ...(can(PAPER.perm) ? [PAPER] : []), ...rareActs(can)] };
 }

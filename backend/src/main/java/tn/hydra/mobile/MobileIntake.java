@@ -76,7 +76,7 @@ public class MobileIntake {
             require(auth, "PERM_TICKET_WRITE");
             return problems.receive(auth, e, from);
         }
-        require(auth, "PERM_FIELD_CREATE");
+        require(auth, "PAPER".equals(e.kind()) ? "PERM_PAPER_SEND" : "PERM_FIELD_CREATE");
         if ("TEAM".equals(e.kind())) return team.receive(auth, e, from);
         if ("MONEY".equals(e.kind())) return money.ask(auth, new MoneyRequestService.Ask(e.id(), e.boxId(), e.amount(), e.note(), e.projectId(), from.phoneId(), e.capturedAt()));
         return entries.receive(auth, new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),

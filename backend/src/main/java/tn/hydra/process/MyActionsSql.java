@@ -223,7 +223,7 @@ final class MyActionsSql {
                        case when se.status = 'PENDING' then 'TODO' else 'DONE' end
                   from site_entry se join project sj on sj.id = se.project_id
                  where se.org_id = me.org_id and (se.decided_by = me.id
-                                          or se.status = 'PENDING' and hydra_can_check_entry(se.project_id, se.kind, me.id))
+                                          or se.status = 'PENDING' and hydra_can_check_entry(se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind), me.id))
                 union all
                 select cr.id, null::uuid, cr.project_id, xj.name, 'CASH_TO_FIX', cr.id, 'Paiement refusé',
                        'Paiement refusé à corriger', 'PENDING', null::text, xp.updated_at, null::timestamptz,

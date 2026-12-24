@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
@@ -11,14 +12,20 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { serverMessage } from '@app/core/services/bank.service';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
-import { Choice, EntryKind, SiteEntry, SiteEntryDetail } from '@app/core/models/site-entry.model';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { Choice, EntryKind, PaperKind, SiteEntry, SiteEntryDetail } from '@app/core/models/site-entry.model';
 import { num, qty } from './site-day-words';
 
 const MAX_FILES = 5;
 const KINDS: ChoiceOption[] = [
   { value: 'RECEPTION', label: 'Livraison', icon: 'delivery' }, { value: 'WORK', label: 'Travail fait', icon: 'work' }, { value: 'CASH', label: 'Bon de caisse', icon: 'ticket' },
 ];
-const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', WORK: 'Travail réalisé', CASH: 'Bon de caisse', PAPER: 'Papier photographié' };
+const PAPER: ChoiceOption = { value: 'PAPER', label: 'Papier', icon: 'document' };
+const PAPER_KINDS: ChoiceOption[] = [
+  { value: 'INVOICE', label: 'Facture', icon: 'document' }, { value: 'DELIVERY', label: 'Bon de livraison', icon: 'delivery' }, { value: 'OTHER', label: 'Autre papier', icon: 'folder' },
+];
+const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', WORK: 'Travail réalisé', CASH: 'Bon de caisse', PAPER: 'Déposer un papier' };
 
 /**
  * V1.8 (D148) — « Nouvelle saisie »: the office types what arrived by WhatsApp, or a person on site does it on the web.
@@ -27,13 +34,17 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
 @Component({
   selector: 'app-field-entry-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, PhotosComponent],
+  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, NgTemplateOutlet, PanelComponent, PhotosComponent],
   template: `
     <hydra-panel [title]="corrects() ? 'Corriger la saisie' : title()" [(open)]="visible" [dirty]="dirty()">
       <div class="form" (input)="dirty.set(true)" (change)="dirty.set(true)">
-        @if (!corrects()) { <hydra-choice label="Ce qui s'est passé" [options]="kinds" [value]="kind()" (valueChange)="kind.set($any($event))" /> }
+        @if (!corrects() && !onlyPapers) { <hydra-choice label="Ce qui s'est passé" [options]="kinds" [value]="kind()" (valueChange)="setKind($any($event))" /> }
         <!-- Photo first (DESIGN-RULES §2): on site the camera opens before any field. -->
         <hydra-photos [label]="kind() === 'WORK' ? 'Photos du travail' : 'Photo du papier'" [hint]="corrects() ? 'seulement les nouvelles, les premières y restent' : max + ' au plus'" [max]="max" [pdf]="true" [(files)]="files" />
+        @if (kind() === 'PAPER') {
+          <hydra-choice label="Quel papier ?" [options]="papers" [value]="paperKind()" (valueChange)="paperKind.set($any($event))" />
+          <p class="hint">Pas ici : fiches de paie, CNSS, impôts. Donnez-les au bureau, ces papiers sont privés.</p>
+        }
         <hydra-field label="Chantier" for="fe-p">
           <select id="fe-p" class="hy-input" [disabled]="!!corrects()" (change)="project.set($any($event.target).value || null)">
             @if (!project()) { <option value="">Choisir…</option> }
@@ -45,11 +56,15 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
             <hydra-money-input inputId="fe-a" [big]="true" [(value)]="amount" (unreadable)="badAmount.set($event)" [invalid]="badAmount()" />
           </hydra-field>
         }
+        @if (kind() === 'PAPER') {
+          <details><summary>Ajouter une précision <small>(facultatif)</small></summary><div class="form"><ng-container [ngTemplateOutlet]="more" /></div></details>
+        } @else { <ng-container [ngTemplateOutlet]="more" /> }
+        <ng-template #more>
         @if (kind() !== 'WORK') {
           <div class="two">
             <hydra-field [label]="kind() === 'CASH' ? 'Payé à' : 'Fournisseur'" for="fe-t" [optional]="true">
               <input #t id="fe-t" class="hy-input" maxlength="200" placeholder="Comme sur le papier" [value]="party()" (input)="party.set(t.value)" /></hydra-field>
-            <hydra-field [label]="kind() === 'CASH' ? 'N° du bon' : 'N° du bon de livraison'" for="fe-r" [optional]="true">
+            <hydra-field [label]="kind() === 'CASH' ? 'N° du bon' : kind() === 'PAPER' ? 'N° du papier' : 'N° du bon de livraison'" for="fe-r" [optional]="true">
               <input #r id="fe-r" class="hy-input" maxlength="100" [value]="paper()" (input)="paper.set(r.value)" /></hydra-field>
           </div>
         } @else {
@@ -64,9 +79,10 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
           <hydra-field label="Heure" for="fe-h"><input #h id="fe-h" class="hy-input" type="text" inputmode="numeric" maxlength="5" placeholder="hh:mm" [value]="hour()" (input)="hour.set(h.value)" /></hydra-field>
         </div>
         <hydra-field label="Envoyé par" for="fe-w" [optional]="true" help="Seulement si ce n'est pas vous : le nom de la personne sur place."><input #w id="fe-w" class="hy-input" maxlength="120" [value]="reporter()" (input)="reporter.set(w.value)" /></hydra-field>
+        </ng-template>
         @if (said()) { <p #alert class="bad" role="alert"><hydra-icon name="refused" /> {{ said() }}</p> }
       </div>
-      <hydra-button foot kind="main" icon="ok" label="Enregistrer la saisie" [busy]="saving()" (press)="save()" />
+      <hydra-button foot kind="main" icon="ok" [label]="kind() === 'PAPER' ? 'Envoyer le papier' : 'Enregistrer la saisie'" [busy]="saving()" (press)="save()" />
     </hydra-panel>
   `,
   styles: `
@@ -74,6 +90,10 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
     .two, .when { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); align-items: start; }
     .when { grid-template-columns: minmax(0, 1fr) 100px; }
     .num { text-align: end; }
+    .hint { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    summary { min-height: var(--hy-touch); align-content: center; color: var(--hy-brand); font-weight: 600; cursor: pointer; }
+    summary:focus-visible { outline: 3px solid var(--hy-focus); }
+    summary small { color: var(--hy-ink-2); font-weight: 400; }
     select { min-width: 0; text-overflow: ellipsis; }
     p { display: flex; gap: var(--hy-2); margin: 0; }
     .bad { color: var(--hy-bad); font-weight: 600; }
@@ -95,7 +115,12 @@ export class FieldEntryDialogComponent {
   private readonly injector = inject(Injector);
   private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
 
-  readonly kinds = KINDS;
+  private readonly auth = inject(AuthService);
+  /** T148: quality, HSE… hand in papers and nothing else. */
+  readonly onlyPapers = !this.auth.can(PERM.FIELD_CREATE);
+  readonly kinds = this.auth.can(PERM.PAPER_SEND) ? [...KINDS, PAPER] : KINDS;
+  readonly papers = PAPER_KINDS;
+  paperKind = signal<PaperKind>('INVOICE');
   readonly max = MAX_FILES;
   projects = signal<Choice[]>([]);
   project = signal<string | null>(null);
@@ -125,7 +150,15 @@ export class FieldEntryDialogComponent {
     effect(() => { if (this.visible()) untracked(() => this.reset()); });
   }
 
+  /** Being on the chantier is enough for a paper; the other entries ask the right to add documents. */
+  setKind(kind: EntryKind): void {
+    const other = (kind === 'PAPER') !== (this.kind() === 'PAPER');
+    this.kind.set(kind);
+    if (other) this.loadProjects();
+  }
+
   problem(): string | null {
+    if (this.kind() === 'PAPER' && !this.files().length) return 'Ajoutez la photo du papier.';
     if (!this.project()) return 'Choisissez un chantier.';
     if (!this.when()) return 'Indiquez la date (jj/mm/aaaa) et l\'heure (hh:mm).';
     if (this.when() > localInput(new Date())) return 'La date ne peut pas être dans le futur.';
@@ -155,12 +188,13 @@ export class FieldEntryDialogComponent {
       reportedBy: this.reporter().trim() || null, note: this.note().trim() || null,
       partyName: k === 'WORK' ? null : this.party().trim() || null, paperRef: k === 'WORK' ? null : this.paper().trim() || null,
       quantity: k === 'WORK' ? num(this.quantity()) || null : null, uom: k === 'WORK' ? this.uom().trim() || null : null,
-      amount: k === 'CASH' ? this.amount() || null : null, correctsId: this.corrects()?.id ?? null,
+      amount: k === 'CASH' ? this.amount() || null : null, correctsId: this.corrects()?.id ?? null, paperKind: k === 'PAPER' ? this.paperKind() : null,
     }, this.files()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: d => {
         this.saving.set(false);
         this.visible.set(false);
-        this.msgs.add({ severity: 'success', summary: 'Saisie enregistrée', detail: 'Elle attend la vérification du bureau.' });
+        this.msgs.add(k === 'PAPER' ? { severity: 'success', summary: 'Papier envoyé', detail: 'Cette page vous dira ce qu\'il est devenu.' }
+          : { severity: 'success', summary: 'Saisie enregistrée', detail: 'Elle attend la vérification du bureau.' });
         this.saved.emit(d);
       },
       error: err => {
@@ -177,7 +211,8 @@ export class FieldEntryDialogComponent {
     this.said.set('');
     this.id = crypto.randomUUID();
     this.files.set([]);
-    this.kind.set(c?.kind ?? this.startWith() ?? 'RECEPTION');
+    this.kind.set(c?.kind ?? (this.onlyPapers ? 'PAPER' : this.startWith()) ?? 'RECEPTION');
+    this.paperKind.set(c?.paperKind ?? 'INVOICE');
     this.party.set(c?.partyName ?? '');
     this.paper.set(c?.paperRef ?? '');
     this.amount.set(c?.amount ?? null);
@@ -189,7 +224,11 @@ export class FieldEntryDialogComponent {
     this.reporter.set(c?.reportedBy ?? '');
     this.note.set(c?.note ?? '');
     this.project.set(c?.projectId ?? null);
-    this.entries.projects().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.loadProjects();
+  }
+
+  private loadProjects(): void {
+    this.entries.projects(this.kind() === 'PAPER').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: list => {
         this.projects.set(list);
         const wanted = this.project() ?? this.projectId();

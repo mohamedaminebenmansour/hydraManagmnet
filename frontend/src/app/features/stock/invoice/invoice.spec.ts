@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed, fakeAsync, flush, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
@@ -59,6 +59,31 @@ describe('T23: screens of an invoice', () => {
     http.expectOne(r => r.url === '/api/factures/to-invoice').flush([line({})]);
     f.detectChanges();
   };
+
+  it('T148: from a photographed paper, the number and the supplier are there, and the server writes the invoice and its link together', fakeAsync(() => {
+    const f = TestBed.createComponent(InvoiceFormComponent);
+    let done = '';
+    f.componentInstance.done.subscribe(id => done = id);
+    f.componentRef.setInput('from', { entry: { id: 'e1', projectId: 'p1', projectName: 'PRJ-A', partyName: 'fournisseur a', paperRef: 'FA-9' }, supplierId: 's1' });
+    f.detectChanges();
+    http.match(r => r.url === '/api/parties').forEach(r => r.flush([{ id: 's1', name: 'Fournisseur A', type: 'SUPPLIER', active: true }]));
+    f.detectChanges();
+    expect((f.nativeElement.querySelector('#f-ref') as HTMLInputElement).value).toBe('FA-9');
+    expect((f.nativeElement.querySelector('#f-supplier') as HTMLInputElement).value).toBe('Fournisseur A');
+    expect(f.nativeElement.querySelector('#f-file')).withContext('the photo is already there').toBeNull();
+    write(f, 'f-ht', '100'); write(f, 'f-tva', '19');
+    button(f, 'Créer la facture').click(); tick(400);
+    const sent = http.expectOne('/api/field-entries/e1/accept');
+    expect(sent.request.body.paper.invoice).toEqual(jasmine.objectContaining({ projectId: 'p1', supplierPartyId: 's1', reference: 'FA-9', amountTtc: 119, documentId: null }));
+    sent.flush({ code: 'FACTURE_DUPLICATE', message: 'Déjà saisie.', existingId: 'f0' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges(); tick(400);
+    button(f, 'Joindre ce papier').click(); tick(400);
+    const join = http.expectOne('/api/field-entries/e1/accept');
+    expect(join.request.body).toEqual({ paper: { factureId: 'f0' } });
+    join.flush({ entry: { factureId: 'f0' }, media: [] });
+    expect(done).toBe('f0');
+    discardPeriodicTasks();
+  }));
 
   it('one choice, the order, fills the supplier, the chantier and the lines; the total stays to copy from the paper', fakeAsync(() => {
     const f = form();

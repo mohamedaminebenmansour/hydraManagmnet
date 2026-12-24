@@ -1,4 +1,8 @@
 :host { display: block; }
+/* T148: beside the photo of the paper there is room for one column. */
+:host(.beside) form { grid-template-columns: minmax(0, 1fr); }
+:host(.beside) aside { position: static; }
+.fixed { display: flex; align-items: center; min-height: var(--hy-touch); font-weight: 600; }
 form { display: grid; grid-template-columns: minmax(0, 680px) minmax(260px, 340px); gap: var(--hy-5); align-items: start; }
 .fields { display: grid; gap: var(--hy-5); min-width: 0; }
 section { display: grid; gap: var(--hy-4); min-width: 0; }

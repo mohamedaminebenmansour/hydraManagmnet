@@ -28,6 +28,9 @@
             @if (mayWrite) { <hydra-button kind="quiet" icon="document" label="Joindre la facture" (press)="picking.set(true)" /> }
           }
         </div>
+        @for (o of origins(); track o.entryId) {
+          <p class="note">Venu du papier déposé par {{ o.by }}, le {{ o.at | date: 'dd/MM/yyyy' }}. @if (seesPapers) { <a [routerLink]="['/terrain', o.entryId]">Voir le papier</a> }</p>
+        }
         @if (f.notes) { <p class="note">{{ f.notes }}</p> }
       </section>
 

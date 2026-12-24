@@ -5,6 +5,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,8 +29,10 @@ import java.util.UUID;
 /**
  * V1.8 (D148) « Saisies de terrain ».
  *   GET  /api/field-entries(/export)?projectId&status&kind&source&q     my entries; with FIELD_CHECK, those of my chantiers
- *   GET  /api/field-entries/projects                                    chantiers where I may add one
- *   POST /api/field-entries                                             multipart: entry (JSON) + files; FIELD_CREATE
+ *   GET  /api/field-entries/projects?paper=                             chantiers where I may add one, or hand in a paper
+ *   POST /api/field-entries                                             multipart: entry (JSON) + files; FIELD_CREATE, or PAPER_SEND for a paper
+ *   POST /api/field-entries/{id}/paper-kind                             T148: the paper is something else; FIELD_CHECK
+ *   GET  /api/field-entries/of-invoice/{factureId}                      T148: the papers an invoice comes from; INVOICE_READ
  *   GET  /api/field-entries/{id}, /{id}/media/{mediaId}, /{id}/options  options: choices of the decision form
  *   POST /api/field-entries/{id}/accept | /refuse                       FIELD_CHECK, once
  */
@@ -37,14 +40,17 @@ import java.util.UUID;
 @RequestMapping("/api/field-entries")
 public class SiteEntryController {
 
-    private static final String READ = "hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_FIELD_CHECK')";
+    private static final String READ = "hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_FIELD_CHECK', 'PERM_PAPER_SEND')";
+    private static final String SEND = "hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_PAPER_SEND')";
 
     private final SiteEntryQuery query;
     private final SiteEntryService service;
     private final AnswerVoice voices;
+    private final PaperBecomes papers;
 
-    public SiteEntryController(SiteEntryQuery query, SiteEntryService service, AnswerVoice voices) {
+    public SiteEntryController(SiteEntryQuery query, SiteEntryService service, AnswerVoice voices, PaperBecomes papers) {
         this.voices = voices;
+        this.papers = papers;
         this.query = query;
         this.service = service;
     }
@@ -72,16 +78,18 @@ public class SiteEntryController {
     }
 
     @GetMapping("/projects")
-    @PreAuthorize("hasAuthority('PERM_FIELD_CREATE')")
-    public List<SiteEntryQuery.Choice> projects(Authentication auth) {
-        return query.carriers(query.me(auth));
+    @PreAuthorize(SEND)
+    public List<SiteEntryQuery.Choice> projects(@RequestParam(defaultValue = "false") boolean paper, Authentication auth) {
+        AppUser me = query.me(auth);
+        return paper ? query.paperSites(me) : may(auth, "PERM_FIELD_CREATE") ? query.carriers(me) : List.of();
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasAuthority('PERM_FIELD_CREATE')")
+    @PreAuthorize(SEND)
     public ResponseEntity<SiteEntryQuery.Detail> create(@RequestPart("entry") SiteEntryService.NewEntry entry,
                                                         @RequestPart(value = "files", required = false) List<MultipartFile> files,
                                                         Authentication auth) {
+        if (!may(auth, entry != null && "PAPER".equals(entry.kind()) ? "PERM_PAPER_SEND" : "PERM_FIELD_CREATE")) throw new AccessDeniedException("Kind of entry not allowed");
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(auth, entry, files));
     }
 
@@ -120,6 +128,26 @@ public class SiteEntryController {
     public SiteEntryQuery.Detail accept(@PathVariable UUID id, @RequestBody(required = false) SiteEntryService.Accept body,
                                         Authentication auth) {
         return service.accept(auth, id, body);
+    }
+
+    public record PaperKind(String kind) {}
+
+    @PostMapping("/{id}/paper-kind")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    public ResponseEntity<Void> paperKind(@PathVariable UUID id, @RequestBody PaperKind body, Authentication auth) {
+        service.changePaper(auth, id, body.kind());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** T148: « Venu du papier déposé par … » on the page of the invoice. */
+    @GetMapping("/of-invoice/{factureId}")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_READ')")
+    public List<PaperBecomes.Origin> ofInvoice(@PathVariable UUID factureId, Authentication auth) {
+        return papers.of(auth, factureId);
+    }
+
+    private static boolean may(Authentication auth, String right) {
+        return auth.getAuthorities().stream().anyMatch(a -> right.equals(a.getAuthority()));
     }
 
     /** D249: what the company's checks say before « Accepter ». Writes nothing. */

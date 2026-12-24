@@ -172,9 +172,9 @@ export const routes: Routes = [
       { path: 'tresorerie/parties/:id', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/party-detail.component').then(m => m.PartyDetailComponent) },
       // Saisies de terrain (V76)
-      { path: 'terrain', canActivate: [permGuard(PERM.FIELD_CREATE)],
+      { path: 'terrain', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.PAPER_SEND)],
         loadComponent: () => import('./features/field/field-list.component').then(m => m.FieldListComponent) },
-      { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE)],
+      { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.PAPER_SEND)],
         loadComponent: () => import('./features/field/field-detail.component').then(m => m.FieldDetailComponent) },
       // T59: the sheet of the day, and one day of one chantier.
       { path: 'fiches', canActivate: [permGuard(PERM.SITE_DAY_READ)],

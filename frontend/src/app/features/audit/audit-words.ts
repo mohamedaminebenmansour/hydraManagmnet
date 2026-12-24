@@ -46,6 +46,7 @@ export const ACTIONS: Record<string, string> = {
   STARTING_BALANCE_CHECKED: 'Solde de départ vérifié', STARTING_BALANCE_UNCHECKED: 'Solde de départ remis « non vérifié »',
   STOCK_EXIT_CREATED: 'Sortie de matériel écrite', SITE_DAY_CREATED: 'Fiche du jour écrite', SITE_DAY_CHANGED: 'Fiche du jour modifiée', SITE_RESOURCE_CHANGED: 'Métier ou engin modifié',
   SITE_RESOURCE_ADDED: 'Métier ou engin ajouté', SITE_CONDITION_ADDED: 'Condition de chantier ajoutée', SITE_CONDITION_ARCHIVED: 'Condition de chantier retirée',
+  SITE_PAPER_CHANGED: 'Type d\'un papier changé',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents
   DOCUMENT_CREATED: 'Document créé', DOCUMENT_UPLOADED: 'Document déposé', DOCUMENT_REVISION_UPLOADED: 'Nouvelle révision déposée', DOCUMENT_UPDATED: 'Document modifié',

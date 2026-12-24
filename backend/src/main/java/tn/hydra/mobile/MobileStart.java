@@ -75,7 +75,7 @@ public class MobileStart {
                     .filter(a -> a.startsWith(RIGHT)).map(a -> a.substring(RIGHT.length())).sorted().toList();
             Map<UUID, List<Article>> articles = articles(me);
             Map<UUID, List<Last>> team = lastTeams(me);
-            List<Site> sites = entries.carriers(me).stream().map(p -> new Site(p.id(), p.label(), articles.getOrDefault(p.id(), List.of()),
+            List<Site> sites = (rights.contains("FIELD_CREATE") ? entries.carriers(me) : entries.paperSites(me)).stream().map(p -> new Site(p.id(), p.label(), articles.getOrDefault(p.id(), List.of()),
                     team.getOrDefault(p.id(), List.of()))).toList();
             List<Look> trades = jdbc.query("select name, picture, name_ar, name_en from site_resource where org_id = ? and kind = 'PEOPLE' and archived_at is null order by name", (rs, i) -> {
                 WorkPictures.Trade rule = WorkPictures.trade(rs.getString(1));

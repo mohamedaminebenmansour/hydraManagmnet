@@ -15,7 +15,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period |  |
-| `bon_livraison` | V33 | purchase | article, cash, field |  |
+| `bon_livraison` | V33 | field, purchase | article, cash, mobile | ⚠ |
 | `bon_livraison_line` | V33 | purchase | article, field, stock |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
 | `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
@@ -58,7 +58,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `extra_work` | V134 | market | — |  |
 | `extra_work_file` | V134 | market | — |  |
 | `extra_work_setting` | V134 | market | — |  |
-| `facture` | V34 | purchase | cash, check, cost, period, withholding |  |
+| `facture` | V34 | field, purchase | cash, check, cost, mobile, period, withholding | ⚠ |
 | `facture_line` | V34 | — | cost, purchase, stock |  |
 | `facture_tax` | V114 | purchase | withholding |  |
 | `folder_access` | V15 | security | — |  |

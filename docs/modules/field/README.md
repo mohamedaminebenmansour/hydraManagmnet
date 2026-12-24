@@ -13,7 +13,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 | Pages | `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
 | API | `/api/field-entries`, `/api/site-days`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
 | Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127), `site_problem`, `site_problem_media` (V137), `site_day_phone` (V138) |
-| Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `SITE_DAY_READ` |
+| Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `PAPER_SEND` (V147), `SITE_DAY_READ` |
 | Tests | `backend/src/test/java/tn/hydra/field/` |
 
 ## 3. Rules not to break
@@ -30,6 +30,8 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 - A quantity said on the sheet of the day is an ordinary entry: it counts only after the check. Hours are never an expense (PA6).
 - Who did the work (`site_entry.contract_id`) is said by the person who checks, never guessed (QT2, QT3).
 
+- A photographed invoice or delivery note is never only filed: `PaperBecomes` makes it an invoice, a receipt, or joins it to one (T148, PA2).
+
 ## 4. Read next, in this order
 1. `docs/modules/saisies-terrain.md` — the full spec, rules R1–R8, D148
 2. `docs/modules/terrain-mobile.md` — phone app: what the server must offer (§0); the app's own plan is in `hydra_v0`; steps 0 to 4 started on 24/12/2026
@@ -38,6 +40,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 5. `docs/modules/field/feuille-du-jour.md` — sheet of the day FJ1–FJ11, quantities typed once QT1–QT4, D240, D241
 6. `docs/modules/field/images-telephone.md` — a picture for each trade and article on the phone IM1–IM5, D262
 7. `docs/modules/field/refus.md` — a refusal understood without reading, RF1–RF5, D263
+8. `docs/modules/field/papiers.md` — a paper becomes an invoice, a receipt or a refusal, PA1–PA8, D268
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130), with pictures and refusals for people who do not read (T140, T141).

@@ -197,14 +197,14 @@ class MobileEntriesTest {
     @Test
     void aPaper_isFiledByTheOffice_andTheAnswerComesBackToThePhone() {
         UUID paper = UUID.randomUUID(), work = UUID.randomUUID();
-        ok(app("POST", ENTRIES, batch(entry(paper, "PAPER", "\"files\":1,\"paperKind\":\"INVOICE\""), entry(work, "WORK", "\"note\":\"x\""))));
+        ok(app("POST", ENTRIES, batch(entry(paper, "PAPER", "\"files\":1,\"paperKind\":\"OTHER\""), entry(work, "WORK", "\"note\":\"x\""))));
         String office = co.signIn(co.gerant);
         ok(co.post(office, "/api/field-entries/" + paper + "/accept", "{}"));
         ok(co.post(office, "/api/field-entries/" + work + "/refuse", "{\"reason\":\"Photo illisible\"}"));
         String mine = ok(app("GET", ENTRIES, null));
         assertThat((List<String>) JsonPath.read(mine, "$.items[?(@.id=='" + paper + "')].state")).containsExactly("ACCEPTED");
         assertThat((List<String>) JsonPath.read(mine, "$.items[?(@.id=='" + work + "')].reason")).containsExactly("Photo illisible");
-        assertThat(count("facture where org_id = ?")).as("a paper makes no invoice").isZero();
+        assertThat(count("facture where org_id = ?")).as("a paper without money makes no invoice; PaperToInvoiceTest has the others").isZero();
 
         UUID again = UUID.randomUUID();
         ok(app("POST", ENTRIES, batch(entry(again, "WORK", "\"note\":\"y\",\"correctsId\":\"" + work + "\""))));

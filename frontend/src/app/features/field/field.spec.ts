@@ -6,6 +6,8 @@ import { MessageService } from 'primeng/api';
 import { EntryOrder, SiteEntry, linesOf, overMarket, receivedLines, resultOf } from '@app/core/models/site-entry.model';
 import { actionLink } from '@app/core/services/my-actions.service';
 import { checkLink } from '../periods/month-review.component';
+import { AuthService } from '@app/core/auth.service';
+import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { factsOf } from './field-detail.component';
 
@@ -42,6 +44,60 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(resultOf(entry({ status: 'ACCEPTED', movementId: 'm1', resultStatus: 'DRAFT' }))?.label).toContain('en attente de validation');
     expect(resultOf(entry({ status: 'ACCEPTED', movementId: 'm1', resultStatus: 'VOID' }))?.label).toContain('annulé');
     expect(resultOf(entry({ kind: 'RECEPTION', status: 'ACCEPTED', blId: 'b1', resultStatus: 'POSTED' }))?.link).toEqual(['/stock/receptions', 'b1']);
+  });
+
+  it('says which invoice a paper became, without an amount (T148)', () => {
+    const r = resultOf(entry({ kind: 'PAPER', paperKind: 'INVOICE', status: 'ACCEPTED', factureId: 'f1', resultRef: 'FA-7', resultStatus: 'DRAFT' }));
+    expect(r).toEqual({ label: 'Facture n° FA-7 — à valider', link: ['/stock/factures', 'f1'] });
+  });
+
+  const decide = (x: Partial<SiteEntry>, options: object) => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);
+    f.componentRef.setInput('entry', entry({ kind: 'PAPER', ...x }));
+    f.detectChanges();
+    http.expectOne('/api/field-entries/e1/options').flush({ parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [], articles: [], joins: [], ...options });
+    f.detectChanges();
+    return { f, http, press: (t: string) => { ([...f.nativeElement.querySelectorAll('button')] as HTMLButtonElement[]).find(b => b.textContent!.includes(t))!.click(); f.detectChanges(); } };
+  };
+
+  it('a paper of an invoice is never only filed: it becomes one, or joins one (T148)', () => {
+    const { f, http } = decide({ paperKind: 'INVOICE' }, { joins: [{ id: 'f1', label: 'FA-1' }] });
+    expect(f.nativeElement.textContent).not.toContain('Classer ');
+    expect(f.nativeElement.querySelector('a.main').getAttribute('href')).toBe('/stock/factures/new?paper=e1');
+    f.componentInstance.join('f1');
+    expect(http.expectOne('/api/field-entries/e1/accept').request.body).toEqual({ paper: { factureId: 'f1' } });
+  });
+
+  it('a delivery paper is received with the form of a delivery; the wrong kind goes to somebody else (T148)', () => {
+    const { f, http, press } = decide({ paperKind: 'DELIVERY' }, { locations: [{ id: 'l1', label: 'Dépôt' }] });
+    expect(f.nativeElement.textContent).toContain('Lieu de réception');
+    f.componentInstance.lines.set([{ bcLineId: null, itemId: 'i1', uom: 'ML', quantity: 3, left: null }]);
+    expect(f.componentInstance.body()?.reception?.locationId).toBe('l1');
+    let moved = false;
+    f.componentInstance.moved.subscribe(() => moved = true);
+    press('Facture');
+    const sent = http.expectOne('/api/field-entries/e1/paper-kind');
+    expect(sent.request.body).toEqual({ kind: 'INVOICE' });
+    sent.flush(null);
+    expect(moved).toBeTrue();
+  });
+
+  it('who hands in papers and nothing else sees a photo, a kind and « Envoyer » (T148)', () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService,
+      { provide: AuthService, useValue: { can: (p: string) => p === 'PAPER_SEND', me: () => null } }] });
+    const f = TestBed.createComponent(FieldEntryDialogComponent), http = TestBed.inject(HttpTestingController), c = f.componentInstance;
+    f.componentRef.setInput('visible', true);
+    f.detectChanges();
+    http.expectOne('/api/field-entries/projects?paper=true').flush([{ id: 'p1', label: 'PRJ-B' }]);
+    f.detectChanges();
+    expect(c.project()).withContext('the only chantier is chosen').toBe('p1');
+    expect(f.nativeElement.textContent).not.toContain('Travail fait');
+    expect(c.problem()).toBe('Ajoutez la photo du papier.');
+    c.files.set([new File(['x'], 'papier.jpg', { type: 'image/jpeg' })]);
+    c.save();
+    const form = http.expectOne('/api/field-entries').request.body as FormData;
+    expect(form.getAll('files').length).toBe(1);
   });
 
   it('files a paper without making an invoice or a payment', () => {

@@ -8,7 +8,9 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { localDay } from '@app/core/models/payable.model';
-import { ENTRY_KINDS, STATUS_FILTER, EntryKind, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { ENTRY_KINDS, PAPERS, STATUS_FILTER, EntryKind, SiteEntry, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent, moneyCell } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared, outsideParams } from '@app/shared/list/list-query';
@@ -23,15 +25,15 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
     <section class="field">
       <header>
         <div>
-          <h1><i class="pi pi-camera" aria-hidden="true"></i> Saisies de terrain</h1>
-          <p>Livraisons, travaux et dépenses du chantier. Rien n'est compté avant la vérification du bureau.</p>
+          <h1><i class="pi pi-camera" aria-hidden="true"></i> {{ onlyPapers ? 'Mes papiers' : 'Saisies de terrain' }}</h1>
+          <p>@if (onlyPapers) { Les papiers que vous avez envoyés, et ce qu'ils sont devenus. } @else { Livraisons, travaux, dépenses et papiers du chantier. Rien n'est compté avant la vérification du bureau. }</p>
         </div>
-        <button pButton type="button" label="Nouvelle saisie" icon="pi pi-plus" (click)="startWith.set(null); adding.set(true)"></button>
+        <button pButton type="button" [label]="onlyPapers ? 'Déposer un papier' : 'Nouvelle saisie'" icon="pi pi-plus" (click)="startWith.set(null); adding.set(true)"></button>
       </header>
       <hydra-filter-bar listKey="field-entries" [query]="query()" [filters]="filters()" [total]="total()" [defaultViews]="views"
                         searchPlaceholder="Tiers, n° ou note…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
-      <p class="sum">Lignes filtrées : <strong>{{ pending() }}</strong> à vérifier · bons de caisse <strong>{{ money(amount()) }}</strong></p>
+      @if (!onlyPapers) { <p class="sum">Lignes filtrées : <strong>{{ pending() }}</strong> à vérifier · bons de caisse <strong>{{ money(amount()) }}</strong></p> }
       <hydra-grid [filtered]="filtered()" [outside]="outside()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [page]="query().page" [size]="query().size" [loading]="loading()"
                   [error]="error()" [statusVisual]="look" emptyText="Aucune saisie pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
@@ -55,7 +57,9 @@ export class FieldListComponent {
 
   readonly look = entryLook;
   readonly money = moneyCell;
-  readonly views: ListView[] = [{ name: 'À vérifier', params: { status: 'PENDING' } }, { name: 'Refusées', params: { status: 'REFUSED' } }];
+  /** T148: who hands in papers and nothing else. */
+  readonly onlyPapers = !inject(AuthService).can(PERM.FIELD_CREATE);
+  readonly views: ListView[] = [{ name: 'À vérifier', params: { status: 'PENDING' } }, { name: 'Papiers à classer', params: { status: 'PENDING', kind: 'PAPER' } }, { name: 'Refusées', params: { status: 'REFUSED' } }];
   readonly columns: GridColumn[] = [
     { key: 'capturedAt', label: 'Date', kind: 'date' },
     { key: 'status', label: 'État', kind: 'status' },
@@ -126,7 +130,7 @@ export class FieldListComponent {
     this.request = this.entries.list(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.rows.set(page.items.map(e => ({
-          ...e, kindLabel: kindOf(e.kind).label, from: e.reportedBy ?? e.authorName, signals: e.warnings.map(warningLabel).join(' · ') || '—',
+          ...e, kindLabel: e.paperKind ? PAPERS[e.paperKind] + ' (papier)' : kindOf(e.kind).label, from: e.reportedBy ?? e.authorName, signals: e.warnings.map(warningLabel).join(' · ') || '—',
           what: resultOf(e)?.label ?? ([e.refuseReason ? `Refusée : ${e.refuseReason}` : null, e.paperRef, e.partyName, e.quantity ? `${e.quantity.toLocaleString('fr-FR')} ${e.uom ?? ''}`.trim() : null, e.note]
             .filter(Boolean).join(' · ') || 'Photo seule'),
         })));

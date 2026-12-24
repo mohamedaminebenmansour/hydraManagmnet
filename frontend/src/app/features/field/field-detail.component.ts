@@ -1,10 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { PAPERS, SiteEntry, SiteEntryDetail, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
+import { EntryMediaComponent } from '@app/shared/entry-media.component';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
@@ -13,9 +17,9 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [HistoryComponent, RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent],
+    imports: [EntryMediaComponent, HistoryComponent, RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent],
     template: `
-    <a class="back" [routerLink]="'/terrain'" [queryParams]="{ status: 'PENDING' }"><i class="pi pi-arrow-left" aria-hidden="true"></i> Saisies à vérifier</a>
+    <a class="back" [routerLink]="'/terrain'" [queryParams]="onlyPapers ? {} : { status: 'PENDING' }"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ onlyPapers ? 'Mes papiers' : 'Saisies à vérifier' }}</a>
     @if (data(); as d) {
       @let e = d.entry;
       @let k = look(e.status);
@@ -29,27 +33,12 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
       }
       <div class="two">
         <section class="card">
-          @for (m of d.media; track m.id) {
-            <figure>
-              @if (m.mimeType === 'application/pdf') {
-                <a [href]="m.url" target="_blank" rel="noopener"><i class="pi pi-file-pdf" aria-hidden="true"></i> Ouvrir le PDF</a>
-              } @else if (m.mimeType.startsWith('audio/')) {
-                <audio controls preload="none" [src]="m.url" aria-label="Message vocal"></audio>
-              } @else {
-                <a [href]="m.url" target="_blank" rel="noopener" aria-label="Ouvrir la photo en grand"><img [src]="m.url" alt="Photo de la saisie" /></a>
-              }
-              <figcaption>
-                @if (m.imported) { <i class="pi pi-upload" aria-hidden="true"></i> Importée }
-                @else if (m.mimeType.startsWith('audio/')) { <i class="pi pi-microphone" aria-hidden="true"></i> Dit sur place }
-                @else { <i class="pi pi-camera" aria-hidden="true"></i> Prise sur place }
-              </figcaption>
-            </figure>
-          } @empty { <p class="none"><i class="pi pi-image" aria-hidden="true"></i> Aucune photo</p> }
+          <app-entry-media [media]="d.media" />
           <dl>
             @for (f of facts(); track f.label) { <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div> }
           </dl>
         </section>
-        <section class="card">
+        <section class="card" [class.answer]="e.status !== 'PENDING'">
           @if (d.batch?.id && d.batch?.status === 'DRAFT') {
             <h2>Dans un relevé</h2>
             <p>Ce ticket se vérifie avec les autres tickets de la caisse « {{ d.batch?.potName }} ».</p>
@@ -60,10 +49,10 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
                 <a routerLink="/tresorerie/releves">relevé de caisse</a> : un seul visa et une recharge du même montant.</p>
             }
             <h2>Vérifier</h2>
-            <app-field-decision [entry]="e" (decided)="data.set($event)" />
+            <app-field-decision [entry]="e" (decided)="data.set($event)" (moved)="again()" />
           } @else if (e.status === 'PENDING') {
             <h2>En attente</h2>
-            <p>Cette saisie attend la vérification du bureau. Elle ne change encore rien.</p>
+            <p>@if (e.kind === 'PAPER') { Le papier est arrivé. Cette page vous dira ce qu'il est devenu. } @else { Cette saisie attend la vérification du bureau. Elle ne change encore rien. }</p>
           } @else {
             <h2>Décision</h2>
             <p>{{ e.status === 'ACCEPTED' ? 'Acceptée' : 'Refusée' }} par {{ e.decidedByName }}, le {{ at(e.decidedAt) }}.
@@ -73,7 +62,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
             @if (d.batch?.id && d.batch?.number) { <p>Vérifié dans le relevé <a [routerLink]="['/tresorerie/releves', d.batch?.id]">{{ d.batch?.number }}</a>.</p> }
             @if (result(); as r) {
               <p class="result"><i class="pi pi-arrow-right" aria-hidden="true"></i>
-                @if (r.link) { <a [routerLink]="r.link">{{ r.label }}</a> } @else { <strong>{{ r.label }}</strong> }</p>
+                @if (e.kind === 'PAPER') { Devenu : } @if (r.link) { <a [routerLink]="r.link">{{ r.label }}</a> } @else { <strong>{{ r.label }}</strong> }</p>
             }
             @if (e.correctedById) { <p><a [routerLink]="['/terrain', e.correctedById]">Voir la correction</a></p> }
             @else if (correctable()) {
@@ -99,19 +88,19 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
     .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
-    figure { margin: 0 0 12px; } figure img { max-width: 100%; max-height: 420px; border-radius: 10px; display: block; border: 1px solid #e2e8f0; }
-    audio { width: 100%; } figcaption { margin-top: 4px; color: #64748b; font-size: 13px; }
-    .none { padding: 24px; text-align: center; background: #f8fafc; border-radius: 10px; color: #64748b; }
+    app-entry-media { margin-bottom: var(--hy-3); }
+    audio { width: 100%; }
     dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } dt { color: #64748b; font-size: 12px; } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
     .tip { margin: 0 0 14px; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); color: var(--hy-ink); }
     .warn { padding: 10px 12px; border-radius: 8px; background: #fffbeb; color: #92400e; }
     .result { padding: 12px; border-radius: 8px; background: #f0fdf4; }
-    @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 900px) { .two { grid-template-columns: minmax(0, 1fr); } .answer { order: -1; } }
   `]
 })
 export class FieldDetailComponent {
   private entries = inject(SiteEntryService);
   private router = inject(Router);
+  private msgs = inject(MessageService);
   private destroyRef = inject(DestroyRef);
   private id = '';
 
@@ -120,7 +109,14 @@ export class FieldDetailComponent {
   data = signal<SiteEntryDetail | null>(null);
   error = signal(false);
   correcting = signal(false);
-  result = computed(() => { const d = this.data(); return d ? resultOf(d.entry) : null; });
+  private readonly auth = inject(AuthService);
+  readonly onlyPapers = !this.auth.can(PERM.FIELD_CREATE);
+  /** What it became; the link only for who may open that page. */
+  result = computed(() => {
+    const e = this.data()?.entry, r = e ? resultOf(e) : null;
+    const right = e?.factureId ? PERM.INVOICE_READ : e?.blId ? PERM.STOCK_VIEW : PERM.CASH_READ;
+    return r && { ...r, link: this.auth.can(right) ? r.link : null };
+  });
   correctable = computed(() => { const e = this.data()?.entry; return !!e && (e.status === 'REFUSED' || e.kind === 'WORK'); });
   facts = computed(() => { const e = this.data()?.entry; return e ? factsOf(e) : []; });
 
@@ -137,6 +133,17 @@ export class FieldDetailComponent {
     this.entries.detail(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: d => this.data.set(d),
       error: () => this.error.set(true),
+    });
+  }
+
+  /** T148: the kind of the paper changed. If it is now for somebody else, back to the list, and it is said. */
+  again(): void {
+    this.entries.detail(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: d => this.data.set(d),
+      error: () => {
+        this.msgs.add({ severity: 'success', summary: 'Papier transmis', detail: 'La personne qui s\'en occupe le verra dans « Mes actions ».' });
+        void this.router.navigate(['/terrain']);
+      },
     });
   }
 
