@@ -296,7 +296,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/ROLES-ROUTINES.md` — what each role does daily to yearly (finance + technical roles); drives the home page « Mes actions »
 - `core/FRONT-V2.md` — plan of the new front: menu in 6 places, look, Angular architecture, performance, order of the steps (D151)
 - `core/CHECKS.md` — which checks GitHub runs, when, and what to do when `main` is red
-- `core/EXCEL-PROBLEMS.md` — the mistakes of a company that lives in Excel, played on HYDRA: stopped, said, and seven gaps (`ExcelProblemsTest`)
+- `core/EXCEL-PROBLEMS.md` — the mistakes of a company that lives in Excel, played on HYDRA: stopped, said, and six gaps (`ExcelProblemsTest`)
 - `core/FULL-STORY.md` — one chantier played by every role, from the bordereau to the client's money: `FullStoryTest`, the figures that must be equal
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are
 - `core/FRONT-COMPONENTS.md` — every shared component, the single money form, filters and default view per role

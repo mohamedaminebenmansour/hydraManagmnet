@@ -25,6 +25,7 @@
 | 13 | The owner's personal expense charged to a site | Kind « Associé »: no cost of the site, no expense of the month | `ExcelProblemsTest` |
 | 14 | A partner pays for the company | A current account: the cost is real, our cash does not move, the debt is shown | `CurrentAccountTest` |
 | 15 | One payment for two sites | Cut by site through its invoices, same total | `MoneyTreeTest` |
+| 15b | A cheque is written in HYDRA. At the bank it shows 80 days later, on another account, or with another amount (was gap G1, T133) | « Créer l'opération » is refused: HYDRA names the payment already written and says to link it or correct it. The person may confirm it is other money; this is logged | `ExcelProblemsTest` |
 
 ## 2. Said
 
@@ -45,12 +46,13 @@ Each one has a test that describes what HYDRA does **today**. The test turns red
 
 | # | The story | Today | Proposed rule |
 |---|---|---|---|
-| G1 | A cheque is written in HYDRA. At the bank it shows 80 days later, or on another account, or with another amount | « Créer l'opération » writes it a **second time** without a word. The first one stays « non vue en banque » if its account has a statement for that day, else nothing shows it | Before creating, look for the same cheque number, or the same third party and amount, on every account and without limit of days. Say it and ask a reason |
 | G2 | A receipt dated three years ahead by mistake | Said, then accepted in one press; it is in today's balance | Refuse a receipt or a transfer dated after today. A post-dated cheque belongs to the forecast |
 | G3 | 7 000 enter a box from nowhere | No giver asked, no paper asked, no warning | For cash that enters, ask who gave it and why, like a payment without a paper |
 | G4 | The holder adds 200 of his own to pay | Refused, rightly; the screen does not say what to do | « Payé de ma poche »: the box pays what it has, HYDRA owes him the rest |
 | G5 | A loan of 6 000, 5 000 given back | Both are written, nobody says that 1 000 is left | A balance per person: lent, given back, left |
 | G6 | Three withdrawals at the bank, one entry of 1 200 | None of the lines can be linked | Link several lines to one entry when the sum is exact |
 | G7 | An account closed at the bank | No screen closes an account; the server still writes on one that is not active | Close an account at balance 0, then refuse money on it |
+
+Still not seen by 15b: another amount without a cheque number, and an amount written more than a year before the bank.
 
 Small: the 3rd of April written 4th of March is not said (the date is less than a year old).

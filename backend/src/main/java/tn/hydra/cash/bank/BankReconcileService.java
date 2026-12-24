@@ -17,9 +17,11 @@ import tn.hydra.user.AppUser;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * V1.2 (D140): what a person does with a bank line. « Rapprocher » links it to a movement of the same account and
@@ -33,6 +35,8 @@ import java.util.UUID;
  */
 @Service
 public class BankReconcileService {
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public record MatchRequest(UUID movementId) {}
 
@@ -61,9 +65,11 @@ public class BankReconcileService {
     private final LedgerRules rules;
     private final EventLogService audit;
     private final BankGroupFinder groups;
+    private final BankTwinFinder twins;
 
     public BankReconcileService(JdbcTemplate jdbc, BankImportService imports, LedgerRules rules, EventLogService audit,
-                                BankGroupFinder groups) {
+                                BankGroupFinder groups, BankTwinFinder twins) {
+        this.twins = twins;
         this.groups = groups;
         this.jdbc = jdbc;
         this.imports = imports;
@@ -177,9 +183,12 @@ public class BankReconcileService {
                     + " de ce compte " + (entered.size() == 1 ? "a" : "ont") + " déjà ce montant : rapprochez la ligne, ou confirmez que "
                     + "c'est un autre argent.");
         }
-        if (!entered.isEmpty()) {
+        List<BankTwinFinder.Twin> written = twins.find(me.getOrgId(), lineId);
+        if (!written.isEmpty() && !notEntered) throw new BusinessRuleException("MAYBE_ENTERED", maybe(written.get(0)));
+        List<UUID> confirmed = Stream.concat(entered.stream().map(BankMatcher.Proposal::movementId), written.stream().map(BankTwinFinder.Twin::movementId)).distinct().toList();
+        if (!confirmed.isEmpty()) {
             audit.log("BANK_LINE_NOT_ENTERED_CONFIRMED", "bank_line", lineId, "{\"movements\":["
-                    + String.join(",", entered.stream().map(p -> "\"" + p.movementId() + "\"").toList()) + "]}");
+                    + String.join(",", confirmed.stream().map(id -> "\"" + id + "\"").toList()) + "]}");
         }
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
         boolean above = signed.abs().compareTo(rules.selfPostLimit(me.getOrgId())) > 0;
@@ -212,6 +221,13 @@ public class BankReconcileService {
             return new LineResult(lineId, "PROPOSED", null);
         }
         return doCreate(me, lineId, l, req, "REVIEW".equals(mode) && above && !owner);
+    }
+
+    /** T133: which operation it may be, and what to do with it. */
+    private static String maybe(BankTwinFinder.Twin t) {
+        return (t.sameCheque() ? "Ce chèque est déjà saisi" : "Ce montant est déjà saisi") + " le " + t.movementDate().format(DAY) + " sur « " + t.potName() + " » : "
+                + BankImportService.fmt(t.amount().abs()) + " TND" + (t.partyName() == null ? "" : ", " + t.partyName()) + ". "
+                + (t.canLink() ? "Rapprochez la ligne avec cette opération" : "Si c'est le même argent, corrigez cette opération, puis rapprochez la ligne") + ", ou confirmez que c'est un autre argent.";
     }
 
     /** The gérant or Direction saw a movement created from a bank line (mode REVIEW). Not the one who created it. */

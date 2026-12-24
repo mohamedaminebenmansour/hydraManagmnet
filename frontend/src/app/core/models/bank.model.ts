@@ -93,6 +93,21 @@ export interface BankProposal {
   daysApart: number;
 }
 
+/** T133: an operation that may be this bank line, written on another date, another account or with another amount. */
+export interface BankTwin {
+  movementId: string;
+  number: string | null;
+  movementDate: string;
+  label: string | null;
+  amount: number;
+  partyName: string | null;
+  potName: string;
+  sameCheque: boolean;
+  sameAccount: boolean;
+  sameAmount: boolean;
+  canLink: boolean;
+}
+
 /** D154: an operation of HYDRA that the imported statements should show and do not. */
 export interface BankUnseen {
   movementId: string;

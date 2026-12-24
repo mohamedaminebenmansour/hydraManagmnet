@@ -31,6 +31,7 @@ import java.util.UUID;
  *   GET  /api/bank/lines/export?(filters)        Excel of the filtered rows
  *   GET  /api/bank/lines/{id}/proposals          movements that may be linked
  *   GET  /api/bank/lines/{id}/already-entered    operations that may already be this line (D154)
+ *   GET  /api/bank/lines/{id}/twins              operations that may be this line: other date, account or amount (T133)
  *   GET  /api/bank/unseen[/export]               operations absent from the statements (D154)
  *   GET  /api/bank/seen/{movementId}             « Vu en banque le … » (CASH_READ)
  *   POST /api/bank/lines/{id}/match-group        one line for several operations (D154)
@@ -49,11 +50,13 @@ public class BankController {
     private final BankLineQuery query;
     private final BankMatcher matcher;
     private final BankGroupFinder groups;
+    private final BankTwinFinder twins;
     private final BankUnseenQuery unseen;
     private final DeliveryRefs deliveries;
 
     public BankController(BankImportService imports, BankReconcileService reconcile, BankLineQuery query,
-                          BankMatcher matcher, BankGroupFinder groups, BankUnseenQuery unseen, DeliveryRefs deliveries) {
+                          BankMatcher matcher, BankGroupFinder groups, BankUnseenQuery unseen, DeliveryRefs deliveries, BankTwinFinder twins) {
+        this.twins = twins;
         this.deliveries = deliveries;
         this.groups = groups;
         this.unseen = unseen;
@@ -131,6 +134,12 @@ public class BankController {
     @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
     public List<BankMatcher.Proposal> alreadyEntered(@PathVariable UUID id, Authentication auth) {
         return groups.find(imports.me(auth).getOrgId(), id);
+    }
+
+    @GetMapping("/lines/{id}/twins")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")
+    public List<BankTwinFinder.Twin> twins(@PathVariable UUID id, Authentication auth) {
+        return twins.find(imports.me(auth).getOrgId(), id);
     }
 
     @PostMapping("/lines/{id}/match-group")

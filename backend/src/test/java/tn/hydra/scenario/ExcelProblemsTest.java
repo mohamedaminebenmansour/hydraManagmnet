@@ -118,26 +118,49 @@ class ExcelProblemsTest {
         assertThat(num(board, "$.money.available")).isEqualByComparingTo("49400");
     }
 
-    // ── Gaps: what HYDRA does today. A test that turns red here says that its gap was closed: change it then. ───
-
-    /** GAP 1: one more payment is created for a cheque already written, when the date is far, the account wrong or the amount wrong. */
+    /** Was gap 1 (T133): a cheque already written, seen late, on another account or with another amount, is not written a second time in silence. */
     @Test
-    void gap_theBankLineOfAWrittenPayment_createsItTwice() {
+    void theBankLineOfAWrittenPayment_isSaid_beforeASecondOne() {
         UUID other = co.id("insert into cash_pot (org_id, type, name, bank_name) values (?, 'BANK', 'BQ-2', 'Banque Y') returning id", co.org);
         fill(other, "9000");
-        UUID late = posted("OUT", "2700", today.minusDays(80), co.bank, null, co.supplier, "Chèque 0000454", "REAL");
-        posted("OUT", "3100", today.minusDays(3), other, null, co.supplier, "Chèque 0000452", "REAL");
-        UUID wrong = posted("OUT", "3000", today.minusDays(3), co.bank, null, co.supplier, "Chèque 0000453", "REAL");
-        bankFile(l(90, "FRAIS", "1,000", ""), l(2, "CHEQUE 0000454", "2700,000", ""), l(2, "CHEQUE 0000452", "3100,000", ""), l(2, "CHEQUE 0000453", "3326,250", ""));
-        for (String cheque : List.of("0000454", "0000452", "0000453")) {
-            UUID line = line(cheque);
-            assertThat(entered(line)).isEmpty();
-            ok(co.post(gerant, "/api/bank/lines/" + line + "/create-movement", "{\"partyId\":\"" + co.supplier + "\"}"));
-        }
-        assertThat(jdbc.queryForObject("select count(*) from cash_movement where org_id = ? and movement_type = 'OUT'", Integer.class, co.org)).isEqualTo(6);
-        // The net below: the first writing stays « non vue en banque », on an account whose statement covers its day only.
-        assertThat(JsonPath.<List<String>>read(ok(co.get(gerant, "/api/bank/unseen")), "$.items[*].movementId")).containsExactlyInAnyOrder(late.toString(), wrong.toString());
+        UUID late = posted("OUT", "2700", today.minusDays(80), co.bank, null, co.supplier, "Matériel", "REAL");
+        UUID elsewhere = posted("OUT", "3100", today.minusDays(3), other, null, co.supplier, "Matériel", "REAL");
+        UUID wrong = cheque("3000", 3, "453");
+        bankFile(l(90, "FRAIS", "1,000", ""), l(2, "CHEQUE 0000454", "2700,000", ""), l(2, "CHEQUE 0000452", "3100,000", ""), l(2, "Chèque 0000453", "3326,250", ""));
+        assertThat(create(line("0000454"), false).body()).contains("MAYBE_ENTERED", "Ce montant est déjà saisi", "Rapprochez la ligne");
+        assertThat(create(line("0000452"), false).body()).contains("MAYBE_ENTERED", "BQ-2", "corrigez cette opération");
+        assertThat(create(line("0000453"), false).body()).contains("MAYBE_ENTERED", "Ce chèque est déjà saisi", "000,000 TND");
+        assertThat(twins(line("0000454"), "movementId")).containsExactly(late.toString());
+        assertThat(twins(line("0000452"), "movementId")).containsExactly(elsewhere.toString());
+        assertThat(twins(line("0000453"), "movementId")).containsExactly(wrong.toString());
+        assertThat(outs()).isEqualTo(3);                                                    // nothing written twice
+
+        // The late one is linked as it is; the bank has then shown it, so it is proposed no more.
+        ok(co.post(gerant, "/api/bank/lines/" + line("0000454") + "/match", "{\"movementId\":\"" + late + "\"}"));
+        // It is other money: the person says it, HYDRA writes it and keeps the trace.
+        ok(create(line("0000452"), true));
+        assertThat(outs()).isEqualTo(4);
+        assertThat(co.text("select details::text from event_log where org_id = ? and action = 'BANK_LINE_NOT_ENTERED_CONFIRMED'", co.org)).contains(elsewhere.toString());
     }
+
+    /** What must stay quiet: a real new line, a payment the bank has shown, a number that is not a cheque, another company. */
+    @Test
+    void aNewLineOfTheBank_isCreatedWithoutAQuestion() {
+        posted("OUT", "250", today.minusDays(5), co.bank, null, co.supplier, "Loyer", "REAL");
+        cheque("900", 3, "2026");
+        posted("OUT", "77", today.minusDays(500), co.bank, null, co.supplier, "Ancien", "REAL");
+        bankFile(l(5, "LOYER A", "250,000", ""), l(4, "LOYER B", "250,000", ""), l(2, "VIREMENT 2026", "12,000", ""), l(2, "FRAIS", "77,000", ""));
+        // The import cannot choose between two equal rents: one is linked by hand, the other is then really new.
+        String paid = entered(line("LOYER A")).get(0);
+        ok(co.post(gerant, "/api/bank/lines/" + line("LOYER A") + "/match", "{\"movementId\":\"" + paid + "\"}"));
+        for (String label : List.of("LOYER B", "VIREMENT 2026", "FRAIS")) ok(create(line(label), false));
+
+        TestCompany stranger = new TestCompany(jdbc, encoder, port);
+        assertThat(JsonPath.<List<Object>>read(ok(stranger.get(stranger.signIn(stranger.gerant), "/api/bank/lines/" + line("FRAIS") + "/twins")), "$")).isEmpty();
+        assertThat(co.get(co.signIn(co.member("CONDUCTEUR")), "/api/bank/lines/" + line("FRAIS") + "/twins").statusCode()).isEqualTo(403);
+    }
+
+    // ── Gaps: what HYDRA does today. A test that turns red here says that its gap was closed: change it then. ───
 
     /** GAP 2: three withdrawals written as one entry: no line can be linked to it. */
     @Test
@@ -192,6 +215,21 @@ class ExcelProblemsTest {
     void gap_aClosedAccount_stillReceivesMoney() {
         UUID old = co.id("insert into cash_pot (org_id, type, name, bank_name, active) values (?, 'BANK', 'BQ-OLD', 'Banque Z', false) returning id", co.org);
         assertThat(state(send("IN", "300", today, null, old, null, ""))).isEqualTo("DONE");
+    }
+
+    private HttpResponse<String> create(UUID line, boolean otherMoney) {
+        return co.post(gerant, "/api/bank/lines/" + line + "/create-movement", "{\"partyId\":\"" + co.supplier + "\",\"notEntered\":" + otherMoney + "}");
+    }
+
+    private List<String> twins(UUID line, String field) { return JsonPath.read(ok(co.get(gerant, "/api/bank/lines/" + line + "/twins")), "$[*]." + field); }
+
+    private int outs() { return jdbc.queryForObject("select count(*) from cash_movement where org_id = ? and movement_type = 'OUT'", Integer.class, co.org); }
+
+    private UUID cheque(String amount, int ago, String number) {
+        return co.id("""
+                insert into cash_movement (org_id, movement_type, money_kind, amount, currency, movement_date, from_pot_id, project_id, party_id, label, payment_mode, payment_ref, status, created_by)
+                values (?, 'OUT', 'REAL', ?::numeric, 'TND', ?, ?, ?, ?, 'Matériel', 'CHEQUE', ?, 'POSTED', ?) returning id
+                """, co.org, amount, today.minusDays(ago), co.bank, co.site, co.supplier, number, co.gerant);
     }
 
     // ── helpers ─────────────────────────────────────────────────────────────────────────────────────────────────
