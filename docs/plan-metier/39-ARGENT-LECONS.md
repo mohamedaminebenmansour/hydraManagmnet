@@ -364,6 +364,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D253 (24/12/2026, recommended option taken, answers `52` Y-04, T124)**: the close of a month protects the money; an invoice of a supplier dated in it stays possible, because it may arrive late and be right. HYDRA says it while it is typed and before the validation, and keeps who went on. Say nothing, warn (first day), ask a reason or block: the company chooses. `docs/modules/platform/controles.md`.
 
+**D255 (24/12/2026, owner's go, T128)**: the owner starts steps 0 to 4 of the phone app, which lifts D123 for them. A person signs in once on the phone with the password (and the code, if the person has the second step). The phone keeps one token that opens only the app. The office sees every phone and stops a lost one; a phone silent for the days of the company (30 by default, 1 to 90) stops alone. A new password stops it too. Rights are read at each call. `docs/modules/user/connexion-telephone.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

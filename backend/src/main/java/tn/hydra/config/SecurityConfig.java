@@ -3,12 +3,14 @@ package tn.hydra.config;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -18,6 +20,8 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfigurationSource;
+import tn.hydra.auth.phone.PhoneTokenFilter;
+import tn.hydra.auth.phone.PhoneTokens;
 import tn.hydra.security.HydraUserDetailsService;
 import tn.hydra.security.PasswordChangeRequiredFilter;
 import tn.hydra.tenant.TenantContextFilter;
@@ -35,6 +39,31 @@ public class SecurityConfig {
                           PasswordChangeRequiredFilter passwordChangeRequiredFilter) {
         this.corsConfigurationSource = corsConfigurationSource;
         this.passwordChangeRequiredFilter = passwordChangeRequiredFilter;
+    }
+
+    /**
+     * T128 (D255): the phone app. No session and no cookie: each call carries the token of the phone, which a page of
+     * another site cannot add. So only a call with that token, and the sign-in, are free of the CSRF token.
+     * The office pages never open with that token, and a session of the office never opens these addresses.
+     */
+    @Bean
+    @Order(1)
+    SecurityFilterChain phoneChain(HttpSecurity http, JdbcTemplate jdbc, PhoneTokens phones) throws Exception {
+        http
+            .securityMatcher("/api/mobile/**")
+            .csrf(csrf -> csrf.ignoringRequestMatchers(PhoneTokenFilter::hasToken).ignoringRequestMatchers("/api/mobile/sign-in"))
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(auth -> auth
+                    .requestMatchers("/api/mobile/sign-in").permitAll()
+                    .anyRequest().authenticated())
+            .formLogin(f -> f.disable())
+            .httpBasic(b -> b.disable())
+            .logout(l -> l.disable())
+            .exceptionHandling(e -> e.authenticationEntryPoint(
+                    (request, response, ex) -> response.sendError(HttpServletResponse.SC_UNAUTHORIZED)));
+        http.addFilterBefore(new PhoneTokenFilter(phones), BasicAuthenticationFilter.class);
+        http.addFilterAfter(new TenantContextFilter(jdbc), BasicAuthenticationFilter.class);
+        return http.build();
     }
 
     @Bean

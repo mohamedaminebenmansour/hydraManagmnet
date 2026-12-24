@@ -6,7 +6,7 @@
 > 25 §H (screens T1–T7, click budget), DESIGN-RULES « Mode Terrain ».
 > Status: **plan**, nothing coded. Each step in §11 is one branch.
 
-> **24/12/2026 — read this first.** The plan of the app is now in its own repository: `hydra_v0`, `AGENTS.md` then `docs/PLAN.md` (steps 0 to 9, proposed, the owner's yes is awaited, D123 still holds).
+> **24/12/2026 — read this first.** The plan of the app is now in its own repository: `hydra_v0`, `AGENTS.md` then `docs/PLAN.md` (steps 0 to 9; the owner started steps 0 to 4 on 24/12/2026, which lifts D123 for them; steps 5 to 9 wait for the test on site).
 > This page keeps what the **server** answers. §0 below wins over the rest of this page, over `37` §6 and over `docs/product/MOBILE-APP.md`.
 
 ## 0. What the server must offer to the app (step 1 of the app plan)
@@ -19,11 +19,16 @@
 | My cash box, my tickets | `/api/my-cash-boxes` (`ma-caisse.md`), home page (`mes-tickets.md`) |
 | Accept or refuse with a reason | `SiteEntryService.accept`, `refuse` |
 
+### Built
+| # | What | Where |
+|---|---|---|
+| SV1 | **Sign-in of a phone** (T128, D255, V136): one token per phone, stopped by the office, 30 days after the last contact by default. It replaces the access and refresh tokens and the tables of §5 | `docs/modules/user/connexion-telephone.md` |
+| SV2, first part | `GET /api/mobile/start`: person, rights of this moment, time of the server | `mobile/MobileStart` |
+
 ### To build
 | # | Need | Rule |
 |---|---|---|
-| SV1 | **Sign-in of a phone**, registered, long, revocable by the office (§5 `mobile_device`, `mobile_refresh_token`) | Length after the last contact: a company setting, 30 days by default. The rights are read at each call, never kept in the phone's token |
-| SV2 | `GET /api/mobile/bootstrap`: person, rights, sites, articles in use, trades, settings (voice and video seconds, Wi-Fi for photos) | Only the sites of the person (`hydra_sees_project`) |
+| SV2 | The rest of `GET /api/mobile/start`: sites, articles in use, trades, settings (voice and video seconds, Wi-Fi for photos) | Only the sites of the person (`hydra_sees_project`) |
 | SV3 | `POST /api/mobile/entries`: up to 50, answer **per entry** `created` / `duplicate` / `rejected` + reason | Same services as the office pages. Never a second set of rules |
 | SV4 | `PUT /api/mobile/media/{id}`: one photo or voice of an entry already received, with its SHA-256 | **Replaces TER-03**: entry first, media after. The entry says how many files it waits for |
 | SV5 | `GET /api/mobile/changes?after=` : statuses, reasons, articles, settings | Cursor = sequence of the server, never a clock |

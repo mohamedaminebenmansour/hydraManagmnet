@@ -1,0 +1,83 @@
+package tn.hydra.auth.phone;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.audit.EventLogService;
+import tn.hydra.exception.BadRequestException;
+import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+/** T128 (TP4, TP5): the phones of the company: who has one, since when, stop a lost one, how long a phone stays signed in. */
+@Service
+public class PhoneService {
+
+    private static final int DEFAULT_DAYS = 30, MAX_DAYS = 90;
+
+    /** state: ON, STOPPED (by a person) or SILENT (no contact for longer than the company allows). */
+    public record Phone(UUID id, String personName, String name, OffsetDateTime since, OffsetDateTime lastSeen, String state) {}
+
+    public record Phones(int signedInDays, List<Phone> items) {}
+
+    public record Setting(Integer signedInDays) {}
+
+    private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
+    private final EventLogService audit;
+
+    public PhoneService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
+        this.jdbc = jdbc;
+        this.users = users;
+        this.audit = audit;
+    }
+
+    @Transactional(readOnly = true)
+    public Phones list(Authentication auth) {
+        UUID org = me(auth).getOrgId();
+        int days = jdbc.queryForList("select signed_in_days from mobile_setting where org_id = ?", Integer.class, org).stream().findFirst().orElse(DEFAULT_DAYS);
+        // The phones in use, and those stopped or silent since three months: older ones only fill the page.
+        return new Phones(days, jdbc.query("""
+                select m.id, u.full_name, m.name, m.created_at, m.last_seen_at,
+                       case when m.revoked_at is not null then 'STOPPED'
+                            when m.last_seen_at <= now() - make_interval(days => ?) or not u.is_active then 'SILENT' else 'ON' end as state
+                  from mobile_phone m join app_user u on u.id = m.user_id
+                 where m.org_id = ? and coalesce(m.revoked_at, m.last_seen_at) > now() - interval '3 months'
+                 order by state, m.last_seen_at desc limit 500
+                """, (rs, i) -> new Phone(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class),
+                rs.getObject(5, OffsetDateTime.class), rs.getString(6)), days, org));
+    }
+
+    /** What the phone has not sent stays on it, and leaves after a new sign-in of the same person. */
+    @Transactional
+    public void stop(Authentication auth, UUID phone) {
+        AppUser me = me(auth);
+        if (jdbc.queryForList("select 1 from mobile_phone where id = ? and org_id = ?", phone, me.getOrgId()).isEmpty()) {
+            throw new ResourceNotFoundException("PHONE_NOT_FOUND", "Téléphone introuvable.");
+        }
+        if (jdbc.update("update mobile_phone set revoked_at = now(), revoked_by = ? where id = ? and revoked_at is null", me.getId(), phone) == 1) {
+            audit.log("PHONE_STOPPED", "mobile_phone", phone, null);
+        }
+    }
+
+    @Transactional
+    public Phones change(Authentication auth, Setting s) {
+        AppUser me = me(auth);
+        if (s == null || s.signedInDays() == null || s.signedInDays() < 1 || s.signedInDays() > MAX_DAYS) {
+            throw new BadRequestException("PHONE_DAYS", "Choisissez une durée de 1 à " + MAX_DAYS + " jours.");
+        }
+        jdbc.update("""
+                insert into mobile_setting (org_id, signed_in_days, updated_by) values (?, ?, ?)
+                on conflict (org_id) do update set signed_in_days = excluded.signed_in_days, updated_by = excluded.updated_by, updated_at = now()
+                """, me.getOrgId(), s.signedInDays(), me.getId());
+        audit.log("PHONE_SETTING", "mobile_setting", me.getOrgId(), "{\"days\":" + s.signedInDays() + "}");
+        return list(auth);
+    }
+
+    private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
+}

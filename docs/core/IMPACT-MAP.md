@@ -91,6 +91,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_stop` | V122 | market | field, letter |  |
 | `mkt_stop_cause` | V122 | market | field, letter |  |
 | `mkt_stop_file` | V122 | market | — |  |
+| `mobile_phone` | V136 | auth | — |  |
+| `mobile_setting` | V136 | auth | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `notice_reader` | V104 | notice | — |  |

@@ -129,6 +129,7 @@ public class SecondStepService {
         if (Boolean.TRUE.equals(target.getIsOwner())) throw new BusinessRuleException("OWNER_PROTECTED", "Le compte gérant ne peut pas être modifié");
         if (!isOn(target.getId())) throw new BusinessRuleException("SECOND_STEP_NOT_ON", "Cette personne n'a pas activé la connexion en deux étapes.");
         clear(target);
+        stopPhones(target, me);
         sessions.revokeAllFor(target.getEmail());
         audit.log("SECOND_STEP_RESET", "app_user", target.getId(), null);
         tell(target);
@@ -166,9 +167,18 @@ public class SecondStepService {
         return device;
     }
 
-    /** « Déconnecter mes autres appareils »: a lost computer must ask the code again. */
+    /** « Déconnecter mes autres appareils »: a lost computer must ask the code again, and the site app must sign in again. */
     @Transactional
-    public void forgetDevices(Authentication auth) { jdbc.update("delete from known_device where user_id = ?", me(auth).getId()); }
+    public void forgetDevices(Authentication auth) {
+        AppUser me = me(auth);
+        jdbc.update("delete from known_device where user_id = ?", me.getId());
+        stopPhones(me, me);
+    }
+
+    /** The phones where this person uses the site app (V136, D255). */
+    private void stopPhones(AppUser person, AppUser by) {
+        jdbc.update("update mobile_phone set revoked_at = now(), revoked_by = ? where user_id = ? and revoked_at is null", by.getId(), person.getId());
+    }
 
     private String print(AppUser user, String device) { return box.print(device + "|" + user.getPasswordHash()); }
 
