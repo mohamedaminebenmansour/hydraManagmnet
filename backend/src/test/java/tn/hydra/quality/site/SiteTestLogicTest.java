@@ -36,4 +36,13 @@ class SiteTestLogicTest {
         assertThat(SiteTestLogic.outside(fifth, "bar", fifth, fifth)).isNull();
         assertThat(SiteTestLogic.outside(half, "bar", null, null)).as("no limit written by the company").isNull();
     }
+
+    @Test
+    void theSameTestWrittenByTwoPeople() {
+        BigDecimal q = new BigDecimal("250");
+        assertThat(SiteTestLogic.looksTheSame("Regard 4 à regard 7", q, "R4 - R7", new BigDecimal("250.0"))).isTrue();
+        assertThat(SiteTestLogic.looksTheSame("Regard 4", q, "regard 4", null)).isTrue();
+        assertThat(SiteTestLogic.looksTheSame(null, q, "Regard 9", null)).isTrue();
+        assertThat(SiteTestLogic.looksTheSame("Regard 4 à 7", q, "Regard 7 à 9", q)).as("two sections of the same length").isFalse();
+    }
 }

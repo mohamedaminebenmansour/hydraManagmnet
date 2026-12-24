@@ -76,6 +76,17 @@ describe('Essais du chantier (T123)', () => {
     expect(form().expected()).toBe('2027-01-17');
   });
 
+  it('a correction sends the new photo, then the change', () => {
+    page.componentInstance.edit(test({ id: 't1', projectId: 'p1', articleId: 'a1', testId: 'k2', day: '2026-12-20', values: [], files: ['d1'], version: 1, state: 'BACK', quantity: null }));
+    http.expectOne('/api/site-tests/start?projectId=p1').flush(START);
+    form().files.set([new File(['x'], 'net.jpg', { type: 'image/jpeg' })]);
+    press();
+    http.expectNone(r => r.method === 'PUT');
+    http.expectOne('/api/site-tests/t1/files').flush({});
+    expect(form().files().length).toBe(0);
+    expect(http.expectOne(r => r.method === 'PUT' && r.url === '/api/site-tests/t1').request.body.version).toBe(1);
+  });
+
   it('limits and next steps in words', () => {
     expect([limitText(measure({})), limitText(measure({ min: 5, max: 10 })), limitText(measure({ min: null, max: null }))]).toEqual(['Maximum 0,2 bar', 'Entre 5 et 10 bar', '']);
     expect([isOutside(measure({}), 0.3), isOutside(measure({}), 0.2), isOutside(measure({}), null)]).toEqual([true, false, false]);

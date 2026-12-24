@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { Subscription, concat, defer, last, switchMap, tap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
 import { addDays, num, qty, todayInTunis } from '@app/features/field/site-day-words';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
@@ -36,9 +36,9 @@ type Sure = '' | 'twin' | 'outside';
         </div>
         @if (start(); as s) {
           @if (!s.articles.length) { <p class="bad" role="alert"><hydra-icon name="info" /> Ce chantier n'a pas de bordereau actif. Demandez au bureau de l'activer.</p> } @else {
-          @if (!old()) {
+          @if (!old() || canAdd()) {
             <section>
-              <h3>Photo <small>{{ needPhoto() ? 'obligatoire : l\\'appareil de mesure, l\\'échantillon ou le PV signé' : 'facultative' }}</small></h3>
+              <h3>Photo <small>{{ old() ? 'ajoutez-en une nouvelle si la première ne montre pas tout' : needPhoto() ? 'obligatoire : l\\'appareil de mesure, l\\'échantillon ou le PV signé' : 'facultative' }}</small></h3>
               <div class="pick">
                 <label><input type="file" accept="image/*" capture="environment" (change)="pick($event)" /><hydra-icon name="photo" /> Prendre une photo</label>
                 <label><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple (change)="pick($event)" /><hydra-icon name="upload" /> Choisir</label>
@@ -152,6 +152,8 @@ export class SiteTestFormComponent {
   protected readonly sure = signal<Sure>('');
   private readonly chosen = computed(() => this.start()?.articles.find(a => a.id === this.article()));
   private readonly picked = computed(() => this.start()?.kinds.find(k => k.id === this.kind()));
+  /** The server keeps 20 files at most for one test. */
+  protected readonly canAdd = computed(() => (this.old()?.files.length ?? 0) + MAX_FILES <= 20);
   protected readonly unit = computed(() => this.chosen()?.unit ?? '');
   protected readonly asked = computed(() => this.chosen()?.asked ?? []);
   protected readonly kinds = computed(() => { const asked = this.asked(), all = this.start()?.kinds ?? []; return [...all.filter(k => asked.includes(k.id)), ...all.filter(k => !asked.includes(k.id))]; });
@@ -262,7 +264,9 @@ export class SiteTestFormComponent {
       values: this.measures().filter(m => this.values()[m.id!]?.trim()).map(m => ({ measureId: m.id!, value: num(this.values()[m.id!])! })), sameAgain: this.again, sureConform: sure === 'outside', version: this.old()?.version ?? 0,
     };
     this.busy.set(true);
-    (this.old() ? this.api.change(body) : this.api.create(body, this.files())).pipe(takeUntilDestroyed(this.gone)).subscribe({
+    // The photos first: if the network fails after them, the form stays open and only the rest is sent again.
+    const changed = defer(() => { const f = this.files(); return f.length ? concat(...f.map(x => this.api.addFile(this.id, x).pipe(tap(() => this.files.update(all => all.filter(y => y !== x)))))).pipe(last(), switchMap(() => this.api.change(body))) : this.api.change(body); });
+    (this.old() ? changed : this.api.create(body, this.files())).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: t => {
         try { localStorage.setItem(LAST_SITE, this.site()); } catch { /* only a comfort */ }
         this.busy.set(false);

@@ -85,7 +85,6 @@ public class SiteTestService {
                 update site_test set article_id = ?, test_id = ?, day = ?, place = ?, quantity = ?, conform = ?, due_on = ?, reference = ?, witness = ?, note = ?, back_reason = null,
                        version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ?
                 """, t.articleId(), t.testId(), t.day(), blank(t.place()), t.quantity(), t.conform(), due(same, kind), blank(t.reference()), blank(t.witness()), blank(t.note()), me.getId(), id, me.getOrgId(), t.version()));
-        jdbc.update("delete from site_test_value where site_test_id = ? and org_id = ?", id, me.getOrgId());
         values(me, same);
         audit.log(r.conform() == null && t.conform() != null ? "SITE_TEST_RESULT" : "SITE_TEST_CHANGED", "site_test", id, "{}");
         settle(me, id);
@@ -174,12 +173,16 @@ public class SiteTestService {
 
     /** EC4: two people of one site often note the same test. */
     private void twin(AppUser me, NewTest t) {
-        List<String> same = jdbc.query("""
-                select coalesce(u.full_name, u.email), s.place from site_test s join app_user u on u.id = s.created_by left join quality_test q on q.id = s.report_id
-                 where s.org_id = ? and s.project_id = ? and s.article_id = ? and s.test_id = ? and s.day = ? and s.cancelled_at is null and q.cancelled_at is null
-                   and lower(coalesce(trim(s.place), '')) = lower(coalesce(?, '')) and s.quantity is not distinct from ? limit 1
-                """, (rs, n) -> rs.getString(1) + (rs.getString(2) == null ? "" : " (" + rs.getString(2) + ")"), me.getOrgId(), t.projectId(), t.articleId(), t.testId(), t.day(), blank(t.place()), t.quantity());
-        if (!same.isEmpty()) throw new BusinessRuleException("SITE_TEST_TWIN", "Le même essai de ce jour est déjà noté par " + same.getFirst() + ". Si c'est un autre essai, confirmez.");
+        record Noted(String who, String place, BigDecimal quantity) {}
+        List<Noted> same = jdbc.query("""
+                select coalesce(u.full_name, u.email), s.place, s.quantity from site_test s join app_user u on u.id = s.created_by left join quality_test q on q.id = s.report_id
+                 where s.org_id = ? and s.project_id = ? and s.article_id = ? and s.test_id = ? and s.day = ? and s.cancelled_at is null and q.cancelled_at is null order by s.created_at
+                """, (rs, n) -> new Noted(rs.getString(1), rs.getString(2), rs.getBigDecimal(3)), me.getOrgId(), t.projectId(), t.articleId(), t.testId(), t.day())
+                .stream().filter(x -> SiteTestLogic.looksTheSame(x.place(), x.quantity(), blank(t.place()), t.quantity())).toList();
+        if (!same.isEmpty()) {
+            Noted x = same.getFirst();
+            throw new BusinessRuleException("SITE_TEST_TWIN", "Le même essai de ce jour est déjà noté par " + x.who() + (x.place() == null ? "" : " (" + x.place() + ")") + ". Si c'est un autre essai, confirmez.");
+        }
     }
 
     /** Only while the result is awaited. */
@@ -188,8 +191,10 @@ public class SiteTestService {
     }
 
     private void values(AppUser me, NewTest t) {
-        for (MeasureValue v : t.values() == null ? List.<MeasureValue>of() : t.values()) {
-            jdbc.update("insert into site_test_value (site_test_id, measure_id, org_id, value) values (?, ?, ?, ?)", t.id(), v.measureId(), me.getOrgId(), v.value());
+        List<MeasureValue> given = t.values() == null ? List.of() : t.values();
+        jdbc.update("delete from site_test_value where site_test_id = ? and org_id = ? and measure_id <> all (?)", t.id(), me.getOrgId(), given.stream().map(MeasureValue::measureId).toArray(UUID[]::new));
+        for (MeasureValue v : given) {
+            jdbc.update("insert into site_test_value (site_test_id, measure_id, org_id, value) values (?, ?, ?, ?) on conflict (site_test_id, measure_id) do update set value = excluded.value", t.id(), v.measureId(), me.getOrgId(), v.value());
         }
     }
 

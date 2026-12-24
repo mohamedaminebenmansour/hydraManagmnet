@@ -106,8 +106,10 @@ begin
 end $$;
 grant delete on site_test_value to hydra_app;
 select hydra_enable_history('site_test_setting');
+select hydra_enable_history('site_test_rule');
 select hydra_enable_history('site_test_measure');
 select hydra_enable_history('site_test');
+select hydra_enable_history('site_test_value', 'site_test_id');
 select hydra_enable_history('site_test_file', 'site_test_id');
 
 -- 3. The right of the site: the site jobs, and who writes the reports of quality -----------------------------------------------

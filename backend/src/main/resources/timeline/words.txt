@@ -900,6 +900,15 @@ report_id = PV | ref:quality_test
 cancelled_at = Annulé le | time
 cancel_reason = Raison de l'annulation
 
+[site_test_value] Mesure de l'essai
+site_test_id = -
+measure_id = Mesure | ref:site_test_measure
+value = Valeur | number
+
+[site_test_rule] Délai du résultat d'un essai
+test_id = Essai | ref:company_list_item
+result_days = Jours avant le résultat | number
+
 [site_test_file] Photo ou PV joint
 site_test_id = -
 

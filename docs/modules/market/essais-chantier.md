@@ -11,9 +11,9 @@ Roles: chef de chantier, conducteur, ingénieur, métreur, QA and chef de projet
 - **EC1 — Photo first.** The instrument, the sample or the signed paper; 5 at most when it is noted, 20 in all. The signed paper can be joined later, also when the report exists. A company may make the photo optional.
 - **EC2 — HYDRA gives no limit.** The company copies those of its contract. When one exists, « Conforme » with a value outside it is refused, unless the person confirms and the note says why. The value stays shown « hors limite ».
 - **EC3 — The result may come later.** Concrete crushed at 28 days: the test waits, HYDRA gives the day the laboratory should answer and says it on the home page when that day has passed. Until then it proves nothing.
-- **EC4 — The same test is asked again.** Same article, test, day, place and quantity: HYDRA names who noted it. The same record sent twice by the network is one.
+- **EC4 — The same test is asked again.** Same article, test and day, with the same place written another way, the same quantity between the same numbers, or no place: HYDRA names who noted it. The same record sent twice by the network is one.
 - **EC5 — It counts only once checked.** Another person accepts it: it becomes a test report (`quality_test`) with its first photo, and covers its quantity from then on. A test that is not conform becomes a report too, and covers nothing.
-- **EC6 — Given back with a reason.** The author reads why on the home page, corrects the same record, and it is checked again.
+- **EC6 — Given back with a reason.** The author reads why on the home page, corrects the same record, adds a better photo in the same form, and it is checked again.
 - **EC7 — Who checks is not checked.** Noted by a person who may write the reports, it is a report at once. A company may also ask for no second person.
 - **EC8 — Nothing is erased.** Cancelled with a reason, by the author or who checks. When the report is cancelled in « Essais de qualité », the test shows it. Two people on the same test: the second reads that it has changed.
 

@@ -1,5 +1,7 @@
 package tn.hydra.quality.site;
 
+import tn.hydra.common.WordMatch;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -29,6 +31,12 @@ public final class SiteTestLogic {
         if (min != null && value.compareTo(min) < 0) return number(value) + u + ", le minimum est " + number(min);
         if (max != null && value.compareTo(max) > 0) return number(value) + u + ", le maximum est " + number(max);
         return null;
+    }
+
+    /** EC4: the same quantity, or the same place written another way, or one of the two said no place. */
+    static boolean looksTheSame(String place, BigDecimal quantity, String otherPlace, BigDecimal otherQuantity) {
+        if (place == null || otherPlace == null) return true;
+        return (quantity != null && otherQuantity != null && quantity.compareTo(otherQuantity) == 0 && WordMatch.figures(place).equals(WordMatch.figures(otherPlace))) || WordMatch.letters(place).equals(WordMatch.letters(otherPlace));
     }
 
     static String number(BigDecimal v) { return v.stripTrailingZeros().toPlainString().replace('.', ','); }
