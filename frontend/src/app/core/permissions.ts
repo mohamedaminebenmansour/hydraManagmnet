@@ -61,6 +61,8 @@ export const PERM = {
   // V1.8 (V76): field entries
   FIELD_CREATE: 'FIELD_CREATE',
   FIELD_CHECK: 'FIELD_CHECK',
+  // T148 (V146): hand in a paper
+  PAPER_SEND: 'PAPER_SEND',
   // T24 (V87): subcontract account
   SUBCONTRACT_READ: 'SUBCONTRACT_READ',
   SUBCONTRACT_WRITE: 'SUBCONTRACT_WRITE',
@@ -91,6 +93,7 @@ export const PERM_LABELS: Record<string, string> = {
   COST_ASSIGN: 'Imputer les dépenses à un lot',
   FIELD_CREATE: 'Enregistrer une saisie de terrain',
   FIELD_CHECK: 'Vérifier les saisies de terrain',
+  PAPER_SEND: 'Déposer un papier',
   RIB_APPROVE: 'Valider le RIB d\'un fournisseur ou sous-traitant',
   BANK_RECONCILE: 'Importer les relevés bancaires et rapprocher les lignes',
   USER_UPDATE: 'Modifier des utilisateurs',
@@ -187,6 +190,7 @@ export const PERM_SENTENCES: Record<string, string> = {
   COST_READ: 'Peut voir les coûts par lot des chantiers',
   COST_ASSIGN: 'Peut imputer les dépenses (lot, article, nature)',
   FIELD_CREATE: 'Peut enregistrer une saisie de terrain (livraison, travaux, bon de caisse)',
+  PAPER_SEND: 'Peut déposer la photo d\'un papier (facture, bon de livraison, autre) et voir ce qu\'il est devenu',
   FIELD_CHECK: 'Peut accepter ou refuser les saisies de terrain de ses chantiers',
   PURCHASE_READ: 'Peut voir les bons de commande et leurs prix',
   PURCHASE_WRITE: 'Peut créer, valider et clôturer les bons de commande',
@@ -221,7 +225,7 @@ export const PERM_GROUPS: { key: string; icon: string; title: string; ids: strin
   { key: 'documents',  icon: 'pi pi-file', title: 'Documents',
     ids: ['DOCUMENT_READ','DOCUMENT_UPLOAD','DOCUMENT_DOWNLOAD','DOCUMENT_DELETE','DOCUMENT_APPROVE','FOLDER_MANAGE','FOLDER_GRANT'] },
   { key: 'cash',       icon: 'pi pi-wallet', title: 'Trésorerie',
-    ids: ['CASH_READ','BANK_READ','CASH_DRAFT','CASH_SUBMIT','CASH_POST','CASH_VOID','CASH_POT_MANAGE','CASH_GAP_DECIDE','RIB_APPROVE','BANK_RECONCILE','COST_READ','COST_ASSIGN','FIELD_CREATE','FIELD_CHECK','SITE_DAY_READ','PARTY_MANAGE',
+    ids: ['CASH_READ','BANK_READ','CASH_DRAFT','CASH_SUBMIT','CASH_POST','CASH_VOID','CASH_POT_MANAGE','CASH_GAP_DECIDE','RIB_APPROVE','BANK_RECONCILE','COST_READ','COST_ASSIGN','FIELD_CREATE','PAPER_SEND','FIELD_CHECK','SITE_DAY_READ','PARTY_MANAGE',
            'CTL_READ','CTL_JUSTIFY','CTL_IMPORT'] },
   { key: 'stock',      icon: 'pi pi-box', title: 'Stock et achats',
     ids: ['PURCHASE_READ','PURCHASE_WRITE','INVOICE_READ','INVOICE_WRITE','STOCK_VIEW','STOCK_MOVE','STOCK_ADMIN','ITEM_WRITE',

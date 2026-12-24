@@ -50,7 +50,7 @@ public class SiteEntryQuery {
                            String decidedByName, Instant decidedAt, String refuseReason, boolean refuseVoice, UUID blId, UUID movementId, String resultRef,
                            String resultStatus, String lot, String article, BigDecimal doneQuantity, String doneUom,
                            BigDecimal lat, BigDecimal lng, BigDecimal accuracyM, UUID correctsId, UUID correctedById,
-                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind) {}
+                           boolean mine, boolean sameChecker, String askedArticleKey, String madeBy, String paperKind, UUID factureId) {}
 
     public record EntryPage(List<EntryRow> items, long total, int page, int size, BigDecimal totalAmount, long pending) {}
 
@@ -76,7 +76,13 @@ public class SiteEntryQuery {
 
     /** What the decision form needs, for the kind of the entry only. */
     public record Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
-                          List<Choice> pots, List<Article> articles, List<Contract> contracts) {}
+                          List<Choice> pots, List<Article> articles, List<Contract> contracts, List<Choice> joins) {
+        /** joins (T148): the invoices or the deliveries already typed, that a paper may prove. */
+        Options(List<Choice> parties, UUID suggestedPartyId, List<Choice> locations, List<Order> orders, List<Item> items,
+                List<Choice> pots, List<Article> articles, List<Contract> contracts) {
+            this(parties, suggestedPartyId, locations, orders, items, pots, articles, contracts, List.of());
+        }
+    }
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -150,6 +156,12 @@ public class SiteEntryQuery {
                 mediaId, entryId, me.getOrgId()).stream().findFirst().orElseThrow(SiteEntryQuery::notFound);
     }
 
+    /** T148: chantiers where this person may hand in a paper. Being on the chantier is enough. */
+    public List<Choice> paperSites(AppUser me) {
+        return jdbc.query("select p.id, p.name from project p where p.org_id = ? and p.kind = 'CHANTIER' and " + PAPERS + " order by p.name",
+                CHOICE, me.getOrgId(), me.getId(), me.getId());
+    }
+
     /** Chantiers where this person may add an entry with its photo. */
     public List<Choice> carriers(AppUser me) {
         return jdbc.query("select p.id, p.name from project p where p.org_id = ? and p.kind = 'CHANTIER' and " + CARRIER + " order by p.name",
@@ -158,12 +170,16 @@ public class SiteEntryQuery {
 
     public Options options(AppUser me, UUID id) {
         requireVisible(me, id);
-        Map<String, Object> e = jdbc.queryForMap("select kind, project_id, party_name from site_entry where id = ?", id);
+        Map<String, Object> e = jdbc.queryForMap("select kind, project_id, party_name, paper_kind from site_entry where id = ?", id);
         UUID org = me.getOrgId();
         UUID project = (UUID) e.get("project_id");
-        String kind = (String) e.get("kind");
-        requireChecker(me, project, kind);
-        if ("PAPER".equals(kind)) return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+        String kind = (String) e.get("kind"), paper = (String) e.get("paper_kind");
+        requireChecker(me, project, kind, paper);
+        List<Choice> joins = paper == null ? List.of() : joins(org, project, paper);
+        if (paper != null && !"DELIVERY".equals(paper)) {
+            UUID supplier = "INVOICE".equals(paper) ? guess(jdbc.query("select id, name from party where org_id = ? and active", CHOICE, org), (String) e.get("party_name")) : null;
+            return new Options(List.of(), supplier, List.of(), List.of(), List.of(), List.of(), List.of(), List.of(), joins);
+        }
         if ("WORK".equals(kind)) {
             return new Options(List.of(), null, List.of(), List.of(), List.of(), List.of(), articles(org, project), contracts(org, project));
         }
@@ -184,7 +200,7 @@ public class SiteEntryQuery {
         List<Item> items = jdbc.query(
                 "select id, concat_ws(' — ', nullif(code, ''), name), uom from stock_item where org_id = ? and active order by name",
                 (rs, i) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), org);
-        return new Options(parties, guess, locations, orders(org, project), items, List.of(), List.of(), List.of());
+        return new Options(parties, guess, locations, orders(org, project), items, List.of(), List.of(), List.of(), joins);
     }
 
     public AppUser me(Authentication auth) {
@@ -206,14 +222,17 @@ public class SiteEntryQuery {
         }
     }
 
-    void requireChecker(AppUser me, UUID projectId, String kind) {
-        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_can_check_entry(?, ?, ?)", Boolean.class, projectId, kind, me.getId()))) {
+    void requireChecker(AppUser me, UUID projectId, String kind, String paperKind) {
+        if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_can_check_entry(?, ?, ?)", Boolean.class, projectId,
+                paperKind == null ? kind : "PAPER_" + paperKind, me.getId()))) {
             throw new AccessDeniedException("Entry not checkable by this person");
         }
     }
 
-    void requireCarrier(AppUser me, UUID projectId) {
-        if (jdbc.queryForList("select 1 from project p where p.id = ? and p.org_id = ? and p.kind = 'CHANTIER' and " + CARRIER,
+    void requireCarrier(AppUser me, UUID projectId) { requireSender(me, projectId, null); }
+
+    void requireSender(AppUser me, UUID projectId, String kind) {
+        if (jdbc.queryForList("select 1 from project p where p.id = ? and p.org_id = ? and p.kind = 'CHANTIER' and " + ("PAPER".equals(kind) ? PAPERS : CARRIER),
                 projectId, me.getOrgId(), me.getId(), me.getId()).isEmpty()) {
             throw new ResourceNotFoundException("PROJECT_NOT_FOUND", "Chantier introuvable, ou vous ne pouvez pas y déposer de photo.");
         }
@@ -226,6 +245,8 @@ public class SiteEntryQuery {
             (exists (select 1 from app_user u where u.id = ? and u.is_owner)
              or exists (select 1 from project_member pm where pm.project_id = p.id and pm.user_id = ?
                            and (pm.can_upload or pm.project_role in ('ADMIN', 'MANAGER'))))""";
+    /** T148: the owner, or who has PAPER_SEND and sees the chantier. */
+    private static final String PAPERS = "hydra_has_permission(?, 'PAPER_SEND') and hydra_sees_project(p.id, ?, 'PAPER_SEND')";
     private static final String FROM = " from site_entry e join project p on p.id = e.project_id join app_user a on a.id = e.author_id";
     private static final String ORDER = " order by e.received_at desc, e.id";
     private static final RowMapper<Choice> CHOICE = (rs, i) -> new Choice(rs.getObject(1, UUID.class), rs.getString(2));
@@ -234,8 +255,8 @@ public class SiteEntryQuery {
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
                    (select count(*) from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') as photos,
                    exists (select 1 from answer_voice v where v.id = e.id) as refuse_voice,
-                   e.status = 'PENDING' and hydra_can_check_entry(e.project_id, e.kind, ?) as can_check,
-                   coalesce(bl.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, cm.status) as result_status,
+                   e.status = 'PENDING' and hydra_can_check_entry(e.project_id, coalesce('PAPER_' || e.paper_kind, e.kind), ?) as can_check,
+                   coalesce(bl.reference, fc.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, fc.status, cm.status) as result_status,
                    (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
                    (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,
                    array_remove(array[
@@ -257,7 +278,7 @@ public class SiteEntryQuery {
         all.add(me.getId());
         all.addAll(args);
         return jdbc.query(COLUMNS + FROM + " left join app_user d on d.id = e.decided_by left join bon_livraison bl on bl.id = e.bl_id"
-                + " left join cash_movement cm on cm.id = e.movement_id" + tail, (rs, i) -> row(rs, me), all.toArray());
+                + " left join cash_movement cm on cm.id = e.movement_id left join facture fc on fc.id = e.facture_id" + tail, (rs, i) -> row(rs, me), all.toArray());
     }
 
     private static EntryRow row(ResultSet rs, AppUser me) throws SQLException {
@@ -271,7 +292,8 @@ public class SiteEntryQuery {
                 rs.getString("result_ref"), rs.getString("result_status"), rs.getString("lot"), rs.getString("article_label"),
                 rs.getBigDecimal("done_quantity"), rs.getString("done_uom"), rs.getBigDecimal("lat"), rs.getBigDecimal("lng"),
                 rs.getBigDecimal("accuracy_m"), rs.getObject("corrects_id", UUID.class), rs.getObject("corrected_by", UUID.class),
-                me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)), rs.getString("asked_article_id"), rs.getString("made_by"), rs.getString("paper_kind"));
+                me.getId().equals(author), author.equals(rs.getObject("decided_by", UUID.class)), rs.getString("asked_article_id"), rs.getString("made_by"), rs.getString("paper_kind"),
+                rs.getObject("facture_id", UUID.class));
     }
 
     /** Same name, or the only one that contains what is written on the paper. A suggestion: the person sees it and can change it. */
@@ -282,6 +304,23 @@ public class SiteEntryQuery {
         List<Choice> found = !same.isEmpty() || name.length() < 3 ? same
                 : parties.stream().filter(p -> p.label().toLowerCase(Locale.ROOT).contains(name)).toList();
         return found.size() == 1 ? found.get(0).id() : null;
+    }
+
+    /** The last ones of the chantier: a paper follows its invoice or its delivery by days, not by years. */
+    private List<Choice> joins(UUID org, UUID project, String paper) {
+        return switch (paper) {
+            case "INVOICE" -> jdbc.query("""
+                    select f.id, concat_ws(' — ', coalesce(nullif(f.reference, ''), 'Sans numéro'), t.name, to_char(f.invoice_date, 'DD/MM/YYYY')) from facture f
+                      left join party t on t.id = f.supplier_party_id where f.org_id = ? and f.project_id = ? and f.status <> 'CANCELLED'
+                     order by f.invoice_date desc nulls last, f.created_at desc limit 200
+                    """, CHOICE, org, project);
+            case "DELIVERY" -> jdbc.query("""
+                    select b.id, concat_ws(' — ', coalesce(nullif(b.reference, ''), 'Sans numéro'), t.name, to_char(b.received_at at time zone 'Africa/Tunis', 'DD/MM/YYYY'))
+                      from bon_livraison b left join party t on t.id = b.supplier_party_id
+                     where b.org_id = ? and b.project_id = ? and b.status = 'POSTED' order by b.received_at desc nulls last, b.created_at desc limit 200
+                    """, CHOICE, org, project);
+            default -> List.of();
+        };
     }
 
     List<Contract> contracts(UUID org, UUID project) {
@@ -336,6 +375,9 @@ public class SiteEntryQuery {
                     + "select 1 from user_role ur join role_permission rp on rp.role_id = ur.role_id"
                     + " where ur.user_id = ? and rp.permission_id = 'FIELD_CHECK')))");
             for (int i = 0; i < 3; i++) args.add(me.getId());
+            // T148: the photo of an invoice shows its prices. For who sent it, and who reads the invoices.
+            w.append(" and (e.paper_kind is distinct from 'INVOICE' or e.author_id = ? or hydra_has_permission(?, 'INVOICE_READ'))");
+            for (int i = 0; i < 2; i++) args.add(me.getId());
         }
         if (f.projectId() != null) { w.append(" and e.project_id = ?"); args.add(f.projectId()); }
         if ("TO_FIX".equals(f.status())) {

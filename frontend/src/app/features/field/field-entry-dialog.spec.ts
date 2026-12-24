@@ -4,12 +4,14 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { AuthService } from '@app/core/auth.service';
 import { apiInterceptor } from '@app/core/api.interceptor';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 
 describe('« Nouvelle saisie » on a phone (T127)', () => {
   it('says what is missing when it is pressed, keeps everything after a cut and sends the same id', async () => {
-    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideHttpClient(withInterceptors([apiInterceptor])), provideHttpClientTesting(), provideRouter([]), MessageService,
+      { provide: AuthService, useValue: { can: (p: string) => p === 'FIELD_CREATE', me: () => null } }] });
     const f = TestBed.createComponent(FieldEntryDialogComponent), c = f.componentInstance, http = TestBed.inject(HttpTestingController);
     f.componentRef.setInput('startWith', 'CASH');
     f.componentRef.setInput('visible', true);

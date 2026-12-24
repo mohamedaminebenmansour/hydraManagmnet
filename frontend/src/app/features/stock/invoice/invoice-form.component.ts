@@ -1,12 +1,14 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subject, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
+import { AcceptBody, SiteEntry } from '@app/core/models/site-entry.model';
+import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { PartyService } from '@app/core/services/party.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { BcRow, PurchaseService } from '@app/core/services/purchase.service';
@@ -44,18 +46,21 @@ const UNREADABLE = 'Montant illisible. Exemple : 1 250,500.';
   imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, InvoiceTaxesComponent, MoneyInputComponent, PickComponent, SupplierPickComponent],
   providers: [InvoicePaper],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(input)': 'dirty.set(true)' },
+  host: { '(input)': 'dirty.set(true)', '[class.beside]': '!!from()' },
   templateUrl: './invoice-form.component.html',
   styleUrl: './invoice-form.component.scss',
 })
 export class InvoiceFormComponent {
   /** Id of the new draft. */
   readonly done = output<string>();
+  /** T148: the photographed paper this invoice is copied from, and the supplier its words point to. */
+  readonly from = input<{ entry: SiteEntry; supplierId: string | null } | null>(null);
   readonly dirty = signal(false);
 
   private readonly purchase = inject(PurchaseService);
   private readonly match = inject(MatchApi);
   private readonly paper = inject(InvoicePaper);
+  private readonly entries = inject(SiteEntryService);
   private readonly parties = inject(PartyService);
   private readonly auth = inject(AuthService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -88,7 +93,7 @@ export class InvoiceFormComponent {
 
   private readonly sites = toSignal(inject(ProjectService).carriers().pipe(catchError(() => of([]))), { initialValue: [] });
   protected readonly siteOptions = computed<PickOption[]>(() => this.sites().map(p => ({ id: p.id, label: p.name, icon: 'site' })));
-  protected readonly siteName = computed(() => this.sites().find(p => p.id === this.projectId())?.name ?? '');
+  protected readonly siteName = computed(() => this.sites().find(p => p.id === this.projectId())?.name ?? this.from()?.entry.projectName ?? '');
   /** T92: the usual terms of the supplier are proposed, never imposed. */
   private readonly party = computed(() => this.parties.parties().find(p => p.id === this.supplier()?.id));
   protected readonly usualDue = computed(() => dueDay(this.date(), this.party()));
@@ -143,6 +148,14 @@ export class InvoiceFormComponent {
     const q = inject(ActivatedRoute).snapshot.queryParamMap;   // « Saisir la facture » from « Sans facture »
     this.projectId.set(q.get('projectId'));
     if (q.get('supplierId')) this.supplier.set({ id: q.get('supplierId')!, name: '' });
+    effect(() => {
+      const from = this.from();
+      if (from) untracked(() => {
+        this.projectId.set(from.entry.projectId);
+        if (from.supplierId) this.supplier.set({ id: from.supplierId, name: from.entry.partyName ?? '' });
+        this.reference.set(from.entry.paperRef ?? '');
+      });
+    });
     this.orderText.pipe(
       tap(() => this.orderBusy.set(true)), debounceTime(200),
       switchMap(text => this.purchase.searchBcs({
@@ -209,15 +222,32 @@ export class InvoiceFormComponent {
     const documentId = await this.paper.send(this.file(), this.projectId()!, this.reference().trim());
     if (documentId === undefined) return this.refuse("La pièce n'a pas pu être envoyée. Réessayez, ou retirez-la : elle peut être ajoutée après.");
     const lines = this.filled();
-    this.purchase.createFactureOrFail({
+    const body = {
       projectId: this.projectId(), bcId: this.order()?.id ?? null, supplierPartyId: this.supplier()?.id ?? null, reference: this.reference().trim(),
       invoiceDate: this.date() || null, dueDate: this.due() || null, amountHt: this.ht(), amountTtc: this.ttc(), taxes: toSend(this.ht(), this.taxes()),
       withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId,
       lines: lines.length
         ? lines.map(l => ({ bcLineId: l.from?.bcLineId ?? null, description: l.description.trim(), qty: l.qty, uom: l.uom.trim() || 'unité', unitPrice: l.unitPrice }))
         : [{ description: 'Selon facture', qty: 1, uom: 'forfait', unitPrice: this.ht() }],
-    }).subscribe({
-      next: f => { this.busy.set(false); this.dirty.set(false); this.done.emit(f.id); },
+    };
+    this.finish(this.from() ? this.become({ invoice: body }) : this.purchase.createFactureOrFail(body).pipe(map(f => f.id)));
+  }
+
+  /** « Joindre ce papier à cette facture » (PA5): the photo joins the invoice typed before. */
+  protected join(id: string): void {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.finish(this.become({ factureId: id }));
+  }
+
+  /** The invoice, its link with the paper and the decision are written together by the server. */
+  private become(paper: AcceptBody['paper']): Observable<string> {
+    return this.entries.accept(this.from()!.entry.id, { paper }).pipe(map(d => d.entry.factureId!));
+  }
+
+  private finish(call: Observable<string>): void {
+    call.subscribe({
+      next: id => { this.busy.set(false); this.dirty.set(false); this.done.emit(id); },
       error: err => {
         this.existing.set(err?.error?.existingId ?? null);
         this.refuse(serverMessage(err, "La facture n'a pas pu être enregistrée. Réessayez."));

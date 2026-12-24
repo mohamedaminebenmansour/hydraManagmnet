@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { PaperChoicesComponent } from './paper-choices.component';
 import { ControlPoint } from '@app/core/services/control.service';
 import { Refusal, RefusalComponent } from '@app/shared/refusal.component';
 import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
@@ -29,10 +31,10 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ControlPointsComponent, DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
+    imports: [ButtonComponent, ControlPointsComponent, PaperChoicesComponent, DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, RefusalComponent, SelectModule],
     template: `
     @if (options(); as o) {
-      @switch (entry().kind) {
+      @switch (form()) {
         @case ('RECEPTION') {
           <div class="grid">
             <div class="f"><label for="fd-o">Commande</label>
@@ -89,7 +91,6 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
           </div>
         }
         @case ('PAPER') {
-          @if (entry().paperKind === 'INVOICE') { <p>Pour la payer, <a routerLink="/stock/factures/new">saisissez la facture</a>.</p> }
         }
         @default {
           <div class="grid">
@@ -113,16 +114,18 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
           @if (over(); as w) { <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> {{ w }}</p> }
         }
       }
-      <p class="becomes"><i class="pi pi-arrow-right" aria-hidden="true"></i> {{ becomes[entry().kind] }}</p>
+      <p class="becomes"><i class="pi pi-arrow-right" aria-hidden="true"></i> {{ becomes[isInvoice() ? 'INVOICE' : form()] }}</p>
       @if (refusing()) {
         <app-refusal to="entry" [busy]="busy()" (refused)="refuse($event)" (back)="refusing.set(false)" />
       } @else {
         <hydra-control-points [points]="points()" [(reason)]="goOn" />
         <div class="actions">
-          <button pButton type="button" [label]="entry().kind === 'PAPER' ? 'Classer' : 'Accepter'" icon="pi pi-check" [loading]="busy()" [disabled]="!body() || !mayGoOn()" (click)="accept()"></button>
+          @if (isInvoice()) { <hydra-button kind="main" icon="document" label="Créer la facture" link="/stock/factures/new" [params]="{ paper: entry().id }" /> }
+          @else { <button pButton type="button" [label]="form() === 'PAPER' ? 'Classer' : 'Accepter'" icon="pi pi-check" [loading]="busy()" [disabled]="!body() || !mayGoOn()" (click)="accept()"></button> }
           <button pButton type="button" label="Refuser…" icon="pi pi-times" severity="danger" [outlined]="true" [disabled]="busy()" (click)="refusing.set(true)"></button>
-          @if (!body()) { <small>Complétez les champs marqués *.</small> }
+          @if (!body() && !isInvoice()) { <small>Complétez les champs marqués *.</small> }
         </div>
+        @if (entry().kind === 'PAPER') { <app-paper-choices [entry]="entry()" [joins]="o.joins ?? []" [busy]="busy()" (joined)="join($event)" (moved)="moved.emit()" /> }
       }
     } @else if (failed()) {
       <p class="warn">Impossible de charger les choix. <button pButton type="button" label="Réessayer" size="small" [text]="true" (click)="load(entry())"></button></p>
@@ -150,12 +153,19 @@ export class FieldDecisionComponent {
 
   entry = input.required<SiteEntry>();
   decided = output<SiteEntryDetail>();
+  /** T148: the kind of the paper changed. */
+  moved = output<void>();
+
+  /** A photographed delivery note is received with the same form as a delivery. */
+  form = computed(() => this.entry().kind === 'PAPER' && this.entry().paperKind === 'DELIVERY' ? 'RECEPTION' : this.entry().kind);
+  isInvoice = computed(() => this.entry().kind === 'PAPER' && this.entry().paperKind === 'INVOICE');
 
   readonly natures = NATURE_OPTIONS.filter(n => n.value !== 'ALIM_CAISSE');
   readonly becomes: Record<string, string> = {
     RECEPTION: 'Accepter crée le bon de livraison et fait entrer les articles en stock.',
     CASH: 'Accepter crée le paiement et l\'envoie en validation. La caisse ne baisse qu\'après cette validation.',
-    PAPER: 'Accepter classe le papier dans les documents du chantier. Il ne crée ni facture ni paiement.',
+    PAPER: 'Classer garde le papier dans les documents du chantier. Il ne crée ni facture ni paiement.',
+    INVOICE: 'Ce papier devient une facture en brouillon, avec sa photo. Elle se vérifie puis se paie comme les autres.',
     WORK: 'Accepter ajoute la quantité au travail réalisé du chantier.',
   };
 
@@ -194,7 +204,7 @@ export class FieldDecisionComponent {
   differs = computed(() => this.entry().amount != null && !!this.amount() && this.amount() !== this.entry().amount);
 
   body = computed<AcceptBody | null>(() => {
-    switch (this.entry().kind) {
+    switch (this.form()) {
       case 'RECEPTION': {
         const lines = receivedLines(this.lines());
         if (!lines || !this.location()) return null;
@@ -206,7 +216,7 @@ export class FieldDecisionComponent {
         return { cash: { potId: this.pot()!, amount: this.amount()!, date: this.date(), partyId: this.party(), nature: this.nature()!,
           differenceReason: this.differs() ? this.difference().trim() : null } };
       case 'PAPER':
-        return {};
+        return this.isInvoice() ? null : {};
       default:
         if (this.article() == null || !this.quantity() || !(this.chosen()?.unit || this.uom().trim()) || (this.teams().length && this.team() == null)) return null;
         return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null, contractId: this.team() || null } };
@@ -272,6 +282,10 @@ export class FieldDecisionComponent {
   accept(): void {
     const body = this.body();
     if (body) this.send(this.entries.accept(this.entry().id, this.goOn().trim() ? { ...body, reason: this.goOn().trim() } : body), 'Saisie acceptée');
+  }
+
+  join(id: string): void {
+    this.send(this.entries.accept(this.entry().id, { paper: this.isInvoice() ? { factureId: id } : { blId: id } }), 'Papier joint');
   }
 
   refuse(answer: Refusal): void {

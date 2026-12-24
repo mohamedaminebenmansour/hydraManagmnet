@@ -50,6 +50,8 @@ export interface SiteEntry {
   madeBy?: string | null;
   /** T129: what the photographed paper is. */
   paperKind?: PaperKind | null;
+  /** T148: the invoice this paper became, or was joined to. */
+  factureId?: string | null;
 }
 
 export interface SiteEntryPage { items: SiteEntry[]; total: number; page: number; size: number; totalAmount: number; pending: number }
@@ -72,7 +74,12 @@ export interface EntryOptions {
   articles: EntryArticle[];
   /** T114: the running subcontracts of the chantier, with their articles. */
   contracts?: { id: string; label: string; articles: string[] }[];
+  /** T148: the invoices or the deliveries already typed, which this paper may prove. */
+  joins?: Choice[];
 }
+
+/** T148: who handed in the paper of an invoice. */
+export interface PaperOrigin { entryId: string; by: string; at: string }
 
 export interface NewEntry {
   id: string;
@@ -87,9 +94,12 @@ export interface NewEntry {
   uom: string | null;
   amount: number | null;
   correctsId: string | null;
+  paperKind?: PaperKind | null;
 }
 
 export interface AcceptBody {
+  /** T148: a new invoice copied from the paper, or the invoice or the delivery it proves. */
+  paper?: { invoice?: unknown; factureId?: string; blId?: string };
   reception?: { locationId: string; bcId: string | null; partyId: string | null; reference: string | null;
     lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[] };
   cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null };
@@ -102,7 +112,7 @@ export const ENTRY_KINDS: { value: EntryKind; label: string; icon: string; hint:
   { value: 'RECEPTION', label: 'Livraison reçue', icon: 'pi-truck', hint: 'Photo du bon de livraison' },
   { value: 'WORK', label: 'Travaux réalisés', icon: 'pi-wrench', hint: 'Quantité faite sur le chantier' },
   { value: 'CASH', label: 'Bon de caisse', icon: 'pi-wallet', hint: 'Dépense payée en espèces' },
-  { value: 'PAPER', label: 'Papier à classer', icon: 'pi-file', hint: 'Facture, bon ou autre papier' },
+  { value: 'PAPER', label: 'Papier', icon: 'pi-file', hint: 'Facture, bon ou autre papier' },
 ];
 
 export const ENTRY_STATUSES: { value: EntryStatus; label: string }[] = [
@@ -159,6 +169,7 @@ export function resultOf(e: SiteEntry): { label: string; link: string[] | null }
     const state = e.resultStatus === 'POSTED' ? 'payé' : e.resultStatus === 'VOID' ? 'annulé' : 'en attente de validation';
     return { label: `Paiement ${e.resultRef ?? ''} — ${state}`.replace('  ', ' '), link: ['/tresorerie/operations', e.movementId] };
   }
+  if (e.factureId) return { label: `Facture n° ${e.resultRef || 'non écrit'}${e.resultStatus === 'DRAFT' ? ' — à valider' : e.resultStatus === 'VALIDATED' ? ' — validée' : ''}`, link: ['/stock/factures', e.factureId] };
   if (e.kind === 'PAPER') return { label: 'Papier classé', link: null };
   return { label: `${(e.doneQuantity ?? 0).toLocaleString('fr-FR')} ${e.doneUom ?? ''} — ${e.article ?? 'Hors bordereau'}`
     + (e.madeBy ? ` (fait par ${e.madeBy})` : '')

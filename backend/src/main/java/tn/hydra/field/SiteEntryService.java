@@ -35,11 +35,16 @@ public class SiteEntryService {
 
     public record NewEntry(UUID id, UUID projectId, String kind, Instant capturedAt, String reportedBy, String note,
                            String partyName, String paperRef, BigDecimal quantity, String uom, BigDecimal amount,
-                           UUID correctsId, UUID articleId) {
-        /** articleId: the article said on site (T114); the office sees it first and may take another one. */
+                           UUID correctsId, UUID articleId, String paperKind) {
+        /** articleId: the article said on site (T114); the office sees it first and may take another one. paperKind: PAPER only (T148). */
+        public NewEntry(UUID id, UUID projectId, String kind, Instant capturedAt, String reportedBy, String note,
+                        String partyName, String paperRef, BigDecimal quantity, String uom, BigDecimal amount, UUID correctsId, UUID articleId) {
+            this(id, projectId, kind, capturedAt, reportedBy, note, partyName, paperRef, quantity, uom, amount, correctsId, articleId, null);
+        }
+
         public NewEntry(UUID id, UUID projectId, String kind, Instant capturedAt, String reportedBy, String note,
                         String partyName, String paperRef, BigDecimal quantity, String uom, BigDecimal amount, UUID correctsId) {
-            this(id, projectId, kind, capturedAt, reportedBy, note, partyName, paperRef, quantity, uom, amount, correctsId, null);
+            this(id, projectId, kind, capturedAt, reportedBy, note, partyName, paperRef, quantity, uom, amount, correctsId, null, null);
         }
     }
 
@@ -56,12 +61,12 @@ public class SiteEntryService {
     }
 
     /** Only the part of the kind of the entry is read. reason: asked by a control of the company (D249). */
-    public record Accept(Reception reception, Cash cash, Work work, String reason) {
-        public Accept(Reception reception, Cash cash, Work work) { this(reception, cash, work, null); }
+    public record Accept(Reception reception, Cash cash, Work work, PaperBecomes.Paper paper, String reason) {
+        public Accept(Reception reception, Cash cash, Work work) { this(reception, cash, work, null, null); }
     }
 
-    private record Row(UUID id, UUID projectId, String kind, String status, String note, String partyName,
-                       String paperRef, BigDecimal amount, UUID documentId) {}
+    record Row(UUID id, UUID projectId, String kind, String paperKind, String status, String note, String partyName,
+               String paperRef, BigDecimal amount, UUID documentId) {}
 
     private final JdbcTemplate jdbc;
     private final SiteEntryQuery query;
@@ -72,12 +77,14 @@ public class SiteEntryService {
     private final EventLogService audit;
     private final SiteEntryChecks checks;
     private final AnswerVoice voices;
+    private final PaperBecomes papers;
 
     @PersistenceContext
     private EntityManager em;
 
     public SiteEntryService(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryIntake intake, BonLivraisonService receipts, PaymentFacade payments, CashService cash,
-                            EventLogService audit, SiteEntryChecks checks, AnswerVoice voices) {
+                            EventLogService audit, SiteEntryChecks checks, AnswerVoice voices, PaperBecomes papers) {
+        this.papers = papers;
         this.voices = voices;
         this.checks = checks;
         this.jdbc = jdbc;
@@ -106,7 +113,13 @@ public class SiteEntryService {
                 decide(me, id, "bl_id = ?", bl);
             }
             case "CASH" -> decide(me, id, "movement_id = ?", payment(auth, me, e, a == null ? null : a.cash()));
-            case "PAPER" -> jdbc.update("update site_entry set status = 'ACCEPTED', decided_by = ?, decided_at = now() where id = ?", me.getId(), id);
+            case "PAPER" -> {
+                if ("DELIVERY".equals(e.paperKind()) && a != null && a.reception() != null) {
+                    UUID bl = receipt(auth, e, a.reception());
+                    em.flush();
+                    decide(me, id, "bl_id = ?", bl);
+                } else papers.file(auth, me, e, a == null ? null : a.paper());
+            }
             default -> work(me, e, a == null ? null : a.work());
         }
         audit.log("SITE_ENTRY_ACCEPTED", "site_entry", id, "{\"kind\":\"" + e.kind() + "\"}");
@@ -130,6 +143,13 @@ public class SiteEntryService {
         voices.keep(me, id, r);
         audit.log("SITE_ENTRY_REFUSED", "site_entry", id, "{}");
         return query.detail(me, id);
+    }
+
+    /** T148: the paper is not what its author said. It then goes to who can use it. */
+    @Transactional
+    public void changePaper(Authentication auth, UUID id, String kind) {
+        AppUser me = query.me(auth);
+        papers.change(me, lockPending(me, id), kind);
     }
 
     // ---- what the entry becomes ----
@@ -208,10 +228,10 @@ public class SiteEntryService {
         Row e = jdbc.queryForObject("""
                 select e.*, (select m.document_id from site_media m where m.entry_id = e.id order by m.created_at, m.id limit 1) as document_id
                   from site_entry e where e.id = ? and e.org_id = ? for update of e
-                """, (rs, i) -> new Row(id, rs.getObject("project_id", UUID.class), rs.getString("kind"), rs.getString("status"),
+                """, (rs, i) -> new Row(id, rs.getObject("project_id", UUID.class), rs.getString("kind"), rs.getString("paper_kind"), rs.getString("status"),
                 rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
                 rs.getBigDecimal("amount"), rs.getObject("document_id", UUID.class)), id, me.getOrgId());
-        query.requireChecker(me, e.projectId(), e.kind());
+        query.requireChecker(me, e.projectId(), e.kind(), e.paperKind());
         if (!"PENDING".equals(e.status())) throw new BusinessRuleException("ENTRY_DECIDED", "Cette saisie a déjà été vérifiée.");
         // T25 (CB11): a ticket in a relevé being prepared is decided with the other tickets of its box, never alone.
         jdbc.queryForList("""

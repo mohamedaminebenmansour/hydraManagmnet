@@ -88,6 +88,7 @@ Every job can work (V125, V126, T110 to T113, T59). Proof: `JobRightsTest`, `Sit
 - `CLIENT_PRICE_READ`: prices of the bordereau and amount of the market. Gérant, direction, finance, comptable externe, chef de projet, conducteur, bureau, métreur, and each role made by a company that
   had `MARKET_READ` or `PROJECT_WRITE`. `ProjectService`, the bordereau and the article pages leave the price out for the others.
 - `ITEM_WRITE` (T136, D259): creates, corrects and imports articles. Gérant, achat, and each role made by a company that had `STOCK_ADMIN`.
+- `PAPER_SEND` (V146, T148, D268): hands in the photo of a paper and reads what it became, never an amount. Each role that has `FIELD_CREATE`, and direction, QA, HSE, document control; not the outside accountant nor the subcontractor. An invoice paper is decided with `INVOICE_WRITE`, a delivery paper with `STOCK_MOVE`. Proof: `PaperToInvoiceTest`.
 - `QUALITY_WRITE`: tests of quality, page `/essais`. Gérant, QA. `SITE_DAY_READ`: sheets of the day. Who has `FIELD_CREATE` or `FIELD_CHECK`, and direction, QA, HSE.
 - `TICKET_WRITE` for chef de chantier, QA, HSE; `TICKET_READ` and `STOP_DECLARE` for HSE; `CTL_READ` for finance.
 - Two more default roles: **Magasinier** (`MAGASIN`: stock and its places, chooses the articles without creating them (T136), deliveries, problems; no price, no money) and **Métreur** (`METREUR`: bordereau with prices, décompte and attachement in

@@ -16,8 +16,9 @@
           </hydra-field>
         }
         <hydra-field label="Chantier" for="f-site" [error]="errors().project">
+          @if (from()) { <span class="fixed">{{ siteName() }}</span> } @else {
           <hydra-pick inputId="f-site" [options]="siteOptions()" [chosen]="siteName()" [invalid]="!!errors().project" placeholder="Choisir le chantier"
-                      (picked)="setSite($event)" />
+                      (picked)="setSite($event)" /> }
         </hydra-field>
       </div>
     </section>
@@ -35,7 +36,7 @@
         </hydra-field>
       </div>
       @if (monthSaid()) { <p class="wait" role="status"><hydra-icon name="late" /> {{ monthSaid() }}</p> }
-      <hydra-field label="Photo ou PDF de la facture" for="f-file" [optional]="true"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field>
+      @if (!from()) { <hydra-field label="Photo ou PDF de la facture" for="f-file" [optional]="true"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field> }
     </section>
 
     <section>
@@ -88,9 +89,9 @@
     </div>
     @if (refused()) {
       <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" />
-        <span>{{ refused() }} @if (existing(); as id) { <a [routerLink]="['/stock/factures', id]">Ouvrir la facture existante</a> }</span></p>
+        <span>{{ refused() }} @if (existing(); as id) { <a [routerLink]="['/stock/factures', id]">Ouvrir la facture existante</a> @if (from()) { <button type="button" (click)="join(id)">Joindre ce papier à cette facture</button> } }</span></p>
     }
-    <hydra-button kind="main" icon="ok" label="Enregistrer la facture" [busy]="busy()" (press)="submit()" />
+    <hydra-button kind="main" icon="ok" [label]="from() ? 'Créer la facture' : 'Enregistrer la facture'" [busy]="busy()" (press)="submit()" />
     <p class="hint">Elle reste en brouillon jusqu'à sa validation.</p>
   </aside>
 </form>

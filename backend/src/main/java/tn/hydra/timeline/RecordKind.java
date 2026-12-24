@@ -29,7 +29,7 @@ public enum RecordKind {
     EXTRA(Set.of("EXTRA_WRITE", "MARKET_READ"), "extra_work", "extra_work_file"),
     SITE_TEST(Set.of("TEST_NOTE"), "site_test", "site_test_value", "site_test_file"),
     LETTER(Set.of("LETTER_READ"), "let_letter", "let_file"),
-    SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK"), "site_entry", "site_media"),
+    SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK", "PAPER_SEND"), "site_entry", "site_media"),
     SITE_DAY(Set.of("SITE_DAY_READ"), "site_day", "site_day_line", "site_day_condition"),
     ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias", "item_old_code"),
     ITEM_FAMILY(Set.of("ORG_SETTINGS"), "item_family", "item_trait"),

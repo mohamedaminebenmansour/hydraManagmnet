@@ -16,7 +16,7 @@ import { HomeComponent } from './home.component';
 
 const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
 const pageOf = (link: string) => pages.find(r => new RegExp('^/' + (r.path ?? '').replace(/:\w+/g, '[^/]+') + '$').test(link));
-const rights = (r: Route | undefined) => (r?.canActivate ?? []).map(g => (g as PermGuard).perm).filter(Boolean);
+const rights = (r: Route | undefined) => (r?.canActivate ?? []).flatMap(g => [(g as PermGuard).perm, (g as PermGuard).or]).filter(Boolean);
 const has = (perms: string) => (p: string) => perms.split(' ').includes(p);
 const line = (code: string, over: Partial<HomeLine> = {}): HomeLine =>
   ({ code, count: 1, late: 0, oldest: null, target: null, stepInstanceId: null, instanceId: null, ...over });
@@ -96,7 +96,8 @@ describe('Home page: acts by right (T19)', () => {
     projectManager: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT CASH_SUBMIT STOCK_VIEW STOCK_MOVE PURCHASE_READ PURCHASE_WRITE INVOICE_READ FIELD_CREATE FIELD_CHECK',
     conducteur: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT STOCK_VIEW STOCK_MOVE PURCHASE_READ FIELD_CREATE FIELD_CHECK',
     siteManager: 'PROJECT_READ TICKET_READ TICKET_WRITE STOCK_VIEW STOCK_MOVE FIELD_CREATE',
-    hse: 'PROJECT_READ TICKET_READ',
+    hse: 'PROJECT_READ TICKET_READ TICKET_WRITE PAPER_SEND',
+    management: 'PROJECT_READ TICKET_READ CASH_READ PURCHASE_READ INVOICE_READ PAPER_SEND',
   };
 
   it('finance starts with « Payer », also with the right to order; the project manager with « Nouvelle commande » (T67, T138)', () => {
@@ -112,6 +113,14 @@ describe('Home page: acts by right (T19)', () => {
     const t = cashTicketFor(has(ROLE.siteManager))!;
     expect([t.link, t.params]).toEqual(['/terrain', { nouveau: 'CASH' }]);
     expect(rights(pageOf(t.link))).toContain(t.perm);
+  });
+
+  it('« Déposer un papier » is first for who sends nothing else, and one press away for the others (T148)', () => {
+    const seen = (p: string) => { const t = homeTiles(has(p)); return [t.tiles.map(a => a.label), t.rest.map(a => a.label)]; };
+    expect(seen(ROLE.hse)).toEqual([['Déposer un papier', 'Signaler un problème'], ['Mes papiers']]);
+    expect(seen(ROLE.management)).toEqual([['Déposer un papier'], ['Mes papiers']]);
+    for (const p of [ROLE.finance, ROLE.buyer, ROLE.siteManager]) expect(seen(p + ' PAPER_SEND')[1]).withContext(p).toContain('Déposer un papier');
+    expect(seen(ROLE.siteManager).flat()).withContext('the company took the right away').not.toContain('Déposer un papier');
   });
 
   it('each act opens a page with the same right', () => {
@@ -242,7 +251,7 @@ describe('HomeComponent (T19)', () => {
     expect(boxes[1]).not.toMatch(/\d,\d{3}/);
     const links = Array.from(f.nativeElement.querySelectorAll('app-home-tickets a') as NodeListOf<HTMLAnchorElement>).map(a => a.getAttribute('href'));
     expect(links).toEqual([...['TO_FIX', 'PENDING', 'ACCEPTED_MONTH'].map(s => `/terrain?kind=CASH&source=mine&status=${s}`), '/terrain?nouveau=CASH']);
-    expect(rights(pageOf('/terrain'))).toEqual(['FIELD_CREATE']);
+    expect(rights(pageOf('/terrain'))).toEqual(['FIELD_CREATE', 'PAPER_SEND']);
     expect(text('hydra-empty')[0]).toContain('Un ticket refusé est à corriger');
   });
 

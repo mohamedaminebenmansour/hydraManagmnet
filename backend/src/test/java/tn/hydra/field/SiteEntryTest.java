@@ -211,8 +211,9 @@ class SiteEntryTest {
         UUID stranger = user(id("insert into organization (name) values (?) returning id", "SOC-B " + UUID.randomUUID()), true, null);
         assertThat(list(stranger)).isEmpty();
         assertThatThrownBy(() -> api.detail(mine, as(stranger))).isInstanceOf(ResourceNotFoundException.class);
-        UUID hse = user(org, false, "HSE");
-        assertThatThrownBy(() -> list(hse)).isInstanceOf(AccessDeniedException.class);
+        assertThat(list(user(org, false, "HSE"))).as("T148: may hand in a paper, sees only its own").isEmpty();
+        UUID accountant = user(org, false, "COMPTABLE_EXT");
+        assertThatThrownBy(() -> list(accountant)).isInstanceOf(AccessDeniedException.class);
         UUID outside = user(org, false, "CHEF_CHANTIER");
         assertThatThrownBy(() -> add(outside, "WORK")).isInstanceOf(ResourceNotFoundException.class);
     }

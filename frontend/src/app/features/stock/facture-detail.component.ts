@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { Facture } from '@app/core/models/stock.model';
 import { PurchaseService } from '@app/core/services/purchase.service';
+import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { taxValueText } from '@app/core/services/purchase-tax.service';
 import { BankSeenMarkComponent } from '@app/features/cash/bank/bank-seen.component';
 import { PayPanelComponent } from '@app/features/cash/operation/pay-panel.component';
@@ -63,6 +66,9 @@ export class FactureDetailComponent {
   protected readonly payments = PAYMENTS;
   protected readonly mayWrite = this.auth.can(PERM.INVOICE_WRITE);
   protected readonly seesCash = this.auth.can(PERM.CASH_READ);
+  /** T148: who handed in the paper this invoice comes from. */
+  protected readonly origins = toSignal(inject(SiteEntryService).ofInvoice(this.id).pipe(catchError(() => of([]))), { initialValue: [] });
+  protected readonly seesPapers = this.auth.can(PERM.FIELD_CREATE) || this.auth.can(PERM.PAPER_SEND);
   protected readonly seesOrders = this.auth.can(PERM.PURCHASE_READ);
   protected readonly sub = computed(() => [this.fac()?.supplierName, this.fac()?.projectName].filter(Boolean).join(' · '));
   protected readonly canPay = computed(() => this.fac()?.status === 'VALIDATED' && (this.fac()?.balance?.leftToPay ?? 0) > 0 && this.auth.can(PERM.CASH_SUBMIT));

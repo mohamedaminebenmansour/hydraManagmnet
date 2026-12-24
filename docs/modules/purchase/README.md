@@ -25,6 +25,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | Tests | `backend/src/test/java/tn/hydra/purchase/` |
 
 ## 3. Rules not to break
+- « Créer la facture » from a photographed paper (`/stock/factures/new?paper=`, T148) is the same form and the same `FactureService.create`; the link and the decision belong to `field/PaperBecomes` (`docs/modules/field/papiers.md`).
 - The price a supplier gave has one source: `KnownPriceQuery.PRICES`, with its order « in force on a day » (D183). Never a second query.
 - An offered price (quote) is not a paid one: it never enters `KnownPriceQuery` nor « Prix connu » (DV15). A checked quote does not change; its correction replaces it (DV1).
 - HYDRA links a supplier's name alone only when a person linked the same reference, words and unit before (DV4).

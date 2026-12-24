@@ -147,6 +147,16 @@ public class DocumentService {
     @Transactional
     public DocumentResponse uploadSystemFiled(Authentication auth, UUID folderId, String title,
                                                DocType docType, UUID ticketId, MultipartFile file) {
+        return systemFiled(auth, folderId, title, docType, ticketId, file, false);
+    }
+
+    /** T148: a paper handed in on a chantier. The CALLER has checked that this person may send one there; the folder stays closed to them. */
+    @Transactional
+    public DocumentResponse fileSentPaper(Authentication auth, UUID folderId, String title, DocType docType, MultipartFile file) {
+        return systemFiled(auth, folderId, title, docType, null, file, true);
+    }
+
+    private DocumentResponse systemFiled(Authentication auth, UUID folderId, String title, DocType docType, UUID ticketId, MultipartFile file, boolean checked) {
         AppUser me = currentUser(auth);
         if (title == null || title.isBlank())
             throw new BadRequestException("REQUIRED_FIELDS", "Le titre est obligatoire");
@@ -160,7 +170,7 @@ public class DocumentService {
         DocFolder folder = folders.findByIdAndProject_OrgId(folderId, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("FOLDER_NOT_FOUND", "Dossier introuvable"));
         // NO folderAccess.assertAccess here — the right to attach comes from the ticket.
-        assertCanUpload(auth, me, folder.getProject().getId());
+        if (!checked) assertCanUpload(auth, me, folder.getProject().getId());
         return doUploadFile(me, folder, title, docType, null, ticketId, null, null, bytes(file),
                 file.getOriginalFilename(), file.getContentType(), DocStatus.DRAFT);
     }
@@ -459,16 +469,8 @@ public class DocumentService {
      */
     void assertCanUpload(Authentication auth, AppUser me, UUID projectId) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
-
-        Boolean allowed = jdbc.query("""
-                select (can_upload = true or project_role in ('ADMIN','MANAGER')) as ok
-                from project_member
-                where project_id = ? and user_id = ?
-                """, rs -> rs.next() ? rs.getBoolean("ok") : false, projectId, me.getId());
-
-        if (!Boolean.TRUE.equals(allowed))
-            throw new tn.hydra.common.BusinessRuleException("UPLOAD_NOT_ALLOWED",
-                    "Vous n'avez pas le droit de téléverser dans ce projet");
+        if (jdbc.queryForList("select 1 from project_member where project_id = ? and user_id = ? and (can_upload or project_role in ('ADMIN', 'MANAGER'))", projectId, me.getId()).isEmpty())
+            throw new tn.hydra.common.BusinessRuleException("UPLOAD_NOT_ALLOWED", "Vous n'avez pas le droit de téléverser dans ce projet");
     }
 
     private Ticket loadTicket(UUID ticketId, UUID orgId) {

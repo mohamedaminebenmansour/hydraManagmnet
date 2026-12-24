@@ -28,7 +28,7 @@ import java.util.UUID;
 @RestController
 public class MobileEntryController {
 
-    private static final String SENDS = "hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_TICKET_WRITE')";
+    private static final String SENDS = "hasAnyAuthority('PERM_FIELD_CREATE', 'PERM_TICKET_WRITE', 'PERM_PAPER_SEND')";
 
     private final MobileIntake intake;
     private final MobileFiles files;

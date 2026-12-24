@@ -57,7 +57,11 @@ public class SiteEntryFiles {
         Map<String, Object> e = jdbc.queryForMap("select project_id, kind, paper_kind, paper_ref from site_entry where id = ? and org_id = ?", entryId, me.getOrgId());
         String kind = (String) e.get("kind"), ref = (String) e.get("paper_ref");
         String title = (voice ? "Message vocal — " : "Saisie de terrain — ") + SiteEntryQuery.kindLabel(kind) + (ref == null ? "" : " — " + ref);
-        Kept kept = keep(auth, (UUID) e.get("project_id"), folder(kind, (String) e.get("paper_kind"), voice), title, type(kind, voice), null, f);
+        String paper = (String) e.get("paper_kind"), folder = folder(kind, paper, voice);
+        UUID project = (UUID) e.get("project_id");
+        // T148: who may hand in a paper need not have the right to add documents; the entry was checked before it was written.
+        Kept kept = "PAPER".equals(kind) ? kept(documents.fileSentPaper(auth, folders.folderFor(project, folder), title, type(kind, paper, voice), f))
+                : keep(auth, project, folder, title, type(kind, paper, voice), null, f);
         jdbc.update("insert into site_media (id, org_id, entry_id, document_id, imported, kind, sha256) values (?, ?, ?, ?, ?, ?, ?)",
                 mediaId, me.getOrgId(), entryId, kept.documentId(), imported, voice ? "VOICE" : "PHOTO", kept.sha256());
     }
@@ -65,7 +69,10 @@ public class SiteEntryFiles {
     /** The caller has checked the right on the entry or the problem. */
     @Transactional
     public Kept keep(Authentication auth, UUID projectId, String folder, String title, DocType type, UUID ticketId, MultipartFile f) {
-        DocumentResponse doc = documents.uploadSystemFiled(auth, folders.folderFor(projectId, folder), title, type, ticketId, f);
+        return kept(documents.uploadSystemFiled(auth, folders.folderFor(projectId, folder), title, type, ticketId, f));
+    }
+
+    private Kept kept(DocumentResponse doc) {
         em.flush();
         Map<String, Object> rev = jdbc.queryForMap("select storage_key, checksum_sha256 from document_revision where document_id = ? limit 1", doc.id());
         deleteOnRollback((String) rev.get("storage_key"));
@@ -82,8 +89,10 @@ public class SiteEntryFiles {
         };
     }
 
-    private static DocType type(String kind, boolean voice) {
-        return voice || "CASH".equals(kind) || "PAPER".equals(kind) ? DocType.AUTRE : "RECEPTION".equals(kind) ? DocType.BON_LIVRAISON : DocType.PHOTO;
+    private static DocType type(String kind, String paper, boolean voice) {
+        if (voice || "CASH".equals(kind) || "OTHER".equals(paper)) return DocType.AUTRE;
+        if ("INVOICE".equals(paper)) return DocType.FACTURE;
+        return "RECEPTION".equals(kind) || "DELIVERY".equals(paper) ? DocType.BON_LIVRAISON : DocType.PHOTO;
     }
 
     /** The storage has no transaction: a file of a refused upload must not stay. */

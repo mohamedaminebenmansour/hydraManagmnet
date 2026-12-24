@@ -57,7 +57,9 @@ public class MobileMine {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         return new Mine(jdbc.query("""
                 select e.id, e.kind, e.project_id, e.status as state, null as state_label, e.captured_at, e.decided_at, d.full_name as decided_by, e.refuse_reason as reason,
-                       case when e.done_quantity is not null then trim(to_char(e.done_quantity, 'FM999999999990.###'), '.') || ' ' || e.done_uom end as result,
+                       case when e.done_quantity is not null then trim(to_char(e.done_quantity, 'FM999999999990.###'), '.') || ' ' || e.done_uom
+                            when e.facture_id is not null then 'Facture ' || (select f.reference from facture f where f.id = e.facture_id)
+                            when e.kind = 'PAPER' and e.bl_id is not null then concat_ws(' ', 'Livraison', (select b.reference from bon_livraison b where b.id = e.bl_id)) end as result,
                        e.note, e.party_name, e.paper_ref, e.quantity, e.uom, e.amount, coalesce(e.article_id, e.asked_article_id) as article_id,
                        e.article_label as article, e.corrects_id,
                        (select array_agg(m.id order by m.created_at, m.id) from site_media m where m.entry_id = e.id) as files, e.received_at,

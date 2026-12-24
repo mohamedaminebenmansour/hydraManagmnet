@@ -86,11 +86,12 @@ public class SiteEntryIntake {
         if (e.kind() == null || !KINDS.contains(e.kind())) {
             throw new BadRequestException("ENTRY_KIND", "Choisissez ce qui s'est passé sur le chantier.");
         }
+        if (files == 0 && "PAPER".equals(e.kind())) throw new BadRequestException("PAPER_PHOTO", "Ajoutez la photo du papier.");
         if (files == 0 && blank(e.note()) == null && e.quantity() == null && e.amount() == null) {
             throw new BadRequestException("ENTRY_EMPTY", "Ajoutez une photo, une quantité, un montant ou une note.");
         }
         if (sentBefore(me, id)) return false;
-        query.requireCarrier(me, e.projectId());
+        query.requireSender(me, e.projectId(), e.kind());
         if (e.correctsId() != null) checkCorrection(me, e);
         if (e.articleId() != null) query.requireArticle(me, e.projectId(), e.articleId());
         // A phone with a wrong clock is not refused: the gap is kept and shown to the office (OFF-05).
@@ -123,9 +124,13 @@ public class SiteEntryIntake {
 
     private static String paper(NewEntry e, FromPhone from) {
         if (!"PAPER".equals(e.kind())) return null;
-        if (from.paperKind() == null) return "OTHER";
-        if (!PAPERS.contains(from.paperKind())) throw new BadRequestException("PAPER_KIND", "Choisissez le type de papier.");
-        return from.paperKind();
+        String kind = from.paperKind() == null ? e.paperKind() : from.paperKind();
+        return kind == null ? "OTHER" : checked(kind);
+    }
+
+    static String checked(String paperKind) {
+        if (paperKind == null || !PAPERS.contains(paperKind)) throw new BadRequestException("PAPER_KIND", "Choisissez le type de papier.");
+        return paperKind;
     }
 
     /** After a refusal, or to replace a quantity done. A receipt or a payment is corrected on its own page. */

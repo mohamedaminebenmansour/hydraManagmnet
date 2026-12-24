@@ -386,6 +386,8 @@ phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/module
 
 **D261 (24/12/2026, owner's yes to « the five small steps », T138)**: before the trial the site gets small corrections only, no new design: an error stays until it is closed or corrected, shared pieces, home with pictures, tabs of Chantiers in groups, old green pages in the common look. HYDRA stays on PrimeNG 21, its themes 2 and PrimeIcons 7, the last free versions; the next ones ask for a key and have conditions of size. A guard refuses them; to change, the owner decides.
 
+**D268 (24/12/2026, owner's yes to step 1 of the money plan, T148)**: a photographed invoice or delivery note is never only filed: it becomes a draft invoice or a receipt, joins one already typed, or is refused. Every employee may hand one in (`PAPER_SEND`), without seeing an amount. A cancelled invoice gives its paper back. `docs/modules/field/papiers.md`. D266 and D267 are on branch `docs/design-plan`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

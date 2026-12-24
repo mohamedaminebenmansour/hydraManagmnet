@@ -215,6 +215,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T140 | **A picture and a name in three languages for each trade and article on the phone**, chosen by a list of words, changeable by the company (`docs/modules/field/images-telephone.md`, V141, D262) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T130 |
 | T141 | **A refusal with a reason in one press and the voice of the office** (`docs/modules/field/refus.md`, V142, D263) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T140 |
 | T142 | **A phone signs in with a code shown by the office**, no e-mail and no password on site (`docs/modules/user/connexion-telephone.md` TP7 to TP10, V143, D264) | claude | review | `claude/project-thread-au2iw4` | T141 |
+| T148 | **Money plan, step 1: a paper becomes something**: every employee hands in a photo, it becomes an invoice, a receipt or a refusal, the sender sees which (`docs/modules/field/papiers.md`, V146, D268) | account2 | review | `feature/paper-to-invoice` | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -237,6 +238,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 ## Handoff notes
 
+- **A paper becomes something (account2, 2026-12-24)** — T148, D268, V146, branch `feature/paper-to-invoice`, cut from `main` `163934cf`. Needs no other branch; the plan itself (D266, D267, T147 to T152) is on `docs/design-plan`. New right `PAPER_SEND`; everybody signs in again once. Back `field/PaperBecomes`, front `features/field/paper-choices.component.ts`. Left: the button in `hydra_v0`; T149 « À payer » with both sides. Next free: T153, D269, V147.
 - **Catalogue of materials, step C1 (account2, 2026-12-24)** — T136, D259, V145, branch `feature/item-catalogue-v145`, cut from `feature/supplier-quotes-v144`. Merge order: PR 252, PR 253, supplier quotes, then this one. Back `stock/catalogue/`, front `features/stock/catalogue/` (`items-admin.component.ts` is gone). New right `ITEM_WRITE`: the storekeeper no longer creates articles. Everybody signs in again once. Left: T137, T139; the owner's engineer reads the first families.
 - **Supplier quotes, step 1 (account2, 2026-12-24)** — T135, D258, V144, branch `feature/supplier-quotes-v144`, cut from `feature/quotes-spec`. Merge order: PR 252, PR 253, then this one. Back `purchase/quote/`, front `features/stock/quote/`. Left: S2 (choice, reason, draft order, PDF); the buyer creates the missing articles since T136.
 - **Supplier quotes, spec only (account2, 2026-12-24)** — T134, branch `feature/quotes-spec`, cut from `feature/excel-problems` (PR 253): merge that one first. The owner wants an AI reader later; D160 is **not** lifted yet (its point (e) asks where the data goes). Next: his answers, then S1.
