@@ -190,7 +190,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | review | `claude/project-thread-y2qf50` | T117 |
 | T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | review | `claude/project-thread-qxx5pe` | T110 |
 | T121 | **Sign-in in two steps**, asked of whom the company chooses (`docs/modules/user/connexion-deux-etapes.md`, V133, D250) | claude | review | `claude/project-thread-y2qf50` | T118 |
-| T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | review | `claude/project-thread-y2qf50` | T121 |
+| T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | review | `claude/project-thread-y2qf50-step8` | T121 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
