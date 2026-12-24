@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { StockItem } from '@app/core/models/stock.model';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
+import { ItemCreateComponent } from '../catalogue/item-create.component';
 import { NamedItem } from './quote.api';
 import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
 
 /** The lines of a quote, in the words of the supplier; under each one, which of our materials it is. */
 @Component({
   selector: 'app-quote-lines',
-  imports: [ButtonComponent, IconComponent, MoneyInputComponent, PickComponent],
+  imports: [ButtonComponent, IconComponent, ItemCreateComponent, MoneyInputComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol>
@@ -35,7 +36,7 @@ import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
 
           <div class="item">
             <div class="which"><label [for]="'q-item-' + i">C'est notre article</label>
-              <hydra-pick [inputId]="'q-item-' + i" [options]="options()" [chosen]="l.itemName" placeholder="À relier" emptyText="Aucun article de ce nom." (picked)="choose(i, $event)" /></div>
+              <hydra-pick [inputId]="'q-item-' + i" [options]="options()" [chosen]="l.itemName" placeholder="À relier" emptyText="Aucun article de ce nom." [addWord]="create.word" (add)="for.set(i); create.start()" (picked)="choose(i, $event)" /></div>
             @if (l.link === 'taught') { <p class="ok"><hydra-icon name="ok" /> <span>Reconnu : déjà relié pour ce fournisseur.</span></p> }
             @if (!l.itemId && l.proposals.length) {
               <p class="offers"><span>Peut-être :</span>
@@ -51,6 +52,7 @@ import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
       }
     </ol>
     <hydra-button icon="add" label="Ajouter une ligne" (press)="add()" />
+    <app-item-create #create (chosen)="take(for(), { id: $event.id, name: $event.name, unit: $event.uom })" />
   `,
   styles: `
     :host { display: grid; justify-items: start; gap: var(--hy-3); min-width: 0; }
@@ -78,6 +80,8 @@ import { LineDraft, asksFactor, lineTotal, newLine } from './quote-line';
 export class QuoteLinesComponent {
   readonly lines = model.required<LineDraft[]>();
   readonly items = input.required<StockItem[]>();
+  /** The line that asked for a new article. */
+  protected readonly for = signal(0);
   protected readonly money = moneyText;
   protected readonly total = lineTotal;
   protected readonly asks = asksFactor;

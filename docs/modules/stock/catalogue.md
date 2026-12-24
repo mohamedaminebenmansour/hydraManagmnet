@@ -1,8 +1,8 @@
 # Spec — « Catalogue »: the materials, their characteristics, our code (T136)
 
-> **Not built, not accepted yet.** Owner's words of 24/12/2026: « each supplier have their code and we need to make our code », « the company match it manually if something wrong »,
-> « make the architecture of items from now, also we can enter the database after deployment ». Every reference, price and supplier below is invented.
-> The questions of §11 are answered before the code. The engineering tables (§3, §4) are read by the owner's engineer before they are used.
+> **Accepted by the owner on 24/12/2026 (D259). Step C1 is built (T136, V140); C2 (T137) and C3 (T139) are not.** Owner's words: « each supplier have their code and we need to make our code »,
+> « the company match it manually if something wrong », « always make it configurable ». Every reference, price and supplier below is invented.
+> The engineering tables (§3, §4) are read by the owner's engineer. A mistake there is corrected on the page « Familles et caractéristiques », without a developer.
 
 ## 1. Purpose
 Three suppliers write the same flange in three ways, with three references. Without one material of ours behind them, a comparison of prices compares nothing, the stock is split, and the price history is lost.
@@ -14,10 +14,12 @@ The catalogue says **what a material is** (family and characteristics), gives it
 | Thing | Example | Who gives it |
 |---|---|---|
 | The material | Robinet-vanne, DN 100, PN 16, short body | Us, once |
-| Our code | `RVA-100-01` | HYDRA, never typed, never changed |
+| Our code | `RVA-100-01` | HYDRA; a person may correct it, the old one still finds the material |
 | The name at a supplier | « 77V100 », « VANNE ELAST. MEPLAT DN100 » | The paper; linked by a person (`supplier_item_name`, V139) |
 
 ## 3. Families and characteristics
+These are the **first values**: a company gets them once, then they are its own (CA13).
+
 **Identity**: when one of these differs, it is another material. **Said**: kept and shown, does not make another material.
 
 | Code | Family | Identity | Said |
@@ -48,7 +50,7 @@ The catalogue says **what a material is** (family and characteristics), gives it
 | `GRA` | Granulats | kind, size 0/d | origin |
 | `DIV` | Divers | name | |
 
-A family is added by the list shipped with HYDRA, not by each company: two companies with the same list can load the same file.
+« Way of joining » has four choices at the start: bout à bout, électro-soudable (« E/S »), à brides, fileté.
 
 ## 4. What an engineer checks, and a program gets wrong
 1. **DN is not DE.** A PEHD pipe is sold by its outside diameter (DE 110), a flange by its nominal one (DN 100). They are two fields. Usual pairs: DE 63 / DN 50, 75 / 65, 90 / 80, 110 / 100, 160 / 150, 225 / 200. A flange for PEHD carries **both**.
@@ -64,7 +66,7 @@ A family is added by the list shipped with HYDRA, not by each company: two compa
 ## 5. Rules
 - **CA1 — One material, one identity.** The family and its identity fields make a key; the company has it once. Entering it twice opens the first one.
 - **CA2 — What is missing is said.** A material without its PN is « à compléter ». It is never taken as equal to the one that has it.
-- **CA3 — Our code: family, main size, order of creation.** `RVA-100-01`, then `RVA-100-02`. HYDRA gives it; it is never changed, never used again, even for an archived material.
+- **CA3 — Our code: family, main size, order of creation.** `RVA-100-01`, then `RVA-100-02`. HYDRA gives it. A person may correct it; the old code still finds the material, and no code is ever given to another one, even after a material is stopped.
 - **CA4 — The meaning lives in the fields.** The code helps the eye and the voice on the telephone; nothing is ever read from it. A code holding every characteristic (`RVA100PN16F4EPDM…`) breaks at the first correction, and nobody types it.
 - **CA5 — Our name is written by HYDRA** from the fields, always in the same order: « Robinet-vanne DN 100 PN 16 court (F4) ». For `DIV` a person writes it.
 - **CA6 — A supplier's name is linked by a person, once**: supplier + reference + words + unit → our material and the factor. The reference alone is not enough: one reference is printed for several lengths.
@@ -73,7 +75,12 @@ A family is added by the list shipped with HYDRA, not by each company: two compa
 - **CA9 — Two sheets for one material are joined by a person.** The one that leaves keeps its code, its moves and its orders, and points to the one that stays. Nothing is deleted. It can be undone.
 - **CA10 — A price that is far away is a doubt about the link.** An offered price under a third or over three times the middle of the known prices of the same material and unit is said: « Vérifier que c'est le même matériel ». It blocks nothing.
 - **CA11 — The unit is ours.** U, m, m², m³, kg, L. « Pcs », « Unité », « ML » are read as ours; a bag or a bar keeps a factor.
-- **CA12 — The brand is not the identity** (Q4). It is kept on the line of the quote.
+- **CA12 — The brand is not the identity** (Q4), except when it is **imposed**, with a reason from the list of the company: the client's specification names it, the part cannot be replaced by another,
+  warranty or certification, other dimensions or connection. Then it makes another material. Otherwise it belongs to the line of the quote (C2).
+- **CA13 — The company changes the settings.** Families, characteristics, choices, what is required, what makes another material, the order of the name, the prefix, the unit proposed. Nothing is deleted, only stopped.
+  Before saving, HYDRA says how many materials change and shows examples. When two materials would become one, nothing is saved and the pairs are shown.
+- **CA14 — The unit of a used material is locked** (moves, orders, quotes): « m » changed to « barre » would make the old quantities false. Create the right material instead.
+- **CA15 — `ITEM_WRITE` creates and corrects materials**: gérant, `ACHAT`, and the roles of a company that had `STOCK_ADMIN`. The others choose from the list. The company gives it to another role on the page of roles.
 
 ### Example (invented)
 | Supplier | Reference | Words | Price |
@@ -88,20 +95,26 @@ If somebody links FRN-C to `RVA-100-01` by mistake, 4,000 against 310,000 is sai
 ## 6. Records
 | Table | Change |
 |---|---|
-| `stock_item` (V30) | + `family`, `traits` (jsonb, checked against the family), `identity_key` (written by the server, unique per company), `replaced_by`, `to_complete`. `code`, `name`, `uom` stay |
-| `item_code_counter` | company, family, size, last number: no two people get the same code |
+| `item_family`, `item_trait` (V140) | the settings of one company; an article keeps the id of a characteristic and the key of a choice, so a new word changes no value |
+| `stock_item` (V30) | + `family_id`, `traits` (jsonb, checked by the server), `identity_key` (unique per company among active materials), `main_size`, `to_complete`, `brand`, `brand_reason_id`, `version` |
+| `item_code_counter` (V140) | company, prefix, size, last number: no two people get the same code |
+| `item_old_code` (V140) | a corrected code, still searched, never given again |
 | `supplier_item_name` (V139) | nothing: it already holds supplier, name, unit, material, factor, with its history |
-| `supplier_quote_line` (V139) | + `brand` |
+| `supplier_quote_line` (V139) | + `brand` (C2) |
 
-Existing materials and codes stay as they are, in `DIV`, until somebody gives them a family. Moves, orders and invoices keep pointing to the same `stock_item`.
+Code: `stock/catalogue/` — `ItemIdentity` (pure rules: key, name, size, missing), `FirstFamilies` (first values), `Families`, `ItemCodes`, `ItemService`, `ItemQuery`, `CatalogueSettings`; `/api/items`, `/api/item-settings/families`.
+
+Existing materials and codes stay as they are, « Sans famille », until somebody gives them a family. Moves, orders and invoices keep pointing to the same `stock_item`.
 **Step 1 of the quotes does not wait for this**: a quote line points to a `stock_item`; the catalogue only makes that sheet richer.
 
 ## 7. Screens
 | Screen | For | Main act |
 |---|---|---|
-| « Articles » (exists) | Buyer, storekeeper | Filters family, size, PN, « à compléter »; « Ajouter » = family, then only its fields |
+| `/stock/articles` | Buyer, storekeeper | Filters state, family, size; the search reads the name (with its PN), the codes and the supplier's names; « Nouvel article » = family, then only its fields |
+| `/stock/articles/reglages` | `ORG_SETTINGS` | Families and characteristics (CA13) |
+| A quote, a need | Buyer | « Créer cet article » at the end of the list: same form, then the material is chosen |
 | A material | All | Characteristics, names at the suppliers, stock, prices |
-| « Noms à vérifier » | Buyer | Words of the supplier on the left, proposals on the right; « C'est le même », « Nouveau matériel » |
+| « Noms à vérifier » (C2) | Buyer | Words of the supplier on the left, proposals on the right; « C'est le même », « Nouveau matériel » |
 
 A foreman still types « vanne 100 » and finds it: the search reads our name, our code and the names of the suppliers.
 
@@ -125,17 +138,17 @@ A foreman still types « vanne 100 » and finds it: the search reads our name, o
 ## 10. Steps and tests
 | # | Content | Migration |
 |---|---|---|
-| **C1** | Families, characteristics, key, code, name; form; « à compléter » | next free number |
-| **C2** | Reading of the words and proposals on a quote line; « Noms à vérifier »; CA8, CA10 | none |
-| **C3** | Import per family with its review; joining two sheets | small |
+| **C1, done (T136)** | Settings, families, characteristics, key, code, name, imposed brand; form; « à compléter » | V140 |
+| **C2 (T137)** | Reading of the words (list of the company) and proposals on a quote line; « Noms à vérifier »; CA8, CA10 with its limits as settings; brand on a line | small |
+| **C3 (T139)** | Import per family with its review; joining two sheets | small |
 
 Tests: CA1 to CA12, one each; fifty invented wordings with the expected reading, wrong ones included; two people creating at the same moment get two codes; 200 / 403; another company sees nothing.
 
-## 11. Questions to the owner
-| # | Question | Recommended |
+## 11. Answers of the owner (24/12/2026)
+| # | Question | Answer |
 |---|---|---|
-| Q1 | Code `RVA-100-01`: accepted? | Yes |
-| Q2 | On your quotes, « E/S » and « ES » before a PEHD part: to weld end to end (bout à bout), or electro-weldable? | To be answered by your engineer: they are different parts |
-| Q3 | May a DN 60 replace a DN 65 on your sites? | No, unless the engineer writes it |
-| Q4 | Does the brand make another material? | No, except when the client imposes one |
-| Q5 | Who may create a material: today only `STOCK_ADMIN`. The buyer too? | Yes; the storekeeper and the foreman choose, they do not create |
+| Q1 | Code `RVA-100-01`? | Yes, and a person may correct it (CA3) |
+| Q2 | « E/S » before a PEHD part? | Électro-soudable |
+| Q3 | May a DN 60 replace a DN 65? | Two materials; nothing joins them alone |
+| Q4 | Does the brand make another material? | No, except the cases of CA12 |
+| Q5 | Who creates a material? | The buyer too; the storekeeper and the foreman choose (CA15) |

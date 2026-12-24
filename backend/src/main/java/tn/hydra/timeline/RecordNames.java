@@ -22,6 +22,7 @@ class RecordNames {
             Map.entry("party", "t.name"),
             Map.entry("app_user", "t.full_name"),
             Map.entry("stock_item", "t.name"),
+            Map.entry("item_family", "t.name"),
             Map.entry("stock_location", "t.name"),
             Map.entry("cash_pot", "t.name"),
             Map.entry("ticket", "t.title"),

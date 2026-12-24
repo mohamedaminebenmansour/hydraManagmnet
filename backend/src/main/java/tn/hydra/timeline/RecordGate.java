@@ -107,6 +107,7 @@ public class RecordGate {
             case SITE_DAY -> days.sheet(me, id) != null;
             case BOX -> exists("select 1 from cash_pot t where t.id = ? and t.org_id = ? and hydra_sees_pot(t.id, ?)", id, me.getOrgId(), me.getId());
             case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());
+            case ITEM_FAMILY -> exists("select 1 from item_family t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case USER -> exists("select 1 from app_user t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case ROLE -> exists("select 1 from role t where t.id = ? and (t.org_id = ? or t.org_id is null)", id, me.getOrgId());
             case CERTIFICATE -> exists("select 1 from withholding_certificate t where t.id = ? and t.org_id = ?", id, me.getOrgId());
