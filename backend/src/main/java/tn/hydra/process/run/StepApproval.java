@@ -65,13 +65,13 @@ public class StepApproval {
                 select psi.id, psi.instance_id, psi.status, psi.step_order,
                        psi.step_key, psi.assignee_user_id, psi.assignee_role,
                        psi.requires_attachment,
-                       pi.template_id, pi.project_id, pi.status as instance_status,
+                       pi.version_id, pi.project_id, pi.status as instance_status,
                        pi.subject_type, pi.subject_id, pi.org_id, pi.created_by as requested_by,
                        coalesce(pts.approval_mode, 'ANY') as approval_mode
                 from process_step_instance psi
                 join process_instance pi on pi.id = psi.instance_id
-                left join process_template_step pts
-                       on pts.template_id = pi.template_id and pts.step_order = psi.step_order
+                left join process_version_step pts
+                       on pts.version_id = pi.version_id and pts.step_order = psi.step_order
                 where psi.id = ? and psi.instance_id = ? and pi.org_id = ?
                 for update of pi, psi   -- two people in the same second: the second one reads the decision of the first
                 """,
@@ -268,20 +268,20 @@ public class StepApproval {
             }
         }
 
-        UUID templateId = (UUID) step.get("template_id");
+        UUID versionId = (UUID) step.get("version_id");
         int currentOrder = ((Number) step.get("step_order")).intValue();
         String currentKey = (String) step.get("step_key");
 
-        // Load next template step
+        // The next step of the circuit this request started with (CV1), whatever the settings say today.
         List<Map<String, Object>> nextSteps = jdbc.queryForList(
                 """
                 select step_order, step_key, name, assignee_role, requires_attachment
-                from process_template_step
-                where template_id = ? and step_order > ?
+                from process_version_step
+                where version_id = ? and step_order > ?
                 order by step_order asc
                 limit 1
                 """,
-                templateId, currentOrder);
+                versionId, currentOrder);
 
         // ── TASK 3: Enriched audit — stepKey, comment, subjectType, subjectId,
         // hasAttachment, assessedAmount (cash subjects only). Lets the movement

@@ -276,11 +276,13 @@ public class ProcessService {
             String description,
             Instant createdAt, List<TemplateStepView> steps,
             // Rule-builder fields (V38 columns).
-            String subjectType, Map<String, Object> conditions, Integer priority) {
+            String subjectType, Map<String, Object> conditions, Integer priority,
+            /** Requests of the company still running: each keeps the circuit it started with (V128). */
+            int running) {
         /** Backwards-compatible 7-field constructor (description + rule fields = null). */
         public TemplateDetail(UUID id, String key, String name, UUID orgId, boolean active,
                                Instant createdAt, List<TemplateStepView> steps) {
-            this(id, key, name, orgId, active, null, createdAt, steps, null, null, null);
+            this(id, key, name, orgId, active, null, createdAt, steps, null, null, null, 0);
         }
     }
 
