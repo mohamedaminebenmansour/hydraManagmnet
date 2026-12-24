@@ -16,9 +16,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.answer.AnswerVoice;
+import tn.hydra.answer.Refusal;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.document.service.DownloadFile;
 
+import tn.hydra.user.AppUser;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,8 +41,10 @@ public class SiteEntryController {
 
     private final SiteEntryQuery query;
     private final SiteEntryService service;
+    private final AnswerVoice voices;
 
-    public SiteEntryController(SiteEntryQuery query, SiteEntryService service) {
+    public SiteEntryController(SiteEntryQuery query, SiteEntryService service, AnswerVoice voices) {
+        this.voices = voices;
         this.query = query;
         this.service = service;
     }
@@ -94,6 +99,16 @@ public class SiteEntryController {
                 .cacheControl(CacheControl.noStore()).header("Content-Disposition", "inline").body(f.resource());
     }
 
+    /** T141: what the office said with its voice when it refused. */
+    @GetMapping("/{id}/answer-voice")
+    @PreAuthorize(READ)
+    public ResponseEntity<byte[]> answerVoice(@PathVariable UUID id, Authentication auth) {
+        AppUser me = query.me(auth);
+        query.requireVisible(me, id);
+        AnswerVoice.Sound s = voices.read(me.getOrgId(), id);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(s.contentType())).cacheControl(CacheControl.noStore()).body(s.content());
+    }
+
     @GetMapping("/{id}/options")
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     public SiteEntryQuery.Options options(@PathVariable UUID id, Authentication auth) {
@@ -116,7 +131,7 @@ public class SiteEntryController {
 
     @PostMapping("/{id}/refuse")
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
-    public SiteEntryQuery.Detail refuse(@PathVariable UUID id, @RequestBody(required = false) SiteEntryService.Refuse body,
+    public SiteEntryQuery.Detail refuse(@PathVariable UUID id, @RequestBody Refusal body,
                                         Authentication auth) {
         return service.refuse(auth, id, body);
     }

@@ -10,15 +10,16 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { ArticleDoc, ArticlePage, ArticlePageApi, docLink, share } from './article-page.api';
+import { ArticlePictureComponent } from './article-picture.component';
 import { qtyText } from './article-hand.api';
 
 /**
  * T115 « Page d'un article » (docs/modules/project/page-article.md): planned, laid, billed, spent, hours, material and payments of one article of the bordereau.
- * It only reads: each figure is the one of its own page, and each part appears only with the right of that page.
+ * It only reads, the picture of the phone apart: each figure is the one of its own page, and each part appears only with the right of that page.
  */
 @Component({
   selector: 'app-article-page',
-  imports: [ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink],
+  imports: [ArticlePictureComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-page title="Article"><hydra-error text="Impossible de lire cet article." (retry)="load()" /></hydra-page> }
@@ -118,6 +119,7 @@ import { qtyText } from './article-hand.api';
               </tbody></table></div>
             </section>
           }
+          <app-article-picture [projectId]="p.head.projectId" [articleId]="p.head.articleId" />
         </div>
       </hydra-page>
     } @else { <p role="status">Chargement…</p> }

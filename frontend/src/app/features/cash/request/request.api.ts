@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Refusal } from '@app/shared/refusal.component';
 
 export interface MoneyRequest {
   id: string;
@@ -33,5 +34,5 @@ export class RequestApi {
     return this.http.post<{ movementId: string; warning: string | null }>(`/api/cash/money-requests/${id}/send`, body);
   }
 
-  refuse(id: string, reason: string): Observable<void> { return this.http.post<void>(`/api/cash/money-requests/${id}/refuse`, { reason }); }
+  refuse(id: string, answer: Refusal): Observable<void> { return this.http.post<void>(`/api/cash/money-requests/${id}/refuse`, answer); }
 }

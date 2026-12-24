@@ -23,7 +23,7 @@ import tn.hydra.field.SiteEntryService.Accept;
 import tn.hydra.field.SiteEntryService.Line;
 import tn.hydra.field.SiteEntryService.NewEntry;
 import tn.hydra.field.SiteEntryService.Reception;
-import tn.hydra.field.SiteEntryService.Refuse;
+import tn.hydra.answer.Refusal;
 import tn.hydra.field.SiteEntryService.Work;
 import tn.hydra.process.MyActionsService;
 
@@ -107,8 +107,8 @@ class SiteEntryTest {
     @Test
     void decidedOnce_andARefusalNeedsAReason() {
         UUID id = add(chef, "WORK");
-        assertThatThrownBy(() -> api.refuse(id, new Refuse(" "), as(conducteur))).isInstanceOf(BadRequestException.class);
-        SiteEntryQuery.EntryRow e = api.refuse(id, new Refuse("Photo illisible"), as(conducteur)).entry();
+        assertThatThrownBy(() -> api.refuse(id, new Refusal(null, " ", null), as(conducteur))).isInstanceOf(BadRequestException.class);
+        SiteEntryQuery.EntryRow e = api.refuse(id, new Refusal(null, "Photo illisible", null), as(conducteur)).entry();
         assertThat(e.refuseReason()).isEqualTo("Photo illisible");
         assertThatThrownBy(() -> api.accept(id, work(null, "5", "ML"), as(gerant))).isInstanceOf(BusinessRuleException.class);
     }
@@ -148,7 +148,7 @@ class SiteEntryTest {
     @Test
     void database_refusesToEditADecidedEntry() {
         UUID id = add(chef, "WORK");
-        api.refuse(id, new Refuse("Doublon"), as(conducteur));
+        api.refuse(id, new Refusal(null, "Doublon", null), as(conducteur));
         assertThatThrownBy(() -> jdbc.update("update site_entry set refuse_reason = 'x' where id = ?", id))
                 .isInstanceOf(DataAccessException.class).hasMessageContaining("SITE_ENTRY_FROZEN");
     }
@@ -204,9 +204,9 @@ class SiteEntryTest {
         assertThat(list(chef)).containsExactly(mine);
         assertThat(list(conducteur)).containsExactlyInAnyOrder(mine, other, voucher);
         assertThatThrownBy(() -> api.detail(other, as(chef))).isInstanceOf(ResourceNotFoundException.class);
-        assertThatThrownBy(() -> api.refuse(mine, new Refuse("x"), as(chef))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> api.refuse(mine, new Refusal(null, "x", null), as(chef))).isInstanceOf(AccessDeniedException.class);
         assertThat(api.detail(voucher, as(conducteur)).entry().canCheck()).as("no CASH_SUBMIT: may not decide a voucher").isFalse();
-        assertThatThrownBy(() -> api.refuse(voucher, new Refuse("x"), as(conducteur))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> api.refuse(voucher, new Refusal(null, "x", null), as(conducteur))).isInstanceOf(AccessDeniedException.class);
 
         UUID stranger = user(id("insert into organization (name) values (?) returning id", "SOC-B " + UUID.randomUUID()), true, null);
         assertThat(list(stranger)).isEmpty();

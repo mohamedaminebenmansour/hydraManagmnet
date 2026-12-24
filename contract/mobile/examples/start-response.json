@@ -14,7 +14,8 @@
           "id": "00000000-0000-4000-8000-0000000000b1",
           "label": "1.1 — Tuyau d'essai",
           "lot": "Lot exemple",
-          "unit": "ML"
+          "unit": "ML",
+          "picture": "layPipe"
         }
       ],
       "team": [
@@ -31,6 +32,20 @@
   "trades": [
     "Maçon",
     "Manœuvre"
+  ],
+  "tradeLooks": [
+    {
+      "name": "Maçon",
+      "picture": "mason",
+      "ar": "بنّاء",
+      "en": "Mason"
+    },
+    {
+      "name": "Manœuvre",
+      "picture": "labour",
+      "ar": "عامل يومي",
+      "en": "Labourer"
+    }
   ],
   "problems": [
     {

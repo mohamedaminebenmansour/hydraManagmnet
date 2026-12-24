@@ -7,6 +7,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.answer.AnswerVoice;
+import tn.hydra.answer.Refusal;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.PaymentFacade;
@@ -58,8 +60,6 @@ public class SiteEntryService {
         public Accept(Reception reception, Cash cash, Work work) { this(reception, cash, work, null); }
     }
 
-    public record Refuse(String reason) {}
-
     private record Row(UUID id, UUID projectId, String kind, String status, String note, String partyName,
                        String paperRef, BigDecimal amount, UUID documentId) {}
 
@@ -71,12 +71,14 @@ public class SiteEntryService {
     private final CashService cash;
     private final EventLogService audit;
     private final SiteEntryChecks checks;
+    private final AnswerVoice voices;
 
     @PersistenceContext
     private EntityManager em;
 
     public SiteEntryService(JdbcTemplate jdbc, SiteEntryQuery query, SiteEntryIntake intake, BonLivraisonService receipts, PaymentFacade payments, CashService cash,
-                            EventLogService audit, SiteEntryChecks checks) {
+                            EventLogService audit, SiteEntryChecks checks, AnswerVoice voices) {
+        this.voices = voices;
         this.checks = checks;
         this.jdbc = jdbc;
         this.query = query;
@@ -120,13 +122,12 @@ public class SiteEntryService {
     }
 
     @Transactional
-    public SiteEntryQuery.Detail refuse(Authentication auth, UUID id, Refuse r) {
+    public SiteEntryQuery.Detail refuse(Authentication auth, UUID id, Refusal r) {
         AppUser me = query.me(auth);
         lockPending(me, id);
-        String reason = r == null ? null : blank(r.reason());
-        if (reason == null) throw new BadRequestException("REASON_REQUIRED", "Dites pourquoi : la personne doit pouvoir corriger.");
-        jdbc.update("update site_entry set status = 'REFUSED', refuse_reason = ?, decided_by = ?, decided_at = now() where id = ?",
-                reason, me.getId(), id);
+        jdbc.update("update site_entry set status = 'REFUSED', refuse_reason = ?, refuse_code = ?, decided_by = ?, decided_at = now() where id = ?",
+                r.text(Refusal.To.ENTRY), r.code(), me.getId(), id);
+        voices.keep(me, id, r);
         audit.log("SITE_ENTRY_REFUSED", "site_entry", id, "{}");
         return query.detail(me, id);
     }

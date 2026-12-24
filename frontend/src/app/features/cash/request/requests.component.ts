@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { CashService } from '@app/core/services/cash.service';
-import { AskService } from '@app/shared/ui/ask.service';
+import { Refusal, RefusalComponent } from '@app/shared/refusal.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -24,7 +24,7 @@ interface Choice { from: string; amount: number | null }
  */
 @Component({
   selector: 'app-money-requests',
-  imports: [ButtonComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, PageComponent, RouterLink, StatusComponent],
+  imports: [ButtonComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, PageComponent, RefusalComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Demandes d'argent" sub="Le chantier demande depuis son téléphone. Votre réponse y revient.">
@@ -45,10 +45,13 @@ interface Choice { from: string; amount: number | null }
                 <label>Montant (TND)
                   <input type="number" inputmode="decimal" min="0.001" step="0.001" [value]="choice(r).amount" (input)="set(r, { amount: $any($event.target).valueAsNumber })" /></label>
               </div>
-              <div class="do">
-                <hydra-button kind="main" icon="send" label="Envoyer l'argent" [busy]="busy() === r.id" [disabled]="!ready(r)" (press)="send(r)" />
-                <hydra-button label="Refuser" [disabled]="busy() === r.id" (press)="refuse(r)" />
-              </div>
+              @if (refusing() === r.id) { <app-refusal to="money" [busy]="busy() === r.id" (refused)="refuse(r, $event)" (back)="refusing.set('')" /> }
+              @else {
+                <div class="do">
+                  <hydra-button kind="main" icon="send" label="Envoyer l'argent" [busy]="busy() === r.id" [disabled]="!ready(r)" (press)="send(r)" />
+                  <hydra-button label="Refuser" [disabled]="busy() === r.id" (press)="refusing.set(r.id)" />
+                </div>
+              }
             } @else { <p class="who">Une autre personne doit répondre à votre demande.</p> }
           </article>
         } @empty { <hydra-empty icon="money" text="Aucune demande n'attend une réponse." /> }
@@ -90,13 +93,13 @@ interface Choice { from: string; amount: number | null }
 export class MoneyRequestsComponent {
   private readonly api = inject(RequestApi);
   private readonly cash = inject(CashService);
-  private readonly asker = inject(AskService);
   private readonly msgs = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly all = signal<MoneyRequest[] | null>(null);
   protected readonly failed = signal(false);
   protected readonly busy = signal('');
+  protected readonly refusing = signal('');
   private readonly choices = signal<Record<string, Partial<Choice>>>({});
   protected readonly waiting = computed(() => (this.all() ?? []).filter(r => r.status === 'PENDING'));
   protected readonly answered = computed(() => (this.all() ?? []).filter(r => r.status !== 'PENDING'));
@@ -132,12 +135,10 @@ export class MoneyRequestsComponent {
     });
   }
 
-  protected async refuse(r: MoneyRequest): Promise<void> {
-    const reason = await this.asker.askWhy({ title: 'Refuser cette demande ?', text: `${r.askedBy} lira votre raison sur son téléphone.`, yes: 'Refuser la demande', why: 'Pourquoi ?', danger: true });
-    if (!reason) return;
+  protected refuse(r: MoneyRequest, answer: Refusal): void {
     this.busy.set(r.id);
-    this.api.refuse(r.id, reason).subscribe({
-      next: () => this.done('success', 'Demande refusée', 'La personne voit votre raison.'),
+    this.api.refuse(r.id, answer).subscribe({
+      next: () => this.done('success', 'Demande refusée', 'La personne reçoit votre raison sur son téléphone.'),
       error: err => this.done('error', 'Refus impossible', serverMessage(err, 'Réessayez.')),
     });
   }

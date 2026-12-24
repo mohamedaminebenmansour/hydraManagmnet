@@ -370,6 +370,10 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D257 (24/12/2026, owner's go « always the best option », T130)**: the holder of a box asks for money on the phone. Asking moves nothing. The office sends an ordinary transfer, with all its rules, or refuses with a reason; another person than the one who asked answers, except the gérant. One waiting request per box. The team of the day said on the phone is the sheet of the day of T59, never a second record. `docs/modules/cash/demande-argent.md`.
 
+**D262 (24/12/2026, owner's yes to the easy design of the app, T140)**: each trade and each article has a picture on the phone, for people who do not read. A list of words chooses it, the company can choose another one. The usual trades have a name in Arabic and English; the company writes the others. `docs/modules/field/images-telephone.md`.
+
+**D263 (24/12/2026, same yes, T141)**: a refusal has a reason of a short list, said by the phone in the language of the person, and the office can add its voice, one minute at most. The voice never replaces the reason. `docs/modules/field/refus.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

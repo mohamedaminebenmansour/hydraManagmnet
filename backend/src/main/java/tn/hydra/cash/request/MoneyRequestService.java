@@ -5,6 +5,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.answer.AnswerVoice;
+import tn.hydra.answer.Refusal;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.CashService.CreateMovementRequest;
@@ -44,8 +46,10 @@ public class MoneyRequestService {
     private final AppUserRepository users;
     private final CashService cash;
     private final EventLogService audit;
+    private final AnswerVoice voices;
 
-    public MoneyRequestService(JdbcTemplate jdbc, AppUserRepository users, CashService cash, EventLogService audit) {
+    public MoneyRequestService(JdbcTemplate jdbc, AppUserRepository users, CashService cash, EventLogService audit, AnswerVoice voices) {
+        this.voices = voices;
         this.jdbc = jdbc;
         this.users = users;
         this.cash = cash;
@@ -112,11 +116,11 @@ public class MoneyRequestService {
     public void send(Authentication auth, UUID movement) { cash.postMovement(auth, movement, false); }
 
     @Transactional
-    public void refuse(Authentication auth, UUID id, String reason) {
+    public void refuse(Authentication auth, UUID id, Refusal r) {
         AppUser me = me(auth);
         waiting(me, id);
-        if (reason == null || reason.isBlank()) throw new BadRequestException("REASON_REQUIRED", "Dites pourquoi : la personne sur le chantier lira ce motif.");
-        jdbc.update("update money_request set status = 'REFUSED', decided_by = ?, decided_at = now(), refuse_reason = ? where id = ?", me.getId(), reason.trim(), id);
+        jdbc.update("update money_request set status = 'REFUSED', decided_by = ?, decided_at = now(), refuse_reason = ?, refuse_code = ? where id = ?", me.getId(), r.text(Refusal.To.MONEY), r.code(), id);
+        voices.keep(me, id, r);
         audit.log("MONEY_REQUEST_REFUSED", "money_request", id, "{}");
     }
 

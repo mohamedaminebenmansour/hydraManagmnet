@@ -34,6 +34,8 @@
 | SV10 | `contract/mobile/examples/*.json`, read by `MobileEntriesTest`; the same files are in `hydra_v0` | A changed field breaks a test on both sides |
 
 | SV11 | « Équipe du jour »: kind `TEAM` with `team: [{trade, count, hours, contractId}]` writes the sheet of the day (T59). Said again the same day, it replaces the people; machines, note and quantities stay. The sheet written by somebody else is not changed in silence (`DAY_EXISTS`). `start` gives the `trades` of the company and the last `team` of each site. « Mon argent »: `GET /api/mobile/money`, the same numbers as « Ma caisse », ETag | `mobile/MobileTeam`, `mobile/MobileMoney` |
+| SV12 | Pictures: `picture` of each article, `tradeLooks` `[{name, picture, ar, en}]` in `start`. An app that does not know a picture shows its general one | `field/WorkPictures`, `docs/modules/field/images-telephone.md` |
+| SV13 | What became of an entry without French words: `step` of the transfer of a `MONEY`, `reasonCode`, `reasonNote`, `reasonVoice`; the voice at `GET /api/mobile/answers/{id}/voice`, only for its author | `answer/`, `docs/modules/field/refus.md` |
 
 Settings of the company (« Entreprise », « Connexion », « Téléphones de chantier »): days signed in 30, voice 60 s, photos at once or on Wi-Fi, hour of the reminder 18 h.
 
