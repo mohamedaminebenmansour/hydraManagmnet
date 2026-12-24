@@ -14,7 +14,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period |  |
-| `bon_livraison` | V33 | — | article, cash, field, purchase |  |
+| `bon_livraison` | V33 | purchase | article, cash, field |  |
 | `bon_livraison_line` | V33 | purchase | article, field |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
 | `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
