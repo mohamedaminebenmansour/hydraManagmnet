@@ -75,11 +75,11 @@ public class SiteDayStory {
     @Transactional(readOnly = true)
     public DownloadFile photo(AppUser me, UUID mediaId) {
         return jdbc.query("""
-                select r.storage_key, r.file_name, r.mime_type from site_media m join site_entry e on e.id = m.entry_id join document_revision r on r.document_id = m.document_id
+                select r.storage_key, r.file_name from site_media m join site_entry e on e.id = m.entry_id join document_revision r on r.document_id = m.document_id
                  where m.id = ? and m.org_id = ? and e.status <> 'REFUSED' and e.kind not in ('CASH', 'PAPER') and r.mime_type like 'image/%' and hydra_sees_project(e.project_id, ?, 'SITE_DAY_READ')
                    and (e.kind = 'WORK' or e.author_id = ? or hydra_can_check_entry(e.project_id, e.kind, ?))
                  order by r.id limit 1
-                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2), rs.getString(3)), mediaId, me.getOrgId(), me.getId(), me.getId(), me.getId())
+                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2)), mediaId, me.getOrgId(), me.getId(), me.getId(), me.getId())
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("PHOTO_NOT_FOUND", "Photo introuvable."));
     }
 }

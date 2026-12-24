@@ -129,6 +129,7 @@ public class TicketController {
     @PostMapping("/{id}/close")
     @PreAuthorize("hasAuthority('PERM_TICKET_WRITE')")
     public TicketResponse close(@PathVariable UUID id, Authentication auth) {
+        service.assertVisaForSetStatus(auth, id);
         return service.close(auth, id);
     }
 

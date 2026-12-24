@@ -69,6 +69,7 @@ public class RevisionService {
         documentService.assertCanUpload(auth, me, doc.getFolder().getProject().getId());
         if (file == null || file.isEmpty())
             throw new BadRequestException("FILE_REQUIRED", "Un fichier est requis");
+        FileTypes.check(file.getOriginalFilename());
 
         byte[] bytes;
         try {
@@ -86,13 +87,13 @@ public class RevisionService {
                 + "/" + folder.getCode() + "/doc/" + doc.getId() + "/"
                 + revLabel.replace(' ', '_') + "__" + fileName;
 
-        StoredFile stored = storage.save(key, bytes, file.getContentType());
+        StoredFile stored = storage.save(key, bytes, FileTypes.of(fileName));
 
         DocumentRevision rev = new DocumentRevision();
         rev.setRevLabel(revLabel);
         rev.setFileName(fileName);
         rev.setStorageKey(stored.key());
-        rev.setMimeType(file.getContentType());
+        rev.setMimeType(FileTypes.of(fileName));
         rev.setSizeBytes(stored.size());
         rev.setChecksumSha256(stored.checksumSha256());
         rev.setChangeNote(changeNote);
@@ -119,7 +120,7 @@ public class RevisionService {
                 .filter(r -> r.getDocument().getId().equals(documentId))
                 .orElseThrow(() -> new ResourceNotFoundException("REVISION_NOT_FOUND", "Révision introuvable"));
         return new DownloadFile(storage.loadAsResource(rev.getStorageKey()),
-                rev.getFileName(), rev.getMimeType());
+                rev.getFileName());
     }
 
     // helpers
@@ -131,7 +132,7 @@ public class RevisionService {
     /** Explicit revision if provided (validated unique), else auto-bumped. */
     private String resolveRevLabel(UUID documentId, String revision) {
         if (revision != null && !revision.isBlank()) {
-            String label = revision.trim();
+            String label = FilenameBuilder.revision(revision);
             if (revisions.findByDocument_IdAndRevLabel(documentId, label).isPresent())
                 throw new BadRequestException("REV_EXISTS", "Cette révision existe déjà");
             return label;

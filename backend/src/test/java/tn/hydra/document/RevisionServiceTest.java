@@ -28,6 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -118,5 +119,15 @@ class RevisionServiceTest {
         ArgumentCaptor<Document> cap = ArgumentCaptor.forClass(Document.class);
         verify(documents).save(cap.capture());
         assertThat(cap.getValue().getCurrentRev()).isEqualTo("Rev.A");
+    }
+
+    @Test
+    void aFileOfAnUnknownKind_isRefused_forARevisionToo() {
+        when(documents.findByIdAndOrgId(DOC, ORG)).thenReturn(Optional.of(doc()));
+        for (String name : new String[] {"page.html", "image.svg", "sans-extension"}) {
+            assertThatThrownBy(() -> service.uploadNewRevision(auth, DOC, new MockMultipartFile("file", name, "application/pdf", "abc".getBytes()), null, null))
+                    .as(name).isInstanceOf(tn.hydra.exception.BadRequestException.class);
+        }
+        verify(storage, org.mockito.Mockito.never()).save(any(), any(), any());
     }
 }

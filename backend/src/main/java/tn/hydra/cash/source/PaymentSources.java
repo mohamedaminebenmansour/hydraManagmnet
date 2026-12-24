@@ -113,7 +113,7 @@ public class PaymentSources {
         }
         String number = jdbc.queryForObject("select coalesce(number, '') from cash_movement where id = ?", String.class, id);
         UUID doc = documents.fileForPayment(auth, folders.folderFor(project, FOLDER), ("Document du paiement " + number).trim(),
-                DocType.AUTRE, file.getOriginalFilename(), content, file.getContentType()).id();
+                DocType.AUTRE, file.getOriginalFilename(), content).id();
         jdbc.update("insert into cash_movement_document (movement_id, document_id) values (?, ?) on conflict do nothing", id, doc);
         audit.log("PAYMENT_SOURCE_ATTACHED", "cash_movement", id, "{\"document\":\"" + doc + "\"}");
     }

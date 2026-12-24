@@ -1,6 +1,7 @@
 package tn.hydra.document.service;
 
 import org.springframework.stereotype.Component;
+import tn.hydra.exception.BadRequestException;
 import tn.hydra.document.domain.DocType;
 
 import java.text.Normalizer;
@@ -21,6 +22,13 @@ public class FilenameBuilder {
         return t.isEmpty() ? "DOC" : t.toUpperCase(Locale.ROOT);
     }
 
+    /** The mark of a revision becomes a part of a file name: letters, digits and simple signs only. */
+    public static String revision(String typed) {
+        String label = typed.trim();
+        if (label.matches("[\\p{L}\\p{N}][\\p{L}\\p{N} ._-]{0,39}")) return label;
+        throw new BadRequestException("REV_INVALID", "Révision : lettres, chiffres, espaces, points et tirets seulement, 40 caractères au maximum.");
+    }
+
     public static String extension(String originalFilename) {
         if (originalFilename == null) return "bin";
         int i = originalFilename.lastIndexOf('.');
@@ -30,7 +38,7 @@ public class FilenameBuilder {
 
     public String build(String projectCode, DocType type, String description,
                         String revLabel, String originalFilename) {
-        String code = (projectCode == null || projectCode.isBlank()) ? "PRJ" : "PRJ-" + projectCode;
+        String code = (projectCode == null || projectCode.isBlank()) ? "PRJ" : "PRJ-" + projectCode.replaceAll("[^\\p{L}\\p{N}._-]+", "-");
         String typeStr = (type == null) ? "AUTRE" : type.name();
         String rev = (revLabel == null || revLabel.isBlank()) ? "Rev.0" : revLabel.replace(' ', '_');
         return code + "_" + typeStr + "_" + sanitize(description) + "_" + rev

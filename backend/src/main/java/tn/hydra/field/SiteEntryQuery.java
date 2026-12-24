@@ -144,9 +144,9 @@ public class SiteEntryQuery {
     public DownloadFile media(AppUser me, UUID entryId, UUID mediaId) {
         requireVisible(me, entryId);
         return jdbc.query("""
-                select r.storage_key, r.file_name, r.mime_type from site_media m join document_revision r on r.document_id = m.document_id
+                select r.storage_key, r.file_name from site_media m join document_revision r on r.document_id = m.document_id
                  where m.id = ? and m.entry_id = ? and m.org_id = ? order by r.id limit 1
-                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2), rs.getString(3)),
+                """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2)),
                 mediaId, entryId, me.getOrgId()).stream().findFirst().orElseThrow(SiteEntryQuery::notFound);
     }
 

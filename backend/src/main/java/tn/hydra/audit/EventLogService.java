@@ -36,6 +36,8 @@ public class EventLogService {
 
     private void insert(UUID orgId, UUID userId, String action,
                         String entityType, UUID entityId, String detailsJson) {
+        // A text typed on several lines: a raw line break is never allowed inside JSON, and the action must not fail for it.
+        if (detailsJson != null) detailsJson = detailsJson.replaceAll("\\p{Cntrl}", " ");
         if (orgId == null) {
             // No company known (failed login, forgot password): RLS refuses an org-less row,
             // so it goes through the SECURITY DEFINER function of V60.

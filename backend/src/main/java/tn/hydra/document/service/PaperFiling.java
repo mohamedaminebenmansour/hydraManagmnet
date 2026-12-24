@@ -29,7 +29,7 @@ public class PaperFiling {
             throw new BadRequestException("FILE_TYPE_NOT_ALLOWED", "Choisissez une photo ou un PDF.");
         }
         try {
-            return documents.fileForPayment(auth, folders.folderFor(projectId, folder), title, type, file.getOriginalFilename(), file.getBytes(), file.getContentType()).id();
+            return documents.fileForPayment(auth, folders.folderFor(projectId, folder), title, type, file.getOriginalFilename(), file.getBytes()).id();
         } catch (IOException e) {
             throw new BadRequestException("FILE_UNREADABLE", "Fichier illisible");
         }

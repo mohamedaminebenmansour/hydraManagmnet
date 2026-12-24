@@ -725,8 +725,7 @@ public class TicketService {
     @Transactional
     public CommentResponse addComment(Authentication auth, UUID id, String body) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
-        Map<String, Object> t = requireTicket(me, id);
-        requireReadAccess(me, t);
+        requireTicket(me, id);
         if (body == null || body.isBlank() || body.length() > 2000)
             throw new BusinessRuleException("INVALID_COMMENT", "Le commentaire doit faire entre 1 et 2000 caractères");
         String norm = body.trim();
@@ -740,8 +739,7 @@ public class TicketService {
 
     public List<TimelineEntry> timeline(Authentication auth, UUID id) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
-        Map<String, Object> t = requireTicket(me, id);
-        requireReadAccess(me, t);
+        requireTicket(me, id);
         return jdbc.queryForList("""
                 select tc.id, tc.kind, tc.body, tc.author_id, u.full_name as author_name,
                        (select r.code from user_role ur join role r on r.id = ur.role_id
@@ -939,6 +937,7 @@ public class TicketService {
                 id, me.getOrgId());
         if (rows.isEmpty())
             throw new ResourceNotFoundException("TICKET_NOT_FOUND", "Ticket introuvable");
+        requireReadAccess(me, rows.get(0)); // who cannot read it cannot change it either
         return rows.get(0);
     }
 
