@@ -1,250 +1,52 @@
-@if (notFound()) {
-  <app-empty-state icon="pi pi-exclamation-triangle"
-    message="Ce signalement n'existe pas ou vous n'y avez pas accès."></app-empty-state>
-} @else if (loading()) {
-  <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-} @else {
-  @if (ticket(); as t) {
-    <!-- header -->
-    <div class="detail-head">
-      <div class="dh-left">
-        <p-button icon="pi pi-arrow-left" [text]="true" (onClick)="back()" aria-label="Retour" />
-        <span class="type-badge" [style.--tc-color]="typeV(t.type).color" [style.background]="typeV(t.type).soft">
-          <i class="pi {{ typeV(t.type).icon }}"></i>
-        </span>
-        <div class="dh-info">
-          @if (t.categoryLabel || t.category) { <span class="dh-cat">{{ t.categoryLabel ?? t.category }}</span> }
-          <h2 class="dh-title">{{ t.title }}</h2>
-          <div class="dh-meta">
-            <span class="status-pill" [style.color]="statusV(t.status).color" [style.background]="statusV(t.status).soft">
-              <i class="pi {{ statusV(t.status).icon }}"></i> {{ statusV(t.status).label }}
-            </span>
-            @if (isOverdue()) { <span class="retard-badge">En retard</span> }
-            <span class="dh-creator">Créé par {{ creatorName() ?? '—' }}, le {{ fmtDate(t.createdAt) }}</span>
-          </div>
-        </div>
+<a class="back" routerLink="/tickets"><hydra-icon name="back" /> Problèmes</a>
+@if (ticket(); as t) {
+  <hydra-page [title]="t.title" [sub]="subtitle()">
+    <div class="state">
+      <hydra-status [tone]="tone(t.status)" [label]="statusV(t.status).label" />
+      @if (t.overdue) { <hydra-status tone="bad" label="En retard" /> }
+    </div>
+
+    @if (canWrite() && (primaryAction() || secondaryActions().length || visaTransitions().length)) {
+      <div class="actions">
+        @if (primaryAction(); as a) { <hydra-button class="first" kind="main" [icon]="a === 'START' ? 'work' : 'ok'" [label]="actionLabels[a]" [busy]="sending()" (press)="doAction(a)" /> }
+        @for (v of visaTransitions(); track v) { <hydra-button icon="approve" [label]="statusV(v).label" [busy]="sending()" (press)="doAction(v)" /> }
+        @for (a of secondaryActions(); track a) { <hydra-button [icon]="a === 'REOPEN' ? 'redo' : 'remove'" [label]="actionLabels[a]" [disabled]="sending()" (press)="doAction(a)" /> }
       </div>
-    </div>
+    }
 
-    <!-- action bar -->
-    <div class="action-bar">
-      @if (primaryAction(); as pa) {
-        <p-button [label]="actionLabels[pa]" size="large"
-                  (onClick)="doAction(pa)" [disabled]="!canWrite()" styleClass="primary-btn" />
-      }
-      @for (sa of secondaryActions(); track sa) {
-        <p-button [label]="actionLabels[sa]" [outlined]="true"
-                  [severity]="sa === 'CANCEL' ? 'danger' : 'secondary'"
-                  (onClick)="doAction(sa)" [disabled]="!canWrite()" />
-      }
-      @for (vt of visaTransitions(); track vt) {
-        <p-button [label]="statusV(vt).label" icon="pi pi-arrow-right" size="small"
-                  severity="info" (onClick)="doAction(vt)" [disabled]="!canWrite()" />
-      }
-    </div>
+    <div class="two">
+      <dl class="card">
+        @for (f of facts(); track f.label) { <div><dt>{{ f.label }}</dt><dd [class.late]="f.late">{{ f.value }}</dd></div> }
+      </dl>
+      <div class="main">
+        @if (t.description) { <p class="said">{{ t.description }}</p> }
+        <app-ticket-photos [ticketId]="t.id" [photos]="photos()" [canWrite]="canWrite()" [canAdd]="canWrite() && actions().includes('ADD_PHOTO')" (changed)="loadPhotos()" />
 
-    <!-- two columns: left = photos + timeline, right = facts -->
-    <div class="detail-grid">
-      <div class="dg-left">
-        <!-- photos -->
-        <div class="photos-section">
-          <div class="photo-group">
-            <h3>Avant</h3>
-            <div class="thumbs">
-              @for (p of beforePhotos(); track p.id) {
-                <div class="thumb" (click)="photoPreviewUrl.set(p.downloadUrl)">
-                  <img [src]="p.downloadUrl" alt="Photo avant" />
-                  @if (canWrite()) {
-                    <button class="thumb-rm" (click)="deletePhoto(p.id); $event.stopPropagation()" aria-label="Supprimer la photo">×</button>
-                  }
-                </div>
-              }
-              @if (canAddPhoto() && canWrite()) {
-                <label class="thumb-add" aria-label="Ajouter une photo avant">
-                  <input type="file" accept="image/*" capture="environment" (change)="onAddPhoto($event, 'BEFORE')" hidden />
-                  <i class="pi pi-plus"></i>
-                </label>
-              }
-            </div>
-          </div>
-          <div class="photo-group">
-            <h3>Après</h3>
-            <div class="thumbs">
-              @for (p of afterPhotos(); track p.id) {
-                <div class="thumb" (click)="photoPreviewUrl.set(p.downloadUrl)">
-                  <img [src]="p.downloadUrl" alt="Photo après" />
-                  @if (canWrite()) {
-                    <button class="thumb-rm" (click)="deletePhoto(p.id); $event.stopPropagation()" aria-label="Supprimer la photo">×</button>
-                  }
-                </div>
-              }
-              @if (canAddPhoto() && canWrite()) {
-                <label class="thumb-add" aria-label="Ajouter une photo après">
-                  <input type="file" accept="image/*" capture="environment" (change)="onAddPhoto($event, 'AFTER')" hidden />
-                  <i class="pi pi-plus"></i>
-                </label>
-              }
-            </div>
-          </div>
-
-          <!-- TACHE deliverable files -->
-          @if (deliverables().length) {
-            <div class="photo-group">
-              <h3>Documents livrés</h3>
-              <div class="deliverable-list">
-                @for (p of deliverables(); track p.id) {
-                  <a class="deliverable-row" [href]="p.downloadUrl ?? '#'" target="_blank" rel="noopener">
-                    <i class="pi pi-file"></i>
-                    <span>{{ p.title }}</span>
-                    <i class="pi pi-download"></i>
-                  </a>
-                }
-              </div>
-            </div>
-          }
-        </div>
-
-        <!-- timeline -->
-        <div class="timeline-section">
-          <h3>Échanges et étapes</h3>
-          <div class="timeline">
+        <section class="talk">
+          <h2>Échanges et étapes</h2>
+          <ol>
             @for (e of timeline(); track e.id) {
-              <div class="tl-row" [class.tl-comment]="e.kind === 'COMMENT'">
-                <span class="tl-dot" [style.background]="e.kind === 'COMMENT' ? '#0ea5e9' : (e.toStatus ? statusV(e.toStatus).color : '#94a3b8')"></span>
-                <div class="tl-content">
-                  <span class="tl-text">{{ timelineText(e) }}</span>
-                  @if (e.body && e.kind !== 'SYSTEM') { <span class="tl-body">{{ e.body }}</span> }
-                  <span class="tl-time" [title]="fmtDate(e.createdAt)">{{ relativeTime(e.createdAt) }}</span>
-                </div>
-              </div>
-            } @empty {
-              <span class="tl-empty">Pas encore d'historique.</span>
-            }
-          </div>
-          <!-- comment box -->
-          <div class="comment-box">
-            <textarea pTextarea rows="2" [ngModel]="commentBody()" (ngModelChange)="commentBody.set($event)"
-                      placeholder="Ajouter un commentaire…" (keydown)="onCommentKeydown($event)"></textarea>
-            <p-button label="Envoyer" icon="pi pi-send" size="small"
-                      (onClick)="sendComment()" [disabled]="!commentBody().trim()" />
-          </div>
-        </div>
-      </div>
-
-      <!-- facts card -->
-      <div class="dg-right">
-        <div class="facts-card">
-          <div class="fact"><span class="fk">Chantier</span><span class="fv">{{ t.projectName ?? '—' }}</span></div>
-          <div class="fact"><span class="fk">Ouvrage</span><span class="fv">{{ t.ouvrageName ?? '—' }}</span></div>
-          <div class="fact"><span class="fk">Lieu / PK</span><span class="fv">{{ t.locationText ?? '—' }}</span></div>
-          <div class="fact"><span class="fk">Assigné à</span><span class="fv">{{ t.assignedToName ?? 'Non assigné' }}</span></div>
-          <div class="fact"><span class="fk">Responsable externe</span><span class="fv">{{ t.responsiblePartyName ?? '—' }}</span></div>
-          <div class="fact">
-            <span class="fk">Échéance</span>
-            <span class="fv" [class.overdue]="isDueOverdue(t.dueAt, t.status)">{{ relativeDue(t.dueAt, t.status) }}</span>
-          </div>
-          @if (t.type === 'RESERVE' && t.origin) {
-            <div class="fact"><span class="fk">Origine</span><span class="fv">{{ t.origin === 'CLIENT' ? 'Visite client' : 'Contrôle interne' }}</span></div>
-          }
-        </div>
+              <li [class.comment]="e.kind === 'COMMENT'">
+                <strong>{{ timelineText(e) }}</strong> <time [title]="fmtDate(e.createdAt)">{{ relativeTime(e.createdAt) }}</time>
+                @if (e.body && e.kind !== 'SYSTEM') { <p>{{ e.body }}</p> }
+              </li>
+            } @empty { <li>Rien pour le moment.</li> }
+          </ol>
+          <hydra-field label="Votre message" for="td-comment">
+            <textarea #c id="td-comment" class="hy-input" rows="2" maxlength="2000" placeholder="Ex. : le mécanicien passe demain matin" [value]="commentBody()"
+                      (input)="commentBody.set(c.value)" (keydown.control.enter)="sendComment()"></textarea>
+          </hydra-field>
+          <hydra-button class="first" icon="send" label="Envoyer le message" [busy]="commenting()" [disabled]="!commentBody().trim()" (press)="sendComment()" />
+        </section>
       </div>
     </div>
-
     <hydra-history kind="TICKET" [id]="t.id" [mark]="t" />
-
-    <!-- mobile fixed primary -->
-    @if (primaryAction(); as pa) {
-      <div class="mobile-primary">
-        <p-button [label]="actionLabels[pa]" size="large"
-                  (onClick)="doAction(pa)" [disabled]="!canWrite()" styleClass="w100" />
-      </div>
-    }
-  }
-}
-
-<!-- resolve dialog -->
-<p-dialog [visible]="showResolve()" (visibleChange)="showResolve.set($event)"
-          [header]="isTache() ? 'Marquer résolu' : 'Marquer résolu'" [modal]="true" [style]="{width: '480px'}">
-  <div class="dlg">
-    <label>{{ isTache() ? "Qu'avez-vous livré ?*" : "Qu'est-ce qui a été fait ?*" }}</label>
-    <textarea pTextarea rows="3" [ngModel]="resolveNote()" (ngModelChange)="resolveNote.set($event)"
-              [placeholder]="isTache() ? 'Ex. : Dossier préparé et envoyé au client' : 'Ex. : Fuite réparée, joint remplacé'"></textarea>
-    @if (resolveNote().trim().length > 0 && resolveNote().trim().length < 5) {
-      <span class="field-err">Minimum 5 caractères.</span>
-    }
-
-    @if (isTache() && resolveHasChantier()) {
-      <!-- TACHE with a chantier: offer the produced document (optional) -->
-      <label>Joindre le document produit (optionnel)</label>
-      <label class="photo-btn">
-        <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.png" (change)="onPickDeliverable($event)" hidden />
-        <i class="pi pi-file"></i> {{ resolveDeliverable() ? resolveDeliverable()!.name : 'Choisir un fichier' }}
-      </label>
-    }
-
-    @if (!isTache()) {
-      <label>Photos après travaux</label>
-      @if (ticket()?.type === 'RESERVE') { <span class="field-hint">Obligatoire pour une réserve</span> }
-      <div class="photo-actions">
-        <label class="photo-btn"><input type="file" accept="image/*" capture="environment" (change)="onPickAfterPhoto($event)" hidden /><i class="pi pi-camera"></i> Prendre une photo</label>
-        <label class="photo-btn"><input type="file" accept="image/*" multiple (change)="onPickAfterPhoto($event)" hidden /><i class="pi pi-images"></i> Galerie</label>
-      </div>
-      @if (resolveCompressing()) { <span class="compressing">Préparation…</span> }
-      <div class="thumbs">
-        @for (p of resolveAfterPhotos(); track p.url; let i = $index) {
-          <div class="thumb"><img [src]="p.url" alt="Photo après" /><button class="thumb-rm" (click)="removeAfterPhoto(i)" aria-label="Supprimer">×</button></div>
-        }
-      </div>
-    }
-  </div>
-  <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showResolve.set(false)" />
-    <p-button label="Résoudre" icon="pi pi-check"
-              (onClick)="confirmResolve()" [disabled]="sending() || resolveNote().trim().length < 5" [loading]="sending()" />
-  </ng-template>
-</p-dialog>
-
-<!-- verify dialog -->
-<p-dialog [visible]="showVerify()" (visibleChange)="showVerify.set($event)" header="Vérifier et clore" [modal]="true" [style]="{width: '480px'}">
-  <p>Vous confirmez que le problème est réglé ?</p>
-  @if (afterPhotos().length) {
-    <div class="thumbs large">
-      @for (p of afterPhotos(); track p.id) { <img [src]="p.downloadUrl" alt="Photo après" class="large-thumb" /> }
-    </div>
-  }
-  <ng-template pTemplate="footer">
-    <p-button label="Non, rouvrir" [text]="true" (onClick)="showVerify.set(false); showReopen.set(true)" />
-    <p-button label="Oui, clore" icon="pi pi-check" (onClick)="confirmVerify()" [loading]="sending()" />
-  </ng-template>
-</p-dialog>
-
-<!-- reopen dialog -->
-<p-dialog [visible]="showReopen()" (visibleChange)="showReopen.set($event)" header="Rouvrir" [modal]="true" [style]="{width: '400px'}">
-  <label>Commentaire*</label>
-  <textarea pTextarea rows="3" [ngModel]="reopenComment()" (ngModelChange)="reopenComment.set($event)"
-            placeholder="Ex. : Le problème persiste"></textarea>
-  <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showReopen.set(false)" />
-    <p-button label="Rouvrir" icon="pi pi-refresh" (onClick)="confirmReopen()"
-              [disabled]="reopenComment().trim().length < 5" [loading]="sending()" />
-  </ng-template>
-</p-dialog>
-
-<!-- cancel dialog -->
-<p-dialog [visible]="showCancel()" (visibleChange)="showCancel.set($event)" header="Annuler le signalement" [modal]="true" [style]="{width: '400px'}">
-  <label>Motif*</label>
-  <textarea pTextarea rows="3" [ngModel]="cancelReason()" (ngModelChange)="cancelReason.set($event)"
-            placeholder="Ex. : Doublon, résolu hors système"></textarea>
-  <ng-template pTemplate="footer">
-    <p-button label="Annuler" [text]="true" (onClick)="showCancel.set(false)" />
-    <p-button label="Annuler le signalement" icon="pi pi-times" severity="danger"
-              (onClick)="confirmCancel()" [disabled]="cancelReason().trim().length < 5" [loading]="sending()" />
-  </ng-template>
-</p-dialog>
-
-<!-- photo preview -->
-@if (photoPreviewUrl(); as url) {
-  <p-dialog [visible]="true" (visibleChange)="photoPreviewUrl.set(null)" [modal]="true" [style]="{width: 'auto'}">
-    <img [src]="url" alt="Photo" style="max-width: 90vw; max-height: 80vh;" />
-  </p-dialog>
+  </hydra-page>
+  <app-ticket-resolve [ticket]="t" [after]="afterCount()" [(open)]="resolving" (resolved)="loadAll()" />
+} @else if (notFound()) {
+  <hydra-empty icon="problem" text="Ce signalement n'existe pas, ou vous n'y avez pas accès." action="Voir les problèmes" (press)="back()" />
+} @else if (problem()) {
+  <hydra-error [text]="problem()" (retry)="loadAll()" />
+} @else {
+  <p role="status"><hydra-icon name="busy" /> Chargement…</p>
 }

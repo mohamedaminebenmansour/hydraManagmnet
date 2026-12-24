@@ -13,6 +13,8 @@
  *  mis en cache par TicketService.catalog → cacheSignalementLabels).
  * ============================================================================
  */
+import { Tone } from '@app/shared/ui/status.component';
+
 export interface SignalementVisual {
   icon: string;
   color: string;
@@ -83,3 +85,7 @@ export function statusVisual(status: string | null | undefined): SignalementVisu
   const v = STATUS_VISUAL[code] ?? STATUS_VISUAL['OPEN'];
   return { icon: v.icon, color: v.color, soft: soft(v.color), label: v.label };
 }
+
+const TONE: Record<string, Tone> = { IN_PROGRESS: 'info', APPROVED: 'info', IFC: 'info', CLOSED: 'ok', AS_BUILT: 'ok', CANCELLED: 'off', DRAFT: 'off' };
+/** The state for `hydra-status`: what still waits for somebody is `wait`. */
+export function statusTone(status: string | null | undefined): Tone { return TONE[(status ?? '').toUpperCase()] ?? 'wait'; }
