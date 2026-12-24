@@ -349,6 +349,7 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 **D242 (23/12/2026, owner's go, T115)**: one page per article, which only reads; each part follows the right of its own page. `docs/modules/project/page-article.md`.
 **D243 (23/12/2026, owner's go, T116)**: what cannot be found again later is said on the day: machine ours or hired and from whom, litres, whose people, conditions. The hours of a subcontractor are never priced with our cost of an hour. `docs/modules/field/feuille-du-jour.md` FJ12 to FJ16.
 **D244 (23/12/2026, owner's go, T106 step 1)**: a request keeps the steps it started with, to its end; a change of a circuit counts for the next requests. The database chooses the version, so no path can forget it. `docs/modules/process/circuits-configurables.md` §2.
+**D245 (24/12/2026, owner's go, T117)**: an exit of the stock says its article (or the whole chantier) and who took it; a loss says its cause and has a photo. It is a quantity, never an expense: the material was paid by its invoice. A move is taken back once. `docs/modules/stock/sortie.md` SX1 to SX8.
 **D247 (24/12/2026, owner's words, T119)**: who opens a folder is limited at first and each company changes it; « Bordereaux et DQE » has its own rights, the ones of the client's prices. `docs/modules/document/acces-dossiers.md`.
 
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;

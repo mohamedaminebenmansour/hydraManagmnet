@@ -98,6 +98,14 @@ import { qtyText } from './article-hand.api';
                 }
               </section>
             }
+            @if (p.exits?.length) {
+              <section>
+                <h2>Sorti du dépôt pour cet article</h2>
+                @for (x of p.exits; track x.name + x.unit) {
+                  <p class="line"><span>{{ x.name }}</span><strong>{{ qty(x.used) }} {{ x.unit }}</strong>@if (x.lost) { <span class="bad">{{ qty(x.lost) }} {{ x.unit }} perdus</span> }</p>
+                }
+              </section>
+            }
           </div>
           @if (p.cost?.documents?.length) {
             <section>
@@ -137,6 +145,7 @@ import { qtyText } from './article-hand.api';
     .result.bad { background: var(--hy-bad-soft); }
     .line { display: flex; flex-wrap: wrap; gap: var(--hy-1) var(--hy-3); }
     .line > :first-child { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+    span.bad { color: var(--hy-bad); font-weight: 600; }
     a { color: var(--hy-brand); font-weight: 600; }
     .scroll { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }

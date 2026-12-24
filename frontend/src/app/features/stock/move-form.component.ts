@@ -11,7 +11,6 @@ import { FileUploadModule } from 'primeng/fileupload';
 import { ProgressBarModule } from 'primeng/progressbar';
 import { MessageService } from 'primeng/api';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
-import { Option, SubcontractApi } from '@app/features/subcontract/subcontract.api';
 
 import { StockService } from '@app/core/services/stock.service';
 import { ProjectService } from '@app/core/services/project.service';
@@ -28,9 +27,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
 /**
  * MoveFormComponent — /stock/mouvements/new?type=IN
  *
- * Single form for all five stock_move types. The type is selected at the
- * top via 5 large tiles (Entrée / Sortie / Consommation / Transfert /
- * Ajustement). Field requirements are driven by the move-type matrix:
+ * Form for an entry, a transfer or an adjustment; « Sortie » leads to the exit form (T117). Field requirements are driven by the move-type matrix:
  *
  *   IN          → toLocationId required; fromLocationId null
  *   OUT         → fromLocationId required; toLocationId null
@@ -99,7 +96,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
             <label>
               Quantité <span class="req">*</span>
               @if (moveType() === 'ADJUST') {
-                <small class="hint-inline">(peut être négative)</small>
+                <small class="hint-inline">(peut être négative ; pour une casse ou un vol, choisissez Sortie)</small>
               }
             </label>
             <p-inputNumber [(ngModel)]="qty" mode="decimal" [minFractionDigits]="0"
@@ -129,19 +126,6 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                         placeholder="Sélectionner…"
                         optionLabel="label" optionValue="id"
                         (onChange)="onLocationChange()" styleClass="w-100" />
-            </div>
-          }
-
-          <!-- « Remis à » (T24b, ST14): an exit for a subcontractor of the chantier goes to his account, to link there. -->
-          @if (givenOptions().length && (moveType() === 'OUT' || moveType() === 'DIRECT_USE')) {
-            <div class="field">
-              <label for="mv-given">Remis à <small class="hint-inline">(optionnel)</small></label>
-              <p-select inputId="mv-given" [options]="givenOptions()" [(ngModel)]="givenTo" placeholder="Personne : usage du chantier"
-                        optionLabel="label" optionValue="id" [showClear]="true" styleClass="w-100" />
-              <small class="field-hint">
-                <i class="pi pi-info-circle"></i>
-                La sortie attendra sur le compte du sous-traitant : son chef de projet décide s'il la déduit.
-              </small>
             </div>
           }
 
@@ -375,10 +359,6 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
 })
 export class MoveFormComponent implements OnInit {
   private stock = inject(StockService);
-  private subcontracts = inject(SubcontractApi);
-  /** ST14: who the exit was given to, among the subcontractors of the chantier of the location. */
-  givenTo: string | null = null;
-  givenOptions = signal<Option[]>([]);
   private documentService = inject(DocumentService);
   private projectService = inject(ProjectService);
   private auth = inject(AuthService);
@@ -417,8 +397,7 @@ export class MoveFormComponent implements OnInit {
   readonly typeOptions: TypeOption[] = [
     { type: 'IN',         label: 'Entrée',       icon: STOCK_MOVE_TYPE_VISUAL['IN'].icon,        color: STOCK_MOVE_TYPE_VISUAL['IN'].color },
     { type: 'OUT',        label: 'Sortie',       icon: STOCK_MOVE_TYPE_VISUAL['OUT'].icon,       color: STOCK_MOVE_TYPE_VISUAL['OUT'].color },
-    { type: 'DIRECT_USE', label: 'Consommation', icon: STOCK_MOVE_TYPE_VISUAL['DIRECT_USE'].icon, color: STOCK_MOVE_TYPE_VISUAL['DIRECT_USE'].color },
-    { type: 'TRANSFER',   label: 'Transfert / sortie dépôt',    icon: STOCK_MOVE_TYPE_VISUAL['TRANSFER'].icon,  color: STOCK_MOVE_TYPE_VISUAL['TRANSFER'].color },
+    { type: 'TRANSFER',   label: 'Transfert',    icon: STOCK_MOVE_TYPE_VISUAL['TRANSFER'].icon,  color: STOCK_MOVE_TYPE_VISUAL['TRANSFER'].color },
     { type: 'ADJUST',     label: 'Ajustement',   icon: STOCK_MOVE_TYPE_VISUAL['ADJUST'].icon,    color: STOCK_MOVE_TYPE_VISUAL['ADJUST'].color },
   ];
 
@@ -528,14 +507,14 @@ export class MoveFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.stock.loadItems().subscribe();
-    // Once the stores are known, a store given in the address (?fromLocationId=…) can offer its subcontractors (ST14).
-    this.stock.loadLocations().subscribe(() => this.loadGiven());
+    this.stock.loadLocations().subscribe();
     this.loadProjectOptions();
 
     // Read query params (?type=IN&itemId=…&fromLocationId=…&toLocationId=…)
     this.route.queryParams.subscribe(p => {
       const t = String(p['type'] ?? 'IN').toUpperCase() as StockMoveType;
-      if (['IN', 'OUT', 'DIRECT_USE', 'TRANSFER', 'ADJUST'].includes(t)) {
+      if (t === 'OUT' || t === 'DIRECT_USE') { this.toExit(p['fromLocationId'], p['itemId']); return; }
+      if (['IN', 'TRANSFER', 'ADJUST'].includes(t)) {
         this.moveType.set(t);
       }
       this.selectedItemId = p['itemId'] ?? null;
@@ -548,23 +527,17 @@ export class MoveFormComponent implements OnInit {
     });
   }
 
+  /** T117: an exit says its article and who took it, on its own form. An old link lands there too. */
+  private toExit(depot = this.fromLocationId, materiel = this.selectedItemId): void {
+    void this.router.navigate(['/stock/sorties/new'], { queryParams: { depot, materiel }, replaceUrl: true });
+  }
+
   selectType(t: StockMoveType): void {
+    if (t === 'OUT') { this.toExit(); return; }
     this.moveType.set(t);
     // Reset location fields that don't apply to the new type
     if (!this.needsFromLocation()) this.fromLocationId = null;
     if (!this.needsToLocation()) this.toLocationId = null;
-    this.loadGiven();
-  }
-
-  /** The subcontractors of the chantier of the exit location; none for an entry or a central store. */
-  private loadGiven(): void {
-    const from = this.stock.locationById(this.fromLocationId ?? '');
-    const project = ['OUT', 'DIRECT_USE'].includes(this.moveType()) && from?.type === 'SITE' ? from.projectId : null;
-    if (!project) { this.givenOptions.set([]); this.givenTo = null; return; }
-    this.subcontracts.onSite(project).subscribe({
-      next: o => { this.givenOptions.set(o); if (!o.some(x => x.id === this.givenTo)) this.givenTo = null; },
-      error: () => this.givenOptions.set([]),
-    });
   }
 
   onItemChange(): void {
@@ -572,8 +545,7 @@ export class MoveFormComponent implements OnInit {
   }
 
   onLocationChange(): void {
-    // canAttachDocument recomputes by itself; the subcontractors depend on the chantier of the location.
-    this.loadGiven();
+    // canAttachDocument recomputes by itself.
   }
 
   onPickFile(ev: any): void {
@@ -676,7 +648,6 @@ export class MoveFormComponent implements OnInit {
       toLocationId: this.toLocationId ?? null,
       itemId: this.selectedItemId!,
       documentId,
-      partyId: this.givenOptions().length ? this.givenTo : null,
       note: this.note.trim() || null,
     };
 

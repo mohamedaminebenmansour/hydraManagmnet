@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.List;
 
@@ -26,35 +25,29 @@ import java.util.List;
 public class FolderDefaultsController {
 
     private final FolderDefaults defaults;
-    private final AppUserRepository users;
 
-    public FolderDefaultsController(FolderDefaults defaults, AppUserRepository users) {
+    public FolderDefaultsController(FolderDefaults defaults) {
         this.defaults = defaults;
-        this.users = users;
     }
 
     public record Choice(List<FolderDefaults.Rights> rights) {}
 
     @GetMapping
     public FolderDefaults.Page page(Authentication auth) {
-        return defaults.page(me(auth).getOrgId());
+        return defaults.page(defaults.me(auth).getOrgId());
     }
 
     @PutMapping("/{code}")
     public FolderDefaults.Page change(@PathVariable String code, @RequestBody Choice body, Authentication auth) {
-        AppUser me = me(auth);
+        AppUser me = defaults.me(auth);
         defaults.change(me, code, body.rights());
         return defaults.page(me.getOrgId());
     }
 
     @DeleteMapping("/{code}")
     public FolderDefaults.Page reset(@PathVariable String code, Authentication auth) {
-        AppUser me = me(auth);
+        AppUser me = defaults.me(auth);
         defaults.reset(me, code);
         return defaults.page(me.getOrgId());
-    }
-
-    private AppUser me(Authentication auth) {
-        return users.findByEmail(auth.getName()).orElseThrow();
     }
 }

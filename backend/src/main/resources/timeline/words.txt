@@ -846,7 +846,7 @@ can_approve = Approuver | bool
 can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel
 label = Nom
 words = Mots reconnus
 sort_order = -

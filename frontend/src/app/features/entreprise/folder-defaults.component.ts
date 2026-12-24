@@ -7,8 +7,9 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 
 type Right = Exclude<keyof FolderRights, 'roleCode'>;
-const RIGHTS: { key: Right; label: string }[] = [
-  { key: 'canRead', label: 'Voir' }, { key: 'canUpload', label: 'Ajouter' }, { key: 'canDownload', label: 'Télécharger' }, { key: 'canApprove', label: 'Approuver' }, { key: 'canDelete', label: 'Supprimer' },
+/** short: under the box, on a phone. */
+const RIGHTS: { key: Right; label: string; short?: string }[] = [
+  { key: 'canRead', label: 'Voir' }, { key: 'canUpload', label: 'Ajouter' }, { key: 'canDownload', label: 'Télécharger', short: 'Copier' }, { key: 'canApprove', label: 'Approuver' }, { key: 'canDelete', label: 'Supprimer' },
 ];
 const OWNER = 'OWNER';
 
@@ -55,7 +56,7 @@ const OWNER = 'OWNER';
                       @else if (f.holdsPrices && !r.seesPrices && has(r.code, 'canRead')) { <small class="warn">Ce rôle ne voit pas les prix du client ailleurs : ici, il les lira dans l'Excel.</small> }</span>
                     @for (k of rights; track k.key) {
                       <label role="cell"><input type="checkbox" [checked]="r.code === owner || has(r.code, k.key)" [disabled]="r.code === owner || busy()"
-                        [attr.aria-label]="k.label + ', ' + r.label" (change)="tick(r.code, k.key, $any($event.target).checked)" /><span aria-hidden="true">{{ k.label }}</span></label>
+                        [attr.aria-label]="k.label + ', ' + r.label" (change)="tick(r.code, k.key, $any($event.target).checked)" /><span aria-hidden="true">{{ k.short ?? k.label }}</span></label>
                     }
                   </div>
                 }
@@ -107,7 +108,7 @@ const OWNER = 'OWNER';
       .row { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: var(--hy-2) var(--hy-3); }
       .row > span { grid-column: 1 / -1; }
       label { gap: 2px; align-content: center; }
-      label span { display: block; color: var(--hy-ink-2); font-size: 11px; }
+      label span { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     }
   `,
 })

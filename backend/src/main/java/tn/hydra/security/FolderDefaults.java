@@ -1,6 +1,7 @@
 package tn.hydra.security;
 
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
@@ -8,6 +9,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.security.FolderAccessService.MatrixRow;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,11 +48,17 @@ public class FolderDefaults {
     public record Page(List<Folder> folders, List<RoleName> roles, int chantiers) {}
 
     private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
     private final EventLogService audit;
 
-    public FolderDefaults(JdbcTemplate jdbc, EventLogService audit) {
+    public FolderDefaults(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
         this.jdbc = jdbc;
+        this.users = users;
         this.audit = audit;
+    }
+
+    public AppUser me(Authentication auth) {
+        return users.findByEmail(auth.getName()).orElseThrow();
     }
 
     public Page page(UUID orgId) {

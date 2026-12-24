@@ -41,7 +41,7 @@ class FolderAccessServiceTest {
         jdbc = mock(JdbcTemplate.class);
         users = mock(AppUserRepository.class);
         audit = mock(EventLogService.class);
-        service = new FolderAccessService(jdbc, users, audit, new FolderDefaults(jdbc, audit));
+        service = new FolderAccessService(jdbc, users, audit, new FolderDefaults(jdbc, users, audit));
         auth = new UsernamePasswordAuthenticationToken("admin@hydra.tn", "pw");
         SecurityContextHolder.clearContext();
 
