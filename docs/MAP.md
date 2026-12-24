@@ -130,7 +130,7 @@ back `cash/bank/BankGroupFinder`, `BankUnseenQuery`, `cash/count/BalanceVisibili
 V80 one_money_form (D156: a draft can be given up, DRAFT → VOID in `hydra_cash_guard()`; `cash_operation_key` one key per sending; back
 `cash/operation/`, front `features/cash/operation/`; test `cash/operation/OperationTest`).
 V81 invoice_match (D157: view `purchase_line_state`; rule of the company in `company_profile.invoice_*`; reason of an accepted gap in `facture.match_*`;
-back `purchase/match/`, front `features/stock/invoice/`; tests `purchase/match/GapsTest`, `InvoiceMatchTest`).
+back `purchase/match/`, front `features/stock/invoice/`; tests `purchase/match/GapsTest`, `InvoiceMatchTest`). T124 (D253, no migration): `purchase/match/InvoiceMonth` says an invoice dated in a closed month, `GET /api/factures/month-check`.
 V82 money_flow (D158: views `money_flow`, one row per part of a movement, and `money_road`, money that left and has not arrived; no table;
 back `cash/insight/` (`FlowFilter`, `FlowTree`, `FlowQuery`, `FlowLines`, `FlowPath`), front `features/cash/flow/`; tests `cash/insight/FlowTreeTest`, `MoneyTreeTest`).
 V83 money_alerts (D159: `money_alert_setting`, what a company changed; `money_alert_snooze`, alerts postponed; the alerts are calculated;

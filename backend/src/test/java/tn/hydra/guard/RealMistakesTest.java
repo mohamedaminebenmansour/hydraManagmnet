@@ -138,6 +138,40 @@ class RealMistakesTest extends ServerTest {
         assertThat(post(owner, ENTRY + ours + "/check", right).statusCode()).isEqualTo(404);
     }
 
+    // ── D253: the invoice of a closed month ───────────────────────────────────────────────────────────────────
+
+    @Test
+    void anInvoiceOfAClosedMonth_isSaidWhileTyped_andTheCompanyDecides() {
+        LocalDate late = today.minusMonths(1).withDayOfMonth(15);
+        String finance = signIn(user("FINANCE"));
+        String check = "/api/factures/month-check?projectId=" + site + "&date=", code = "$[*].code", points = "$.points[*].code";
+        assertThat(ok(get(finance, check + late))).as("the month is open").isEqualTo("[]");
+        jdbc.update("insert into period_close (org_id, project_id, month, closed_by) values (?, null, ?, ?)", org, late.withDayOfMonth(1), gerant);
+        assertThat(JsonPath.<List<String>>read(ok(get(finance, check + late)), code)).containsExactly("INVOICE_CLOSED_MONTH");
+        assertThat(ok(get(finance, check + today))).isEqualTo("[]");
+
+        String warned = invoice(finance, "FA-1", late, "100");
+        assertThat(JsonPath.<List<String>>read(ok(get(finance, "/api/factures/" + warned + "/match")), points)).containsExactly("INVOICE_CLOSED_MONTH");
+        ok(post(finance, "/api/factures/" + warned + "/validate", "{\"reason\":\"Sans commande\"}"));
+        assertThat(JsonPath.<List<String>>read(ok(get(finance, "/api/factures/" + warned + "/match")), points)).as("said once, before").isEmpty();
+        assertThat(jdbc.queryForObject("select count(*) from control_pass where org_id = ? and code = 'INVOICE_CLOSED_MONTH' and subject_id = ?::uuid", Integer.class, org, warned)).isEqualTo(1);
+
+        rule(Control.INVOICE_CLOSED_MONTH, "BLOCK", "0", null);
+        String stopped = invoice(finance, "FA-2", late, "100");
+        refused(post(finance, "/api/factures/" + stopped + "/validate", "{\"reason\":\"Reçue en retard\"}"), 409, "CONTROL_BLOCKED");
+        rule(Control.INVOICE_CLOSED_MONTH, "REASON", "0", null);
+        refused(post(finance, "/api/factures/" + stopped + "/validate", "{}"), 409, "CONTROL_REASON_NEEDED");
+        ok(post(finance, "/api/factures/" + stopped + "/validate", "{\"reason\":\"Reçue en retard\"}"));
+        rule(Control.INVOICE_CLOSED_MONTH, "WARN", "1000", null);
+        assertThat(ok(get(finance, check + late + "&ttc=119"))).isEqualTo("[]");
+        assertThat(JsonPath.<List<String>>read(ok(get(finance, check + late + "&ttc=1190")), code)).hasSize(1);
+
+        assertThat(get(signIn(user("MAGASINIER")), check + late).statusCode()).isEqualTo(403);
+        UUID ours = site;
+        company("SOC-B");
+        assertThat(get(owner, "/api/factures/month-check?projectId=" + ours + "&date=" + late).statusCode()).isEqualTo(404);
+    }
+
     // ── D249: the client bill ─────────────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -216,6 +250,11 @@ class RealMistakesTest extends ServerTest {
 
     private static String decision(String article, String quantity, String reason) {
         return "{\"work\":{\"articleKey\":\"" + article + "\",\"quantity\":" + quantity + ",\"uom\":null},\"reason\":" + (reason == null ? null : "\"" + reason + "\"") + "}";
+    }
+
+    private String invoice(String session, String number, LocalDate day, String ht) {
+        return JsonPath.read(ok(post(session, "/api/factures", "{\"projectId\":\"" + site + "\",\"supplierPartyId\":\"" + supplier + "\",\"reference\":\"" + number + "\",\"invoiceDate\":\"" + day
+                + "\",\"amountHt\":" + ht + ",\"amountTva\":0,\"amountTtc\":" + ht + ",\"lines\":[{\"description\":\"Sable\",\"qty\":1,\"uom\":\"u\",\"unitPrice\":" + ht + "}]}")), "$.id");
     }
 
     private String bill(String market, String key, String quantity) {

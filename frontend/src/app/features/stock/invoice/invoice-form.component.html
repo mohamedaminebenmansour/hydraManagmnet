@@ -34,6 +34,7 @@
           <hydra-date-input inputId="f-due" [value]="due()" (valueChange)="due.set($event)" />
         </hydra-field>
       </div>
+      @if (monthSaid()) { <p class="wait" role="status"><hydra-icon name="late" /> {{ monthSaid() }}</p> }
       <hydra-field label="Photo ou PDF de la facture" for="f-file" [optional]="true"><hydra-file-input inputId="f-file" [(file)]="file" /></hydra-field>
     </section>
 

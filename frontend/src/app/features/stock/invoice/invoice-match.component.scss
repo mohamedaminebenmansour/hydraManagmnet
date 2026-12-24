@@ -31,7 +31,7 @@ li.soft hydra-icon { color: var(--hy-ink-2); }
 .refused { background: var(--hy-bad-soft); }
 .refused hydra-icon, .refused b { color: var(--hy-bad); }
 .decide { display: grid; gap: var(--hy-3); justify-items: start; }
-.decide hydra-field { width: 100%; max-width: 560px; }
+.decide hydra-field, .decide hydra-control-points { width: 100%; max-width: 560px; }
 
 /* On a phone a line is a small card: the name, then label and number on one row. */
 @media (max-width: 640px) {

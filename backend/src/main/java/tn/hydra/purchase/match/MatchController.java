@@ -1,5 +1,6 @@
 package tn.hydra.purchase.match;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -12,8 +13,11 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,8 +29,10 @@ public class MatchController {
     private final InvoiceMatch match;
     private final LineStateQuery lines;
     private final MatchRule rules;
+    private final InvoiceMonth month;
 
-    public MatchController(MatchAccess access, InvoiceMatch match, LineStateQuery lines, MatchRule rules) {
+    public MatchController(MatchAccess access, InvoiceMatch match, LineStateQuery lines, MatchRule rules, InvoiceMonth month) {
+        this.month = month;
         this.access = access;
         this.match = match;
         this.lines = lines;
@@ -40,6 +46,16 @@ public class MatchController {
         AppUser me = me(auth);
         access.requireSeen(MatchAccess.Doc.INVOICE, id, me, "INVOICE_READ");
         return match.of(auth, me, id);
+    }
+
+    /** T124: is the date of this invoice in a closed month? Asked while it is typed: a draft keeps its date. */
+    @GetMapping("/api/factures/month-check")
+    @PreAuthorize("hasAuthority('PERM_INVOICE_WRITE')")
+    public List<ControlGate.Point> monthCheck(@RequestParam UUID projectId, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                              @RequestParam(required = false) BigDecimal ttc, Authentication auth) {
+        AppUser me = me(auth);
+        access.requireSeen(MatchAccess.Doc.PROJECT, projectId, me, "INVOICE_WRITE");
+        return month.typed(me, projectId, date, ttc);
     }
 
     /** The lines of an order, to fill the invoice with what was received and is not invoiced yet. */

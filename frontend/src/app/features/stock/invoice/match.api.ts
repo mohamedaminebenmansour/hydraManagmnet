@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { ControlPoint } from '@app/core/services/control.service';
 import { StatusLook } from '@app/shared/list/grid.component';
 
 /** T23 (D157): mirrors tn.hydra.purchase.match. */
@@ -26,6 +27,8 @@ export interface Compared {
 
 export interface Match {
   needs: 'NOTHING' | 'REASON' | 'BLOCKED'; lines: Compared[]; gaps: Gap[]; reason: string | null; acceptedBy: string | null; acceptedAt: string | null;
+  /** T124: the checks of the company, on a draft. */
+  points?: ControlPoint[];
 }
 
 export type MatchMode = 'WARN' | 'REASON' | 'BLOCK';
@@ -54,6 +57,9 @@ export class MatchApi {
   private readonly http = inject(HttpClient);
 
   of(factureId: string): Observable<Match> { return this.http.get<Match>(`/api/factures/${factureId}/match`); }
+
+  /** T124: what the company says of a date in a closed month, while the invoice is typed. */
+  month(projectId: string, date: string, ttc: number): Observable<ControlPoint[]> { return this.http.get<ControlPoint[]>('/api/factures/month-check', { params: { projectId, date, ttc } }); }
 
   toInvoice(bcId: string): Observable<LineState[]> { return this.http.get<LineState[]>('/api/factures/to-invoice', { params: { bcId } }); }
 

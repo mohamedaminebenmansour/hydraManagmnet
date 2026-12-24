@@ -362,6 +362,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D252 (24/12/2026, owner's go, T123)**: a test is noted on the site with a photo and its measures; it counts for billing only once another person has accepted it, and then it is the report of T96. HYDRA gives no technical limit: the company copies those of its contract. A result of the laboratory is awaited until a day, then reminded. Photo, second person, measures, limits and days belong to the company. `docs/modules/market/essais-chantier.md` EC1 to EC8.
 
+**D253 (24/12/2026, recommended option taken, answers `52` Y-04, T124)**: the close of a month protects the money; an invoice of a supplier dated in it stays possible, because it may arrive late and be right. HYDRA says it while it is typed and before the validation, and keeps who went on. Say nothing, warn (first day), ask a reason or block: the company chooses. `docs/modules/platform/controles.md`.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:

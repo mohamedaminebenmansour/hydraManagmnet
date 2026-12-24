@@ -47,11 +47,15 @@
 
     @if (draft() && mayValidate()) {
       <div class="decide">
-        @if (m.needs === 'BLOCKED') {
+        <hydra-control-points [points]="points()" [(reason)]="reason" />
+        @if (stopped()) {
+          <p class="refused"><hydra-icon name="refused" /><span><b>Validation bloquée.</b> Votre entreprise bloque ce cas (Entreprise, onglet « Contrôles »).
+            Si la date est fausse, annulez cette facture et saisissez-la de nouveau.</span></p>
+        } @else if (m.needs === 'BLOCKED') {
           <p class="refused"><hydra-icon name="refused" /><span><b>Validation bloquée.</b> Votre entreprise demande une facture sans écart.
             Faites corriger la facture, enregistrez la réception manquante, ou demandez au gérant.</span></p>
         } @else {
-          @if (m.needs === 'REASON') {
+          @if (m.needs === 'REASON' && !pointAsks()) {
             <hydra-field label="Pourquoi accepter cet écart ?" for="m-why" help="La personne qui paie lira cette raison." [error]="tried() && short() ? 'Expliquez en quelques mots.' : ''">
               <input #why id="m-why" class="hy-input" maxlength="500" autocomplete="off" placeholder="Reste livré demain, prix accepté par téléphone…" [value]="reason()"
                      [attr.aria-invalid]="tried() && short() ? true : null" (input)="reason.set(why.value)" (keydown.enter)="validate()" />
@@ -59,6 +63,7 @@
           }
           <hydra-button kind="main" icon="approve" [label]="m.needs === 'REASON' ? 'Valider avec cet écart' : 'Valider la facture'" [busy]="busy()" (press)="validate()" />
         }
+        @if (pointAsks() && tried() && short()) { <p class="refused" role="alert"><hydra-icon name="refused" /><span>Expliquez en quelques mots.</span></p> }
         @if (refused()) { <p class="refused" role="alert"><hydra-icon name="refused" /><span>{{ refused() }}</span></p> }
       </div>
     }
