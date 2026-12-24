@@ -75,8 +75,8 @@ Step 3 uses the present engine (`process/`) and does not change it; step 6 chang
 
 ---
 ### Step 1 — Close what is open (T154)
-**Why**: four branches finished and not merged are four sources of conflict.
-**Do**: owner merges, in this order: `fix/subcontractor-sees-only-his`, `docs/design-plan`, `feature/paper-to-invoice`; then the full server and front tests on `main`, and `FULL-STORY` played once in the browser. Correct only what breaks.
+**Why**: five branches finished and not merged are five sources of conflict.
+**Do**: owner merges, in this order: PR 266 (V146), PR 267, `fix/subcontractor-sees-only-his`, `docs/design-plan`, then `feature/paper-to-invoice` (V147). **PR 266 always before the paper branch**: Flyway refuses V146 after V147. `TASKS.md` and `MAP.md` will ask to keep both sides; then the full server and front tests on `main`, and `FULL-STORY` played once in the browser. Correct only what breaks.
 **Done**: `main` green, no open branch older than a week, `TASKS.md` with the true next numbers.
 **Not**: no new feature.
 **Also, first of all**: a role created or duplicated takes the scope of its source, and the screen of a role shows and changes « toute la société / chantiers affectés ». Today it is always the whole company. With the test of a person who must not see another chantier; list the existing roles for the gérant to check, change none alone.

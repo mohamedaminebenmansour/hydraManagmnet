@@ -1,6 +1,6 @@
 # Design plan — one book, five levels, 32 pages
 
-24/12/2026, asked by the owner. **Approved by the owner on 24/12/2026: the four decisions of §9 (D266).** Task **T146**. Nothing of it is coded yet.
+24/12/2026, asked by the owner. **Approved by the owner on 24/12/2026: the four decisions of §9 (D266).** Task **T172**. Nothing of it is coded yet.
 Model to press: [`maquette/plan-design.html`](maquette/plan-design.html) (invented data). Decisions: §9.
 
 ## 1. The problem, in numbers

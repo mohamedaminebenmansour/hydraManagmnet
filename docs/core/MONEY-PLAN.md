@@ -1,7 +1,7 @@
 # Money plan: one truth, every role has its part
 
 > 24/12/2026. Asked by the owner: money first, a part for each role, one source of truth, data ready for the future.
-> **Approved by the owner on 24/12/2026: the four decisions of §8 (D267).** Nothing of it is coded yet. Task **T147**. Model to press: [`maquette/plan-argent.html`](maquette/plan-argent.html).
+> **Approved by the owner on 24/12/2026: the four decisions of §8 (D267).** Nothing of it is coded yet. Task **T173**. Model to press: [`maquette/plan-argent.html`](maquette/plan-argent.html).
 > Read with [`QUI-FAIT-FOI.md`](../modules/cash/QUI-FAIT-FOI.md) (which figure is true today) and [`DESIGN-PLAN.md`](DESIGN-PLAN.md). Checked in the code of `163934cf`.
 
 ## 1. In short
