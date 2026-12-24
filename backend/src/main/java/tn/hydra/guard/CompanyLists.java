@@ -13,11 +13,11 @@ import tn.hydra.user.AppUser;
 import java.util.List;
 import java.util.UUID;
 
-/** CT5: the short lists a company edits itself: kinds of test (TEST), clauses of a subcontract (CLAUSE), causes of a loss of material (LOSS_CAUSE). An item is stopped, never deleted. */
+/** CT5: the short lists a company edits itself: kinds of test (TEST), clauses of a subcontract (CLAUSE), causes of a loss of material (LOSS_CAUSE), of a work that is not in the contract (EXTRA_CAUSE). An item is stopped, never deleted. */
 @Service
 public class CompanyLists {
 
-    public enum Kind { TEST, CLAUSE, LOSS_CAUSE }
+    public enum Kind { TEST, CLAUSE, LOSS_CAUSE, EXTRA_CAUSE }
 
     /** id null: a value of the first day, before the company opened its list. */
     public record Item(UUID id, String label, String words, boolean stopped) {}
@@ -32,6 +32,9 @@ public class CompanyLists {
             first("Pénalités de retard", null), first("Assurances", null));
     private static final List<Item> LOSS_CAUSES = List.of(first("Casse au transport ou au déchargement", null), first("Casse à la pose", null), first("Vol", null),
             first("Abîmé au dépôt", null), first("Mauvaise coupe, chute", null), first("Introuvable à l'inventaire", null));
+
+    private static final List<Item> EXTRA_CAUSES = List.of(first("Demande du client", null), first("Terrain différent du plan", null), first("Réseau existant non signalé", null),
+            first("Plan modifié ou incomplet", null), first("Remise en état après une autre entreprise", null), first("Demande d'un riverain ou de la commune", null));
 
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
@@ -87,7 +90,7 @@ public class CompanyLists {
     }
 
     private static List<Item> firstDay(Kind kind) {
-        return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; };
+        return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; case EXTRA_CAUSE -> EXTRA_CAUSES; };
     }
 
     private static Item first(String label, String words) {

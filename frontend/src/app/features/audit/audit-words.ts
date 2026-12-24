@@ -104,6 +104,8 @@ export const ACTIONS: Record<string, string> = {
   MARKET_RETENTION_BACK: 'Retenue de garantie rendue', MARKET_RETENTION_UNMARKED: 'Encaissement rendu aux décomptes', MARKET_CAUTION_ADDED: 'Caution ajoutée', MARKET_CAUTION_CHANGED: 'Caution modifiée',
   DELAY_SETTINGS_CHANGED: 'Règles des délais et des arrêts changées', STOP_CAUSE_SAVED: 'Cause d\'arrêt enregistrée', CONTRACT_CARD_SAVED: 'Fiche contrat enregistrée',
   SERVICE_ORDER_ADDED: 'Ordre de service enregistré', SERVICE_ORDER_CANCELLED: 'Ordre de service annulé', SERVICE_ORDER_RESERVES: 'Réserves sur un ordre de service',
+  EXTRA_NOTED: 'Travail en plus noté', EXTRA_CHANGED: 'Travail en plus modifié', EXTRA_FILE_ADDED: 'Photo ou ordre joint à un travail en plus', EXTRA_PRICED: 'Prix d\'un travail en plus',
+  EXTRA_DROPPED: 'Travail en plus non demandé au client', EXTRA_TAKEN_BACK: 'Travail en plus à demander de nouveau', EXTRA_CANCELLED: 'Travail en plus annulé', EXTRA_SETTINGS_CHANGED: 'Règles des travaux en plus modifiées',
   STOP_DECLARED: 'Arrêt de chantier déclaré', STOP_CHANGED: 'Arrêt de chantier modifié', STOP_ENDED: 'Fin d\'un arrêt de chantier', STOP_CANCELLED: 'Arrêt de chantier annulé',
   STOP_FILE_ADDED: 'Fichier ajouté à un arrêt', STOP_FILE_REMOVED: 'Fichier retiré d\'un arrêt', STOP_REQUESTED: 'Arrêt demandé au client', STOP_REFUSED: 'Arrêt refusé par le client',
   STOP_STEP_UNDONE: 'Étape d\'un arrêt annulée',
@@ -163,6 +165,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
   mkt_claim: { icon: 'pi-wallet', label: 'Réclamation' }, mkt_claim_setting: { icon: 'pi-cog', label: 'Règles des réclamations' }, mkt_interest_rate: { icon: 'pi-percentage', label: 'Taux d\'intérêt de retard' },
+  extra_work: { icon: 'pi-plus-circle', label: 'Travail en plus' }, extra_work_setting: { icon: 'pi-cog', label: 'Règles des travaux en plus' },
   mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
   ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },
 };

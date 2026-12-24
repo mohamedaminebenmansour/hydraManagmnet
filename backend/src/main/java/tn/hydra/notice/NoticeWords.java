@@ -48,6 +48,7 @@ final class NoticeWords {
             word("CONTRACT_DELAY", "Délai de marché : la fin approche ou est dépassée", "Délais de marché : la fin approche ou est dépassée"),
             word("STOP_TODO", "Arrêt de chantier à faire suivre au client", "Arrêts de chantier à faire suivre au client"),
             word("MONEY_TO_CLAIM", "Argent à réclamer à un client", "Sommes à réclamer aux clients"),
+            word("EXTRA_PRICE", "Travail en plus sans prix", "Travaux en plus sans prix"),
             word("LETTER_ANSWER", "Courrier reçu, à répondre", "Courriers reçus, à répondre"),
             word("LETTER_CHASE", "Courrier envoyé, sans cachet ou sans réponse", "Courriers envoyés, sans cachet ou sans réponse"),
             word("CHECK_GAP", "Deux preuves : écart à régler", "Deux preuves : écarts à régler"),

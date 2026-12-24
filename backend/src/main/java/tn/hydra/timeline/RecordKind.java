@@ -26,6 +26,7 @@ public enum RecordKind {
     MARKET(Set.of("MARKET_READ"), "mkt_market", "mkt_decompte", "mkt_receipt_place", "mkt_expected_date", "mkt_retention_back", "mkt_caution", "mkt_contract_card", "mkt_service_order", "mkt_claim", "mkt_decompte_line < mkt_decompte",
             "mkt_bill_step < mkt_decompte", "mkt_signed < mkt_decompte"),
     STOP(Set.of("STOP_DECLARE", "MARKET_READ"), "mkt_stop", "mkt_stop_file"),
+    EXTRA(Set.of("EXTRA_WRITE", "MARKET_READ"), "extra_work", "extra_work_file"),
     LETTER(Set.of("LETTER_READ"), "let_letter", "let_file"),
     SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK"), "site_entry", "site_media"),
     SITE_DAY(Set.of("SITE_DAY_READ"), "site_day", "site_day_line", "site_day_condition"),
@@ -33,7 +34,7 @@ public enum RecordKind {
     USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
     ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
     /** The company has one row per table and no id: its tables are read whole. */
-    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value", "mkt_delay_setting", "mkt_stop_cause", "mkt_claim_setting", "mkt_interest_rate", "second_step_setting", "let_setting", "let_model", "control_rule", "company_list_item", "number_format", "site_resource", "site_resource_rate", "site_condition");
+    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value", "mkt_delay_setting", "mkt_stop_cause", "mkt_claim_setting", "mkt_interest_rate", "extra_work_setting", "second_step_setting", "let_setting", "let_model", "control_rule", "company_list_item", "number_format", "site_resource", "site_resource_rate", "site_condition");
 
     /** A table read through the lines of another one. */
     record Deep(String table, String middle) { }

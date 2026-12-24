@@ -21,6 +21,7 @@ public final class ClaimWords {
             case PRICE_UPDATE -> "Actualisation des prix";
             case LATE_INTEREST -> "Intérêts de retard";
             case INDEMNITY -> "Indemnité d'arrêt";
+            case EXTRA_WORK -> "Travaux en plus";
         };
     }
 
