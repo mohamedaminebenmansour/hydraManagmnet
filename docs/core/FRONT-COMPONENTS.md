@@ -21,6 +21,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-peek` (T138) | A small card with more about what is read: mouse, keyboard or finger, from the bottom on a phone; Échap closes only it. Never the only place for something needed to decide | `label`, `(opened)` to ask the server then | `title`, `pTooltip` used as help |
 | `hydra-bar` (T138) | How far something is (« Payé, en validation, reste »), each part also written. The amounts come from the server | `label`, `parts` | Bars made by hand |
 | `hydra-loading` (T138) | The shape of what is coming, after 300 ms, so the page does not jump | `lines` | « Chargement… » alone |
+| `hydra-picture` (T138) | The drawing of a daily act, the same as in the phone app (`frontend/public/pictures/`): one drawing, one meaning, always with its word. Small signs stay `hydra-icon` | `name` | — |
 | `hydra-status` | Colour + icon + word | `tone` (ok, wait, bad, info, off), `label` | Local tags |
 | `hydra-money` | `12 345,678`, red with sign if negative, « — » if unknown (never 0) | `value`, `signed`, `unit` | Local pipes |
 | `hydra-list-row` | Icon, title, detail, late mark, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `late`, `count`, `link`, `params` | Tiles and cards |

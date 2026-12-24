@@ -8,7 +8,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { PageComponent } from '@app/shared/ui/page.component';
-import { actsFor, rareActs, siteTiles } from './home-acts';
+import { homeTiles } from './home-acts';
 import { Home, HomeApi, HomeMoney } from './home.api';
 import { lineView } from './home-lines';
 import { HomeMoneyComponent } from './money-card.component';
@@ -19,8 +19,8 @@ import { HomeWatchComponent } from './watch-card.component';
 /** T69: decided in the line, above the list. */
 const DECIDED = ['CASH_MOVEMENT', 'PURCHASE_ORDER'];
 
-/** Lines shown before « Voir les n autres ». */
-const FIRST = 6;
+/** Lines shown before « Voir tout » (T138): what is read in one look. */
+const FIRST = 5;
 
 /**
  * T19 (FRONT-V2.md §4, D155) « À faire aujourd'hui »: what waits for this person, late first, each line one click from the
@@ -33,7 +33,7 @@ const FIRST = 6;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
-      @if (acts.main; as m) { <hydra-button action class="main" kind="main" [icon]="m.icon" [label]="m.label" [link]="m.link" [params]="m.params" /> }
+      @if (acts.tiles.length) { <app-home-shortcuts [tiles]="acts.tiles" [rest]="acts.rest" /> }
       <div class="cols">
         <section class="todo" aria-label="À faire" [attr.aria-busy]="loading()">
           @if (error()) {
@@ -49,15 +49,14 @@ const FIRST = 6;
                 }
               </div>
               @if (hidden() > 0) {
-                <hydra-button kind="quiet" icon="more" [label]="hidden() === 1 ? 'Voir la suivante' : 'Voir les ' + hidden() + ' autres'" (press)="all.set(true)" />
+                <hydra-button kind="quiet" icon="more" [label]="'Voir tout (' + lines().length + ')'" (press)="all.set(true)" />
               }
             } @else if (!decisions()) {
-              <div class="card" [class.calm]="acts.all.length > 0"><hydra-empty icon="ok" [text]="calmText()" /></div>
+              <div class="card" [class.calm]="acts.tiles.length > 0"><hydra-empty icon="ok" [text]="calmText()" /></div>
             }
           }
         </section>
         <div class="side">
-          @if (acts.all.length) { <app-home-shortcuts [acts]="site?.others ?? acts.all" [main]="acts.main" [first]="site?.first ?? null" [rare]="rare" /> }
           @if (home()?.tickets; as t) { <app-home-tickets [tickets]="t" /> }
           @if (watching()) { <app-home-watch [alerts]="home()?.alerts ?? []" [others]="home()?.othersWatch ?? 0" /> }
           @if (home()?.money; as m) { @if (showsMoney(m)) { <app-home-money [money]="m" /> } }
@@ -73,6 +72,7 @@ const FIRST = 6;
     </hydra-page>
   `,
   styles: `
+    app-home-shortcuts { margin-bottom: var(--hy-5); }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--hy-4); }
     .todo, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }
     .todo > hydra-button { justify-self: start; }
@@ -81,10 +81,8 @@ const FIRST = 6;
     p { margin: 0; padding: var(--hy-4); color: var(--hy-ink-2); }
     @media (max-width: 860px) {
       .cols { grid-template-columns: minmax(0, 1fr); }
-      .main { display: none; } /* a tile does it */
-      /* Phone: the big tiles come first (DESIGN-RULES §2), then the work, then the rest. Nothing to do = no empty card. */
+      /* Phone: the big buttons are already first (DESIGN-RULES §2); nothing to do = no empty card. */
       .side { display: contents; }
-      app-home-shortcuts { order: -1; }
       .calm { display: none; }
     }
   `,
@@ -96,10 +94,7 @@ export class HomeComponent {
   private readonly can = (p: string) => this.auth.can(p);
 
   protected readonly day = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  protected readonly acts = actsFor(this.can);
-  /** Who works on site: their most used act first (T127). */
-  protected readonly site = siteTiles(this.can);
-  protected readonly rare = rareActs(this.can);
+  protected readonly acts = homeTiles(this.can, this.auth.me()?.isOwner ?? false);
   protected readonly home = signal<Home | null>(null);
   /** The card only with something in it: who must count first, or may read no total, sees no empty « Argent » (T34). */
   protected showsMoney(m: HomeMoney): boolean {

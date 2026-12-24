@@ -1,5 +1,6 @@
 import { PERM } from '@app/core/permissions';
 import { IconName } from '@app/shared/ui/icons';
+import { PictureName } from '@app/shared/ui/picture.component';
 
 /** T19: what a person can start from the home page. Chosen by rights, never by a role name. */
 export interface Act {
@@ -7,27 +8,29 @@ export interface Act {
   /** Short word for the big tiles of the phone. */
   short: string;
   icon: IconName;
+  /** The drawing of the big button, the same as in the phone app: one drawing, one meaning. */
+  picture: PictureName;
   link: string;
   params?: Record<string, string>;
   perm: string;
 }
 
 const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'day' | 'work' | 'problem' | 'photoReceive', Act> = {
-  money: { label: 'Nouvelle opération', short: 'Opération', icon: 'money', link: '/tresorerie/operations/new', perm: PERM.CASH_DRAFT },
-  order: { label: 'Nouvelle commande', short: 'Commande', icon: 'buy', link: '/stock/commandes/new', perm: PERM.PURCHASE_WRITE },
-  invoice: { label: 'Nouvelle facture', short: 'Facture', icon: 'document', link: '/stock/factures/new', perm: PERM.INVOICE_WRITE },
-  receive: { label: 'Réceptionner', short: 'Réception', icon: 'delivery', link: '/stock/receptions/new', perm: PERM.STOCK_MOVE },
+  money: { label: 'Nouvelle opération', short: 'Opération', icon: 'money', picture: 'transfer', link: '/tresorerie/operations/new', perm: PERM.CASH_DRAFT },
+  order: { label: 'Nouvelle commande', short: 'Commande', icon: 'buy', picture: 'order', link: '/stock/commandes/new', perm: PERM.PURCHASE_WRITE },
+  invoice: { label: 'Nouvelle facture', short: 'Facture', icon: 'document', picture: 'invoice', link: '/stock/factures/new', perm: PERM.INVOICE_WRITE },
+  receive: { label: 'Réceptionner', short: 'Réception', icon: 'delivery', picture: 'delivery', link: '/stock/receptions/new', perm: PERM.STOCK_MOVE },
   /** T117: what leaves the store, for which article. An entry has its own act: « Réceptionner ». */
-  move: { label: 'Sortir du matériel', short: 'Sortie', icon: 'stock', link: '/stock/sorties/new', perm: PERM.STOCK_MOVE },
+  move: { label: 'Sortir du matériel', short: 'Sortie', icon: 'stock', picture: 'stockout', link: '/stock/sorties/new', perm: PERM.STOCK_MOVE },
   /** T59: people, machines, quantity and photos of the day in one form; it replaces « Travail réalisé » for who works on site. */
-  day: { label: 'Fiche du jour', short: 'Fiche du jour', icon: 'work', link: '/fiches', params: { nouveau: '1' }, perm: PERM.SITE_DAY_READ },
-  work: { label: 'Travail réalisé', short: 'Travail', icon: 'work', link: '/terrain', params: { nouveau: 'WORK' }, perm: PERM.FIELD_CREATE },
-  problem: { label: 'Signaler un problème', short: 'Problème', icon: 'problem', link: '/tickets/new', params: { type: 'PROBLEME' }, perm: PERM.TICKET_WRITE },
+  day: { label: 'Fiche du jour', short: 'Fiche du jour', icon: 'work', picture: 'work', link: '/fiches', params: { nouveau: '1' }, perm: PERM.SITE_DAY_READ },
+  work: { label: 'Travail réalisé', short: 'Travail', icon: 'work', picture: 'labour', link: '/terrain', params: { nouveau: 'WORK' }, perm: PERM.FIELD_CREATE },
+  problem: { label: 'Signaler un problème', short: 'Problème', icon: 'problem', picture: 'problem', link: '/tickets/new', params: { type: 'PROBLEME' }, perm: PERM.TICKET_WRITE },
   /** On site: a photo of the delivery note, the office matches it with the order (DESIGN-RULES §2, « Réception »). */
-  photoReceive: { label: 'Photo d\'une livraison', short: 'Réception', icon: 'delivery', link: '/terrain', params: { nouveau: 'RECEPTION' }, perm: PERM.FIELD_CREATE },
+  photoReceive: { label: 'Photo d\'une livraison', short: 'Réception', icon: 'delivery', picture: 'bl', link: '/terrain', params: { nouveau: 'RECEPTION' }, perm: PERM.FIELD_CREATE },
 };
 
-const CASH_TICKET: Act = { label: 'Bon de caisse', short: 'Bon de caisse', icon: 'ticket', link: '/terrain', params: { nouveau: 'CASH' }, perm: PERM.FIELD_CREATE };
+const CASH_TICKET: Act = { label: 'Bon de caisse', short: 'Bon de caisse', icon: 'ticket', picture: 'receipt', link: '/terrain', params: { nouveau: 'CASH' }, perm: PERM.FIELD_CREATE };
 
 const runsMoney = (can: (perm: string) => boolean) => can(PERM.BANK_READ) && can(PERM.CASH_DRAFT);
 const isOffice = (can: (perm: string) => boolean) => runsMoney(can) || can(PERM.PURCHASE_WRITE);
@@ -45,7 +48,7 @@ export function cashTicketFor(can: (perm: string) => boolean): Act | null {
  * the storekeeper receives; who fills the sheet of the day begins with it; for the others « Bon de caisse » stays first (T67).
  */
 export function siteTiles(can: (perm: string) => boolean): { first: Act; others: Act[] } | null {
-  const ticket = cashTicketFor(can), acts = actsFor(can).all;
+  const ticket = cashTicketFor(can), acts = actsFor(can);
   if (!ticket) return null;
   if (can(PERM.STOCK_ADMIN)) {
     const [first, ...others] = acts.filter(a => a !== ACT.work);
@@ -55,9 +58,9 @@ export function siteTiles(can: (perm: string) => boolean): { first: Act; others:
 }
 
 const LESS_OFTEN: Act[] = [
-  { label: 'Arrêt de chantier', short: 'Arrêt', icon: 'waiting', link: '/arrets', params: { nouveau: '1' }, perm: PERM.STOP_DECLARE },
-  { label: 'Travail en plus', short: 'Travail en plus', icon: 'add', link: '/travaux-en-plus', params: { nouveau: '1' }, perm: PERM.EXTRA_WRITE },
-  { label: 'Essai du chantier', short: 'Essai', icon: 'count', link: '/essais-chantier', params: { nouveau: '1' }, perm: PERM.TEST_NOTE },
+  { label: 'Arrêt de chantier', short: 'Arrêt', icon: 'waiting', picture: 'clock', link: '/arrets', params: { nouveau: '1' }, perm: PERM.STOP_DECLARE },
+  { label: 'Travail en plus', short: 'Travail en plus', icon: 'add', picture: 'labour', link: '/travaux-en-plus', params: { nouveau: '1' }, perm: PERM.EXTRA_WRITE },
+  { label: 'Essai du chantier', short: 'Essai', icon: 'test', picture: 'count', link: '/essais-chantier', params: { nouveau: '1' }, perm: PERM.TEST_NOTE },
 ];
 
 /** T127: what the site does now and then. Before, only the menu and the sheet of a day led there. Nothing for the office. */
@@ -65,9 +68,8 @@ export function rareActs(can: (perm: string) => boolean): Act[] {
   return cashTicketFor(can) ? LESS_OFTEN.filter(a => can(a.perm)) : [];
 }
 
-/** `main`: the one button of the page. `all`: up to four acts, the main one included (a tile on a phone, the button elsewhere). */
-export function actsFor(can: (perm: string) => boolean): { main: Act | null; all: Act[] } {
-  const companyMoney = runsMoney(can);
+/** Up to four acts this person can start. */
+export function actsFor(can: (perm: string) => boolean): Act[] {
   const office = isOffice(can);
   // Who sees no order receives with a photo; the office matches it with the order. The storekeeper counts and receives in the stock (T127).
   const receive = !office && !can(PERM.STOCK_ADMIN) && can(PERM.FIELD_CREATE) && !can(PERM.PURCHASE_READ) ? ACT.photoReceive : ACT.receive;
@@ -75,6 +77,37 @@ export function actsFor(can: (perm: string) => boolean): { main: Act | null; all
     ? [ACT.money, ACT.order, ACT.invoice, ACT.receive, ACT.problem, ACT.work]
     : can(PERM.STOCK_ADMIN) ? [receive, ACT.move, ACT.problem, ACT.work]     // the storekeeper
     : [can(PERM.FIELD_CREATE) && can(PERM.SITE_DAY_READ) ? ACT.day : ACT.work, ACT.problem, ACT.move, receive, ACT.money];
-  const main = companyMoney ? ACT.money : [ACT.order, receive, ACT.problem].find(a => can(a.perm)) ?? null;
-  return { main, all: order.filter(a => can(a.perm)).slice(0, 4) };
+  return order.filter(a => can(a.perm)).slice(0, 4);
+}
+
+/** Pages the office opens every day. The words say what is done there. */
+const GO: Record<'pay' | 'collect' | 'bank' | 'decide' | 'money' | 'sites' | 'stuck' | 'markets' | 'costs' | 'papers', Act> = {
+  pay: { label: 'Payer', short: 'Payer', icon: 'pay', picture: 'pay', link: '/tresorerie/operations/new', params: { type: 'OUT' }, perm: PERM.CASH_DRAFT },
+  collect: { label: 'Encaisser', short: 'Encaisser', icon: 'receive', picture: 'collect', link: '/tresorerie/operations/new', params: { type: 'IN' }, perm: PERM.CASH_DRAFT },
+  bank: { label: 'Banque à expliquer', short: 'Banque', icon: 'bank', picture: 'bank', link: '/tresorerie/a-expliquer', perm: PERM.BANK_RECONCILE },
+  decide: { label: 'Décider', short: 'Décider', icon: 'approve', picture: 'approve', link: '/mes-actions', perm: '' },
+  money: { label: 'Argent', short: 'Argent', icon: 'money', picture: 'money', link: '/tresorerie/ou-va-argent', perm: PERM.CASH_READ },
+  sites: { label: 'Chantiers', short: 'Chantiers', icon: 'site', picture: 'site', link: '/projects', perm: PERM.PROJECT_READ },
+  stuck: { label: 'Qui bloque quoi', short: 'Blocages', icon: 'waiting', picture: 'clock', link: '/qui-bloque', perm: '' },
+  markets: { label: 'Marchés et décomptes', short: 'Décomptes', icon: 'document', picture: 'bill', link: '/marches', perm: PERM.MARKET_READ },
+  costs: { label: 'Coûts des chantiers', short: 'Coûts', icon: 'board', picture: 'count', link: '/couts', perm: PERM.COST_READ },
+  papers: { label: 'Bons de paiement', short: 'Papiers', icon: 'document', picture: 'paper', link: '/tresorerie/bons', perm: PERM.CASH_READ },
+};
+
+const TILES = 4;
+
+/**
+ * T138: the four big buttons of the home page, by right (the gérant is the owner of the account, not a role). What does not fit is one
+ * press away under them, so nothing that was there is lost. Who works on site keeps the order of T127.
+ */
+export function homeTiles(can: (perm: string) => boolean, owner = false): { tiles: Act[]; rest: Act[] } {
+  const site = siteTiles(can), acts = actsFor(can);
+  const usual = site ? [site.first, ...site.others]
+    : owner ? [GO.decide, GO.money, GO.sites, GO.stuck]
+    : runsMoney(can) ? [GO.pay, GO.collect, ACT.invoice, GO.bank, GO.papers]
+    : can(PERM.PURCHASE_WRITE) && !can(PERM.INVOICE_WRITE) ? [ACT.order, GO.markets, GO.costs, ACT.receive]
+    : acts;
+  // « Payer » and « Encaisser » are « Nouvelle opération »: not a third way to the same form.
+  const all = [...usual, ...acts.filter(a => !(a === ACT.money && usual.includes(GO.pay)))].filter((a, i, l) => (!a.perm || can(a.perm)) && l.indexOf(a) === i);
+  return { tiles: all.slice(0, TILES), rest: [...all.slice(TILES), ...rareActs(can)] };
 }

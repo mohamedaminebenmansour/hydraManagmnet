@@ -9,7 +9,7 @@ import { PermGuard } from '@app/core/perm.guard';
 import { ACTION_TYPE_LABELS } from '@app/core/services/my-actions.service';
 import { MODULES } from '../../app.modules';
 import { routes } from '../../app.routes';
-import { actsFor, cashTicketFor } from './home-acts';
+import { actsFor, homeTiles, cashTicketFor } from './home-acts';
 import { KINDS, lineView, waitText } from './home-lines';
 import { Home, HomeLine } from './home.api';
 import { HomeComponent } from './home.component';
@@ -74,19 +74,19 @@ describe('Home page: lines (T19)', () => {
 });
 
 describe('Home page: acts by right (T19)', () => {
-  const seen = (perms: string) => { const a = actsFor(has(perms)); return [a.main?.label ?? null, a.all.map(x => x.short)]; };
+  const seen = (perms: string) => { const a = actsFor(has(perms)); return a.map(x => x.short); };
 
   it('gives each kind of person their acts', () => {
     expect(seen('CASH_READ BANK_READ CASH_DRAFT CASH_SUBMIT INVOICE_WRITE TICKET_WRITE FIELD_CREATE'))          // finance
-      .toEqual(['Nouvelle opération', ['Opération', 'Facture', 'Problème', 'Travail']]);
-    expect(seen('PURCHASE_WRITE INVOICE_WRITE STOCK_MOVE FIELD_CREATE')).toEqual(['Nouvelle commande', ['Commande', 'Facture', 'Réception', 'Travail']]);
-    expect(seen('STOCK_MOVE TICKET_WRITE FIELD_CREATE SITE_DAY_READ')).toEqual(['Photo d\'une livraison', ['Fiche du jour', 'Problème', 'Sortie', 'Réception']]); // chantier
-    expect(seen('STOCK_MOVE STOCK_ADMIN TICKET_WRITE')).toEqual(['Réceptionner', ['Réception', 'Sortie', 'Problème']]); // storekeeper
-    expect(actsFor(has('STOCK_MOVE TICKET_WRITE FIELD_CREATE')).all.find(a => a.short === 'Réception')?.params).toEqual({ nouveau: 'RECEPTION' }); // a photo
-    expect(seen('STOCK_MOVE PURCHASE_READ TICKET_WRITE FIELD_CREATE')[0]).toBe('Réceptionner');   // who sees the orders gets the form
-    expect(seen('TICKET_WRITE')).toEqual(['Signaler un problème', ['Problème']]);
-    expect(seen('PROJECT_READ')).toEqual([null, []]);
-    expect(seen('PROJECT_READ TICKET_READ')).toEqual([null, []]);   // T111: who may only read is not offered a form that cannot be saved
+      .toEqual(['Opération', 'Facture', 'Problème', 'Travail']);
+    expect(seen('PURCHASE_WRITE INVOICE_WRITE STOCK_MOVE FIELD_CREATE')).toEqual(['Commande', 'Facture', 'Réception', 'Travail']);
+    expect(seen('STOCK_MOVE TICKET_WRITE FIELD_CREATE SITE_DAY_READ')).toEqual(['Fiche du jour', 'Problème', 'Sortie', 'Réception']); // chantier
+    expect(seen('STOCK_MOVE STOCK_ADMIN TICKET_WRITE')).toEqual(['Réception', 'Sortie', 'Problème']); // storekeeper
+    expect(actsFor(has('STOCK_MOVE TICKET_WRITE FIELD_CREATE')).find(a => a.short === 'Réception')?.params).toEqual({ nouveau: 'RECEPTION' }); // a photo
+    expect(actsFor(has('STOCK_MOVE PURCHASE_READ TICKET_WRITE FIELD_CREATE')).map(a => a.label)).toContain('Réceptionner');   // who sees the orders gets the form
+    expect(seen('TICKET_WRITE')).toEqual(['Problème']);
+    expect(seen('PROJECT_READ')).toEqual([]);
+    expect(seen('PROJECT_READ TICKET_READ')).toEqual([]);   // T111: who may only read is not offered a form that cannot be saved
   });
 
   /** Rights of the default roles, from the migrations V22, V30, V76 and V78 (those that choose an act). */
@@ -99,11 +99,11 @@ describe('Home page: acts by right (T19)', () => {
     hse: 'PROJECT_READ TICKET_READ',
   };
 
-  it('finance starts with « Nouvelle opération », also with the right to order; the project manager with « Nouvelle commande » (T67)', () => {
+  it('finance starts with « Payer », also with the right to order; the project manager with « Nouvelle commande » (T67, T138)', () => {
     for (const p of [ROLE.finance, ROLE.finance + ' PURCHASE_WRITE']) {
-      expect(actsFor(has(p)).main).toEqual(jasmine.objectContaining({ label: 'Nouvelle opération', link: '/tresorerie/operations/new' }));
+      expect(homeTiles(has(p)).tiles[0]).toEqual(jasmine.objectContaining({ label: 'Payer', link: '/tresorerie/operations/new' }));
     }
-    expect(actsFor(has(ROLE.projectManager)).main?.label).toBe('Nouvelle commande');
+    expect(homeTiles(has(ROLE.projectManager)).tiles[0].label).toBe('Nouvelle commande');
   });
 
   it('« Bon de caisse » is for who works on site, and opens the one form of a ticket (T67)', () => {
@@ -114,14 +114,11 @@ describe('Home page: acts by right (T19)', () => {
     expect(rights(pageOf(t.link))).toContain(t.perm);
   });
 
-  it('each act opens a page with the same right, and the main act is always one of the tiles', () => {
-    const everything = actsFor(() => true);
-    for (const a of [...everything.all, ...actsFor(has('STOCK_MOVE TICKET_WRITE FIELD_CREATE')).all, ...actsFor(has('INVOICE_WRITE')).all]) {
-      expect(rights(pageOf(a.link))).withContext(a.label).toContain(a.perm);
-    }
-    for (const p of ['BANK_READ CASH_DRAFT', 'CASH_DRAFT STOCK_MOVE TICKET_WRITE FIELD_CREATE', 'PURCHASE_WRITE CASH_DRAFT STOCK_MOVE']) {
-      const a = actsFor(has(p));
-      expect(a.all).withContext(p).toContain(a.main!);
+  it('each act opens a page with the same right', () => {
+    const all = [homeTiles(() => true, true), homeTiles(() => true), ...Object.values(ROLE).map(p => homeTiles(has(p))), homeTiles(has('PURCHASE_WRITE MARKET_READ COST_READ')), homeTiles(has('INVOICE_WRITE'))];
+    for (const a of all.flatMap(t => [...t.tiles, ...t.rest])) {
+      if (a.perm) expect(rights(pageOf(a.link))).withContext(a.label).toContain(a.perm);
+      else expect(pageOf(a.link)).withContext(a.label).toBeTruthy();
     }
   });
 });
@@ -148,7 +145,7 @@ describe('HomeComponent (T19)', () => {
     TestBed.configureTestingModule({
       imports: [HomeComponent],
       providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: AuthService, useValue: { can: has(perms) } }],
+        { provide: AuthService, useValue: { can: has(perms), me: () => null } }],
     });
     f = TestBed.createComponent(HomeComponent);
     http = TestBed.inject(HttpTestingController);
@@ -168,14 +165,13 @@ describe('HomeComponent (T19)', () => {
 
   it('« Photo d\'une livraison » opens the form, not only the list (T68)', () => {
     open('STOCK_MOVE TICKET_WRITE FIELD_CREATE');
-    expect(text('hydra-page hydra-button.main')).toEqual(['Photo d\'une livraison']);
-    expect(f.nativeElement.querySelector('hydra-page hydra-button.main a').getAttribute('href')).toBe('/terrain?nouveau=RECEPTION');
+    expect((Array.from(f.nativeElement.querySelectorAll('app-home-shortcuts a')) as HTMLElement[]).find(a => a.textContent!.includes('Photo d\'une livraison'))!.getAttribute('href')).toBe('/terrain?nouveau=RECEPTION');
   });
 
   it('the office does not see « Bon de caisse » among its shortcuts (T67)', () => {
     open('CASH_READ BANK_READ CASH_DRAFT FIELD_CREATE');
-    expect(text('app-home-shortcuts .ticket')).toEqual([]);
-    expect(text('hydra-page hydra-button.main')).toEqual(['Nouvelle opération']);
+    expect(text('app-home-shortcuts a')).not.toContain('Bon de caisse');
+    expect(text('app-home-shortcuts .tiles a')[0]).toBe('Payer');
   });
 
   it('payments and orders are decided in the line; their two lines leave the list, and come back if the decisions cannot be read (T69)', () => {
@@ -203,12 +199,12 @@ describe('HomeComponent (T19)', () => {
     expect(text('app-decisions')).toEqual([]);
   });
 
-  it('one request, six lines, then the others on demand', () => {
+  it('one request, five lines, then all of them on demand', () => {
     open('CASH_READ');
     answer({ lines: Object.keys(KINDS).slice(0, 8).map(c => line(c)) });
-    expect(text('hydra-list-row').length).toBe(6);
+    expect(text('hydra-list-row').length).toBe(5);
     const more = f.nativeElement.querySelector('.todo > hydra-button button') as HTMLButtonElement;
-    expect(more.textContent).toContain('Voir les 2 autres');
+    expect(more.textContent).toContain('Voir tout (8)');
     more.click();
     f.detectChanges();
     expect(text('hydra-list-row').length).toBe(8);
