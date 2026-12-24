@@ -7,7 +7,8 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 
-const GROUPS = [{ key: 'BILL', label: 'Avant de facturer le client' }, { key: 'SUB', label: 'Avant de valider le travail d\'un sous-traitant' }, { key: 'ORDER', label: 'Avant d\'envoyer un bon de commande' }] as const;
+const GROUPS = [{ key: 'BILL', label: 'Avant de facturer le client' }, { key: 'SUB', label: 'Avant de valider le travail d\'un sous-traitant' }, { key: 'ORDER', label: 'Commande et réception du matériel' },
+  { key: 'PAY', label: 'Avant d\'envoyer un paiement' }, { key: 'SITE', label: 'Avant d\'accepter une saisie du chantier' }] as const;
 const MODES: { value: ControlMode; label: string }[] = [{ value: 'OFF', label: 'Ne rien dire' }, { value: 'WARN', label: 'Prévenir' }, { value: 'REASON', label: 'Demander un motif' }, { value: 'BLOCK', label: 'Bloquer' }];
 const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'TEST', label: 'Essais', help: 'HYDRA propose un essai quand un de ses mots est dans le nom de l\'article (séparez-les par une virgule). Une personne confirme toujours.', add: 'Ajouter un essai' },

@@ -99,7 +99,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                 <small class="hint-inline">(peut être négative ; pour une casse ou un vol, choisissez Sortie)</small>
               }
             </label>
-            <p-inputNumber [(ngModel)]="qty" mode="decimal" [minFractionDigits]="0"
+            <p-inputNumber locale="fr-FR" [(ngModel)]="qty" mode="decimal" [minFractionDigits]="0"
                            [maxFractionDigits]="3" [min]="minQty()"
                            placeholder="0" [showButtons]="true" styleClass="w-100"
                            inputId="qty" />

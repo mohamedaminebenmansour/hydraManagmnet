@@ -182,8 +182,8 @@ public class ProcessService {
             boolean canComplete,
             boolean canReject,
             boolean hasAttachment,
-            // ── mini-timeline (previous steps) ──
-            List<DeskStepView> steps) {}
+            // ── mini-timeline (previous steps), and the checks of the company the author went past (D249) ──
+            List<DeskStepView> steps, List<String> said) {}
 
     /** Minimal result returned after complete / reject. */
     public record StepResult(UUID stepInstanceId, String newStatus) {}

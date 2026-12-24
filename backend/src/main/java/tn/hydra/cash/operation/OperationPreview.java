@@ -5,7 +5,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import tn.hydra.cash.CashService;
-import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.batch.OpenAdvance;
 import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.count.BalanceVisibility;
@@ -21,6 +20,8 @@ import tn.hydra.purchase.tax.PurchaseTaxes;
 import tn.hydra.cash.source.PaymentSources;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.withholding.PaymentWithholding;
 import tn.hydra.withholding.PaymentWithholding.Proposal;
 
@@ -38,8 +39,7 @@ import java.util.UUID;
 /**
  * « Ce qui va se passer »: who approves, what stays on the account, what will be refused, before anything is sent. Nothing is
  * written and nothing is decided here: each rule is asked to the class that applies it when the money moves, so the answer
- * cannot differ. The warnings never block: a date far away (farDate), more than what is due to a subcontractor (SubcontractorDue), no document linked (PaymentSources, T57), a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney), the same amount for the same payee
- * within 7 days when the delivery notes cannot tell, and a request already waiting on the same invoice.
+ * cannot differ. What looks like a mistake warns, asks a reason or blocks as the company chose (PayChecks). The other warnings never block: a date far away (farDate), more than what is due to a subcontractor (SubcontractorDue), no document linked (PaymentSources, T57), a delivery note already paid (DeliveryRefs), an advance or a cash box the payee still holds (OpenAdvance, HeldMoney) and a request already waiting on the same invoice.
  */
 @Service
 public class OperationPreview {
@@ -49,19 +49,19 @@ public class OperationPreview {
 
     public record Ask(String kind, BigDecimal amount, UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId,
                       String nature, String paymentMode, UUID replaces, LocalDate date, UUID forPartyId, String deliveryRefs, String moneyKind,
-                      boolean order, boolean paper, boolean explained, PaymentWithholding.Choice withholding) {
+                      boolean order, boolean paper, boolean explained, PaymentWithholding.Choice withholding, String paymentRef) {
 
         /** The same request for the money that really leaves. */
         Ask withAmount(BigDecimal net) {
-            return new Ask(kind, net, fromPotId, toPotId, projectId, partyId, factureId, nature, paymentMode, replaces, date, forPartyId, deliveryRefs, moneyKind, order, paper, explained, withholding);
+            return new Ask(kind, net, fromPotId, toPotId, projectId, partyId, factureId, nature, paymentMode, replaces, date, forPartyId, deliveryRefs, moneyKind, order, paper, explained, withholding, paymentRef);
         }
     }
 
     /** level: INFO, WARN or BLOCK (it will be refused). icon: a meaning of the screen's icon list. */
     public record Line(String level, String icon, String text) {}
 
-    /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. noSource: a payment no document explains (T57). withholding: the tax taken off this payment (T101), null when it does not concern it; rules: those it may choose. */
-    public record Preview(List<Line> lines, boolean canSend, boolean canPost, boolean noSource, PaymentWithholding.Proposal withholding, List<PurchaseTaxes.InForce> rules) {}
+    /** canSend: no BLOCK. canPost: this person may also validate a receipt or a transfer of this amount alone. noSource: a payment no document explains (T57). withholding: the tax taken off this payment (T101), null when it does not concern it; rules: those it may choose. points: the checks of the company that want a reason (D249); those that warn or block are lines. */
+    public record Preview(List<Line> lines, boolean canSend, boolean canPost, boolean noSource, PaymentWithholding.Proposal withholding, List<PurchaseTaxes.InForce> rules, List<ControlGate.Point> points) {}
 
     private final HeldMoney held;
     private final JdbcTemplate jdbc;
@@ -72,7 +72,7 @@ public class OperationPreview {
     private final LedgerRules ledger;
     private final PartyRibRules ribs;
     private final ApprovalRuleService rules;
-    private final AlertRules alerts;
+    private final PayChecks checks;
     private final DeliveryRefs deliveries;
     private final OpenAdvance advances;
     private final CurrentAccounts currents;
@@ -81,7 +81,7 @@ public class OperationPreview {
     private final PaymentWithholding withholdings;
 
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
-                            CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, AlertRules alerts,
+                            CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, PayChecks checks,
                             DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors, PaymentWithholding withholdings) {
         this.withholdings = withholdings;
         this.subcontractors = subcontractors;
@@ -96,25 +96,26 @@ public class OperationPreview {
         this.ledger = ledger;
         this.ribs = ribs;
         this.rules = rules;
-        this.alerts = alerts;
+        this.checks = checks;
         this.deliveries = deliveries;
         this.held = held;
     }
 
-    public Preview check(Authentication auth, Ask asked) {
+    public Preview check(Authentication auth, Ask ask) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
-        String kind = OperationQuery.kind(asked.kind());
+        String kind = OperationQuery.kind(ask.kind());
         List<Line> out = new ArrayList<>();
-        boolean amount = asked.amount() != null && asked.amount().signum() > 0;
+        List<ControlGate.Point> asked = new ArrayList<>();
+        boolean amount = ask.amount() != null && ask.amount().signum() > 0;
         Proposal tax = null;
-        if ("OUT".equals(kind) && amount && !"ADVANCE".equals(asked.moneyKind())) {
+        if ("OUT".equals(kind) && amount && !"ADVANCE".equals(ask.moneyKind())) {
             try {
-                tax = withholdings.propose(me.getOrgId(), asked.partyId(), asked.factureId(), asked.amount(), asked.date(), asked.withholding());
+                tax = withholdings.propose(me.getOrgId(), ask.partyId(), ask.factureId(), ask.amount(), ask.date(), ask.withholding());
             } catch (BadRequestException e) {
                 out.add(new Line("BLOCK", "taxes", e.getMessage()));
             }
         }
-        Ask a = tax == null ? asked : asked.withAmount(tax.net());          // the approval, the account and the doubles are about the money that leaves
+        Ask a = tax == null ? ask : ask.withAmount(tax.net());          // the approval, the account and the doubles are about the money that leaves
 
         if (Boolean.TRUE.equals(jdbc.queryForObject("select hydra_month_closed(?, hydra_cash_project(?, ?, ?), ?)", Boolean.class,
                 me.getOrgId(), a.projectId(), a.fromPotId(), a.toPotId(), a.date()))) {
@@ -127,8 +128,11 @@ public class OperationPreview {
             if (amount) {
                 out.addAll(approval(me, a));
                 out.addAll(alreadyThere(me, a));
-                cash(me, a).ifPresent(out::add);
-                subcontractors.before(me, asked).ifPresent(out::add);      // his account counts the whole (RS7)
+                for (ControlGate.Point p : checks.points(me, a)) {
+                    if (p.mode() == Control.Mode.REASON) asked.add(p);
+                    else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH ? "money" : "late", p.text()));
+                }
+                subcontractors.before(me, ask).ifPresent(out::add);      // his account counts the whole (RS7)
             }
             deliveries.check(me, a.partyId(), a.factureId(), DeliveryRefs.read(a.deliveryRefs()), a.replaces())
                     .forEach(w -> out.add(new Line("WARN", "document", w)));
@@ -162,7 +166,7 @@ public class OperationPreview {
         if ("TRANSFER".equals(kind) && a.toPotId() != null) out.addAll(arrival(me, a));
         if (!"IN".equals(kind)) after(auth, me, a.fromPotId(), amount ? a.amount().negate() : null).ifPresent(out::add);
         if (!"OUT".equals(kind)) after(auth, me, a.toPotId(), amount ? a.amount() : null).ifPresent(out::add);
-        return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()));
+        return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()), asked);
     }
 
     /** A year typed wrong goes unseen: nothing forbids the date, it is only said. Two months ahead leaves room for post-dated cheques. */
@@ -196,39 +200,8 @@ public class OperationPreview {
         return steps.isEmpty() ? List.of() : List.of(new Line("INFO", "approve", "À approuver par : " + String.join(", puis ", steps) + "."));
     }
 
-    /** T29: cash on one invoice, in one or several payments. Said before the payment: afterwards nobody can repair it. */
-    private Optional<Line> cash(AppUser me, Ask a) {
-        BigDecimal limit = "ESPECE".equals(a.paymentMode()) ? alerts.cashLimit(me.getOrgId()) : null;
-        if (limit == null) return Optional.empty();
-        BigDecimal before = a.factureId() == null ? BigDecimal.ZERO : jdbc.queryForObject("""
-                select coalesce(sum(p.amount), 0) from payment_allocation p join cash_movement m on m.id = p.movement_id
-                 where p.org_id = ? and p.facture_id = ? and m.payment_mode = 'ESPECE' and m.status = 'POSTED'
-                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
-                """, BigDecimal.class, me.getOrgId(), a.factureId());
-        BigDecimal total = before.add(a.amount());
-        return total.compareTo(limit) < 0 ? Optional.empty() : Optional.of(new Line("WARN", "money", "Espèces : " + tnd(total) + " TND"
-                + (a.factureId() == null ? "" : " sur cette facture") + ", la limite est " + tnd(limit) + " TND. Choisissez un virement ou un chèque."));
-    }
-
     private List<Line> alreadyThere(AppUser me, Ask a) {
         List<Line> out = new ArrayList<>();
-        if (a.partyId() != null) {
-            jdbc.query("""
-                    select coalesce(m.number, '') as number, m.movement_date, m.status from cash_movement m
-                     where m.org_id = ? and m.party_id = ? and m.movement_type = 'OUT' and m.amount = ? and m.id is distinct from ?::uuid
-                       and not (? and m.delivery_refs is not null)     -- BL4: both name their deliveries, the numbers decide
-                       and m.movement_date between ?::date - 7 and ?::date + 7 and m.reverses_id is null
-                       and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
-                       and (m.status = 'POSTED' or m.status = 'DRAFT' and exists (
-                             select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'))
-                       and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
-                     order by m.movement_date desc limit 1
-                    """, rs -> {
-                out.add(new Line("WARN", "late", "Même bénéficiaire et même montant le " + rs.getDate(2).toLocalDate().format(DAY)
-                        + ("POSTED".equals(rs.getString(3)) ? " (payé" : " (en validation")
-                        + (rs.getString(1).isEmpty() ? "" : ", " + rs.getString(1)) + "). Vérifiez que ce n'est pas le même paiement."));
-            }, me.getOrgId(), a.partyId(), a.amount(), a.replaces(), !DeliveryRefs.read(a.deliveryRefs()).isEmpty(), a.date(), a.date(), me.getId());
-        }
         if (a.partyId() != null) {
             jdbc.queryForList("select blocked_reason from party where id = ? and org_id = ? and blocked_at is not null", String.class, a.partyId(), me.getOrgId())
                     .forEach(why -> out.add(new Line("WARN", "refused", "Ce tiers est bloqué : « " + why + " ». Vérifiez avant de payer.")));

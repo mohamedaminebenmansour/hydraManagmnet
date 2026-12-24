@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, DOCUMENT, inject } from '@angular/core';
+import { dotIsAComma } from '@app/shared/forms/decimal-dot';
 import { RouterOutlet } from '@angular/router';
 import { AskComponent } from '@app/shared/ui/ask.component';
 import { ToastModule } from 'primeng/toast'; // PHASE-B-DOC-ACTIONS
@@ -11,4 +12,5 @@ import { ToastModule } from 'primeng/toast'; // PHASE-B-DOC-ACTIONS
 })
 export class AppComponent {
   title = 'hydra-web';
+  constructor() { dotIsAComma(inject(DOCUMENT)); }
 }

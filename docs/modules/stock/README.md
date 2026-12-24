@@ -17,7 +17,7 @@ Articles, stock locations, moves (in, out, transfer), quantities.
 | Tests | `stock/StockExitTest` |
 
 ## 3. Rules not to break
-- `stock_move` is append-only: a mistake is corrected by a reversal, never by an edit.
+- `stock_move` is append-only: a mistake is corrected by a reversal, never by an edit. The move of a delivery goes back only with its delivery (`MoveByHand`, D248).
 - An exit is written by the exit form, with its article and who took it; a move is taken back once (`reverses_id`).
 - A delivery needs a stock location on the chantier.
 

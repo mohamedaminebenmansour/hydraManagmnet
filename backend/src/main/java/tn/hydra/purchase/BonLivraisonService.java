@@ -222,7 +222,7 @@ public class BonLivraisonService {
 
         StringBuilder sql = new StringBuilder("""
                 select bl.id, bl.project_id, p.name as project_name,
-                       bl.bc_id, po.reference as bc_reference,
+                       bl.bc_id, coalesce(po.number, po.reference) as bc_reference,
                        bl.supplier_party_id, party.name as supplier_name,
                        bl.status::text as status, bl.reference, bl.received_at,
                        bl.location_id, loc.name as location_name,
@@ -334,6 +334,7 @@ public class BonLivraisonService {
             line.setQtyReceived(req.qtyReceived());
         }
         if (req.uom() != null && !req.uom().isBlank()) line.setUom(req.uom());
+        if (line.getBcLineId() != null) DeliveryRules.sameArticle(jdbc, me.getOrgId(), line.getBcLineId(), line.getItemId(), line.getUom());
         if (req.notes() != null) line.setNotes(req.notes().isBlank() ? null : req.notes());
         line.setUpdatedAt(Instant.now());
         blLines.save(line);
@@ -484,31 +485,6 @@ public class BonLivraisonService {
         List<BlLineResponse> lineResps = lines.stream().map(this::toLineResponse).toList();
         return toBlResponse(bl, projectName(bl.getProjectId()), bcReference, supplierName(bl),
                 loc.getName(), loc.getType().name(), lineResps, lineResps.size());
-    }
-
-    // ══════════════════════════════════════════════════════════════
-    //  CANCEL — DRAFT → CANCELLED (no stock moves fired)
-    // ══════════════════════════════════════════════════════════════
-
-    @Transactional
-    public BlResponse cancel(Authentication auth, UUID blId, CancelRequest req) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_MOVE", "cancel-bl");
-        BonLivraison bl = blOrNotFound(me.getOrgId(), blId);
-        requireProjectVisible(me, bl.getProjectId());
-        // Cancel only while DRAFT (v1 decision — POSTED is terminal)
-        if (bl.getStatus() != BonLivraisonStatus.DRAFT) {
-            throw new BusinessRuleException("BL_INVALID_STATUS",
-                    "Annulation impossible depuis le statut " + bl.getStatus() + " (DRAFT uniquement)");
-        }
-        String reason = req != null && req.reason() != null ? req.reason().trim() : null;
-        bl.setStatus(BonLivraisonStatus.CANCELLED);
-        bl.setUpdatedAt(Instant.now());
-        bls.save(bl);
-        audit.log("STOCK_BL_CANCELLED", "bon_livraison", bl.getId(),
-                "{\"reason\":" + jsonOrNull(reason) + "}");
-        return toBlResponse(bl, projectName(bl.getProjectId()), bcReference(bl.getBcId(), me.getOrgId()),
-                supplierName(bl), null, null, loadLines(bl), 0);
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -672,7 +648,7 @@ public class BonLivraisonService {
 
     private String bcReference(UUID bcId, UUID orgId) {
         if (bcId == null) return null;
-        try { return jdbc.queryForObject("select reference from purchase_order where id = ? and org_id = ?",
+        try { return jdbc.queryForObject("select coalesce(number, reference) from purchase_order where id = ? and org_id = ?",
                 String.class, bcId, orgId); }
         catch (Exception e) { return null; }
     }
@@ -721,6 +697,7 @@ public class BonLivraisonService {
                             "La ligne ne référence pas une ligne du bon de commande lié");
                 }
             }
+            DeliveryRules.sameArticle(jdbc, bl.getOrgId(), req.bcLineId(), req.itemId(), uom);
             checkHardCap(bl.getOrgId(), req.bcLineId(), req.qtyReceived(), null);
         }
 

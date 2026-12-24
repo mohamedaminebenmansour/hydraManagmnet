@@ -3,6 +3,7 @@ package tn.hydra.market;
 import org.springframework.stereotype.Component;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate.Found;
+import tn.hydra.guard.ControlRules;
 import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketQuery.Line;
 import tn.hydra.quality.QualityTests;
@@ -26,8 +27,10 @@ class BillingProofs {
     private final SignedAttachment signed;
     private final MarketOpeningQuery openings;
     private final MarketQuery query;
+    private final ControlRules rules;
 
-    BillingProofs(QualityTests tests, SignedAttachment signed, MarketOpeningQuery openings, MarketQuery query) {
+    BillingProofs(QualityTests tests, SignedAttachment signed, MarketOpeningQuery openings, MarketQuery query, ControlRules rules) {
+        this.rules = rules;
         this.tests = tests;
         this.signed = signed;
         this.openings = openings;
@@ -39,6 +42,7 @@ class BillingProofs {
         Map<String, BigDecimal> after = new HashMap<>();
         for (Line l : lines) after.put(l.key(), l.done().add(period.getOrDefault(l.key(), BigDecimal.ZERO)));
         List<Found> out = new ArrayList<>(tests(me, h, lines, period, after));
+        out.addAll(over(me, lines, period, after));
         SignedAttachment.Paper paper = signed.ofDraft(me, h, after, lines);
         if (paper == null) {
             out.add(new Found(Control.ATTACHMENT_UNSIGNED, net, "L'attachement signé par le client n'est pas enregistré pour ce décompte."));
@@ -55,6 +59,15 @@ class BillingProofs {
             out.add(new Found(Control.SIGNED_OTHER_NAME, net, "L'attachement est signé au nom de « " + paper.inNameOf() + " » : ce n'est ni votre raison sociale ni un de vos groupements."));
         }
         return out;
+    }
+
+    /** D249: far above the market is often one zero too many. A small excess is only said by the preview (W-05). */
+    private List<Found> over(AppUser me, List<Line> lines, Map<String, BigDecimal> period, Map<String, BigDecimal> after) {
+        BigDecimal most = BigDecimal.ONE.add(rules.limit(me.getOrgId(), Control.BILL_OVER).movePointLeft(2));
+        return lines.stream().filter(l -> !l.gone() && period.getOrDefault(l.key(), BigDecimal.ZERO).signum() > 0 && after.get(l.key()).compareTo(l.quantity().multiply(most)) > 0)
+                .map(l -> new Found(Control.BILL_OVER, Decompte.money(after.get(l.key()).subtract(l.quantity()).multiply(l.unitPrice())),
+                        "« " + l.designation() + " » : cumul de " + MarketWords.qty(after.get(l.key())) + " " + l.unit() + " pour " + MarketWords.qty(l.quantity()) + " au marché."))
+                .limit(NAMED).toList();
     }
 
     /** Only the articles of this period: old work is not said again. What was billed before HYDRA (starting position) needs no report here. */

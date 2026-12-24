@@ -186,6 +186,33 @@ public class DecompteService {
         return p.warnings();
     }
 
+    /** D249: issued by mistake and still in the office. The bill is archived with its figures and its reason, and a draft with the same quantities takes its number. The guard
+     *  hydra_mkt_guard refuses once the client has it, once money or a certificate points to it, or when another bill follows. */
+    @Transactional
+    public UUID takeBack(AppUser me, UUID id, Integer version, String reason) {
+        Header h = access.headerOfDecompte(me, id, MarketAccess.ISSUE);
+        jdbc.queryForObject("select id from mkt_market where id = ? for update", UUID.class, h.id());
+        String why = reason == null ? "" : reason.trim();
+        if (why.length() < 3 || why.length() > 300) throw new BadRequestException("REASON_REQUIRED", "Dites pourquoi ce décompte est annulé (3 à 300 caractères).");
+        Map<String, Object> row = jdbc.queryForMap("select status, version, opening, archived_at from mkt_decompte where id = ? and org_id = ?", id, me.getOrgId());
+        if (!"ISSUED".equals(row.get("status")) || Boolean.TRUE.equals(row.get("opening"))) throw new BusinessRuleException("MKT_BILL_NOT_ISSUED", "Seul un décompte émis s'annule.");
+        if (version == null || version != ((Number) row.get("version")).intValue()) {
+            throw new BusinessRuleException("MKT_DECOMPTE_CHANGED", "Une autre personne vient de changer ce décompte. Rechargez la page, puis recommencez.");
+        }
+        List<Qty> same = query.quantities(id).entrySet().stream().map(e -> new Qty(e.getKey(), e.getValue())).toList();
+        jdbc.update("""
+                update mkt_decompte set status = 'DRAFT', issued_by = null, issued_at = null, archived_at = now(), cancel_reason = ?, version = version + 1, updated_by = ?, updated_at = now()
+                 where id = ?
+                """, why, me.getId(), id);
+        UUID draft = jdbc.queryForObject("""
+                insert into mkt_decompte (org_id, market_id, number, client_ref, period_end, note, created_by)
+                select org_id, market_id, number, client_ref, period_end, note, ? from mkt_decompte where id = ? returning id
+                """, UUID.class, me.getId(), id);
+        writeLines(me, h, draft, same);
+        audit.log("MARKET_DECOMPTE_CANCELLED", "mkt_decompte", id, "{\"again\":\"" + draft + "\"}");
+        return draft;
+    }
+
     @Transactional
     public void abandon(AppUser me, UUID id, Integer version) {
         access.headerOfDecompte(me, id, MarketAccess.WRITE);

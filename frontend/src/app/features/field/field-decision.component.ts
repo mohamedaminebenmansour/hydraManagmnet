@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ControlPoint } from '@app/core/services/control.service';
+import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
+import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -25,7 +28,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
 @Component({
     selector: 'app-field-decision',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
+    imports: [ControlPointsComponent, DateInputComponent, FormsModule, RouterLink, ButtonModule, InputNumberModule, InputTextModule, SelectModule],
     template: `
     @if (options(); as o) {
       @switch (entry().kind) {
@@ -56,7 +59,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
                 }
               </div>
               <div class="f qty"><label [for]="'fd-q' + i">Quantité {{ l.uom ? '(' + l.uom + ')' : '' }} <span class="req">*</span></label>
-                <p-inputnumber [inputId]="'fd-q' + i" [ngModel]="l.quantity" (ngModelChange)="patch(i, { quantity: $event })" mode="decimal"
+                <p-inputnumber locale="fr-FR" [inputId]="'fd-q' + i" [ngModel]="l.quantity" (ngModelChange)="patch(i, { quantity: $event })" mode="decimal"
                                [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             </div>
           }
@@ -71,7 +74,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
               <p-select inputId="fd-n" [options]="natures" optionLabel="label" optionValue="value" [ngModel]="nature()" (ngModelChange)="nature.set($event)"
                         placeholder="Choisir une nature" appendTo="body" styleClass="w-100" /></div>
             <div class="f"><label for="fd-a">Montant payé (TND) <span class="req">*</span></label>
-              <p-inputnumber inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
+              <p-inputnumber locale="fr-FR" inputId="fd-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
                              [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             <div class="f"><label for="fd-d">Date de paiement</label>
               <hydra-date-input inputId="fd-d" [value]="date()" (valueChange)="date.set($event)" /></div>
@@ -91,7 +94,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
                         placeholder="Choisir un article" [filter]="true" appendTo="body" styleClass="w-100" />
               @if (chosen(); as a) { <small>{{ a.lot }} — déjà fait {{ num(a.done) }} sur {{ num(a.market) }} {{ a.unit }}</small> }</div>
             <div class="f"><label for="fd-w">Quantité retenue <span class="req">*</span></label>
-              <p-inputnumber inputId="fd-w" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
+              <p-inputnumber locale="fr-FR" inputId="fd-w" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
                              [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
             <div class="f"><label for="fd-u">Unité</label>
               @if (chosen()?.unit; as u) { <span class="fixed">{{ u }}</span> }
@@ -115,8 +118,9 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
           <button pButton type="button" label="Retour" severity="secondary" [text]="true" (click)="refusing.set(false)"></button>
         </div>
       } @else {
+        <hydra-control-points [points]="points()" [(reason)]="goOn" />
         <div class="actions">
-          <button pButton type="button" label="Accepter" icon="pi pi-check" [loading]="busy()" [disabled]="!body()" (click)="accept()"></button>
+          <button pButton type="button" label="Accepter" icon="pi pi-check" [loading]="busy()" [disabled]="!body() || !mayGoOn()" (click)="accept()"></button>
           <button pButton type="button" label="Refuser…" icon="pi pi-times" severity="danger" [outlined]="true" [disabled]="busy()" (click)="refusing.set(true)"></button>
           @if (!body()) { <small>Complétez les champs marqués *.</small> }
         </div>
@@ -173,6 +177,10 @@ export class FieldDecisionComponent {
   refusing = signal(false);
   reason = signal('');
   busy = signal(false);
+  /** D249: the checks of the company on what is written now, and why the person goes on. */
+  points = signal<ControlPoint[]>([]);
+  goOn = signal('');
+  mayGoOn = computed(() => mayGoOn(this.points(), this.goOn()));
 
   orders = computed(() => [NO_ORDER, ...(this.options()?.orders ?? [])]);
   articles = computed(() => [...(this.options()?.articles ?? []), OUTSIDE]);
@@ -182,7 +190,8 @@ export class FieldDecisionComponent {
     const found = (this.options()?.contracts ?? []).filter(c => c.articles.includes(this.article() ?? ''));
     return found.length ? [OUR_TEAM, ...found] : [];
   });
-  over = computed(() => overMarket(this.chosen(), this.quantity()));
+  /** A small excess; the control of the company says the large one. */
+  over = computed(() => this.points().some(p => p.code === 'SITE_OVER') ? null : overMarket(this.chosen(), this.quantity()));
   differs = computed(() => this.entry().amount != null && !!this.amount() && this.amount() !== this.entry().amount);
 
   body = computed<AcceptBody | null>(() => {
@@ -205,9 +214,14 @@ export class FieldDecisionComponent {
 
   constructor() {
     effect(() => { const e = this.entry(); untracked(() => this.load(e)); });
+    // A check that does not answer never stops the decision: the server looks again when it receives it.
+    toObservable(computed(() => JSON.stringify(this.body()))).pipe(distinctUntilChanged(), debounceTime(300),
+      switchMap(text => text === 'null' ? of([]) : this.entries.check(this.entry().id, JSON.parse(text)).pipe(catchError(() => of([])))), takeUntilDestroyed(),
+    ).subscribe(found => this.points.set(found));
   }
 
   load(e: SiteEntry): void {
+    this.goOn.set('');
     this.failed.set(false);
     this.entries.options(e.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: o => {
@@ -256,7 +270,7 @@ export class FieldDecisionComponent {
 
   accept(): void {
     const body = this.body();
-    if (body) this.send(this.entries.accept(this.entry().id, body), 'Saisie acceptée');
+    if (body) this.send(this.entries.accept(this.entry().id, this.goOn().trim() ? { ...body, reason: this.goOn().trim() } : body), 'Saisie acceptée');
   }
 
   refuse(): void {

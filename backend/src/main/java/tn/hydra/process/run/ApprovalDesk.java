@@ -218,6 +218,15 @@ public class ApprovalDesk {
                 canComplete,
                 canReject,
                 hasAttachment,
-                steps);
+                steps,
+                said((UUID) row.get("movement_id")));
+    }
+
+    /** What a check of the company said when the payment was sent, with the reason of who sent it: the person who approves reads the same thing. */
+    private List<String> said(UUID movement) {
+        return jdbc.queryForList("""
+                select message || case when reason is null then '' else ' Motif : « ' || reason || ' »' end from control_pass
+                 where subject_type = 'cash_movement' and subject_id = ? order by passed_at, id
+                """, String.class, movement);
     }
 }

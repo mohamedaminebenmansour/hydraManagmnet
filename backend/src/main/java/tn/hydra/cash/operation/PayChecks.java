@@ -1,0 +1,102 @@
+package tn.hydra.cash.operation;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import tn.hydra.cash.alert.AlertRules;
+import tn.hydra.cash.operation.OperationPreview.Ask;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate;
+import tn.hydra.guard.ControlGate.Found;
+import tn.hydra.guard.ControlRules;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static tn.hydra.cash.operation.OperationPreview.tnd;
+
+/**
+ * D249: what makes a payment look like a mistake: one that looks like another, a cheque number already used on the account, too much cash. The form says it before
+ * sending and the sending asks again; what happens is a setting of the company (« Entreprise », tab « Contrôles »).
+ */
+@Component
+public class PayChecks {
+
+    private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    /** Paid, or waiting for its approval: a draft, a cancelled or a refused one is not money. */
+    private static final String ALIVE = """
+             and m.reverses_id is null and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
+             and (m.status = 'POSTED' or m.status = 'DRAFT' and exists (select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'))
+            """;
+
+    private final JdbcTemplate jdbc;
+    private final ControlRules rules;
+    private final ControlGate gate;
+    private final AlertRules alerts;
+
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts) {
+        this.jdbc = jdbc;
+        this.rules = rules;
+        this.gate = gate;
+        this.alerts = alerts;
+    }
+
+    List<ControlGate.Point> points(AppUser me, Ask a) { return gate.points(me.getOrgId(), found(me, a)); }
+
+    /** found: read before the payment was written, so that it does not see itself. */
+    void pass(AppUser me, UUID movement, UUID project, List<Found> found, String reason) { gate.pass(me, "cash_movement", movement, project, found, reason); }
+
+    /** a.amount: the money that leaves, after the tax kept. */
+    List<Found> found(AppUser me, Ask a) {
+        List<Found> out = new ArrayList<>();
+        if (a.partyId() != null) same(me, a, out);
+        if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
+        if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
+        return out;
+    }
+
+    private void same(AppUser me, Ask a, List<Found> out) {
+        int days = rules.limit(me.getOrgId(), Control.PAY_SAME).intValue();
+        jdbc.query("""
+                select coalesce(m.number, '') as number, m.movement_date, m.status from cash_movement m
+                 where m.org_id = ? and m.party_id = ? and m.movement_type = 'OUT' and m.amount = ? and m.id is distinct from ?::uuid
+                   and not (? and m.delivery_refs is not null)     -- BL4: both name their deliveries, the numbers decide
+                   and m.movement_date between ?::date - ? and ?::date + ? and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
+                """ + ALIVE + " order by m.movement_date desc limit 1", rs -> {
+            out.add(new Found(Control.PAY_SAME, a.amount(), "Même bénéficiaire et même montant le " + rs.getDate(2).toLocalDate().format(DAY)
+                    + ("POSTED".equals(rs.getString(3)) ? " (payé" : " (en validation")
+                    + (rs.getString(1).isEmpty() ? "" : ", " + rs.getString(1)) + "). Vérifiez que ce n'est pas le même paiement."));
+        }, me.getOrgId(), a.partyId(), a.amount(), a.replaces(), !DeliveryRefs.read(a.deliveryRefs()).isEmpty(), a.date(), days, a.date(), days, me.getId());
+    }
+
+    /** One paper pays once. The number is read as on an invoice: spaces, dots and capitals do not count. One cheque may pay several invoices of the same person on the same day: that is not said. */
+    private void cheque(AppUser me, Ask a, List<Found> out) {
+        jdbc.query("""
+                select m.payment_ref, m.movement_date, m.amount, p.name, hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?) from cash_movement m left join party p on p.id = m.party_id
+                 where m.org_id = ? and m.from_pot_id = ? and m.movement_type = 'OUT' and m.payment_mode = 'CHEQUE' and m.id is distinct from ?::uuid
+                   and hydra_invoice_key(m.payment_ref) = hydra_invoice_key(?) and hydra_invoice_key(?) <> ''
+                   and (m.party_id is distinct from ?::uuid or m.movement_date <> ?)
+                """ + ALIVE + " order by m.movement_date desc, m.created_at desc limit 1", rs -> {
+            out.add(new Found(Control.PAY_CHEQUE, a.amount(), "Le chèque n° " + rs.getString(1) + " de ce compte est déjà utilisé le " + rs.getDate(2).toLocalDate().format(DAY)
+                    + (rs.getBoolean(5) ? " : " + tnd(rs.getBigDecimal(3)) + " TND" + (rs.getString(4) == null ? "" : " à " + rs.getString(4)) : "") + ". Vérifiez le numéro sur le carnet."));
+        }, me.getId(), me.getOrgId(), a.fromPotId(), a.replaces(), a.paymentRef(), a.paymentRef(), a.partyId(), a.date());
+    }
+
+    /** T29: cash on one invoice, in one or several payments. Said before the payment: afterwards nobody can repair it. */
+    private void cash(AppUser me, Ask a, List<Found> out) {
+        BigDecimal limit = alerts.cashLimit(me.getOrgId());
+        if (limit == null) return;
+        BigDecimal before = a.factureId() == null ? BigDecimal.ZERO : jdbc.queryForObject("""
+                select coalesce(sum(p.amount), 0) from payment_allocation p join cash_movement m on m.id = p.movement_id
+                 where p.org_id = ? and p.facture_id = ? and m.payment_mode = 'ESPECE' and m.status = 'POSTED'
+                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
+                """, BigDecimal.class, me.getOrgId(), a.factureId());
+        BigDecimal total = before.add(a.amount());
+        if (total.compareTo(limit) < 0) return;
+        out.add(new Found(Control.PAY_CASH, total, "Espèces : " + tnd(total) + " TND" + (a.factureId() == null ? "" : " sur cette facture") + ", la limite est " + tnd(limit)
+                + " TND. Choisissez un virement ou un chèque."));
+    }
+}

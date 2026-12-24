@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
+import { AskService } from '@app/shared/ui/ask.service';
+import { serverMessage } from '@app/core/services/bank.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { RATE_LABELS, RateKind, rateOn } from '@app/core/services/tax-rate.service';
@@ -64,6 +66,7 @@ export class MarketComponent {
   private readonly proofs = inject(ProofsApi);
   private readonly route = inject(ActivatedRoute);
   private readonly msgs = inject(MessageService);
+  private readonly asker = inject(AskService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly form = viewChild.required(MarketFormComponent);
@@ -174,6 +177,11 @@ export class MarketComponent {
   /** T88: the life of the bill shown, and the delay of the client. */
   protected readonly bill = computed(() => { const s = this.shown(); return s ? this.billOf(s.id) : null; });
   protected readonly delay = computed(() => { const l = this.data()?.life; return l ? delayText(l.delay) : ''; });
+  /** D249: only the last bill, while the client has nothing in hand. The server decides. */
+  protected readonly canTakeBack = computed(() => {
+    const d = this.data(), b = this.bill(), is = this.issued();
+    return !!d?.rights.issue && !d.draftId && !!b && !b.steps.length && !b.opening && is[is.length - 1]?.id === b.id;
+  });
   private billOf(id: string) { return this.data()?.life?.bills.find(b => b.id === id) ?? null; }
   private lateOf(id: string): string { const b = this.billOf(id); return b && b.state.lateDays > 0 ? awaited(b) : ''; }
 
@@ -215,6 +223,16 @@ export class MarketComponent {
     this.picked.set(null);
     this.tab.set('decomptes');
     this.load();
+  }
+
+  protected async takeBack(d: DecompteRow): Promise<void> {
+    const reason = await this.asker.askWhy({ title: `Reprendre le décompte n°${d.number} ?`, why: 'Quelle erreur ?', yes: 'Reprendre en brouillon', no: 'Le garder',
+      text: 'Il ne compte plus. Un brouillon avec les mêmes quantités prend sa place : corrigez-le, puis émettez-le. L\'ancien reste dans l\'historique.' });
+    if (!reason) return;
+    this.api.takeBack(d.id, d.version, reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.msgs.add({ severity: 'success', summary: 'Décompte repris en brouillon', detail: 'Corrigez les quantités, puis émettez-le.', life: 8000 }); this.decompteDone([]); },
+      error: e => this.msgs.add({ severity: 'error', summary: 'Décompte non repris', detail: serverMessage(e, 'Réessayez dans un instant.'), life: 8000 }),
+    });
   }
 
   protected excel(d: DecompteRow): void {
