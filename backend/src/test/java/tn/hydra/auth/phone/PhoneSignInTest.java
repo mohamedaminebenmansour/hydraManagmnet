@@ -64,6 +64,7 @@ class PhoneSignInTest {
     void theTokenOpensOnlyTheApp_andASessionOnlyTheOffice() {
         assertThat(co.phone(co.phone(chef), "GET", "/api/projects", null).statusCode()).isEqualTo(401);
         assertThat(co.get(co.signIn(chef), START).statusCode()).isEqualTo(401);
+        assertThat(co.phone(null, "POST", "/api/mobile/sign-out", "{}").statusCode()).as("no token").isIn(401, 403);
     }
 
     @Test

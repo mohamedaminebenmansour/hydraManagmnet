@@ -42,7 +42,8 @@ public class SecurityConfig {
     }
 
     /**
-     * T128 (D255): the phone app. No session and no cookie, so no CSRF token: each call carries the token of the phone.
+     * T128 (D255): the phone app. No session and no cookie: each call carries the token of the phone, which a page of
+     * another site cannot add. So only a call with that token, and the sign-in, are free of the CSRF token.
      * The office pages never open with that token, and a session of the office never opens these addresses.
      */
     @Bean
@@ -50,7 +51,7 @@ public class SecurityConfig {
     SecurityFilterChain phoneChain(HttpSecurity http, JdbcTemplate jdbc, PhoneTokens phones) throws Exception {
         http
             .securityMatcher("/api/mobile/**")
-            .csrf(csrf -> csrf.disable())
+            .csrf(csrf -> csrf.ignoringRequestMatchers(PhoneTokenFilter::hasToken).ignoringRequestMatchers("/api/mobile/sign-in"))
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/mobile/sign-in").permitAll()

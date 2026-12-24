@@ -20,11 +20,15 @@ public class PhoneTokenFilter extends OncePerRequestFilter {
 
     public PhoneTokenFilter(PhoneTokens phones) { this.phones = phones; }
 
+    public static boolean hasToken(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        return header != null && header.startsWith(BEARER);
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
-        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (header != null && header.startsWith(BEARER)) {
-            phones.read(header.substring(BEARER.length()).trim()).ifPresent(auth -> {
+        if (hasToken(request)) {
+            phones.read(request.getHeader(HttpHeaders.AUTHORIZATION).substring(BEARER.length()).trim()).ifPresent(auth -> {
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(auth);
                 SecurityContextHolder.setContext(context);
