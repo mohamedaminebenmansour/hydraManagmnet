@@ -66,11 +66,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | stock | imports |  |
-| `item_code_counter` | V140 | stock | — |  |
-| `item_family` | V140 | stock | timeline |  |
+| `item_code_counter` | V145 | stock | — |  |
+| `item_family` | V145 | stock | timeline |  |
 | `item_need` | V121 | purchase | article, stock |  |
-| `item_old_code` | V140 | stock | — |  |
-| `item_trait` | V140 | stock | — |  |
+| `item_old_code` | V145 | stock | — |  |
+| `item_trait` | V145 | stock | — |  |
 | `known_device` | V133 | auth | — |  |
 | `let_file` | V123 | letter | — |  |
 | `let_letter` | V123 | letter | market |  |
@@ -117,8 +117,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `payment_withholding` | V116 | cash, withholding | purchase | ⚠ |
 | `period_close` | V65 | period | check |  |
 | `permission` | V1 | — | role, security |  |
-| `price_request` | V139 | purchase | — |  |
-| `price_request_line` | V139 | purchase | stock |  |
+| `price_request` | V144 | purchase | — |  |
+| `price_request_line` | V144 | purchase | stock |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
@@ -176,9 +176,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |
-| `supplier_item_name` | V139 | purchase | stock |  |
-| `supplier_quote` | V139 | purchase | — |  |
-| `supplier_quote_line` | V139 | purchase | stock |  |
+| `supplier_item_name` | V144 | purchase | stock |  |
+| `supplier_quote` | V144 | purchase | — |  |
+| `supplier_quote_line` | V144 | purchase | stock |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |

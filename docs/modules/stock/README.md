@@ -13,7 +13,7 @@ Articles, stock locations, moves (in, out, transfer), quantities.
 | Pages | `/stock`, `/stock/stocks`, `/stock/mouvements`, `/stock/sorties`, `/stock/articles`, `/stock/articles/reglages`, `/stock/emplacements` |
 | API | `/api/stock`, `/api/items`, `/api/item-settings/families` |
 | Catalogue (T136) | back `stock/catalogue/`, front `features/stock/catalogue/`: families and characteristics of the company, our code, name written by HYDRA |
-| Tables | `stock_item`, `item_alias`, `stock_location`, `stock_move`, `stock_move_document`, `stock_exit`, `stock_exit_line`, `stock_exit_photo`, `item_family`, `item_trait`, `item_code_counter`, `item_old_code` (V140) |
+| Tables | `stock_item`, `item_alias`, `stock_location`, `stock_move`, `stock_move_document`, `stock_exit`, `stock_exit_line`, `stock_exit_photo`, `item_family`, `item_trait`, `item_code_counter`, `item_old_code` (V145) |
 | Permissions | `ITEM_WRITE` (create, correct, import articles), `STOCK_ADMIN` (places, other names), `STOCK_MOVE`, `STOCK_VIEW` |
 | Tests | `stock/StockExitTest`, `stock/catalogue/` |
 

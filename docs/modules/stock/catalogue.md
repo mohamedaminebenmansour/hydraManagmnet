@@ -1,6 +1,6 @@
 # Spec — « Catalogue »: the materials, their characteristics, our code (T136)
 
-> **Accepted by the owner on 24/12/2026 (D259). Step C1 is built (T136, V140); C2 (T137) and C3 (T139) are not.** Owner's words: « each supplier have their code and we need to make our code »,
+> **Accepted by the owner on 24/12/2026 (D259). Step C1 is built (T136, V145); C2 (T137) and C3 (T139) are not.** Owner's words: « each supplier have their code and we need to make our code »,
 > « the company match it manually if something wrong », « always make it configurable ». Every reference, price and supplier below is invented.
 > The engineering tables (§3, §4) are read by the owner's engineer. A mistake there is corrected on the page « Familles et caractéristiques », without a developer.
 
@@ -15,7 +15,7 @@ The catalogue says **what a material is** (family and characteristics), gives it
 |---|---|---|
 | The material | Robinet-vanne, DN 100, PN 16, short body | Us, once |
 | Our code | `RVA-100-01` | HYDRA; a person may correct it, the old one still finds the material |
-| The name at a supplier | « 77V100 », « VANNE ELAST. MEPLAT DN100 » | The paper; linked by a person (`supplier_item_name`, V139) |
+| The name at a supplier | « 77V100 », « VANNE ELAST. MEPLAT DN100 » | The paper; linked by a person (`supplier_item_name`, V144) |
 
 ## 3. Families and characteristics
 These are the **first values**: a company gets them once, then they are its own (CA13).
@@ -95,12 +95,12 @@ If somebody links FRN-C to `RVA-100-01` by mistake, 4,000 against 310,000 is sai
 ## 6. Records
 | Table | Change |
 |---|---|
-| `item_family`, `item_trait` (V140) | the settings of one company; an article keeps the id of a characteristic and the key of a choice, so a new word changes no value |
+| `item_family`, `item_trait` (V145) | the settings of one company; an article keeps the id of a characteristic and the key of a choice, so a new word changes no value |
 | `stock_item` (V30) | + `family_id`, `traits` (jsonb, checked by the server), `identity_key` (unique per company among active materials), `main_size`, `to_complete`, `brand`, `brand_reason_id`, `version` |
-| `item_code_counter` (V140) | company, prefix, size, last number: no two people get the same code |
-| `item_old_code` (V140) | a corrected code, still searched, never given again |
-| `supplier_item_name` (V139) | nothing: it already holds supplier, name, unit, material, factor, with its history |
-| `supplier_quote_line` (V139) | + `brand` (C2) |
+| `item_code_counter` (V145) | company, prefix, size, last number: no two people get the same code |
+| `item_old_code` (V145) | a corrected code, still searched, never given again |
+| `supplier_item_name` (V144) | nothing: it already holds supplier, name, unit, material, factor, with its history |
+| `supplier_quote_line` (V144) | + `brand` (C2) |
 
 Code: `stock/catalogue/` — `ItemIdentity` (pure rules: key, name, size, missing), `FirstFamilies` (first values), `Families`, `ItemCodes`, `ItemService`, `ItemQuery`, `CatalogueSettings`; `/api/items`, `/api/item-settings/families`.
 
@@ -138,7 +138,7 @@ A foreman still types « vanne 100 » and finds it: the search reads our name, o
 ## 10. Steps and tests
 | # | Content | Migration |
 |---|---|---|
-| **C1, done (T136)** | Settings, families, characteristics, key, code, name, imposed brand; form; « à compléter » | V140 |
+| **C1, done (T136)** | Settings, families, characteristics, key, code, name, imposed brand; form; « à compléter » | V145 |
 | **C2 (T137)** | Reading of the words (list of the company) and proposals on a quote line; « Noms à vérifier »; CA8, CA10 with its limits as settings; brand on a line | small |
 | **C3 (T139)** | Import per family with its review; joining two sheets | small |
 

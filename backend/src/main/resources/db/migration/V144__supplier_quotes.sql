@@ -1,4 +1,4 @@
--- V139 — T135 (docs/modules/purchase/devis.md, D258): the quotes of the suppliers, what the chantier needs a price for, and the names each supplier gives.
+-- V144 — T135 (docs/modules/purchase/devis.md, D258): the quotes of the suppliers, what the chantier needs a price for, and the names each supplier gives.
 -- Nothing here is a price paid: orders and invoices keep their own tables, and KnownPriceQuery does not read these.
 
 -- 1. What needs a price ------------------------------------------------------------------------------------------------------
