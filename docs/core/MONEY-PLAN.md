@@ -1,7 +1,7 @@
 # Money plan: one truth, every role has its part
 
 > 24/12/2026. Asked by the owner: money first, a part for each role, one source of truth, data ready for the future.
-> **Proposal, nothing coded. Four decisions asked: §8.** Task **T147**. Model to press: [`maquette/plan-argent.html`](maquette/plan-argent.html).
+> **Approved by the owner on 24/12/2026: the four decisions of §8 (D267).** Nothing of it is coded yet. Task **T147**. Model to press: [`maquette/plan-argent.html`](maquette/plan-argent.html).
 > Read with [`QUI-FAIT-FOI.md`](../modules/cash/QUI-FAIT-FOI.md) (which figure is true today) and [`DESIGN-PLAN.md`](DESIGN-PLAN.md). Checked in the code of `163934cf`.
 
 ## 1. In short
@@ -107,8 +107,8 @@ One step, one branch. One account at a time on the money code.
 
 **Ready for the future without building it**: step 1 keeps the facts of MP-09 on each paper. That is what electronic invoices, an accounting export and price studies need. What was not written the day it happened cannot be found again.
 
-## 8. Decisions asked
-| # | Decision | Recommended |
+## 8. Decisions
+| # | Decision | Answer of the owner, 24/12/2026 |
 |---|---|---|
 | 1 | Every employee may hand in a paper, on their chantiers; only the roles of §5 check it | Yes |
 | 2 | Keep the present books and add the two missing pieces; no double-entry accounting inside HYDRA now | Yes |
