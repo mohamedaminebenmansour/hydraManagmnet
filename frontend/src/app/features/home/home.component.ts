@@ -5,6 +5,7 @@ import { DecisionsComponent } from '@app/shared/approval/decisions.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { ListRowComponent } from '@app/shared/ui/list-row.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { actsFor, rareActs, siteTiles } from './home-acts';
@@ -27,7 +28,7 @@ const FIRST = 6;
  */
 @Component({
   selector: 'app-home',
-  imports: [ButtonComponent, DecisionsComponent, EmptyComponent, ErrorComponent, ListRowComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
+  imports: [ButtonComponent, DecisionsComponent, EmptyComponent, ErrorComponent, ListRowComponent, LoadingComponent, PageComponent, HomeMoneyComponent, HomeShortcutsComponent, HomeTicketsComponent,
     HomeWatchComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -38,7 +39,7 @@ const FIRST = 6;
           @if (error()) {
             <hydra-error text="Impossible de charger ce qui vous attend." (retry)="load()" />
           } @else if (loading()) {
-            <p role="status">Chargement…</p>
+            <div class="card"><hydra-loading /></div>
           } @else {
             @if (decides()) { <app-decisions [size]="5" more="/mes-actions" (waiting)="decisions.set($event?.total ?? null)" /> }
             @if (lines().length) {

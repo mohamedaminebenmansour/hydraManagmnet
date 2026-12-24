@@ -10,6 +10,7 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
  * One choice in a list, with typing to search (« combobox » of the W3C). Without `remote` the list given is filtered here,
  * accents ignored; with `remote`, `(search)` asks the page for the answers. Arrows, Entrée, Échap, finger and mouse.
  * With `addWord` (« Nouveau fournisseur »), the last line of the list offers to create what is typed: `(add)` gives the text.
+ * With `remember` (a short name), the last one chosen on this device comes first, marked « Dernier choix » (T138).
  */
 @Component({
   selector: 'hydra-pick',
@@ -21,7 +22,7 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
            [id]="inputId()" [value]="typing() ?? chosen()" [placeholder]="placeholder()" [attr.aria-expanded]="open()"
            [attr.aria-controls]="inputId() + '-list'" [attr.aria-activedescendant]="open() && lines() ? inputId() + '-' + at() : null"
            [attr.aria-invalid]="invalid() || null" [attr.aria-describedby]="invalid() ? inputId() + '-error' : null"
-           (click)="show()" (input)="type(box.value)" (keydown)="key($event)" />
+           (click)="show()" (input)="type(box.value)" (keydown)="press($event)" />
     @if (chosen() && clearable()) {
       <button type="button" class="side" aria-label="Effacer le choix" (click)="clear()"><hydra-icon name="close" /></button>
     } @else {
@@ -32,7 +33,7 @@ export const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/
         <div role="option" class="opt" [id]="inputId() + '-' + i" [class.at]="i === at()" [attr.aria-selected]="i === at()"
              (pointerdown)="$event.preventDefault()" (click)="pick(o)">
           @if (o.icon) { <hydra-icon [name]="o.icon" /> }
-          <span><strong>{{ o.label }}</strong>@if (o.detail) { <em>{{ o.detail }}</em> }</span>
+          <span><strong>{{ o.label }}</strong>@if (o.id === first() || o.detail) { <em>{{ o.id === first() ? 'Dernier choix' + (o.detail ? ' · ' + o.detail : '') : o.detail }}</em> }</span>
         </div>
       } @empty {
         <p>{{ busy() ? 'Recherche…' : emptyText() }}</p>
@@ -76,6 +77,8 @@ export class PickComponent {
   readonly busy = input(false);
   readonly clearable = input(true);
   readonly invalid = input(false);
+  /** Only an id is kept, never a name. */
+  readonly remember = input('');
   /** Not empty: the list ends with this action. */
   readonly addWord = input('');
   readonly add = output<string>();
@@ -88,9 +91,20 @@ export class PickComponent {
   private readonly box = viewChild.required<ElementRef<HTMLInputElement>>('box');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
+  private readonly last = signal('');
+  /** The last choice, when it is in the list and the list is long enough for it to help. */
+  protected readonly first = computed(() => {
+    const id = this.last(), list = this.options();
+    return !this.typing()?.trim() && list.length > 2 && list.some(o => o.id === id) ? id : '';
+  });
+  private readonly ordered = computed(() => {
+    const id = this.first(), list = this.options();
+    return id ? [...list.filter(o => o.id === id), ...list.filter(o => o.id !== id)] : list;
+  });
+
   protected readonly shown = computed(() => {
     const q = plain(this.typing() ?? '').trim();
-    if (this.remote() || !q) return this.options();
+    if (this.remote() || !q) return this.ordered();
     return this.options().filter(o => plain(o.label + ' ' + (o.detail ?? '')).includes(q));
   });
 
@@ -103,8 +117,9 @@ export class PickComponent {
 
   protected show(): void {
     if (this.open()) return;
+    if (this.remember()) try { this.last.set(localStorage.getItem(this.key()) ?? ''); } catch { /* private mode: only a comfort */ }
     this.open.set(true);
-    this.at.set(Math.max(0, this.options().findIndex(o => o.label === this.chosen())));
+    this.at.set(Math.max(0, this.ordered().findIndex(o => o.label === this.chosen())));
     this.box().nativeElement.select();
     if (this.remote()) this.search.emit('');
   }
@@ -116,7 +131,7 @@ export class PickComponent {
     if (this.remote()) this.search.emit(text);
   }
 
-  protected key(e: KeyboardEvent): void {
+  protected press(e: KeyboardEvent): void {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (!this.open()) return this.show();
@@ -136,6 +151,7 @@ export class PickComponent {
   }
 
   protected pick(o: PickOption): void {
+    if (this.remember()) try { localStorage.setItem(this.key(), o.id); } catch { /* private mode */ }
     this.close();
     this.picked.emit(o);
   }
@@ -155,6 +171,8 @@ export class PickComponent {
   protected left(e: FocusEvent): void {
     if (!this.host.nativeElement.contains(e.relatedTarget as Node | null)) this.close();
   }
+
+  private key(): string { return 'hydra-last-' + this.remember(); }
 
   private close(): void {
     this.open.set(false);

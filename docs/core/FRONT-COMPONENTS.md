@@ -18,6 +18,9 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `AskService` | A question before an action: `if (await asker.ask({ title, text, yes, no, danger }))`; `askWhy` asks a reason (`min` letters, `written` gives back a reason that could not be sent) | — | `confirm()` of the browser, `p-confirmdialog` |
 | Messages (T138) | `MessageService.add({ severity, summary, detail })`, the same call as before, answered by `shared/ui/messages.service.ts`. **An error stays**: until it is closed, until the same act works, or until the page changes after 6 seconds. Success 5 s, warning 10 s. With a `hydra-panel` open, the error is written above its buttons. One `<p-toast>` only, in `app.component` (guard) | — | A second `<p-toast>`, a `life` on an error |
 | `hydra-alert` (T138) | What happened, then what to do, where the person looks; it never leaves by itself | `tone` (info, wait, bad, ok), `title`, `text`, `closable`, a button inside | Alert classes made by hand |
+| `hydra-peek` (T138) | A small card with more about what is read: mouse, keyboard or finger, from the bottom on a phone; Échap closes only it. Never the only place for something needed to decide | `label`, `(opened)` to ask the server then | `title`, `pTooltip` used as help |
+| `hydra-bar` (T138) | How far something is (« Payé, en validation, reste »), each part also written. The amounts come from the server | `label`, `parts` | Bars made by hand |
+| `hydra-loading` (T138) | The shape of what is coming, after 300 ms, so the page does not jump | `lines` | « Chargement… » alone |
 | `hydra-status` | Colour + icon + word | `tone` (ok, wait, bad, info, off), `label` | Local tags |
 | `hydra-money` | `12 345,678`, red with sign if negative, « — » if unknown (never 0) | `value`, `signed`, `unit` | Local pipes |
 | `hydra-list-row` | Icon, title, detail, late mark, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `late`, `count`, `link`, `params` | Tiles and cards |
@@ -30,7 +33,8 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 |---|---|
 | `hydra-field` | Label, « facultatif », help, origin of a filled value, error under the field |
 | `hydra-money-input` | Accepts `1250,5` and `1 250,500`; shows 3 decimals; a 4th decimal is refused, never rounded |
-| `hydra-pick` | One choice in a list with search: accents ignored, keyboard, finger. Same piece for third party (`remote`: search on the server), chantier and account |
+| `hydra-pick` | One choice in a list with search: accents ignored, keyboard, finger. Same piece for third party (`remote`: search on the server), chantier and account. `remember="chantier"` puts the last choice of this device first (T138) |
+| `hydra-date-input` | Always jj/mm/aaaa; `quick="past"` adds « Aujourd'hui » and « Hier », `quick="due"` « Aujourd'hui » and « Fin du mois » (T138) |
 | `hydra-choice` | Two to four choices side by side, icon + word |
 | `hydra-control-points` | What the company's checks say before an action, with the reason when one is asked; `mayGoOn(points, reason)` tells if the button may be pressed (`docs/modules/platform/controles.md`) |
 | `hydra-reason-button` | An action that takes something back and needs a written reason |

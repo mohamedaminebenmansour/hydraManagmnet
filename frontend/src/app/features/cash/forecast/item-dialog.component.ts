@@ -45,7 +45,7 @@ export function itemErrors(r: ItemRequest, today: string | null): Record<string,
             <hydra-money-input inputId="fi-amount" [value]="amount()" [invalid]="!!shown('amount')" (valueChange)="amount.set($event); dirty.set(true)" />
           </hydra-field>
           <hydra-field label="Date prévue" for="fi-date" [error]="shown('dueDate')" [help]="direction() === 'IN' ? 'Le jour où vous pensez être payé.' : ''">
-            <hydra-date-input inputId="fi-date" [value]="dueDate()" (valueChange)="dueDate.set($event); dirty.set(true)" />
+            <hydra-date-input inputId="fi-date" quick="due" [value]="dueDate()" (valueChange)="dueDate.set($event); dirty.set(true)" />
           </hydra-field>
         </div>
         <label class="check"><input type="checkbox" [checked]="monthly()" (change)="monthly.set(!monthly()); dirty.set(true)" /> Chaque mois, le même jour</label>

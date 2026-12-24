@@ -12,12 +12,14 @@ import { SourceReasonComponent } from '../source/reason-field.component';
 import { FileInputComponent } from '@app/shared/forms/file-input.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
+import { BarComponent, BarPart } from '@app/shared/ui/bar.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { NextComponent } from '@app/shared/ui/next.component';
-import { OperationApi, OperationKind, OperationResult } from './operation.api';
+import { PeekComponent } from '@app/shared/ui/peek.component';
+import { OpenInvoice, OperationApi, OperationKind, OperationResult } from './operation.api';
 import { OperationOptionsComponent } from './operation-options.component';
 import { OperationWithholdingComponent } from './operation-withholding.component';
 import { OperationStart, OperationState } from './operation.state';
@@ -33,8 +35,8 @@ const TYPES: Record<string, string> = { SUPPLIER: 'Fournisseur', SUB: 'Sous-trai
  */
 @Component({
   selector: 'app-operation-form',
-  imports: [DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
-    OperationOptionsComponent, OperationWithholdingComponent, PickComponent, SourceReasonComponent],
+  imports: [BarComponent, DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
+    OperationOptionsComponent, OperationWithholdingComponent, PeekComponent, PickComponent, SourceReasonComponent],
   providers: [OperationState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './operation-form.component.html',
@@ -56,6 +58,11 @@ export class OperationFormComponent implements OnInit {
 
   protected readonly kinds = KINDS;
   protected readonly money = moneyText;
+  /** Amounts of the server, as they are. « En validation » only when there is some. */
+  protected progress(f: OpenInvoice): BarPart[] {
+    return [{ label: 'Payé', value: f.paid, tone: 'done' }, ...(f.inProgress ? [{ label: 'En validation', value: f.inProgress, tone: 'doing' as const }] : []),
+      { label: 'Reste à payer', value: f.leftToPay, tone: 'left' }];
+  }
   protected readonly busy = signal(false);
   protected readonly refused = signal('');
   protected readonly whoOptions = signal<PickOption[]>([]);

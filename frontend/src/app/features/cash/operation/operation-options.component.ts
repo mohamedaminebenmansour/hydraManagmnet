@@ -25,7 +25,7 @@ import { OperationState } from './operation.state';
     </button>
     <div id="op-more" class="in" [hidden]="!open()">
       <hydra-field label="Date" for="op-date" [error]="s.tried() ? s.problems().date : ''">
-        <hydra-date-input inputId="op-date" [value]="s.date()" (valueChange)="s.date.set($event)" />
+        <hydra-date-input inputId="op-date" quick="past" [value]="s.date()" (valueChange)="s.date.set($event)" />
       </hydra-field>
 
       @if (s.kind() === 'OUT') {

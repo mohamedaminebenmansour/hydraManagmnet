@@ -22,6 +22,8 @@ export interface Who { partyId: string; name: string; type: string; factureId: s
 
 export interface OpenInvoice {
   id: string; reference: string | null; dueDate: string | null; leftToPay: number; projectId: string; projectName: string;
+  /** Where the invoice is: « Détail » shows it. Absent from an older answer. */
+  netToPay?: number; paid?: number; inProgress?: number;
 }
 
 export interface Prepared {

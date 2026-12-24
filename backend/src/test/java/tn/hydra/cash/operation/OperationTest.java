@@ -95,6 +95,8 @@ class OperationTest {
 
         ok(post(s, API, payment(UUID.randomUUID(), "190", invoice)));
         String next = get(s, API + "/prepare?kind=OUT&factureId=" + invoice).body();
+        assertThat(JsonPath.<Number>read(next, "$.invoice.netToPay").doubleValue()).isEqualTo(1190.0);   // T138: where the invoice is, said by the server
+        assertThat(JsonPath.<Number>read(next, "$.invoice.paid").doubleValue() + JsonPath.<Number>read(next, "$.invoice.inProgress").doubleValue()).isEqualTo(190.0);
         assertThat(JsonPath.<Number>read(next, "$.amount").doubleValue()).isEqualTo(1000.0);
         assertThat(JsonPath.<String>read(next, "$.label")).isEqualTo("Facture FA-112, solde");
         assertThat(JsonPath.<String>read(next, "$.accountId")).isEqualTo(bank.toString());   // the habit of this person
