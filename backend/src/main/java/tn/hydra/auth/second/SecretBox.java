@@ -21,7 +21,7 @@ import java.util.HexFormat;
  * Without a key (a test server) the secret is kept open, and the server says so when it starts.
  */
 @Component
-class SecretBox {
+public class SecretBox {
 
     private static final String CLOSED = "v1:", OPEN = "open:";
     private static final int IV = 12, TAG_BITS = 128;
@@ -34,7 +34,7 @@ class SecretBox {
         if (this.key == null) LoggerFactory.getLogger(SecretBox.class).warn("HYDRA_SECRET_KEY is empty: the secrets of the sign-in in two steps are not encrypted. Never on a real server.");
     }
 
-    byte[] random(int size) {
+    public byte[] random(int size) {
         byte[] b = new byte[size];
         random.nextBytes(b);
         return b;
@@ -55,8 +55,8 @@ class SecretBox {
         return cipher(Cipher.DECRYPT_MODE, Arrays.copyOf(all, IV), Arrays.copyOfRange(all, IV, all.length), owner);
     }
 
-    /** For a long random text that is only compared: a code on paper, the cookie of a device. */
-    String print(String text) {
+    /** For a long random text that is only compared: a code on paper, the cookie of a device, the token of a phone. */
+    public String print(String text) {
         try {
             if (key == null) return HexFormat.of().formatHex(sha256(text));
             Mac mac = Mac.getInstance("HmacSHA256");

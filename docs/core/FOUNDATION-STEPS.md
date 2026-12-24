@@ -40,7 +40,7 @@ Decisions behind it: `docs/plan-metier/35-FONDATION-V1-V2-V3.md` §10–§12 (D1
 | Third parties | Table `party` (with `supplier` flag), referenced by `purchase_order.supplier_party_id` |
 | Front | Menu hard-coded in `frontend/src/app/features/shell/shell.component.ts`; each list built differently |
 | Server | Render `hydraManagmnet` (Oregon, free, Docker). New `hydra-api-fra` (Frankfurt) created, waiting for 8 secrets from the owner; `render.yaml` on branch `fix/a0-security-deps` already targets it. Vercel project `hydra-managmnet` proxies `/api` to Render (`frontend/vercel.json`) |
-| Mobile | `hydra_v0` (separate repo, Flutter) is **frozen**: no new features until step M1 (after the office V1 money flow, D123). Its rules are in docs 37 and 38 |
+| Mobile | `hydra_v0` (separate repo, Flutter) was frozen by D123. The owner started steps 0 to 4 of its plan on 24/12/2026 (D255); steps 5 to 9 wait for the test on site. Its rules are in its own `docs/` |
 | Mock-up | Shell + 5 page types: `docs/core/maquette/socle.html` (reference copy; the clickable version is a private Claude artifact on the owner's first account) |
 
 ## 3. Step 0 — tidy up (owner, no code)

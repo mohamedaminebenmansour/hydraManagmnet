@@ -13,7 +13,7 @@ Click budget (DS-03): at each sign-in, one field and one press more; none on a k
 - **DE3 — On only after a first good code.** A phone that did not read the image locks nobody out.
 - **DE4 — Eight codes on paper**, each works once. The server keeps only their print; they are shown once.
 - **DE5 — A code works once**, 30 seconds before or after its time at most. Wrong codes count with the wrong passwords: 5 in 15 minutes and the door closes, and a good password does not open it again.
-- **DE6 — A known device** is not asked again for the days the company chose (30; 0 = ask every time). The person ticks the box. A new password, « Déconnecter mes autres appareils », a stop or a reset forget the devices. A shorter time counts for the devices already known.
+- **DE6 — A known device** is not asked again for the days the company chose (30; 0 = ask every time). The person ticks the box. A new password, « Déconnecter mes autres appareils », a stop or a reset forget the devices, and stop the phones of the site app (`connexion-telephone.md`). A shorter time counts for the devices already known.
 - **DE7 — Phone and paper lost**: a person with `USER_UPDATE` resets it, never his own and never the gérant's, after speaking with the person. The person is signed out everywhere and receives an e-mail. For the gérant: `hydra second-step-off <e-mail>` on the server.
 - **DE8 — The secret of a phone is encrypted** (AES-GCM) with a key that is only on the server (`HYDRA_SECRET_KEY`), so a copy of the database gives no code. It never appears in the history or in an answer after the setup.
 - **DE9 — Every event is in the journal**: on, off, reset, new codes, paper code used, wrong code, rule changed.
