@@ -69,4 +69,28 @@ describe('« Saisies de terrain » (V1.8)', () => {
     c.difference.set('Remise');
     expect(c.body()?.cash?.differenceReason).toBe('Remise');
   });
+
+  it('a zero too many: « Accepter » waits for a reason, and sends it (D249)', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService] });
+    const f = TestBed.createComponent(FieldDecisionComponent), http = TestBed.inject(HttpTestingController);
+    const settle = async () => { f.detectChanges(); await new Promise(r => setTimeout(r, 350)); };
+    f.componentRef.setInput('entry', entry({ kind: 'WORK', amount: null, quantity: 3000, uom: 'ML' }));
+    f.detectChanges();
+    http.expectOne('/api/field-entries/e1/options').flush({ parties: [], suggestedPartyId: null, locations: [], orders: [], items: [], pots: [], contracts: [],
+      articles: [{ key: 'a1', label: 'Pose', lot: 'LOT 1', unit: 'ML', market: 300, done: 0 }] });
+    const c = f.componentInstance;
+    c.setArticle('a1');
+    await settle();
+    http.expectOne('/api/field-entries/e1/check').flush([{ code: 'SITE_OVER', mode: 'REASON', label: 'Plus que le bordereau', text: '« Pose » : 3 000 ML faits en tout, pour 300 au bordereau.' }]);
+    f.detectChanges();
+    expect(f.nativeElement.textContent).toContain('3 000 ML faits en tout');
+    expect(c.mayGoOn()).toBeFalse();
+    c.goOn.set('Vérifié avec le chef');
+    c.accept();
+    expect(http.expectOne('/api/field-entries/e1/accept').request.body).toEqual(jasmine.objectContaining({ reason: 'Vérifié avec le chef' }));
+    c.quantity.set(300);
+    await settle();
+    http.expectOne('/api/field-entries/e1/check').flush([]);
+    expect(c.mayGoOn()).toBeTrue();
+  });
 });

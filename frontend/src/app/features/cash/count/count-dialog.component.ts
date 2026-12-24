@@ -49,7 +49,7 @@ import { CashCountService } from '@app/core/services/cash-count.service';
             @for (d of denominations; track d) {
               <div class="cell">
                 <label [for]="'cnt-' + d">{{ label(d) }}</label>
-                <p-inputnumber [inputId]="'cnt-' + d" [ngModel]="pieces()[d] ?? null" (ngModelChange)="set(d, $event)"
+                <p-inputnumber locale="fr-FR" [inputId]="'cnt-' + d" [ngModel]="pieces()[d] ?? null" (ngModelChange)="set(d, $event)"
                                [min]="0" [max]="100000" placeholder="0" styleClass="w-100" />
               </div>
             }
@@ -57,7 +57,7 @@ import { CashCountService } from '@app/core/services/cash-count.service';
         } @else {
           <div class="cell">
             <label for="cnt-total">Total compté (TND)</label>
-            <p-inputnumber inputId="cnt-total" [ngModel]="typedTotal()" (ngModelChange)="typedTotal.set($event)" mode="decimal"
+            <p-inputnumber locale="fr-FR" inputId="cnt-total" [ngModel]="typedTotal()" (ngModelChange)="typedTotal.set($event)" mode="decimal"
                            [min]="0" [minFractionDigits]="3" [maxFractionDigits]="3" styleClass="w-100" />
           </div>
         }

@@ -75,7 +75,7 @@ const NO_LOT = [
               @if (lines().length > 1) {
                 <div class="field">
                   <label [for]="'ck-%' + i">Part (%)</label>
-                  <p-inputnumber [inputId]="'ck-%' + i" [ngModel]="l.percent" (ngModelChange)="patch(i, { percent: $event })" mode="decimal"
+                  <p-inputnumber locale="fr-FR" [inputId]="'ck-%' + i" [ngModel]="l.percent" (ngModelChange)="patch(i, { percent: $event })" mode="decimal"
                                  [maxFractionDigits]="6" [min]="0" [max]="100" styleClass="w-100" />
                   @if (s.amount != null && l.percent) { <small>soit {{ fmt(s.amount * l.percent / 100) }}</small> }
                 </div>

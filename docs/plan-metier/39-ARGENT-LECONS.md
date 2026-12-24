@@ -353,6 +353,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 **D247 (24/12/2026, owner's words, T119)**: who opens a folder is limited at first and each company changes it; « Bordereaux et DQE » has its own rights, the ones of the client's prices. `docs/modules/document/acces-dossiers.md`.
 
 **D246 (24/12/2026, owner's go, T118)**: a balance typed at the start is « non vérifié » until another person names the paper it was compared with. The owner may verify what he typed. A correction brings the mark back. The mark changes no amount and blocks no payment.
+**D248 (24/12/2026, owner's go, T120)**: a received delivery typed wrong is cancelled whole, with a reason; its articles leave the stock and its order waits for them again. The line of an order says the article and the unit received. `docs/modules/purchase/annuler-reception.md` AR1 to AR6.
+**D249 (24/12/2026, owner's go, T120)**: what is almost always a typing mistake (a zero too many, the same cheque number, the same thing twice) is a control of the company, on payments and on the entries of the site too; the approver reads what was said. A client bill issued by mistake goes back to draft while the client has nothing in hand. `docs/modules/platform/controles.md` CT7.
 
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;

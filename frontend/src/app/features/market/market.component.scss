@@ -40,3 +40,4 @@
 .sub { margin: var(--hy-2) 0 0; font-size: var(--hy-text-l); }
 @media (max-width: 860px) { .top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .checks li { grid-template-columns: minmax(0, 1fr); gap: var(--hy-1); } }
+.take-back { justify-self: start; }

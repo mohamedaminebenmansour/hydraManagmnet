@@ -159,6 +159,13 @@ public class MarketController {
         return new Warnings(decomptes.issue(access.me(auth), did, body == null ? null : body.version(), body == null ? null : body.reason()));
     }
 
+    /** D249: only while the client has nothing in hand. Answers the draft that takes its place. */
+    @PostMapping("/decomptes/{did}/take-back")
+    @PreAuthorize(ISSUE)
+    public Map<String, UUID> takeBack(@PathVariable UUID did, @RequestBody IssueBody body, Authentication auth) {
+        return Map.of("id", decomptes.takeBack(access.me(auth), did, body == null ? null : body.version(), body == null ? null : body.reason()));
+    }
+
     @DeleteMapping("/decomptes/{did}")
     @PreAuthorize(WRITE)
     public ResponseEntity<Void> abandon(@PathVariable UUID did, @RequestParam Integer version, Authentication auth) {
