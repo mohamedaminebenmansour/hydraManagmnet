@@ -10,7 +10,7 @@ Roles: chef de chantier, conducteur, ingénieur and métreur write; the chef de 
 ## 2. Rules
 - **TP1 — Photo first.** At least one photo, 5 at most. A company may make it optional.
 - **TP2 — The site sees no price.** The form asks none. Prices and amounts are only for who holds « Voir les prix du client ».
-- **TP3 — The same work of the same day is asked again.** Same words, or same article and quantity, on the same chantier: HYDRA names who wrote it, the person says « C'est un autre travail ». The same record sent twice by the network is one.
+- **TP3 — The same work of the same day is asked again.** Same words (accents, capitals, one letter or the small words may differ; the numbers may not), or same article and quantity, on the same chantier: HYDRA names who wrote it, the person says « C'est un autre travail ». The same record sent twice by the network is one.
 - **TP4 — Who asked, and on what paper.** The name is optional (nobody asked: found on the site). Without a written order the page says so until it is joined; it can be joined at any time, also after the request.
 - **TP5 — Late.** When the client has received nothing after the days of the company (7 on the first day), the line is late. HYDRA says also when the work was written days after.
 - **TP6 — The price.** Of the article, when one is chosen with the same unit and its price is not provisional; else a person writes it. A line without a price is on the home page and never holds the others.
