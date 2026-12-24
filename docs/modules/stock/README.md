@@ -4,6 +4,7 @@
 
 ## 1. What it does
 Articles, stock locations, moves (in, out, transfer), quantities.
+**Plan, no code**: where the material is and who answers for it (T143 to T145, T41): `suivi-materiel.md`, its screens `suivi-ecrans.md`, why `suivi-scenarios.md`.
 
 ## 2. Where the code is
 | What | Where |
@@ -23,8 +24,7 @@ Articles, stock locations, moves (in, out, transfer), quantities.
 
 ## 4. Read next, in this order
 1. `sortie.md` — the exit: article, who took it, cause and photo of a loss (T117)
-2. `suivi-materiel.md` — plan, no code: where the material is and who answers for it (T143 to T145, T41); `suivi-ecrans.md` its screens and the shared pieces they need; `suivi-scenarios.md` why
-3. `docs/plan-metier/42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` — later phase, do not build now
+2. `docs/plan-metier/42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` — later phase, do not build now
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/src/main/java/tn/hydra/stock/ARCHITECTURE.md`
