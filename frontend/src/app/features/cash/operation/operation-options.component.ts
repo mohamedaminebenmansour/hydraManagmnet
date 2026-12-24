@@ -130,7 +130,7 @@ export class OperationOptionsComponent {
     effect(onCleanup => {
       const site = this.s.kind() === 'OUT' && this.seesOrders ? this.s.project() : null;
       if (!site) { this.orders.set([]); return; }
-      const call = this.purchases.loadBcs(true, site, 'CONFIRMED').subscribe(list => this.orders.set(list.map(o => ({ id: o.id, label: o.reference || 'Sans numéro' }))));
+      const call = this.purchases.loadBcs(true, site, 'CONFIRMED').subscribe(list => this.orders.set(list.map(o => ({ id: o.id, label: o.number || o.reference || 'Sans numéro' }))));
       onCleanup(() => call.unsubscribe());
     });
   }

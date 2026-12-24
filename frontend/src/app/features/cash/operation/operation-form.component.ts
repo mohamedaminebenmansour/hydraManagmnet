@@ -5,6 +5,7 @@ import { Subject, catchError, debounceTime, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { CashService } from '@app/core/services/cash.service';
+import { ControlPointsComponent, mayGoOn } from '@app/shared/control-points.component';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { SourceReasonComponent } from '../source/reason-field.component';
@@ -32,7 +33,7 @@ const TYPES: Record<string, string> = { SUPPLIER: 'Fournisseur', SUB: 'Sous-trai
  */
 @Component({
   selector: 'app-operation-form',
-  imports: [DatePipe, ButtonComponent, ChoiceComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
+  imports: [DatePipe, ButtonComponent, ChoiceComponent, ControlPointsComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, MoneyInputComponent, NextComponent,
     OperationOptionsComponent, OperationWithholdingComponent, PickComponent, SourceReasonComponent],
   providers: [OperationState],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -128,6 +129,7 @@ export class OperationFormComponent implements OnInit {
     if (blocked) return this.showFirst('[aria-invalid], .bad');
     // An answer still on its way says nothing about what is written now: the server decides.
     if (send && !this.s.checking() && !this.s.preview().canSend) return this.showFirst('.BLOCK');
+    if (send && !this.s.checking() && !mayGoOn(this.s.preview().points ?? [], this.s.controlReason())) return this.showFirst('#cp-reason');
     this.busy.set(true);
     this.s.send(send).subscribe({
       next: r => this.attach(r),

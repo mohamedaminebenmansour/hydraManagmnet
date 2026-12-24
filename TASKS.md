@@ -189,6 +189,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | review | `claude/project-thread-y2qf50` | T116, T106 step 1 |
 | T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | review | `claude/project-thread-y2qf50` | T117 |
 | T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | review | `claude/project-thread-qxx5pe` | T110 |
+| T120 | **Real mistakes that HYDRA did not stop or could not repair**: cancel a received delivery, wrong article or unit, cheque used twice, a zero too many, same entry twice, bill issued by mistake (`docs/modules/purchase/annuler-reception.md`, `docs/modules/platform/controles.md` CT7, V132, D248, D249) | claude | review | `fix/real-mistakes` | T118, T119 |
 | T121 | **Sign-in in two steps**, asked of whom the company chooses (`docs/modules/user/connexion-deux-etapes.md`, V133, D250) | claude | review | `claude/project-thread-y2qf50` | T118 |
 | T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | review | `claude/project-thread-y2qf50-step8` | T121 |
 
@@ -212,6 +213,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **Real mistakes (claude, 2026-12-24)** — T120, branch `fix/real-mistakes`, migration **V132**, D248, D249. Merge after PR 237 (V130) and PR 238 (V131). Next free: V133, D250, T121. A new check of the company is one line in `guard/Control`; a question with a reason is `AskService.askWhy`.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 

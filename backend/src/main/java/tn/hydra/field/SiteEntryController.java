@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.document.service.DownloadFile;
 
 import java.util.List;
@@ -104,6 +105,13 @@ public class SiteEntryController {
     public SiteEntryQuery.Detail accept(@PathVariable UUID id, @RequestBody(required = false) SiteEntryService.Accept body,
                                         Authentication auth) {
         return service.accept(auth, id, body);
+    }
+
+    /** D249: what the company's checks say before « Accepter ». Writes nothing. */
+    @PostMapping("/{id}/check")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    public List<ControlGate.Point> check(@PathVariable UUID id, @RequestBody SiteEntryService.Accept body, Authentication auth) {
+        return service.check(auth, id, body);
     }
 
     @PostMapping("/{id}/refuse")

@@ -25,7 +25,7 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
         <summary><i class="pi pi-sliders-h" aria-hidden="true"></i> Règles de la trésorerie</summary>
         <div class="csc-field">
           <label for="csc-limit">Au-delà de ce montant, une autre personne valide (TND)</label>
-          <p-inputNumber inputId="csc-limit" [(ngModel)]="limit" mode="decimal" [min]="0"
+          <p-inputNumber locale="fr-FR" inputId="csc-limit" [(ngModel)]="limit" mode="decimal" [min]="0"
                          [minFractionDigits]="0" [maxFractionDigits]="3" />
         </div>
         <fieldset class="csc-field">
@@ -39,7 +39,7 @@ import { BANK_CONTROL_OPTIONS, BankCreateControl } from '@app/core/models/bank.m
         </fieldset>
         <div class="csc-field">
           <label for="csc-gap">Écart de caisse accepté sans décision (TND)</label>
-          <p-inputNumber inputId="csc-gap" [(ngModel)]="tolerance" mode="decimal" [min]="0" [max]="1000"
+          <p-inputNumber locale="fr-FR" inputId="csc-gap" [(ngModel)]="tolerance" mode="decimal" [min]="0" [max]="1000"
                          [minFractionDigits]="0" [maxFractionDigits]="3" />
           <small class="csc-note">Jusqu'à ce montant, l'écart d'un comptage devient un coût tout de suite. Au-delà, le gérant décide.</small>
         </div>

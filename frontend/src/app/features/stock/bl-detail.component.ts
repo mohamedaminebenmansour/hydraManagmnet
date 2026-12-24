@@ -6,6 +6,7 @@ import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.
 import { MessageService } from 'primeng/api';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
+import { AskService } from '@app/shared/ui/ask.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/stock.model';
@@ -46,12 +47,16 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
               }
             </tbody>
           </table>
-          <div class="actions">
+          @if (bl()?.status === 'CANCELLED') { <p class="cancelled">Cette réception ne compte plus : ses articles sont sortis du stock et la commande les attend de nouveau. Le motif est dans l'historique.</p> }
+          @if (canMove() && bl()?.status !== 'CANCELLED') { <div class="actions">
             @if (bl()?.status === 'DRAFT' && canMove()) {
               <button pButton label="Poster (réceptionner)" icon="pi pi-check" [loading]="posting()" (click)="post()"></button>
               <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
             }
-          </div>
+            @if (bl()?.status === 'POSTED' && canMove()) {
+              <button pButton label="Annuler la réception" icon="pi pi-undo" severity="danger" [outlined]="true" [loading]="posting()" (click)="takeBack()"></button>
+            }
+          </div> }
         </div>
         <hydra-history kind="RECEIPT" [id]="bl()!.id" [mark]="bl()" />
       } @else if (loading()) { <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div> }
@@ -76,6 +81,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
     .actions { display: flex; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
     .doc-link { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; }
     .doc-link i { color: #dc2626; }
+    .cancelled { color: var(--hy-ink-2); }
     .doc-label { font-weight: 600; color: #475569; margin-right: 4px; }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
     .loading { text-align: center; padding: 40px; color: #64748b; }
@@ -84,6 +90,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
 export class BlDetailComponent implements OnInit {
   private purchase = inject(PurchaseService);
   private documentService = inject(DocumentService); // PHASE-B-DOC-VIEW
+  private asker = inject(AskService);
   private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -109,6 +116,19 @@ export class BlDetailComponent implements OnInit {
   cancel(): void {
     const bl = this.bl(); if (!bl) return;
     this.purchase.cancelBl(bl.id, 'Annulé').subscribe(updated => { if (updated) { this.bl.set(updated); this.msgs.add({ severity: 'info', summary: 'BL annulé' }); } });
+  }
+
+  /** D248: the wrong article, unit, quantity or chantier was received. Nothing is erased; the right delivery is typed again. */
+  async takeBack(): Promise<void> {
+    const bl = this.bl(); if (!bl) return;
+    const reason = await this.asker.askWhy({ title: 'Annuler cette réception ?', why: 'Pourquoi ?', yes: 'Annuler la réception', no: 'La garder', danger: true,
+      text: 'Ses articles sortent du stock et la commande les attend de nouveau. Saisissez ensuite la bonne réception.' });
+    if (!reason) return;
+    this.posting.set(true);
+    this.purchase.cancelBl(bl.id, reason).subscribe(updated => {
+      this.posting.set(false);
+      if (updated) { this.bl.set(updated); this.msgs.add({ severity: 'success', summary: 'Réception annulée', detail: 'Saisissez maintenant la bonne réception.' }); }
+    });
   }
 
 

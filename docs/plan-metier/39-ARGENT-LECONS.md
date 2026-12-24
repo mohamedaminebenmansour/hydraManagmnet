@@ -353,6 +353,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 **D247 (24/12/2026, owner's words, T119)**: who opens a folder is limited at first and each company changes it; « Bordereaux et DQE » has its own rights, the ones of the client's prices. `docs/modules/document/acces-dossiers.md`.
 
 **D246 (24/12/2026, owner's go, T118)**: a balance typed at the start is « non vérifié » until another person names the paper it was compared with. The owner may verify what he typed. A correction brings the mark back. The mark changes no amount and blocks no payment.
+**D248 (24/12/2026, owner's go, T120)**: a received delivery typed wrong is cancelled whole, with a reason; its articles leave the stock and its order waits for them again. The line of an order says the article and the unit received. `docs/modules/purchase/annuler-reception.md` AR1 to AR6.
+**D249 (24/12/2026, owner's go, T120)**: what is almost always a typing mistake (a zero too many, the same cheque number, the same thing twice) is a control of the company, on payments and on the entries of the site too; the approver reads what was said. A client bill issued by mistake goes back to draft while the client has nothing in hand. `docs/modules/platform/controles.md` CT7.
 
 **D250 (24/12/2026, owner's go, T121)**: the company chooses who signs in with a password and a code of the phone: nobody, the money and administration rights, or everybody. Free application, no SMS. Paper codes for a lost phone; a responsible person resets, the server resets the gérant. `docs/modules/user/connexion-deux-etapes.md` DE1 to DE9.
 

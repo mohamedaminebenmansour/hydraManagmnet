@@ -67,6 +67,9 @@ status = Statut | DRAFT:Brouillon, POSTED:Validée, CANCELLED:Annulée
 received_at = Reçu le | time
 location_id = Emplacement | ref:stock_location
 document_id = Bon numérisé | file
+cancelled_at = Annulée le | time
+cancelled_by = Annulée par | ref:app_user
+cancel_reason = Raison de l'annulation
 
 [bon_livraison_line] Ligne (title = item_id)
 bon_livraison_id = -
@@ -378,6 +381,7 @@ issued_at = Émis le | time
 opening = Situation de départ | bool
 opening_received = Déjà encaissé au départ | money
 opening_reason = Raison
+cancel_reason = Raison de l'annulation
 
 [mkt_decompte_line] Quantité du décompte (title = bordereau_line_id)
 decompte_id = -

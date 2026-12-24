@@ -120,13 +120,13 @@
             </div>
           }
           @case ('INTEGER') {
-            <p-inputNumber [(ngModel)]="formCharacteristics[entry.key]"
+            <p-inputNumber locale="fr-FR" [(ngModel)]="formCharacteristics[entry.key]"
                            [min]="0" mode="decimal" [showButtons]="true"
                            [suffix]="entry.spec.unit ? ' ' + entry.spec.unit : ''"
                            styleClass="w100" />
           }
           @case ('NUMBER_WITH_UNIT') {
-            <p-inputNumber [(ngModel)]="formCharacteristics[entry.key]"
+            <p-inputNumber locale="fr-FR" [(ngModel)]="formCharacteristics[entry.key]"
                            [min]="0" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="3"
                            [suffix]="entry.spec.unit ? ' ' + entry.spec.unit : ''"
                            styleClass="w100" />
@@ -139,10 +139,10 @@
             <div class="oc-troncons">
               @for (tr of formTroncons; track $index) {
                 <div class="oc-troncon">
-                  <p-inputNumber [(ngModel)]="tr.de_mm" [min]="0" mode="decimal"
+                  <p-inputNumber locale="fr-FR" [(ngModel)]="tr.de_mm" [min]="0" mode="decimal"
                                  suffix=" mm DE" styleClass="oc-tr-inp" />
                   <p-select [options]="['10','16']" [(ngModel)]="tr.pn_bar" styleClass="oc-tr-pn" />
-                  <p-inputNumber [(ngModel)]="tr.longueur_m" [min]="0" mode="decimal"
+                  <p-inputNumber locale="fr-FR" [(ngModel)]="tr.longueur_m" [min]="0" mode="decimal"
                                  [minFractionDigits]="0" [maxFractionDigits]="3"
                                  suffix=" m" styleClass="oc-tr-inp" />
                   <button type="button" class="oc-tr-rm" (click)="removeTroncon($index)"

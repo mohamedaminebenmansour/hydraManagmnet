@@ -165,6 +165,24 @@ describe('Marchés clients pages (T27)', () => {
     expect(rows[1]).toContain('Plus dans le bordereau');
   });
 
+  it('only the last bill that the client does not have goes back to draft (D249)', () => {
+    setup(MarketComponent, { id: 'm1' });
+    const figures: Figures = { worksHt: 100, previousHt: 0, periodHt: 100, vat: 19, periodTtc: 119, retention: 0, advanceRepaid: 0, rs: 0, vatWithheld: 0, net: 119 };
+    const life = (steps: unknown[]) => ({ bills: [{ id: 'd1', number: 1, opening: false, day: '2026-10-31', amount: 119, paid: 0, left: 119, state: { code: 'TO_FILE', since: null, due: null, lateDays: 0 },
+      paidOn: null, daysToPay: null, steps, next: ['FILED'] }], receipts: [], unplaced: 0, delay: { days: null, bills: 0, toAccept: null, toPay: null }, acceptDays: 8, payDays: 60, rights: { steps: true, place: true } });
+    const text = (steps: unknown[]) => {
+      const f = TestBed.createComponent(MarketComponent), http = TestBed.inject(HttpTestingController);
+      f.detectChanges();
+      http.expectOne('/api/markets/m1').flush(detail({ life: life(steps) as never, decomptes: [{ id: 'd1', number: 1, clientRef: null, periodEnd: '2026-10-31', status: 'ISSUED', note: null, figures, issuedBy: 'Gérant', version: 1 }] }));
+      f.detectChanges();
+      Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[role=tab]')).find(t => t.textContent!.includes('Décomptes'))!.click();
+      f.detectChanges();
+      return f.nativeElement.textContent as string;
+    };
+    expect(text([])).toContain('le reprendre en brouillon');
+    expect(text([{ id: 's1', kind: 'FILED', day: '2026-11-02', note: null, by: 'Finance' }])).not.toContain('le reprendre en brouillon');
+  });
+
   it('who may only read sees no button to write', () => {
     setup(MarketComponent, { id: 'm1' });
     const f = TestBed.createComponent(MarketComponent);

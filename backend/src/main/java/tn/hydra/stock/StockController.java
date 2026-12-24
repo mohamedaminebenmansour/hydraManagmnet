@@ -25,9 +25,11 @@ import org.springframework.security.core.Authentication;
 public class StockController {
 
     private final StockService service;
+    private final MoveByHand byHand;
 
-    public StockController(StockService service) {
+    public StockController(StockService service, MoveByHand byHand) {
         this.service = service;
+        this.byHand = byHand;
     }
 
     // ── items ───────────────────────────────────────────────────────────
@@ -147,7 +149,7 @@ public class StockController {
     public StockService.MoveResponse reverse(@PathVariable UUID id,
                                              @RequestBody(required = false) StockService.ReverseRequest body,
                                              Authentication auth) {
-        return service.reverse(auth, id, body);
+        return byHand.reverse(auth, id, body);
     }
 
     /** Link an EXISTING document to an EXISTING move (junction table — no UPDATE of the move). */

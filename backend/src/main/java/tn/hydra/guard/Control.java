@@ -12,6 +12,7 @@ public enum Control {
     ATTACHMENT_UNSIGNED(Group.BILL, "Attachement non signé", "Le décompte part sans attachement signé par le client.", Mode.WARN),
     SIGNED_DIFFERENT(Group.BILL, "Quantité différente du papier signé", "Le cumul du décompte n'est pas celui que le client a signé.", Mode.WARN),
     SIGNED_OTHER_NAME(Group.BILL, "Signé au nom d'une autre entreprise", "Le papier n'est ni à votre raison sociale ni au nom d'un de vos groupements.", Mode.WARN),
+    BILL_OVER(Group.BILL, "Plus que le marché", "Le cumul d'un article dépasse de beaucoup la quantité du marché.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
 
     SUB_NOT_SIGNED(Group.SUB, "Contrat pas signé", "Le travail d'un sous-traitant est validé avant son contrat signé.", Mode.WARN),
     SUB_APPROVAL(Group.SUB, "Accord de l'acheteur public", "L'acheteur public n'a pas encore accepté ce sous-traitant, ou personne n'a dit s'il le faut.", Mode.WARN),
@@ -24,9 +25,17 @@ public enum Control {
     ORDER_APPROVER(Group.ORDER, "Commande sans visa", "Aucun circuit de visa ne s'applique à cette commande : personne d'autre ne la voit avant qu'elle parte.", Mode.WARN,
             new BigDecimal("1000")),
     ORDER_DUPLICATE(Group.ORDER, "Commande en double", "La même quantité du même article est déjà commandée pour ce chantier.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("30")),
-    ORDER_OVER_MARKET(Group.ORDER, "Plus que le besoin du chantier", "Le total commandé dépasse ce qu'il faut pour les quantités du marché.", Mode.WARN, "Dépassement accepté", "%", BigDecimal.ZERO);
+    ORDER_OVER_MARKET(Group.ORDER, "Plus que le besoin du chantier", "Le total commandé dépasse ce qu'il faut pour les quantités du marché.", Mode.WARN, "Dépassement accepté", "%", BigDecimal.ZERO),
+    DELIVERY_INVOICED(Group.ORDER, "Réception annulée après la facture", "Une réception s'annule alors que la facture du fournisseur est déjà validée sur la même commande.", Mode.WARN),
 
-    public enum Group { BILL, SUB, ORDER }
+    PAY_SAME(Group.PAY, "Paiement qui ressemble à un autre", "Même bénéficiaire et même montant, à quelques jours près.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("7")),
+    PAY_CHEQUE(Group.PAY, "Chèque déjà utilisé", "Un autre paiement du même compte porte déjà ce numéro de chèque, pour une autre personne ou un autre jour.", Mode.REASON),
+    PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),
+
+    SITE_OVER(Group.SITE, "Plus que le bordereau", "La quantité acceptée dépasse de beaucoup celle du bordereau : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
+    SITE_TWICE(Group.SITE, "Saisie déjà faite", "Le même jour, une autre saisie du chantier dit la même chose.", Mode.WARN);
+
+    public enum Group { BILL, SUB, ORDER, PAY, SITE }
 
     /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. BLOCK: refused. */
     public enum Mode { OFF, WARN, REASON, BLOCK }

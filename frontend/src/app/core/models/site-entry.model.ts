@@ -89,6 +89,8 @@ export interface AcceptBody {
     lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[] };
   cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null };
   work?: { articleKey: string | null; quantity: number; uom: string | null; contractId?: string | null };
+  /** Asked by a check of the company. */
+  reason?: string | null;
 }
 
 export const ENTRY_KINDS: { value: EntryKind; label: string; icon: string; hint: string }[] = [
