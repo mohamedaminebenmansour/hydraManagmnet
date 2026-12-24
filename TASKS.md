@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V141** (never V113, V117, V118; V130 to V136 are taken by T118 to T123 and T128), next decision **D260** (D258, V139 are T135; D259, V140 are T136), next task **T140** (T138 is taken) (T129, T130, D256, D257, V137, V138 are in the server pull request of the phone app).
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V141** (never V113, V117, V118; V130 to V136 are taken by T118 to T123 and T128), next decision **D260** (D258, V139 are T135; D259, V140 are T136), next task **T143** (T140 to T142 are the material, D260 and V141 are kept for T140) (T138 is taken) (T129, T130, D256, D257, V137, V138 are in the server pull request of the phone app).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -206,6 +206,9 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T136 | **Catalogue of materials, step C1**: families and characteristics that the company changes itself, our code, name written by HYDRA, « à compléter », imposed brand (`docs/modules/stock/catalogue.md`, D259, V140) | account2 | review | `feature/item-catalogue` | T135 |
 | T137 | **Catalogue, step C2**: HYDRA reads the supplier's words and proposes, « Noms à vérifier », correct a wrong link, price that is far away, brand on a quote line. Words and limits are settings | — | todo | — | T136 |
 | T139 | **Catalogue, step C3**: Excel import per family with its review, joining two sheets of one material with undo | — | todo | — | T137 |
+| T140 | **Material, step M1: true delivery**: written, counted, refused; who signed; straight to a subcontractor; one truck divided (`docs/modules/stock/suivi-materiel.md`, D260, V141) | — | waits for the owner's go | — | T136 |
+| T141 | **Material, step M2**: give, lend, return, bon de sortie, on the road, states of the reusable material | — | todo | — | T140 |
+| T142 | **Material, step M4**: register for the accountant, material not laid on 31/12, count at the closing (step M3 is T41) | — | todo | — | T41 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -228,6 +231,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 ## Handoff notes
 
+- **Specification of the material (account2, 2026-12-24)** — branch `feature/material-tracking`, cut from `feature/item-catalogue`: documents only. Waits for the owner's go on M1 and five answers (§10).
 - **Catalogue of materials, step C1 (account2, 2026-12-24)** — T136, D259, V140, branch `feature/item-catalogue`, cut from `feature/supplier-quotes`. Merge order: PR 252, PR 253, supplier quotes, then this one. Back `stock/catalogue/`, front `features/stock/catalogue/` (`items-admin.component.ts` is gone). New right `ITEM_WRITE`: the storekeeper no longer creates articles. Everybody signs in again once. Left: T137, T139; the owner's engineer reads the first families.
 - **Supplier quotes, step 1 (account2, 2026-12-24)** — T135, D258, V139, branch `feature/supplier-quotes`, cut from `feature/quotes-spec`. Merge order: PR 252, PR 253, then this one. Back `purchase/quote/`, front `features/stock/quote/`. Left: S2 (choice, reason, draft order, PDF); the buyer creates the missing articles since T136.
 - **Supplier quotes, spec only (account2, 2026-12-24)** — T134, branch `feature/quotes-spec`, cut from `feature/excel-problems` (PR 253): merge that one first. The owner wants an AI reader later; D160 is **not** lifted yet (its point (e) asks where the data goes). Next: his answers, then S1.

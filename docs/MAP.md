@@ -300,6 +300,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/CHECKS.md` — which checks GitHub runs, when, and what to do when `main` is red
 - `modules/purchase/devis.md` — supplier quotes, comparison, draft order (T134): step 1 built (T135)
 - `modules/stock/catalogue.md` — materials, characteristics, our code, names of the suppliers (T136): step C1 built
+- `modules/stock/suivi-materiel.md` — where the material is and who answers for it: deliveries to subcontractors, loans, returns (T140): proposed, no code
 - `core/EXCEL-PROBLEMS.md` — the mistakes of a company that lives in Excel, played on HYDRA: stopped, said, and six gaps (`ExcelProblemsTest`)
 - `core/FULL-STORY.md` — one chantier played by every role, from the bordereau to the client's money: `FullStoryTest`, the figures that must be equal
 - `core/SCREEN-TESTS.md` — the robot that opens every page of the menu on GitHub (Playwright, job `screens`), and where its pictures are

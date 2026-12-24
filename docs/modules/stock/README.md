@@ -28,7 +28,8 @@ Articles, stock locations, moves (in, out, transfer), quantities.
 ## 4. Read next, in this order
 1. `sortie.md` — the exit: article, who took it, cause and photo of a loss (T117)
 2. `catalogue.md` — families, characteristics, our code, names of the suppliers (T136, D259): C1 built, C2 and C3 not
-3. `docs/plan-metier/42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` — later phase, do not build now
+3. `suivi-materiel.md` — where the material is and who answers for it: direct deliveries, subcontractors, returns (T140 to T142, T41): **proposed, waits for the owner's go**
+4. `docs/plan-metier/42-STOCK-REUTILISABLE-ROLES-SIMULATION-PROBABILISTE.md` — later phase, do not build now
 
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/src/main/java/tn/hydra/stock/ARCHITECTURE.md`
