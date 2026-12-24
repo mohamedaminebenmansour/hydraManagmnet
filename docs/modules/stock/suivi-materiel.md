@@ -2,6 +2,7 @@
 
 > **Proposed on 24/12/2026, waits for the owner's go. No code before it.** It answers the owner's words of the same day: « the supply go almost all time to chief de chantier or to subcontractor and
 > the subcontractor signs the bon de livraison », « the owner told me always make it enter to stock of company then to site », « 2 subcontractors can work on same task », « make the material related to person and to projects ».
+> **Corrected the same day by the study of 26 scenarios** (`suivi-scenarios.md`): MV24 to MV30, MV14, MV15, §4, Q5.
 > Builds on `sortie.md` (T117), `catalogue.md` (D259), `../purchase/receptions.md` (D204, D254), `docs/plan-metier/42` §1 and `53` §4. It contains the task T41.
 
 ## 1. The answer in short
@@ -9,7 +10,7 @@
 2. **Material belongs to the pair person + chantier, not to the task.** The owner's idea is right. A task shared by two subcontractors cannot say who holds the pipes.
 3. **Nothing passes through the depot on paper if the truck did not go there.** The company still sees each purchase enter and leave its books, because its stock is the **sum of all its places**. No extra click.
 4. **Only what is worth it is counted.** Expensive, or critical and hard to find: counted one by one. The rest: one press « Tout est conforme ».
-5. **Giving is not consuming.** What a subcontractor receives stays ours, in his hands, until it is laid, returned, or lost.
+5. **Giving is not consuming.** What a subcontractor receives stays ours, in his hands, until it is laid, returned, or lost. The law says the same: he must account for it and give back the rest (§4).
 
 ## 2. What HYDRA cannot do today
 | Real life | Today |
@@ -45,6 +46,8 @@ Read on 24/12/2026. This is not legal advice: the company's accountant confirms.
 **None of these texts asks that the truck, or the paper, go through the central depot.** They ask that the purchase be in the company's books, that the road paper be true, and that what is not yet laid be known on 31/12.
 The owner's reason is probably this one, and it is met by MV2. A delivery note that says « depot » while the pipes went to the chantier would be false about the place: HYDRA never writes one. If the accountant names another text, MV2 is reviewed.
 
+**Who works with our material must account for it and give back what is left** ([Code des obligations et des contrats, art. 873](https://www.jurisitetunisie.com/tunisie/codes/coc/Coc1132.htm)). A theft does not free him by itself (art. 848), and he may keep the material until he is paid (art. 886). Details: `suivi-scenarios.md` §4.
+
 Not verified: the current amount of the fine for a missing paper (a 2010 blog says 250 dinars), and any newer position of the administration.
 
 ## 5. Rules
@@ -69,10 +72,16 @@ Not verified: the current amount of the fine for a missing paper (a 2010 blog sa
 - **MV11 — Giving a followed material is a transfer to the holder**, not an exit. His account: received + lent to him − returned − lent by him − lost = **what he must justify**.
 - **MV12 — From hand to hand.** « Prêter à ST-B » from the account of ST-A. Two names, one paper. Without it ST-A looks like a waster and ST-B like a magician (§6).
 - **MV13 — The task is asked only as a help** (« pour quel article ? », optional). The account never depends on it.
-- **MV14 — Used and laid.** Used = to justify − what is left when counted. Laid = the quantities accepted on site **for this subcontractor** (T114) × the ratio of the article, over all his tasks. Pipe: 1 m for 1 m. The ratio comes from the bordereau or is typed once by the engineer.
-- **MV15 — Shared task.** Each subcontractor is compared with his own accepted quantities. If a quantity is accepted without a name, HYDRA shows **one** result for the task and its subcontractors together, says « quantité sans nom », and proposes no deduction. **It never divides by guess.**
+- **MV14 — Used and laid.** Used = to justify − what is left when counted. Laid = the quantities accepted on site **for this subcontractor** (T114) × the ratio of the article, over all his tasks. Offcuts that cannot be used are typed apart at the count (« chutes »). A gap in the other direction is shown too: it often means that too much work was accepted. Pipe: 1 m for 1 m. The ratio comes from the bordereau or is typed once by the engineer.
+- **MV15 — Shared task.** Each subcontractor is compared with his own accepted quantities. When both agree, the site manager types the share of each and the paper with the two signatures. If a quantity is accepted without a name, HYDRA shows **one** result for the task and its subcontractors together, says « quantité sans nom », and proposes no deduction. **It never divides by guess.**
 - **MV16 — A common pile stays in the store.** It enters an account only when somebody takes from it.
 - **MV17 — Above the tolerance, a person decides**: explain, wait, or charge. The tolerance written in the contract wins, then the one of the family. With none, HYDRA shows the gap and does not judge. A deduction is proposed, never made alone (ST7). If the contract already makes him pay the material (`DEDUCT`), only what he keeps or loses is discussed: **nothing is charged twice**.
+
+- **MV24 — Surprise count.** On each delivery HYDRA picks one cheap line and asks to count it. Nobody knows which one before. The company can switch it off.
+- **MV25 — Not more than he needs.** Before giving, HYDRA compares what he holds with what is left to lay in his tasks. More: a warning, not a refusal. The more he holds, the more is lost or kept if a payment is late.
+- **MV26 — A forgotten loan.** Same material, same chantier, one above and one under: « Un prêt oublié entre ST-A et ST-B ? ». One press writes it when both agree. **No deduction is proposed while this question is open.**
+- **MV27 — Supplied by the client.** Not ours: marked, without value, never sent to another chantier. The same account exists towards the client: received, laid, left. We are the ones who must justify.
+- **MV28 — Signed when given.** The name, the date and a signature or the photo of the paper: without proof that he received it, nothing can be asked from him.
 
 **Moving, returning, using again**
 - **MV18 — « Bon de sortie » for each move between places**: number, date, from and to with their addresses, driver and vehicle, lines, signatures. Printed or on the phone.
@@ -81,6 +90,10 @@ Not verified: the current amount of the fine for a missing paper (a 2010 blog sa
 - **MV21 — Before buying**, HYDRA says « 40 m disponibles sur PRJ-B, 6 au dépôt ».
 - **MV22 — Leaving.** The last payment of a subcontractor, and the closing of a chantier, show what is still in his account. It is a warning that asks a reason, not a wall.
 - **MV23 — 31 December**: « Matériel non posé » lists, per chantier, what is bought and not laid, for the accountant.
+
+**Dates and limits**
+- **MV29 — Two dates**: the day of the delivery and the day it was typed. A late entry is accepted and says so.
+- **MV30 — Before an account is compared, HYDRA says what is missing**: no count, no ratio, quantities without a name, a delivery to confirm. It never shows a gap built on missing data as a result.
 
 **What the company changes itself**: followed families, the 80 %, tolerances, ratios, states, reasons of a refusal, days before a reminder, who confirms, extra stores. Always kept: no deletion, no negative stock, history, separation between companies.
 
@@ -122,10 +135,10 @@ Rights: `STOCK_MOVE` to receive, give, return; new `STOCK_CONFIRM` to confirm a 
 ## 8. Steps
 | Step | Content | Why in this order |
 |---|---|---|
-| **M1 — T140** | True delivery: three numbers, « Tout est conforme », where and who signed, division of a truck, to confirm, material to count, first form of the holder's account | Without a true entry, everything after it is false |
-| **M2 — T141** | Give, lend, return, bon de sortie, « En route », states, « disponible ailleurs » | Uses the holders of M1 |
-| **M3 — T41** | Used against laid, ratios, tolerances, proposed deduction, last payment | Needs some weeks of true data |
-| **M4 — T142** | Registre, « Matériel non posé », count at the closing, numbered tools | Before the first 31 December in use |
+| **M1 — T140** | True delivery: three numbers, « Tout est conforme », where and who signed, division of a truck, to confirm, material to count, surprise count, signature, two dates, first form of the holder's account (MV1, MV3 to MV11, MV24, MV28, MV29) | Without a true entry, everything after it is false |
+| **M2 — T141** | Give, lend, return, bon de sortie, « En route », states, « disponible ailleurs », supplied by the client (MV12, MV13, MV18 to MV21, MV27) | Uses the holders of M1 |
+| **M3 — T41** | Used against laid, ratios, tolerances, forgotten loan, not more than he needs, last payment (MV14 to MV17, MV22, MV25, MV26, MV30) | Needs some weeks of true data |
+| **M4 — T142** | Registre, « Matériel non posé », count at the closing, numbered tools (MV2, MV23) | Before the first 31 December in use |
 
 **M1, for who codes it.** Migration V141, decision D260. `stock_location.type` gets `HOLDER` with `project_id` and `party_id` (or a team), one active per company, chantier and holder, created by itself at the first use, never listed in « Emplacements ». `bon_livraison_line`: announced, refused, reason; a table for the division of a line. `bon_livraison`: signer, kind of signer, confirmed by and at. Existing deliveries: announced = received, nothing refused, « signataire non dit », nothing to confirm.
 The balances stay the sum of `stock_move`: IN goes straight to the place of the holder. Read again before coding, because they read exits or the old cap: `AccountQuery.handed` (ST14 must also see what a holder received, or « Remis à » misses it), `ChargeService`, `SubcontractHome`, the cap « received ≤ ordered », the three-way match, `StockExitQuery`, the cancellation of a delivery (V132). `StockService` does not grow.
@@ -135,7 +148,7 @@ The cost of a chantier still comes from the invoice: no move of this document cr
 - **Do not follow everything per person.** With forty lines on each note, people press « conforme » without looking. That is why MV9 and MV10 exist.
 - **Do not attach material to the task as an obligation.** On a trench nobody knows at the delivery which article each pipe will serve. The answers would be invented.
 - **The weak point is the counting of what is left** (MV14). If nobody counts before a payment, the account is only a list of notes. Counting three to five materials per subcontractor is enough.
-- **The clause comes first.** A deduction with no clause in the contract is a dispute. The contract should say: material supplied, kept by, returned, tolerance, price of the excess. To be written with a lawyer.
+- **The clause still matters.** The law makes him account and give back; it gives neither the tolerance nor the price of the excess. The contract should say them. To be written with a lawyer.
 - **An order belongs to one chantier.** A purchase for the depot, for no chantier yet, needs a change of the orders: outside M1.
 
 ## 10. Questions to the owner, with the choice taken if there is no answer
@@ -145,4 +158,5 @@ The cost of a chantier still comes from the invoice: no move of this document cr
 | Q2 | Who confirms when the subcontractor signed alone? | Site manager, else project manager |
 | Q3 | Are the followed families of MV9 the right ones? Shoring and pumps? | Yes; those in M2 |
 | Q4 | Which tolerances does the company accept, per family? | None: the gap is shown, not judged |
-| Q5 | Do the contracts already say who pays the lost material? | No: no deduction proposed without the clause |
+| Q5 | Do the contracts already say the tolerance and the price of lost material? | No: HYDRA shows the gap and the text of the law, and proposes no amount |
+| Q6 | Does a client sometimes supply the pipes? | Yes: MV27 in M2 |

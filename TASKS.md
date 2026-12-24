@@ -231,7 +231,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 ## Handoff notes
 
-- **Specification of the material (account2, 2026-12-24)** — branch `feature/material-tracking`, cut from `feature/item-catalogue`: documents only. Waits for the owner's go on M1 and five answers (§10).
+- **Specification of the material (account2, 2026-12-24)** — branch `feature/material-tracking`, cut from `feature/item-catalogue`: documents only. With the study of 26 scenarios (`suivi-scenarios.md`). Waits for the owner's go on M1 and six answers (§10).
 - **Catalogue of materials, step C1 (account2, 2026-12-24)** — T136, D259, V140, branch `feature/item-catalogue`, cut from `feature/supplier-quotes`. Merge order: PR 252, PR 253, supplier quotes, then this one. Back `stock/catalogue/`, front `features/stock/catalogue/` (`items-admin.component.ts` is gone). New right `ITEM_WRITE`: the storekeeper no longer creates articles. Everybody signs in again once. Left: T137, T139; the owner's engineer reads the first families.
 - **Supplier quotes, step 1 (account2, 2026-12-24)** — T135, D258, V139, branch `feature/supplier-quotes`, cut from `feature/quotes-spec`. Merge order: PR 252, PR 253, then this one. Back `purchase/quote/`, front `features/stock/quote/`. Left: S2 (choice, reason, draft order, PDF); the buyer creates the missing articles since T136.
 - **Supplier quotes, spec only (account2, 2026-12-24)** — T134, branch `feature/quotes-spec`, cut from `feature/excel-problems` (PR 253): merge that one first. The owner wants an AI reader later; D160 is **not** lifted yet (its point (e) asks where the data goes). Next: his answers, then S1.
