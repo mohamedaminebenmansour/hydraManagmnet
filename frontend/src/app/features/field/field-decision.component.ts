@@ -87,6 +87,9 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
                         placeholder="Choisir dans la liste" [filter]="true" [showClear]="true" appendTo="body" styleClass="w-100" /></div>
           </div>
         }
+        @case ('PAPER') {
+          @if (entry().paperKind === 'INVOICE') { <p>Pour la payer, <a routerLink="/stock/factures/new">saisissez la facture</a>.</p> }
+        }
         @default {
           <div class="grid">
             <div class="f wide"><label for="fd-k">Article du bordereau <span class="req">*</span></label>
@@ -120,7 +123,7 @@ const OUTSIDE = { key: '', label: 'Hors bordereau' };
       } @else {
         <hydra-control-points [points]="points()" [(reason)]="goOn" />
         <div class="actions">
-          <button pButton type="button" label="Accepter" icon="pi pi-check" [loading]="busy()" [disabled]="!body() || !mayGoOn()" (click)="accept()"></button>
+          <button pButton type="button" [label]="entry().kind === 'PAPER' ? 'Classer' : 'Accepter'" icon="pi pi-check" [loading]="busy()" [disabled]="!body() || !mayGoOn()" (click)="accept()"></button>
           <button pButton type="button" label="Refuser…" icon="pi pi-times" severity="danger" [outlined]="true" [disabled]="busy()" (click)="refusing.set(true)"></button>
           @if (!body()) { <small>Complétez les champs marqués *.</small> }
         </div>
@@ -156,6 +159,7 @@ export class FieldDecisionComponent {
   readonly becomes: Record<string, string> = {
     RECEPTION: 'Accepter crée le bon de livraison et fait entrer les articles en stock.',
     CASH: 'Accepter crée le paiement et l\'envoie en validation. La caisse ne baisse qu\'après cette validation.',
+    PAPER: 'Accepter classe le papier dans les documents du chantier. Il ne crée ni facture ni paiement.',
     WORK: 'Accepter ajoute la quantité au travail réalisé du chantier.',
   };
 
@@ -206,6 +210,8 @@ export class FieldDecisionComponent {
         if (!this.pot() || !this.nature() || !this.amount() || !this.date() || (this.differs() && !this.difference().trim())) return null;
         return { cash: { potId: this.pot()!, amount: this.amount()!, date: this.date(), partyId: this.party(), nature: this.nature()!,
           differenceReason: this.differs() ? this.difference().trim() : null } };
+      case 'PAPER':
+        return {};
       default:
         if (this.article() == null || !this.quantity() || !(this.chosen()?.unit || this.uom().trim()) || (this.teams().length && this.team() == null)) return null;
         return { work: { articleKey: this.article() || null, quantity: this.quantity()!, uom: this.uom().trim() || null, contractId: this.team() || null } };

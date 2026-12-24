@@ -1,0 +1,52 @@
+{
+  "results": [
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "state": "created",
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "state": "created",
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "state": "created",
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "state": "created",
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "state": "created",
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "state": "rejected",
+      "code": "ENTRY_EMPTY",
+      "message": "Ajoutez une photo, une quantité, un montant ou une note."
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "state": "created",
+      "code": null,
+      "message": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "state": "created",
+      "code": null,
+      "message": null
+    }
+  ]
+}

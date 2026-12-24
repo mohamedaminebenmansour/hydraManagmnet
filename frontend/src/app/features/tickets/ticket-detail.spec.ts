@@ -36,6 +36,13 @@ describe('One signalement (T131)', () => {
     expect(words(f)).not.toContain('Ouvrage');
   });
 
+  it('plays the voice said on the phone, beside the photos (T129)', () => {
+    api.photos.and.returnValue(of([{ id: 'v1', phase: 'VOICE', downloadUrl: '/voix.m4a' } as any]));
+    const el = page().nativeElement as HTMLElement;
+    expect(el.querySelector('audio')?.getAttribute('src')).toBe('/voix.m4a');
+    expect(el.querySelector('img')).toBeNull();
+  });
+
   it('says that the page could not be loaded, with a second try', () => {
     api.get.and.returnValue(cut());
     const f = page();

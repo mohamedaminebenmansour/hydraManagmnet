@@ -183,11 +183,30 @@ public final class TestCompany {
 
     /** A call of the app: a token, no cookie. */
     public HttpResponse<String> phone(String token, String method, String path, String body) {
+        return phone(token, method, path, body, null);
+    }
+
+    /** The same address again, with the mark of the answer already kept: 304 when nothing changed. */
+    public HttpResponse<String> phoneIfChanged(String token, String path, String etag) { return phone(token, "GET", path, null, etag); }
+
+    private HttpResponse<String> phone(String token, String method, String path, String body, String etag) {
         HttpRequest.Builder request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).header("Content-Type", "application/json")
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+        if (etag != null) request.header("If-None-Match", etag);
         if (token != null) request.header("Authorization", "Bearer " + token);
         try {
             return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** One file of the app: its raw bytes and its print. */
+    public HttpResponse<String> phoneFile(String token, UUID id, UUID entry, String kind, String sha256, byte[] content) {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/mobile/media/" + id + "?entryId=" + entry + "&kind=" + kind + "&sha256=" + sha256))
+                .header("Content-Type", "application/octet-stream").header("Authorization", "Bearer " + token).PUT(HttpRequest.BodyPublishers.ofByteArray(content)).build();
+        try {
+            return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

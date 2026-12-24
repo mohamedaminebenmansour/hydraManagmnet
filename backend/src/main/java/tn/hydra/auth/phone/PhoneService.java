@@ -18,14 +18,16 @@ import java.util.UUID;
 @Service
 public class PhoneService {
 
-    private static final int DEFAULT_DAYS = 30, MAX_DAYS = 90;
+    private static final int MAX_DAYS = 90, MIN_VOICE = 15, MAX_VOICE = 180, FIRST_HOUR = 6, LAST_HOUR = 22;
+    private static final Setting DEFAULT = new Setting(30, 60, false, 18);
 
     /** state: ON, STOPPED (by a person) or SILENT (no contact for longer than the company allows). */
     public record Phone(UUID id, String personName, String name, OffsetDateTime since, OffsetDateTime lastSeen, String state) {}
 
-    public record Phones(int signedInDays, List<Phone> items) {}
+    /** reminderHour: « some entries have not left your phone »; null = never. */
+    public record Setting(Integer signedInDays, Integer voiceSeconds, Boolean photosOnWifi, Integer reminderHour) {}
 
-    public record Setting(Integer signedInDays) {}
+    public record Phones(Setting setting, List<Phone> items) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -40,9 +42,9 @@ public class PhoneService {
     @Transactional(readOnly = true)
     public Phones list(Authentication auth) {
         UUID org = me(auth).getOrgId();
-        int days = jdbc.queryForList("select signed_in_days from mobile_setting where org_id = ?", Integer.class, org).stream().findFirst().orElse(DEFAULT_DAYS);
+        Setting setting = setting(org);
         // The phones in use, and those stopped or silent since three months: older ones only fill the page.
-        return new Phones(days, jdbc.query("""
+        return new Phones(setting, jdbc.query("""
                 select m.id, u.full_name, m.name, m.created_at, m.last_seen_at,
                        case when m.revoked_at is not null then 'STOPPED'
                             when m.last_seen_at <= now() - make_interval(days => ?) or not u.is_active then 'SILENT' else 'ON' end as state
@@ -50,7 +52,14 @@ public class PhoneService {
                  where m.org_id = ? and coalesce(m.revoked_at, m.last_seen_at) > now() - interval '3 months'
                  order by state, m.last_seen_at desc limit 500
                 """, (rs, i) -> new Phone(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class),
-                rs.getObject(5, OffsetDateTime.class), rs.getString(6)), days, org));
+                rs.getObject(5, OffsetDateTime.class), rs.getString(6)), setting.signedInDays(), org));
+    }
+
+    /** What the company chose for the site app, or the defaults. */
+    @Transactional(readOnly = true)
+    public Setting setting(UUID org) {
+        return jdbc.query("select signed_in_days, voice_seconds, photos_on_wifi, reminder_hour from mobile_setting where org_id = ?",
+                (rs, i) -> new Setting(rs.getInt(1), rs.getInt(2), rs.getBoolean(3), rs.getObject(4, Integer.class)), org).stream().findFirst().orElse(DEFAULT);
     }
 
     /** What the phone has not sent stays on it, and leaves after a new sign-in of the same person. */
@@ -71,10 +80,17 @@ public class PhoneService {
         if (s == null || s.signedInDays() == null || s.signedInDays() < 1 || s.signedInDays() > MAX_DAYS) {
             throw new BadRequestException("PHONE_DAYS", "Choisissez une durée de 1 à " + MAX_DAYS + " jours.");
         }
+        if (s.voiceSeconds() == null || s.voiceSeconds() < MIN_VOICE || s.voiceSeconds() > MAX_VOICE) {
+            throw new BadRequestException("PHONE_VOICE", "Choisissez un message vocal de " + MIN_VOICE + " à " + MAX_VOICE + " secondes.");
+        }
+        if (s.reminderHour() != null && (s.reminderHour() < FIRST_HOUR || s.reminderHour() > LAST_HOUR)) {
+            throw new BadRequestException("PHONE_REMINDER", "Choisissez un rappel entre " + FIRST_HOUR + " h et " + LAST_HOUR + " h.");
+        }
         jdbc.update("""
-                insert into mobile_setting (org_id, signed_in_days, updated_by) values (?, ?, ?)
-                on conflict (org_id) do update set signed_in_days = excluded.signed_in_days, updated_by = excluded.updated_by, updated_at = now()
-                """, me.getOrgId(), s.signedInDays(), me.getId());
+                insert into mobile_setting (org_id, signed_in_days, voice_seconds, photos_on_wifi, reminder_hour, updated_by) values (?, ?, ?, ?, ?, ?)
+                on conflict (org_id) do update set signed_in_days = excluded.signed_in_days, voice_seconds = excluded.voice_seconds,
+                       photos_on_wifi = excluded.photos_on_wifi, reminder_hour = excluded.reminder_hour, updated_by = excluded.updated_by, updated_at = now()
+                """, me.getOrgId(), s.signedInDays(), s.voiceSeconds(), Boolean.TRUE.equals(s.photosOnWifi()), s.reminderHour(), me.getId());
         audit.log("PHONE_SETTING", "mobile_setting", me.getOrgId(), "{\"days\":" + s.signedInDays() + "}");
         return list(auth);
     }

@@ -84,7 +84,7 @@ public class DocumentService {
             "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "rtf",
             "png", "jpg", "jpeg", "gif", "webp", "heic", "heif",
             "dwg", "dxf", "ifc", "zip", "txt", "csv",
-            "msg", "eml"
+            "msg", "eml", "m4a"
     );
 
     public DocumentService(DocumentRepository documents, DocFolderRepository folders,

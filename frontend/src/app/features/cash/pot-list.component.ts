@@ -30,6 +30,9 @@ import { CashSettingsCardComponent } from './cash-settings-card.component';
             <button pButton label="Ajouter un compte bancaire" icon="pi pi-building-columns" [outlined]="true"
                     (click)="bankVisible.set(true)"></button>
           }
+          @if (canPost) {
+            <button pButton label="Demandes d'argent" icon="pi pi-inbox" [outlined]="true" routerLink="/tresorerie/demandes"></button>
+          }
           @if (canDraft) {
             <button pButton label="Nouvelle opération" icon="pi pi-plus"
                     routerLink="/tresorerie/operations/new"></button>
@@ -94,6 +97,7 @@ export class PotListComponent implements OnInit {
 
   // Route only requires CASH_READ — creating operations needs CASH_DRAFT
   canDraft = this.auth.can(PERM.CASH_DRAFT);
+  canPost = this.auth.can(PERM.CASH_POST);
   canManage = this.auth.can(PERM.CASH_POT_MANAGE);
   canCreateCompany = this.auth.can(PERM.BANK_READ) && this.auth.can(PERM.CASH_DRAFT);
   bankVisible = signal(false);

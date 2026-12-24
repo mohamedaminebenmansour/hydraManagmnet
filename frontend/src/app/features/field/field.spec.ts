@@ -44,6 +44,11 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(resultOf(entry({ kind: 'RECEPTION', status: 'ACCEPTED', blId: 'b1', resultStatus: 'POSTED' }))?.link).toEqual(['/stock/receptions', 'b1']);
   });
 
+  it('files a paper without making an invoice or a payment', () => {
+    expect(resultOf(entry({ kind: 'PAPER', status: 'ACCEPTED' }))).toEqual({ label: 'Papier classé', link: null });
+    expect(factsOf(entry({ kind: 'PAPER', paperKind: 'INVOICE' })).find(f => f.label === 'Papier')?.value).toBe('Facture');
+  });
+
   it('opens from « Mes actions » and from « Valider le mois »', () => {
     expect(actionLink({ stepInstanceId: 's', instanceId: 'i', subjectType: 'SITE_ENTRY', subjectId: 'e1' })).toEqual(['/terrain', 'e1']);
     expect(checkLink('FIELD_TODO')?.path).toBe('/terrain');

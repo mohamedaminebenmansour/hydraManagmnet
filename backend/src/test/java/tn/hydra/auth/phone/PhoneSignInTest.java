@@ -115,9 +115,9 @@ class PhoneSignInTest {
         assertThat(app(token).statusCode()).isEqualTo(401);
         assertThat((List<String>) JsonPath.read(ok(co.get(boss, PHONES)), "$.items[*].state")).containsExactly("SILENT");
 
-        refused(co.put(co.signIn(chef), PHONES + "/setting", "{\"signedInDays\":60}"), 403, "FORBIDDEN");
-        refused(co.put(boss, PHONES + "/setting", "{\"signedInDays\":91}"), 400, "PHONE_DAYS");
-        ok(co.put(boss, PHONES + "/setting", "{\"signedInDays\":60}"));
+        refused(co.put(co.signIn(chef), PHONES + "/setting", setting(60)), 403, "FORBIDDEN");
+        refused(co.put(boss, PHONES + "/setting", setting(91)), 400, "PHONE_DAYS");
+        ok(co.put(boss, PHONES + "/setting", setting(60)));
         ok(app(token));
     }
 
@@ -148,6 +148,8 @@ class PhoneSignInTest {
         assertThat(kept).contains("Téléphone").doesNotContain(token.split("\\.")[1])
                 .doesNotContain(co.text("select token_hash from mobile_phone where user_id = ?", chef));
     }
+
+    private static String setting(int days) { return "{\"signedInDays\":" + days + ",\"voiceSeconds\":60,\"photosOnWifi\":true,\"reminderHour\":null}"; }
 
     private void lastSeen(int daysAgo) {
         jdbc.update("update mobile_phone set last_seen_at = now() - make_interval(days => ?) where user_id = ?", daysAgo, chef);

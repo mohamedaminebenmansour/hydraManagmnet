@@ -33,6 +33,12 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
         } @else if (!g.photos.length) { <p>Aucune photo.</p> }
       </section>
     }
+    @if (voices().length) {
+      <section>
+        <h2>Message vocal</h2>
+        @for (v of voices(); track v.id) { <audio controls preload="none" [src]="v.downloadUrl" aria-label="Message vocal"></audio> }
+      </section>
+    }
     @if (papers().length) {
       <section>
         <h2>Documents livrés</h2>
@@ -61,6 +67,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
     .add:focus-within { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
     .add.off { opacity: .55; }
     .add input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    audio { width: 100%; max-width: 420px; }
     a { display: flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); color: var(--hy-brand); font-weight: 600; overflow-wrap: anywhere; }
     .large { display: block; max-width: 100%; margin: 0 auto; border-radius: var(--hy-r); }
     @media (max-width: 640px) { .add { justify-self: stretch; } }
@@ -81,6 +88,8 @@ export class TicketPhotosComponent {
   protected readonly shown = signal<PhotoResponse | null>(null);
   /** The group a photo is being sent to; « remove » while one is removed. */
   protected readonly sending = signal('');
+  /** T129: said on the phone with the problem. */
+  protected readonly voices = computed(() => this.photos().filter(p => p.phase === 'VOICE'));
   protected readonly papers = computed(() => this.photos().filter(p => p.phase === 'DELIVERABLE'));
   protected readonly groups = computed(() => [
     { phase: 'BEFORE', title: 'Avant', add: 'Ajouter une photo avant', photos: this.photos().filter(p => p.phase === 'BEFORE') },

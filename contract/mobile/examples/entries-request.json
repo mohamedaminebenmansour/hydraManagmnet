@@ -1,0 +1,103 @@
+{
+  "sentAt": "2026-12-24T08:00:00Z",
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "WORK",
+      "capturedAt": "2026-12-24T07:42:00Z",
+      "articleId": "00000000-0000-4000-8000-0000000000b1",
+      "quantity": 38.5,
+      "uom": "ML",
+      "note": "Entre R1 et R2",
+      "files": 2,
+      "position": {
+        "lat": 36.806389,
+        "lng": 10.181667,
+        "accuracyM": 8.5,
+        "at": "2026-12-24T07:41:58Z",
+        "mocked": false
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "RECEPTION",
+      "capturedAt": "2026-12-24T07:44:00Z",
+      "partyName": "Fournisseur Exemple",
+      "paperRef": "BL-1",
+      "files": 1,
+      "position": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "CASH",
+      "capturedAt": "2026-12-24T07:46:00Z",
+      "partyName": "Station Exemple",
+      "amount": 45.5,
+      "files": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "PAPER",
+      "capturedAt": "2026-12-24T07:48:00Z",
+      "paperKind": "INVOICE",
+      "files": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "PROBLEM",
+      "capturedAt": "2026-12-24T07:50:00Z",
+      "category": "PANNE_ENGIN",
+      "blocking": true,
+      "note": "La pompe ne démarre plus",
+      "files": 1,
+      "position": {
+        "lat": 36.806389,
+        "lng": 10.181667,
+        "accuracyM": 8.5,
+        "at": "2026-12-24T07:41:58Z",
+        "mocked": false
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "WORK",
+      "capturedAt": "2026-12-24T07:52:00Z",
+      "files": 0
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "TEAM",
+      "capturedAt": "2026-12-24T07:54:00Z",
+      "files": 0,
+      "team": [
+        {
+          "trade": "Maçon",
+          "count": 4,
+          "hours": 8
+        },
+        {
+          "trade": "Manœuvre",
+          "count": 6,
+          "hours": 8
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "kind": "MONEY",
+      "capturedAt": "2026-12-24T07:56:00Z",
+      "boxId": "00000000-0000-4000-8000-0000000000c1",
+      "amount": 300,
+      "note": "Gasoil de la semaine",
+      "files": 0
+    }
+  ]
+}

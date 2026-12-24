@@ -51,7 +51,7 @@ public class SiteDayStory {
         List<Photo> photos = jdbc.query("""
                 select m.id, coalesce(e.article_label, e.note, e.party_name, '') from site_entry e join site_media m on m.entry_id = e.id
                   join document_revision r on r.document_id = m.document_id and r.mime_type like 'image/%'
-                 where e.org_id = ? and e.project_id = ? and e.status <> 'REFUSED' and e.kind <> 'CASH' and (e.captured_at at time zone 'Africa/Tunis')::date = ?
+                 where e.org_id = ? and e.project_id = ? and e.status <> 'REFUSED' and e.kind not in ('CASH', 'PAPER') and (e.captured_at at time zone 'Africa/Tunis')::date = ?
                    and (e.kind = 'WORK' or e.author_id = ? or hydra_can_check_entry(e.project_id, e.kind, ?))
                  order by e.captured_at, m.created_at limit 40
                 """, (rs, i) -> new Photo("/api/site-days/photos/" + rs.getObject(1, UUID.class), rs.getString(2)),
@@ -76,7 +76,7 @@ public class SiteDayStory {
     public DownloadFile photo(AppUser me, UUID mediaId) {
         return jdbc.query("""
                 select r.storage_key, r.file_name, r.mime_type from site_media m join site_entry e on e.id = m.entry_id join document_revision r on r.document_id = m.document_id
-                 where m.id = ? and m.org_id = ? and e.status <> 'REFUSED' and e.kind <> 'CASH' and r.mime_type like 'image/%' and hydra_sees_project(e.project_id, ?, 'SITE_DAY_READ')
+                 where m.id = ? and m.org_id = ? and e.status <> 'REFUSED' and e.kind not in ('CASH', 'PAPER') and r.mime_type like 'image/%' and hydra_sees_project(e.project_id, ?, 'SITE_DAY_READ')
                    and (e.kind = 'WORK' or e.author_id = ? or hydra_can_check_entry(e.project_id, e.kind, ?))
                  order by r.id limit 1
                 """, (rs, i) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2), rs.getString(3)), mediaId, me.getOrgId(), me.getId(), me.getId(), me.getId())

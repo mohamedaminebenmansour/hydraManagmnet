@@ -1,0 +1,47 @@
+{
+  "personId": "00000000-0000-4000-8000-000000000002",
+  "personName": "Chef Exemple",
+  "rights": [
+    "FIELD_CREATE",
+    "TICKET_WRITE"
+  ],
+  "sites": [
+    {
+      "id": "00000000-0000-4000-8000-0000000000a1",
+      "name": "Chantier Exemple",
+      "articles": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000b1",
+          "label": "1.1 — Tuyau d'essai",
+          "lot": "Lot exemple",
+          "unit": "ML"
+        }
+      ],
+      "team": [
+        {
+          "trade": "Maçon",
+          "count": 4,
+          "hours": 8,
+          "contractId": null,
+          "company": null
+        }
+      ]
+    }
+  ],
+  "trades": [
+    "Maçon",
+    "Manœuvre"
+  ],
+  "problems": [
+    {
+      "code": "PANNE_ENGIN",
+      "label": "Panne d'engin"
+    }
+  ],
+  "setting": {
+    "signedInDays": 30,
+    "voiceSeconds": 60,
+    "photosOnWifi": false,
+    "reminderHour": 18
+  }
+}

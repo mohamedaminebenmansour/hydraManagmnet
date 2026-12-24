@@ -18,7 +18,7 @@ const MAX_FILES = 5;
 const KINDS: ChoiceOption[] = [
   { value: 'RECEPTION', label: 'Livraison', icon: 'delivery' }, { value: 'WORK', label: 'Travail fait', icon: 'work' }, { value: 'CASH', label: 'Bon de caisse', icon: 'ticket' },
 ];
-const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', WORK: 'Travail réalisé', CASH: 'Bon de caisse' };
+const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', WORK: 'Travail réalisé', CASH: 'Bon de caisse', PAPER: 'Papier photographié' };
 
 /**
  * V1.8 (D148) — « Nouvelle saisie »: the office types what arrived by WhatsApp, or a person on site does it on the web.

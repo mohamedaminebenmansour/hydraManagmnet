@@ -7,6 +7,8 @@ import { PhonesComponent } from './phones.component';
 
 const phone = (id: string, state: string) => ({ id, personName: 'MO-A', name: 'Samsung', since: '2026-12-01T08:00:00Z', lastSeen: '2026-12-24T08:00:00Z', state });
 
+const setting = { signedInDays: 30, voiceSeconds: 60, photosOnWifi: false, reminderHour: 18 };
+
 describe('PhonesComponent (T128)', () => {
   function open(answer: boolean) {
     TestBed.configureTestingModule({
@@ -14,7 +16,7 @@ describe('PhonesComponent (T128)', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), MessageService, { provide: AskService, useValue: { ask: async () => answer } }],
     });
     const page = TestBed.createComponent(PhonesComponent), http = TestBed.inject(HttpTestingController);
-    http.expectOne('/api/phones').flush({ signedInDays: 30, items: [phone('a', 'ON'), phone('b', 'STOPPED')] });
+    http.expectOne('/api/phones').flush({ setting, items: [phone('a', 'ON'), phone('b', 'STOPPED')] });
     page.detectChanges();
     const buttons = Array.from((page.nativeElement as HTMLElement).querySelectorAll('button')).filter(b => b.textContent?.includes('Arrêter'));
     return { page, http, buttons };
@@ -26,8 +28,18 @@ describe('PhonesComponent (T128)', () => {
     buttons[0].click();
     await page.whenStable();
     http.expectOne('/api/phones/a/stop').flush(null);
-    http.expectOne('/api/phones').flush({ signedInDays: 30, items: [] });
+    http.expectOne('/api/phones').flush({ setting, items: [] });
     http.verify();
+  });
+
+  it('changes one setting and keeps the others', () => {
+    const { page, http } = open(false);
+    const wifi = (page.nativeElement as HTMLElement).querySelector<HTMLSelectElement>('#ph-wifi')!;
+    wifi.value = 'wifi';
+    wifi.dispatchEvent(new Event('change'));
+    const sent = http.expectOne('/api/phones/setting');
+    expect(sent.request.body).toEqual({ ...setting, photosOnWifi: true });
+    sent.flush({ setting: sent.request.body, items: [] });
   });
 
   it('stops nothing when the person answers no', async () => {

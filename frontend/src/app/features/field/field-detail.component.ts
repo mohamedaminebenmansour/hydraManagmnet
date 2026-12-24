@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
-import { SiteEntry, SiteEntryDetail, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
+import { PAPERS, SiteEntry, SiteEntryDetail, entryLook, kindOf, resultOf, warningLabel } from '@app/core/models/site-entry.model';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { FieldDecisionComponent } from './field-decision.component';
@@ -33,11 +33,14 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
             <figure>
               @if (m.mimeType === 'application/pdf') {
                 <a [href]="m.url" target="_blank" rel="noopener"><i class="pi pi-file-pdf" aria-hidden="true"></i> Ouvrir le PDF</a>
+              } @else if (m.mimeType.startsWith('audio/')) {
+                <audio controls preload="none" [src]="m.url" aria-label="Message vocal"></audio>
               } @else {
                 <a [href]="m.url" target="_blank" rel="noopener" aria-label="Ouvrir la photo en grand"><img [src]="m.url" alt="Photo de la saisie" /></a>
               }
               <figcaption>
                 @if (m.imported) { <i class="pi pi-upload" aria-hidden="true"></i> Importée }
+                @else if (m.mimeType.startsWith('audio/')) { <i class="pi pi-microphone" aria-hidden="true"></i> Dit sur place }
                 @else { <i class="pi pi-camera" aria-hidden="true"></i> Prise sur place }
               </figcaption>
             </figure>
@@ -96,7 +99,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
     .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; }
     figure { margin: 0 0 12px; } figure img { max-width: 100%; max-height: 420px; border-radius: 10px; display: block; border: 1px solid #e2e8f0; }
-    figcaption { margin-top: 4px; color: #64748b; font-size: 13px; }
+    audio { width: 100%; } figcaption { margin-top: 4px; color: #64748b; font-size: 13px; }
     .none { padding: 24px; text-align: center; background: #f8fafc; border-radius: 10px; color: #64748b; }
     dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } dt { color: #64748b; font-size: 12px; } dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
     .tip { margin: 0 0 14px; padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-info-soft); color: var(--hy-ink); }
@@ -160,6 +163,7 @@ export function factsOf(e: SiteEntry): { label: string; value: string }[] {
     ['Envoyée par', e.reportedBy],
     [e.kind === 'CASH' ? 'Payé à' : 'Fournisseur', e.partyName],
     ['N° du papier', e.paperRef],
+    ['Papier', e.paperKind ? PAPERS[e.paperKind] : null],
     ['Quantité', e.quantity == null ? null : `${e.quantity.toLocaleString('fr-FR')} ${e.uom ?? ''}`.trim()],
     ['Montant', e.amount == null ? null : `${e.amount.toLocaleString('fr-FR', { minimumFractionDigits: 3 })} TND`],
     ['Position', e.lat == null ? null : `${e.lat}, ${e.lng}${e.accuracyM == null ? '' : ` (± ${e.accuracyM} m)`}`],

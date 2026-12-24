@@ -1,0 +1,28 @@
+{
+  "boxes": [
+    {
+      "box": {
+        "id": "00000000-0000-4000-8000-0000000000c1",
+        "name": "Caisse Exemple",
+        "siteName": "Chantier Exemple",
+        "left": 420.5,
+        "waiting": 45.5,
+        "toReceive": 300,
+        "countFirst": false,
+        "lastCountAt": "2026-12-20T16:00:00Z"
+      },
+      "lines": [
+        {
+          "id": "00000000-0000-4000-8000-0000000000d1",
+          "date": "2026-12-23",
+          "who": "Station Exemple",
+          "label": "Gasoil",
+          "amount": -45.5,
+          "transfer": false,
+          "onTheWay": false,
+          "entryId": "00000000-0000-4000-8000-000000000013"
+        }
+      ]
+    }
+  ]
+}
