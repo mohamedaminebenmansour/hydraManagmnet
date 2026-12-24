@@ -14,8 +14,8 @@ class EmptyPage {}
 @Component({ imports: [PanelComponent], template: `<hydra-panel title="Payer" [(open)]="open"><p>Saisie</p></hydra-panel>` })
 class WithPanel { readonly open = signal(true); }
 
-/** T132: an error stays; what worked leaves by itself. */
-describe('Messages (T132)', () => {
+/** T138: an error stays; what worked leaves by itself. */
+describe('Messages (T138)', () => {
   const REFUSED = { severity: 'error', summary: 'Paiement refusé', detail: 'Caisse vide' };
   let messages: MessageService, app: ComponentFixture<AppComponent>;
   const pause = (ms: number) => new Promise(r => setTimeout(r, ms));

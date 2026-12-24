@@ -9,8 +9,8 @@ There is no list of exceptions: what exists on the base branch is accepted, noth
   2. one more controller that reads the database itself (BE-03);
   3. more PrimeNG pieces used directly in the screens, when HYDRA has its own;
   4. more fixed sizes (text, spaces, corners) in the screens, when _tokens.scss has them;
-  5. a second place for corner messages: each one draws every message again (T132);
-  6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T132, D258).
+  5. a second place for corner messages: each one draws every message again (T138);
+  6. PrimeNG after 21, PrimeIcons after 7, its themes after 2: they are no longer free (T138, D261).
 """
 import json
 import re
@@ -100,7 +100,7 @@ def judge(before, now):
     out += [f"{p} lit la base lui-même : mettez la requête dans une classe …Query ou …Service (BE-03)." for p in sorted(now["sql"] - before["sql"])]
     out += [f"{p} contient une deuxième place pour les messages : chaque message serait dessiné deux fois. Il n'y en a qu'une, dans {TOAST_HOME}."
             for p in sorted(now["toasts"] - {TOAST_HOME})]
-    out += [f"{k} {v} n'est plus gratuit. Gardez la version {LAST_FREE[k]}, écrite avec des chiffres (D258)." for k, v in sorted(now["paid"].items())]
+    out += [f"{k} {v} n'est plus gratuit. Gardez la version {LAST_FREE[k]}, écrite avec des chiffres (D261)." for k, v in sorted(now["paid"].items())]
     for key, words in (("pieces", "pièces PrimeNG utilisées directement dans les écrans. Utilisez celles de shared/ui et shared/forms : "
                                   + ", ".join(f"{k} → {v}" for k, v in OWN.items())),
                        ("sizes", "tailles fixes (texte, espaces, coins) dans les écrans. Utilisez les variables de frontend/src/styles/_tokens.scss")):

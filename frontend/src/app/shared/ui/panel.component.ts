@@ -8,7 +8,7 @@ import { Messages, SaidError } from './messages.service';
  * `kind="sheet"` (T70): the side panel, which comes from the bottom on a phone. For filters, so the list stays in view.
  * With `dirty`, closing asks first, so typing is never lost. The browser's own dialog keeps the keyboard inside
  * and gives the focus back to the button that opened it.
- * T132: an error said while it is open is written above its buttons, because the corner of the page is behind it.
+ * T138: an error said while it is open is written above its buttons, because the corner of the page is behind it.
  * `<hydra-panel title="Nouvelle opération" [(open)]="open" [dirty]="form.dirty"> … <div foot> … </div></hydra-panel>`
  */
 @Component({

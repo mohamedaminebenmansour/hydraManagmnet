@@ -12,7 +12,7 @@ export interface SaidError extends ToastMessageOptions { at: number }
 export type ErrorPlace = WritableSignal<SaidError[]>;
 
 /**
- * T132: every message of the application goes through here (it replaces PrimeNG's `MessageService`, the pages change nothing).
+ * T138: every message of the application goes through here (it replaces PrimeNG's `MessageService`, the pages change nothing).
  * An error stays until the person closes it, until the same act works, or until the page changes after it was read.
  * While a window is open its error is said inside it: the browser puts the window above everything, so a corner message is hidden behind it.
  */

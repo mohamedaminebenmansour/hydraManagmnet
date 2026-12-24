@@ -48,7 +48,7 @@ export const appConfig: ApplicationConfig = {
     provideAnimationsAsync(),
     // Light only: the default follows the computer, and gave dark fields on light pages.
     providePrimeNG({ theme: { preset: HydraPreset, options: { darkModeSelector: false } }, translation: PRIMENG_FR }),
-    // Every page asks for `MessageService` and gets ours: an error stays (T132).
+    // Every page asks for `MessageService` and gets ours: an error stays (T138).
     { provide: MessageService, useExisting: Messages },
     { provide: MODULE_MANIFESTS, useValue: MODULES }
   ]
