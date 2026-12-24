@@ -109,7 +109,8 @@ public class RolesNeeded {
         // ── (3) candidate users — project members + org owner (single query) ──
         // The owner picks any project_member for any role; for OWNER role the
         // org owner is also a candidate. We deduplicate on user_id.
-        List<RoleCandidate> allCandidates = jdbc.queryForList(
+        // Only for who may choose them (DP-23): this list names everybody of the chantier.
+        List<RoleCandidate> allCandidates = !processAccess.mayConfigure(me, projectId) ? List.of() : jdbc.queryForList(
                 """
                 select u.id, u.full_name, u.email, u.is_owner,
                        (pm.user_id is not null) as is_project_member,

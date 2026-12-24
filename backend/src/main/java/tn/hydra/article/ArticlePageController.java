@@ -33,8 +33,9 @@ public class ArticlePageController {
     public ArticlePageQuery.Page page(@PathVariable UUID projectId, @PathVariable UUID articleId, Authentication auth) {
         bordereau.reader(auth, projectId);
         AppUser me = people.me(auth);
+        boolean contracts = may(me, projectId, "SUBCONTRACT_READ"), hours = may(me, projectId, "SITE_DAY_READ");
         return query.page(me, projectId, articleId, new ArticlePageQuery.Sight(ClientPrices.seen(auth), may(me, projectId, "MARKET_READ"), may(me, projectId, "COST_READ"),
-                may(me, projectId, "SUBCONTRACT_READ"), may(me, projectId, "STOCK_VIEW") || may(me, projectId, "PURCHASE_READ")));
+                contracts, may(me, projectId, "STOCK_VIEW") || may(me, projectId, "PURCHASE_READ"), contracts || hours, hours));
     }
 
     /** Holds the right, and sees this chantier with it. */

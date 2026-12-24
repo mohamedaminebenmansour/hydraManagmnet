@@ -32,9 +32,9 @@ import { qtyText } from './article-hand.api';
           <dl class="tiles">
             <div><dt>Prévu</dt><dd>{{ qty(p.head.quantity) }} <small>{{ p.head.unit }}</small></dd>
               @if (p.head.unitPrice != null) { <p>à {{ money(p.head.unitPrice) }} = {{ money(p.head.amount) }} TND HT{{ p.head.provisional ? ' (prix provisoire)' : '' }}</p> }</div>
-            <div><dt>Fait et accepté</dt><dd>{{ qty(p.laid.quantity) }} <small>{{ p.head.unit }}</small></dd>
+            @if (p.laid; as l) { <div><dt>Fait et accepté</dt><dd>{{ qty(l.quantity) }} <small>{{ p.head.unit }}</small></dd>
               @if (laidShare() != null) { <span class="bar" [class.over]="laidShare()! > 100"><i [style.width.%]="laidShare()! > 100 ? 100 : laidShare()"></i></span><p>{{ laidShare() }} % du prévu</p> }
-              @if (p.laid.waiting) { <p class="wait">{{ qty(p.laid.waiting) }} {{ p.head.unit }} à vérifier</p> }</div>
+              @if (l.waiting) { <p class="wait">{{ qty(l.waiting) }} {{ p.head.unit }} à vérifier</p> }</div> }
             @if (p.billed; as b) {
               <div><dt>Facturé au client</dt><dd>{{ qty(b.quantity) }} <small>{{ p.head.unit }}</small></dd>
                 @if (b.amountHt != null) { <p>{{ money(b.amountHt) }} TND HT</p> }
@@ -51,7 +51,7 @@ import { qtyText } from './article-hand.api';
           @else if (p.result; as r) {
             <p class="result" [class.bad]="r.margin < 0"><hydra-icon [name]="r.margin < 0 ? 'late' : 'ok'" />
               <span>Facturé {{ money(r.billed) }} − dépensé {{ money(r.cost) }} = <strong>{{ money(r.margin) }} TND HT</strong>.
-                {{ p.billed!.quantity === p.laid.quantity ? '' : 'À lire avec prudence : les quantités faites et facturées ne sont pas égales.' }}</span></p>
+                {{ p.billed!.quantity === p.laid?.quantity ? '' : 'À lire avec prudence : les quantités faites et facturées ne sont pas égales.' }}</span></p>
           }
           <div class="cards">
             @if (p.cost; as c) {
@@ -64,26 +64,30 @@ import { qtyText } from './article-hand.api';
                 } @else { <p class="none">Aucune dépense n'est placée sur cet article. On la place dans « Coûts par lot » ou sur la facture.</p> }
               </section>
             }
+            @if (p.time; as t) {
             <section>
               <h2>Temps passé</h2>
-              @if (p.time.works.length) {
-                <p><strong>{{ qty(p.time.peopleHours) }} h</strong> de personnes et <strong>{{ qty(p.time.machineHours) }} h</strong> d'engins, sur {{ p.time.days }} {{ p.time.days > 1 ? 'jours' : 'jour' }}.</p>
-                @if (p.time.teamHours) { <p>Dont {{ qty(p.time.teamHours) }} h par des sous-traitants. Leurs heures n'ont pas de repère en TND : elles sont payées par leur contrat.</p> }
-                @if (p.time.fuel) { <p>{{ qty(p.time.fuel) }} litres de gasoil mis dans les engins.</p> }
-                @if (p.time.perUnit != null) { <p>{{ qty(p.time.perUnit) }} h de personnes pour 1 {{ p.head.unit }} fait.</p> }
+              @if (t.works.length) {
+                <p><strong>{{ qty(t.peopleHours) }} h</strong> de personnes et <strong>{{ qty(t.machineHours) }} h</strong> d'engins, sur {{ t.days }} {{ t.days > 1 ? 'jours' : 'jour' }}.</p>
+                @if (t.teamHours) { <p>Dont {{ qty(t.teamHours) }} h par des sous-traitants. Leurs heures n'ont pas de repère en TND : elles sont payées par leur contrat.</p> }
+                @if (t.fuel) { <p>{{ qty(t.fuel) }} litres de gasoil mis dans les engins.</p> }
+                @if (t.perUnit != null) { <p>{{ qty(t.perUnit) }} h de personnes pour 1 {{ p.head.unit }} fait.</p> }
                 <table><thead><tr><th>Métier ou engin</th><th>Heures</th>@if (p.cost) { <th>Repère TND</th> }</tr></thead><tbody>
-                  @for (w of p.time.works; track $index) { <tr><td>{{ w.name }}{{ w.team ? ' (' + w.team + ')' : '' }}</td><td>{{ qty(w.hours) }}</td>@if (p.cost) { <td>{{ money(w.amount) }}</td> }</tr> }
+                  @for (w of t.works; track $index) { <tr><td>{{ w.name }}{{ w.team ? ' (' + w.team + ')' : '' }}</td><td>{{ qty(w.hours) }}</td>@if (p.cost) { <td>{{ money(w.amount) }}</td> }</tr> }
                 </tbody></table>
-                @if (p.time.amount != null) { <p class="none">{{ money(p.time.amount) }} TND d'après le coût d'une heure. C'est un repère : il n'est pas ajouté aux dépenses, car les salaires et les locations passent déjà par les paiements.</p> }
-                @if (p.time.withoutCost) { <p class="none">{{ p.time.withoutCost }} {{ p.time.withoutCost > 1 ? 'lignes' : 'ligne' }} sans coût d'une heure (« Fiches du jour », « Métiers et engins »).</p> }
+                @if (t.amount != null) { <p class="none">{{ money(t.amount) }} TND d'après le coût d'une heure. C'est un repère : il n'est pas ajouté aux dépenses, car les salaires et les locations passent déjà par les paiements.</p> }
+                @if (t.withoutCost) { <p class="none">{{ t.withoutCost }} {{ t.withoutCost > 1 ? 'lignes' : 'ligne' }} sans coût d'une heure (« Fiches du jour », « Métiers et engins »).</p> }
               } @else { <p class="none">Aucune heure. Elles viennent des fiches du jour.</p> }
             </section>
+            }
+            @if (p.laid; as l) {
             <section>
               <h2>Qui l'a fait</h2>
-              @for (t of p.laid.teams; track t.name) { <p class="line"><span>{{ t.name ?? 'Notre équipe, ou pas dit' }}</span><strong>{{ qty(t.quantity) }} {{ p.head.unit }}</strong></p> }
+              @for (x of l.teams; track x.name) { <p class="line"><span>{{ x.name ?? 'Notre équipe, ou pas dit' }}</span><strong>{{ qty(x.quantity) }} {{ p.head.unit }}</strong></p> }
               @empty { <p class="none">Aucune quantité acceptée.</p> }
-              @if (p.laid.first) { <p class="none">Du {{ date(p.laid.first) }} au {{ date(p.laid.last) }}, {{ p.laid.days }} {{ p.laid.days > 1 ? 'jours' : 'jour' }} avec une quantité.</p> }
+              @if (l.first) { <p class="none">Du {{ date(l.first) }} au {{ date(l.last) }}, {{ l.days }} {{ l.days > 1 ? 'jours' : 'jour' }} avec une quantité.</p> }
             </section>
+            }
             @if (p.contracts?.length) {
               <section>
                 <h2>Sous-traitants</h2>
@@ -163,9 +167,9 @@ export class ArticlePageComponent {
   private ids: [string, string] = ['', ''];
   protected readonly page = signal<ArticlePage | null>(null);
   protected readonly failed = signal(false);
-  protected readonly laidShare = computed(() => { const p = this.page(); return p ? share(p.laid.quantity, p.head.quantity) : null; });
+  protected readonly laidShare = computed(() => { const p = this.page(); return p?.laid ? share(p.laid.quantity, p.head.quantity) : null; });
   /** Accepted on site since HYDRA, and not billed: the part billed before HYDRA is not among the quantities of the site. */
-  protected readonly toBill = computed(() => { const p = this.page(); return p?.billed ? p.laid.quantity + p.billed.opening - p.billed.quantity : 0; });
+  protected readonly toBill = computed(() => { const p = this.page(); return p?.billed && p.laid ? p.laid.quantity + p.billed.opening - p.billed.quantity : 0; });
   protected readonly date = dateText;
   protected readonly money = moneyText;
   protected readonly qty = (v: number | null): string => v == null ? '—' : qtyText(v);

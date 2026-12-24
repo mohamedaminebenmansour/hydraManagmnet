@@ -71,6 +71,9 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 | Magasinier (V125) | theirs | to receive, no price | no | write, articles | no | no | new |
 | Métreur (V125) | theirs | no | no | no | no | no | new |
 
+**DP-23 (24/12/2026)**: « Sous-traitant » reads the quantities planned in the bordereau, never who works on the chantier: no team, hours or quantity done by others, and only
+their own line in the member list. `OutsiderSeesNobodyElseTest` opens every address without another id that this role can read; a new one is tried without changing the test.
+
 `STOP_DECLARE` (V122, T94): say that the site is stopped, with a photo, and see the stops of one's chantiers, without any amount. Gérant, chef de projet, conducteur, chef de chantier, ingénieur. Proof: column « stops » of
 `AccessMatrixTest`. Asking the client and recording the answer need `MARKET_WRITE`.
 

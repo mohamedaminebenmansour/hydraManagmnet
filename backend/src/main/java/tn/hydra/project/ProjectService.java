@@ -303,17 +303,21 @@ public class ProjectService {
 
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• 6. MEMBERS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
+    /** Rights of who works with the team. DP-23: a person from outside (no such right) finds only their own line, never another company's people. */
+    private static final Set<String> WORKS_WITH_THE_TEAM = Set.of("PERM_SITE_DAY_READ", "PERM_PURCHASE_READ", "PERM_FOLDER_MANAGE", "PERM_PROJECT_WRITE", "PERM_PROJECT_ASSIGN", "PERM_TICKET_READ");
+
     public List<MemberResponse> listMembers(Authentication auth, UUID projectId) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         requireReadable(auth, me, projectId);
+        boolean all = Boolean.TRUE.equals(me.getIsOwner()) || auth.getAuthorities().stream().anyMatch(a -> WORKS_WITH_THE_TEAM.contains(a.getAuthority()));
         return jdbc.queryForList("""
                 select pm.user_id, u.full_name, u.email,
                        pm.project_role, pm.can_upload, pm.created_at
                 from project_member pm
                 join app_user u on u.id = pm.user_id
-                where pm.project_id = ?
+                where pm.project_id = ? and (? or pm.user_id = ?)
                 order by u.full_name
-                """, projectId).stream()
+                """, projectId, all, me.getId()).stream()
                 .map(ProjectService::toMemberResponse).toList();
     }
 

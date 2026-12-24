@@ -22,8 +22,8 @@ import java.util.UUID;
 @Service
 public class ArticlePageQuery {
 
-    /** What this person may see. */
-    public record Sight(boolean prices, boolean market, boolean cost, boolean contracts, boolean material) {}
+    /** What this person may see. work: what was done and by whom; hours: who worked how long (DP-23: never for somebody from outside). */
+    public record Sight(boolean prices, boolean market, boolean cost, boolean contracts, boolean material, boolean work, boolean hours) {}
 
     public record Head(UUID projectId, String projectName, UUID articleId, String articleNo, String designation, String unit, String lot, BigDecimal quantity,
                        BigDecimal unitPrice, BigDecimal amount, boolean provisional, LocalDate stoppedOn, boolean inBordereau) {}
@@ -76,12 +76,12 @@ public class ArticlePageQuery {
         UUID org = me.getOrgId();
         String key = articleId.toString();
         Head head = head(org, projectId, articleId, sees.prices());
-        Laid laid = laid(org, projectId, articleId);
+        Laid laid = sees.work() || sees.cost() ? laid(org, projectId, articleId) : null;
         MarketQuery.ArticleBill billed = sees.market() ? markets.billedOf(me, projectId, key) : null;
         if (billed != null && !sees.prices()) billed = new MarketQuery.ArticleBill(billed.quantity(), null, billed.opening());
         Cost cost = sees.cost() ? cost(org, projectId, key, laid.quantity()) : null;
         Result result = billed == null || billed.amountHt() == null || cost == null ? null : new Result(billed.amountHt(), cost.cost(), billed.amountHt().subtract(cost.cost()));
-        return new Page(head, laid, billed, cost, time(org, projectId, articleId, laid.quantity(), sees.cost()), sees.contracts() ? contracts(org, projectId, articleId) : null,
+        return new Page(head, laid, billed, cost, sees.hours() || sees.cost() ? time(org, projectId, articleId, laid.quantity(), sees.cost()) : null, sees.contracts() ? contracts(org, projectId, articleId) : null,
                 sees.material() ? materials(org, projectId, articleId, head.quantity()) : null, result,
                 sees.material() ? exits(org, projectId, articleId) : null);
     }

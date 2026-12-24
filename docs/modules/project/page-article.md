@@ -8,7 +8,8 @@ One page per article of the bordereau: planned, done, billed, spent, hours, who 
 ## 2. Rules
 - **PA1 — No second calculation.** Each figure comes from the page that owns it: `MarketQuery` (billed), `cost_part` (spent), `site_work_done` (done), `site_day_line` (hours), `sub_contract_line`.
 - **PA2 — The article is its identity** (T87): a new version of the bordereau keeps the page. An article that left the bordereau, or that is stopped, says so.
-- **PA3 — Each part has the right of its own page.** Price of the client `CLIENT_PRICE_READ`, billed `MARKET_READ`, spent `COST_READ`, subcontractors `SUBCONTRACT_READ`, material `STOCK_VIEW`. Without
+- **PA3 — Each part has the right of its own page.** Price of the client `CLIENT_PRICE_READ`, billed `MARKET_READ`, spent `COST_READ`, subcontractors `SUBCONTRACT_READ`, material `STOCK_VIEW`,
+  hours `SITE_DAY_READ`, quantity done and by whom `SITE_DAY_READ` or `SUBCONTRACT_READ` (`COST_READ` gives both; DP-23: a person from outside never sees another company). Without
   the right the part is absent, not zero. The page itself: `PROJECT_READ`, and the chantier must be one the person sees.
 - **PA4 — Done = accepted.** What waits for the check is shown beside, never added.
 - **PA5 — Spent** by nature, with every document and its share. « Pour 1 unité » = spent ÷ done.

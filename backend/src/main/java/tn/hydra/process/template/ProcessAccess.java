@@ -70,6 +70,15 @@ public class ProcessAccess {
         }
     }
 
+    /** Who chooses the persons of the circuits: the gérant, PROCESS_ADMIN, or the administrator of the chantier. */
+    public boolean mayConfigure(AppUser me, UUID projectId) {
+        if (Boolean.TRUE.equals(me.getIsOwner())) return true;
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select hydra_has_permission(?, 'PROCESS_ADMIN')
+                    or exists (select 1 from project_member where project_id = ? and user_id = ? and upper(project_role) = 'ADMIN')
+                """, Boolean.class, me.getId(), projectId, me.getId()));
+    }
+
     /**
      * Write-guard: caller must be org owner OR project_member with
      * project_role='ADMIN'. Mirrors STANDING RULE 5: "Only project admin /
