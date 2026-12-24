@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -103,7 +103,7 @@ interface Line { itemId: string; quantity: string }
             <hydra-field label="Note" for="exit-note" [optional]="true"><input #n id="exit-note" class="hy-input" maxlength="500" [value]="note()" (input)="note.set(n.value)" /></hydra-field>
           }
         } @else if (failed()) { <p class="bad" role="alert"><hydra-icon name="late" /> Impossible de lire ce dépôt. <hydra-button kind="quiet" icon="redo" label="Réessayer" (press)="load()" /></p> }
-        @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
+        @if (problem()) { <p #alert class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
       </div>
       @if (start()?.items?.length) { <hydra-button foot kind="main" icon="ok" [label]="kind() === 'LOSS' ? 'Déclarer la perte' : 'Enregistrer la sortie'" [busy]="busy()" (press)="save()" /> }
     </hydra-panel>
@@ -138,6 +138,8 @@ export class ExitFormComponent {
   readonly saved = output<void>();
   private readonly api = inject(StockExitApi);
   private readonly gone = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');
   private request: Subscription | null = null;
   private id = '';
 
@@ -179,8 +181,9 @@ export class ExitFormComponent {
       next: r => {
         this.places.set(r.places);
         this.sites.set(r.projects);
-        const last = localStorage.getItem(LAST_PLACE);
-        this.place.set(r.places.some(p => p.id === place) ? place : r.places.length === 1 ? r.places[0].id : r.places.some(p => p.id === last) ? last! : '');
+        // The store asked, else the one used last on this device, else the only store of a chantier.
+        const last = localStorage.getItem(LAST_PLACE), ofSites = r.places.filter(p => p.projectId);
+        this.place.set([place, last].find(id => r.places.some(p => p.id === id)) ?? (r.places.length === 1 ? r.places[0].id : ofSites.length === 1 ? ofSites[0].id : ''));
         if (r.projects.length === 1) this.site.set(r.projects[0].id);
         if (!r.places.length) this.problem.set('Aucun dépôt où vous pouvez sortir du matériel.');
         this.load();
@@ -238,9 +241,15 @@ export class ExitFormComponent {
     return '';
   }
 
+  /** On a phone the sentence is under the fold: it is brought into view. */
+  private say(problem: string): void {
+    this.problem.set(problem);
+    if (problem) afterNextRender(() => this.alert()?.nativeElement.scrollIntoView({ block: 'nearest' }), { injector: this.injector });
+  }
+
   protected save(): void {
     const problem = this.missing(), loss = this.kind() === 'LOSS';
-    this.problem.set(problem);
+    this.say(problem);
     if (problem || this.busy()) return;
     const body: NewExit = {
       id: this.id, kind: this.kind(), locationId: this.place(), projectId: this.central() ? this.site() : null, day: this.day(),
@@ -256,7 +265,7 @@ export class ExitFormComponent {
         this.open.set(false);
         this.saved.emit();
       },
-      error: e => { this.busy.set(false); this.problem.set(serverMessage(e, 'La sortie n\'est pas enregistrée. Réessayez : elle ne sera pas comptée deux fois.')); },
+      error: e => { this.busy.set(false); this.say(serverMessage(e, 'La sortie n\'est pas enregistrée. Réessayez : elle ne sera pas comptée deux fois.')); },
     });
   }
 }

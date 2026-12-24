@@ -80,8 +80,8 @@ describe('Home page: acts by right (T19)', () => {
     expect(seen('CASH_READ BANK_READ CASH_DRAFT CASH_SUBMIT INVOICE_WRITE TICKET_WRITE FIELD_CREATE'))          // finance
       .toEqual(['Nouvelle opération', ['Opération', 'Facture', 'Problème', 'Travail']]);
     expect(seen('PURCHASE_WRITE INVOICE_WRITE STOCK_MOVE FIELD_CREATE')).toEqual(['Nouvelle commande', ['Commande', 'Facture', 'Réception', 'Travail']]);
-    expect(seen('STOCK_MOVE TICKET_WRITE FIELD_CREATE SITE_DAY_READ')).toEqual(['Photo d\'une livraison', ['Fiche du jour', 'Problème', 'Matériel', 'Réception']]); // chantier
-    expect(seen('STOCK_MOVE STOCK_ADMIN TICKET_WRITE')).toEqual(['Réceptionner', ['Réception', 'Matériel', 'Problème']]); // storekeeper
+    expect(seen('STOCK_MOVE TICKET_WRITE FIELD_CREATE SITE_DAY_READ')).toEqual(['Photo d\'une livraison', ['Fiche du jour', 'Problème', 'Sortie', 'Réception']]); // chantier
+    expect(seen('STOCK_MOVE STOCK_ADMIN TICKET_WRITE')).toEqual(['Réceptionner', ['Réception', 'Sortie', 'Problème']]); // storekeeper
     expect(actsFor(has('STOCK_MOVE TICKET_WRITE FIELD_CREATE')).all.find(a => a.short === 'Réception')?.params).toEqual({ nouveau: 'RECEPTION' }); // a photo
     expect(seen('STOCK_MOVE PURCHASE_READ TICKET_WRITE FIELD_CREATE')[0]).toBe('Réceptionner');   // who sees the orders gets the form
     expect(seen('TICKET_WRITE')).toEqual(['Signaler un problème', ['Problème']]);
