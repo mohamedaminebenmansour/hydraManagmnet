@@ -193,7 +193,7 @@ public class ProjectService {
         // Two-level tree (main folders, then sub-folders); never produces 0 folders.
         int folderCount = cloneTemplates(id, me.getOrgId());
         // seed the default folder ACL matrix (role grants per folder code)
-        folderAccess.seedDefaults(id);
+        folderAccess.seedNow(id); // in this transaction: another one would not see the new folders
 
         // d) insert project_member for creator as MANAGER, can_upload true
         jdbc.update("""

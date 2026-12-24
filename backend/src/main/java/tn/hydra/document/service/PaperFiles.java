@@ -54,9 +54,9 @@ public class PaperFiles {
     /** The file of a document of this company; the caller has checked the right on the record that holds it. */
     public DownloadFile open(UUID org, UUID documentId) {
         return jdbc.query("""
-                select r.storage_key, r.file_name, r.mime_type from document_revision r join document d on d.id = r.document_id
+                select r.storage_key, r.file_name from document_revision r join document d on d.id = r.document_id
                  where d.id = ? and d.org_id = ? and d.deleted_at is null order by r.id limit 1
-                """, (rs, n) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2), rs.getString(3)), documentId, org)
+                """, (rs, n) -> new DownloadFile(storage.loadAsResource(rs.getString(1)), rs.getString(2)), documentId, org)
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("FILE_NOT_FOUND", "Fichier introuvable."));
     }
 

@@ -109,9 +109,9 @@ public class LocalFileStorage implements FileStorage {
     }
 
     private Path resolve(String key) {
-        Path target = root.resolve(key).normalize();
-        // Path traversal protection: ensure target is under root
-        if (!target.startsWith(root)) {
+        Path asked = root.resolve(key), target = asked.normalize();
+        // Path traversal protection: the target is under root, and a key never climbs to the place of another file
+        if (!target.startsWith(root) || !target.equals(asked)) {
             throw new FileStorageException("INVALID_PATH", "Chemin de stockage invalide");
         }
         return target;

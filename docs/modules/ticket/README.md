@@ -19,6 +19,7 @@ Problems, reserves, requests, office tasks and document visas, with photos and a
 ## 3. Rules not to break
 - One visibility rule: `canRead` + `readVisibilityFragment`, used by every query.
 - Status changes only through `TicketWorkflow`.
+- Every action on one ticket starts with `requireTicket`: who cannot read the ticket cannot change it.
 
 ## 4. Read next, in this order
 1. `docs/TEST-SIGNALEMENTS.md` — hand test

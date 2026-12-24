@@ -215,6 +215,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T140 | **A picture and a name in three languages for each trade and article on the phone**, chosen by a list of words, changeable by the company (`docs/modules/field/images-telephone.md`, V141, D262) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T130 |
 | T141 | **A refusal with a reason in one press and the voice of the office** (`docs/modules/field/refus.md`, V142, D263) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T140 |
 | T142 | **A phone signs in with a code shown by the office**, no e-mail and no password on site (`docs/modules/user/connexion-telephone.md` TP7 to TP10, V143, D264) | claude | review | `claude/project-thread-au2iw4` | T141 |
+| T147 | **Rights and files before the trial**: one rule to change a document, a ticket opens only for its readers, kinds of file decided by the server, rights of a new chantier written at once, texts on several lines accepted (no migration, no new decision) | claude | review | `claude/project-thread-exdlix` | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 

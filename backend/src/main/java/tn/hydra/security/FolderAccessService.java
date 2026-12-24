@@ -411,7 +411,7 @@ public class FolderAccessService {
         Integer n = jdbc.queryForObject(
                 "select count(*) from folder_access fa join doc_folder f on f.id = fa.folder_id " +
                         "where f.project_id = ?", Integer.class, projectId);
-        if (n == null || n == 0) seedDefaults(projectId); // own transaction
+        if (n == null || n == 0) defaults.seedApart(projectId);
     }
 
     private AppUser activeUserInOrg(UUID userId, UUID orgId) {

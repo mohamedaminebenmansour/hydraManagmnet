@@ -15,6 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.common.JsonText;
 import tn.hydra.security.PasswordPolicy;
 import tn.hydra.security.SessionRules;
 import tn.hydra.mail.MailService;
@@ -81,7 +82,7 @@ public class AuthController {
                     new UsernamePasswordAuthenticationToken(body.email(), body.password()));
         } catch (AuthenticationException e) {
             rateLimiter.recordFailure(body.email(), ip);
-            audit.log("LOGIN_FAILURE", null, null, "{\"attemptedEmail\":\"" + body.email() + "\"}");
+            audit.log("LOGIN_FAILURE", null, null, "{\"attemptedEmail\":\"" + JsonText.escape(body.email()) + "\"}");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("code", "LOGIN_FAILED", "message", "Email ou mot de passe incorrect"));
         }

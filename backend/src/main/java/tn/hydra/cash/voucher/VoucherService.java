@@ -127,7 +127,7 @@ public class VoucherService {
         if (!"PAID".equals(v.get("state"))) return;
         String title = "Bon pour paiement " + v.get("number") + (v.get("who") == null ? "" : " — " + v.get("who"));
         UUID doc = documents.fileForPayment(auth, folders.folderFor((UUID) v.get("project_id"), FOLDER), title,
-                DocType.BON_PAIEMENT, v.get("number") + ".pdf", draw(me, movementId), "application/pdf").id();
+                DocType.BON_PAIEMENT, v.get("number") + ".pdf", draw(me, movementId)).id();
         jdbc.update("update payment_voucher set document_id = ? where id = ?", doc, open.get(0));
     }
 
@@ -151,7 +151,7 @@ public class VoucherService {
         }
         // The right comes from the payment (CASH_DRAFT): the treasurer is often not a member of the chantier.
         UUID doc = documents.fileForPayment(auth, folders.folderFor(project, FOLDER), "Justificatif du bon " + c.number(),
-                DocType.BON_PAIEMENT, file.getOriginalFilename(), content, file.getContentType()).id();
+                DocType.BON_PAIEMENT, file.getOriginalFilename(), content).id();
         jdbc.update("update payment_voucher set proof_document_id = ?, proof_by = ?, proof_at = now() where movement_id = ?",
                 doc, me.getId(), movementId);
         audit.log("PAYMENT_VOUCHER_PROOF", "cash_movement", movementId, "{\"number\":\"" + c.number() + "\",\"document\":\"" + doc + "\"}");

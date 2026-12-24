@@ -72,6 +72,8 @@ public class DocumentService {
     private final JdbcTemplate jdbc;
     private final FolderAccessService folderAccess;
 
+    private static final Set<DocStatus> VISAS = Set.of(DocStatus.APPROVED, DocStatus.REJECTED);
+
     @PersistenceContext
     private EntityManager em;
 
@@ -79,13 +81,6 @@ public class DocumentService {
      *  null only there, so no event is published in those tests. */
     @Autowired(required = false)
     private DomainEventService domainEvents;
-
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
-            "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "rtf",
-            "png", "jpg", "jpeg", "gif", "webp", "heic", "heif",
-            "dwg", "dxf", "ifc", "zip", "txt", "csv",
-            "msg", "eml", "m4a"
-    );
 
     public DocumentService(DocumentRepository documents, DocFolderRepository folders,
                            TagRepository tags, TicketRepository ticketRepo,
@@ -116,13 +111,7 @@ public class DocumentService {
         if (file == null || file.isEmpty())
             throw new BadRequestException("FILE_REQUIRED", "Un fichier est requis");
 
-        // File type validation by extension (MIME is unreliable)
-        String ext = FilenameBuilder.extension(file.getOriginalFilename());
-        if (!ALLOWED_EXTENSIONS.contains(ext.toLowerCase())) {
-            throw new BadRequestException("FILE_TYPE_NOT_ALLOWED",
-                    "Type de fichier non autorisé. Formats acceptés : PDF, Word, Excel, PowerPoint, "
-                            + "images (dont photos HEIC), DWG/DXF/IFC, ZIP, TXT/CSV, e-mails .msg/.eml");
-        }
+        FileTypes.check(file.getOriginalFilename());
 
         // Business rule: the document must live in a folder of a project of the caller's org.
         DocFolder folder = folders.findByIdAndProject_OrgId(folderId, me.getOrgId())
@@ -137,7 +126,7 @@ public class DocumentService {
                 Boolean.TRUE.equals(me.getIsOwner()), folder.getProject().getId());
 
         return doUploadFile(me, folder, title, docType, revision, ticketId, tagNames, description, bytes(file),
-                file.getOriginalFilename(), file.getContentType(), DocStatus.DRAFT);
+                file.getOriginalFilename(), DocStatus.DRAFT);
     }
 
     /**
@@ -152,17 +141,13 @@ public class DocumentService {
             throw new BadRequestException("REQUIRED_FIELDS", "Le titre est obligatoire");
         if (file == null || file.isEmpty())
             throw new BadRequestException("FILE_REQUIRED", "Un fichier est requis");
-        String ext = FilenameBuilder.extension(file.getOriginalFilename());
-        if (!ALLOWED_EXTENSIONS.contains(ext.toLowerCase()))
-            throw new BadRequestException("FILE_TYPE_NOT_ALLOWED",
-                    "Type de fichier non autorisé. Formats acceptés : PDF, Word, Excel, PowerPoint, "
-                            + "images (dont photos HEIC), DWG/DXF/IFC, ZIP, TXT/CSV, e-mails .msg/.eml");
+        FileTypes.check(file.getOriginalFilename());
         DocFolder folder = folders.findByIdAndProject_OrgId(folderId, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("FOLDER_NOT_FOUND", "Dossier introuvable"));
         // NO folderAccess.assertAccess here — the right to attach comes from the ticket.
         assertCanUpload(auth, me, folder.getProject().getId());
         return doUploadFile(me, folder, title, docType, null, ticketId, null, null, bytes(file),
-                file.getOriginalFilename(), file.getContentType(), DocStatus.DRAFT);
+                file.getOriginalFilename(), DocStatus.DRAFT);
     }
 
     /**
@@ -172,11 +157,11 @@ public class DocumentService {
      */
     @Transactional
     public DocumentResponse fileForPayment(Authentication auth, UUID folderId, String title, DocType docType,
-                                          String fileName, byte[] content, String contentType) {
+                                          String fileName, byte[] content) {
         AppUser me = currentUser(auth);
         DocFolder folder = folders.findByIdAndProject_OrgId(folderId, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("FOLDER_NOT_FOUND", "Dossier introuvable"));
-        return doUploadFile(me, folder, title, docType, null, null, null, null, content, fileName, contentType, DocStatus.APPROVED);
+        return doUploadFile(me, folder, title, docType, null, null, null, null, content, fileName, DocStatus.APPROVED);
     }
 
     private static byte[] bytes(MultipartFile file) {
@@ -191,8 +176,9 @@ public class DocumentService {
     private DocumentResponse doUploadFile(AppUser me, DocFolder folder, String title,
                                           DocType docType, String revision, UUID ticketId,
                                           List<String> tagNames, String description, byte[] bytes,
-                                          String originalName, String contentType, DocStatus status) {
-        String revLabel = (revision == null || revision.isBlank()) ? "Rev.0" : revision.trim();
+                                          String originalName, DocStatus status) {
+        String revLabel = (revision == null || revision.isBlank()) ? "Rev.0" : FilenameBuilder.revision(revision);
+        String type = FileTypes.of(originalName); // never the type the sender says
         String projectCode = folder.getProject().getCode();
 
         // 1. Pre-generate IDs to avoid multi-save session flushing bugs
@@ -206,8 +192,8 @@ public class DocumentService {
                 + revLabel.replace(' ', '_') + "__" + fileName;
 
         log.info("[DOC-UPLOAD] before storage.save key={} bytes={} contentType={} storage={}",
-                finalKey, bytes.length, contentType, storage.getClass().getName());
-        StoredFile stored = storage.save(finalKey, bytes, contentType);
+                finalKey, bytes.length, type, storage.getClass().getName());
+        StoredFile stored = storage.save(finalKey, bytes, type);
         log.info("[DOC-UPLOAD] storage.save OK key={} size={} checksum={}",
                 stored.key(), stored.size(), stored.checksumSha256());
 
@@ -229,7 +215,7 @@ public class DocumentService {
         rev.setRevLabel(revLabel);
         rev.setFileName(fileName);
         rev.setStorageKey(stored.key());
-        rev.setMimeType(contentType);
+        rev.setMimeType(type);
         rev.setSizeBytes(stored.size());
         rev.setChecksumSha256(stored.checksumSha256());
         rev.setChangeNote(null);
@@ -387,6 +373,7 @@ public class DocumentService {
         AppUser me = currentUser(auth);
         Document doc = documents.findByIdAndOrgId(id, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
+        assertMayChange(auth, me, doc, req.status());
 
         if (req.title() != null && !req.title().isBlank()) doc.setTitle(req.title().trim());
         if (req.description() != null) doc.setDescription(req.description());
@@ -407,6 +394,7 @@ public class DocumentService {
         AppUser me = currentUser(auth);
         Document doc = documents.findByIdAndOrgId(id, me.getOrgId())
                 .orElseThrow(() -> new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable"));
+        assertMayChange(auth, me, doc, null);
         doc.setTicket(loadTicket(req.ticketId(), me.getOrgId())); // null ticketId => unlink
         documents.save(doc);
         audit.log("DOCUMENT_TICKET_LINKED", "document", doc.getId(),
@@ -469,6 +457,17 @@ public class DocumentService {
         if (!Boolean.TRUE.equals(allowed))
             throw new tn.hydra.common.BusinessRuleException("UPLOAD_NOT_ALLOWED",
                     "Vous n'avez pas le droit de téléverser dans ce projet");
+    }
+
+    /** The same door as for a new file. A visa needs the right to approve, and to archive is to delete. status: null = not changed. */
+    private void assertMayChange(Authentication auth, AppUser me, Document doc, DocStatus status) {
+        UUID folder = doc.getFolder().getId();
+        folderAccess.assertAccess(me.getId(), folder, FolderAction.READ);
+        folderAccess.assertAccess(me.getId(), folder, FolderAction.UPLOAD);
+        assertCanUpload(auth, me, doc.getFolder().getProject().getId());
+        if (status == null || status == doc.getStatus()) return;
+        if (VISAS.contains(status) || VISAS.contains(doc.getStatus())) folderAccess.assertAccess(me.getId(), folder, FolderAction.APPROVE);
+        if (status == DocStatus.ARCHIVED) folderAccess.assertAccess(me.getId(), folder, FolderAction.DELETE);
     }
 
     private Ticket loadTicket(UUID ticketId, UUID orgId) {

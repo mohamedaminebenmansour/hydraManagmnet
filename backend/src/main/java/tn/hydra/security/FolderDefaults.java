@@ -3,6 +3,7 @@ package tn.hydra.security;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.exception.BadRequestException;
@@ -188,6 +189,13 @@ public class FolderDefaults {
                     """, folderId, r.roleCode(), r.canRead(), r.canUpload(), r.canDownload(), r.canApprove(), r.canDelete());
         }
         return written;
+    }
+
+    /** On its own, because the caller may only be reading. */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void seedApart(UUID projectId) {
+        int written = seed(projectId);
+        if (written > 0) audit.log("FOLDER_ACCESS_SEEDED", "project", projectId, "{\"grants\":" + written + "}");
     }
 
     /** Folders of the chantier that should have rows and have none yet: main folders, and the sub-folders with their own rights. */
