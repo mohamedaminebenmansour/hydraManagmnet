@@ -1,121 +1,117 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { ButtonComponent } from '@app/shared/ui/button.component';
-import { HistoryComponent } from '@app/shared/history/history.component';
-import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { PurchaseService } from '@app/core/services/purchase.service';
-import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
-import { AskService } from '@app/shared/ui/ask.service';
 import { AuthService } from '@app/core/auth.service';
-import { PERM } from '@app/core/permissions';
 import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/stock.model';
+import { PERM } from '@app/core/permissions';
+import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
+import { PurchaseService } from '@app/core/services/purchase.service';
+import { HistoryComponent } from '@app/shared/history/history.component';
+import { AskService } from '@app/shared/ui/ask.service';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 
+/** One delivery: what came in, where, for which order, and the supplier's paper. */
 @Component({
     selector: 'app-bl-detail',
-    imports: [HistoryComponent, RouterLink, ButtonComponent, DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent],
     template: `
-    <section class="bl-detail">
-      @if (bl()) {
-        <header class="head">
-          <div>
-            <h1><i class="pi pi-truck"></i> {{ bl()?.reference || 'Livraison sans numéro' }}</h1>
-            <p>{{ bl()?.projectName }} — <span class="chip" [style.--c]="sv(bl()!.status).color" [style.--s]="sv(bl()!.status).soft"><i class="pi" [class]="sv(bl()!.status).icon"></i> {{ sv(bl()!.status).label }}</span></p>
-          </div>
-          <a class="back" [routerLink]="'/stock/receptions'"><i class="pi pi-arrow-left"></i> Retour</a>
-        </header>
-        <div class="card">
-          <div class="info-grid">
-            <div class="info"><label>Commande</label><span>{{ bl()?.bcReference || '—' }}</span></div>
-            <div class="info"><label>Lieu</label><span>{{ bl()?.locationName || '—' }}</span></div>
-            <div class="info"><label>Reçu le</label><span>{{ fmt(bl()?.receivedAt) }}</span></div>
-            <div class="info"><label>Lignes</label><span>{{ bl()?.lineCount ?? 0 }}</span></div>
-          </div>
-          @if (bl()?.documentId) {
-            <div class="doc-link">
-              <i class="pi pi-file-pdf"></i>
-              <span class="doc-label">Bon de livraison</span>
-              <!-- PHASE-B-DOC-ACTIONS: shared Ouvrir/Télécharger -->
-              <app-document-file-actions [documentId]="bl()?.documentId" [autoLoadLatest]="true" />
-            </div>
+    <a class="back" routerLink="/stock/receptions"><hydra-icon name="back" /> Réceptions</a>
+    @if (bl(); as b) {
+      <hydra-page [title]="b.reference ? 'Livraison ' + b.reference : 'Livraison sans numéro'" [sub]="b.projectName ?? ''">
+        <p class="state"><hydra-status [tone]="tone(b.status)" [label]="label(b.status)" /></p>
+        <section class="card">
+          <dl>
+            <div><dt>Commande</dt><dd>{{ b.bcReference || 'Sans commande' }}</dd></div>
+            <div><dt>Lieu</dt><dd>{{ b.locationName || '—' }}</dd></div>
+            <div><dt>Reçu le</dt><dd>{{ fmt(b.receivedAt) }}</dd></div>
+          </dl>
+          <h2>Articles reçus</h2>
+          <ul>
+            @for (line of b.lines; track line.id) { <li><span>{{ line.itemName || 'Article sans nom' }}</span><strong>{{ qty(line.qtyReceived) }} {{ line.uom }}</strong></li> }
+            @empty { <li>Aucun article.</li> }
+          </ul>
+          @if (b.documentId) {
+            <h2>Bon de livraison du fournisseur</h2>
+            <div class="acts"><hydra-button icon="read" label="Ouvrir" (press)="openProof()" /><hydra-button icon="download" label="Télécharger" (press)="downloadProof()" /></div>
           }
-          <table class="lines-table">
-            <thead><tr><th>Article</th><th class="num">Qté reçue</th><th>Unité</th></tr></thead>
-            <tbody>
-              @for (line of bl()?.lines ?? []; track line.id) {
-                <tr><td>{{ line.itemName || '—' }}</td><td class="num">{{ line.qtyReceived }}</td><td>{{ line.uom }}</td></tr>
-              }
-            </tbody>
-          </table>
-          @if (bl()?.status === 'CANCELLED') { <p class="cancelled">Cette réception ne compte plus : ses articles sont sortis du stock et la commande les attend de nouveau. Le motif est dans l'historique.</p> }
-          @if (canMove() && bl()?.status !== 'CANCELLED') { <div class="actions">
-            @if (bl()?.status === 'DRAFT' && canMove()) {
-              <hydra-button kind="main" icon="ok" label="Recevoir" [busy]="posting()" (press)="post()" />
-              <hydra-button icon="remove" label="Abandonner le brouillon" (press)="cancel()" />
-            }
-            @if (bl()?.status === 'POSTED' && canMove()) {
-              <hydra-button icon="redo" label="Annuler la réception" [busy]="posting()" (press)="takeBack()" />
-            }
-          </div> }
-        </div>
-        <hydra-history kind="RECEIPT" [id]="bl()!.id" [mark]="bl()" />
-      } @else if (loading()) { <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div> }
-    </section>
+        </section>
+        @if (b.status === 'CANCELLED') { <p class="muted">Cette réception ne compte plus : ses articles sont sortis du stock et la commande les attend de nouveau. Le motif est dans l'historique.</p> }
+        @if (canMove() && b.status !== 'CANCELLED') {
+          <div class="acts">
+            @if (b.status === 'DRAFT') {
+              <hydra-button class="first" kind="main" icon="ok" label="Recevoir" [busy]="posting()" (press)="post()" />
+              <hydra-button icon="remove" label="Abandonner le brouillon" [disabled]="posting()" (press)="cancel()" />
+            } @else { <hydra-button icon="redo" label="Annuler la réception" [busy]="posting()" (press)="takeBack()" /> }
+          </div>
+        }
+        <hydra-history kind="RECEIPT" [id]="b.id" [mark]="b" />
+      </hydra-page>
+    } @else if (loading()) { <p role="status"><hydra-icon name="busy" /> Chargement…</p> }
+    @else { <hydra-error text="Impossible de charger cette livraison." (retry)="load()" /> }
   `,
-    styles: [`.bl-detail { max-width: 800px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head h1 i { color: #16a34a; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
-    .info { display: flex; flex-direction: column; gap: 2px; }
-    .info label { font-size: 12px; color: #94a3b8; text-transform: uppercase; }
-    .info span { font-size: 14px; font-weight: 600; }
-    .lines-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 16px; }
-    .lines-table th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
-    .lines-table th.num { text-align: right; }
-    .lines-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
-    .lines-table td.num { text-align: right; }
-    .actions { display: flex; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    .doc-link { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; }
-    .doc-link i { color: #dc2626; }
-    .cancelled { color: var(--hy-ink-2); }
-    .doc-label { font-weight: 600; color: #475569; margin-right: 4px; }
-    .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
-    .loading { text-align: center; padding: 40px; color: #64748b; }
-  `]
+    styles: `
+    :host { display: grid; gap: var(--hy-3); max-width: 800px; }
+    .back { display: inline-flex; align-items: center; justify-self: start; gap: var(--hy-2); min-height: var(--hy-touch); color: var(--hy-brand); font-weight: 600; text-decoration: none; }
+    .state { margin: 0 0 var(--hy-4); }
+    .card { display: grid; gap: var(--hy-3); margin-bottom: var(--hy-4); padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
+    dl, ul, h2 { margin: 0; padding: 0; }
+    dl { display: grid; gap: var(--hy-2); }
+    dl div, li { display: flex; justify-content: space-between; gap: var(--hy-3); }
+    dt, .muted { color: var(--hy-ink-2); }
+    dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+    h2 { font-size: var(--hy-text-l); }
+    li { padding: var(--hy-2) 0; border-top: 1px solid var(--hy-line); }
+    li span { overflow-wrap: anywhere; }
+    li strong { white-space: nowrap; }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+    hydra-page > .acts { margin-bottom: var(--hy-4); }
+    @media (max-width: 640px) { .acts > * { flex: 1 1 auto; } .first { flex-basis: 100%; } }
+  `
 })
 export class BlDetailComponent implements OnInit {
   private purchase = inject(PurchaseService);
-  private documentService = inject(DocumentService); // PHASE-B-DOC-VIEW
+  private documentService = inject(DocumentService);
   private asker = inject(AskService);
   private auth = inject(AuthService);
   private route = inject(ActivatedRoute);
-  private router = inject(Router);
   private msgs = inject(MessageService);
   bl = signal<BonLivraison | null>(null);
   loading = signal(true);
   posting = signal(false);
   canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
-  sv = blStatusVisual;
+  tone(status: string): Tone { return status === 'POSTED' ? 'ok' : status === 'CANCELLED' ? 'off' : 'wait'; }
+  label = (status: string) => blStatusVisual(status).label;
+  /** What was received, written the French way. */
+  qty = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 3 });
   fmt = formatDateTime;
-  ngOnInit(): void {
+  ngOnInit(): void { this.load(); }
+  load(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    if (id) this.purchase.getBl(id).subscribe(bl => { this.bl.set(bl); this.loading.set(false); });
+    if (!id) { this.loading.set(false); return; }
+    this.loading.set(true);
+    this.purchase.getBl(id).subscribe(bl => { this.bl.set(bl); this.loading.set(false); });
   }
   post(): void {
     const bl = this.bl(); if (!bl) return;
     this.posting.set(true);
     this.purchase.postBl(bl.id).subscribe(updated => {
       this.posting.set(false);
-      if (updated) { this.bl.set(updated); this.msgs.add({ severity: 'success', summary: 'BL réceptionné', detail: 'Stock mis à jour' }); }
+      if (updated) { this.bl.set(updated); this.msgs.add({ severity: 'success', summary: 'Livraison reçue', detail: 'Le stock est à jour.' }); }
     });
   }
-  cancel(): void {
+  async cancel(): Promise<void> {
     const bl = this.bl(); if (!bl) return;
-    this.purchase.cancelBl(bl.id, 'Annulé').subscribe(updated => { if (updated) { this.bl.set(updated); this.msgs.add({ severity: 'info', summary: 'BL annulé' }); } });
+    if (!await this.asker.ask({ title: 'Abandonner ce brouillon ?', text: 'Rien n\'est entré en stock. Le brouillon ne pourra plus être reçu.', yes: 'Abandonner le brouillon', no: 'Le garder', danger: true })) return;
+    this.posting.set(true);
+    this.purchase.cancelBl(bl.id, 'Brouillon abandonné').subscribe(updated => {
+      this.posting.set(false);
+      if (updated) { this.bl.set(updated); this.msgs.add({ severity: 'success', summary: 'Brouillon abandonné' }); }
+    });
   }
 
   /** D248: the wrong article, unit, quantity or chantier was received. Nothing is erased; the right delivery is typed again. */
@@ -131,8 +127,7 @@ export class BlDetailComponent implements OnInit {
     });
   }
 
-
-  // PHASE-B-DOC-VIEW — Ouvrir / Télécharger the linked BL document (latest revision).
+  /** The supplier's paper, latest version. */
   onProofOutcome(o: OpenOutcome, verb: 'Ouverture' | 'Téléchargement'): void {
     if (o.kind === 'error') this.msgs.add({ severity: 'error', summary: verb + ' impossible', detail: o.message });
     else if (o.kind === 'downloaded' && o.reason === 'popup-blocked')
@@ -140,10 +135,10 @@ export class BlDetailComponent implements OnInit {
   }
   openProof(): void {
     const bl = this.bl(); if (!bl?.documentId) return;
-    this.documentService.openDocument(bl.documentId, bl.reference).subscribe(o => this.onProofOutcome(o, 'Ouverture'));
+    this.documentService.openDocument(bl.documentId, bl.reference || 'livraison').subscribe(o => this.onProofOutcome(o, 'Ouverture'));
   }
   downloadProof(): void {
     const bl = this.bl(); if (!bl?.documentId) return;
-    this.documentService.downloadDocument(bl.documentId, bl.reference).subscribe(o => this.onProofOutcome(o, 'Téléchargement'));
+    this.documentService.downloadDocument(bl.documentId, bl.reference || 'livraison').subscribe(o => this.onProofOutcome(o, 'Téléchargement'));
   }
 }

@@ -11,6 +11,10 @@ export interface Question {
   danger?: boolean;
   /** Asks why, under this title: the answer « yes » then needs 3 characters. Used by `askWhy`. */
   why?: string;
+  /** Letters the reason needs, when the server asks for more than 3. */
+  min?: number;
+  /** What was already written, when the answer could not be sent. */
+  written?: string;
 }
 
 /** A question before an action: `if (await this.asker.ask({ title, text, yes })) …`. Shown by `hydra-ask`, once in the application. */
@@ -22,7 +26,7 @@ export class AskService {
 
   ask(question: Question): Promise<boolean> {
     this.reply(false);
-    this.reason.set('');
+    this.reason.set(question.written ?? '');
     this.question.set(question);
     return new Promise(resolve => (this.answer = resolve));
   }
