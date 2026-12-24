@@ -2,9 +2,9 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
-import { compressImage } from '@app/shared/image-compress';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -18,7 +18,7 @@ interface Line { itemId: string; quantity: string }
 /** T117 (SX1 to SX6) « Sortie de matériel »: what leaves the store, for which article, who took it; for a loss the cause and a photo. The server checks the stock. */
 @Component({
   selector: 'app-exit-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent, PickComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent, PickComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Sortie de matériel" [(open)]="open" [dirty]="dirty()">
@@ -90,16 +90,7 @@ interface Line { itemId: string; quantity: string }
                 </select>
               </hydra-field>
             }
-            <section>
-              <h3>Photo <small>{{ kind() === 'LOSS' ? 'obligatoire. Pour un vol : le lieu, ou la déclaration' : 'facultative' }}</small></h3>
-              <div class="pick">
-                <label><input type="file" accept="image/*" capture="environment" (change)="pick($event)" /><hydra-icon name="photo" /> Prendre une photo</label>
-                <label><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple (change)="pick($event)" /><hydra-icon name="upload" /> Choisir</label>
-              </div>
-              @for (f of files(); track f.name + $index; let i = $index) {
-                <p class="file"><span>{{ f.name }}</span><hydra-button kind="quiet" icon="close" label="Retirer" (press)="dropFile(i)" /></p>
-              }
-            </section>
+            <hydra-photos label="Photo" [hint]="kind() === 'LOSS' ? 'obligatoire. Pour un vol : le lieu, ou la déclaration' : 'facultative'" [max]="maxFiles" [pdf]="true" [(files)]="files" />
             <hydra-field label="Note" for="exit-note" [optional]="true"><input #n id="exit-note" class="hy-input" maxlength="500" [value]="note()" (input)="note.set(n.value)" /></hydra-field>
           }
         } @else if (failed()) { <p class="bad" role="alert"><hydra-icon name="late" /> Impossible de lire ce dépôt. <hydra-button kind="quiet" icon="redo" label="Réessayer" (press)="load()" /></p> }
@@ -117,18 +108,14 @@ interface Line { itemId: string; quantity: string }
     select { width: 100%; min-width: 0; text-overflow: ellipsis; }
     .two { display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: var(--hy-3); align-items: start; }
     .kinds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-2); }
-    .kinds button, .pick label { display: inline-flex; align-items: center; justify-content: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line);
+    .kinds button { display: inline-flex; align-items: center; justify-content: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line);
       border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink); font: inherit; font-weight: 600; cursor: pointer; }
     .kinds button[aria-pressed='true'] { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand); }
-    .kinds button:focus-visible, .pick label:focus-within { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+    .kinds button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
     .line { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto; gap: var(--hy-1) var(--hy-2); align-items: center; }
     .line label { display: flex; align-items: center; gap: var(--hy-1); }
     .line label input { min-width: 0; text-align: end; }
     .line small { grid-column: 1 / -1; }
-    .pick { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
-    .pick input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .file { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-2); }
-    .file span { min-width: 0; overflow-wrap: anywhere; }
     .bad { color: var(--hy-bad); font-weight: 600; }
     p.bad { display: flex; gap: var(--hy-2); align-items: flex-start; }
     @media (max-width: 420px) { .two { grid-template-columns: 1fr; } .line { grid-template-columns: minmax(0, 1fr) 120px; } }
@@ -160,6 +147,7 @@ export class ExitFormComponent {
   protected readonly cause = signal('');
   protected readonly note = signal('');
   protected readonly files = signal<File[]>([]);
+  protected readonly maxFiles = MAX_FILES;
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
   protected readonly num = qty;
@@ -214,15 +202,6 @@ export class ExitFormComponent {
   protected add(): void { this.lines.update(all => [...all, { itemId: '', quantity: '' }]); }
   protected drop(i: number): void { this.lines.update(all => all.filter((_, x) => x !== i)); }
   protected tooMuch(l: Line): boolean { return (num(l.quantity) ?? 0) > (this.item(l.itemId)?.inStock ?? 0); }
-
-  protected async pick(e: Event): Promise<void> {
-    const box = e.target as HTMLInputElement, chosen = Array.from(box.files ?? []).slice(0, MAX_FILES - this.files().length);
-    box.value = '';
-    const ready = await Promise.all(chosen.map(f => f.type.startsWith('image/') ? compressImage(f).catch(() => f) : f));
-    this.files.update(all => [...all, ...ready].slice(0, MAX_FILES));
-    this.dirty.set(true);
-  }
-  protected dropFile(i: number): void { this.files.update(all => all.filter((_, x) => x !== i)); }
 
   /** The sentence that says what is missing, or ''. */
   private missing(): string {

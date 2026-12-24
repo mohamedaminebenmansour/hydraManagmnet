@@ -22,7 +22,7 @@ const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'day' | '
   /** T59: people, machines, quantity and photos of the day in one form; it replaces « Travail réalisé » for who works on site. */
   day: { label: 'Fiche du jour', short: 'Fiche du jour', icon: 'work', link: '/fiches', params: { nouveau: '1' }, perm: PERM.SITE_DAY_READ },
   work: { label: 'Travail réalisé', short: 'Travail', icon: 'work', link: '/terrain', params: { nouveau: 'WORK' }, perm: PERM.FIELD_CREATE },
-  problem: { label: 'Signaler un problème', short: 'Problème', icon: 'problem', link: '/tickets/new', perm: PERM.TICKET_WRITE },
+  problem: { label: 'Signaler un problème', short: 'Problème', icon: 'problem', link: '/tickets/new', params: { type: 'PROBLEME' }, perm: PERM.TICKET_WRITE },
   /** On site: a photo of the delivery note, the office matches it with the order (DESIGN-RULES §2, « Réception »). */
   photoReceive: { label: 'Photo d\'une livraison', short: 'Réception', icon: 'delivery', link: '/terrain', params: { nouveau: 'RECEPTION' }, perm: PERM.FIELD_CREATE },
 };
@@ -40,12 +40,37 @@ export function cashTicketFor(can: (perm: string) => boolean): Act | null {
   return can(PERM.FIELD_CREATE) && !isOffice(can) ? CASH_TICKET : null;
 }
 
+/**
+ * T127: the tiles of who works on site, the most used first and wide. Everything stays one press away, only the order follows the work:
+ * the storekeeper receives; who fills the sheet of the day begins with it; for the others « Bon de caisse » stays first (T67).
+ */
+export function siteTiles(can: (perm: string) => boolean): { first: Act; others: Act[] } | null {
+  const ticket = cashTicketFor(can), acts = actsFor(can).all;
+  if (!ticket) return null;
+  if (can(PERM.STOCK_ADMIN)) {
+    const [first, ...others] = acts.filter(a => a !== ACT.work);
+    return first ? { first, others: [...others, ticket] } : { first: ticket, others: acts };
+  }
+  return acts[0] === ACT.day ? { first: ACT.day, others: [ticket, ...acts.slice(1)] } : { first: ticket, others: acts };
+}
+
+const LESS_OFTEN: Act[] = [
+  { label: 'Arrêt de chantier', short: 'Arrêt', icon: 'waiting', link: '/arrets', params: { nouveau: '1' }, perm: PERM.STOP_DECLARE },
+  { label: 'Travail en plus', short: 'Travail en plus', icon: 'add', link: '/travaux-en-plus', params: { nouveau: '1' }, perm: PERM.EXTRA_WRITE },
+  { label: 'Essai du chantier', short: 'Essai', icon: 'count', link: '/essais-chantier', params: { nouveau: '1' }, perm: PERM.TEST_NOTE },
+];
+
+/** T127: what the site does now and then. Before, only the menu and the sheet of a day led there. Nothing for the office. */
+export function rareActs(can: (perm: string) => boolean): Act[] {
+  return cashTicketFor(can) ? LESS_OFTEN.filter(a => can(a.perm)) : [];
+}
+
 /** `main`: the one button of the page. `all`: up to four acts, the main one included (a tile on a phone, the button elsewhere). */
 export function actsFor(can: (perm: string) => boolean): { main: Act | null; all: Act[] } {
   const companyMoney = runsMoney(can);
   const office = isOffice(can);
-  // Who sees no order receives with a photo; the office matches it with the order.
-  const receive = !office && can(PERM.FIELD_CREATE) && !can(PERM.PURCHASE_READ) ? ACT.photoReceive : ACT.receive;
+  // Who sees no order receives with a photo; the office matches it with the order. The storekeeper counts and receives in the stock (T127).
+  const receive = !office && !can(PERM.STOCK_ADMIN) && can(PERM.FIELD_CREATE) && !can(PERM.PURCHASE_READ) ? ACT.photoReceive : ACT.receive;
   const order = office
     ? [ACT.money, ACT.order, ACT.invoice, ACT.receive, ACT.problem, ACT.work]
     : can(PERM.STOCK_ADMIN) ? [receive, ACT.move, ACT.problem, ACT.work]     // the storekeeper

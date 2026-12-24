@@ -5,7 +5,7 @@ import { serverMessage } from '@app/core/services/bank.service';
 import { num, qty, todayInTunis } from '@app/features/field/site-day-words';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
-import { compressImage } from '@app/shared/image-compress';
+import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
@@ -16,7 +16,7 @@ const MAX_FILES = 5, LAST_SITE = 'hydra.travail-en-plus.chantier';
 /** T122 (TP1 to TP4) « Travail en plus »: what was done that is not in the contract, who asked for it, and the photo. No price here: the office gives it. */
 @Component({
   selector: 'app-extra-form',
-  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="old() ? 'Corriger le travail en plus' : 'Travail en plus'" [(open)]="open" [dirty]="dirty()">
@@ -33,16 +33,7 @@ const MAX_FILES = 5, LAST_SITE = 'hydra.travail-en-plus.chantier';
         </div>
         @if (start(); as s) {
           @if (!old()) {
-            <section>
-              <h3>Photo <small>{{ needPhoto() ? 'obligatoire : demain le travail sera peut-être caché' : 'facultative' }}</small></h3>
-              <div class="pick">
-                <label><input type="file" accept="image/*" capture="environment" (change)="pick($event)" /><hydra-icon name="photo" /> Prendre une photo</label>
-                <label><input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple (change)="pick($event)" /><hydra-icon name="upload" /> Choisir</label>
-              </div>
-              @for (f of files(); track f.name + $index; let i = $index) {
-                <p class="file"><span>{{ f.name }}</span><hydra-button kind="quiet" icon="close" label="Retirer" (press)="dropFile(i)" /></p>
-              }
-            </section>
+            <hydra-photos label="Photo" [hint]="needPhoto() ? 'obligatoire : demain le travail sera peut-être caché' : 'facultative'" [max]="maxFiles" [pdf]="true" [(files)]="files" />
           }
           <hydra-field label="Quel travail" for="ex-what"><input #w id="ex-what" class="hy-input" maxlength="300" placeholder="Ex. : casser un ancien regard sous la route" [value]="what()" (input)="what.set(w.value)" /></hydra-field>
           <hydra-field label="Pourquoi il n'était pas prévu" for="ex-cause">
@@ -97,13 +88,7 @@ const MAX_FILES = 5, LAST_SITE = 'hydra.travail-en-plus.chantier';
     select { width: 100%; min-width: 0; text-overflow: ellipsis; }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-3); align-items: start; }
     .num { text-align: end; }
-    .pick, .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
-    .pick label { display: inline-flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r); background: var(--hy-surface);
-      font-weight: 600; cursor: pointer; }
-    .pick label:focus-within { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
-    .pick input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .file { display: flex; align-items: center; justify-content: space-between; gap: var(--hy-2); }
-    .file span { min-width: 0; overflow-wrap: anywhere; }
+    .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     .bad { display: flex; gap: var(--hy-2); align-items: flex-start; color: var(--hy-bad); font-weight: 600; }
   `,
 })
@@ -137,6 +122,7 @@ export class ExtraFormComponent {
   protected readonly team = signal('');
   protected readonly note = signal('');
   protected readonly files = signal<File[]>([]);
+  protected readonly maxFiles = MAX_FILES;
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
   protected readonly twin = signal(false);
@@ -198,15 +184,6 @@ export class ExtraFormComponent {
     if (unit) this.unit.set(unit);
     this.dirty.set(true);
   }
-
-  protected async pick(e: Event): Promise<void> {
-    const box = e.target as HTMLInputElement, chosen = Array.from(box.files ?? []).slice(0, MAX_FILES - this.files().length);
-    box.value = '';
-    const ready = await Promise.all(chosen.map(f => f.type.startsWith('image/') ? compressImage(f).catch(() => f) : f));
-    this.files.update(all => [...all, ...ready].slice(0, MAX_FILES));
-    this.dirty.set(true);
-  }
-  protected dropFile(i: number): void { this.files.update(all => all.filter((_, x) => x !== i)); }
 
   /** The sentence that says what is missing, or ''. */
   private missing(): string {

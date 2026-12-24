@@ -169,24 +169,24 @@ public class TicketService {
      * </ul>
      */
     @Transactional
-    public TicketResponse create(Authentication auth, String title, String description,
-                                 UUID projectId, UUID assignedToId, String priority,
-                                 LocalDate startAt, LocalDate dueAt, UUID documentId,
-                                 String type, String category, String origin,
+    public TicketResponse create(Authentication auth, String title, String description, UUID projectId, UUID assignedToId, String priority,
+                                 LocalDate startAt, LocalDate dueAt, UUID documentId, String type, String category, String origin,
                                  String locationText, UUID ouvrageId, UUID responsiblePartyId) {
-        return create(auth, title, description, projectId, assignedToId, priority,
-                startAt, dueAt, documentId, type, category, origin,
-                locationText, ouvrageId, responsiblePartyId, false);
+        return create(auth, title, description, projectId, assignedToId, priority, startAt, dueAt, documentId, type, category, origin, locationText, ouvrageId, responsiblePartyId, false);
     }
 
-    /** Full create with {@code isPrivate} (TACHE only; 400 for other types). */
     @Transactional
-    public TicketResponse create(Authentication auth, String title, String description,
-                                 UUID projectId, UUID assignedToId, String priority,
-                                 LocalDate startAt, LocalDate dueAt, UUID documentId,
-                                 String type, String category, String origin,
-                                 String locationText, UUID ouvrageId, UUID responsiblePartyId,
-                                 boolean isPrivate) {
+    public TicketResponse create(Authentication auth, String title, String description, UUID projectId, UUID assignedToId, String priority,
+                                 LocalDate startAt, LocalDate dueAt, UUID documentId, String type, String category, String origin,
+                                 String locationText, UUID ouvrageId, UUID responsiblePartyId, boolean isPrivate) {
+        return create(auth, null, title, description, projectId, assignedToId, priority, startAt, dueAt, documentId, type, category, origin, locationText, ouvrageId, responsiblePartyId, isPrivate);
+    }
+
+    /** Full create with {@code isPrivate} (TACHE only; 400 for other types). {@code newId}: chosen by the phone, null = by the database. */
+    @Transactional
+    public TicketResponse create(Authentication auth, UUID newId, String title, String description, UUID projectId, UUID assignedToId, String priority,
+                                 LocalDate startAt, LocalDate dueAt, UUID documentId, String type, String category, String origin,
+                                 String locationText, UUID ouvrageId, UUID responsiblePartyId, boolean isPrivate) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
         if (isBlank(title))
             throw new BusinessRuleException("REQUIRED_FIELDS", "Le titre est obligatoire");
@@ -270,12 +270,12 @@ public class TicketService {
 
         TicketStatus initial = TicketWorkflow.initialStatus(t);
         UUID id = jdbc.queryForObject("""
-                insert into ticket (org_id, title, description, status, priority,
+                insert into ticket (id, org_id, title, description, status, priority,
                                     project_id, assigned_to, start_at, due_at, created_by, document_id,
                                     type, category, origin, location_text, ouvrage_id, responsible_party_id,
                                     is_private)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
-                """, UUID.class, me.getOrgId(), title.trim(), description,
+                values (coalesce(?::uuid, gen_random_uuid()), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
+                """, UUID.class, newId, me.getOrgId(), title.trim(), description,
                 initial.name(), prio, projectId, assignedToId, startAt, due, me.getId(), documentId,
                 t.name(), categoryNorm, originNorm, locationText, ouvrageId, responsiblePartyId,
                 isPrivate);

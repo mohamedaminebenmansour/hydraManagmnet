@@ -108,6 +108,7 @@ Response: TicketResponse (with type, typeLabel, category, categoryLabel, origin,
 
 ### Create with photos
 `POST /api/tickets/with-photos` (multipart): part "ticket" = JSON, parts "photos" = image files (all BEFORE). One transaction.
+`ticket.id` (T127, optional): chosen by the phone and kept until the server answers; the same id sent again gives back the same ticket, without its photos twice. An id used by another person: 400 `TICKET_ID_USED`.
 
 ### Get one
 `GET /api/tickets/{id}` → TicketResponse.

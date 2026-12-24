@@ -1,189 +1,100 @@
-<div class="create-page">
-  <div class="create-head">
-    <h2><i class="pi pi-plus"></i> Nouveau signalement</h2>
-    <p-button icon="pi pi-times" [text]="true" (onClick)="cancel()" aria-label="Annuler" />
-  </div>
-
-  <!-- Step 1: type tiles -->
-  <div class="step-label">1. Quel type de signalement ?</div>
-  <div class="type-grid">
-    @for (t of catalog(); track t.code) {
-      <button class="type-tile" [class.selected]="selectedType() === t.code"
-              [style.--tc-color]="t.colour"
-              (click)="onSelectType(t.code)"
-              [attr.aria-pressed]="selectedType() === t.code">
-        <i class="pi {{ t.icon }}"></i>
-        <span class="tt-label">{{ t.label }}</span>
-        <span class="tt-help">{{ typeHelp[t.code] }}</span>
-      </button>
+<hydra-page [title]="selectedType() === 'PROBLEME' ? 'Signaler un problème' : 'Nouveau signalement'">
+  <div class="form">
+    @if (selectedCatalogType(); as t) {
+      <p class="chosen">
+        <i class="pi {{ t.icon }}" [style.color]="t.colour" aria-hidden="true"></i> <strong>{{ t.label }}</strong>
+        <hydra-button kind="quiet" icon="redo" label="Changer" (press)="selectedType.set(null)" />
+      </p>
+    } @else {
+      <h2>Que voulez-vous signaler ?</h2>
+      <div class="types">
+        @for (t of catalog(); track t.code) {
+          <button type="button" (click)="onSelectType(t.code)">
+            <i class="pi {{ t.icon }}" [style.color]="t.colour" aria-hidden="true"></i>
+            <span><strong>{{ t.label }}</strong> <small>{{ typeHelp[t.code] }}</small></span>
+          </button>
+        } @empty {
+          @if (failed()) { <hydra-error text="Impossible de lire les types de signalement." (retry)="readCatalog()" /> }
+        }
+      </div>
     }
-  </div>
 
-  @if (selectedType()) {
-    <div class="step2">
-      <div class="step-label">2. Détails du signalement</div>
+    @if (selectedCatalogType()) {
+      @if (showPhotos()) { <hydra-photos label="Photos" hint="facultatives" [max]="maxPhotos" [(files)]="photos" /> }
 
-      <div class="field">
-        <label for="f-title">Titre*</label>
-        <input id="f-title" pInputText [ngModel]="title()" (ngModelChange)="title.set($event)"
-               [placeholder]="titlePlaceholder()" maxlength="120" />
-        @if (attemptedSave() && title().trim().length < 5) {
-          <span class="field-err">Le titre doit faire au moins 5 caractères.</span>
-        }
-      </div>
+      @if (categoryChips().length) {
+        <fieldset>
+          <legend>{{ selectedType() === 'PROBLEME' ? 'Quel problème' : 'Catégorie' }}</legend>
+          @for (c of categoryChips(); track c.code) {
+            <button type="button" [attr.aria-pressed]="category() === c.code" (click)="onCategoryClick(c.code)">{{ c.label }}</button>
+          }
+          @if (attemptedSave() && !category()) { <p class="bad"><hydra-icon name="late" /> Choisissez une réponse.</p> }
+        </fieldset>
+      }
+
+      <hydra-field label="En quelques mots" for="f-title" [error]="attemptedSave() && title().trim().length < 5 ? 'Écrivez au moins 5 lettres.' : ''">
+        <input #t id="f-title" class="hy-input" maxlength="120" [placeholder]="titlePlaceholder()" [value]="title()" (input)="title.set(t.value)" />
+      </hydra-field>
 
       @if (isTache()) {
-        <!-- TACHE: assigné à right after the title (required) -->
-        <div class="field">
-          <label>Assigné à*</label>
-          <p-select [options]="assigneeOpts()" [ngModel]="assignee()" (ngModelChange)="assignee.set($event)"
-                    placeholder="Choisir une personne" optionLabel="label" optionValue="value" styleClass="w100" />
-          @if (attemptedSave() && !assignee()) {
-            <span class="field-err">Une tâche doit être assignée à une personne.</span>
-          }
-        </div>
+        <hydra-field label="Pour qui" for="f-who" [error]="attemptedSave() && !assignee() ? 'Choisissez la personne qui fera cette tâche.' : ''">
+          <select id="f-who" class="hy-input" (change)="assignee.set($any($event.target).value || null)">
+            <option value="" [selected]="!assignee()">Choisir…</option>
+            @for (u of users(); track u.value) { <option [value]="u.value" [selected]="u.value === assignee()">{{ u.label }}</option> }
+          </select>
+        </hydra-field>
       }
 
-      @if (selectedType() !== 'VISA_DOCUMENT') {
-        <div class="field">
-          <label>Catégorie*</label>
-          <div class="cat-chips">
-            @for (c of categoryChips(); track c.code) {
-              <button class="cat-chip" [class.selected]="category() === c.code"
-                      (click)="onCategoryClick(c.code)" [attr.aria-pressed]="category() === c.code">{{ c.label }}</button>
-            }
-          </div>
-          @if (attemptedSave() && !category()) {
-            <span class="field-err">Choisissez une catégorie.</span>
-          }
-        </div>
-      }
+      @if (selectedType() === 'RESERVE') { <hydra-choice label="Origine" [options]="origins" [(value)]="origin" /> }
 
-      @if (selectedType() === 'RESERVE') {
-        <div class="field">
-          <label>Origine</label>
-          <div class="origin-toggles">
-            <button type="button" [class.active]="origin() === 'CLIENT'" (click)="origin.set('CLIENT')">Visite client</button>
-            <button type="button" [class.active]="origin() === 'INTERNE'" (click)="origin.set('INTERNE')">Contrôle interne</button>
-          </div>
-        </div>
-      }
-
-      @if (showPhotos()) {
-        <div class="field">
-          <label>Photos « avant » ({{ photoCount }}/{{ maxPhotos }})</label>
-          <div class="photo-actions">
-            <label class="photo-btn">
-              <input type="file" accept="image/*" capture="environment" (change)="onPickPhoto($event)" hidden />
-              <i class="pi pi-camera"></i> Prendre une photo
-            </label>
-            <label class="photo-btn">
-              <input type="file" accept="image/*" multiple (change)="onPickPhoto($event)" hidden />
-              <i class="pi pi-images"></i> Choisir dans la galerie
-            </label>
-          </div>
-          @if (compressing()) { <span class="compressing">Préparation…</span> }
-          <div class="thumbs">
-            @for (p of photos(); track p.url; let i = $index) {
-              <div class="thumb">
-                <img [src]="p.url" alt="Photo avant" />
-                <button class="thumb-remove" (click)="removePhoto(i)" aria-label="Supprimer la photo">×</button>
-              </div>
-            }
-          </div>
-        </div>
-      }
-
-      <div class="field">
-        @if (isTache()) {
-          <label>Chantier</label>
-          <p-select [options]="projectOptsTache()" [ngModel]="selectedProject()" (ngModelChange)="onProjectChange($event)"
-                    placeholder="Bureau (aucun chantier)" optionLabel="label" optionValue="value" styleClass="w100" />
-        } @else {
-          <label>Chantier*</label>
-          <p-select [options]="projectOpts()" [ngModel]="selectedProject()" (ngModelChange)="onProjectChange($event)"
-                    placeholder="Choisir un chantier" optionLabel="label" optionValue="value" styleClass="w100" />
-          @if (attemptedSave() && !selectedProject()) {
-            <span class="field-err">Choisissez un chantier.</span>
-          }
-        }
-      </div>
+      <hydra-field label="Chantier" for="f-site" [optional]="isTache()" [error]="attemptedSave() && !isTache() && !selectedProject() ? 'Choisissez un chantier.' : ''">
+        <select id="f-site" class="hy-input" (change)="onProjectChange($any($event.target).value || null)">
+          <option value="" [selected]="!selectedProject()">{{ isTache() ? 'Bureau (aucun chantier)' : 'Choisir…' }}</option>
+          @for (p of projectOpts(); track p.value) { <option [value]="p.value" [selected]="p.value === selectedProject()">{{ p.label }}</option> }
+        </select>
+      </hydra-field>
 
       @if (isTache()) {
-        <!-- TACHE: private checkbox -->
-        <div class="field">
-          <label class="checkbox-row">
-            <p-checkbox [ngModel]="isPrivate()" (ngModelChange)="isPrivate.set($event)" [binary]="true" />
-            <span>Tâche privée</span>
-          </label>
-          <span class="field-help">Visible seulement par vous, la personne assignée et le gérant.</span>
-        </div>
+        <label class="check"><input type="checkbox" [checked]="isPrivate()" (change)="isPrivate.set($any($event.target).checked)" />
+          <span>Tâche privée <small>visible seulement par vous, la personne choisie et le gérant</small></span></label>
       }
 
-      @if (showChantierFields()) {
-        <button type="button" class="details-toggle" (click)="showDetails.set(!showDetails())">
-          <i class="pi" [class.pi-angle-down]="!showDetails()" [class.pi-angle-up]="showDetails()"></i>
-          {{ showDetails() ? 'Moins de détails' : 'Plus de détails' }}
-        </button>
-        <div class="details" [class.expanded]="showDetails()">
-          <div class="field">
-            <label>Ouvrage (optionnel)</label>
-            <p-select [options]="ouvrageOpts()" [ngModel]="selectedOuvrage()" (ngModelChange)="selectedOuvrage.set($event)"
-                      placeholder="Aucun" [showClear]="true" optionLabel="label" optionValue="value" styleClass="w100" />
-          </div>
-          <div class="field">
-            <label>Lieu / PK</label>
-            <input pInputText [ngModel]="locationText()" (ngModelChange)="locationText.set($event)" placeholder="Ex. : PK 2+300" />
-          </div>
-          <div class="field">
-            <label>Assigné à</label>
-            <p-select [options]="assigneeOpts()" [ngModel]="assignee()" (ngModelChange)="assignee.set($event)"
-                      placeholder="Non assigné" [showClear]="true" optionLabel="label" optionValue="value" styleClass="w100" />
-          </div>
+      <div><hydra-button kind="quiet" [icon]="showDetails() ? 'close' : 'more'" [label]="showDetails() ? 'Moins de détails' : 'Plus de détails'" (press)="showDetails.set(!showDetails())" /></div>
+      @if (showDetails()) {
+        <hydra-field label="Description" for="f-text" [optional]="true"><textarea #d id="f-text" class="hy-input" rows="4" [value]="description()" (input)="description.set(d.value)"></textarea></hydra-field>
+        @if (showChantierFields()) {
+          <hydra-field label="Lieu" for="f-place" [optional]="true"><input #l id="f-place" class="hy-input" placeholder="Ex. : PK 2+300" [value]="locationText()" (input)="locationText.set(l.value)" /></hydra-field>
+          @if (ouvrageOpts().length) {
+            <hydra-field label="Ouvrage" for="f-work" [optional]="true">
+              <select id="f-work" class="hy-input" (change)="selectedOuvrage.set($any($event.target).value || null)">
+                <option value="" [selected]="!selectedOuvrage()">Aucun</option>
+                @for (o of ouvrageOpts(); track o.value) { <option [value]="o.value" [selected]="o.value === selectedOuvrage()">{{ o.label }}</option> }
+              </select>
+            </hydra-field>
+          }
+          <hydra-field label="Qui doit s'en occuper" for="f-who" [optional]="true">
+            <select id="f-who" class="hy-input" (change)="assignee.set($any($event.target).value || null)">
+              <option value="" [selected]="!assignee()">Personne pour le moment</option>
+              @for (u of users(); track u.value) { <option [value]="u.value" [selected]="u.value === assignee()">{{ u.label }}</option> }
+            </select>
+          </hydra-field>
           @if (parties().length) {
-          <div class="field">
-            <label>Responsable externe (optionnel)</label>
-            <p-select [options]="partyOpts()" [ngModel]="responsibleParty()" (ngModelChange)="responsibleParty.set($event)"
-                      placeholder="Aucun" [showClear]="true" optionLabel="label" optionValue="value" styleClass="w100" />
-          </div>
+            <hydra-field label="Responsable externe" for="f-party" [optional]="true">
+              <select id="f-party" class="hy-input" (change)="responsibleParty.set($any($event.target).value || null)">
+                <option value="" [selected]="!responsibleParty()">Aucun</option>
+                @for (p of partyOpts(); track p.value) { <option [value]="p.value" [selected]="p.value === responsibleParty()">{{ p.label }}</option> }
+              </select>
+            </hydra-field>
           }
-          <div class="field">
-            <label>Description (optionnel)</label>
-            <textarea pTextarea rows="4" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea>
-          </div>
-        </div>
-      } @else {
-        <!-- TACHE: description only (no details toggle) -->
-        <div class="field">
-          <label>Description (optionnel)</label>
-          <textarea pTextarea rows="4" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea>
-        </div>
+        }
+        <hydra-field label="À régler avant le" for="f-due" [help]="dueInLabel()"><hydra-date-input inputId="f-due" [value]="dueAt()" (valueChange)="dueAt.set($event)" /></hydra-field>
       }
 
-      <div class="field">
-        <label>Échéance</label>
-        <p-datepicker [ngModel]="dueAt()" (ngModelChange)="dueAt.set($event)" dateFormat="dd/mm/yy" [showIcon]="true"
-                      styleClass="w100" placeholder="jj/mm/aa" />
-        @if (dueInLabel()) { <span class="due-in">{{ dueInLabel() }}</span> }
-      </div>
-    </div>
-
-    @if (error()) {
-      <div class="save-error" role="alert">
-        <i class="pi pi-exclamation-triangle"></i> {{ error() }}
+      @if (error()) { <p #alert class="bad" role="alert"><hydra-icon name="refused" /> {{ error() }}</p> }
+      <div class="save">
+        <hydra-button kind="main" icon="ok" [label]="sending() ? 'Envoi… ' + progress() + ' %' : 'Enregistrer'" [busy]="sending()" [disabled]="!canWrite()" (press)="save()" />
+        <hydra-button label="Annuler" (press)="cancel()" />
       </div>
     }
-    @if (networkLost()) {
-      <p-button label="Réessayer" icon="pi pi-refresh" [outlined]="true" (onClick)="retry()" styleClass="w100" />
-    }
-
-    <div class="save-bar">
-      <p-button label="Annuler" [text]="true" (onClick)="cancel()" />
-      <p-button label="Enregistrer le signalement" icon="pi pi-check" size="large"
-                (onClick)="save()" [disabled]="sending() || !canWrite()" styleClass="save-btn" />
-    </div>
-    @if (sending()) {
-      <div class="progress"><i class="pi pi-spin pi-spinner"></i> Envoi… {{ progress() }} %</div>
-    }
-  }
-</div>
+  </div>
+</hydra-page>
