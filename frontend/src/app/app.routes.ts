@@ -14,6 +14,7 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./features/login/login.component').then(m => m.LoginComponent) },
   // U3 — account pages (outside the shell, no menu)
   { path: 'premiere-connexion', loadComponent: () => import('./features/account/first-login.component').then(m => m.FirstLoginComponent) },
+  { path: 'deux-etapes', loadComponent: () => import('./features/account/second-step-page.component').then(m => m.SecondStepPageComponent) },
   { path: 'mot-de-passe-oublie', loadComponent: () => import('./features/account/forgot-password.component').then(m => m.ForgotPasswordComponent) },
   { path: 'reinitialiser', loadComponent: () => import('./features/account/reset-password.component').then(m => m.ResetPasswordComponent) },
   {

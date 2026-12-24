@@ -127,6 +127,17 @@ public final class TestCompany {
                 .map(c -> c.substring(0, c.indexOf(';'))).findFirst().orElseThrow();
     }
 
+    /** The password step alone (T121), with the cookies already known by the device. */
+    public HttpResponse<String> password(UUID user, String cookies) {
+        return post(cookies, "/api/auth/login", "{\"email\":\"" + user + "@hydra.test\",\"password\":\"" + secret + "\"}");
+    }
+
+    public String secret() { return secret; }
+
+    public static String cookie(HttpResponse<String> r, String name) {
+        return r.headers().allValues("set-cookie").stream().filter(c -> c.startsWith(name + "=")).map(c -> c.substring(0, c.indexOf(';'))).findFirst().orElseThrow();
+    }
+
     public HttpResponse<String> get(String session, String path) { return call(session, "GET", path, null); }
 
     public HttpResponse<String> post(String session, String path, String body) { return call(session, "POST", path, body); }

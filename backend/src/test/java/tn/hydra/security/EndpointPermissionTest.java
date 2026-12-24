@@ -26,6 +26,7 @@ class EndpointPermissionTest {
     /** Class#method that need no login (SecurityConfig permitAll). */
     private static final Set<String> PUBLIC = Set.of(
             "AuthController#login",
+            "AuthController#loginCode",
             "AuthController#passwordPolicy",
             "AuthController#mailStatus",
             "PasswordResetController#forgotPassword",

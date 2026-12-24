@@ -6,8 +6,9 @@ import { LoginComponent, loginError } from './login.component';
 
 describe('LoginComponent (T18)', () => {
   const login = jasmine.createSpy('login');
+  const sendCode = jasmine.createSpy('sendCode');
   async function open() {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { login } }] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: AuthService, useValue: { login, sendCode } }] });
     const f = TestBed.createComponent(LoginComponent);
     f.detectChanges();
     await f.whenStable(); // the fields are connected one tick later
@@ -18,9 +19,11 @@ describe('LoginComponent (T18)', () => {
       i.dispatchEvent(new Event('input'));
     };
     const send = () => { root.querySelector('form')!.dispatchEvent(new Event('submit')); f.detectChanges(); };
-    return { root, type, send };
+    /** The fields of the second step are connected one tick later too. */
+    const settle = () => f.whenStable();
+    return { root, type, send, settle };
   }
-  beforeEach(() => login.calls.reset());
+  beforeEach(() => { login.calls.reset(); sendCode.calls.reset(); });
 
   it('password managers recognise the two fields', async () => {
     const { root } = await open();
@@ -56,5 +59,38 @@ describe('LoginComponent (T18)', () => {
     expect(root.querySelector('[role=alert]')!.textContent).toContain('Email ou mot de passe incorrect');
     expect(root.querySelector<HTMLButtonElement>('form button')!.disabled).toBeFalse();
     expect(loginError({ status: 429, error: { message: 'Trop d’essais.' } })).toBe('Trop d’essais.');
+  });
+
+  it('asks for the code of the phone after the password, sends it once, and says when it is wrong (T121)', async () => {
+    login.and.returnValue(of({ secondStep: true, deviceDays: 30 }));
+    sendCode.and.returnValue(throwError(() => ({ status: 401, error: { code: 'WRONG_CODE', message: 'Code incorrect.' } })));
+    const { root, type, send, settle } = await open();
+    type('email', 'a@test.local');
+    type('password', 'x');
+    send();
+    await settle();
+    expect(root.querySelector('#code')!.getAttribute('autocomplete')).toBe('one-time-code');
+    expect(root.textContent).toContain('pendant 30 jours');
+    send();
+    expect(sendCode).not.toHaveBeenCalled();
+    type('code', ' 123456 ');
+    send();
+    expect(sendCode.calls.allArgs()).toEqual([['123456', false]]);
+    expect(root.querySelector('[role=alert]')!.textContent).toContain('Code incorrect.');
+  });
+
+  it('goes back to the password when the time for the code is over, and offers no known device when the company refuses it', async () => {
+    login.and.returnValue(of({ secondStep: true, deviceDays: 0 }));
+    sendCode.and.returnValue(throwError(() => ({ status: 401, error: { code: 'SIGN_IN_AGAIN', message: 'Le délai est passé.' } })));
+    const { root, type, send, settle } = await open();
+    type('email', 'a@test.local');
+    type('password', 'x');
+    send();
+    await settle();
+    expect(root.querySelector('[type=checkbox]')).toBeNull();
+    type('code', '123456');
+    send();
+    expect(root.querySelector('#password')).not.toBeNull();
+    expect(root.querySelector('[role=alert]')!.textContent).toContain('Le délai est passé.');
   });
 });

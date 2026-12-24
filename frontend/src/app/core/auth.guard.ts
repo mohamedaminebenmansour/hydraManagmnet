@@ -11,11 +11,13 @@ export const authGuard: CanActivateFn = () => {
     if (auth.me()!.mustChangePassword) {
       return router.createUrlTree(['/premiere-connexion']);
     }
+    if (auth.me()!.mustSetSecondStep) return router.createUrlTree(['/deux-etapes']);
     return true;
   }
   return auth.check().pipe(map(ok => {
     if (!ok) return router.createUrlTree(['/login']);
     if (auth.me()?.mustChangePassword) return router.createUrlTree(['/premiere-connexion']);
+    if (auth.me()?.mustSetSecondStep) return router.createUrlTree(['/deux-etapes']);
     return true;
   }));
 };

@@ -31,6 +31,9 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
     /** Session attribute: Boolean true = the user must change his password. */
     public static final String SESSION_FLAG = "HYDRA_MUST_CHANGE_PASSWORD";
 
+    /** Session attribute (T121): true = the company asks for the sign-in in two steps, and this person has not set it up. */
+    public static final String SECOND_STEP_FLAG = "HYDRA_MUST_SET_SECOND_STEP";
+
     /** Paths a user with must_change_password=true may still hit. */
     private static final Set<String> ALLOWED_PATHS = Set.of(
             "/api/auth/me", "/api/auth/change-password", "/api/auth/logout", "/api/auth/password-policy");
@@ -43,7 +46,12 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
             HttpSession session = request.getSession(false);
             Boolean mustChange = session == null ? null : (Boolean) session.getAttribute(SESSION_FLAG);
             if (Boolean.TRUE.equals(mustChange) && !isAllowed(request.getRequestURI())) {
-                write403(response);
+                write403(response, "PASSWORD_CHANGE_REQUIRED", "Vous devez changer votre mot de passe.");
+                return;
+            }
+            if (session != null && Boolean.TRUE.equals(session.getAttribute(SECOND_STEP_FLAG)) && !isAllowed(request.getRequestURI())
+                    && !request.getRequestURI().startsWith("/api/me/second-step")) {
+                write403(response, "SECOND_STEP_REQUIRED", "Votre entreprise demande la connexion en deux étapes. Activez-la pour continuer.");
                 return;
             }
         }
@@ -55,11 +63,11 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
         return ALLOWED_PATHS.stream().anyMatch(uri::equals);
     }
 
-    private void write403(HttpServletResponse response) throws IOException {
+    private void write403(HttpServletResponse response, String code, String message) throws IOException {
         response.setStatus(HttpStatus.FORBIDDEN.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding("UTF-8");
         response.getWriter().write(
-                "{\"code\":\"PASSWORD_CHANGE_REQUIRED\",\"message\":\"Vous devez changer votre mot de passe.\"}");
+                "{\"code\":\"" + code + "\",\"message\":\"" + message + "\"}");
     }
 }

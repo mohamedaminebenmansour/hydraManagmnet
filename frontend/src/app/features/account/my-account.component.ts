@@ -9,11 +9,12 @@ import { AuthService } from '@app/core/auth.service';
 import { AccountService, MyProfile } from '@app/core/services/account.service';
 import { PasswordFieldComponent } from '@app/shared/password-field.component';
 import { NoticeChoiceComponent } from './notice-choice.component';
+import { SecondStepComponent } from './second-step.component';
 import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 
 @Component({
     selector: 'app-my-account',
-    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent],
+    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent, SecondStepComponent],
     template: `
     <div class="account-page">
       <h1>Mon compte</h1>
@@ -131,7 +132,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
             </div>
           </section>
 
-          <section class="card"><app-notice-choice /></section>
+          <section class="card"><app-second-step /></section> <section class="card"><app-notice-choice /></section>
         </div>
       }
     </div>
@@ -154,7 +155,6 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
       </ng-template>
     </p-dialog>
 
-    <!-- Revoke others confirm dialog -->
     <p-dialog header="Déconnecter les autres appareils" [visible]="showRevoke()" (visibleChange)="showRevoke.set($event)"
               [modal]="true" [style]="{width: '420px'}">
       <p>Vous allez être déconnecté de tous les autres appareils. Continuer ?</p>
