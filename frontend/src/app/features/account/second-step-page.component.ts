@@ -4,7 +4,7 @@ import { AuthService } from '@app/core/auth.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { SecondStepComponent } from './second-step.component';
 
-/** T120: after the password, when the company asks for the sign-in in two steps and this person has not set it up. */
+/** T121: after the password, when the company asks for the sign-in in two steps and this person has not set it up. */
 @Component({
   selector: 'app-second-step-page',
   imports: [ButtonComponent, SecondStepComponent],

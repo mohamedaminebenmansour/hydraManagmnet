@@ -39,7 +39,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * The end of a sign-in: straight after the password, or after the code of the phone (T120, D248).
+ * The end of a sign-in: straight after the password, or after the code of the phone (T121, D250).
  * No company is known yet in these requests (TenantContextFilter ran before): the work runs inside the company
  * of the person, found through hydra_login_lookup (SECURITY DEFINER, F2).
  */
@@ -125,7 +125,7 @@ public class SignIn {
                                         first_login_at = coalesce(first_login_at, now())
                     where id = ?
                     """, u.getId());
-            // The two duties before anything else are kept in the session, so the filter does not ask the database each time (U1, T120).
+            // The two duties before anything else are kept in the session, so the filter does not ask the database each time (U1, T121).
             HttpSession session = request.getSession(false);
             if (session != null) {
                 session.setAttribute(PasswordChangeRequiredFilter.SESSION_FLAG, Boolean.TRUE.equals(u.getMustChangePassword()));

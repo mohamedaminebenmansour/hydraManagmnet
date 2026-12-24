@@ -241,7 +241,7 @@ cmd_status() {
   dc ps --format 'table {{.Service}}\t{{.Status}}'
 }
 
-# ---------------------------------------------------------------- lost phone (T120)
+# ---------------------------------------------------------------- lost phone (T121)
 cmd_second_step_off() {
   local email=${1:-} done
   [[ $email =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || die "say whose: hydra second-step-off <e-mail>"

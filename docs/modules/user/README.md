@@ -19,7 +19,7 @@ Accounts, roles, permissions, login, passwords, absences.
 ## 3. Rules not to break
 - Check a permission (`hasAuthority('PERM_X')`), never a role name (BE-12).
 - Every endpoint has a `@PreAuthorize` (`EndpointPermissionTest`).
-- A sign-in ends in `auth/SignIn`, after the password or after the code of the phone (T120, `connexion-deux-etapes.md`): never open a session elsewhere.
+- A sign-in ends in `auth/SignIn`, after the password or after the code of the phone (T121, `connexion-deux-etapes.md`): never open a session elsewhere.
 - After a migration that adds permissions, everyone signs in again.
 
 ## 4. Read next, in this order

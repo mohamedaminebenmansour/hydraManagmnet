@@ -127,7 +127,7 @@ public final class TestCompany {
                 .map(c -> c.substring(0, c.indexOf(';'))).findFirst().orElseThrow();
     }
 
-    /** The password step alone (T120), with the cookies already known by the device. */
+    /** The password step alone (T121), with the cookies already known by the device. */
     public HttpResponse<String> password(UUID user, String cookies) {
         return post(cookies, "/api/auth/login", "{\"email\":\"" + user + "@hydra.test\",\"password\":\"" + secret + "\"}");
     }

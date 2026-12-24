@@ -1,6 +1,6 @@
-# Spec — Sign-in in two steps (T120)
+# Spec — Sign-in in two steps (T121)
 
-> Decision **D248**, `docs/plan-metier/39-ARGENT-LECONS.md` §9.3. Owner's go of 24/12/2026 (« always the best recommendation, configurable from company to company »).
+> Decision **D250**, `docs/plan-metier/39-ARGENT-LECONS.md` §9.3. Owner's go of 24/12/2026 (« always the best recommendation, configurable from company to company »).
 
 ## 1. Purpose
 A password can be seen, guessed or lent. With the second step, a stolen password alone opens nothing: HYDRA also asks the code shown on the person's phone. Free application, no SMS to pay, works without network.
@@ -24,7 +24,7 @@ Click budget (DS-03): at each sign-in, one field and one press more; none on a k
 | Back | `auth/SignIn` (end of the sign-in), `auth/second/` (`Totp` = RFC 6238, `SecretBox`, `SecondStepService`, `SecondStepRuleService`), `security/PasswordChangeRequiredFilter` (the setup page is the only one open) |
 | API | `POST /api/auth/login` answers 202 when a code is needed, `POST /api/auth/login/code`; `/api/me/second-step` and `/start`, `/confirm`, `/codes`, `/stop`; `/api/second-step/rule` (`ORG_SETTINGS`); `/api/second-step/people/{id}/reset` (`USER_UPDATE`) |
 | Front | `features/login/`, `features/account/second-step*` (« Mon compte », page `/deux-etapes`), « Entreprise », tab « Connexion » |
-| Tables (V132) | `second_step_setting`, `second_step`, `second_step_code`, `known_device` |
+| Tables (V133) | `second_step_setting`, `second_step`, `second_step_code`, `known_device` |
 | Tests | `auth/second/SecondStepTest`, `TotpTest`, `login.spec.ts`, `second-step.spec.ts` |
 
 ## 4. When something goes wrong on site

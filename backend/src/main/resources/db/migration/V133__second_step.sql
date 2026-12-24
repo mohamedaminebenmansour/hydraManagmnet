@@ -1,4 +1,4 @@
--- V132 — T120 (docs/modules/user/connexion-deux-etapes.md, D248): sign in in two steps, the password then a code of the phone.
+-- V133 — T121 (docs/modules/user/connexion-deux-etapes.md, D250): sign in in two steps, the password then a code of the phone.
 -- Without a row in second_step_setting nobody is obliged; each person may turn it on for himself.
 
 -- 1. The history never holds a secret, and a sign-in is not a change of the record. The rest is V106, unchanged.

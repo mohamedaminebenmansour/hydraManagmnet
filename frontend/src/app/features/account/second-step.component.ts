@@ -10,7 +10,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 
 type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
 
-/** T120: my sign-in in two steps, in « Mon compte », and alone on its page when the company asks for it. */
+/** T121: my sign-in in two steps, in « Mon compte », and alone on its page when the company asks for it. */
 @Component({
   selector: 'app-second-step',
   imports: [ButtonComponent, DatePipe, FormsModule, StatusComponent],

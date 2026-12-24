@@ -19,7 +19,7 @@ import static tn.hydra.support.TestCompany.cookie;
 import static tn.hydra.support.TestCompany.ok;
 import static tn.hydra.support.TestCompany.refused;
 
-/** T120 (docs/modules/user/connexion-deux-etapes.md): the sign-in in two steps through the real server. Fake data only. */
+/** T121 (docs/modules/user/connexion-deux-etapes.md): the sign-in in two steps through the real server. Fake data only. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class SecondStepTest {
 

@@ -16,7 +16,7 @@ import tn.hydra.security.PasswordChangeRequiredFilter;
 import java.util.UUID;
 
 /**
- * T120 (docs/modules/user/connexion-deux-etapes.md §3).
+ * T121 (docs/modules/user/connexion-deux-etapes.md §3).
  *   /api/me/second-step          mine: read, /start (password), /confirm, /codes, /stop (a code each)
  *   /api/second-step/rule        the company: who must, how long a device is known, who has it (the gérant)
  *   /api/second-step/people/{id}/reset   a lost phone (who manages the accounts)

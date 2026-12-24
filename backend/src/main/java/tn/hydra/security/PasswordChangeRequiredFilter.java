@@ -31,7 +31,7 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
     /** Session attribute: Boolean true = the user must change his password. */
     public static final String SESSION_FLAG = "HYDRA_MUST_CHANGE_PASSWORD";
 
-    /** Session attribute (T120): true = the company asks for the sign-in in two steps, and this person has not set it up. */
+    /** Session attribute (T121): true = the company asks for the sign-in in two steps, and this person has not set it up. */
     public static final String SECOND_STEP_FLAG = "HYDRA_MUST_SET_SECOND_STEP";
 
     /** Paths a user with must_change_password=true may still hit. */

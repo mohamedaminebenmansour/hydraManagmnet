@@ -61,7 +61,7 @@ describe('LoginComponent (T18)', () => {
     expect(loginError({ status: 429, error: { message: 'Trop d’essais.' } })).toBe('Trop d’essais.');
   });
 
-  it('asks for the code of the phone after the password, sends it once, and says when it is wrong (T120)', async () => {
+  it('asks for the code of the phone after the password, sends it once, and says when it is wrong (T121)', async () => {
     login.and.returnValue(of({ secondStep: true, deviceDays: 30 }));
     sendCode.and.returnValue(throwError(() => ({ status: 401, error: { code: 'WRONG_CODE', message: 'Code incorrect.' } })));
     const { root, type, send, settle } = await open();

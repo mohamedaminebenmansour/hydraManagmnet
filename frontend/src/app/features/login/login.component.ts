@@ -91,7 +91,7 @@ export class LoginComponent {
   protected readonly password = signal('');
   protected readonly error = signal('');
   protected readonly loading = signal(false);
-  /** T120: « code » once the password is good and this person has the sign-in in two steps. */
+  /** T121: « code » once the password is good and this person has the sign-in in two steps. */
   protected readonly step = signal<'password' | 'code'>('password');
   protected readonly code = signal('');
   protected readonly remember = signal(false);

@@ -5,7 +5,7 @@ import { MessageService } from 'primeng/api';
 import { squares } from '@app/core/services/second-step.service';
 import { SecondStepComponent } from './second-step.component';
 
-describe('SecondStepComponent (T120)', () => {
+describe('SecondStepComponent (T121)', () => {
   function open(state: object) {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), MessageService] });
     const f = TestBed.createComponent(SecondStepComponent), http = TestBed.inject(HttpTestingController), root = f.nativeElement as HTMLElement;

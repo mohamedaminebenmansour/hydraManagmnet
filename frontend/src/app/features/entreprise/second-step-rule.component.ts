@@ -16,7 +16,7 @@ const CHOICES: { who: Who; label: string; help: string }[] = [
 ];
 const DAYS = [0, 7, 14, 30, 60, 90];
 
-/** T120: « Connexion » of the page Entreprise: who must sign in with a code, and who already does. */
+/** T121: « Connexion » of the page Entreprise: who must sign in with a code, and who already does. */
 @Component({
   selector: 'app-second-step-rule',
   imports: [ButtonComponent, ErrorComponent, FieldComponent, StatusComponent],

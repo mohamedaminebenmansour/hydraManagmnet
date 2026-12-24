@@ -63,7 +63,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | — | imports, stock |  |
 | `item_need` | V121 | purchase | article |  |
-| `known_device` | V132 | auth | — |  |
+| `known_device` | V133 | auth | — |  |
 | `let_file` | V123 | letter | — |  |
 | `let_letter` | V123 | letter | market |  |
 | `let_model` | V123 | letter | — |  |
@@ -128,9 +128,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `quality_test` | V119 | quality | — |  |
 | `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
-| `second_step` | V132 | auth | — |  |
-| `second_step_code` | V132 | auth | — |  |
-| `second_step_setting` | V132 | auth | — |  |
+| `second_step` | V133 | auth | — |  |
+| `second_step_code` | V133 | auth | — |  |
+| `second_step_setting` | V133 | auth | — |  |
 | `site_condition` | V127 | field | — |  |
 | `site_day` | V126 | field | article |  |
 | `site_day_condition` | V127 | field | — |  |

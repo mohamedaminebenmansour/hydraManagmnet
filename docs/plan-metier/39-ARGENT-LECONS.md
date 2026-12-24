@@ -353,7 +353,7 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D246 (24/12/2026, owner's go, T118)**: a balance typed at the start is « non vérifié » until another person names the paper it was compared with. The owner may verify what he typed. A correction brings the mark back. The mark changes no amount and blocks no payment.
 
-**D248 (24/12/2026, owner's go, T120)**: the company chooses who signs in with a password and a code of the phone: nobody, the money and administration rights, or everybody. Free application, no SMS. Paper codes for a lost phone; a responsible person resets, the server resets the gérant. `docs/modules/user/connexion-deux-etapes.md` DE1 to DE9.
+**D250 (24/12/2026, owner's go, T121)**: the company chooses who signs in with a password and a code of the phone: nobody, the money and administration rights, or everybody. Free application, no SMS. Paper codes for a lost phone; a responsible person resets, the server resets the gérant. `docs/modules/user/connexion-deux-etapes.md` DE1 to DE9.
 
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;

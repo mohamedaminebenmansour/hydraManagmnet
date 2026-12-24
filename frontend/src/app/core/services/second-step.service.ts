@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** T120: the sign-in in two steps (`docs/modules/user/connexion-deux-etapes.md`). */
+/** T121: the sign-in in two steps (`docs/modules/user/connexion-deux-etapes.md`). */
 export interface SecondStepState { on: boolean; since: string | null; codesLeft: number; required: boolean; deviceDays: number }
 /** rows: the squares of the QR image, « 0110… » per line. address opens the application on the phone itself. */
 export interface SecondStepStart { secret: string; address: string; rows: string[] }

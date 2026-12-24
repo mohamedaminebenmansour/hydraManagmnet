@@ -89,7 +89,7 @@ A proof needs free disk space: twice the size of the backup.
   database: move `/srv/hydra/db` and `/srv/hydra/files` aside, `hydra restore <id>` with the backup made just before the update.
 - **The server is lost:** new server, steps 1 to 4 of §3 with the **old** `RESTIC_REPOSITORY`, `RESTIC_PASSWORD` and `HYDRA_SECRET_KEY`, `hydra setup`,
   `git checkout <commit>` in `/opt/hydra` (the version is written on each backup: `restic snapshots`), then `hydra restore`. Point the address to the new server.
-- **The gérant lost the phone and the paper codes** (T120): `hydra second-step-off <e-mail>`, then set up the new phone in « Mon compte ». For the others, the gérant does it in « Entreprise », « Connexion ».
+- **The gérant lost the phone and the paper codes** (T121): `hydra second-step-off <e-mail>`, then set up the new phone in « Mon compte ». For the others, the gérant does it in « Entreprise », « Connexion ».
 - **`HYDRA_SECRET_KEY` is lost** (keep a copy with `RESTIC_PASSWORD`): the codes of the phones are refused with an error. Put a new key, run the command above for the gérant, who then resets the others. The paper codes are lost too.
 - **One document was deleted by mistake:** `hydra proof --keep` opens the last backup beside the real one, on the server only
   (`ssh -L 8088:localhost:8088 <server>`, then `http://localhost:8088`). Take the document, then `hydra proof-end`.

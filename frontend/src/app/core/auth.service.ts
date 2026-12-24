@@ -16,13 +16,13 @@ export interface Me {
   lastLoginAt?: string | null;
   passwordChangedAt?: string | null;
   permissions: string[];
-  /** T120: the company asks for the sign-in in two steps and this person has not set it up. */
+  /** T121: the company asks for the sign-in in two steps and this person has not set it up. */
   mustSetSecondStep?: boolean;
   /** T68: « Ma caisse » is in the menu of this person only. */
   holdsCashBox?: boolean;
 }
 
-/** T120: the password is good, the code of the phone is awaited. deviceDays 0: this device cannot be known. */
+/** T121: the password is good, the code of the phone is awaited. deviceDays 0: this device cannot be known. */
 export interface CodeNeeded { secondStep: true; deviceDays: number }
 export const codeNeeded = (r: Me | CodeNeeded): r is CodeNeeded => 'secondStep' in r;
 

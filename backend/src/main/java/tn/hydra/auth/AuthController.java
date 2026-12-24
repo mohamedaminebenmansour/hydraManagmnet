@@ -93,7 +93,7 @@ public class AuthController {
     /** remember: this device is not asked again, for the time chosen by the company. */
     public record CodeRequest(String code, boolean remember) {}
 
-    /** T120: the second step, after a good password in the same session. */
+    /** T121: the second step, after a good password in the same session. */
     @PostMapping("/login/code")
     public ResponseEntity<?> loginCode(@RequestBody CodeRequest body, HttpServletRequest request, HttpServletResponse response) {
         return signIn.withCode(body, request, response);

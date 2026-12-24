@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.OptionalLong;
 import java.util.UUID;
 
-/** T120 (DE1 to DE9): the second step of one person: turn it on, check a code, the codes on paper, the known devices. */
+/** T121 (DE1 to DE9): the second step of one person: turn it on, check a code, the codes on paper, the known devices. */
 @Service
 public class SecondStepService {
 
