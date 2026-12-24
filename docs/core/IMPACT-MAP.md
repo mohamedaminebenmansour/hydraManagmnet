@@ -142,6 +142,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_media` | V76 | field | cash |  |
 | `site_resource` | V126 | field | article |  |
 | `site_resource_rate` | V126 | field | — |  |
+| `site_test` | V135 | quality | — |  |
+| `site_test_file` | V135 | quality | — |  |
+| `site_test_measure` | V135 | quality | — |  |
+| `site_test_rule` | V135 | quality | — |  |
+| `site_test_setting` | V135 | quality | — |  |
+| `site_test_value` | V135 | quality | — |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `starting_check` | V130 | opening | — |  |

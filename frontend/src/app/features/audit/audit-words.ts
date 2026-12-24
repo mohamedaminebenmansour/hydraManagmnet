@@ -134,6 +134,8 @@ export const ACTIONS: Record<string, string> = {
   // contrôles avant une action (docs/modules/platform/controles.md)
   CONTROL_RULE_CHANGED: 'Réglage d\'un contrôle modifié', COMPANY_LIST_CHANGED: 'Liste de l\'entreprise modifiée',
   MARKET_ATTACHMENT_SIGNED: 'Attachement signé saisi', MARKET_ATTACHMENT_SIGNATURE_CANCELLED: 'Attachement signé annulé',
+  SITE_TEST_NOTED: 'Essai noté sur le chantier', SITE_TEST_CHANGED: 'Essai du chantier modifié', SITE_TEST_RESULT: 'Résultat d\'un essai écrit', SITE_TEST_FILE_ADDED: 'Fichier joint à un essai',
+  SITE_TEST_ACCEPTED: 'Essai du chantier devenu PV', SITE_TEST_GIVEN_BACK: 'Essai du chantier à corriger', SITE_TEST_CANCELLED: 'Essai du chantier annulé', SITE_TEST_SETTINGS_CHANGED: 'Règles des essais modifiées', SITE_TEST_KIND_CHANGED: 'Mesures d\'un essai modifiées',
   ARTICLE_TESTS_SAID: 'Essais demandés par article', QUALITY_TEST_RECORDED: 'PV d\'essai ajouté', QUALITY_TEST_CANCELLED: 'PV d\'essai annulé',
   SUBCONTRACT_PROOFS_CHANGED: 'Papiers du contrat modifiés', SUBCONTRACT_SIGNED: 'Contrat marqué signé', SUBCONTRACT_UNSIGNED: 'Signature du contrat retirée',
   ITEM_NEED_ADDED: 'Besoin du chantier ajouté', ITEM_NEED_REMOVED: 'Besoin du chantier retiré',
@@ -165,6 +167,7 @@ export const ENTITIES: Record<string, { icon: string; label: string }> = {
   sub_contract: { icon: 'pi-file', label: 'Contrat de sous-traitance' }, sub_attachment: { icon: 'pi-file', label: 'Attachement' }, sub_charge: { icon: 'pi-file', label: 'Charge du sous-traitant' },
   ctl_import: { icon: 'pi-file-excel', label: 'Contrôle : import' }, ctl_validation: { icon: 'pi-file-excel', label: 'Contrôle : validation' },
   mkt_claim: { icon: 'pi-wallet', label: 'Réclamation' }, mkt_claim_setting: { icon: 'pi-cog', label: 'Règles des réclamations' }, mkt_interest_rate: { icon: 'pi-percentage', label: 'Taux d\'intérêt de retard' },
+  site_test: { icon: 'pi-verified', label: 'Essai du chantier' }, site_test_setting: { icon: 'pi-cog', label: 'Règles des essais' },
   extra_work: { icon: 'pi-plus-circle', label: 'Travail en plus' }, extra_work_setting: { icon: 'pi-cog', label: 'Règles des travaux en plus' },
   mkt_stop: { icon: 'pi-pause', label: 'Arrêt de chantier' }, mkt_stop_cause: { icon: 'pi-pause', label: 'Cause d\'arrêt' }, mkt_delay_setting: { icon: 'pi-cog', label: 'Règles des délais' },
   ctl_justification: { icon: 'pi-file-excel', label: 'Contrôle : justification' }, ctl_article_alias: { icon: 'pi-file-excel', label: 'Contrôle : article' },

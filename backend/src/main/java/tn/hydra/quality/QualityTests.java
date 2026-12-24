@@ -130,6 +130,14 @@ public class QualityTests {
     public UUID record(AppUser me, ReportRequest r) {
         if (r == null || r.projectId() == null) throw new BadRequestException("TEST_EMPTY", "Formulaire vide.");
         write(me, r.projectId());
+        return insert(me, r);
+    }
+
+    /** T123: may this person write a report on this chantier, so check the one of the site? */
+    public boolean writes(AppUser me, UUID projectId) { return sees(me, projectId, WRITERS); }
+
+    /** The right was checked by the caller. */
+    public UUID insert(AppUser me, ReportRequest r) {
         if (r.articleId() == null || r.testId() == null) throw new BadRequestException("TEST_ARTICLE_MISSING", "Choisissez l'article et l'essai.");
         known(me, r.projectId(), r.articleId(), r.testId());
         if (r.testedOn() == null || r.testedOn().isAfter(LocalDate.now(ZoneId.of("Africa/Tunis"))) || r.testedOn().getYear() < 2000) {

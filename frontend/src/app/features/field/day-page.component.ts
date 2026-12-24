@@ -28,6 +28,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
       <nav aria-label="Changer de jour">
         <hydra-button [link]="link(-1)" label="Jour d'avant" />
         @if (day() < today) { <hydra-button [link]="link(1)" label="Jour d'après" /> }
+        @if (tests) { <hydra-button icon="count" link="/essais-chantier" [params]="{ nouveau: site(), jour: day() }" label="Essai" /> }
         @if (extras) { <hydra-button icon="add" link="/travaux-en-plus" [params]="{ nouveau: site(), jour: day() }" label="Travail en plus" /> }
         <hydra-button kind="quiet" link="/fiches" [params]="{ projectId: site() }" label="Toutes les fiches" />
       </nav>
@@ -99,6 +100,7 @@ export class DayPageComponent {
   private readonly api = inject(SiteDayApi);
   private readonly gone = inject(DestroyRef);
   protected readonly writes = inject(AuthService).can(PERM.FIELD_CREATE);
+  protected readonly tests = inject(AuthService).can(PERM.TEST_NOTE);
   protected readonly extras = inject(AuthService).can(PERM.EXTRA_WRITE);
   protected said(list: readonly SiteCondition[]): string { return list.map(c => c.label).join(', ') + '.'; }
   private request: Subscription | null = null;

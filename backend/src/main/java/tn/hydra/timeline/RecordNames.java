@@ -42,6 +42,7 @@ class RecordNames {
             Map.entry("mkt_service_order", "'OS ' || coalesce('n°' || t.number || ' ', '') || 'du ' || to_char(t.dated_on, 'DD/MM/YYYY')"),
             Map.entry("mkt_claim", "case t.kind when 'ADVANCE' then 'Avance' when 'PRICE_UPDATE' then 'Actualisation des prix' when 'LATE_INTEREST' then 'Intérêts de retard' when 'EXTRA_WORK' then 'Travaux en plus' else 'Indemnité d''arrêt' end"),
             Map.entry("extra_work", "t.what"),
+            Map.entry("quality_test", "'PV du ' || to_char(t.tested_on, 'DD/MM/YYYY')"),
             Map.entry("mkt_stop", "'Arrêt du ' || to_char(t.started_on, 'DD/MM/YYYY')"),
             Map.entry("payment_voucher", "t.number"),
             Map.entry("party_rib", "concat_ws(' ', '•••• ' || right(t.rib, 4), t.bank_name)"),
