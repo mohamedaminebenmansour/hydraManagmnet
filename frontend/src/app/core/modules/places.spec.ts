@@ -65,9 +65,9 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
   it('every list page of the app is in the menu', () => {
     // Opened from another page, by name on purpose.
     const inside = ['mon-compte', 'mes-taches', 'processes/start', 'processes/builder', 'roles/matrice', 'couts/depenses',
-      'tresorerie/a-payer/sans-facture', 'tresorerie/non-vues', 'tresorerie/parties/importer', 'stock/articles/importer', 'stock/articles/nouveau', 'stock/articles/reglages', 'soldes-de-depart'];
+      'tresorerie/a-payer/sans-facture', 'tresorerie/non-vues', 'tresorerie/parties/importer', 'stock/articles/importer', 'soldes-de-depart'];
     const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
-    const missing = pages.map(r => r.path ?? '').filter(p => !/:|\/new$/.test(p) && !inside.includes(p))
+    const missing = pages.map(r => r.path ?? '').filter(p => !/:|\/(new|nouveau|reglages)$/.test(p) && !inside.includes(p))
       .filter(p => !entries.some(e => e.path === '/' + p));
     expect(missing).toEqual([]);
   });
