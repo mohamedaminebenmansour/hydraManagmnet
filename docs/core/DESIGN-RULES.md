@@ -1,5 +1,6 @@
 # Design rules — « understood without reading »
 
+> **D266 (24/12/2026): `DESIGN-PLAN.md` wins** where a design document disagrees with it (its §3). This page was corrected the same day.
 > Office face: exact colours, sizes and icons are proposed in `FRONT-V2.md` §5 (plan, D151). The site face below does not change.
 
 Goal: a sous-traitant or a worker on site who reads little French (or none) uses HYDRA
@@ -36,10 +37,10 @@ PROBLEME; a « Matériel » request is a ticket DEMANDE that becomes a BC; a rec
    Voice note (max 60 s) replaces the description; the office can listen and type a summary.
 3. **Automatic context**: date, time, GPS position, chantier (nearest site or last used),
    user, phone model *(v0)*. The user never selects what the phone can know.
-4. **One action per screen**, primary button at the bottom (thumb zone), ≥ 56 px high,
+4. **One action per screen**, primary button at the bottom (thumb zone), 64 px high (`--hy-touch-site`),
    full width. Back = big round button top-left *(v0)*.
 5. **Status = traffic light** *(v0)* on each card, always colour + icon + one word:
-   🟡 ⏳ « En attente » · 🟢 ✔ « Validé » · 🔴 ✖ « Refusé » · 🟠 🚚 « Commandé » · 🔵 👁 « Vu ».
+   🟡 ⏳ « En attente » · 🟢 ✔ « Validé » · 🔴 ✖ « Refusé » · 🔵 🚚 « Commandé » · 🔵 👁 « Vu ».
    A little tracker shows the path: Envoyé → Chef de chantier → Bureau.
 6. **History = a chat timeline** *(v0)*: photos, voice bubbles with an equalizer
    ▶ 〰〰, replies from the office. Red badge = something new for me *(v0)*.
@@ -65,16 +66,16 @@ PROBLEME; a « Matériel » request is a ticket DEMANDE that becomes a BC; a rec
 ## 4. Colours — one meaning each, everywhere
 
 **Status colours are reserved.** Nothing else may use them as main colour.
-In new screens, write the token, not the number: `--hy-ok`, `--hy-wait`, `--hy-bad`, `--hy-info` (`FRONT-V2.md` §5; their values win over this table).
+Always the token of `frontend/src/styles/_tokens.scss`, never a number. Four state colours, no fifth (D266).
 
-| Meaning | Colour | Hex (Tailwind-like) | Icon |
+| Meaning | Colour | Token | Icon |
 |---------|--------|----------------------|------|
-| OK / validé / fait | green | `#16a34a` | ✔ `pi-check-circle` |
-| En attente / à faire | amber | `#d97706` | ⏳ `pi-clock` |
-| Problème / refusé / bloqué | red | `#dc2626` | ✖ `pi-times-circle` / ⚠ |
-| Information / vu | blue | `#2563eb` | ℹ `pi-info-circle` |
-| Inactif / archivé | grey | `#6b7280` | `pi-inbox` |
-| Commandé / en route | orange | `#ea580c` | 🚚 `pi-truck` |
+| OK / validé / fait | green | `--hy-ok` | ✔ `pi-check-circle` |
+| En attente / à faire | amber | `--hy-wait` | ⏳ `pi-clock` |
+| Problème / refusé / bloqué | red | `--hy-bad` | ✖ `pi-times-circle` / ⚠ |
+| Information / vu | blue | `--hy-info` | ℹ `pi-info-circle` |
+| Inactif / archivé | grey | `--hy-ink-2` | `pi-inbox` |
+| Commandé / en route | blue | `--hy-info` | 🚚 `pi-truck` |
 
 - Brand colour (water blue, `--hy-brand`) for what can be clicked (main button, link, open tab) and the logo.
 - **Never colour alone**: always colour + icon + word (colour-blind users, sun glare).
@@ -92,8 +93,8 @@ In new screens, write the token, not the number: `--hy-ok`, `--hy-wait`, `--hy-b
 - Emoji are allowed in Terrain for the 4 action types *(v0)* because every phone renders them.
 
 ## 6. Sizes and touch (Terrain)
-- Touch targets ≥ 48 × 48 px (buttons 56 px). Space between targets ≥ 8 px.
-- Base font 17 px, numbers 24–32 px. Max 2 lines of text on a card.
+- Main buttons 64 px, every other target ≥ 48 × 48 px (office: 44 px). Space between targets ≥ 8 px.
+- Base font 17 px (`--hy-text-l`; office 15 px, never under 13), numbers 24–32 px. Max 2 lines of text on a card.
 - Works with one thumb: main actions in the lower half of the screen.
 
 ## 7. Feedback
@@ -101,13 +102,15 @@ In new screens, write the token, not the number: `--hy-ok`, `--hy-wait`, `--hy-b
   animation ✔ + short vibration. Never a silent action.
 - Errors in one sentence + pictogram + what to do (« Pas de réseau — envoi automatique plus tard »).
 
-## 8. How we build Mode Terrain (decision to take)
+## 8. How we build Mode Terrain
+**Decided (D255): B, the phone app `hydra_v0`.** The web screens stay usable on a phone. The table below is kept for its reasons.
+
 | Option | Pros | Cons |
 |--------|------|------|
 | **A. Angular PWA** (installable from the browser, service worker, camera, mic, IndexedDB offline) | One codebase, one deploy, same API and roles | Offline less strong than native; iOS limits on background sync |
 | **B. Keep a Flutter app** (evolve hydra_v0) on the HYDRA API | Best offline, camera, voice, map, notifications — already built in v0 | Two codebases; v0 uses Supabase directly, must move to the HYDRA API and its roles |
 
-Recommendation: **A first** for the 4 buttons + timeline + offline queue, reusing v0's
+Old recommendation, replaced by D255: **A first** for the 4 buttons + timeline + offline queue, reusing v0's
 flows and tests as the spec; move to B only if sites prove PWA offline is not enough.
 
 ## 9. Checklist for every screen

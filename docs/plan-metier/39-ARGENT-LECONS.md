@@ -380,6 +380,12 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D264 (24/12/2026, same yes, T142)**: a phone signs in with a code shown by the office, by scanning an image or typing 8 digits: one use, 10 minutes. E-mail and password stay possible. The image is read by an ordinary algorithm, no model (D160). `docs/modules/user/connexion-telephone.md` TP7 to TP10.
 
+**D266 (24/12/2026, owner's yes, T172)**: the design plan. Five levels, rules DP-01 to DP-32, 32 menu pages instead of 56 (« Comptes » tried first), one word for one thing, the style guide with four warning lights. `docs/core/DESIGN-PLAN.md`.
+
+**D267 (24/12/2026, owner's yes, T173)**: the money plan. 1 every employee may hand in a paper on their chantiers, only chosen roles check it, the subcontractor later in a separate space; 2 the present books stay and two pieces are added, a paper that becomes something and one list of what is due, no double-entry accounting inside HYDRA now; 3 « À payer » shows « On doit » and « On nous doit »; 4 the first piece before the trial, the rest after real use and the accountant. `docs/core/MONEY-PLAN.md`.
+
+**D269 (24/12/2026, owner: « yes i love this order », T153)**: one chain finished to the end before new modules; money before stock; real use on one chantier before the last steps; the subcontractor's own access after the real month. The added steps (workers, machines, requests, advance, law) wait for a yes. `docs/product/ROAD.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

@@ -4,6 +4,8 @@ Users live in Excel. HYDRA is not a spreadsheet, but every list must feel like o
 and any data can go to Excel and come back.
 
 ## 1. One data source, many views
+> **D266**: table on a computer, cards on a phone. Any other view of this table needs a written reason in the module spec: a person must not choose between seven.
+
 Every list of records (lines, tickets, movements, ouvrages…) is defined **once**
 (columns, filters, actions) and can be shown in several views. The view switcher
 (icon + word) sits top-right of the list.

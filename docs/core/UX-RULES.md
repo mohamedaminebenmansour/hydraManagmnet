@@ -15,7 +15,7 @@ inbox) and **GitHub** (history and review) — without their jargon.
 
 ## 2. Minimum clicks
 - From the home page, every **daily** task is reachable in **1 click**, every weekly task in ≤ 2.
-- Primary action of a page is always top-right, same place on every page.
+- Primary action of a page: top-right on a computer; at the bottom and always visible in a form and on a phone (D266).
 - Forms: one screen, smart defaults (last project/site/category used), `Entrée` saves,
   `Échap` closes, the save button is disabled while sending (no double submit).
 - Bulk: select rows → one action for all (validate 20 vouchers in one click).
@@ -31,7 +31,7 @@ inbox) and **GitHub** (history and review) — without their jargon.
 - Inline edit only on drafts. Posted rows are read-only with a lock icon.
 
 ## 4. Jira-like records
-- Every business record opens in a **side panel** (no page change) with tabs:
+- From a list, every business record opens in a **side panel** (no page change); its full page opens from a link or « Ouvrir » (D266). Tabs:
   **Détail · Pièces · Validation · Tickets · Historique**.
 - Status shown as a coloured chip with icon and word (never colour alone).
 - « Mes actions » inbox per role: counts, age of the oldest item, overdue in red.
