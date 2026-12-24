@@ -1,4 +1,4 @@
-# A paper becomes something (T148, D267, D268, V146)
+# A paper becomes something (T148, D267, D268, V147)
 
 One photo leads to one invoice, one delivery, a filed paper, or a refusal with its reason. The person who sent it sees which one.
 It is step 1 of the money plan (D267, `docs/core/MONEY-PLAN.md`, on branch `docs/design-plan` until it is merged): the paper enters HYDRA once, by the person who has it in hand.
@@ -33,5 +33,5 @@ By default `PAPER_SEND` is given to each role that has `FIELD_CREATE`, and to qu
 ## 4. Open
 - The button of the phone app (`hydra_v0`) for quality, HSE and direction: the server is ready.
 - Document control hands papers in and does not file them: it has no `FIELD_CHECK`. A company that wants it gives the right.
-- Papers filed before V146 stay « classé »: nobody knows any more what they became.
+- Papers filed before V147 stay « classé »: nobody knows any more what they became.
 - No automatic reading of the photo (D160).

@@ -13,7 +13,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 | Pages | `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
 | API | `/api/field-entries`, `/api/site-days`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
 | Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127), `site_problem`, `site_problem_media` (V137), `site_day_phone` (V138) |
-| Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `PAPER_SEND` (V146), `SITE_DAY_READ` |
+| Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `PAPER_SEND` (V147), `SITE_DAY_READ` |
 | Tests | `backend/src/test/java/tn/hydra/field/` |
 
 ## 3. Rules not to break

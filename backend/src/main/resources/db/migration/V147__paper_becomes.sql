@@ -1,4 +1,4 @@
--- V146 — T148 (docs/modules/field/papiers.md, D267, D268): a photographed paper becomes something.
+-- V147 — T148 (docs/modules/field/papiers.md, D267, D268): a photographed paper becomes something.
 --   1. PAPER_SEND: who may hand in a paper;
 --   2. site_entry.facture_id: the invoice a paper became, or the one it was joined to; a delivery paper keeps its bl_id;
 --   3. an invoice or a delivery that is cancelled gives its papers back;
@@ -97,7 +97,7 @@ begin
     begin
       execute format('alter table %I validate constraint fk_%s_document', t, t);
     exception when foreign_key_violation then
-      raise warning 'V146: % has links to a document that does not exist; only new rows are checked', t;
+      raise warning 'V147: % has links to a document that does not exist; only new rows are checked', t;
     end;
   end loop;
 end $$;

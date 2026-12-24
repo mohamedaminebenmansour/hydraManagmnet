@@ -61,7 +61,7 @@ export const PERM = {
   // V1.8 (V76): field entries
   FIELD_CREATE: 'FIELD_CREATE',
   FIELD_CHECK: 'FIELD_CHECK',
-  // T148 (V146): hand in a paper
+  // T148 (V147): hand in a paper
   PAPER_SEND: 'PAPER_SEND',
   // T24 (V87): subcontract account
   SUBCONTRACT_READ: 'SUBCONTRACT_READ',
