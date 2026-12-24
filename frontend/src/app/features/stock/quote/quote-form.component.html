@@ -1,0 +1,81 @@
+<form (submit)="$event.preventDefault()" novalidate>
+  <div class="fields">
+    <section>
+      <h2>Le devis</h2>
+      <div class="two">
+        <hydra-field label="Fournisseur" for="q-supplier" [error]="errors().supplier">
+          <app-supplier-pick inputId="q-supplier" [value]="supplier()" [fallback]="supplier() === quote()?.supplierId ? quote()?.supplierName ?? '' : ''" [invalid]="!!errors().supplier"
+                             (picked)="supplier.set($event?.id ?? null); touched.set(true)" />
+        </hydra-field>
+        <hydra-field label="Chantier" for="q-site" [error]="errors().site">
+          <hydra-pick inputId="q-site" [options]="siteOptions()" [chosen]="siteName()" [invalid]="!!errors().site" placeholder="Choisir le chantier" (picked)="pickSite($event?.id ?? null)" />
+        </hydra-field>
+        <hydra-field label="Numéro du devis" for="q-number" [optional]="true">
+          <input #n id="q-number" class="hy-input" maxlength="60" autocomplete="off" [value]="number()" (input)="number.set(n.value)" />
+        </hydra-field>
+        <hydra-field label="Date du devis" for="q-day" [error]="errors().day"><hydra-date-input inputId="q-day" [value]="day()" (valueChange)="day.set($event); touched.set(true)" /></hydra-field>
+        <hydra-field label="Valable jusqu'au" for="q-until" [optional]="true"><hydra-date-input inputId="q-until" [value]="until()" (valueChange)="until.set($event); touched.set(true)" /></hydra-field>
+        <hydra-field label="Pour quel besoin ?" for="q-need" [optional]="true" help="Les devis d'un même besoin sont comparés ensemble.">
+          <hydra-pick inputId="q-need" [options]="needOptions()" [chosen]="request()?.name ?? ''" placeholder="Aucun" emptyText="Aucun besoin en cours sur ce chantier."
+                      (picked)="request.set($event ? { id: $event.id, name: $event.label } : null); touched.set(true)" />
+        </hydra-field>
+      </div>
+    </section>
+    <section>
+      <h2>Transport et délais</h2>
+      <div class="two">
+        <hydra-field label="Transport" for="q-transport" help="Sans cette réponse, ce devis n'est jamais dit « le moins cher ».">
+          <select #t id="q-transport" class="hy-input" (change)="transport.set($any(t.value))">
+            @for (o of transports; track o.id) { <option [value]="o.id" [selected]="o.id === transport()">{{ o.label }}</option> }
+          </select>
+        </hydra-field>
+        @if (transport() === 'EXTRA') {
+          <hydra-field label="Prix du transport HT" for="q-transport-amount" [optional]="true"><hydra-money-input inputId="q-transport-amount" [value]="transportAmount()" (valueChange)="transportAmount.set($event)" /></hydra-field>
+        }
+        <hydra-field label="Délai de livraison (jours)" for="q-delivery" [optional]="true">
+          <input #d id="q-delivery" class="hy-input num" type="number" min="0" max="730" inputmode="numeric" [value]="delivery() ?? ''" (input)="delivery.set(num(d.value))" (wheel)="d.blur()" />
+        </hydra-field>
+        <hydra-field label="Paiement (jours)" for="q-payment" [optional]="true" help="0 = au comptant.">
+          <input #p id="q-payment" class="hy-input num" type="number" min="0" max="365" inputmode="numeric" [value]="payment() ?? ''" (input)="payment.set(num(p.value))" (wheel)="p.blur()" />
+        </hydra-field>
+      </div>
+    </section>
+  </div>
+
+  <section class="all">
+    <h2>Les lignes, comme sur le papier</h2>
+    <app-quote-lines [lines]="lines()" (linesChange)="lines.set($event); touched.set(true)" [items]="items()" />
+    <div class="two">
+      <hydra-field label="Total HT écrit sur le devis" for="q-printed" [optional]="true" help="HYDRA le compare avec le total des lignes."><hydra-money-input inputId="q-printed" [value]="printed()" (valueChange)="printed.set($event)" /></hydra-field>
+      <hydra-field label="Remise sur le total (%)" for="q-discount" [optional]="true">
+        <input #r id="q-discount" class="hy-input num" type="number" min="0" max="99" step="any" inputmode="decimal" [value]="discount() ?? ''" (input)="discount.set(num(r.value))" (wheel)="r.blur()" />
+      </hydra-field>
+    </div>
+    <hydra-field [label]="kept()?.documentId ? 'Remplacer le papier' : 'Le papier du devis'" for="q-paper" [optional]="true"><hydra-file-input inputId="q-paper" [file]="file()" (fileChange)="file.set($event); touched.set(true)" /></hydra-field>
+    <hydra-field label="Note" for="q-note" [optional]="true"><textarea #x id="q-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(x.value)"></textarea></hydra-field>
+  </section>
+  <aside>
+    <div class="total">
+      <dl>
+        <dt>Total HT calculé</dt><dd class="big">{{ money(total()) }}</dd>
+        <dt>Lignes</dt><dd>{{ written().length }}</dd>
+      </dl>
+      @if (written().length && total() == null) { <p class="hint">Le total apparaît quand chaque ligne a sa quantité et son prix.</p> }
+      @if (free()) { <p class="wait"><hydra-icon name="late" /> <span>{{ free() }} ligne{{ free() > 1 ? 's' : '' }} à relier : gardée{{ free() > 1 ? 's' : '' }}, mais pas comparée{{ free() > 1 ? 's' : '' }}.</span></p> }
+      @if (kept()?.twin) { <p class="wait"><hydra-icon name="late" /> <span>Un autre devis de ce fournisseur porte déjà ce numéro.</span></p> }
+      @if (gaps().length) {
+        <div class="wait"><hydra-icon name="late" /> <div>Sur le papier, au dernier enregistrement :
+          <ul class="gaps">@for (g of gaps(); track $index) { <li>{{ g.line ? 'Ligne ' + g.line : 'Total' }} : écrit {{ money(g.printed) }}, calculé {{ money(g.calculated) }}</li> }</ul></div></div>
+        <hydra-field label="Pourquoi l'accepter ainsi ?" for="q-reason" [optional]="true">
+          <input #why id="q-reason" class="hy-input" maxlength="300" placeholder="Erreur du fournisseur, confirmée…" [value]="reason()" (input)="reason.set(why.value)" />
+        </hydra-field>
+      }
+      @if (errors().lines) { <p class="bad" role="alert">{{ errors().lines }}</p> }
+      @if (refused()) { <p class="refused" role="alert"><hydra-icon name="refused" /> <span>{{ refused() }}</span></p> }
+      <div class="acts">
+        <hydra-button kind="main" icon="approve" label="Vérifier" [busy]="busy()" (press)="keep(true)" />
+        <hydra-button label="Garder en brouillon" [busy]="busy()" (press)="keep(false)" />
+      </div>
+    </div>
+  </aside>
+</form>

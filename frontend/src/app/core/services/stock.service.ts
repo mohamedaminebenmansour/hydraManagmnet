@@ -6,7 +6,7 @@ import { MessageService } from 'primeng/api';
 import {
   StockItem, ItemAlias, StockLocation, BalanceRow, OrgBalanceRow,
   StockMove, MovePage, LinkedDocument,
-  CreateItemBody, UpdateItemBody, CreateAliasBody, CreateLocationBody,
+  CreateAliasBody, CreateLocationBody,
   PostMoveBody, ReverseBody, LinkDocumentBody,
   mapItem, mapAlias, mapLocation, mapBalanceRow, mapOrgBalanceRow,
   mapMove, mapMovePage, mapLinkedDocument,
@@ -69,38 +69,6 @@ export class StockService {
       })
     );
   }
-
-  /** POST /api/stock/items — create. */
-  createItem(body: CreateItemBody): Observable<StockItem | null> {
-    return this.http.post<AnyRaw>('/api/stock/items', body).pipe(
-      map(raw => {
-        const item = mapItem(raw);
-        this.itemsCache.update(list => [...list, item]);
-        return item;
-      }),
-      catchError(err => {
-        this.toastError(err, 'Impossible de créer l\'article');
-        return of(null);
-      })
-    );
-  }
-
-  /** PUT /api/stock/items/{id} — update name/uom/active. */
-  updateItem(id: string, body: UpdateItemBody): Observable<StockItem | null> {
-    return this.http.put<AnyRaw>(`/api/stock/items/${id}`, body).pipe(
-      map(raw => {
-        const item = mapItem(raw);
-        this.itemsCache.update(list => list.map(i => i.id === id ? item : i));
-        return item;
-      }),
-      catchError(err => {
-        this.toastError(err, 'Impossible de modifier l\'article');
-        return of(null);
-      })
-    );
-  }
-
-  // ── ALIASES ────────────────────────────────────────────────────────
 
   /** GET /api/stock/items/{id}/aliases. */
   listAliases(itemId: string): Observable<ItemAlias[]> {

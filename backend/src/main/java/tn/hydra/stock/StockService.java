@@ -130,7 +130,6 @@ public class StockService {
     public record MovePage(List<MoveResponse> items, long total, int page, int size) {}
 
     public record CreateItemRequest(String code, String name, String uom) {}
-    public record UpdateItemRequest(String code, String name, String uom, Boolean active) {}
     public record CreateAliasRequest(String alias) {}
     public record CreateLocationRequest(String type, UUID projectId, String code, String name) {}
 
@@ -242,9 +241,11 @@ public class StockService {
         if (q != null && !q.isBlank()) {
             rows = items.searchActiveByName(me.getOrgId(), q.trim());
             // Alias match: an alias hit maps to its item (dedup by id).
+            String like = "%" + q.trim().toLowerCase() + "%";
             List<UUID> aliasItemIds = jdbc.queryForList("""
-                    select item_id from item_alias where org_id = ? and lower(alias) like ?
-                    """, UUID.class, me.getOrgId(), "%" + q.trim().toLowerCase() + "%");
+                    select item_id from item_alias where org_id = ? and lower(alias) like ? union select item_id from item_old_code where org_id = ? and lower(code) like ?
+                    union select id from stock_item where org_id = ? and lower(code) like ? union select item_id from supplier_item_name where org_id = ? and name_key like ?
+                    """, UUID.class, me.getOrgId(), like, me.getOrgId(), like, me.getOrgId(), like, me.getOrgId(), like);
             for (UUID aid : aliasItemIds) {
                 items.findByIdAndOrgId(aid, me.getOrgId())
                         .filter(i -> i.isActive() || includeInactive)
@@ -267,7 +268,7 @@ public class StockService {
     @Transactional
     public ItemResponse createItem(Authentication auth, CreateItemRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_ADMIN", "create-item");
+        requirePermission(auth, "ITEM_WRITE", "create-item");
         if (req.name() == null || req.name().isBlank()) {
             throw new BadRequestException("INVALID_NAME", "Le nom de l'article est requis");
         }
@@ -275,6 +276,10 @@ public class StockService {
                 && items.findByOrgIdAndCodeIgnoreCase(me.getOrgId(), req.code().trim()).isPresent()) {
             throw new BusinessRuleException("ITEM_CODE_EXISTS",
                     "Un article avec ce code existe déjà: " + req.code());
+        }
+        if (req.code() != null && !req.code().isBlank()
+                && !jdbc.queryForList("select 1 from item_old_code where org_id = ? and lower(code) = lower(?)", me.getOrgId(), req.code().trim()).isEmpty()) {
+            throw new BusinessRuleException("ITEM_CODE_EXISTS", "Ce code a déjà été celui d'un autre article : " + req.code().trim());
         }
         StockItem item = new StockItem();
         item.setOrgId(me.getOrgId());
@@ -286,31 +291,6 @@ public class StockService {
         items.save(item);
         audit.log("STOCK_ITEM_CREATED", "stock_item", item.getId(),
                 "{\"name\":\"" + esc(item.getName()) + "\",\"code\":" + jsonOrNull(item.getCode()) + "}");
-        return toItemResponse(item);
-    }
-
-    @Transactional
-    public ItemResponse updateItem(Authentication auth, UUID id, UpdateItemRequest req) {
-        AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_ADMIN", "update-item");
-        StockItem item = itemOrNotFound(me.getOrgId(), id);
-        if (req.name() != null && !req.name().isBlank()) item.setName(req.name().trim());
-        if (req.uom() != null && !req.uom().isBlank()) item.setUom(req.uom().trim());
-        if (req.code() != null) {
-            String newCode = req.code().isBlank() ? null : req.code().trim();
-            if (newCode != null) {
-                Optional<StockItem> clash = items.findByOrgIdAndCodeIgnoreCase(me.getOrgId(), newCode);
-                if (clash.isPresent() && !clash.get().getId().equals(id)) {
-                    throw new BusinessRuleException("ITEM_CODE_EXISTS",
-                            "Un article avec ce code existe déjà: " + newCode);
-                }
-            }
-            item.setCode(newCode);
-        }
-        if (req.active() != null) item.setActive(req.active());
-        items.save(item);
-        audit.log("STOCK_ITEM_UPDATED", "stock_item", item.getId(),
-                "{\"name\":\"" + esc(item.getName()) + "\",\"active\":" + item.isActive() + "}");
         return toItemResponse(item);
     }
 
@@ -327,7 +307,7 @@ public class StockService {
     @Transactional
     public AliasResponse createAlias(Authentication auth, UUID itemId, CreateAliasRequest req) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_ADMIN", "create-alias");
+        if (!hasPermission(auth, "ITEM_WRITE")) requirePermission(auth, "STOCK_ADMIN", "create-alias");
         itemOrNotFound(me.getOrgId(), itemId);
         if (req.alias() == null || req.alias().isBlank()) {
             throw new BadRequestException("INVALID_ALIAS", "L'alias est requis");
@@ -352,7 +332,7 @@ public class StockService {
     @Transactional
     public void deleteAlias(Authentication auth, UUID itemId, UUID aliasId) {
         AppUser me = currentUser(auth);
-        requirePermission(auth, "STOCK_ADMIN", "delete-alias");
+        if (!hasPermission(auth, "ITEM_WRITE")) requirePermission(auth, "STOCK_ADMIN", "delete-alias");
         itemOrNotFound(me.getOrgId(), itemId);
         ItemAlias a = aliases.findById(aliasId)
                 .filter(x -> x.getOrgId().equals(me.getOrgId()) && x.getItemId().equals(itemId))

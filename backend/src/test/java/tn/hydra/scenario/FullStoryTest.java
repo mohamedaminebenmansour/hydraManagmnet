@@ -51,7 +51,7 @@ class FullStoryTest extends ServerTest {
 
         // ── Buying: 500 ordered, 450 received, 450 invoiced ──
         String supplier = add(achats, "/api/parties", "{'name':'Fournisseur A','type':'SUPPLIER'}");
-        String tube = add(magasinier, "/api/stock/items", "{'code':'T200','name':'Tube DN 200','uom':'ML'}");
+        String tube = add(achats, "/api/stock/items", "{'code':'T200','name':'Tube DN 200','uom':'ML'}");
         String depot = add(magasinier, "/api/stock/locations", "{'type':'SITE','projectId':'%s','code':'DEP','name':'Dépôt PRJ-A'}", site);
         String order = add(achats, "/api/purchase-orders", "{'projectId':'%s','supplierPartyId':'%s','orderedAt':'%s','lines':[{'itemId':'%s','qtyOrdered':500,'uom':'ML','unitPrice':40}]}",
                 site, supplier, today.minusDays(30), tube);

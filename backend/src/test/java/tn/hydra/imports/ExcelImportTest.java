@@ -131,7 +131,7 @@ class ExcelImportTest {
         byte[] file = excel(new String[] {"Nom", "Désignation", "Unité"}, row("Fournisseur ST-1", "Sable", "m3"));
         for (String role : List.of("ACHAT", "FINANCE", "CHEF_PROJET")) {
             String s = co.signIn(co.member(role));
-            for (String path : List.of(PARTIES, ITEMS)) {
+            for (String path : role.equals("ACHAT") ? List.of(PARTIES) : List.of(PARTIES, ITEMS)) {   // T136: the buyer creates the articles
                 assertThat(send(s, path, file, "x.xlsx").statusCode()).as(role + path).isEqualTo(403);
                 assertThat(co.post(s, path, "{\"lines\":[]}").statusCode()).as(role + path).isEqualTo(403);
                 assertThat(co.get(s, path + "/template").statusCode()).as(role + path).isEqualTo(403);
