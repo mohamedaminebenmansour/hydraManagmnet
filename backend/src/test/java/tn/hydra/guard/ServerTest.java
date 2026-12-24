@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** What the tests of the controls share: a company, its people, and the real server. Fake data only. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @DirtiesContext
-abstract class ServerTest {
+public abstract class ServerTest {
 
     @Value("${local.server.port}") private int port;
     @Autowired protected JdbcTemplate jdbc;
