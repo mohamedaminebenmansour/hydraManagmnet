@@ -8,10 +8,10 @@ export interface ArticleMark {
   lineId: string; articleId: string; provisional: boolean; stoppedOn: string | null; stopReason: string | null;
   uses: { used: boolean; billed: number; laid: number; expenses: number; contracts: number };
 }
-/** The money HT of the version, without the provisional prices. before: the active version when this one is a draft. */
+/** The money HT of the version, without the provisional prices. before: the active version when this one is a draft. The amounts are null for who does not see the prices of the client. */
 export interface MarketChange {
-  amount: number; before: number | null; initial: number | null; percent: number | null; limit: number | null; over: boolean; provisional: number;
-  provisionalAmount: number; added: number; removed: number; changed: number;
+  amount: number | null; before: number | null; initial: number | null; percent: number | null; limit: number | null; over: boolean; provisional: number;
+  provisionalAmount: number | null; added: number; removed: number; changed: number;
 }
 /** draftLabel: the draft that will receive a change asked on the active version; null when HYDRA will prepare one. */
 export interface HandPage { versionId: string; status: string; draftId: string | null; draftLabel: string | null; sections: ArticleSection[]; marks: ArticleMark[]; change: MarketChange }

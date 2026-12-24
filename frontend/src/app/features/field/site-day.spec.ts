@@ -1,0 +1,107 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZoneChangeDetection } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { share } from '../projects/article-page.api';
+import { DayFormComponent } from './day-form.component';
+import { DaySheet, NewDay, SiteDayApi } from './site-day.api';
+import { DraftRow, addDays, hoursOf, linesOf, mainArticle, rowsOf, rowsProblem } from './site-day-words';
+
+const row = (o: Partial<DraftRow> = {}): DraftRow => ({ name: 'Maçon', quantity: '4', hours: '8', idle: '', article: '', ...o });
+const sheet = (day: string, o: object = {}): DaySheet => ({
+  day: { id: 's0', projectId: 'p1', projectName: 'PRJ-A', day, authorName: 'Personne A', note: 'hier', version: 0, people: 5, peopleHours: 38, machines: 1, machineHours: 0, idle: 1, articles: null, canChange: true, ...o },
+  lines: [
+    { kind: 'PEOPLE', resourceId: 'r1', name: 'Maçon', quantity: 4, hours: 8, idleReason: null, articleId: 'a1', article: '101 — Pose' },
+    { kind: 'PEOPLE', resourceId: 'r2', name: 'Manœuvre', quantity: 1, hours: 6, idleReason: null, articleId: 'a2', article: '102 — Fouille' },
+    { kind: 'MACHINE', resourceId: 'r3', name: 'Pelle', quantity: 1, hours: 0, idleReason: 'BREAKDOWN', articleId: null, article: null }],
+  works: [{ entryId: 'e9', article: '101 — Pose', quantity: 30, uom: 'ML', status: 'ACCEPTED' }],
+} as DaySheet);
+
+describe('Fiche du jour: words and checks (T59)', () => {
+  it('the hours are the people times the hours of each, a comma is a decimal', () => {
+    expect(hoursOf([row(), row({ quantity: '1', hours: '7,5' }), row({ hours: 'x' })])).toBe(39.5);
+  });
+
+  it('says what is wrong in the first bad row', () => {
+    expect(rowsProblem([row()], false)).toBe('');
+    expect(rowsProblem([row({ quantity: '0' })], false)).toContain('combien');
+    expect(rowsProblem([row({ hours: '25' })], false)).toContain('heures');
+    expect(rowsProblem([row({ hours: '0' })], true)).toContain('pourquoi');
+    expect(rowsProblem([row({ hours: '0', idle: 'RAIN' })], true)).toBe('');
+    expect(rowsProblem([row({ name: ' ' })], true)).toContain('engin');
+  });
+
+  it('the article of the day goes to each row, unless the row has its own or none', () => {
+    expect(linesOf([row(), row({ article: 'a2' }), row({ article: 'NONE' })], 'PEOPLE', 'a1').map(l => l.articleId)).toEqual(['a1', 'a2', null]);
+    expect(linesOf([row()], 'PEOPLE', '')[0].articleId).toBeNull();
+  });
+
+  it('copies people and machines of another day; an article no longer offered is not copied', () => {
+    const all = new Set(['a1', 'a2']);
+    expect(mainArticle(sheet('2026-12-22'), all)).toBe('a1');
+    expect(rowsOf(sheet('2026-12-22'), 'PEOPLE', 'a1', all).map(r => [r.name, r.quantity, r.hours, r.article])).toEqual([['Maçon', '4', '8', ''], ['Manœuvre', '1', '6', 'a2']]);
+    expect(rowsOf(sheet('2026-12-22'), 'PEOPLE', 'a1', new Set(['a1']))[1].article).toBe('');
+    expect(rowsOf(sheet('2026-12-22'), 'MACHINE', 'a1', all)[0].article).toBe('NONE');
+  });
+
+  it('goes from one day to the next over a month, and a share needs a planned quantity', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect([share(50, 200), share(5, null), share(5, 0)]).toEqual([25, null, null]);
+  });
+});
+
+describe('Fiche du jour: the form (T59)', () => {
+  let f: ComponentFixture<DayFormComponent>, http: HttpTestingController;
+  const articles = [{ key: 'a1', label: '101 — Pose', lot: null, unit: 'ML', market: 1000, done: 100 }, { key: 'a2', label: '102 — Fouille', lot: null, unit: 'M3', market: 500, done: 0 }];
+  const text = () => (document.body.textContent ?? '').replace(/\s+/g, ' ');
+  const press = (label: string) => { Array.from(document.querySelectorAll('button')).find(b => b.textContent!.trim() === label)!.click(); f.detectChanges(); };
+  const read = async (body: FormData) => JSON.parse(await (body.get('sheet') as Blob).text()) as NewDay;
+  const open = (o: object) => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    f = TestBed.createComponent(DayFormComponent);
+    http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show([{ id: 'p1', label: 'PRJ-A' }], '', '2026-12-23');
+    http.expectOne('/api/site-days/start?projectId=p1&day=2026-12-23').flush({ today: null, before: null, resources: [], articles, ...o });
+    f.detectChanges();
+  };
+  afterEach(() => { f.destroy(); http.verify(); localStorage.removeItem('hydra.fiche.'); });
+
+  it('takes the only chantier, copies the team of the last sheet, and sends no quantity nobody typed', async () => {
+    open({ before: sheet('2026-12-22') });
+    press('Reprendre l\'équipe du 22/12/2026');
+    press('Enregistrer la fiche');
+    const call = http.expectOne('/api/site-days');
+    const sent = await read(call.request.body as FormData);
+    expect(sent.version).toBeNull();
+    expect(sent.works).toEqual([]);
+    expect(sent.lines.map(l => [l.kind, l.name, l.quantity, l.hours, l.idleReason, l.articleId])).toEqual([
+      ['PEOPLE', 'Maçon', 4, 8, null, 'a1'], ['PEOPLE', 'Manœuvre', 1, 6, null, 'a2'], ['MACHINE', 'Pelle', 1, 8, null, null]]); // the breakdown of yesterday is not copied
+    call.flush({ sheet: sheet('2026-12-23'), said: ['4 personnes.'] });
+    f.detectChanges();
+    expect(text()).toContain('Fiche enregistrée');
+  });
+
+  it('an empty sheet is not sent, and a sheet of somebody else is only read', () => {
+    open({});
+    press('Enregistrer la fiche');
+    expect(text()).toContain('Ajoutez au moins une équipe');
+    f.destroy();
+    TestBed.resetTestingModule();
+    open({ today: sheet('2026-12-23', { canChange: false, authorName: 'Personne B' }) });
+    expect(text()).toContain('Personne B a déjà écrit la fiche de ce jour');
+    expect(text()).not.toContain('Enregistrer la fiche');
+  });
+
+  it('without network the sheet stays on the phone with the same id', async () => {
+    open({ today: sheet('2026-12-23') });
+    press('Enregistrer la fiche');
+    http.expectOne('/api/site-days').error(new ProgressEvent('error'));
+    f.detectChanges();
+    expect(text()).toContain('gardée sur ce téléphone');
+    const api = TestBed.inject(SiteDayApi);
+    api.readKept();
+    expect(api.kept()?.sheet.id).toBe('s0');
+    expect(api.kept()?.sheet.version).toBe(0);
+  });
+});

@@ -109,6 +109,8 @@ export interface ContractRequest {
 export interface PreviewLine {
   contractLineId: string; designation: string; unit: string; unitPrice: number; contractQuantity: number; before: number; period: number; after: number;
   periodAmount: number; afterAmount: number; over: boolean;
+  /** T114: the cumul accepted on site for this subcontractor; unnamed: accepted for the article, nobody said who did it. */
+  onSite?: number | null; unnamed?: number | null;
 }
 
 export interface Preview { lines: PreviewLine[]; periodAmount: number; afterAmount: number; warnings: string[]; errors: string[]; points?: ControlPoint[] }
@@ -155,7 +157,7 @@ export class SubcontractApi {
   }
   amend(id: string, r: AmendmentRequest): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/${id}/amendments`, r); }
   statement(id: string): Observable<Blob> { return this.http.get(`${this.base}/${id}/statement.pdf`, { responseType: 'blob' }); }
-  preview(id: string, lines: Qty[]): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/attachments/preview`, lines); }
+  preview(id: string, lines: Qty[], end = ''): Observable<Preview> { return this.http.post<Preview>(`${this.base}/${id}/attachments/preview`, lines, { params: end ? { end } : {} }); }
   open(id: string, r: { periodEnd: string; note: string | null; lines: Qty[] }): Observable<{ id: string }> {
     return this.http.post<{ id: string }>(`${this.base}/${id}/attachments`, { ...r, version: null });
   }

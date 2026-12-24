@@ -76,12 +76,13 @@ export class BordereauHandComponent {
     const c = this.page()?.change;
     if (!c) return '';
     const out: string[] = [];
+    const what = [count(c.added, 'ajouté'), count(c.removed, 'retiré'), count(c.changed, 'changé')].filter(Boolean).join(', ');
+    if (c.amount == null) return what ? `Ce brouillon : ${what}.` : '';                      // the prices of the client are not for this person
     if (c.before != null) {
-      const what = [count(c.added, 'ajouté'), count(c.removed, 'retiré'), count(c.changed, 'changé')].filter(Boolean).join(', ');
       out.push(what ? `Ce brouillon : ${what}. ` + (c.before === c.amount ? `Le marché reste à ${moneyText(c.amount)} TND HT.` : `Marché ${moneyText(c.before)} → ${moneyText(c.amount)} TND HT.`) : 'Ce brouillon est encore pareil au bordereau actif.');
     }
     if (c.percent && (c.over || c.before != null)) out.push(`${c.percent > 0 ? '+' : '−'}${qtyText(Math.abs(c.percent))} % par rapport au montant initial${c.over ? ' : un avenant est à signer avec le client.' : '.'}`);
-    if (c.provisional) out.push(`${c.provisional === 1 ? '1 prix provisoire' : `${c.provisional} prix provisoires`} hors du marché : ${moneyText(c.provisionalAmount)} TND HT.`);
+    if (c.provisional) out.push(`${c.provisional === 1 ? '1 prix provisoire' : `${c.provisional} prix provisoires`} hors du marché : ${moneyText(c.provisionalAmount ?? 0)} TND HT.`);
     return out.join(' ');
   });
 

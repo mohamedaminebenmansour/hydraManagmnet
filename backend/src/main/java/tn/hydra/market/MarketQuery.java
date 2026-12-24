@@ -95,6 +95,27 @@ public class MarketQuery {
                 "Encaissé", "Reste à encaisser", "État", "Délai"}, out);
     }
 
+    /** What the client was billed for one article: opening = the part of the starting position (T55). */
+    public record ArticleBill(BigDecimal quantity, BigDecimal amountHt, BigDecimal opening) {}
+
+    /** T115: the issued décomptes of the chantier for one article; null without a market this person sees. The same figures as the page of the market. */
+    @Transactional(readOnly = true)
+    public ArticleBill billedOf(AppUser me, UUID projectId, String articleKey) {
+        List<Header> markets = access.headers(me, MarketAccess.READ).stream().filter(h -> h.projectId().equals(projectId)).toList();
+        if (markets.isEmpty()) return null;
+        BigDecimal quantity = BigDecimal.ZERO, amount = BigDecimal.ZERO, opening = BigDecimal.ZERO;
+        for (Header h : markets) {
+            for (Line l : lines(me, h)) {
+                if (!l.key().equals(articleKey)) continue;
+                quantity = quantity.add(l.done());
+                amount = amount.add(l.doneAmount());
+            }
+            MarketOpeningQuery.Opening start = openings.of(me, h.id());
+            if (start != null) opening = opening.add(quantities(start.id()).getOrDefault(articleKey, BigDecimal.ZERO));
+        }
+        return new ArticleBill(quantity, amount, opening);
+    }
+
     /** T94: the amount HT of the market, read by the delay and the money to claim. */
     public BigDecimal amountHt(AppUser me, Header h) {
         return lines(me, h).stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -128,15 +149,21 @@ public class MarketQuery {
      * With a starting position (SD10): its quantity, plus what was accepted on site after its day.
      */
     Map<String, BigDecimal> site(AppUser me, Header h) {
+        return site(me, h, null);
+    }
+
+    /** until: the last day of the period billed (T114); null = everything accepted. */
+    Map<String, BigDecimal> site(AppUser me, Header h, LocalDate until) {
         Map<String, BigDecimal> out = new HashMap<>();
         MarketOpeningQuery.Opening start = openings.of(me, h.id());
-        java.sql.Date day = start == null ? null : java.sql.Date.valueOf(start.asOf());
+        java.sql.Date day = start == null ? null : java.sql.Date.valueOf(start.asOf()), last = until == null ? null : java.sql.Date.valueOf(until);
         jdbc.query("""
                 select w.article_key, sum(w.done_quantity) from site_work_done w
                  where w.org_id = ? and w.project_id = ? and w.article_key is not null
                    and (?::date is null or (w.captured_at at time zone 'Africa/Tunis')::date > ?::date)
+                   and (?::date is null or (w.captured_at at time zone 'Africa/Tunis')::date <= ?::date)
                  group by w.article_key
-                """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), day, day);
+                """, rs -> { out.put(rs.getString(1), rs.getBigDecimal(2)); }, me.getOrgId(), h.projectId(), day, day, last, last);
         if (start != null && !out.isEmpty()) quantities(start.id()).forEach((k, q) -> out.merge(k, q, BigDecimal::add));
         return out;
     }

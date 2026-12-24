@@ -66,6 +66,7 @@ public class FolderAccessService {
             new MatrixRow("02", "CONDUCTEUR",    true, true,  true, false, false),
             new MatrixRow("02", "QA",            true, false, true, true,  false),
             new MatrixRow("02", "DOC_CTRL",      true, true,  true, false, true),
+            new MatrixRow("02", "METREUR",       true, true,  true, false, false),
             // 03_EXEC
             new MatrixRow("03", "OWNER",         true, true,  true, true,  true),
             new MatrixRow("03", "CHEF_PROJET",   true, true,  true, false, false),
@@ -73,6 +74,8 @@ public class FolderAccessService {
             new MatrixRow("03", "CHEF_CHANTIER", true, true,  true, false, false),
             new MatrixRow("03", "INGENIEUR",     true, true,  true, false, false),
             new MatrixRow("03", "BUREAU",        true, true,  true, false, false),
+            new MatrixRow("03", "METREUR",       true, true,  true, false, false),
+            new MatrixRow("03", "MAGASIN",       true, true,  true, false, false),
             // 04_QUAL
             new MatrixRow("04", "OWNER",         true, true,  true, true,  true),
             new MatrixRow("04", "CHEF_PROJET",   true, true,  true, true,  true),

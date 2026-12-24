@@ -17,7 +17,7 @@ import { EmptyStateComponent } from '@app/shared/empty-state.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { typeVisual, statusVisual } from './signalement-visual';
 
-type Tab = 'mine' | 'all' | 'overdue';
+type Tab = 'mine' | 'free' | 'all' | 'overdue';
 
 @Component({
     selector: 'app-tickets',
@@ -108,7 +108,7 @@ export class TicketsComponent implements OnInit {
     // read query params (?tab= + ?type=) from the home card links
     const qp = this.route.snapshot.queryParamMap;
     const tab = qp.get('tab');
-    if (tab === 'mine' || tab === 'all' || tab === 'overdue') { this.activeTab.set(tab); }
+    if (tab === 'mine' || tab === 'free' || tab === 'all' || tab === 'overdue') { this.activeTab.set(tab); }
     const type = qp.get('type');
     if (type) { this.selectedType.set(type); }
     if (qp.get('projectId')) { this.fProject.set(qp.get('projectId')); }
@@ -146,7 +146,7 @@ export class TicketsComponent implements OnInit {
       projectId: this.fProject() ?? undefined,
       type: this.selectedType() ?? undefined,
       // « À moi »: what still waits, the same number as the counter. A status chosen by the person wins.
-      status: this.fStatus() ?? (tab === 'mine' ? 'ACTIVE' : undefined),
+      status: this.fStatus() ?? (tab === 'mine' ? 'ACTIVE' : tab === 'free' ? 'FREE' : undefined),
       mine: tab === 'mine',
       overdue: tab === 'overdue',
       q: this.searchQuery() || undefined,

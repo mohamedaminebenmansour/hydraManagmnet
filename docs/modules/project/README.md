@@ -10,22 +10,24 @@ Chantiers and their team, the price schedule (bordereau) imported from Excel, th
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/project/` |
 | Screens | `frontend/src/app/features/projects/` |
-| Pages | `/projects`, `/projects/:id` |
+| Pages | `/projects`, `/projects/:id`, `/projects/:id/articles/:articleId` (T115, back `article/`) |
 | API | `/api/projects` |
 | Tables | `project`, `project_member`, `bordereau_version`, `bordereau_line`, `project_article`, `ouvrage` |
-| Permissions | `DOCUMENT_READ`, `PROJECT_ASSIGN`, `PROJECT_READ`, `PROJECT_WRITE`, `TICKET_ASSIGN`, `TICKET_WRITE` |
+| Permissions | `CLIENT_PRICE_READ`, `DOCUMENT_READ`, `PROJECT_ASSIGN`, `PROJECT_READ`, `PROJECT_WRITE`, `TICKET_ASSIGN`, `TICKET_WRITE` |
 | Tests | `backend/src/test/java/tn/hydra/project/` |
 
 ## 3. Rules not to break
 - Who sees a chantier = SQL `hydra_sees_project(project, user, permission)`, nowhere else (D133).
 - An article is `project_article`, never its number or its name (T87, `identite-article.md`). To join two modules on an article, use `article_id`; never compare words.
 - A list that offers articles skips `bordereau_article.stopped`; a sum of the market uses its `amount`, empty for a provisional price (T91).
+- A price of the client leaves the server only through `ClientPrices` (`CLIENT_PRICE_READ`, T110). A new answer that carries one asks this class.
 - The bordereau Excel file is kept as one document, one revision per import.
 
 ## 4. Read next, in this order
 0. `page-du-chantier.md` — what the page of a chantier shows, and to whom (T72)
 0b. `identite-article.md` — one identity for the article, who says two names are the same (T87)
 0d. `articles-a-la-main.md` — one article added, removed, priced or stopped by hand (T91)
+0e. `page-article.md` — everything of one article on one page (T115)
 0c. `dossier-de-depart.md` — what is still missing on a new chantier, for who may complete it (T62)
 1. `docs/BORDEREAU-ANALYSIS.md` — structure and import rules
 2. `docs/plan-metier/40-BORDEREAU-VERS-ESTIMATION-PAR-ARTICLE.md` — later phase

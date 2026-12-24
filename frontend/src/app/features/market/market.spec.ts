@@ -1,13 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZoneChangeDetection } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { BehaviorSubject } from 'rxjs';
 import { buildPlaces } from '@app/core/modules/places';
 import { PERM } from '@app/core/permissions';
 import { Detail, Figures, MarketRequest } from './market.api';
+import { DecompteFormComponent } from './decompte-form.component';
 import { MarketComponent } from './market.component';
 import { MARKET_MANIFEST } from './market.manifest';
 import { MarketsComponent } from './markets.component';
@@ -227,4 +228,28 @@ describe('Marchés clients: starting position (T55)', () => {
     expect(put.request.body).toEqual(jasmine.objectContaining({ number: 3, retention: 1000, rs: null, advanceRepaid: null, received: 9000, version: 1,
       lines: [{ key: '1|pose', quantity: 400 }] }));
   });
+});
+
+/** T114 (docs/modules/field/feuille-du-jour.md QT1): the quantities the site accepted are proposed, a person reads and saves. */
+describe('Décompte: the quantities of the site (T114)', () => {
+  it('proposes what is accepted and not billed yet, and leaves the other lines as typed', fakeAsync(() => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(DecompteFormComponent), http = TestBed.inject(HttpTestingController);
+    f.componentInstance.show(detail(), '2026-12-31');
+    f.detectChanges();
+    tick(300);
+    const line = { key: 'k1', articleNo: '1', designation: 'Pose', unit: 'ml', unitPrice: 20, marketQuantity: 1000, before: 100, period: 0, after: 100, periodAmount: 0, afterAmount: 2000, over: false, onSite: 112.5 };
+    http.expectOne('/api/markets/m1/decomptes/preview?end=2026-12-31').flush({ lines: [line, { ...line, key: 'k2', before: 40, after: 40, onSite: 30 }, { ...line, key: 'k3', onSite: null }],
+      figures: n2, warnings: [], errors: [] });
+    f.detectChanges();
+    const text = () => flat(document.body.textContent!);
+    expect(text()).toContain('accepté sur le chantier 112,5');
+    Array.from(document.querySelectorAll('button')).find(b => b.textContent!.includes('Prendre les quantités du chantier'))!.click();
+    tick(300);
+    const sent = http.expectOne('/api/markets/m1/decomptes/preview?end=2026-12-31');
+    expect(sent.request.body).toEqual([{ key: 'k1', quantity: 12.5 }]);
+    sent.flush({ lines: [], figures: n2, warnings: [], errors: [] });
+    f.destroy();
+    http.verify();
+  }));
 });

@@ -42,6 +42,9 @@ export interface SiteEntry {
   correctedById: string | null;
   mine: boolean;
   sameChecker: boolean;
+  /** T114: the article said on site, and the subcontractor who did the work (said at the check). */
+  askedArticleKey?: string | null;
+  madeBy?: string | null;
 }
 
 export interface SiteEntryPage { items: SiteEntry[]; total: number; page: number; size: number; totalAmount: number; pending: number }
@@ -62,6 +65,8 @@ export interface EntryOptions {
   items: { id: string; label: string; uom: string }[];
   pots: Choice[];
   articles: EntryArticle[];
+  /** T114: the running subcontracts of the chantier, with their articles. */
+  contracts?: { id: string; label: string; articles: string[] }[];
 }
 
 export interface NewEntry {
@@ -83,7 +88,7 @@ export interface AcceptBody {
   reception?: { locationId: string; bcId: string | null; partyId: string | null; reference: string | null;
     lines: { bcLineId: string | null; itemId: string; quantity: number; uom: string | null }[] };
   cash?: { potId: string; amount: number; date: string; partyId: string | null; nature: string; differenceReason: string | null };
-  work?: { articleKey: string | null; quantity: number; uom: string | null };
+  work?: { articleKey: string | null; quantity: number; uom: string | null; contractId?: string | null };
 }
 
 export const ENTRY_KINDS: { value: EntryKind; label: string; icon: string; hint: string }[] = [
@@ -144,6 +149,7 @@ export function resultOf(e: SiteEntry): { label: string; link: string[] | null }
     return { label: `Paiement ${e.resultRef ?? ''} — ${state}`.replace('  ', ' '), link: ['/tresorerie/operations', e.movementId] };
   }
   return { label: `${(e.doneQuantity ?? 0).toLocaleString('fr-FR')} ${e.doneUom ?? ''} — ${e.article ?? 'Hors bordereau'}`
+    + (e.madeBy ? ` (fait par ${e.madeBy})` : '')
     + (e.correctedById ? ' (une correction existe)' : ''), link: null };
 }
 

@@ -142,7 +142,10 @@ export class TicketCreateComponent implements OnInit {
     }, error: () => {} });
     this.userService.options().subscribe({
       next: u => this.users.set((u ?? []).map(x => ({ label: x.fullName, value: x.id }))), error: () => {} });
-    this.partyService.loadParties().subscribe({ next: p => this.parties.set(p ?? []), error: () => {} });
+    // The list of third parties asks for one of these rights; without them the field is not shown.
+    if ([PERM.CASH_READ, PERM.PURCHASE_WRITE, PERM.INVOICE_WRITE].some(p => this.auth.can(p))) {
+      this.partyService.loadParties().subscribe({ next: p => this.parties.set(p ?? []), error: () => {} });
+    }
   }
 
   loadOuvrages(projectId: string): void {

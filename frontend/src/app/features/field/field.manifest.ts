@@ -8,6 +8,8 @@ export const FIELD_MANIFEST: ModuleManifest = {
   menu: [
     { label: 'Saisies de terrain', icon: 'pi-camera', path: '/terrain', perm: PERM.FIELD_CREATE, color: '#ea580c', order: 65,
       tab: { place: 'chantiers', label: 'Saisies de terrain', order: 2, opensOn: { perm: PERM.FIELD_CHECK, params: { status: 'PENDING' } } } },
+    { label: 'Fiches du jour', icon: 'pi-calendar', path: '/fiches', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 66,
+      tab: { place: 'chantiers', label: 'Fiches du jour', order: 2.5 } },
     { label: 'Ma caisse', icon: 'pi-wallet', path: '/ma-caisse', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 12, boxHolderOnly: true,
       tab: { place: 'accueil', label: 'Ma caisse', order: 1.5 } },
   ]

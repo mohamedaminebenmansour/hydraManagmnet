@@ -32,6 +32,7 @@
 <!-- tabs -->
 <div class="tabs">
   <button class="tab" [class.active]="activeTab() === 'mine'" (click)="onTabChange('mine')">À moi</button>
+  <button class="tab" [class.active]="activeTab() === 'free'" (click)="onTabChange('free')">Sans responsable</button>
   <button class="tab" [class.active]="activeTab() === 'all'" (click)="onTabChange('all')">Tous</button>
   <button class="tab" [class.active]="activeTab() === 'overdue'" (click)="onTabChange('overdue')">En retard</button>
 </div>

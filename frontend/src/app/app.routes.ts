@@ -25,7 +25,7 @@ export const routes: Routes = [
       { path: 'mon-compte', loadComponent: () => import('./features/account/my-account.component').then(m => m.MyAccountComponent) },
       { path: 'tickets', canActivate: [permGuard(PERM.TICKET_READ)],
         loadComponent: () => import('./features/tickets/tickets.component').then(m => m.TicketsComponent) },
-      { path: 'tickets/new', canActivate: [permGuard(PERM.TICKET_READ)],
+      { path: 'tickets/new', canActivate: [permGuard(PERM.TICKET_WRITE)],
         loadComponent: () => import('./features/tickets/ticket-create.component').then(m => m.TicketCreateComponent) },
       { path: 'tickets/:id', canActivate: [permGuard(PERM.TICKET_READ)],
         loadComponent: () => import('./features/tickets/ticket-detail.component').then(m => m.TicketDetailComponent) },
@@ -36,6 +36,9 @@ export const routes: Routes = [
       // T72: the dashboard is the first tab of the page of the chantier. The old address opens the same page.
       { path: 'projects/:id/tableau', canActivate: [permGuard(PERM.PROJECT_READ)],
         loadComponent: () => import('./features/projects/site-page.component').then(m => m.SitePageComponent) },
+      // T115: everything of one article of the bordereau.
+      { path: 'projects/:id/articles/:articleId', canActivate: [permGuard(PERM.PROJECT_READ)],
+        loadComponent: () => import('./features/projects/article-page.component').then(m => m.ArticlePageComponent) },
       { path: 'projects/:projectId/folders/:folderId', canActivate: [permGuard(PERM.DOCUMENT_READ)],
         loadComponent: () => import('./features/document/documents.component').then(m => m.DocumentsComponent) },
       { path: 'projects/:id/register', canActivate: [permGuard(PERM.DOCUMENT_READ)],
@@ -121,6 +124,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/market/market.component').then(m => m.MarketComponent) },
       { path: 'arrets', canActivate: [permGuard(PERM.STOP_DECLARE)],
         loadComponent: () => import('./features/market/delay/stops.component').then(m => m.StopsComponent) },
+      { path: 'essais', canActivate: [permGuard(PERM.QUALITY_WRITE)],
+        loadComponent: () => import('./features/market/tests-page.component').then(m => m.TestsPageComponent) },
       { path: 'a-reclamer', canActivate: [permGuard(PERM.MARKET_READ)],
         loadComponent: () => import('./features/market/claim/claims.component').then(m => m.ClaimsComponent) },
       { path: 'courriers', canActivate: [permGuard(PERM.LETTER_READ)],
@@ -162,6 +167,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/field/field-list.component').then(m => m.FieldListComponent) },
       { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE)],
         loadComponent: () => import('./features/field/field-detail.component').then(m => m.FieldDetailComponent) },
+      // T59: the sheet of the day, and one day of one chantier.
+      { path: 'fiches', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+        loadComponent: () => import('./features/field/days.component').then(m => m.DaysComponent) },
+      { path: 'fiches/:projectId/:day', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+        loadComponent: () => import('./features/field/day-page.component').then(m => m.DayPageComponent) },
       // T68: the boxes this person holds, and nothing about another one.
       { path: 'ma-caisse', canActivate: [permGuard(PERM.FIELD_CREATE)],
         loadComponent: () => import('./features/field/my-box.component').then(m => m.MyBoxComponent) },

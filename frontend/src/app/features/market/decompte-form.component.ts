@@ -11,7 +11,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { DecompteRow, Detail, MarketApi, Preview, Qty } from './market.api';
-import { figureLines, qtyText, readNumber } from './market-words';
+import { figureLines, qtyText, readNumber, typedQty } from './market-words';
 
 /**
  * « Nouveau décompte » (spec MK1, MK4, MK5): the quantity of the period is typed per article, from the signed attachement. Before saving, the server
@@ -34,6 +34,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
         </div>
         <p class="hint">Saisissez la quantité <strong>de la période</strong>, comme sur l'attachement signé. Le cumul est calculé. Une erreur se corrige par une quantité négative.</p>
         @if (signed().length) { <div><hydra-button icon="document" label="Prendre les quantités du papier signé" (press)="takeSigned()" /></div> }
+        @if (site().length) { <div><hydra-button icon="work" label="Prendre les quantités du chantier" (press)="takeSite()" /></div> }
         <ol class="lines">
           @for (l of lines(); track l.key) {
             <li [class.over]="l.over">
@@ -43,7 +44,7 @@ import { figureLines, qtyText, readNumber } from './market-words';
                 <input class="hy-input num" inputmode="decimal" [value]="typed()[l.key] ?? ''" placeholder="0" (input)="type(l.key, $any($event.target).value)" />
                 <span class="unit">{{ l.unit }}</span>
               </label>
-              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> {{ l.gone ? '(plus dans le bordereau)' : 'sur ' + qty(l.marketQuantity) }}</span>
+              <span class="cumul">Avant {{ qty(l.before) }} → <strong>{{ qty(l.after) }}</strong> {{ l.gone ? '(plus dans le bordereau)' : 'sur ' + qty(l.marketQuantity) }}@if (l.onSite != null) { · accepté sur le chantier {{ qty(l.onSite) }} }</span>
               <span class="amount">{{ money(l.periodAmount) }}</span>
             </li>
           }
@@ -131,7 +132,7 @@ export class DecompteFormComponent {
   /** The server's lines, or the market lines before its first answer. */
   protected readonly lines = computed(() => this.preview()?.lines ?? (this.detail()?.lines ?? []).map(l => ({
     key: l.key, articleNo: l.articleNo, designation: l.designation, unit: l.unit, unitPrice: l.unitPrice, marketQuantity: l.quantity, before: l.done, period: 0,
-    after: l.done, periodAmount: 0, afterAmount: l.doneAmount, over: false, gone: l.gone })));
+    after: l.done, periodAmount: 0, afterAmount: l.doneAmount, over: false, gone: l.gone, onSite: null as number | null })));
   private readonly request = computed<Qty[]>(() => Object.entries(this.typed()).map(([key, t]) => ({ key, quantity: readNumber(t ?? '') ?? 0 }))
     .filter(q => q.quantity !== 0 && !Number.isNaN(q.quantity)));
 
@@ -175,7 +176,17 @@ export class DecompteFormComponent {
   /** PF5: the quantity of the period = the signed cumul minus what is already billed. An article the paper does not name keeps what is typed. */
   protected takeSigned(): void {
     const before = new Map(this.lines().map(l => [l.key, l.before]));
-    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.signed().map(q => [q.key, String(Math.round((q.quantity - (before.get(q.key) ?? 0)) * 10000) / 10000).replace('.', ',')])) }));
+    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.signed().map(q => [q.key, typedQty(q.quantity - (before.get(q.key) ?? 0))])) }));
+    this.dirty.set(true);
+    this.ask.next({ id: this.detail()!.market.id, lines: this.request(), end: this.end() });
+  }
+
+  /** T114: the articles where the site accepted more than what is billed, until the last day of the period. */
+  protected readonly site = computed(() => this.lines().filter(l => l.onSite != null && l.onSite > l.before));
+
+  /** T114 (QT1): proposed, then read again by the person; a line the site says nothing about keeps what is typed. */
+  protected takeSite(): void {
+    this.typed.update(t => ({ ...t, ...Object.fromEntries(this.site().map(l => [l.key, typedQty(l.onSite! - l.before)])) }));
     this.dirty.set(true);
     this.ask.next({ id: this.detail()!.market.id, lines: this.request(), end: this.end() });
   }

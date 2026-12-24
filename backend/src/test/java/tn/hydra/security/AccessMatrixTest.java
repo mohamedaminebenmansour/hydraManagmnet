@@ -90,10 +90,12 @@ class AccessMatrixTest {
         expected.put("BUREAU",        "yes no  no  no  no  no  no  yes no ");
         expected.put("CHEF_CHANTIER", "no  no  yes no  no  no  no  no  yes");
         expected.put("INGENIEUR",     "no  no  no  no  no  no  no  no  yes");
-        expected.put("HSE",           "no  no  no  no  no  no  no  no  no ");
+        expected.put("HSE",           "no  no  no  no  no  no  no  no  yes"); // V125: who guards the safety says that the site is stopped
         expected.put("QA",            "no  no  no  no  no  no  no  no  no ");
         expected.put("DOC_CTRL",      "no  no  no  no  no  no  no  no  no ");
         expected.put("SOUS_TRAITANT", "no  no  no  no  no  no  no  no  no ");
+        expected.put("MAGASIN",       "no  no  yes no  no  no  no  no  no ");
+        expected.put("METREUR",       "no  no  no  no  no  no  no  no  yes"); // reads the stops with the market
 
         Map<String, String> found = new LinkedHashMap<>();
         for (String role : expected.keySet()) {
@@ -124,6 +126,8 @@ class AccessMatrixTest {
         expected.put("QA",            "02 04");
         expected.put("DOC_CTRL",      "01 02 04");
         expected.put("SOUS_TRAITANT", "");
+        expected.put("MAGASIN",       "03");
+        expected.put("METREUR",       "02 03");
 
         Map<String, String> found = new LinkedHashMap<>();
         for (String role : expected.keySet()) {

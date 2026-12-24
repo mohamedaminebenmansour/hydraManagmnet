@@ -87,6 +87,12 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
               <span class="s-n">{{ fmt(s.totalPaid) }}</span>
               <span class="s-l">Total payé (comptabilisé)</span>
             </div>
+            @if (s.withheld > 0) {
+              <div class="stat">
+                <span class="s-n">{{ fmt(s.withheld) }}</span>
+                <span class="s-l">Retenu à la source, dû à l'État</span>
+              </div>
+            }
             <div class="stat">
               <span class="s-n">{{ s.movementCount }}</span>
               <span class="s-l">Paiement(s)</span>

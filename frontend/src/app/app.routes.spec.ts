@@ -26,6 +26,6 @@ describe('Pages and rights', () => {
 
   it('a page that creates something asks for the writing right', () => {
     const readOnly = pages.filter(r => /\/(new|edit)$/.test(r.path ?? '') && perms(r).some(p => /_(READ|VIEW)$/.test(p)));
-    expect(readOnly.map(r => r.path)).toEqual(['tickets/new']);   // the form itself offers only what the person may send
+    expect(readOnly.map(r => r.path)).toEqual([]);
   });
 });

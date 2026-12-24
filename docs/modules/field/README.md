@@ -3,17 +3,17 @@
 > Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §4.
 
 ## 1. What it does
-Deliveries, work done and cash vouchers seen on site, with photos, checked once by the office.
+Deliveries, work done and cash vouchers seen on site, with photos, checked once by the office. The sheet of the day: people, machines, hours, quantity (T59).
 
 ## 2. Where the code is
 | What | Where |
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/field/` |
 | Screens | `frontend/src/app/features/field/` |
-| Pages | `/terrain`, `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
-| API | `/api/field-entries`, `/api/my-cash-boxes` |
-| Tables | `site_entry`, `site_media` |
-| Permissions | `FIELD_CHECK`, `FIELD_CREATE` |
+| Pages | `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
+| API | `/api/field-entries`, `/api/site-days`, `/api/my-cash-boxes` |
+| Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127) |
+| Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `SITE_DAY_READ` |
 | Tests | `backend/src/test/java/tn/hydra/field/` |
 
 ## 3. Rules not to break
@@ -24,11 +24,15 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 - « Ma caisse » (T68) shows the boxes held by the person who asks, whatever other right they have; the lines added up are the balance.
 - A « Bon de caisse » inside a relevé being prepared is decided by the relevé only (`cash/batch/`, CB11); the entry page links to it.
 
+- A quantity said on the sheet of the day is an ordinary entry: it counts only after the check. Hours are never an expense (PA6).
+- Who did the work (`site_entry.contract_id`) is said by the person who checks, never guessed (QT2, QT3).
+
 ## 4. Read next, in this order
 1. `docs/modules/saisies-terrain.md` — the full spec, rules R1–R8, D148
 2. `docs/modules/terrain-mobile.md` — phone app, frozen until money V1 works (D123)
 3. `docs/modules/field/mes-tickets.md` — « Mes tickets, mon avance » of the home page, rules MA1–MA6, D195
 4. `docs/modules/field/ma-caisse.md` — « Ma caisse », rules MC1–MC10, D198, D224
+5. `docs/modules/field/feuille-du-jour.md` — sheet of the day FJ1–FJ11, quantities typed once QT1–QT4, D240, D241
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: step M0 (`37` §6).

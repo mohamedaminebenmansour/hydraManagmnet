@@ -58,6 +58,8 @@ export const KINDS: Record<string, Kind> = {
   DELIVERY: { icon: 'delivery', one: 'Livraison attendue', many: 'Livraisons attendues', date: 'Prévue le',
     opens: (l, can) => l.target ? ['/stock/receptions/new', { bcId: l.target }]
       : can(PERM.PURCHASE_READ) ? ['/stock/commandes', { toReceive: 'true' }] : ['/stock/receptions/new'] },
+  TICKET_FREE: { icon: 'problem', one: 'Problème signalé, sans responsable', many: 'Problèmes signalés, sans responsable',
+    detail: () => 'À confier à une personne', opens: () => ['/tickets', { tab: 'free' }] },
   MY_TICKETS: { icon: 'problem', one: 'Signalement à traiter', many: 'Signalements à traiter',
     opens: () => ['/tickets', { tab: 'mine' }] },
   INVOICE_DRAFT: { icon: 'document', one: 'Facture saisie, à valider', many: 'Factures saisies, à valider',

@@ -202,7 +202,7 @@ public class CostQuery {
         };
     }
 
-    private static String kindLabel(String kind) {
+    public static String kindLabel(String kind) {
         return switch (kind) {
             case "BC" -> "Bon de commande";
             case "FACTURE" -> "Facture";
@@ -211,7 +211,7 @@ public class CostQuery {
         };
     }
 
-    private static String natureLabel(String nature) {
+    public static String natureLabel(String nature) {
         return nature == null ? null : CostKeyService.NATURES.getOrDefault(nature, nature);
     }
 

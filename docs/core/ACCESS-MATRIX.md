@@ -67,6 +67,8 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 | Ingénieur, HSE, contrôle documentaire | theirs | no | no | no | no | no | − orders, − invoices, − stock |
 | QA | theirs | no | no | no | no | no | same, − cash |
 | Sous-traitant | shared documents | no | no | no | no | no | — |
+| Magasinier (V125) | theirs | to receive, no price | no | write, articles | no | no | new |
+| Métreur (V125) | theirs | no | no | no | no | no | new |
 
 `STOP_DECLARE` (V122, T94): say that the site is stopped, with a photo, and see the stops of one's chantiers, without any amount. Gérant, chef de projet, conducteur, chef de chantier, ingénieur. Proof: column « stops » of
 `AccessMatrixTest`. Asking the client and recording the answer need `MARKET_WRITE`.
@@ -74,6 +76,14 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 `LETTER_READ`, `LETTER_WRITE` (V123, T95): the register of letters of one's chantiers. Writing: Gérant, chef de projet, conducteur, bureau, contrôle documentaire. Reading only: direction, finance, ingénieur. Proof: `LetterTest`.
 
 Money to claim (V124, T104): no new permission; finance also receives `LETTER_WRITE` (it writes the letter of its claim). Reading with `MARKET_READ`; asking with `MARKET_WRITE` or `CASH_DRAFT`; limits and interest rates with `ORG_SETTINGS`. Proof: `ClaimTest`.
+
+Every job can work (V125, V126, T110 to T113, T59). Proof: `JobRightsTest`, `SiteDayTest`.
+- `CLIENT_PRICE_READ`: prices of the bordereau and amount of the market. Gérant, direction, finance, comptable externe, chef de projet, conducteur, bureau, métreur, and each role made by a company that
+  had `MARKET_READ` or `PROJECT_WRITE`. `ProjectService`, the bordereau and the article pages leave the price out for the others.
+- `QUALITY_WRITE`: tests of quality, page `/essais`. Gérant, QA. `SITE_DAY_READ`: sheets of the day. Who has `FIELD_CREATE` or `FIELD_CHECK`, and direction, QA, HSE.
+- `TICKET_WRITE` for chef de chantier, QA, HSE; `TICKET_READ` and `STOP_DECLARE` for HSE; `CTL_READ` for finance.
+- Two more default roles: **Magasinier** (`MAGASIN`: stock with its articles and places, deliveries, problems; no price, no money) and **Métreur** (`METREUR`: bordereau with prices, décompte and attachement in
+  draft, check of the entries; never issues a bill, no cash, no bank).
 
 - « Own box »: the rule exists (`hydra_sees_pot`), but the cash pages still ask for `CASH_READ`. The holder reads the own
   box, and only that one, on « Ma caisse » (T68, `/api/my-cash-boxes`, right `FIELD_CREATE`). A conducteur or chef de projet who holds the central box already sees it.
@@ -88,8 +98,8 @@ Money to claim (V124, T104): no new permission; finance also receives `LETTER_WR
 | Folder | Read before V78 | Added by V78 |
 |---|---|---|
 | 01 Administratif | Gérant, direction, chef de projet, contrôle documentaire | Bureau |
-| 02 Technique | Gérant, chef de projet, ingénieur, conducteur, QA, contrôle documentaire | — |
-| 03 Exécution | Gérant, chef de projet, conducteur, chef de chantier, ingénieur | Bureau |
+| 02 Technique | Gérant, chef de projet, ingénieur, conducteur, QA, contrôle documentaire | — (V125: métreur) |
+| 03 Exécution | Gérant, chef de projet, conducteur, chef de chantier, ingénieur | Bureau (V125: métreur, magasinier) |
 | 04 Qualité | Gérant, chef de projet, QA, contrôle documentaire | — |
 | 05 Achats | Gérant, achats, finance, chef de projet | Comptable externe |
 | 06 Finance | Gérant, direction, finance | Comptable externe |

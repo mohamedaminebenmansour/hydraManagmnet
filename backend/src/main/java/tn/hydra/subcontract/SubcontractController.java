@@ -35,7 +35,7 @@ import java.util.UUID;
  *   PUT    /api/subcontracts/{id}/opening             record or correct it
  *   DELETE /api/subcontracts/{id}/opening?version=    take it back
  *   GET    /api/subcontracts/{id}/statement.pdf       « Relevé du sous-traitant »
- *   POST   /api/subcontracts/{id}/attachments/preview figures of an attachement before saving
+ *   POST   /api/subcontracts/{id}/attachments/preview?end= figures of an attachement before saving
  *   POST   /api/subcontracts/{id}/attachments         new attachement (draft)
  *   PUT    /api/subcontracts/attachments/{aid}        change a draft
  *   POST   /api/subcontracts/attachments/{aid}/validate
@@ -183,8 +183,9 @@ public class SubcontractController {
 
     @PostMapping("/{id}/attachments/preview")
     @PreAuthorize(WRITE)
-    public AttachmentService.Preview preview(@PathVariable UUID id, @RequestBody List<AttachmentService.Qty> body, Authentication auth) {
-        return attachments.preview(access.me(auth), id, body);
+    public AttachmentService.Preview preview(@PathVariable UUID id, @RequestBody List<AttachmentService.Qty> body,
+                                             @RequestParam(required = false) LocalDate end, Authentication auth) {
+        return attachments.preview(access.me(auth), id, body, end);
     }
 
     @PostMapping("/{id}/attachments")

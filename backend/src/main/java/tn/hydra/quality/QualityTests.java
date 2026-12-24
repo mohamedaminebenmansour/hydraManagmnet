@@ -50,7 +50,7 @@ public class QualityTests {
     /** What a bill still needs: the test, and the quantity it covers of the quantity asked. */
     public record Missing(UUID articleId, String test, BigDecimal covered, boolean refused) {}
 
-    private static final Set<String> WRITERS = Set.of("MARKET_WRITE", "FIELD_CHECK");
+    private static final Set<String> WRITERS = Set.of("MARKET_WRITE", "FIELD_CHECK", "QUALITY_WRITE");
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
     private final JdbcTemplate jdbc;

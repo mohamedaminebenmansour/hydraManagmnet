@@ -35,9 +35,10 @@ public class DecompteService {
     public record DecompteRequest(LocalDate periodEnd, String clientRef, String note, List<Qty> lines, Integer version) {}
 
     /** One line of the preview; over = cumul above the market quantity (W-05). */
+    /** onSite: the cumul accepted on site until the end of the period, null when the site said nothing (T114). */
     public record PreviewLine(String key, String articleNo, String designation, String unit, BigDecimal unitPrice, BigDecimal marketQuantity,
                               BigDecimal before, BigDecimal period, BigDecimal after, BigDecimal periodAmount, BigDecimal afterAmount, boolean over,
-                              boolean gone) {}
+                              boolean gone, BigDecimal onSite) {}
 
     /** points: what is not proved yet, with what the company does about it (T96). */
     public record Preview(List<PreviewLine> lines, Decompte.Figures figures, List<String> warnings, List<String> errors, List<ControlGate.Point> points) {}
@@ -86,6 +87,7 @@ public class DecompteService {
         List<MarketChecks.Cumul> moved = new ArrayList<>();     // T40: only the articles of this period are said again here
         List<Line> touched = new ArrayList<>();
         List<String> errors = new ArrayList<>();
+        Map<String, BigDecimal> onSite = query.site(me, h, end);
         for (Line l : lines) {
             BigDecimal p = period.getOrDefault(l.key(), BigDecimal.ZERO), after = l.done().add(p);
             List<WorkDone.Part> parts = WorkDone.add(l.parts(), l.bordereauLineId(), l.unitPrice(), p);   // MK11: old work keeps its price
@@ -95,7 +97,7 @@ public class DecompteService {
             if (p.signum() != 0 || l.gone()) touched.add(l);
             if (p.signum() > 0 && !l.gone()) moved.add(new MarketChecks.Cumul(l.key(), l.designation(), l.unit(), l.quantity(), after));
             out.add(new PreviewLine(l.key(), l.articleNo(), l.designation(), l.unit(), l.unitPrice(), l.quantity(), l.done(), p, after,
-                    afterAmount.subtract(l.doneAmount()), afterAmount, over, l.gone()));
+                    afterAmount.subtract(l.doneAmount()), afterAmount, over, l.gone(), onSite.get(l.key())));
             parts.forEach(x -> works.add(new Decompte.Work(x.quantity(), x.price())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");

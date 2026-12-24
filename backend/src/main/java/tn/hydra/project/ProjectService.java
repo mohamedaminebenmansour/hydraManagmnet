@@ -107,14 +107,14 @@ public class ProjectService {
         if (companyWide(auth, me)) {
             return jdbc.queryForList(PROJECT_COLUMNS +
                             " where p.org_id = ? and p.kind = 'CHANTIER' order by p.name", me.getOrgId())
-                    .stream().map(r -> toResponse(r)).toList();
+                    .stream().map(r -> toResponse(auth, r)).toList();
         }
         // non-admin: only projects the user belongs to
         return jdbc.queryForList(PROJECT_COLUMNS +
                         " where p.org_id = ? and p.kind = 'CHANTIER' and exists (select 1 from project_member pm " +
                         " where pm.project_id = p.id and pm.user_id = ?) order by p.name",
                 me.getOrgId(), me.getId())
-                .stream().map(r -> toResponse(r)).toList();
+                .stream().map(r -> toResponse(auth, r)).toList();
     }
 
     public List<ProjectOption> projectOptions(Authentication auth) {
@@ -162,7 +162,7 @@ public class ProjectService {
         if (rows.isEmpty()) return null;
         // self-heal: repair missing folders so the UI just works without an extra button
         repairFoldersIfEmpty(id, me.getOrgId());
-        return toResponse(rows.get(0));
+        return toResponse(auth, rows.get(0));
     }
 
     // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• 3. CREATE PROJECT â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -264,13 +264,13 @@ public class ProjectService {
                     name = ?, code = ?, status = ?,
                     client_name = ?, location = ?, governorate = ?,
                     start_date = ?, end_date = ?, project_type = ?,
-                    description = ?, contract_value = ?, currency = ?
+                    description = ?, contract_value = case when ? then ? else contract_value end, currency = ?
                 where id = ?
                 """, body.name().trim(), blankToNull(body.code()), body.status(),
                 blankToNull(body.clientName()), blankToNull(body.location()),
                 blankToNull(body.governorate()),
                 body.startDate(), body.endDate(), blankToNull(body.projectType()),
-                blankToNull(body.description()), body.contractValue(),
+                blankToNull(body.description()), ClientPrices.seen(auth), body.contractValue(),
                 blankToNull(body.currency()) == null ? "TND" : body.currency(),
                 id);
 
@@ -628,7 +628,7 @@ public class ProjectService {
         return toMemberResponse(rows.get(0));
     }
 
-    private ProjectResponse toResponse(Map<String, Object> row) {
+    private ProjectResponse toResponse(Authentication auth, Map<String, Object> row) {
         UUID projectId = (UUID) row.get("id");
         UUID orgId = (UUID) row.get("org_id");
         String ouvrageSummary = "";
@@ -648,7 +648,7 @@ public class ProjectService {
                 toLocalDate(row.get("end_date")),
                 (String) row.get("project_type"),
                 (String) row.get("description"),
-                toBigDecimal(row.get("contract_value")),
+                ClientPrices.seen(auth) ? toBigDecimal(row.get("contract_value")) : null,
                 (String) row.get("currency"),
                 row.get("member_count") == null ? null : ((Number) row.get("member_count")).intValue(),
                 ouvrageSummary,

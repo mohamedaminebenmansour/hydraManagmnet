@@ -140,11 +140,13 @@
             <p-select [options]="assigneeOpts()" [ngModel]="assignee()" (ngModelChange)="assignee.set($event)"
                       placeholder="Non assigné" [showClear]="true" optionLabel="label" optionValue="value" styleClass="w100" />
           </div>
+          @if (parties().length) {
           <div class="field">
             <label>Responsable externe (optionnel)</label>
             <p-select [options]="partyOpts()" [ngModel]="responsibleParty()" (ngModelChange)="responsibleParty.set($event)"
                       placeholder="Aucun" [showClear]="true" optionLabel="label" optionValue="value" styleClass="w100" />
           </div>
+          }
           <div class="field">
             <label>Description (optionnel)</label>
             <textarea pTextarea rows="4" [ngModel]="description()" (ngModelChange)="description.set($event)"></textarea>
