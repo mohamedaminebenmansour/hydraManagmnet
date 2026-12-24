@@ -10,7 +10,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 |---|---|
 | Backend | `backend/src/main/java/tn/hydra/purchase/` |
 | Screens | `frontend/src/app/features/stock/` |
-| Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement`, `/stock/a-valoriser` |
+| Pages | `/stock/commandes`, `/stock/receptions`, `/stock/factures`, `/stock/rapprochement`, `/stock/a-valoriser`, `/stock/devis`, `/stock/a-comparer` |
 | API | `/api/bons-livraison`, `/api/factures`, `/api/purchase-orders`; comparison: `GET /api/factures/{id}/match`, `/to-invoice?bcId=`, `/month-check?projectId=&date=&ttc=` (T124), `GET|PUT /match-rule`, `GET /api/purchase-orders/match` and `/match/export` |
 | Known prices (T37 A9) | `GET /api/purchase-orders/known-prices`; back `purchase/price/KnownPriceQuery`; front `features/stock/order/`; spec `prix-fournisseur.md` |
 | Comparison (T23) | back `purchase/match/`: `Gaps` (pure rules), `InvoiceMatch` (asks and accepts), `InvoiceMonth` (date in a closed month, T124), `LineStateQuery` (list, Excel), `MatchRule` (rule of the company), `MatchAccess` (who may see an invoice or an order, out of the controller, BE-03). Front `features/stock/invoice/`. An invoice without order gets the gap `NO_ORDER` and follows the company rule (warn, reason, block); an excess is said once, on its line |
@@ -19,13 +19,15 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | À valoriser (T37 A8) | `GET /api/purchase-orders/to-price`, `/export`, `PUT /{lineId}`; back `purchase/price/`, front `features/stock/price/`; spec `a-valoriser.md` |
 | Checks before « Confirmer » (T103) | back `purchase/OrderChecks`, `ItemNeeds`, look of the number `common/numbering/NumberFormats`; front `features/stock/order/order-checks*`, `item-needs*`; spec `controles-commande.md` |
 | Cancel a delivery (T120) | back `purchase/DeliveryCancel`, `stock/MoveByHand`; front `bl-detail.component.ts`; spec `annuler-reception.md` |
-| Supplier quotes (T134) | **Spec only**: `devis.md`, waits for the owner |
-| Tables | `item_need`, `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line`, `facture_tax` (taxes of one invoice), `purchase_tax`, `purchase_tax_value` (list of the company); view `purchase_line_state` (V81): ordered, received, invoiced, to invoice and state of each order line |
+| Supplier quotes (T135) | `/api/quotes`, `/api/price-requests`; back `purchase/quote/`: `QuoteRules` (arithmetic), `Comparison` (cost of our quantity, cheapest split), `SupplierNames` (names taught once), `QuoteService`, `PriceRequestService`; front `features/stock/quote/`; spec `devis.md`. Step 1 only: no choice, no order made from a quote |
+| Tables | `supplier_quote`, `supplier_quote_line`, `supplier_item_name`, `price_request`, `price_request_line` (V139), `item_need`, `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line`, `facture_tax` (taxes of one invoice), `purchase_tax`, `purchase_tax_value` (list of the company); view `purchase_line_state` (V81): ordered, received, invoiced, to invoice and state of each order line |
 | Permissions | `INVOICE_READ`, `INVOICE_WRITE`, `PURCHASE_READ`, `PURCHASE_WRITE`; `STOCK_MOVE` (receives goods: orders to receive, without price) |
 | Tests | `backend/src/test/java/tn/hydra/purchase/` |
 
 ## 3. Rules not to break
 - The price a supplier gave has one source: `KnownPriceQuery.PRICES`, with its order « in force on a day » (D183). Never a second query.
+- An offered price (quote) is not a paid one: it never enters `KnownPriceQuery` nor « Prix connu » (DV15). A checked quote does not change; its correction replaces it (DV1).
+- HYDRA links a supplier's name alone only when a person linked the same reference, words and unit before (DV4).
 - Another price of the same supplier is said, never applied alone and never blocking (PF3).
 - The same delivery note is not received twice: same supplier, same number, an article in common (`DeliveryRules`, D222).
 - A received delivery is cancelled whole, with a reason, never by its stock move alone; the line of the order says the article and the unit (AR1 to AR6, D248).

@@ -1,8 +1,9 @@
 # Spec — « Devis »: supplier quotes, comparison, order (T134)
 
-> **Not built, not accepted yet.** Owner's words of 24/12/2026: « i need to enter the devis from now and compare price », « we need collect data from beginning
+> **Step 1 built (T135, D258): typed quotes, names taught once, comparison. Steps 2 to 5 are not.** Owner's words of 24/12/2026: « i need to enter the devis from now and compare price », « we need collect data from beginning
 > and make best architecture ». Needs seen before: `docs/plan-metier/27` §5.1, `26` R17, `10` M14-5. Every name and figure below is invented.
-> The questions of §12 are answered before the code.
+> Built differently from this text: the chantier is required (it decides who sees the prices); characteristics of a material wait for `docs/modules/stock/catalogue.md`; a paper that is itself wrong may be « Vérifié » with a written reason (DV3).
+> The questions of §12 are answered before the step they concern.
 
 ## 1. Purpose
 Three suppliers send three papers for the same pipes. Somebody types them again in Excel, compares, orders, and the file is lost: next year nobody knows what the pipe cost.
