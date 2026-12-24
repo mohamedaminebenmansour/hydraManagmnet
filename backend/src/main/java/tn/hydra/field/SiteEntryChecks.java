@@ -1,0 +1,93 @@
+package tn.hydra.field;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Component;
+import tn.hydra.field.SiteEntryService.Accept;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate;
+import tn.hydra.guard.ControlGate.Found;
+import tn.hydra.guard.ControlRules;
+import tn.hydra.user.AppUser;
+
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/** D249: what an entry of the site makes the office look at before it accepts: one zero too many, or the same thing said twice. What happens then is a setting of the company. */
+@Component
+public class SiteEntryChecks {
+
+    private final JdbcTemplate jdbc;
+    private final ControlGate gate;
+    private final ControlRules rules;
+
+    SiteEntryChecks(JdbcTemplate jdbc, ControlGate gate, ControlRules rules) {
+        this.jdbc = jdbc;
+        this.gate = gate;
+        this.rules = rules;
+    }
+
+    List<ControlGate.Point> points(AppUser me, UUID entry, Accept a) {
+        return gate.points(me.getOrgId(), found(me, entry, a));
+    }
+
+    void pass(AppUser me, UUID entry, UUID project, Accept a) {
+        gate.pass(me, "site_entry", entry, project, found(me, entry, a), a == null ? null : a.reason());
+    }
+
+    private List<Found> found(AppUser me, UUID entry, Accept a) {
+        if (a == null) return List.of();
+        List<Found> out = new ArrayList<>();
+        if (a.work() != null && a.work().quantity() != null && a.work().quantity().signum() > 0 && a.work().articleKey() != null && !a.work().articleKey().isBlank()) {
+            over(me, entry, a.work(), out);
+            twice(me, entry, "x.kind = 'WORK' and coalesce(x.article_key, x.asked_article_id::text) = ? and coalesce(x.done_quantity, x.quantity) = ?",
+                    "la même quantité du même article", a.work().articleKey().trim(), a.work().quantity(), out);
+        }
+        if (a.cash() != null) {
+            twice(me, entry, "x.kind = 'CASH' and lower(trim(coalesce(x.party_name, ''))) = lower(trim(coalesce((select party_name from site_entry where id = e.id and ? = 'CASH'), ''))) and x.amount = coalesce(?, e.amount)",
+                    "le même montant au même endroit", "CASH", a.cash().amount(), out);
+        }
+        return out;
+    }
+
+    /** The quantity that this entry replaces does not count twice. */
+    private void over(AppUser me, UUID entry, SiteEntryService.Work w, List<Found> out) {
+        BigDecimal most = BigDecimal.ONE.add(rules.limit(me.getOrgId(), Control.SITE_OVER).movePointLeft(2));
+        jdbc.query("""
+                select b.article_label, b.unit, sum(b.quantity) as market,
+                       coalesce((select sum(d.done_quantity) from site_work_done d where d.org_id = e.org_id and d.project_id = e.project_id and d.article_key = ? and d.entry_id is distinct from e.corrects_id), 0) as done
+                  from site_entry e join bordereau_article b on b.org_id = e.org_id and b.project_id = e.project_id and b.article_key = ?
+                 where e.id = ? and e.org_id = ? group by b.article_label, b.unit, e.org_id, e.project_id, e.corrects_id
+                """, (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+            BigDecimal market = rs.getBigDecimal("market"), then = rs.getBigDecimal("done").add(w.quantity());
+            if (market == null || then.compareTo(market.multiply(most)) <= 0) return;
+            out.add(new Found(Control.SITE_OVER, null, "« " + rs.getString("article_label") + " » : " + qty(then) + " " + rs.getString("unit") + " faits en tout, pour "
+                    + qty(market) + " au bordereau. Vérifiez la quantité."));
+        }, w.articleKey().trim(), w.articleKey().trim(), entry, me.getOrgId());
+    }
+
+    /** Waiting or accepted the same day on the same chantier; a refused one, or the one this entry replaces, does not count. same: two parameters, a text and a number. */
+    private void twice(AppUser me, UUID entry, String same, String words, String text, BigDecimal number, List<Found> out) {
+        List<Map<String, Object>> other = jdbc.queryForList("""
+                select a.full_name as who, to_char(x.captured_at at time zone 'Africa/Tunis', 'DD/MM/YYYY "à" HH24:MI') as at, x.status
+                  from site_entry e join site_entry x on x.org_id = e.org_id and x.project_id = e.project_id and x.id <> e.id and x.status <> 'REFUSED'
+                       and (x.captured_at at time zone 'Africa/Tunis')::date = (e.captured_at at time zone 'Africa/Tunis')::date
+                       and x.id is distinct from e.corrects_id and x.corrects_id is distinct from e.id
+                       and not exists (select 1 from site_entry c where c.corrects_id = x.id and c.status = 'ACCEPTED')
+                  join app_user a on a.id = x.author_id
+                 where e.id = ? and e.org_id = ? and\s""" + same + " order by x.captured_at limit 1", entry, me.getOrgId(), text, number);
+        for (Map<String, Object> o : other) {
+            out.add(new Found(Control.SITE_TWICE, null, o.get("who") + " a déjà saisi " + words + " le " + o.get("at") + ("ACCEPTED".equals(o.get("status")) ? " (accepté)" : " (à vérifier)")
+                    + ". Vérifiez que ce n'est pas la même saisie."));
+        }
+    }
+
+    private static String qty(BigDecimal v) {
+        return new DecimalFormat("#,##0.###", DecimalFormatSymbols.getInstance(Locale.FRANCE)).format(v);
+    }
+}

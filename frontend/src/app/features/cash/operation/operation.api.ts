@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { PayChoice } from '@app/core/models/voucher.model';
+import { ControlPoint } from '@app/core/services/control.service';
 import { TaxInForce } from '@app/core/services/purchase-tax.service';
 import { NextLine } from '@app/shared/ui/next.component';
 
@@ -40,7 +41,9 @@ export interface Preview { lines: NextLine[]; canSend: boolean; canPost: boolean
   /** T57: no document explains this payment yet. */
   noSource?: boolean;
   /** T101. rules: what may be chosen instead. */
-  withholding?: Withheld | null; rules?: TaxInForce[] }
+  withholding?: Withheld | null; rules?: TaxInForce[];
+  /** D249: the checks of the company that want a reason; those that warn or block are lines. */
+  points?: ControlPoint[] }
 
 export interface OperationBody {
   key: string; kind: OperationKind; send: boolean; replaces: string | null; amount: number; date: string;
@@ -55,6 +58,8 @@ export interface OperationBody {
   /** T37 A6: the cancelled payment this one does again; its bon will name the old one. */
   redoes: string | null;
   withholding: WithheldChoice | null;
+  /** D249: why the person goes on although a check asked. */
+  controlReason: string | null;
 }
 
 export interface OperationResult { id: string; state: 'DRAFT' | 'SENT' | 'DONE' | 'IN_TRANSIT' | 'CANCELLED'; warnings: string[] }

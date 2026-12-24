@@ -66,12 +66,12 @@ const MAX_FILES = 5;
         }
         @if (kind() === 'CASH') {
           <div class="f"><label for="fe-a">Montant (TND)</label>
-            <p-inputnumber inputId="fe-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
+            <p-inputnumber locale="fr-FR" inputId="fe-a" [ngModel]="amount()" (ngModelChange)="amount.set($event)" mode="decimal" [minFractionDigits]="3"
                            [maxFractionDigits]="3" [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
         }
         @if (kind() === 'WORK') {
           <div class="f"><label for="fe-q">Quantité</label>
-            <p-inputnumber inputId="fe-q" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
+            <p-inputnumber locale="fr-FR" inputId="fe-q" [ngModel]="quantity()" (ngModelChange)="quantity.set($event)" mode="decimal" [maxFractionDigits]="3"
                            [min]="0" styleClass="w-100" [inputStyle]="{ width: '100%', minWidth: '0' }" /></div>
           <div class="f"><label for="fe-u">Unité</label>
             <input pInputText id="fe-u" maxlength="20" [ngModel]="uom()" (ngModelChange)="uom.set($event)" placeholder="ML, M3, U…" /></div>

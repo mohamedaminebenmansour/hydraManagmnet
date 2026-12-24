@@ -14,7 +14,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period |  |
-| `bon_livraison` | V33 | — | article, cash, field, purchase |  |
+| `bon_livraison` | V33 | purchase | article, cash, field |  |
 | `bon_livraison_line` | V33 | purchase | article, field |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
 | `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
@@ -34,7 +34,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_setting` | V95 | check | — |  |
 | `company_list_item` | V119 | guard | market, quality, stock |  |
 | `company_profile` | V54 | cash, organization, purchase | config, field, letter, market, subcontract | ⚠ |
-| `control_pass` | V119 | guard | — |  |
+| `control_pass` | V119 | guard | process |  |
 | `control_rule` | V119 | guard | — |  |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
@@ -157,7 +157,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit_photo` | V129 | stock | — |  |
 | `stock_item` | V30 | — | article, field, imports, purchase, stock, subcontract, timeline |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
-| `stock_move` | V30 | — | article, stock, subcontract |  |
+| `stock_move` | V30 | — | article, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article |  |

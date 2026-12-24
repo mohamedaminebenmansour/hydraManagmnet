@@ -61,7 +61,7 @@ import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
                     <td>{{ line.itemName }}</td>
                     <td class="num" data-label="Commandé">{{ line.qtyOrdered }}</td>
                     <td class="num" data-label="À recevoir">
-                      <p-inputNumber [(ngModel)]="line.qtyReceived" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="3"
+                      <p-inputNumber locale="fr-FR" [(ngModel)]="line.qtyReceived" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="3"
                                      [min]="0" [max]="line.qtyOrdered" styleClass="qty-input" [ariaLabel]="'Quantité reçue : ' + line.itemName" />
                     </td>
                     <td data-label="Unité">{{ line.uom }}</td>

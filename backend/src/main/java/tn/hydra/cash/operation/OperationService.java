@@ -15,6 +15,7 @@ import tn.hydra.cash.voucher.VoucherReplace;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 import tn.hydra.withholding.PaymentWithholding;
@@ -36,12 +37,13 @@ public class OperationService {
      * send: false keeps a draft. replaces: the draft being corrected; a payment sent again is a new request, and the old one
      * is given up in the same transaction (what a visa judged is never changed afterwards). redoes: the cancelled or reversed
      * payment that this one does again (D178). amount: what the third party is settled for; withholding: the tax taken off it (T101), null = the rule of the third party.
+     * controlReason: why the person goes on although a check of the company asked (D249).
      */
     public record Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date,
                           UUID fromPotId, UUID toPotId, UUID projectId, UUID partyId, UUID factureId, UUID bcId,
                           String label, String note, BigDecimal claimedAmount, String varianceReason, String noInvoiceReason,
                           String nature, String moneyKind, String invoiceRef, String voucherNo, String paymentMode,
-                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding) {
+                          String paymentRef, PaymentModes.Choice mode, UUID forPartyId, String deliveryRefs, UUID redoes, PaymentWithholding.Choice withholding, String controlReason) {
 
         /** Without « Pour qui ? » (for us) and without a delivery note. */
         public Request(UUID key, String kind, boolean send, UUID replaces, BigDecimal amount, LocalDate date, UUID fromPotId, UUID toPotId,
@@ -49,7 +51,7 @@ public class OperationService {
                        String varianceReason, String noInvoiceReason, String nature, String moneyKind, String invoiceRef, String voucherNo,
                        String paymentMode, String paymentRef, PaymentModes.Choice mode) {
             this(key, kind, send, replaces, amount, date, fromPotId, toPotId, projectId, partyId, factureId, bcId, label, note, claimedAmount,
-                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null, null, null, null);
+                    varianceReason, noInvoiceReason, nature, moneyKind, invoiceRef, voucherNo, paymentMode, paymentRef, mode, null, null, null, null, null);
         }
     }
 
@@ -67,10 +69,12 @@ public class OperationService {
     private final DeliveryRefs deliveries;
     private final VoucherReplace replaced;
     private final PaymentWithholding withholdings;
+    private final PayChecks checks;
 
     public OperationService(JdbcTemplate jdbc, AppUserRepository users, CashService cash, PaymentFacade payments,
                             AllocationService allocations, EventLogService audit, DeliveryRefs deliveries, VoucherReplace replaced,
-                            PaymentWithholding withholdings) {
+                            PaymentWithholding withholdings, PayChecks checks) {
+        this.checks = checks;
         this.withholdings = withholdings;
         this.replaced = replaced;
         this.jdbc = jdbc;
@@ -119,10 +123,13 @@ public class OperationService {
         }
         PaymentWithholding.Proposal tax = tax(me, r, party);
         BigDecimal net = tax == null ? r.amount() : tax.net();
+        List<ControlGate.Found> odd = net == null ? List.of() : checks.found(me, new OperationPreview.Ask("OUT", net, r.fromPotId(), null, project, party, r.factureId(), r.nature(), r.paymentMode(),
+                r.replaces(), day(r), r.forPartyId(), r.deliveryRefs(), r.moneyKind(), bc != null, false, true, r.withholding(), r.paymentRef()));
         PaymentFacade.SubmitPaymentResponse sent = payments.submitPayment(auth, new PaymentFacade.SubmitPaymentRequest(
                 r.fromPotId(), net, day(r), project, party, r.label(), r.note(), claimed(r, net), net, r.varianceReason(),
                 r.paymentMode(), r.paymentRef(), r.voucherNo(), r.nature(), invoiceRef, bc, r.factureId(), r.noInvoiceReason(), r.mode(), r.moneyKind()),
                 id -> withhold(me, id, r, tax));
+        checks.pass(me, sent.movement().id(), project, odd, r.controlReason());
         if (proof != null) cash.linkProof(sent.movement().id(), me.getOrgId(), proof);
         if (r.redoes() != null) replaced.write(me, sent.movement().id(), r.redoes(), true);
         else if (r.replaces() != null) replaced.write(me, sent.movement().id(), r.replaces(), false);

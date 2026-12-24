@@ -423,7 +423,7 @@ import {
                 [style]="{ width: '420px' }">
         <div class="field">
           <label for="rcv-amount">Montant reçu (TND)</label>
-          <p-inputNumber inputId="rcv-amount" [(ngModel)]="partialAmount" mode="decimal"
+          <p-inputNumber locale="fr-FR" inputId="rcv-amount" [(ngModel)]="partialAmount" mode="decimal"
                          [minFractionDigits]="0" [maxFractionDigits]="3" [min]="0" />
         </div>
         <div class="field">

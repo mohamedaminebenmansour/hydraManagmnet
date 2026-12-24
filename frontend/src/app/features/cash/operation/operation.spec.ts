@@ -22,6 +22,8 @@ describe('T21: one form for all money', () => {
   let may: Set<string>;
   /** T101: what the server proposes to keep. */
   let withholding: unknown;
+  /** D249: the checks that want a reason. */
+  let points: unknown[];
 
   beforeEach(() => {
     may = new Set(['CASH_DRAFT', 'CASH_SUBMIT', 'CASH_POST']);
@@ -31,6 +33,7 @@ describe('T21: one form for all money', () => {
     http = TestBed.inject(HttpTestingController);
     done = null;
     withholding = null;
+    points = [];
   });
 
   /** Answers every waiting request with what the test gives, else with nothing special. */
@@ -43,7 +46,7 @@ describe('T21: one form for all money', () => {
       else if (url === '/api/projects/options') r.flush([{ id: 'p1', name: 'PRJ-A' }, { id: 'p2', name: 'PRJ-B' }]);
       else if (url.endsWith('/payment-settings')) r.flush(SETTINGS);
       else if (url.endsWith('/prepare')) r.flush(prepared);
-      else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true, withholding, rules: withholding ? RULES : [] });
+      else if (url.endsWith('/check')) r.flush({ lines, canSend: !lines.some(l => (l as { level: string }).level === 'BLOCK'), canPost: true, withholding, points, rules: withholding ? RULES : [] });
       else r.flush([]);
     };
     for (let i = 0; i < 4; i++) { http.match(r => r.method === 'GET').forEach(one); f.detectChanges(); tick(350); }
@@ -57,6 +60,21 @@ describe('T21: one form for all money', () => {
   };
   const main = () => f.nativeElement.querySelector('button.main') as HTMLButtonElement;
   const click = (b: HTMLElement) => { b.click(); f.detectChanges(); };
+
+  it('a check of the company asks why before the payment leaves (D249)', fakeAsync(() => {
+    points = [{ code: 'PAY_CHEQUE', mode: 'REASON', label: 'Chèque déjà utilisé', text: 'Le chèque n° 12 de ce compte est déjà utilisé.' }];
+    open({ factureId: 'f1' }, OF_INVOICE);
+    expect(f.nativeElement.textContent).toContain('déjà utilisé');
+    click(main());
+    http.expectNone(x => x.method === 'POST');
+    const why = f.nativeElement.querySelector('#cp-reason') as HTMLTextAreaElement;
+    why.value = 'Premier chèque déchiré';
+    why.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    click(main());
+    expect(http.expectOne(x => x.method === 'POST' && x.url === '/api/cash/operations').request.body.controlReason).toBe('Premier chèque déchiré');
+    flush();
+  }));
 
   it('an invoice: everything is there, one click sends it, the button says the amount', fakeAsync(() => {
     open({ factureId: 'f1' }, OF_INVOICE);

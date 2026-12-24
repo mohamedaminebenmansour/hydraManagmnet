@@ -109,6 +109,7 @@
 
     <aside>
       <hydra-next [lines]="s.preview().lines" [busy]="s.checking()" />
+      <hydra-control-points [points]="s.preview().points ?? []" [(reason)]="s.controlReason" />
       @if (refused()) { <p class="refused" role="alert" tabindex="-1"><hydra-icon name="refused" /> {{ refused() }}</p> }
       <div class="acts">
         <hydra-button kind="main" [icon]="s.kind() === 'OUT' ? 'send' : 'ok'" [label]="mainLabel()" [busy]="busy()" (press)="submit(direct())" />

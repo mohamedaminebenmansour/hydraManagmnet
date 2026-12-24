@@ -18,6 +18,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | « Modifier » a draft order | `PUT /api/purchase-orders/{id}/draft`; back `purchase/DraftOrderService`; front `bc-form.component.ts`; spec `modifier-brouillon.md` |
 | À valoriser (T37 A8) | `GET /api/purchase-orders/to-price`, `/export`, `PUT /{lineId}`; back `purchase/price/`, front `features/stock/price/`; spec `a-valoriser.md` |
 | Checks before « Confirmer » (T103) | back `purchase/OrderChecks`, `ItemNeeds`, look of the number `common/numbering/NumberFormats`; front `features/stock/order/order-checks*`, `item-needs*`; spec `controles-commande.md` |
+| Cancel a delivery (T120) | back `purchase/DeliveryCancel`, `stock/MoveByHand`; front `bl-detail.component.ts`; spec `annuler-reception.md` |
 | Tables | `item_need`, `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line`, `facture_tax` (taxes of one invoice), `purchase_tax`, `purchase_tax_value` (list of the company); view `purchase_line_state` (V81): ordered, received, invoiced, to invoice and state of each order line |
 | Permissions | `INVOICE_READ`, `INVOICE_WRITE`, `PURCHASE_READ`, `PURCHASE_WRITE`; `STOCK_MOVE` (receives goods: orders to receive, without price) |
 | Tests | `backend/src/test/java/tn/hydra/purchase/` |
@@ -26,6 +27,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 - The price a supplier gave has one source: `KnownPriceQuery.PRICES`, with its order « in force on a day » (D183). Never a second query.
 - Another price of the same supplier is said, never applied alone and never blocking (PF3).
 - The same delivery note is not received twice: same supplier, same number, an article in common (`DeliveryRules`, D222).
+- A received delivery is cancelled whole, with a reason, never by its stock move alone; the line of the order says the article and the unit (AR1 to AR6, D248).
 - A BC gets its number when it is confirmed, then it is frozen; correct with « Corriger » (D136).
 - A BC needs a visa from 5 000 TND, counted per supplier and chantier over 30 days (D135, D138).
 - An invoice is compared with the delivery before validation (D157). One definition of the state of a line: the view `purchase_line_state`. Never compute it again in a query or a screen.

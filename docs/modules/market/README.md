@@ -30,6 +30,7 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - Rights `MARKET_READ`, `MARKET_WRITE`, `MARKET_ISSUE`.
 
 **Rules not to break.**
+- (T120, V132, D249) An issued bill goes back to draft only while the client has nothing in hand: last bill, no step, no money, no certificate. `DecompteService.takeBack` archives it with its figures and a reason, and a draft with the same number and quantities takes its place; `hydra_mkt_guard` refuses the rest.
 - Money received is **read** from `cash_movement` (IN, posted, not reversed, same client and chantier). This module never writes money,
   never touches `cash_pot`, and never makes an invoice from a payment (MK7).
 - An article is keyed by its identity `project_article` (T87), so a new bordereau version (avenant) keeps its cumul even when its name or number changes.

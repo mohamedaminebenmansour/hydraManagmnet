@@ -14,6 +14,23 @@ final class DeliveryRules {
 
     private DeliveryRules() {}
 
+    /** D248: the line of the order says the article and the unit. Another article, or kilos for metres, would close the wrong line of the order and give a false stock. */
+    static void sameArticle(JdbcTemplate jdbc, UUID orgId, UUID orderLine, UUID item, String unit) {
+        jdbc.query("""
+                select i.name as ordered, l.uom, l.item_id, (select r.name from stock_item r where r.id = ? and r.org_id = l.org_id) as received
+                  from purchase_order_line l join stock_item i on i.id = l.item_id where l.id = ? and l.org_id = ?
+                """, (org.springframework.jdbc.core.RowCallbackHandler) rs -> {
+            if (!rs.getObject("item_id", UUID.class).equals(item)) {
+                throw new BusinessRuleException("BL_OTHER_ARTICLE", "Cette ligne de la commande est « " + rs.getString("ordered") + " », pas « " + rs.getString("received")
+                        + " ». Le fournisseur a livré autre chose ? Ajoutez une ligne sans commande.");
+            }
+            String asked = rs.getString("uom");
+            if (unit != null && !asked.trim().equalsIgnoreCase(unit.trim())) {
+                throw new BusinessRuleException("BL_OTHER_UNIT", "« " + rs.getString("ordered") + " » est commandé en " + asked + " : indiquez la quantité reçue en " + asked + ", pas en " + unit + ".");
+            }
+        }, item, orderLine, orgId);
+    }
+
     /** receivedOnly: compare with received papers only (the reception itself), not with the drafts of others. Read in the caller's transaction, lines already written. */
     static void refuseDuplicate(JdbcTemplate jdbc, UUID orgId, UUID id, boolean receivedOnly) {
         String mine = jdbc.query("""

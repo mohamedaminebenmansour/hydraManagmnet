@@ -19,6 +19,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 ## 3. Rules not to break
 - An entry changes nothing alone; only the office decision creates a stock move or a payment.
 - An entry is decided once and never deleted.
+- Before « Accepter », `SiteEntryChecks` asks the controls of the company: far above the bordereau, same thing twice (`POST /api/field-entries/{id}/check`, D249).
 - « Mes tickets, mon avance » (T56) asks its numbers to the list of `/terrain`; never a second count of tickets.
 - The button « Bon de caisse » of the home page (T67) opens the form of `/terrain` (`nouveau=CASH`); never a second form.
 - « Ma caisse » (T68) shows the boxes held by the person who asks, whatever other right they have; the lines added up are the balance.

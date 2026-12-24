@@ -144,6 +144,8 @@ export class MarketApi {
   issue(did: string, version: number, reason: string | null = null): Observable<{ warnings: string[] }> {
     return this.http.post<{ warnings: string[] }>(`${this.base}/decomptes/${did}/issue`, { version, reason });
   }
+  /** D249: a bill issued by mistake, before the client has it: a draft with the same quantities takes its place. */
+  takeBack(did: string, version: number, reason: string): Observable<{ id: string }> { return this.http.post<{ id: string }>(`${this.base}/decomptes/${did}/take-back`, { version, reason }); }
   abandon(did: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/decomptes/${did}`, { params: { version } }); }
   previewOpening(id: string, r: OpeningRequest): Observable<OpeningPreview> { return this.http.post<OpeningPreview>(`${this.base}/${id}/opening/preview`, r); }
   saveOpening(id: string, r: OpeningRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/opening`, r); }
