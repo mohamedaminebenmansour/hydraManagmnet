@@ -169,7 +169,7 @@ public class AccountQuery {
         jdbc.query("""
                 select c.id, (select count(*) from stock_move sm
                                where sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id and sm.move_type in ('OUT', 'DIRECT_USE')
-                                 and not hydra_sub_covered(c.id, sm.move_date, sm.created_at)
+                                 and not hydra_sub_covered(c.id, sm.move_date, sm.created_at) and not exists (select 1 from stock_move r where r.reverses_id = sm.id)
                                  and not exists (select 1 from sub_charge x where x.stock_move_id = sm.id and x.archived_at is null))
                            + (select count(*) from cash_movement m
                                where m.org_id = c.org_id and m.for_party_id = c.party_id and m.project_id = c.project_id and m.movement_type = 'OUT'

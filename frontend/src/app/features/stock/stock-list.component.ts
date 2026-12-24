@@ -451,15 +451,9 @@ export class StockListComponent implements OnInit {
 
   /** Quick "create a move" with item + location preselected. */
   newMove(type: string, row: BalanceRow): void {
-    const params = new URLSearchParams();
-    params.set('type', type);
-    if (row.itemId) params.set('itemId', row.itemId);
-    if (type === 'IN' || type === 'TRANSFER') {
-      params.set('toLocationId', row.locationId);
-    } else {
-      params.set('fromLocationId', row.locationId);
-    }
-    this.router.navigate(['/stock/mouvements/new'], { queryParams: params });
+    if (type === 'OUT') { this.router.navigate(['/stock/sorties/new'], { queryParams: { depot: row.locationId, materiel: row.itemId } }); return; }
+    // A plain object: with URLSearchParams the router kept nothing, and the form opened empty.
+    this.router.navigate(['/stock/mouvements/new'], { queryParams: { type, itemId: row.itemId, [type === 'IN' ? 'toLocationId' : 'fromLocationId']: row.locationId } });
   }
 
   /** No preselected row — open the bare move form. */

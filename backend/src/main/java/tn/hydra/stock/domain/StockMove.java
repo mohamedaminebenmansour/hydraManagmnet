@@ -128,6 +128,10 @@ public class StockMove implements Persistable<UUID> {
     @Column(name = "bl_line_id")
     private UUID blLineId;
 
+    /** The move this one takes back (V129). */
+    @Column(name = "reverses_id")
+    private UUID reversesId;
+
     @Column(name = "created_by", updatable = false, nullable = false)
     private UUID createdBy;
 

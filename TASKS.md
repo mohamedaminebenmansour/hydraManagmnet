@@ -186,7 +186,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T114 | **Quantities typed once**: accepted on site, proposed in the décompte and the attachement (`docs/modules/field/feuille-du-jour.md` §3, V126, D240) | claude | review | `claude/project-thread-qxx5pe` | T87 |
 | T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | review | `claude/project-thread-qxx5pe` | T59, T114 |
 | T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | review | `claude/project-thread-y2qf50` | T59 |
-| T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (V129, D245) | claude | todo | `claude/project-thread-y2qf50` | T116, T106 step 1 |
+| T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | review | `claude/project-thread-y2qf50` | T116, T106 step 1 |
 | T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (V130, D246) | claude | todo | `claude/project-thread-y2qf50` | T117 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).

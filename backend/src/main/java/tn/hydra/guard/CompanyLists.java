@@ -13,11 +13,11 @@ import tn.hydra.user.AppUser;
 import java.util.List;
 import java.util.UUID;
 
-/** CT5: the short lists a company edits itself: kinds of test (TEST), clauses of a subcontract (CLAUSE). An item is stopped, never deleted. */
+/** CT5: the short lists a company edits itself: kinds of test (TEST), clauses of a subcontract (CLAUSE), causes of a loss of material (LOSS_CAUSE). An item is stopped, never deleted. */
 @Service
 public class CompanyLists {
 
-    public enum Kind { TEST, CLAUSE }
+    public enum Kind { TEST, CLAUSE, LOSS_CAUSE }
 
     /** id null: a value of the first day, before the company opened its list. */
     public record Item(UUID id, String label, String words, boolean stopped) {}
@@ -30,6 +30,8 @@ public class CompanyLists {
             first("Compactage", "remblai, compactage"));
     private static final List<Item> CLAUSES = List.of(first("Fournitures : qui fournit quoi", null), first("Déductions", null), first("Retenue de garantie", null),
             first("Pénalités de retard", null), first("Assurances", null));
+    private static final List<Item> LOSS_CAUSES = List.of(first("Casse au transport ou au déchargement", null), first("Casse à la pose", null), first("Vol", null),
+            first("Abîmé au dépôt", null), first("Mauvaise coupe, chute", null), first("Introuvable à l'inventaire", null));
 
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
@@ -85,7 +87,7 @@ public class CompanyLists {
     }
 
     private static List<Item> firstDay(Kind kind) {
-        return kind == Kind.TEST ? TESTS : CLAUSES;
+        return switch (kind) { case TEST -> TESTS; case CLAUSE -> CLAUSES; case LOSS_CAUSE -> LOSS_CAUSES; };
     }
 
     private static Item first(String label, String words) {

@@ -143,9 +143,8 @@ public class StockService {
      *   ADJUST      → fromLocationId required; qty SIGNED (may be negative for
      *                 inventory variance; never zero).
      *
-     * Optional documentId must belong to a project the caller can access.
-     * Optional metadata is IGNORED in 1.2 — Part 2 extension point (see
-     * class javadoc); accepted so the API contract will not break.
+     * Optional documentId must belong to a project the caller can access. metadata: ignored.
+     * projectId: the chantier of an exit from the central store.
      */
     public record PostMoveRequest(String moveType, BigDecimal qty, String uom,
                                   LocalDate moveDate,
@@ -153,7 +152,7 @@ public class StockService {
                                   UUID itemId, UUID documentId, UUID partyId,
                                   UUID cashMovementId, String note,
                                   UUID bcLineId, UUID blLineId,
-                                  Map<String, Object> metadata) {}
+                                  Map<String, Object> metadata, UUID projectId) {}
 
     public record ReverseRequest(String reason) {}
     public record LinkDocumentRequest(UUID documentId) {}
@@ -647,10 +646,11 @@ public class StockService {
             requireNonNegative(from, item.getId(), qty);
         }
 
-        // Denormalized project: prefer the SITE side (the chantier concerned).
+        // The chantier concerned: the SITE side, or the one said for an exit from the central store.
+        if (req.projectId() != null) requireProjectVisible(me, req.projectId());
         UUID projectId = null;
         if (to != null && to.getProjectId() != null) projectId = to.getProjectId();
-        else if (from != null && from.getProjectId() != null) projectId = from.getProjectId();
+        else if (from != null) projectId = from.getProjectId() != null ? from.getProjectId() : req.projectId();
 
         StockMove m = new StockMove();
         m.setOrgId(me.getOrgId());
@@ -795,9 +795,9 @@ public class StockService {
                 .filter(m -> m.getOrgId().equals(me.getOrgId()))
                 .orElseThrow(() -> new ResourceNotFoundException("MOVE_NOT_FOUND", "Mouvement introuvable"));
 
+        requireNotReversed(original);
         StockItem item = itemOrNotFound(me.getOrgId(), original.getItemId());
-        StockLocation from = original.getFromLocationId() == null ? null
-                : locationOrNotFound(me.getOrgId(), original.getFromLocationId());
+        StockLocation from = original.getFromLocationId() == null ? null : locationOrNotFound(me.getOrgId(), original.getFromLocationId());
         StockLocation to = original.getToLocationId() == null ? null
                 : locationOrNotFound(me.getOrgId(), original.getToLocationId());
 
@@ -805,8 +805,7 @@ public class StockService {
         if (from != null) assertLocationAccess(auth, me, from, "reverse-move");
         if (to != null) assertLocationAccess(auth, me, to, "reverse-move");
 
-        String reason = req == null || req.reason() == null || req.reason().isBlank()
-                ? "Correction" : req.reason().trim();
+        String reason = req == null || req.reason() == null || req.reason().isBlank() ? "Correction" : req.reason().trim();
         String note = "REVERSE de " + original.getId() + " — " + reason;
 
         StockMove reversal = new StockMove();
@@ -816,8 +815,8 @@ public class StockService {
         reversal.setMoveDate(LocalDate.now());
         reversal.setItemId(original.getItemId());
         reversal.setNote(note);
-        // Deliberately NOT copying documentId / partyId / cashMovementId:
-        // the reversal is its own event; the audit row links both moves.
+        reversal.setReversesId(original.getId());
+        // documentId, partyId and cashMovementId are not copied: the reversal is its own event.
         switch (original.getMoveType()) {
             case IN -> {
                 reversal.setMoveType(StockMoveType.OUT);
@@ -858,11 +857,12 @@ public class StockService {
         return toMoveResponse(reversal, item, from, to, me.getId());
     }
 
-    /**
-     * Link an EXISTING document to an EXISTING move — via the
-     * stock_move_document junction (V31). The stock_move row itself is
-     * never UPDATEd (append-only).
-     */
+    private void requireNotReversed(StockMove m) {
+        if (jdbc.queryForList("select 1 from stock_move where reverses_id = ?", m.getId()).isEmpty()) return;
+        throw new BusinessRuleException("MOVE_REVERSED", "Ce mouvement est déjà annulé.");
+    }
+
+    /** Links an existing document to an existing move (V31): the move itself never changes. */
     @Transactional
     public Map<String, Object> linkDocument(Authentication auth, UUID moveId, LinkDocumentRequest req) {
         AppUser me = currentUser(auth);

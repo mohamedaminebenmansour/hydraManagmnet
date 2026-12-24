@@ -453,7 +453,7 @@ public class BonLivraisonService {
                     "BL " + (bl.getReference() != null ? bl.getReference() : bl.getId()),
                     line.getBcLineId(),                     // bcLineId (lineage)
                     line.getId(),                           // blLineId (lineage)
-                    null                                    // metadata (ignored in 1.2, reserved)
+                    null, null                              // metadata (reserved), projectId (the site store has its own)
             );
             // postMove is @Transactional(REQUIRED) → joins THIS transaction
             StockService.MoveResponse mv = stockService.postMove(auth, moveReq);

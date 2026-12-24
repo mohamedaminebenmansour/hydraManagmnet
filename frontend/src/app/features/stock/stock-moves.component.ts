@@ -73,7 +73,7 @@ import {
           <p>Les entrées et sorties de stock apparaîtront ici.</p>
           @if (canMove()) {
             <button pButton label="Saisir une entrée" icon="pi pi-arrow-down"
-                    [routerLink]="'/stock/mouvements/new?type=IN'"></button>
+                    routerLink="/stock/mouvements/new" [queryParams]="{ type: 'IN' }"></button>
           }
         </div>
       } @else {
