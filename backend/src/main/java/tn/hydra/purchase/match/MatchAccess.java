@@ -15,14 +15,17 @@ public class MatchAccess {
 
     /** The only tables this class reads; never a value of the request. */
     enum Doc {
-        INVOICE("facture", "Facture introuvable"),
-        ORDER("purchase_order", "Bon de commande introuvable");
+        INVOICE("facture", "project_id", "Facture introuvable"),
+        ORDER("purchase_order", "project_id", "Bon de commande introuvable"),
+        PROJECT("project", "id", "Chantier introuvable");
 
         final String table;
+        final String project;
         final String missing;
 
-        Doc(String table, String missing) {
+        Doc(String table, String project, String missing) {
             this.table = table;
+            this.project = project;
             this.missing = missing;
         }
     }
@@ -40,7 +43,7 @@ public class MatchAccess {
     }
 
     void requireSeen(Doc doc, UUID id, AppUser me, String permission) {
-        Integer n = jdbc.queryForObject("select count(*) from " + doc.table + " d where d.id = ? and d.org_id = ? and (? or hydra_sees_project(d.project_id, ?, ?))",
+        Integer n = jdbc.queryForObject("select count(*) from " + doc.table + " d where d.id = ? and d.org_id = ? and (? or hydra_sees_project(d." + doc.project + ", ?, ?))",
                 Integer.class, id, me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), permission);
         if (n == null || n == 0) throw new ResourceNotFoundException("NOT_FOUND", doc.missing);
     }

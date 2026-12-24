@@ -126,6 +126,41 @@ describe('T23: screens of an invoice', () => {
     expect(http.expectOne('/api/factures/f1/validate').request.body).toEqual({ reason: 'Reste livré demain' });
   });
 
+  const POINT = { code: 'INVOICE_CLOSED_MONTH', label: 'Facture d\'un mois clôturé', text: 'La facture est datée du 15/11/2026, et ce mois est clôturé.' };
+  const AGREES: Match = { ...MATCH, needs: 'NOTHING', lines: [{ ...MATCH.lines[0], gaps: [] }] };
+
+  it('T124: a closed month is said; the mode of the company decides', () => {
+    const warned = compare({ ...AGREES, points: [{ ...POINT, mode: 'WARN' }] });
+    expect(warned.nativeElement.textContent).toContain('ce mois est clôturé');
+    button(warned, 'Valider la facture').click();
+    expect(http.expectOne('/api/factures/f1/validate').request.body).toEqual({ reason: null });
+
+    const asked = compare({ ...MATCH, points: [{ ...POINT, mode: 'REASON' }] });
+    expect(asked.nativeElement.querySelectorAll('textarea, #m-why').length).withContext('one reason for both').toBe(1);
+    button(asked, 'Valider avec cet écart').click(); asked.detectChanges();
+    http.expectNone('/api/factures/f1/validate');
+    expect(asked.nativeElement.textContent).toContain('Expliquez en quelques mots.');
+    write(asked, 'cp-reason', 'Reçue en retard');
+    button(asked, 'Valider avec cet écart').click();
+    expect(http.expectOne('/api/factures/f1/validate').request.body).toEqual({ reason: 'Reçue en retard' });
+
+    const stopped = compare({ ...AGREES, points: [{ ...POINT, mode: 'BLOCK' }] });
+    expect(button(stopped, 'Valider')).toBeUndefined();
+    expect(stopped.nativeElement.textContent).toContain('Validation bloquée');
+  });
+
+  it('T124: the closed month is said while the invoice is typed', fakeAsync(() => {
+    const f = form();
+    chooseOrder(f);
+    tick(300);
+    const asked = http.expectOne(r => r.url === '/api/factures/month-check');
+    expect(asked.request.params.get('projectId')).toBe('p1');
+    asked.flush([{ ...POINT, mode: 'WARN' }]);
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('[role=status].wait').textContent).toContain('ce mois est clôturé');
+    flush();
+  }));
+
   it('no gap: one click; blocked: no button', () => {
     const ok = compare({ ...MATCH, needs: 'NOTHING', lines: [{ ...MATCH.lines[0], gaps: [] }] });
     expect(ok.nativeElement.querySelector('#m-why')).toBeNull();

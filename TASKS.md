@@ -187,12 +187,13 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T115 | **Page of an article**: planned, done, billed, spent, hours, material, documents (`docs/modules/project/page-article.md`, D242) | claude | review | `claude/project-thread-qxx5pe` | T59, T114 |
 | T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | review | `claude/project-thread-y2qf50` | T59 |
 | T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | review | `claude/project-thread-y2qf50` | T116, T106 step 1 |
-| T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | review | `claude/project-thread-y2qf50` | T117 |
-| T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | review | `claude/project-thread-qxx5pe` | T110 |
-| T120 | **Real mistakes that HYDRA did not stop or could not repair**: cancel a received delivery, wrong article or unit, cheque used twice, a zero too many, same entry twice, bill issued by mistake (`docs/modules/purchase/annuler-reception.md`, `docs/modules/platform/controles.md` CT7, V132, D248, D249) | claude | review | `fix/real-mistakes` | T118, T119 |
+| T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (`docs/modules/platform/soldes-de-depart.md`, V130, D246) | claude | done | `claude/project-thread-y2qf50` | T117 |
+| T119 | **Who opens which folder, per company**: the folder of the client's prices has its own rights; tab « Dossiers » in Entreprise (`docs/modules/document/acces-dossiers.md`, V131, D247). Owner's words of 24/12/2026. Merge after T118 (order of the migrations) | claude | done | `claude/project-thread-qxx5pe` | T110 |
+| T120 | **Real mistakes that HYDRA did not stop or could not repair**: cancel a received delivery, wrong article or unit, cheque used twice, a zero too many, same entry twice, bill issued by mistake (`docs/modules/purchase/annuler-reception.md`, `docs/modules/platform/controles.md` CT7, V132, D248, D249) | claude | done | `fix/real-mistakes` | T118, T119 |
 | T121 | **Sign-in in two steps**, asked of whom the company chooses (`docs/modules/user/connexion-deux-etapes.md`, V133, D250) | claude | review | `claude/project-thread-y2qf50` | T118 |
 | T122 | **Work in addition to the contract**, written the same day by the site (was T64; `docs/modules/market/travaux-en-plus.md`, V134, D251) | claude | review | `claude/project-thread-y2qf50-step8` | T121 |
 | T123 | **Tests noted on the site** with the phone, their measures and photo, then checked and counted as reports (`docs/modules/market/essais-chantier.md`, V135, D252) | claude | review | `claude/project-thread-y2qf50-step9` | T122 |
+| T124 | **An invoice of a supplier dated in a closed month is said**, as a control of the company (`docs/modules/platform/controles.md`, no migration, D253) | claude | review | `feature/closed-month-invoice` | T123 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -217,6 +218,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 - **Models to press are in the repository (account2, 2026-12-24)** — branch `docs/interactive-pages`, documents only, no migration, no task number. The map of the modules, the style guide, the circuits and the comparison of screens were private pages: now in `docs/core/maquette/` (its README says which are approved). Left: the owner's seven decisions (T107), and PR 224 (T105) to put up to date with `main`.
 - **Real mistakes (claude, 2026-12-24)** — T120, branch `fix/real-mistakes`, migration **V132**, D248, D249. Merge after PR 237 (V130) and PR 238 (V131). Next free: V133, D250, T121. A new check of the company is one line in `guard/Control`; a question with a reason is `AskService.askWhy`.
+
+- **Closed month of an invoice (claude, 2026-12-24)** — T124, D253, branch `feature/closed-month-invoice`, No migration. Next free: V136, D254, T125.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, output, signal, untracked } from '@angular/core';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
-import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, map, of, switchMap, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
@@ -101,6 +101,11 @@ export class InvoiceFormComponent {
 
   protected readonly money = moneyText;
   protected readonly ttc = computed(() => round((this.ht() ?? 0) + totalTaxes(this.taxes())));
+  /** T124: said now, because a draft keeps its date. The reason, when the company asks one, comes at the validation. */
+  protected readonly monthSaid = toSignal(toObservable(computed(() => ({ site: this.projectId(), day: this.date(), ttc: this.ttc() }))).pipe(
+    debounceTime(300),
+    switchMap(a => a.site && a.day ? this.match.month(a.site, a.day, a.ttc).pipe(catchError(() => of([]))) : of([])),
+    map(all => all[0]?.text ?? '')), { initialValue: '' });
   protected readonly written = computed(() => this.taxes().filter(isWritten));
   protected readonly net = computed(() => round(this.ttc() - (this.withheld() ?? 0)));
   protected readonly filled = computed(() => this.lines().filter(isFilled));

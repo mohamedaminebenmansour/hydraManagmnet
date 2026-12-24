@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -26,17 +27,20 @@ public class InvoiceMatch {
 
     /**
      * needs: NOTHING, REASON (a written reason), or BLOCKED (this person may not accept the gap).
-     * reason, acceptedBy, acceptedAt: the gap that was accepted at the validation.
+     * reason, acceptedBy, acceptedAt: the gap that was accepted at the validation. points: the checks of the company (T124).
      */
-    public record Match(String needs, List<Compared> lines, List<Gaps.Gap> gaps, String reason, String acceptedBy, Instant acceptedAt) {}
+    public record Match(String needs, List<Compared> lines, List<Gaps.Gap> gaps, String reason, String acceptedBy, Instant acceptedAt,
+                        List<ControlGate.Point> points) {}
 
     private record Head(UUID orgId, UUID projectId, UUID supplierId, UUID bcId, BigDecimal ht, String reason, String by, Instant at) {}
 
     private final JdbcTemplate jdbc;
     private final MatchRule rules;
     private final EventLogService audit;
+    private final InvoiceMonth month;
 
-    public InvoiceMatch(JdbcTemplate jdbc, MatchRule rules, EventLogService audit) {
+    public InvoiceMatch(JdbcTemplate jdbc, MatchRule rules, EventLogService audit, InvoiceMonth month) {
+        this.month = month;
         this.jdbc = jdbc;
         this.rules = rules;
         this.audit = audit;
@@ -73,7 +77,7 @@ public class InvoiceMatch {
             whole.add(0, new Gaps.Gap("NO_ORDER", "Facture sans commande ni réception : HYDRA ne peut rien comparer.", false));
             forgottenOrder(f).forEach(whole::add);
         }
-        return new Match(needs(auth, me, rule, compared, whole), compared, whole, f.reason(), f.by(), f.at());
+        return new Match(needs(auth, me, rule, compared, whole), compared, whole, f.reason(), f.by(), f.at(), month.before(me, factureId));
     }
 
     /** Called inside the validation, while the invoice is still a draft. Two invoices of the same order wait for each other. */
@@ -83,6 +87,7 @@ public class InvoiceMatch {
                   select bc_id from facture where id = ? union select o.purchase_order_id from facture_line l
                     join purchase_order_line o on o.id = l.bc_line_id where l.facture_id = ?) order by id for no key update
                 """, factureId, factureId);
+        month.pass(me, factureId, reason);
         Match m = of(auth, me, factureId);
         List<Gaps.Gap> hard = hard(m.lines(), m.gaps());
         if (hard.isEmpty()) return;
