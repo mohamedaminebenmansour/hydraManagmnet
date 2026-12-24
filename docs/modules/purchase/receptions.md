@@ -17,6 +17,13 @@ receptions already made. **The old page was always empty**: it read the answer o
 ## 3. API and tests
 `GET /api/receptions`, `/api/receptions/export` (`STOCK_VIEW`), `/api/receptions/expected` (`STOCK_MOVE`). No table, no new right, no migration. Tests: `ReceptionListTest`, `receptions.spec.ts`.
 
-## 4. Not in this step
-The form « Nouvelle réception » and the page of one reception keep their old look (T22). Repaired in the form: the order that comes from the address is shown as chosen, the only place of
-the chantier is chosen, the lines fit on a phone. The proposed quantity is still the whole order, not what is left: to change with the new form.
+## 4. The form « Nouvelle réception » (T127, D254)
+- **RC5** — Only the orders with something still to come are offered (`GET /api/receptions/orders?projectId=`). One chantier, one order, one place: already chosen.
+- **RC6** — The quantity proposed is **what is left**, never the whole order again (`GET /api/receptions/left?orderId=`, both `STOCK_MOVE`, no price). More than what is left is said before it is sent; the server refuses it too.
+- **RC7** — « Recevoir » creates and posts in one press. « Garder en brouillon » is for who must count again. If the second step is refused, the draft stays and the reason is said.
+- **RC8** — No order: the form sends to « Photo d'une livraison », the office does the reception. The storekeeper (`STOCK_ADMIN`) opens this form from « Accueil », also without the right to read the orders.
+
+Tests: `ReceptionListTest`, `bl-form.spec.ts`.
+
+## 5. Not in this step
+The page of one reception keeps most of its old look (T22). A reception sent again after a cut can leave one unused draft: it changes no stock, abandon it.

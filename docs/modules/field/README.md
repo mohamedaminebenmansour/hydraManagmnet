@@ -22,6 +22,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 - Before « Accepter », `SiteEntryChecks` asks the controls of the company: far above the bordereau, same thing twice (`POST /api/field-entries/{id}/check`, D249).
 - « Mes tickets, mon avance » (T56) asks its numbers to the list of `/terrain`; never a second count of tickets.
 - The button « Bon de caisse » of the home page (T67) opens the form of `/terrain` (`nouveau=CASH`); never a second form.
+- `Accueil` of the site (T127, D254): `siteTiles` puts first the act done most (sheet of the day; « Réceptionner » for the storekeeper; else « Bon de caisse »); stops, extra works and tests are links under the tiles.
 - « Ma caisse » (T68) shows the boxes held by the person who asks, whatever other right they have; the lines added up are the balance.
 - A « Bon de caisse » inside a relevé being prepared is decided by the relevé only (`cash/batch/`, CB11); the entry page links to it.
 

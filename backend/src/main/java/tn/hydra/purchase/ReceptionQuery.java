@@ -42,6 +42,12 @@ public class ReceptionQuery {
     /** The oldest first; total counts them all. */
     public record Waiting(List<Expected> items, long total) {}
 
+    /** One line of a confirmed order: what it asks for and what is still to come. */
+    public record Left(UUID lineId, UUID itemId, String item, String uom, java.math.BigDecimal ordered, java.math.BigDecimal left) {}
+
+    /** A confirmed order with something still to come; order: its legal number, else its reference. */
+    public record ToReceive(UUID id, String order, String supplierName, LocalDate expectedAt) {}
+
     private static final Set<String> STATUSES = Set.of("DRAFT", "POSTED", "CANCELLED");
     private static final int SHOWN = 5;
     private static final String DAY = "(coalesce(bl.received_at, bl.created_at) at time zone 'Africa/Tunis')::date";
@@ -94,6 +100,46 @@ public class ReceptionQuery {
                 (rs, i) -> new Expected(rs.getObject("id", UUID.class), rs.getString("label"), rs.getString("supplier"), rs.getString("project"), rs.getDate("expected_at").toLocalDate(),
                         rs.getInt("late")), args.toArray());
         return new Waiting(items, total == null ? 0 : total);
+    }
+
+    /** T127: the orders of one chantier that this person can receive now, the one expected first at the top. An order fully received is not offered. */
+    @Transactional(readOnly = true)
+    public List<ToReceive> toReceive(Authentication auth, UUID projectId) {
+        AppUser me = me(auth);
+        List<Object> args = new ArrayList<>(List.of(me.getOrgId(), projectId));
+        String visible = "";
+        if (!Boolean.TRUE.equals(me.getIsOwner())) {
+            visible = " and hydra_sees_project(po.project_id, ?, 'STOCK_MOVE')";
+            args.add(me.getId());
+        }
+        return jdbc.query("""
+                select po.id, coalesce(po.number, po.reference) as label, s.name as supplier, po.expected_at
+                from purchase_order po left join party s on s.id = po.supplier_party_id
+                where po.org_id = ? and po.project_id = ? and po.status = 'CONFIRMED'
+                  and exists (select 1 from purchase_order_line l where l.purchase_order_id = po.id
+                              and l.qty_ordered > coalesce((select sum(r.qty_received) from bon_livraison_line r join bon_livraison b on b.id = r.bon_livraison_id
+                                                            where r.bc_line_id = l.id and b.status = 'POSTED'), 0))""" + visible + " order by po.expected_at nulls last, po.created_at, po.id limit 200",
+                (rs, i) -> new ToReceive(rs.getObject("id", UUID.class), rs.getString("label"), rs.getString("supplier"),
+                        rs.getDate("expected_at") == null ? null : rs.getDate("expected_at").toLocalDate()), args.toArray());
+    }
+
+    /** T127: the form proposes what is left, not the whole order again. Only a confirmed order of a chantier where this person receives. */
+    @Transactional(readOnly = true)
+    public List<Left> left(Authentication auth, UUID orderId) {
+        AppUser me = me(auth);
+        List<Object> args = new ArrayList<>(List.of(orderId, me.getOrgId()));
+        String visible = "";
+        if (!Boolean.TRUE.equals(me.getIsOwner())) {
+            visible = " and hydra_sees_project(po.project_id, ?, 'STOCK_MOVE')";
+            args.add(me.getId());
+        }
+        return jdbc.query("""
+                select l.id, l.item_id, i.name, l.uom, l.qty_ordered,
+                       greatest(l.qty_ordered - coalesce((select sum(r.qty_received) from bon_livraison_line r join bon_livraison b on b.id = r.bon_livraison_id
+                                                          where r.bc_line_id = l.id and b.status = 'POSTED'), 0), 0) as remaining
+                from purchase_order_line l join purchase_order po on po.id = l.purchase_order_id join stock_item i on i.id = l.item_id
+                where po.id = ? and po.org_id = ? and po.status = 'CONFIRMED'""" + visible + " order by l.created_at, l.id",
+                (rs, i) -> new Left(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getBigDecimal(6)), args.toArray());
     }
 
     private List<Row> rows(AppUser me, Filter f, String tail) {

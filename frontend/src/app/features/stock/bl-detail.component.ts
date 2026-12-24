@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { ButtonComponent } from '@app/shared/ui/button.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component'; // PHASE-B-DOC-ACTIONS
 import { MessageService } from 'primeng/api';
@@ -13,20 +13,20 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
 
 @Component({
     selector: 'app-bl-detail',
-    imports: [HistoryComponent, RouterLink, ButtonModule, DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
+    imports: [HistoryComponent, RouterLink, ButtonComponent, DocumentFileActionsComponent], // PHASE-B-DOC-ACTIONS
     template: `
     <section class="bl-detail">
       @if (bl()) {
         <header class="head">
           <div>
-            <h1><i class="pi pi-truck"></i> {{ bl()?.reference || 'BL sans référence' }}</h1>
+            <h1><i class="pi pi-truck"></i> {{ bl()?.reference || 'Livraison sans numéro' }}</h1>
             <p>{{ bl()?.projectName }} — <span class="chip" [style.--c]="sv(bl()!.status).color" [style.--s]="sv(bl()!.status).soft"><i class="pi" [class]="sv(bl()!.status).icon"></i> {{ sv(bl()!.status).label }}</span></p>
           </div>
           <a class="back" [routerLink]="'/stock/receptions'"><i class="pi pi-arrow-left"></i> Retour</a>
         </header>
         <div class="card">
           <div class="info-grid">
-            <div class="info"><label>BC lié</label><span>{{ bl()?.bcReference || '—' }}</span></div>
+            <div class="info"><label>Commande</label><span>{{ bl()?.bcReference || '—' }}</span></div>
             <div class="info"><label>Lieu</label><span>{{ bl()?.locationName || '—' }}</span></div>
             <div class="info"><label>Reçu le</label><span>{{ fmt(bl()?.receivedAt) }}</span></div>
             <div class="info"><label>Lignes</label><span>{{ bl()?.lineCount ?? 0 }}</span></div>
@@ -34,7 +34,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
           @if (bl()?.documentId) {
             <div class="doc-link">
               <i class="pi pi-file-pdf"></i>
-              <span class="doc-label">BL numérisé</span>
+              <span class="doc-label">Bon de livraison</span>
               <!-- PHASE-B-DOC-ACTIONS: shared Ouvrir/Télécharger -->
               <app-document-file-actions [documentId]="bl()?.documentId" [autoLoadLatest]="true" />
             </div>
@@ -50,11 +50,11 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
           @if (bl()?.status === 'CANCELLED') { <p class="cancelled">Cette réception ne compte plus : ses articles sont sortis du stock et la commande les attend de nouveau. Le motif est dans l'historique.</p> }
           @if (canMove() && bl()?.status !== 'CANCELLED') { <div class="actions">
             @if (bl()?.status === 'DRAFT' && canMove()) {
-              <button pButton label="Poster (réceptionner)" icon="pi pi-check" [loading]="posting()" (click)="post()"></button>
-              <button pButton label="Annuler" icon="pi pi-times" severity="danger" [text]="true" (click)="cancel()"></button>
+              <hydra-button kind="main" icon="ok" label="Recevoir" [busy]="posting()" (press)="post()" />
+              <hydra-button icon="remove" label="Abandonner le brouillon" (press)="cancel()" />
             }
             @if (bl()?.status === 'POSTED' && canMove()) {
-              <button pButton label="Annuler la réception" icon="pi pi-undo" severity="danger" [outlined]="true" [loading]="posting()" (click)="takeBack()"></button>
+              <hydra-button icon="redo" label="Annuler la réception" [busy]="posting()" (press)="takeBack()" />
             }
           </div> }
         </div>

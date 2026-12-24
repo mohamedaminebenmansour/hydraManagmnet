@@ -93,6 +93,31 @@ class ReceptionListTest {
         assertThat(names(ok(foreign.get(foreign.signIn(foreign.gerant), API)))).isEmpty();
     }
 
+    /** T127: the second delivery of an order proposes what is left; a draft reception takes nothing. */
+    @Test
+    void whatIsLeftOfAnOrder_forWhoReceivesOnThisChantier() {
+        UUID po = order(company.site, "DEV-7", 0), far = order(otherSite, "DEV-8", 0);
+        UUID line = jdbc.queryForObject("select id from purchase_order_line where purchase_order_id = ?", UUID.class, po);
+        String add = "insert into bon_livraison_line (org_id, bon_livraison_id, bc_line_id, item_id, qty_received, uom, created_by) values (?, ?, ?, ?, ?, 'ML', ?)";
+        jdbc.update(add, company.org, delivery(company.site, "BL-7", "POSTED", 0), line, item, 4, company.gerant);
+        jdbc.update(add, company.org, delivery(company.site, "BL-8", "DRAFT", 0), line, item, 5, company.gerant);
+        String chief = company.signIn(company.member("CHEF_CHANTIER"));
+        String left = ok(company.get(chief, API + "/left?orderId=" + po));
+        assertThat(JsonPath.<Number>read(left, "$[0].ordered").doubleValue()).isEqualTo(10);
+        assertThat(JsonPath.<Number>read(left, "$[0].left").doubleValue()).isEqualTo(6);
+        assertThat(left).doesNotContainIgnoringCase("price");
+        assertThat(ok(company.get(chief, API + "/left?orderId=" + far))).isEqualTo("[]");
+        String orders = API + "/orders?projectId=";
+        assertThat(JsonPath.<List<String>>read(ok(company.get(chief, orders + company.site)), "$[*].order")).containsExactly("DEV-7");
+        assertThat(ok(company.get(chief, orders + otherSite))).isEqualTo("[]");
+        jdbc.update(add, company.org, delivery(company.site, "BL-9", "POSTED", 0), line, item, 6, company.gerant);
+        assertThat(ok(company.get(chief, orders + company.site))).as("fully received: not offered any more").isEqualTo("[]");
+        assertThat(company.get(company.signIn(company.member("DIRECTION")), orders + company.site).statusCode()).isEqualTo(403);
+        assertThat(company.get(company.signIn(company.member("DIRECTION")), API + "/left?orderId=" + po).statusCode()).isEqualTo(403);
+        TestCompany foreign = new TestCompany(jdbc, encoder, port);
+        assertThat(ok(foreign.get(foreign.signIn(foreign.gerant), API + "/left?orderId=" + po))).isEqualTo("[]");
+    }
+
     private UUID delivery(UUID site, String reference, String status, int days) {
         return company.id("""
                 insert into bon_livraison (org_id, project_id, supplier_party_id, status, reference, received_at, location_id, created_by)

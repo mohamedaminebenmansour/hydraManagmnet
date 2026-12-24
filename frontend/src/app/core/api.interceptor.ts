@@ -1,10 +1,15 @@
-import { HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { catchError, map, throwError } from 'rxjs';
 import { AskService } from '@app/shared/ui/ask.service';
 import { changedByOther, withEdition } from './edition';
+
+/** T127: without network the browser answers « Failed to fetch », in English. Every page shows the message of the answer, so it is written here once. */
+export const NO_NETWORK = 'Pas de connexion internet. Vérifiez le réseau, puis réessayez.';
+const said = (err: unknown) => err instanceof HttpErrorResponse && err.status === 0
+  ? new HttpErrorResponse({ error: { code: 'NO_NETWORK', message: NO_NETWORK }, headers: err.headers, status: 0, statusText: err.statusText, url: err.url ?? undefined }) : err;
 
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
@@ -32,7 +37,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
           detail: `Référence : ${reference} — communiquez-la au support.`,
         });
       }
-      return throwError(() => err);
+      return throwError(() => said(err));
     })
   );
 };

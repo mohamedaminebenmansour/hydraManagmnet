@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild, afterNextRender, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -57,6 +57,8 @@ export class StopsComponent {
   protected readonly order = viewChild.required(OrderFormComponent);
   protected readonly settings = viewChild.required(DelayRulesComponent);
   private request: Subscription | null = null;
+  private readonly injector = inject(Injector);
+  private asked: string | null = null;
 
   protected readonly look = stopLook;
   protected readonly views: ListView[] = [{ name: 'À demander', params: { state: 'TO_REQUEST' } }, { name: 'Sans réponse', params: { state: 'WAITING' } }, { name: 'Encore arrêtés', params: { state: 'OPEN' } }];
@@ -88,11 +90,20 @@ export class StopsComponent {
       this.load();
       const id = p.get('arret');
       if (id) { this.api.stop(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: s => this.panel().show(s), error: () => {} }); this.go(this.query(), true); }
+      if (p.has('nouveau')) { this.asked = p.get('nouveau') ?? ''; this.openAsked(); this.go(this.query(), true); }
     });
     this.readOptions();
   }
 
-  protected readOptions(): void { this.api.options().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: o => this.options.set(o), error: () => this.options.set(null) }); }
+  /** T127: `?nouveau=1` (or a chantier) opens the form once its choices are read, like the other pages of the site. */
+  private openAsked(): void {
+    const o = this.options(), site = this.asked;
+    if (site == null || !o?.projects.length) return;
+    this.asked = null;
+    afterNextRender(() => this.form().show(o, null, o.projects.some(p => p.id === site) ? site : ''), { injector: this.injector });
+  }
+
+  protected readOptions(): void { this.api.options().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: o => { this.options.set(o); this.openAsked(); }, error: () => this.options.set(null) }); }
 
   protected load(): void {
     this.request?.unsubscribe();

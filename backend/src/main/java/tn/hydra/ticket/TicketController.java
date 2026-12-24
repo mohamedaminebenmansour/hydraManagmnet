@@ -43,7 +43,7 @@ public class TicketController {
                                       UUID documentId,
                                       String type, String category, String origin,
                                       String locationText, UUID ouvrageId, UUID responsiblePartyId,
-                                      Boolean isPrivate) {}
+                                      Boolean isPrivate, UUID id) {}
 
     public record UpdateTicketRequest(String title, String description, UUID projectId,
                                       UUID assignedToId, String priority,
@@ -151,7 +151,7 @@ public class TicketController {
     public TicketResponse createWithPhotos(@RequestPart("ticket") CreateTicketRequest ticket,
                                            @RequestPart(value = "photos", required = false) List<MultipartFile> photoFiles,
                                            Authentication auth) {
-        return photoService.createWithPhotos(auth, ticket.title(), ticket.description(), ticket.projectId(),
+        return photoService.createWithPhotos(auth, ticket.id(), ticket.title(), ticket.description(), ticket.projectId(),
                 ticket.assignedToId(), ticket.priority(), ticket.startAt(), ticket.dueAt(), ticket.documentId(),
                 ticket.type(), ticket.category(), ticket.origin(),
                 ticket.locationText(), ticket.ouvrageId(), ticket.responsiblePartyId(),

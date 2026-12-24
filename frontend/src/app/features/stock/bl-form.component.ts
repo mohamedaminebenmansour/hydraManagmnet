@@ -1,221 +1,212 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { Router, RouterLink, ActivatedRoute } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { PurchaseService } from '@app/core/services/purchase.service';
-import { StockService } from '@app/core/services/stock.service';
-import { ProjectService } from '@app/core/services/project.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { PurchaseOrder, BonLivraison } from '@app/core/models/stock.model';
+import { BonLivraison } from '@app/core/models/stock.model';
+import { ProjectService } from '@app/core/services/project.service';
+import { PurchaseService } from '@app/core/services/purchase.service';
+import { StockService } from '@app/core/services/stock.service';
+import { num, qty } from '@app/features/field/site-day-words';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { LeftLine, ReceptionApi } from './reception.api';
 
+interface Line extends LeftLine { typed: string }
+
+/**
+ * « Nouvelle réception ». T127: the quantity still to come is proposed (before: the whole order again, refused at the second delivery) and one press on
+ * « Recevoir » puts the articles in the stock; « Garder en brouillon » is for who must count again. `?bcId=` opens it on an order.
+ */
 @Component({
-    selector: 'app-bl-form',
-    imports: [FormsModule, RouterLink, ButtonModule, InputTextModule, InputNumberModule, SelectModule, TextareaModule],
-    template: `
-    <section class="bl-form">
-      <header class="head">
-        <h1>Nouvelle réception</h1>
-        <a class="back" [routerLink]="'/stock/receptions'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Retour</a>
-      </header>
-      <div class="card">
-        <div class="grid">
-          <div class="field">
-            <label for="bl-site">Chantier <span class="req">*</span></label>
-            <p-select inputId="bl-site" [options]="projects()" [(ngModel)]="projectId" placeholder="Choisir le chantier"
-                      optionLabel="name" optionValue="id" filter="true" styleClass="w-100" (onChange)="onProjectChange()" />
-          </div>
-          <div class="field">
-            <label for="bl-bc">Bon de commande</label>
-            <p-select inputId="bl-bc" [options]="confirmedBcs()" [(ngModel)]="bcId" placeholder="Choisir une commande confirmée"
-                      optionLabel="label" optionValue="id" [disabled]="!projectId" styleClass="w-100" (onChange)="onBcChange()" />
-          </div>
-          <div class="field">
-            <label for="bl-place">Lieu de réception <span class="req">*</span></label>
-            <p-select inputId="bl-place" [options]="locationOptions()" [(ngModel)]="locationId" placeholder="Choisir le lieu"
-                      optionLabel="label" optionValue="id" styleClass="w-100" />
-          </div>
-          <div class="field">
-            <label for="bl-ref">N° du bon de livraison</label>
-            <input pInputText id="bl-ref" [(ngModel)]="reference" placeholder="BL-2026-001" />
-          </div>
-          <div class="field field-wide">
-            <label for="bl-notes">Notes</label>
-            <textarea pTextarea id="bl-notes" [(ngModel)]="notes" rows="2"></textarea>
-          </div>
-        </div>
-
-        @if (lines().length > 0) {
-          <div class="lines-section">
-            <h3><i class="pi pi-list"></i> Lignes de réception</h3>
-            <table class="lines-table">
-              <thead><tr><th>Article</th><th class="num">Commandé</th><th class="num">À recevoir</th><th>Unité</th></tr></thead>
-              <tbody>
-                @for (line of lines(); track $index) {
-                  <tr>
-                    <td>{{ line.itemName }}</td>
-                    <td class="num" data-label="Commandé">{{ line.qtyOrdered }}</td>
-                    <td class="num" data-label="À recevoir">
-                      <p-inputNumber locale="fr-FR" [(ngModel)]="line.qtyReceived" mode="decimal" [minFractionDigits]="0" [maxFractionDigits]="3"
-                                     [min]="0" [max]="line.qtyOrdered" styleClass="qty-input" [ariaLabel]="'Quantité reçue : ' + line.itemName" />
-                    </td>
-                    <td data-label="Unité">{{ line.uom }}</td>
-                  </tr>
+  selector: 'app-bl-form',
+  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page title="Nouvelle réception">
+      <div class="form">
+        <hydra-field label="Chantier" for="bl-site">
+          <select id="bl-site" class="hy-input" (change)="pickSite($any($event.target).value)">
+            @if (!site()) { <option value="">Choisir…</option> }
+            @for (p of projects(); track p.id) { <option [value]="p.id" [selected]="p.id === site()">{{ p.name }}</option> }
+          </select>
+        </hydra-field>
+        @if (site()) {
+          <hydra-field label="Commande" for="bl-bc" [help]="orders().length ? '' : 'Rien à recevoir sur ce chantier.'">
+            <select id="bl-bc" class="hy-input" (change)="pickOrder($any($event.target).value)">
+              <option value="" [selected]="!order()">Choisir…</option>
+              @if (order() && !known()) { <option [value]="order()" selected>Commande déjà reçue</option> }
+              @for (o of orders(); track o.id) { <option [value]="o.id" [selected]="o.id === order()">{{ o.label }}</option> }
+            </select>
+          </hydra-field>
+          @if (!order() && photo) {
+            <p class="hint"><hydra-icon name="photo" /> <span>Pas de commande ? Envoyez la photo du bon, le bureau fera la réception.</span>
+              <hydra-button label="Photo d'une livraison" link="/terrain" [params]="{ nouveau: 'RECEPTION' }" /></p>
+          }
+        }
+        @if (failed()) { <hydra-error text="Impossible de lire cette commande." (retry)="pickOrder(order())" /> }
+        @if (lines().length) {
+          <section>
+            <h2>Ce qui est arrivé</h2>
+            @for (l of lines(); track l.lineId; let i = $index) {
+              <div class="line" [class.done]="l.left === 0">
+                <strong>{{ l.item }}</strong>
+                @if (l.left > 0) {
+                  <label><input class="hy-input" inputmode="decimal" [attr.aria-label]="'Quantité reçue, ' + l.item" [value]="l.typed" (input)="type(i, $any($event.target).value)" /> {{ l.uom }}</label>
                 }
-              </tbody>
-            </table>
+                <small [class.bad]="wrong(l)">{{ l.left === 0 ? 'Déjà tout reçu' : 'Reste à recevoir : ' + qty(l.left) + ' ' + l.uom + (l.left === l.ordered ? '' : ' sur ' + qty(l.ordered)) }}</small>
+              </div>
+            }
+          </section>
+          @if (left()) {
+            <hydra-field label="Rangé dans" for="bl-place">
+              <select id="bl-place" class="hy-input" (change)="place.set($any($event.target).value)">
+                @if (!place()) { <option value="">Choisir…</option> }
+                @for (l of places(); track l.id) { <option [value]="l.id" [selected]="l.id === place()">{{ l.label }}</option> }
+              </select>
+            </hydra-field>
+            <hydra-field label="N° du bon de livraison" for="bl-ref" [optional]="true"><input #r id="bl-ref" class="hy-input" maxlength="100" placeholder="Comme sur le papier" [value]="reference()" (input)="reference.set(r.value)" /></hydra-field>
+            <hydra-field label="Note" for="bl-notes" [optional]="true"><textarea #n id="bl-notes" class="hy-input" rows="2" placeholder="Ex. : deux tubes cassés, laissés au camion" [value]="notes()" (input)="notes.set(n.value)"></textarea></hydra-field>
+          }
+        }
+        @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
+        @if (left()) {
+          <div class="save">
+            <hydra-button kind="main" icon="ok" label="Recevoir" [busy]="busy() === 'post'" [disabled]="busy() === 'draft'" (press)="save('post')" />
+            <hydra-button label="Garder en brouillon" [busy]="busy() === 'draft'" [disabled]="busy() === 'post'" (press)="save('draft')" />
           </div>
         }
-
-        <div class="actions">
-          <p-button label="Annuler" [text]="true" routerLink="/stock/receptions" />
-          <p-button label="Créer brouillon" icon="pi pi-save" severity="info" [disabled]="!projectId || !locationId" [loading]="saving()" (onClick)="createDraft()"></p-button>
-        </div>
       </div>
-    </section>
+    </hydra-page>
   `,
-    styles: [`.bl-form { max-width: 800px; }
-    .head { display: flex; flex-wrap: wrap; gap: var(--hy-2); justify-content: space-between; align-items: center; margin-bottom: 16px; }
-    .head h1 { margin: 0; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head h1 i { color: #16a34a; }
-    .back { color: #475569; text-decoration: none; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 18px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field.field-wide { grid-column: 1 / -1; }
-    .field label { font-size: 13px; font-weight: 600; color: #475569; }
-    .req { color: #dc2626; }
-    :host ::ng-deep .w-100 { width: 100%; }
-    :host ::ng-deep textarea { width: 100%; resize: vertical; }
-    .lines-section { border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    .lines-section h3 { font-size: 15px; font-weight: 700; color: #475569; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
-    .lines-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .lines-table th { background: #f8fafc; color: #64748b; font-weight: 600; font-size: 12px; text-transform: uppercase; text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; }
-    .lines-table th.num { text-align: right; }
-    .lines-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; }
-    .lines-table td.num { text-align: right; }
-    :host ::ng-deep .qty-input { width: 100px; }
-    :host ::ng-deep .qty-input input { width: 100%; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
-    @media (max-width: 640px) {
-      .grid { grid-template-columns: minmax(0, 1fr); }
-      .lines-table, .lines-table tbody { display: block; }
-      .lines-table thead { display: none; }
-      .lines-table tr { display: grid; padding: var(--hy-3) 0; border-bottom: 1px solid var(--hy-line); }
-      .lines-table td, .lines-table td.num { display: flex; align-items: center; justify-content: space-between; padding: var(--hy-1) 0; border: 0; }
-      .lines-table td:first-child { font-weight: 700; }
-      .lines-table td[data-label]::before { content: attr(data-label); color: var(--hy-ink-2); }
-    }
-  `]
+  styles: `
+    .form, section { display: grid; gap: var(--hy-4); max-width: 640px; }
+    section { gap: var(--hy-2); }
+    h2, p { margin: 0; }
+    h2 { font-size: var(--hy-text-l); }
+    select { min-width: 0; text-overflow: ellipsis; }
+    .line { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: var(--hy-1) var(--hy-3); align-items: center; padding: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); }
+    .line label { display: flex; align-items: center; gap: var(--hy-2); }
+    .line input { min-width: 0; text-align: end; font-weight: 700; }
+    .line small { grid-column: 1 / -1; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .done { grid-template-columns: 1fr; background: var(--hy-ground); }
+    .hint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); color: var(--hy-ink-2); }
+    .hint span { flex: 1 1 200px; }
+    .line small.bad, .bad { color: var(--hy-bad); font-weight: 600; }
+    p.bad { display: flex; gap: var(--hy-2); }
+    .save { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
+    @media (max-width: 640px) { .save { display: grid; } }
+  `,
 })
-export class BlFormComponent implements OnInit {
-  private purchase = inject(PurchaseService);
-  private stock = inject(StockService);
-  private projectService = inject(ProjectService);
-  private auth = inject(AuthService);
-  private router = inject(Router);
-  private route = inject(ActivatedRoute);
-  private msgs = inject(MessageService);
+export class BlFormComponent {
+  private readonly api = inject(ReceptionApi);
+  private readonly purchase = inject(PurchaseService);
+  private readonly stock = inject(StockService);
+  private readonly router = inject(Router);
+  private readonly msgs = inject(MessageService);
+  private readonly gone = inject(DestroyRef);
+  protected readonly photo = inject(AuthService).can(PERM.FIELD_CREATE);
+  protected readonly qty = qty;
 
-  canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
-  saving = signal(false);
-  projectId: string | null = null;
-  bcId: string | null = null;
-  locationId: string | null = null;
-  reference = '';
-  notes = '';
-  lines = signal<{ bcLineId: string; itemId: string; itemName: string; qtyOrdered: number; qtyReceived: number; uom: string }[]>([]);
-  projects = signal<{ id: string; name: string }[]>([]);
-  confirmedBcs = signal<{ id: string; label: string }[]>([]);
-
-  ngOnInit(): void {
-    this.stock.loadItems().subscribe();
-    this.stock.loadLocations().subscribe(() => this.onlyPlace());
-    this.loadProjects();
-    // Check for ?bcId= in URL (from BC detail "Réceptionner" button)
-    this.route.queryParams.subscribe(p => {
-      if (p['bcId']) {
-        this.bcId = p['bcId'];
-        this.purchase.getBc(p['bcId']).subscribe(bc => {
-          if (bc) {
-            this.projectId = bc.projectId;
-            this.loadOrders();
-            this.onBcChange();
-            this.onlyPlace();
-          }
-        });
-      }
-    });
-  }
-
-  private loadProjects(): void {
-    this.projectService.options().subscribe(opts => {
-      this.projects.set((opts ?? []).map(o => ({ id: o.id, name: o.name })));
-    });
-  }
-
-  locationOptions = computed(() => this.stock.locations().filter(l => l.active).map(l => ({
-    id: l.id,
-    label: `${l.name}${l.type === 'CENTRAL' ? ' (central)' : l.projectName ? ' · ' + l.projectName : ''}`,
+  protected readonly projects = signal<{ id: string; name: string }[]>([]);
+  protected readonly orders = signal<{ id: string; label: string }[]>([]);
+  protected readonly site = signal('');
+  protected readonly order = signal('');
+  protected readonly place = signal('');
+  protected readonly reference = signal('');
+  protected readonly notes = signal('');
+  protected readonly lines = signal<Line[]>([]);
+  protected readonly failed = signal(false);
+  protected readonly problem = signal('');
+  protected readonly busy = signal<'' | 'post' | 'draft'>('');
+  protected readonly known = computed(() => this.orders().some(o => o.id === this.order()));
+  protected readonly left = computed(() => this.lines().some(l => l.left > 0));
+  protected readonly places = computed(() => this.stock.locations().filter(l => l.active).map(l => ({
+    id: l.id, label: `${l.name}${l.type === 'CENTRAL' ? ' (central)' : l.projectName ? ' · ' + l.projectName : ''}`,
   })));
 
-  onProjectChange(): void {
-    this.bcId = null;
-    this.lines.set([]);
-    this.loadOrders();
-    this.onlyPlace();
+  constructor() {
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap.get('bcId');
+    this.stock.loadLocations().pipe(takeUntilDestroyed()).subscribe(() => this.onlyPlace());
+    inject(ProjectService).options().pipe(takeUntilDestroyed()).subscribe(list => {
+      this.projects.set((list ?? []).map(o => ({ id: o.id, name: o.name })));
+      if (!asked && !this.site() && this.projects().length === 1) this.pickSite(this.projects()[0].id);
+    });
+    if (asked) this.purchase.getBc(asked).pipe(takeUntilDestroyed()).subscribe(bc => {
+      if (!bc) return;
+      this.pickSite(bc.projectId);
+      this.pickOrder(bc.id);
+    });
   }
 
-  /** T74: also when the order comes from the address, else the field looked empty while its lines were there. */
-  private loadOrders(): void {
-    if (!this.projectId) return;
-    this.purchase.loadBcs(true, this.projectId, 'CONFIRMED').subscribe(bcs => {
-      this.confirmedBcs.set(bcs.map(bc => ({ id: bc.id, label: [bc.number || bc.reference || 'Sans numéro', bc.supplierName].filter(Boolean).join(' · ') })));
+  protected pickSite(id: string): void {
+    this.site.set(id);
+    this.place.set('');
+    this.orders.set([]);
+    this.pickOrder('');
+    this.onlyPlace();
+    if (id) this.api.orders(id).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      next: list => {
+        if (this.site() !== id) return;
+        this.orders.set(list.map(o => ({ id: o.id, label: [o.order || 'Sans numéro', o.supplierName].filter(Boolean).join(' · ') })));
+        if (!this.order() && list.length === 1) this.pickOrder(list[0].id);
+      },
+      error: () => this.problem.set('Impossible de lire les commandes. Choisissez de nouveau le chantier.'),
+    });
+  }
+
+  protected pickOrder(id: string): void {
+    this.order.set(id);
+    this.lines.set([]);
+    this.failed.set(false);
+    this.problem.set('');
+    if (id) this.api.left(id).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      next: list => { if (this.order() === id) this.lines.set(list.map(l => ({ ...l, typed: l.left > 0 ? qty(l.left) : '' }))); },
+      error: () => this.failed.set(this.order() === id),
     });
   }
 
   /** The chantier has one place: it is chosen, and can still be changed. */
   private onlyPlace(): void {
-    const places = this.stock.locations().filter(l => l.active && l.projectId === this.projectId);
-    if (this.projectId && !this.locationId && places.length === 1) this.locationId = places[0].id;
+    const mine = this.stock.locations().filter(l => l.active && l.projectId === this.site());
+    if (this.site() && !this.place() && mine.length === 1) this.place.set(mine[0].id);
   }
 
-  onBcChange(): void {
-    if (!this.bcId) { this.lines.set([]); return; }
-    this.purchase.getBc(this.bcId).subscribe(bc => {
-      if (bc?.lines) {
-        this.lines.set(bc.lines.map(l => ({
-          bcLineId: l.id, itemId: l.itemId, itemName: l.itemName || '—',
-          qtyOrdered: l.qtyOrdered, qtyReceived: l.qtyOrdered, uom: l.uom,
-        })));
-      }
+  protected type(i: number, typed: string): void { this.lines.update(all => all.map((l, x) => x === i ? { ...l, typed } : l)); this.problem.set(''); }
+
+  /** Not a number, or more than what is left: the server refuses it too. */
+  protected wrong(l: Line): boolean { const n = num(l.typed) ?? 0; return Number.isNaN(n) || n > l.left; }
+
+  private missing(): string {
+    const bad = this.lines().find(l => this.wrong(l));
+    if (bad) return Number.isNaN(num(bad.typed) ?? 0) ? `« ${bad.item} » : la quantité n'est pas un nombre.` : `« ${bad.item} » : il reste ${qty(bad.left)} ${bad.uom} à recevoir. Pour plus, demandez au bureau de changer la commande.`;
+    if (!this.lines().some(l => (num(l.typed) ?? 0) > 0)) return 'Écrivez au moins une quantité reçue.';
+    return this.place() ? '' : 'Choisissez où le matériel est rangé.';
+  }
+
+  protected save(how: 'post' | 'draft'): void {
+    const problem = this.missing();
+    this.problem.set(problem);
+    if (problem || this.busy()) return;
+    this.busy.set(how);
+    this.purchase.createBl({
+      projectId: this.site(), bcId: this.order(), locationId: this.place(), reference: this.reference().trim() || null, notes: this.notes().trim() || null,
+      lines: this.lines().filter(l => (num(l.typed) ?? 0) > 0).map(l => ({ bcLineId: l.lineId, itemId: l.itemId, qtyReceived: num(l.typed), uom: l.uom })),
+    }).pipe(takeUntilDestroyed(this.gone)).subscribe(bl => {
+      if (!bl) return this.busy.set('');
+      if (how === 'draft') return this.done(bl, 'Brouillon gardé', 'Le stock ne change pas encore.');
+      // Refused at this step: the draft is there and the reason is said, nothing has to be typed again.
+      this.purchase.postBl(bl.id).pipe(takeUntilDestroyed(this.gone)).subscribe(ok => ok ? this.done(ok, 'Livraison reçue', 'Le matériel est dans le stock.') : this.done(bl));
     });
   }
 
-  createDraft(): void {
-    if (!this.projectId || !this.locationId) return;
-    this.saving.set(true);
-    const body = {
-      projectId: this.projectId,
-      bcId: this.bcId,
-      locationId: this.locationId,
-      reference: this.reference.trim() || null,
-      notes: this.notes.trim() || null,
-      lines: this.lines().filter(l => l.qtyReceived > 0).map(l => ({
-        bcLineId: l.bcLineId, itemId: l.itemId, qtyReceived: l.qtyReceived, uom: l.uom,
-      })),
-    };
-    this.purchase.createBl(body).subscribe(bl => {
-      this.saving.set(false);
-      if (bl) {
-        this.msgs.add({ severity: 'success', summary: 'BL créé', detail: 'Brouillon — prête à être postée' });
-        this.router.navigate(['/stock/receptions', bl.id]);
-      }
-    });
+  private done(bl: BonLivraison, summary = '', detail = ''): void {
+    this.busy.set('');
+    if (summary) this.msgs.add({ severity: 'success', summary, detail });
+    void this.router.navigate(['/stock/receptions', bl.id]);
   }
 }

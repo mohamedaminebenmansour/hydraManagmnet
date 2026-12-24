@@ -53,6 +53,12 @@ import { ButtonComponent } from './button.component';
     .body { flex: 1; overflow: auto; padding: var(--hy-4) var(--hy-5); }
     footer { padding: var(--hy-3) var(--hy-5); border-top: 1px solid var(--hy-line); }
     footer:empty { display: none; }
+    /* T127, DESIGN-RULES §2: on a phone the button that saves takes the whole width, under the thumb. */
+    @media (max-width: 640px) {
+      header, .body, footer { padding-inline: var(--hy-4); }
+      footer:not(:empty) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-2); }
+      .window footer { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+    }
     .ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); padding: var(--hy-3) var(--hy-5);
       background: var(--hy-wait-soft); color: var(--hy-wait); font-weight: 600; }
     .ask span { flex: 1 1 100%; }

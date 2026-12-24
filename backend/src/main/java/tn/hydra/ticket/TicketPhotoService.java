@@ -95,6 +95,28 @@ public class TicketPhotoService {
                                                           String locationText, UUID ouvrageId, UUID responsiblePartyId,
                                                           boolean isPrivate,
                                                           List<MultipartFile> photos) {
+        return createWithPhotos(auth, null, title, description, projectId, assignedToId, priority, startAt, dueAt, documentId,
+                type, category, origin, locationText, ouvrageId, responsiblePartyId, isPrivate, photos);
+    }
+
+    /**
+     * T127: {@code newId} is chosen by the phone and kept until the server answers, so a second press after a cut never
+     * makes two problems: the ticket already there is given back, without its photos twice.
+     */
+    @Transactional
+    public TicketService.TicketResponse createWithPhotos(Authentication auth, UUID newId,
+                                                          String title, String description,
+                                                          UUID projectId, UUID assignedToId, String priority,
+                                                          java.time.LocalDate startAt, java.time.LocalDate dueAt,
+                                                          UUID documentId,
+                                                          String type, String category, String origin,
+                                                          String locationText, UUID ouvrageId, UUID responsiblePartyId,
+                                                          boolean isPrivate,
+                                                          List<MultipartFile> photos) {
+        if (newId != null) {
+            TicketService.TicketResponse before = alreadySent(auth, newId);
+            if (before != null) return before;
+        }
         if (photos != null) {
             if (photos.size() > MAX_PHOTOS)
                 throw new BusinessRuleException("TOO_MANY_PHOTOS", "10 photos maximum par signalement");
@@ -106,7 +128,7 @@ public class TicketPhotoService {
         if (projectId != null) tickets.requireProjectAccess(me, projectId);
 
         // create the ticket (also publishes the TICKET_CREATED domain event)
-        TicketService.TicketResponse t = tickets.create(auth, title, description, projectId,
+        TicketService.TicketResponse t = tickets.create(auth, newId, title, description, projectId,
                 assignedToId, priority, startAt, dueAt, documentId,
                 type, category, origin, locationText, ouvrageId, responsiblePartyId, isPrivate);
 
@@ -116,6 +138,17 @@ public class TicketPhotoService {
             }
         }
         return t;
+    }
+
+    /** The ticket this phone already sent under this id; null the first time. The lock makes two presses at once wait for each other. */
+    private TicketService.TicketResponse alreadySent(Authentication auth, UUID newId) {
+        AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        jdbc.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> null, "ticket:" + newId);
+        List<Map<String, Object>> found = jdbc.queryForList("select org_id, created_by from ticket where id = ?", newId);
+        if (found.isEmpty()) return null;
+        if (!me.getOrgId().equals(found.get(0).get("org_id")) || !me.getId().equals(found.get(0).get("created_by")))
+            throw new BusinessRuleException("TICKET_ID_USED", "Ce signalement existe déjà. Fermez le formulaire, puis recommencez.");
+        return tickets.get(auth, newId);
     }
 
     // ══════════════════ 2. ADD ONE PHOTO ══════════════════

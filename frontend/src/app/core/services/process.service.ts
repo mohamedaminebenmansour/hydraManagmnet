@@ -211,7 +211,7 @@ export class ProcessService {
   }
 
   private errMsg(err: any, fallback: string): string {
-    return err?.error?.message ?? err?.message ?? fallback;
+    return err?.error?.message ?? fallback;
   }
 
   private errCode(err: any): string | undefined {

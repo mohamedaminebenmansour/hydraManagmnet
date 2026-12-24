@@ -14,7 +14,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-tabs` | Pages of a place, rare ones under « Plus » | `tabs`, `more`, `current` | Own tab bars |
 | `hydra-tab-groups` | Groups above the tabs, for a place with many pages (« Argent », T58) | `groups`, `current` | A second bar of tabs made by hand |
 | `hydra-button` | `main`, `plain`, `danger`, `quiet`; busy state blocks the double click; with `link`, a real link | `kind`, `icon`, `label`, `busy`, `link` | Raw buttons |
-| `hydra-panel` | Side panel, or small window with `kind="window"`; closes with Échap, asks before losing typing | `title`, `kind`, `dirty`, slot `foot` | Dialogs and full-page forms |
+| `hydra-panel` | Side panel, or small window with `kind="window"`; closes with Échap, asks before losing typing; on a phone its buttons take the whole width (T127) | `title`, `kind`, `dirty`, slot `foot` | Dialogs and full-page forms |
 | `AskService` | A question before an action: `if (await asker.ask({ title, text, yes, no, danger }))` | — | `confirm()` of the browser, `p-confirmdialog` |
 | `hydra-status` | Colour + icon + word | `tone` (ok, wait, bad, info, off), `label` | Local tags |
 | `hydra-money` | `12 345,678`, red with sign if negative, « — » if unknown (never 0) | `value`, `signed`, `unit` | Local pipes |
@@ -32,6 +32,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-choice` | Two to four choices side by side, icon + word |
 | `hydra-control-points` | What the company's checks say before an action, with the reason when one is asked; `mayGoOn(points, reason)` tells if the button may be pressed (`docs/modules/platform/controles.md`) |
 | `hydra-reason-button` | An action that takes something back and needs a written reason |
+| `hydra-photos` (T127) | Several photos: the camera first and wide on a phone, each one shown small, « Retirer »; `max`, `hint`, `pdf`. Every form of the site uses it |
 | `hydra-file-input` | Photo on a phone, drop on a PC; reduces photos; 50 Mo |
 | `leaveGuard` | A page with typing not sent asks before leaving |
 | Native `date`, `select`, text with class `hy-input` (`styles/_forms.scss`) | The phone shows its own calendar, list and keyboard |
