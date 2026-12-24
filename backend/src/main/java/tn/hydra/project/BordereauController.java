@@ -4,7 +4,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import tn.hydra.security.FolderAccessService;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,20 +26,25 @@ public class BordereauController {
 
     private final BordereauService bordereau;
     private final BordereauImportService importService;
+    private final FolderAccessService folders;
 
-    public BordereauController(BordereauService bordereau, BordereauImportService importService) {
+    public BordereauController(BordereauService bordereau, BordereauImportService importService, FolderAccessService folders) {
+        this.folders = folders;
         this.bordereau = bordereau;
         this.importService = importService;
     }
 
     // ── VERSIONS ────────────────────────────────────────────────────
 
-    /** GET /api/projects/{projectId}/bordereau/versions — list all versions. */
+    /** GET /api/projects/{projectId}/bordereau/versions — list all versions. The Excel file is named only to who may open its folder (D247). */
     @GetMapping("/versions")
     @PreAuthorize("hasAuthority('PERM_PROJECT_READ')")
     public List<BordereauService.VersionResponse> listVersions(@PathVariable UUID projectId,
                                                                 Authentication auth) {
-        return bordereau.listVersions(auth, projectId);
+        List<BordereauService.VersionResponse> versions = bordereau.listVersions(auth, projectId);
+        Map<UUID, Boolean> may = new HashMap<>();
+        return versions.stream().map(v -> v.sourceDocumentId() == null || may.computeIfAbsent(v.sourceDocumentId(), d -> folders.canReadDocument(auth, d))
+                ? v : v.withoutSource()).toList();
     }
 
     /** POST /api/projects/{projectId}/bordereau/import (multipart .xls/.xlsx) —

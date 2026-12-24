@@ -69,7 +69,11 @@ public class BordereauService {
     public record VersionResponse(UUID id, UUID projectId, int versionNo, String label,
                                   String reason, UUID documentId, String status,
                                   UUID createdBy, Instant createdAt,
-                                  UUID sourceDocumentId, String sourceRevision, UUID sourceRevisionId) {}
+                                  UUID sourceDocumentId, String sourceRevision, UUID sourceRevisionId) {
+        VersionResponse withoutSource() {
+            return new VersionResponse(id, projectId, versionNo, label, reason, documentId, status, createdBy, createdAt, null, null, null);
+        }
+    }
 
     /** Version columns + the id of the source revision (resolved from its label). */
     private static final String VERSION_SELECT = """
