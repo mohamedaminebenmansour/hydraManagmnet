@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** What was paid to one third party (moved out of PartyService with T92, nothing changed). */
+/** What was paid to one third party, and what it paid us (T126). A cancelled operation and its reversal count on no side. */
 @Service
 public class PartyMoneyQuery {
 
@@ -46,7 +46,12 @@ public class PartyMoneyQuery {
             BigDecimal withheld,        // tax kept for the State on these payments: owed to the State, not paid to this party
             int movementCount,          // count of OUT POSTED movements
             LocalDate lastMovementDate, // max(movement_date) among OUT POSTED
-            List<CashSummaryLine> recent // last 10 POSTED OUT movements, ordered desc
+            List<CashSummaryLine> recent, // last 10 POSTED OUT movements, ordered desc
+            BigDecimal received,        // sum IN POSTED amount
+            int receiptCount,
+            LocalDate lastReceiptDate,
+            boolean receives,           // a client contract or a receipt: the page shows what it paid us, and « Encaisser »
+            boolean pays                // a supplier, a subcontractor, somebody we paid, or nobody known as a client: « Payer ce tiers »
     ) {}
 
     /** One line of the recent-movements list inside {@link CashSummary}. */
@@ -82,6 +87,8 @@ public class PartyMoneyQuery {
      *   <li>{@code movementCount} — how many POSTED OUT movements to this party;</li>
      *   <li>{@code lastMovementDate} — most recent POSTED OUT date (when did we
      *       last pay them);</li>
+     *   <li>{@code received}, {@code receiptCount}, {@code lastReceiptDate} — the same for the money it paid us (T126);</li>
+     *   <li>{@code receives}, {@code pays} — which side the page shows; a client that is also a supplier has both;</li>
      *   <li>{@code recent} — last 10 POSTED OUT movements, deep-linkable to the
      *       movement detail view.</li>
      * </ul>
@@ -102,20 +109,34 @@ public class PartyMoneyQuery {
                        py.name as party_name,
                        py.type as party_type,
                        coalesce(sum(m.amount), 0) as total_paid, count(m.id) as movement_count, max(m.movement_date) as last_date,
-                       coalesce(sum(w.amount), 0) as withheld
+                       coalesce(sum(w.amount), 0) as withheld,
+                       i.received, i.receipts, i.last_receipt, i.receipts > 0 or c.client as receives,
+                       py.is_supplier or py.is_sub or count(m.id) > 0 or not (i.receipts > 0 or c.client) as pays
                 from party py
-                left join cash_movement m on m.party_id = py.id and m.org_id = py.org_id and m.status = 'POSTED' and m.movement_type = 'OUT'
+                cross join lateral (
+                     select coalesce(sum(r.amount), 0) as received, count(*) as receipts, max(r.movement_date) as last_receipt
+                       from cash_movement r
+                      where r.party_id = py.id and r.org_id = py.org_id and r.status = 'POSTED' and r.movement_type = 'IN' and r.reverses_id is null
+                        and not exists (select 1 from cash_movement b where b.reverses_id = r.id)
+                        and hydra_sees_money(r.project_id, r.from_pot_id, r.to_pot_id, r.created_by, ?)
+                        and (?::uuid is null or r.project_id = ?::uuid)) i
+                cross join lateral (
+                     select exists (select 1 from mkt_market k where k.party_id = py.id and k.org_id = py.org_id and k.archived_at is null
+                        and hydra_sees_project(k.project_id, ?, 'CASH_READ') and (?::uuid is null or k.project_id = ?::uuid)) as client) c
+                left join cash_movement m on m.party_id = py.id and m.org_id = py.org_id and m.status = 'POSTED' and m.movement_type = 'OUT' and m.reverses_id is null
                      and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
                      and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                      and (?::uuid is null or m.project_id = ?::uuid)
                 left join payment_withholding w on w.movement_id = m.id
                 where py.id = ? and py.org_id = ?
-                group by py.id, py.name, py.type
+                group by py.id, py.name, py.type, py.is_supplier, py.is_sub, i.received, i.receipts, i.last_receipt, c.client
                 """;
         List<Object> aggArgs = new ArrayList<>();
-        aggArgs.add(me.getId());
-        aggArgs.add(projectId);
-        aggArgs.add(projectId);
+        for (int side = 0; side < 3; side++) { // received, contract, paid: the same person and the same chantier
+            aggArgs.add(me.getId());
+            aggArgs.add(projectId);
+            aggArgs.add(projectId);
+        }
         aggArgs.add(partyId);
         aggArgs.add(me.getOrgId());
 
@@ -130,10 +151,6 @@ public class PartyMoneyQuery {
                 : (BigDecimal) agg.get("total_paid");
         // count() returns Long in PostgreSQL via JDBC; cast safely
         int movementCount = ((Number) agg.get("movement_count")).intValue();
-        Object lastDateObj = agg.get("last_date");
-        LocalDate lastDate = lastDateObj == null ? null
-                : (lastDateObj instanceof Date d ? d.toLocalDate()
-                    : LocalDate.parse(lastDateObj.toString()));
 
         // (2) Recent list — last 10 POSTED OUT movements, JOINed with project + pot names
         //     (single query; no per-row lookup)
@@ -146,7 +163,7 @@ public class PartyMoneyQuery {
                 left join project  p  on p.id  = m.project_id
                 left join cash_pot fp on fp.id = m.from_pot_id
                 where m.party_id = ? and m.org_id = ?
-                  and m.movement_type = 'OUT' and m.status = 'POSTED' and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
+                  and m.movement_type = 'OUT' and m.status = 'POSTED' and m.reverses_id is null and not exists (select 1 from cash_movement r where r.reverses_id = m.id)
                   and hydra_sees_money(m.project_id, m.from_pot_id, m.to_pot_id, m.created_by, ?)
                 """);
         List<Object> recentArgs = new ArrayList<>();
@@ -171,20 +188,21 @@ public class PartyMoneyQuery {
                 totalPaid,
                 (BigDecimal) agg.get("withheld"),
                 movementCount,
-                lastDate,
-                recent
+                day(agg.get("last_date")),
+                recent,
+                (BigDecimal) agg.get("received"),
+                ((Number) agg.get("receipts")).intValue(),
+                day(agg.get("last_receipt")),
+                (Boolean) agg.get("receives"),
+                (Boolean) agg.get("pays")
         );
     }
 
     /** Mapper for CashSummaryLine. */
     private static CashSummaryLine toCashSummaryLine(Map<String, Object> row) {
-        Object dateObj = row.get("movement_date");
-        LocalDate movementDate = dateObj == null ? null
-                : (dateObj instanceof Date d ? d.toLocalDate()
-                    : LocalDate.parse(dateObj.toString()));
         return new CashSummaryLine(
                 (UUID) row.get("id"),
-                movementDate,
+                day(row.get("movement_date")),
                 (BigDecimal) row.get("amount"),
                 (String) row.get("movement_type"),
                 (String) row.get("status"),
@@ -196,6 +214,10 @@ public class PartyMoneyQuery {
                 (UUID) row.get("pot_id"),
                 (String) row.get("pot_name")
         );
+    }
+
+    private static LocalDate day(Object value) {
+        return value == null ? null : value instanceof Date d ? d.toLocalDate() : LocalDate.parse(value.toString());
     }
 
     private AppUser currentUser(Authentication auth) {

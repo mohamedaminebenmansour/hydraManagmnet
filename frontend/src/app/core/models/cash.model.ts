@@ -634,6 +634,13 @@ export interface CashSummary {
   movementCount: number;
   lastMovementDate?: string | null;
   recent: CashSummaryLine[];
+  /** T126: what this third party paid us. */
+  received: number;
+  receiptCount: number;
+  lastReceiptDate?: string | null;
+  /** Which side its page shows, decided by the server: a client contract or a receipt; somebody we pay. */
+  receives: boolean;
+  pays: boolean;
 }
 
 /** Map a raw backend row into a CashSummary (with its recent lines). */
@@ -647,6 +654,11 @@ export function mapCashSummary(raw: any): CashSummary {
     withheld: Number(raw?.withheld ?? 0),
     movementCount: Number(raw?.movementCount ?? raw?.movement_count ?? 0),
     lastMovementDate: raw?.lastMovementDate ?? raw?.last_date ?? null,
+    received: Number(raw?.received ?? 0),
+    receiptCount: Number(raw?.receiptCount ?? 0),
+    lastReceiptDate: raw?.lastReceiptDate ?? null,
+    receives: raw?.receives ?? false,
+    pays: raw?.pays ?? true,
     recent: recentRaw.map(r => ({
       id: String(r?.id ?? ''),
       movementDate: String(r?.movementDate ?? r?.movement_date ?? ''),

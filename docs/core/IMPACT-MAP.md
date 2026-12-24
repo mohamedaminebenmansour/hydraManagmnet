@@ -82,7 +82,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mkt_delay_setting` | V122 | market | — |  |
 | `mkt_expected_date` | V110 | market | — |  |
 | `mkt_interest_rate` | V124 | market | — |  |
-| `mkt_market` | V91 | market | config, letter, opening, project, subcontract, tax |  |
+| `mkt_market` | V91 | market | cash, config, letter, opening, project, subcontract, tax |  |
 | `mkt_receipt_place` | V107 | market | — |  |
 | `mkt_retention_back` | V110 | market | — |  |
 | `mkt_service_order` | V122 | market | letter |  |
