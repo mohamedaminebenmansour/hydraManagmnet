@@ -19,6 +19,7 @@ Purchase order (BC) → delivery (BL) → supplier invoice (facture), and their 
 | À valoriser (T37 A8) | `GET /api/purchase-orders/to-price`, `/export`, `PUT /{lineId}`; back `purchase/price/`, front `features/stock/price/`; spec `a-valoriser.md` |
 | Checks before « Confirmer » (T103) | back `purchase/OrderChecks`, `ItemNeeds`, look of the number `common/numbering/NumberFormats`; front `features/stock/order/order-checks*`, `item-needs*`; spec `controles-commande.md` |
 | Cancel a delivery (T120) | back `purchase/DeliveryCancel`, `stock/MoveByHand`; front `bl-detail.component.ts`; spec `annuler-reception.md` |
+| Supplier quotes (T134) | **Spec only**: `devis.md`, waits for the owner |
 | Tables | `item_need`, `purchase_order`, `purchase_order_line`, `bon_livraison`, `bon_livraison_line`, `facture`, `facture_line`, `facture_tax` (taxes of one invoice), `purchase_tax`, `purchase_tax_value` (list of the company); view `purchase_line_state` (V81): ordered, received, invoiced, to invoice and state of each order line |
 | Permissions | `INVOICE_READ`, `INVOICE_WRITE`, `PURCHASE_READ`, `PURCHASE_WRITE`; `STOCK_MOVE` (receives goods: orders to receive, without price) |
 | Tests | `backend/src/test/java/tn/hydra/purchase/` |

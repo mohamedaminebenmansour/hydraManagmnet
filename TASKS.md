@@ -201,6 +201,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T128 | **A phone signs in once, the office stops a lost one**: first part of the server for the phone app (`docs/modules/user/connexion-telephone.md`, V136, D255) | claude | done (PR #250) | `claude/project-thread-au2iw4` | T121 |
 | T132 | **The problems of Excel played on HYDRA**: 24 stopped or said, six gaps to decide (`docs/core/EXCEL-PROBLEMS.md`). Tests and document only, no migration, no decision | account2 | review | `feature/excel-problems` | — |
 | T133 | **A cheque already written is not written a second time from the bank line** (gap G1 of `docs/core/EXCEL-PROBLEMS.md`; rule 2b of `docs/modules/cash/QUI-FAIT-FOI.md`). Extends D154, no migration, no new decision | account2 | review | `feature/excel-problems` | T132 |
+| T134 | **Supplier quotes**: enter, compare on the same material, draft order, keep every price offered (`docs/modules/purchase/devis.md`). Spec written, **not accepted**: no code before the owner answers its §12 (Q1, Q3, Q4 for the first steps) | account2 | blocked | `feature/quotes-spec` | owner |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -223,6 +224,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 ## Handoff notes
 
+- **Supplier quotes, spec only (account2, 2026-12-24)** — T134, branch `feature/quotes-spec`, cut from `feature/excel-problems` (PR 253): merge that one first. The owner wants an AI reader later; D160 is **not** lifted yet (its point (e) asks where the data goes). Next: his answers, then S1.
 - **The problems of Excel (account2, 2026-12-24)** — T132, branch `feature/excel-problems`: `ExcelProblemsTest` (14) and `docs/core/EXCEL-PROBLEMS.md`. No product code changed. Left: the owner chooses which of the gaps G1 to G7 to close; G1 is closed by T133 on the same branch (`cash/bank/BankTwinFinder`, `bank-twins.component.ts`); no file in common with PR 252 except `TASKS.md` and `docs/MAP.md`. Recommended next: G2, G3.
 - **Two last site pages (claude, 2026-12-24)** — T131, branch `claude/project-thread-1gu3ff`, front only. `ticket-detail` is cut in three (`ticket-photos`, `ticket-resolve`); `AskService.askWhy` takes `min` (letters the server wants) and `written` (a reason that could not be sent comes back). Left: `/terrain/:id` (one entry) keeps its old look, the office pages still have PrimeNG dialogs.
 - **The site on a phone (claude, 2026-12-24)** — T127, D254, branch `claude/project-thread-1gu3ff`, no migration. New shared piece `hydra-photos`; `NO_NETWORK` is written once in `api.interceptor`. Merged (PR #249).
