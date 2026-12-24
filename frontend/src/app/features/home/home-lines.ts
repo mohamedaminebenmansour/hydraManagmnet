@@ -84,6 +84,8 @@ export const KINDS: Record<string, Kind> = {
     detail: () => 'Avance, prix, intérêts, indemnité ou travaux en plus', opens: l => ['/a-reclamer', (l.target ? { reclamation: l.target } : { state: 'FOUND,TO_ASK,LATE' }) as Record<string, string>] },
   EXTRA_PRICE: { icon: 'price', one: 'Travail en plus sans prix', many: 'Travaux en plus sans prix',
     detail: () => 'Sans prix, il ne peut pas être demandé au client', opens: (l, can) => can(PERM.EXTRA_WRITE) ? ['/travaux-en-plus', (l.target ? { travail: l.target } : { state: 'TO_PRICE' }) as Record<string, string>] : ['/a-reclamer'] },
+  PHONE_SILENT: { icon: 'late', one: 'Téléphone de chantier sans nouvelles', many: 'Téléphones de chantier sans nouvelles',
+    date: 'Dernier contact le', opens: () => ['/entreprise', { onglet: 'connexion' }] },
   SITE_TEST_CHECK: { icon: 'test', one: 'Essai du chantier à vérifier', many: 'Essais du chantier à vérifier',
     date: 'Le plus ancien :', opens: l => ['/essais-chantier', (l.target ? { essai: l.target } : { state: 'TO_CHECK' }) as Record<string, string>] },
   SITE_TEST_BACK: { icon: 'redo', one: 'Essai à corriger', many: 'Essais à corriger',

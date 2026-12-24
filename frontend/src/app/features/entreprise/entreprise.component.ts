@@ -1,5 +1,6 @@
 import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
@@ -15,8 +16,7 @@ import { GroupementPanelComponent } from './groupement-panel.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
 import { SecondStepRuleComponent } from './second-step-rule.component';
 import { TaxRatesComponent } from './tax-rates.component';
-import {
-  normalizeMf, validateMf, formatMf,
+import { normalizeMf, validateMf, formatMf,
   normalizeRib, validateRib, formatRib, ibanFromRib, formatIban
 } from '@app/shared/tunisian-ids';
 
@@ -409,7 +409,7 @@ export class EntrepriseComponent implements OnInit {
   loadError = signal(false);
   saving = signal(false);
   staleProfile = signal(false);
-  tab = signal('identite');
+  tab = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('onglet') ?? 'identite');
 
   logoUrl = '/api/company/logo';
 

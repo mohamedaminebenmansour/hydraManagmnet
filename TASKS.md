@@ -214,7 +214,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T130 | **The site asks for money and says its team on the phone**, the office answers in one press (`docs/modules/cash/demande-argent.md`, `terrain-mobile.md` SV9 and SV11, V138, D257) | claude | done (PR #252) | `claude/project-thread-au2iw4` | T129 |
 | T140 | **A picture and a name in three languages for each trade and article on the phone**, chosen by a list of words, changeable by the company (`docs/modules/field/images-telephone.md`, V141, D262) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T130 |
 | T141 | **A refusal with a reason in one press and the voice of the office** (`docs/modules/field/refus.md`, V142, D263) | claude | done (PR #255) | `claude/project-thread-au2iw4` | T140 |
-| T142 | **A phone signs in with a code shown by the office**, no e-mail and no password on site (`docs/modules/user/connexion-telephone.md` TP7 to TP10, V143, D264) | claude | review | `claude/project-thread-au2iw4` | T141 |
+| T142 | **A phone signs in with a code shown by the office**, no e-mail and no password on site (`docs/modules/user/connexion-telephone.md` TP7 to TP10, V143, D264) | claude | done | `claude/project-thread-au2iw4` | T141 |
+| T146 | **The office is told when a site phone gives no more news** (2 working days, the company chooses; `docs/modules/user/connexion-telephone.md` TP11, V146) | claude | review | `claude/project-thread-qrug4l` | T142 |
 | T147 | **Rights and files before the trial**: one rule to change a document, a ticket opens only for its readers, kinds of file decided by the server, rights of a new chantier written at once, texts on several lines accepted (no migration, no new decision) | claude | review | `claude/project-thread-exdlix` | — |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
@@ -238,6 +239,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 ## Handoff notes
 
+- **A site phone without news (claude, 2026-12-24)** — T146, V146, no decision. New line `PHONE_SILENT` in « À faire » and the morning e-mail, setting and mark in « Entreprise », « Connexion »; `/entreprise?onglet=…` opens a tab. Left: public holidays are not known; the app says nothing of what waits on the phone. Next free: T147, D266 (D265 is the material), V147.
 - **Catalogue of materials, step C1 (account2, 2026-12-24)** — T136, D259, V145, branch `feature/item-catalogue-v145`, cut from `feature/supplier-quotes-v144`. Merge order: PR 252, PR 253, supplier quotes, then this one. Back `stock/catalogue/`, front `features/stock/catalogue/` (`items-admin.component.ts` is gone). New right `ITEM_WRITE`: the storekeeper no longer creates articles. Everybody signs in again once. Left: T137, T139; the owner's engineer reads the first families.
 - **Supplier quotes, step 1 (account2, 2026-12-24)** — T135, D258, V144, branch `feature/supplier-quotes-v144`, cut from `feature/quotes-spec`. Merge order: PR 252, PR 253, then this one. Back `purchase/quote/`, front `features/stock/quote/`. Left: S2 (choice, reason, draft order, PDF); the buyer creates the missing articles since T136.
 - **Supplier quotes, spec only (account2, 2026-12-24)** — T134, branch `feature/quotes-spec`, cut from `feature/excel-problems` (PR 253): merge that one first. The owner wants an AI reader later; D160 is **not** lifted yet (its point (e) asks where the data goes). Next: his answers, then S1.

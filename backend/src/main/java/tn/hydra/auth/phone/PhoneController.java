@@ -24,6 +24,7 @@ import java.util.UUID;
  *   POST /api/mobile/sign-out    the phone: this phone stops
  *   GET  /api/phones, POST /api/phones/{id}/stop     the office: who manages the accounts
  *   PUT  /api/phones/setting     the office: how long a phone stays signed in
+ *   PUT  /api/phones/silence     the office: after how many working days without news it is told (T146)
  */
 @RestController
 public class PhoneController {
@@ -31,11 +32,16 @@ public class PhoneController {
     private final PhoneSignIn signIn;
     private final PhoneService phones;
     private final PhoneCodes codes;
+    private final PhoneSilence silence;
 
     /** person: whose phone it is. */
     public record CodeFor(@NotNull UUID person) {}
 
-    public PhoneController(PhoneSignIn signIn, PhoneService phones, PhoneCodes codes) {
+    /** days: null = never. */
+    public record SilenceRule(Integer days) {}
+
+    public PhoneController(PhoneSignIn signIn, PhoneService phones, PhoneCodes codes, PhoneSilence silence) {
+        this.silence = silence;
         this.signIn = signIn;
         this.codes = codes;
         this.phones = phones;
@@ -71,4 +77,11 @@ public class PhoneController {
     @PutMapping("/api/phones/setting")
     @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
     public PhoneService.Phones change(@RequestBody PhoneService.Setting body, Authentication auth) { return phones.change(auth, body); }
+
+    @PutMapping("/api/phones/silence")
+    @PreAuthorize("hasAuthority('PERM_ORG_SETTINGS')")
+    public PhoneService.Phones silence(@RequestBody SilenceRule body, Authentication auth) {
+        silence.change(auth, body.days());
+        return phones.list(auth);
+    }
 }

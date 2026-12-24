@@ -3,11 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 /** T128: the phones where the site app is signed in (`docs/modules/user/connexion-telephone.md`). */
-export interface SitePhone { id: string; personName: string; name: string; since: string; lastSeen: string; state: 'ON' | 'STOPPED' | 'SILENT' }
+export interface SitePhone { id: string; personName: string; name: string; since: string; lastSeen: string; state: 'ON' | 'STOPPED' | 'SILENT'; quiet: boolean }
 /** reminderHour: « some entries have not left your phone »; null = never. */
 export interface PhoneSetting { signedInDays: number; voiceSeconds: number; photosOnWifi: boolean; reminderHour: number | null }
-/** people: whose phone I can connect. */
-export interface SitePhones { setting: PhoneSetting; items: SitePhone[]; people: { id: string; name: string }[] }
+/** people: whose phone I can connect. silentDays: working days without news before the office is told; null = never. */
+export interface SitePhones { setting: PhoneSetting; silentDays: number | null; items: SitePhone[]; people: { id: string; name: string }[] }
 /** T142: what connects a phone, once. code: « 4827 1935 ». rows: the squares of the image. */
 export interface PhoneCode { personName: string; code: string; rows: string[]; until: string }
 
@@ -20,4 +20,5 @@ export class PhonesService {
   codeFor(person: string): Observable<PhoneCode> { return this.http.post<PhoneCode>('/api/phones/codes', { person }); }
   stop(phone: string): Observable<void> { return this.http.post<void>(`/api/phones/${phone}/stop`, {}); }
   change(setting: PhoneSetting): Observable<SitePhones> { return this.http.put<SitePhones>('/api/phones/setting', setting); }
+  tellAfter(days: number | null): Observable<SitePhones> { return this.http.put<SitePhones>('/api/phones/silence', { days }); }
 }
