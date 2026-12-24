@@ -13,6 +13,7 @@ import { ControlsComponent } from './controls.component';
 import { FolderDefaultsComponent } from './folder-defaults.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
+import { SecondStepRuleComponent } from './second-step-rule.component';
 import { TaxRatesComponent } from './tax-rates.component';
 import {
   normalizeMf, validateMf, formatMf,
@@ -23,7 +24,7 @@ import {
     selector: 'app-entreprise',
     imports: [
         HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
+        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, SecondStepRuleComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
     <div class="page">
@@ -125,14 +126,15 @@ import {
           <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails</button>
           <button class="tab" [class.active]="tab() === 'controles'" (click)="tab.set('controles')">Contrôles</button>
           <button class="tab" [class.active]="tab() === 'dossiers'" (click)="tab.set('dossiers')">Dossiers</button>
+          <button class="tab" [class.active]="tab() === 'connexion'" (click)="tab.set('connexion')">Connexion</button>
         </div>
 
         @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
         @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
         @if (tab() === 'dossiers') { <div class="tab-content"><app-folder-defaults /></div> }
         @if (tab() === 'emails') { <div class="tab-content"><app-notice-settings /></div> }
+        @if (tab() === 'connexion') { <div class="tab-content"><app-second-step-rule /></div> }
 
-        <!-- Identité tab -->
         @if (tab() === 'identite') {
           <div class="tab-content">
             <div class="fields">
@@ -180,7 +182,6 @@ import {
           </div>
         }
 
-        <!-- Adresse tab -->
         @if (tab() === 'adresse') {
           <div class="tab-content">
             <div class="fields">
@@ -678,12 +679,11 @@ export class EntrepriseComponent implements OnInit {
   }
 
   private switchToTabOf(field: string): void {
-    const idFields = ['raisonSociale', 'nomCommercial', 'formeJuridique', 'matriculeFiscal', 'rne', 'capital'];
-    const addrFields = ['adresse', 'codePostal', 'ville', 'gouvernorat', 'telephone', 'email', 'siteWeb'];
-    const banqueFields = ['banque', 'rib'];
-    if (idFields.includes(field)) this.tab.set('identite');
-    else if (addrFields.includes(field)) this.tab.set('adresse');
-    else if (banqueFields.includes(field)) this.tab.set('banque');
+    const fields = {
+      identite: ['raisonSociale', 'nomCommercial', 'formeJuridique', 'matriculeFiscal', 'rne', 'capital'], banque: ['banque', 'rib'],
+      adresse: ['adresse', 'codePostal', 'ville', 'gouvernorat', 'telephone', 'email', 'siteWeb'] };
+    const place = Object.entries(fields).find(([, names]) => names.includes(field));
+    if (place) this.tab.set(place[0]);
   }
 
   // ── Logo ──────────────────────────────────────────────────────────────

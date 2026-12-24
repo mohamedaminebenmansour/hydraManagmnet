@@ -18,6 +18,7 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
       if (err.status === 403 && err?.error?.code === 'PASSWORD_CHANGE_REQUIRED') {
         router.navigate(['/premiere-connexion']);
       }
+      if (err.status === 403 && err?.error?.code === 'SECOND_STEP_REQUIRED') router.navigate(['/deux-etapes']);
       // T79: someone else changed the record. What was typed stays on the screen until the person asks for the present version.
       if (changedByOther(err)) {
         void asker.ask({ title: 'Quelqu\'un a changé ces données avant vous', yes: 'Voir la version actuelle', no: 'Garder ma saisie à l\'écran',

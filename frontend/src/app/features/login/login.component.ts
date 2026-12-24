@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../core/auth.service';
+import { AuthService, codeNeeded } from '../../core/auth.service';
 import { ButtonComponent } from '../../shared/ui/button.component';
 import { ErrorComponent } from '../../shared/ui/error.component';
 import { IconComponent } from '../../shared/ui/icon.component';
@@ -24,6 +24,23 @@ export function loginError(err: { status?: number; error?: { message?: string } 
   template: `
     <div class="picture" aria-hidden="true"></div>
     <main>
+      @if (step() === 'code') {
+      <form (ngSubmit)="submitCode()" novalidate>
+        <div class="logo"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</div>
+        <h1>Votre code</h1>
+        <p class="help">Ouvrez l'application de codes sur votre téléphone et tapez les 6 chiffres affichés pour HYDRA. Téléphone perdu ? Tapez un code de secours.</p>
+        @if (error()) { <hydra-error [text]="error()" [canRetry]="false" /> }
+        <label for="code">Code à 6 chiffres, ou code de secours
+          <input id="code" name="code" class="code" type="text" autocomplete="one-time-code" inputmode="text" autocapitalize="characters" spellcheck="false"
+                 [ngModel]="code()" (ngModelChange)="code.set($event)" autofocus /></label>
+        @if (deviceDays()) {
+          <label class="known"><input type="checkbox" name="remember" [ngModel]="remember()" (ngModelChange)="remember.set($event)" />
+            Ne plus demander sur cet appareil pendant {{ deviceDays() }} jours</label>
+        }
+        <hydra-button label="Entrer" icon="signIn" kind="main" type="submit" [busy]="loading()" />
+        <hydra-button label="Revenir au mot de passe" kind="quiet" (press)="back()" />
+      </form>
+      } @else {
       <form (ngSubmit)="submit()" novalidate>
         <div class="logo"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</div>
         <h1>Bonjour</h1>
@@ -38,6 +55,7 @@ export function loginError(err: { status?: number; error?: { message?: string } 
         <hydra-button label="Se connecter" icon="signIn" kind="main" type="submit" [busy]="loading()" />
         <a routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
       </form>
+      }
     </main>
   `,
   styles: `
@@ -51,6 +69,10 @@ export function loginError(err: { status?: number; error?: { message?: string } 
     input { width: 100%; min-height: 48px; padding: 0 var(--hy-3); border: 1px solid var(--hy-field-line); border-radius: var(--hy-r);
       background: var(--hy-surface); color: var(--hy-ink); font-size: 16px; }
     input:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+    .help { margin: 0; color: var(--hy-ink-2); }
+    .code { font-size: var(--hy-text-l); letter-spacing: .12em; }
+    .known { display: flex; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch); cursor: pointer; }
+    .known input { flex: none; width: 20px; min-height: 20px; accent-color: var(--hy-brand); }
     .done { display: flex; align-items: center; gap: var(--hy-2); margin: 0; padding: var(--hy-3); border-radius: var(--hy-r);
       background: var(--hy-ok-soft); color: var(--hy-ok); font-weight: 600; }
     a { display: flex; align-items: center; justify-content: center; min-height: var(--hy-touch); color: var(--hy-brand); font-weight: 600; }
@@ -69,6 +91,11 @@ export class LoginComponent {
   protected readonly password = signal('');
   protected readonly error = signal('');
   protected readonly loading = signal(false);
+  /** T121: « code » once the password is good and this person has the sign-in in two steps. */
+  protected readonly step = signal<'password' | 'code'>('password');
+  protected readonly code = signal('');
+  protected readonly remember = signal(false);
+  protected readonly deviceDays = signal(0);
   /** U3: ?reset=ok → « Mot de passe modifié. Connectez-vous. » */
   protected readonly resetOk = new URLSearchParams(window.location.search).get('reset') === 'ok';
 
@@ -81,11 +108,42 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set('');
     this.auth.login(this.email().trim(), this.password()).subscribe({
-      next: () => this.router.navigate(['/']),
+      next: r => {
+        if (!codeNeeded(r)) { this.router.navigate(['/']); return; }
+        this.deviceDays.set(r.deviceDays);
+        this.code.set('');
+        this.loading.set(false);
+        this.step.set('code');
+      },
       error: err => {
         this.error.set(loginError(err));
         this.loading.set(false);
       },
     });
+  }
+
+  submitCode(): void {
+    if (this.loading()) return;
+    if (!this.code().trim()) {
+      this.error.set('Tapez le code affiché sur votre téléphone.');
+      return;
+    }
+    this.loading.set(true);
+    this.error.set('');
+    this.auth.sendCode(this.code().trim(), this.remember()).subscribe({
+      next: () => this.router.navigate(['/']),
+      error: err => {
+        this.loading.set(false);
+        this.code.set('');
+        if (err?.error?.code === 'SIGN_IN_AGAIN') this.back();
+        this.error.set(err?.error?.message ?? loginError(null));
+      },
+    });
+  }
+
+  protected back(): void {
+    this.step.set('password');
+    this.password.set('');
+    this.error.set('');
   }
 }

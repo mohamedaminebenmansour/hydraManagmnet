@@ -30,15 +30,19 @@ public class SessionRules extends OncePerRequestFilter {
             "CASH_GAP_DECIDE", "RIB_APPROVE", "BANK_READ", "BANK_RECONCILE", "PERIOD_CLOSE", "PERIOD_REOPEN", "INVOICE_WRITE",
             "USER_CREATE", "USER_UPDATE", "USER_DEACTIVATE", "ROLE_ASSIGN", "ROLE_MANAGE", "PROCESS_ADMIN", "PARTY_ADMIN", "ORG_SETTINGS");
 
+    /** permissions: as PermissionService gives them, « PERM_X ». */
+    public static boolean sensitive(Collection<String> permissions) {
+        return permissions.stream().anyMatch(p -> SENSITIVE.contains(p.replaceFirst("^PERM_", "")));
+    }
+
     /** A number known before the login must not open the account after it. */
     public static void renewNumber(HttpServletRequest request) {
         if (request.getSession(false) != null) request.changeSessionId();
     }
 
-    /** permissions: as PermissionService gives them, « PERM_X ». */
     public static void started(HttpSession session, Collection<String> permissions) {
         session.setAttribute(LOGIN_AT, System.currentTimeMillis());
-        Duration idle = permissions.stream().anyMatch(p -> SENSITIVE.contains(p.replaceFirst("^PERM_", ""))) ? SENSITIVE_IDLE : IDLE;
+        Duration idle = sensitive(permissions) ? SENSITIVE_IDLE : IDLE;
         session.setMaxInactiveInterval((int) idle.toSeconds());
     }
 

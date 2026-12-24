@@ -51,6 +51,7 @@ public class SecurityConfig {
                     .ignoringRequestMatchers("/api/auth/forgot-password", "/api/auth/reset-password"))
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/api/auth/login").permitAll()
+                    .requestMatchers("/api/auth/login/code").permitAll()
                     .requestMatchers("/api/auth/password-policy").permitAll()
                     .requestMatchers("/api/auth/mail-status").permitAll()
                     .requestMatchers("/api/auth/forgot-password").permitAll()

@@ -32,6 +32,7 @@ RESTIC_PASSWORD=$(cat "$T/paper")
 HYDRA_HEARTBEAT_URL=http://127.0.0.1:18099/hydra
 HYDRA_DB_OWNER_PASSWORD=$(openssl rand -hex 24)
 HYDRA_DB_APP_PASSWORD=$(openssl rand -hex 24)
+HYDRA_SECRET_KEY=$(openssl rand -hex 24)
 OWNER_EMAIL=owner@test.local
 OWNER_PASSWORD=$(openssl rand -hex 24)
 ENV
