@@ -86,6 +86,7 @@ La version mobile (chantier) vient plus tard. Les fiches bureau ne dépendent pa
 | 53 | `53-ROLES-PROBLEMES-ALERTES-VALIDATION.md` | Study D (one subcontracted project, six records compared): vente / achat of a subcontractor, problems and time lost per role, how ERPs solve them, alert catalogue W-01–W-20, gates G0–G8, controls engine, T38–T42 | before T26, T27, T38 |
 | 52 | `52-QUESTIONS-GERANT-PAR-CATEGORIE.md` | **Toutes** les questions encore ouvertes au gérant, au comptable et aux ingénieurs, sans doublon, par catégorie ; les 12 à poser en premier ; ce qui est déjà répondu | avant chaque entretien |
 | 54 | `54-DOSSIER-MARCHE-COMPLET-PAR-ROLE.md` | Study E (a whole public-works file read by role): délai lost on paper, change without avenant, Excel ≠ signed paper, sub-contracting without contract, margin not computable, tests billed without PV; rules R-54-01–13; T94–T97 | before T94–T97 |
+| 56 | `56-ARGENT-TERRAIN-SOUS-TRAITANTS-BC-BL.md` | Study (24/12/2026): one BC, BL or invoice for several ST; catalogue of BC/BL problems and signals; ST without account or status, invoice in another name (Tunisian law with sources, legal ways, 4 African countries); verdict and ranked builds; 10 questions | before any task on reception, avoirs, sharing a document or paying an ST through another person |
 | — | `modules/_MODELE-FICHE.md` | Ancien modèle de fiche, remplacé par `docs/product/MODULE-SPEC-TEMPLATE.md` (D149) | ne plus utiliser |
 
 Fiches module : `docs/modules/<module>/` (D149).
