@@ -47,6 +47,8 @@
 | A new control | 🔧 | Copy `B/check/AdvanceCapCheck.java`: one class per control | `T/check/CheckTest.java` |
 | Calculation of the client décompte | 🔧 | `B/market/Decompte.java` (pure calculation) | `T/market/DecompteTest.java` |
 | Delays to ask a stop, alerts before the end, usual penalty, causes, proof: warn or block | ⚙ | `/arrets`, « Règles » | `T/market/delay/DelayTest.java` |
+| Extra works: days to ask the client, photo required, causes | ⚙ | `/travaux-en-plus`, « Règles »; causes in `/entreprise`, tab « Contrôles » | `T/market/extra/ExtraWorkTest.java` |
+| Tests of the site: photo, second person, measures with their limits, days before the result | ⚙ | `/essais-chantier`, « Règles » | `T/quality/site/SiteTestTest.java` |
 | How the end of a contract and its penalty are calculated | 🔧 | `B/market/delay/DelayClock.java` (pure calculation) | `T/market/delay/DelayClockTest.java` |
 | Number of the letters, their models, delays, signatory | ⚙ | `/courriers`, « Règles » | `T/letter/LetterTest.java` |
 | Where a letter is, what is late; the words a model may use | 🔧 | `B/letter/LetterRules.java`, `B/letter/LetterDraft.java` | `T/letter/LetterRulesTest.java` |

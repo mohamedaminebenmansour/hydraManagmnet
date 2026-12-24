@@ -358,6 +358,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D251 (24/12/2026, owner's go, T122)**: a work that is not in the contract is written the same day by the site, with a photo and no price; the office prices it; all the priced works of a chantier are one request in « Argent à réclamer », and none is asked twice. It writes no money. Days, photo, causes and letter belong to the company. `docs/modules/market/travaux-en-plus.md` TP1 to TP8.
 
+**D252 (24/12/2026, owner's go, T123)**: a test is noted on the site with a photo and its measures; it counts for billing only once another person has accepted it, and then it is the report of T96. HYDRA gives no technical limit: the company copies those of its contract. A result of the laboratory is awaited until a day, then reminded. Photo, second person, measures, limits and days belong to the company. `docs/modules/market/essais-chantier.md` EC1 to EC8.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:
