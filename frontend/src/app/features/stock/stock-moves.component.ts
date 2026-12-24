@@ -55,10 +55,10 @@ import {
                   optionLabel="label" optionValue="id"
                   (onChange)="reload()" styleClass="filter-sel" />
         <div class="pager">
-          <button pButton icon="pi pi-angle-left" [text]="true" [disabled]="page() === 0"
+          <button aria-label="Page précédente" pButton icon="pi pi-angle-left" [text]="true" [disabled]="page() === 0"
                   (click)="prevPage()" pTooltip="Page précédente" tooltipPosition="top"></button>
           <span class="pager-info">Page {{ page() + 1 }} · {{ total() }} mvt(s)</span>
-          <button pButton icon="pi pi-angle-right" [text]="true"
+          <button aria-label="Page suivante" pButton icon="pi pi-angle-right" [text]="true"
                   [disabled]="(page() + 1) * pageSize >= total()"
                   (click)="nextPage()" pTooltip="Page suivante" tooltipPosition="top"></button>
         </div>
@@ -140,7 +140,7 @@ import {
                   <td class="c-note">{{ m.note ?? '—' }}</td>
                   @if (canMove()) {
                     <td class="col-actions">
-                      <button pButton icon="pi pi-undo" [text]="true" severity="warn"
+                      <button aria-label="Inverser ce mouvement" pButton icon="pi pi-undo" [text]="true" severity="warn"
                               pTooltip="Inverser ce mouvement" tooltipPosition="left"
                               (click)="openReverse(m)"></button>
                     </td>

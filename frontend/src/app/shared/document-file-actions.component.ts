@@ -32,7 +32,7 @@ import { DocumentService, OpenOutcome, isPreviewable } from '@app/core/services/
       @if (variant === 'compact') {
         <!-- COMPACT: icon-only buttons with tooltips — for dense table rows -->
         <button pButton type="button"
-                class="dfa-btn dfa-open"
+                class="dfa-btn dfa-open" aria-label="Ouvrir le fichier"
                 icon="pi pi-external-link"
                 [text]="true" [rounded]="true" size="small"
                 severity="info"
@@ -43,7 +43,7 @@ import { DocumentService, OpenOutcome, isPreviewable } from '@app/core/services/
                 (click)="open()">
         </button>
         <button pButton type="button"
-                class="dfa-btn dfa-download"
+                class="dfa-btn dfa-download" aria-label="Télécharger le fichier"
                 icon="pi pi-download"
                 [text]="true" [rounded]="true" size="small"
                 [disabled]="!documentId || loading()"

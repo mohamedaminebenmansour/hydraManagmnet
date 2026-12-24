@@ -8,6 +8,11 @@ import { MessageService } from 'primeng/api';
 import { VoucherCardComponent } from '@app/features/cash/voucher/voucher-card.component';
 import { PaymentWithholdingComponent } from '@app/features/cash/withholding/payment-withholding.component';
 import { PaymentRibComponent } from '@app/features/cash/rib/payment-rib.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { StatusComponent } from '@app/shared/ui/status.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
+import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ProcessService } from '@app/core/services/process.service';
 import { AuthService } from '@app/core/auth.service';
 import {
@@ -40,77 +45,33 @@ import {
     imports: [
         FormsModule, RouterLink,
         ButtonModule, DialogModule, TextareaModule, PaymentRibComponent, PaymentWithholdingComponent, VoucherCardComponent,
+        PageComponent, ButtonComponent, StatusComponent, LoadingComponent, EmptyComponent,
     ],
     styleUrl: './approval-desk.component.scss',
     template: `
-    <section class="desk">
-      <nav class="desk-bc">
-        <a routerLink="/mes-actions"><i class="pi pi-check-square"></i> Mes actions</a>
-        <i class="pi pi-angle-right"></i>
-        <span>Dossier de validation</span>
-      </nav>
+    <hydra-page class="desk" title="Dossier de validation" [sub]="desk()?.currentStepName ?? ''">
+      <hydra-button action kind="quiet" icon="back" label="Mes actions" link="/mes-actions" />
 
       @if (loading()) {
-        <div class="desk-loading"><i class="pi pi-spin pi-spinner"></i> Chargement du dossier…</div>
+        <hydra-loading />
       } @else if (desk()) {
         @let d = desk()!;
 
-        <!-- ── STEP BANNER: which step, which role, can I act? ── -->
-        <div class="step-banner" [class.role-finance]="d.currentStepRole === 'FINANCE'"
-             [class.role-owner]="d.currentStepRole === 'OWNER'">
-          <div class="sb-left">
-            <div class="sb-step">
-              <span class="sb-step-name">{{ d.currentStepName }}</span>
-              <span class="sb-role-chip">{{ roleLabel(d.currentStepRole) }}</span>
-            </div>
-            @if (d.assigneeName) {
-              <div class="sb-assignee">
-                <i class="pi pi-user"></i>
-                {{ d.assigneeName }}
-              </div>
-            }
+        <!-- What is paid, to whom, for which project; and whose turn it is -->
+        <header class="card what">
+          <div class="who">
+            <strong>{{ d.partyName || d.movementLabel || 'Paiement sans libellé' }}</strong>
+            @if (d.partyName) { <span>{{ d.movementLabel || 'Paiement sans libellé' }}</span> }
+            <span>{{ d.projectName || 'Projet inconnu' }}@if (d.partyType === 'SUB') { · sous-traitant } @if (d.partyType === 'SUPPLIER') { · fournisseur }</span>
           </div>
-          <div class="sb-right">
-            @if (d.canComplete) {
-              <span class="sb-badge sb-badge-act"><i class="pi pi-bolt"></i> À votre action</span>
-            } @else {
-              <span class="sb-badge sb-badge-readonly"><i class="pi pi-eye"></i> Lecture seule</span>
-            }
-          </div>
-        </div>
-
-        <!-- ── HEADER: Projet | Tiers | big "À payer" ── -->
-        <header class="desk-hero">
-          <div class="hero-left">
-            <div class="hero-project">
-              <i class="pi pi-briefcase"></i>
-              <span>{{ d.projectName || 'Projet inconnu' }}</span>
-            </div>
-            @if (d.partyName) {
-              <div class="hero-party">
-                <i class="pi pi-users"></i>
-                <span>{{ d.partyName }}</span>
-                @if (d.partyType === 'SUB') { <small>sous-traitant</small> }
-                @if (d.partyType === 'SUPPLIER') { <small>fournisseur</small> }
-              </div>
-            }
-            <div class="hero-label">{{ d.movementLabel || 'Paiement sans libellé' }}</div>
-          </div>
-          <div class="hero-amount">
-            <div class="ha-label">À payer</div>
-            <div class="ha-value">{{ fmt(d.assessedAmount) }}</div>
-            <div class="ha-status">
-              <i class="pi" [class]="statusIcon(d.movementStatus)"></i>
-              {{ statusLabel(d.movementStatus) }}
-            </div>
+          <div class="amount"><span>À payer</span><strong>{{ fmt(d.assessedAmount) }}</strong></div>
+          <div class="turn">
+            @if (d.canComplete) { <hydra-status tone="wait" label="À votre action" /> } @else { <hydra-status tone="off" icon="read" label="Lecture seule" /> }
+            <span>{{ roleLabel(d.currentStepRole) }}@if (d.assigneeName) { · {{ d.assigneeName }} }</span>
+            <span>{{ statusLabel(d.movementStatus) }}</span>
+            @if (d.movementId) { <a [routerLink]="['/tresorerie/operations', d.movementId]">Fiche mouvement complète</a> }
           </div>
         </header>
-
-        @if (d.movementId) {
-          <a [routerLink]="['/tresorerie/operations', d.movementId]" class="desk-movement-link">
-            <i class="pi pi-external-link"></i> Fiche mouvement complète
-          </a>
-        }
 
         @if (d.movementId) { <app-payment-withholding [movementId]="d.movementId" /> }
         @if (d.movementId) { <app-voucher-card [movementId]="d.movementId" /> }
@@ -147,40 +108,13 @@ import {
           </section>
         }
 
-        <!-- ── META CHIPS: Mode, Bon, Nature, Date, Caisse ── -->
         <section class="desk-meta">
-          <div class="meta-chip" [style.--chip-color]="'#0891b2'">
-            <i class="pi" [class]="modeIcon(d.paymentMode)"></i>
-            <span>{{ modeLabel(d.paymentMode) }}</span>
-          </div>
-          @if (d.voucherNo) {
-            <div class="meta-chip" [style.--chip-color]="'#7c3aed'">
-              <i class="pi pi-ticket"></i>
-              <span>Carnet papier {{ d.voucherNo }}</span>
-            </div>
-          }
-          @if (d.nature) {
-            <div class="meta-chip" [style.--chip-color]="'#0e7490'">
-              <i class="pi pi-tag"></i>
-              <span>{{ natureLabel(d.nature) }}</span>
-            </div>
-          }
-          <div class="meta-chip" [style.--chip-color]="'#64748b'">
-            <i class="pi pi-calendar"></i>
-            <span>{{ formatDate(d.movementDate) }}</span>
-          </div>
-          @if (d.fromPotName) {
-            <div class="meta-chip" [style.--chip-color]="'#b45309'">
-              <i class="pi pi-building"></i>
-              <span>{{ d.fromPotName }}</span>
-            </div>
-          }
-          @if (d.paymentRef) {
-            <div class="meta-chip" [style.--chip-color]="'#475569'">
-              <i class="pi pi-file"></i>
-              <span>Réf: {{ d.paymentRef }}</span>
-            </div>
-          }
+          <span><i class="pi" [class]="modeIcon(d.paymentMode)" aria-hidden="true"></i>{{ modeLabel(d.paymentMode) }}</span>
+          @if (d.voucherNo) { <span><i class="pi pi-ticket" aria-hidden="true"></i>Carnet papier {{ d.voucherNo }}</span> }
+          @if (d.nature) { <span><i class="pi pi-tag" aria-hidden="true"></i>{{ natureLabel(d.nature) }}</span> }
+          <span><i class="pi pi-calendar" aria-hidden="true"></i>{{ formatDate(d.movementDate) }}</span>
+          @if (d.fromPotName) { <span><i class="pi pi-building" aria-hidden="true"></i>{{ d.fromPotName }}</span> }
+          @if (d.paymentRef) { <span><i class="pi pi-file" aria-hidden="true"></i>Réf : {{ d.paymentRef }}</span> }
         </section>
 
         <!-- ── DOCUMENT BLOCK ── -->
@@ -264,11 +198,9 @@ import {
               <div class="da-hint"><i class="pi pi-info-circle"></i> Vous autorisez la sortie de caisse pour le montant À payer.</div>
             }
             <div class="da-btns">
-              <button pButton label="Rejeter" icon="pi pi-times" severity="danger"
-                      [outlined]="true" [disabled]="acting()"
-                      (click)="openRejectDialog()"></button>
+              <hydra-button label="Rejeter" icon="close" [disabled]="acting()" (press)="openRejectDialog()" />
               @if (d.canComplete) {
-                <button pButton label="Approuver" icon="pi pi-check" [disabled]="!canApprove(d) || acting()" (click)="approve()"></button>
+                <hydra-button kind="main" label="Approuver" icon="approve" [busy]="acting()" [disabled]="!canApprove(d)" (press)="approve()" />
               }
             </div>
             @if (d.requiresAttachment && !d.hasAttachment) {
@@ -278,22 +210,17 @@ import {
               </div>
             }
           }
-          <button pButton label="Retour" icon="pi pi-arrow-left" severity="secondary"
-                  [text]="true" routerLink="/mes-actions"></button>
         </section>
       } @else {
-        <div class="desk-error">
-          <i class="pi pi-exclamation-circle"></i>
-          <p>Dossier introuvable ou vous n'avez pas accès.</p>
-        </div>
+        <hydra-empty icon="info" text="Dossier introuvable, ou vous n'y avez pas accès." />
       }
 
       <!-- ── REJECT DIALOG (comment required) ── -->
       <p-dialog header="Rejeter le paiement" [(visible)]="rejectOpen"
                 [modal]="true" [style]="{ width: '480px' }" [dismissableMask]="false">
         <div class="reject-form">
-          <label>Motif du rejet <span class="req">*</span></label>
-          <textarea pInputTextarea [(ngModel)]="rejectComment" rows="4"
+          <label for="reject-why">Motif du rejet <span class="req">*</span></label>
+          <textarea id="reject-why" pInputTextarea [(ngModel)]="rejectComment" rows="4"
                     placeholder="Ex: Facture non conforme — revoir le tronçon 3…"></textarea>
           <small>Le commentaire est obligatoire et apparaîtra dans l'historique.</small>
         </div>
@@ -306,7 +233,7 @@ import {
                   (click)="confirmReject()"></button>
         </ng-template>
       </p-dialog>
-    </section>
+    </hydra-page>
   `
 })
 export class ApprovalDeskComponent implements OnInit {
@@ -346,6 +273,7 @@ export class ApprovalDeskComponent implements OnInit {
   }
   varianceText(d: ApprovalDesk): string {
     if (d.varianceAmount == null) return '—';
+    if (!this.hasVariance(d)) return 'Aucun';
     const sign = d.varianceAmount > 0 ? '−' : '+';
     return `${sign}${fmt(Math.abs(d.varianceAmount))}`;
   }
@@ -426,14 +354,6 @@ export class ApprovalDeskComponent implements OnInit {
       case 'POSTED': return 'Comptabilisé';
       case 'VOID': return 'Annulé';
       default: return s;
-    }
-  }
-  statusIcon(s: string): string {
-    switch (s?.toUpperCase()) {
-      case 'DRAFT': return 'pi-pencil';
-      case 'POSTED': return 'pi-check-circle';
-      case 'VOID': return 'pi-ban';
-      default: return 'pi-circle';
     }
   }
   stepStatusIcon(s: string): string {

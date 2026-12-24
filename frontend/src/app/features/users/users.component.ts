@@ -86,7 +86,7 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
       @if (activeChips().length > 0) {
         <div class="chips">
           @for (chip of activeChips(); track chip) {
-            <span class="chip">{{ chip.label }} <button class="chip-x" (click)="chip.remove()">×</button></span>
+            <span class="chip">{{ chip.label }} <button type="button" class="chip-x" aria-label="Retirer ce filtre" (click)="chip.remove()">×</button></span>
           }
         </div>
       }

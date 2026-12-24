@@ -53,9 +53,9 @@
     </div>
 
     <div class="pager">
-      <p-button icon="pi pi-chevron-left" [text]="true" (onClick)="prev()" [disabled]="page() === 0" />
+      <p-button ariaLabel="Page précédente" icon="pi pi-chevron-left" [text]="true" (onClick)="prev()" [disabled]="page() === 0" />
       <span class="pinfo">Page {{ page() + 1 }} / {{ pageCount }}</span>
-      <p-button icon="pi pi-chevron-right" [text]="true" (onClick)="next()"
+      <p-button ariaLabel="Page suivante" icon="pi pi-chevron-right" [text]="true" (onClick)="next()"
                 [disabled]="(page() + 1) * size >= total()" />
     </div>
   } @else {

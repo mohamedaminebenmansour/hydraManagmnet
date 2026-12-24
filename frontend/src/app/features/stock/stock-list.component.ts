@@ -65,10 +65,10 @@ interface ProjectOption { id: string; name: string; }
                   optionLabel="label" optionValue="id"
                   (onChange)="refresh.set(refresh() + 1)" styleClass="filter-sel" />
         <div class="view-toggle">
-          <button pButton [text]="true" [outlined]="viewMode() !== 'table'"
+          <button aria-label="Tableau" pButton [text]="true" [outlined]="viewMode() !== 'table'"
                   icon="pi pi-list" pTooltip="Tableau" tooltipPosition="top"
                   (click)="viewModeService.set('stock', 'table')"></button>
-          <button pButton [text]="true" [outlined]="viewMode() !== 'cards'"
+          <button aria-label="Cartes" pButton [text]="true" [outlined]="viewMode() !== 'cards'"
                   icon="pi pi-th-large" pTooltip="Cartes" tooltipPosition="top"
                   (click)="viewModeService.set('stock', 'cards')"></button>
         </div>
@@ -158,13 +158,13 @@ interface ProjectOption { id: string; name: string; }
                     </td>
                     @if (canMove()) {
                       <td class="col-actions">
-                        <button pButton icon="pi pi-arrow-down" [text]="true"
+                        <button aria-label="Entrée" pButton icon="pi pi-arrow-down" [text]="true"
                                 pTooltip="Entrée" tooltipPosition="left"
                                 (click)="newMove('IN', row)"></button>
-                        <button pButton icon="pi pi-arrow-up" [text]="true" severity="danger"
+                        <button aria-label="Sortie" pButton icon="pi pi-arrow-up" [text]="true" severity="danger"
                                 pTooltip="Sortie" tooltipPosition="left"
                                 (click)="newMove('OUT', row)"></button>
-                        <button pButton icon="pi pi-arrows-h" [text]="true" severity="info"
+                        <button aria-label="Transférer" pButton icon="pi pi-arrows-h" [text]="true" severity="info"
                                 pTooltip="Transférer" tooltipPosition="left"
                                 (click)="newMove('TRANSFER', row)"></button>
                       </td>

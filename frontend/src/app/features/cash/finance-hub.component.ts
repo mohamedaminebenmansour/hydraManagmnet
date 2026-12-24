@@ -6,12 +6,17 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { SelectModule } from 'primeng/select';
 import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ListRowComponent } from '@app/shared/ui/list-row.component';
+import { EmptyComponent } from '@app/shared/ui/empty.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import { balanceText,
-  CashMovement, formatAmount, formatDate,
-  movementTypeVisual, movementStatusVisual, movementPending, potTypeVisual,
+import {
+  balanceText, CashMovement, CashPot, formatAmount, formatDate,
+  potTypeVisual,
 } from '@app/core/models/cash.model';
 
 /**
@@ -32,102 +37,45 @@ import { balanceText,
     imports: [
         FormsModule, RouterLink,
         ButtonModule, DatePickerModule, SelectModule, DialogModule,
+        PageComponent, ButtonComponent, ListRowComponent, EmptyComponent, LoadingComponent,
     ],
     styleUrl: './finance-hub.component.scss',
     template: `
-    <section class="finance-hub">
-      <nav class="fh-bc">
-        <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
-        <i class="pi pi-angle-right"></i>
-        <span>Espace Finance</span>
-      </nav>
+    <hydra-page title="Espace Finance" sub="Caisses, paiements en attente, export du mois pour le cabinet.">
+      <hydra-button action kind="main" icon="download" label="Exporter la période" (press)="openExport()" />
 
-      <!-- Hero -->
-      <header class="fh-hero">
-        <div class="hero-icon"><i class="pi pi-briefcase"></i></div>
-        <div class="hero-text">
-          <h1>Espace Finance</h1>
-          <p>Caisses, paiements en attente, export mensuel pour le cabinet.</p>
-        </div>
-        <div class="hero-cta">
-          <button pButton label="Exporter la période" icon="pi pi-download" (click)="openExport()"></button>
-        </div>
-      </header>
-
-      <!-- Caisses cards -->
-      <section class="fh-pots">
-        <header class="fhp-head">
-          <h2><i class="pi pi-building"></i> Caisses</h2>
-          <a routerLink="/tresorerie/caisses" class="fhp-link">
-            Voir tout <i class="pi pi-angle-right"></i>
-          </a>
-        </header>
+      <section>
+        <header><h2>Caisses</h2><a routerLink="/tresorerie/caisses">Voir tout</a></header>
         @if (pots().length === 0) {
-          <div class="fhp-empty">
-            <i class="pi pi-inbox"></i>
-            <p>Aucune caisse — créez d'abord la caisse centrale.</p>
-          </div>
+          <hydra-empty icon="money" text="Aucune caisse. Créez d'abord la caisse centrale." />
         } @else {
-          <div class="fhp-grid">
+          <div class="pots">
             @for (p of pots(); track p.id) {
-              <a [routerLink]="['/tresorerie/caisses', p.id]" class="pot-card"
-                 [style.--pot-color]="pv(p.type).color"
-                 [style.--pot-soft]="pv(p.type).soft">
-                <div class="pc-head">
-                  <i class="pi" [class]="pv(p.type).icon"></i>
-                  <span class="pc-type">{{ pv(p.type).label }}</span>
-                </div>
-                <div class="pc-name">{{ p.name }}</div>
-                <div class="pc-balance" [class.neg]="(balances()[p.id] || 0) < 0">
-                  {{ balanceText(balances()[p.id]) }}
-                </div>
-                <div class="pc-currency">{{ p.currency || 'TND' }}</div>
+              <a class="pot" [routerLink]="['/tresorerie/caisses', p.id]">
+                <span>{{ pv(p.type).label }}</span>
+                <strong>{{ p.name }}</strong>
+                <b [class.bad]="(balances()[p.id] || 0) < 0">{{ balance(p) }}</b>
               </a>
             }
           </div>
         }
       </section>
 
-      <!-- Pending payments -->
-      <section class="fh-pending">
-        <header class="fhpen-head">
-          <h2><i class="pi pi-clock"></i> Paiements en attente</h2>
-          <span class="fhpen-count">{{ pending().length }}</span>
+      <section>
+        <header>
+          <h2>Paiements en attente @if (pending().length) { ({{ pending().length }}) }</h2>
+          <a routerLink="/mes-actions">Voir Mes actions</a>
         </header>
-        @if (pending().length === 0) {
-          <div class="fhpen-empty">
-            <i class="pi pi-check-circle"></i>
-            <p>Aucun paiement en attente de validation.</p>
-          </div>
-        } @else {
-          <div class="fhpen-list">
+        <div class="list">
+          @if (pendingLoading()) {
+            <hydra-loading [lines]="3" />
+          } @else {
             @for (m of pending(); track m.id) {
-              <a [routerLink]="['/tresorerie/operations', m.id]" class="pen-row"
-                 [style.--mv-color]="tv(m.movementType).color">
-                <div class="pen-icon"><i class="pi" [class]="tv(m.movementType).icon"></i></div>
-                <div class="pen-body">
-                  <div class="pen-label">{{ m.label || 'Paiement sans libellé' }}</div>
-                  <div class="pen-meta">
-                    <span>{{ formatDate(m.movementDate) }}</span>
-                    @if (m.voucherNo) { <span>· Bon {{ m.voucherNo }}</span> }
-                  </div>
-                </div>
-                <div class="pen-right">
-                  <div class="pen-amount">{{ fmt(m.amount) }}</div>
-                  <span class="pen-status" [style.--st-color]="sv(m.status, true).color"
-                        [style.--st-soft]="sv(m.status, true).soft">
-                    <i class="pi" [class]="sv(m.status, true).icon"></i>
-                    {{ sv(m.status, true).label }}
-                  </span>
-                </div>
-              </a>
+              <hydra-list-row icon="waiting" [title]="m.label || 'Paiement sans libellé'" [detail]="line(m)" [link]="'/tresorerie/operations/' + m.id" />
+            } @empty {
+              <hydra-empty icon="ok" text="Aucun paiement en attente de validation." />
             }
-          </div>
-        }
-        <div class="fhpen-link-row">
-          <a routerLink="/mes-actions" class="fhpen-tasks-link">
-            <i class="pi pi-check-square"></i> Voir Mes actions pour les validations
-          </a>
+          }
         </div>
       </section>
 
@@ -171,7 +119,7 @@ import { balanceText,
                   [loading]="exporting()" (click)="runExport()"></button>
         </ng-template>
       </p-dialog>
-    </section>
+    </hydra-page>
   `
 })
 export class FinanceHubComponent implements OnInit {
@@ -184,7 +132,7 @@ export class FinanceHubComponent implements OnInit {
 
   pots = this.cashService.visiblePots;
   balances = this.cashService.balances;
-  readonly balanceText = balanceText;
+  balance = (p: CashPot) => { const b = this.balances()[p.id]; return b === null ? balanceText(b) : formatAmount(b, p.currency || 'TND'); };
 
   // Pending payments = DRAFT movements with a linked process_instance_id
   pending = signal<CashMovement[]>([]);
@@ -201,11 +149,8 @@ export class FinanceHubComponent implements OnInit {
 
   // Template helpers
   pv = potTypeVisual;
-  tv = movementTypeVisual;
-  sv = movementStatusVisual;
-  pd = movementPending;
-  fmt = (a: number) => formatAmount(a);
-  formatDate = formatDate;
+  /** « 12/01/2026 · Bon 14 · 1 200,000 »: when, the paper number if there is one, how much. */
+  line = (m: CashMovement) => [formatDate(m.movementDate), m.voucherNo && `Bon ${m.voucherNo}`, formatAmount(m.amount)].filter(Boolean).join(' · ');
 
   readonly statusOptions = [
     { value: 'DRAFT',  label: 'Brouillon' },

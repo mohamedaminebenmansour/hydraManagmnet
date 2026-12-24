@@ -178,11 +178,11 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
             <div class="pdm-head-right">
               <span class="pdm-count">{{ movements().length }} opération(s)</span>
               <div class="view-toggle">
-                <button pButton [text]="true" [outlined]="mvViewMode() !== 'table'"
+                <button aria-label="Tableau" pButton [text]="true" [outlined]="mvViewMode() !== 'table'"
                         icon="pi pi-list" pTooltip="Tableau" tooltipPosition="top"
                         (click)="viewModeService.set('movements', 'table')"
                         [style.class]="mvViewMode() === 'table' ? 'vt-active' : ''"></button>
-                <button pButton [text]="true" [outlined]="mvViewMode() !== 'cards'"
+                <button aria-label="Cartes" pButton [text]="true" [outlined]="mvViewMode() !== 'cards'"
                         icon="pi pi-th-large" pTooltip="Cartes" tooltipPosition="top"
                         (click)="viewModeService.set('movements', 'cards')"
                         [style.class]="mvViewMode() === 'cards' ? 'vt-active' : ''"></button>

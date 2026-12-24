@@ -184,7 +184,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                     <div class="picked-file">
                       <i class="pi pi-paperclip"></i>
                       <span class="pf-name">{{ pickedFile()!.name }}</span>
-                      <button type="button" pButton icon="pi pi-times" [text]="true" severity="danger"
+                      <button aria-label="Retirer le fichier" type="button" pButton icon="pi pi-times" [text]="true" severity="danger"
                               (click)="clearFile()"></button>
                     </div>
                   }
@@ -195,7 +195,7 @@ interface TypeOption { type: StockMoveType; label: string; icon: string; color: 
                     <div class="picked-file">
                       <i class="pi pi-file-o"></i>
                       <span class="pf-name">Document existant sélectionné</span>
-                      <button type="button" pButton icon="pi pi-times" [text]="true" severity="danger"
+                      <button aria-label="Retirer le document" type="button" pButton icon="pi pi-times" [text]="true" severity="danger"
                               (click)="clearExistingDoc()"></button>
                     </div>
                   }

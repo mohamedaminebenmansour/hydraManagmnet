@@ -1,311 +1,82 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
 
+import { PageComponent } from '@app/shared/ui/page.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { ListRowComponent } from '@app/shared/ui/list-row.component';
+import { EmptyComponent } from '@app/shared/ui/empty.component';
+import { LoadingComponent } from '@app/shared/ui/loading.component';
+import { PictureComponent, PictureName } from '@app/shared/ui/picture.component';
 import { StockService } from '@app/core/services/stock.service';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
-import {
-  OrgBalanceRow, moveTypeVisual, formatQty, STOCK_MOVE_TYPE_VISUAL, StockMoveType,
-} from '@app/core/models/stock.model';
+import { OrgBalanceRow, formatQty } from '@app/core/models/stock.model';
 
-interface QuickAction {
-  type: StockMoveType;
-  icon: string;
-  label: string;
-  hint: string;
-  path: string;
-  params: Record<string, string>;
-}
-
-/**
- * StockHubComponent — /stock
- *
- * The landing page for the Material / Stock module. Mirrors cash-hub:
- *   - Hero header with summary counts (articles, emplacements)
- *   - 4 large quick-action tiles (Entrée, Sortie, Transfert, Ajustement)
- *   - Org-wide summary table (per-item total across all locations) so
- *     the owner can see at a glance what's in stock without drilling in.
- *
- * Visible to anyone with STOCK_VIEW. Quick actions are also gated by
- * STOCK_MOVE (the move-form re-checks at submit time).
- */
+/** /stock: the three movements in one press, the pages of the stock, and what there is in total per article. */
 @Component({
     selector: 'app-stock-hub',
-    imports: [RouterLink, ButtonModule, TooltipModule],
+    imports: [RouterLink, PageComponent, ButtonComponent, ListRowComponent, EmptyComponent, LoadingComponent, PictureComponent],
     template: `
-    <section class="hub">
-      <!-- Hero header -->
-      <header class="hub-hero">
-        <div class="hero-disc"><i class="pi pi-box"></i></div>
-        <div class="hero-body">
-          <h1>Stock &amp; Matériel</h1>
-          <p>Suivi des articles, des emplacements et des mouvements de stock.</p>
-          <div class="hero-stats">
-            <div class="hero-stat">
-              <span class="hero-stat-num">{{ itemCount() }}</span>
-              <span class="hero-stat-lbl">article(s)</span>
-            </div>
-            <div class="hero-stat">
-              <span class="hero-stat-num">{{ locationCount() }}</span>
-              <span class="hero-stat-lbl">emplacement(s)</span>
-            </div>
-            <div class="hero-stat">
-              <span class="hero-stat-num">{{ orgTotalQty() }}</span>
-              <span class="hero-stat-lbl">qté totale</span>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <!-- Quick actions -->
-      <div class="qa-section">
-        <h2><i class="pi pi-bolt"></i> Actions rapides</h2>
-        <div class="qa-grid">
-          @for (qa of quickActions; track qa.type) {
-            <a class="qa-tile" [routerLink]="qa.path" [queryParams]="qa.params"
-               [style.--qa-color]="mtv(qa.type).color"
-               [style.--qa-soft]="mtv(qa.type).soft"
-               [class.disabled]="!canMove()">
-              <span class="qa-icon"><i class="pi" [class]="qa.icon"></i></span>
-              <span class="qa-label">{{ qa.label }}</span>
-              <span class="qa-hint">{{ qa.hint }}</span>
-              @if (!canMove()) {
-                <span class="qa-lock"><i class="pi pi-lock" pTooltip="Permission STOCK_MOVE requise"
-                                          tooltipPosition="bottom"></i></span>
-              }
-            </a>
+    <hydra-page title="Stock et matériel" [sub]="itemCount() + ' article(s) dans ' + locationCount() + ' emplacement(s)'">
+      @if (canMove()) {
+        <nav class="tiles" aria-label="Écrire un mouvement">
+          @for (a of acts; track a.label) {
+            <a [routerLink]="a.path" [queryParams]="a.params"><hydra-picture [name]="a.picture" /><strong>{{ a.label }}</strong><span>{{ a.hint }}</span></a>
           }
-        </div>
-      </div>
+        </nav>
+      }
 
-      <!-- Secondary navigation -->
-      <div class="qa-section">
-        <h2><i class="pi pi-directions"></i> Aller à</h2>
-        <div class="nav-grid">
-          <a class="nav-tile" [routerLink]="'/stock/stocks'">
-            <i class="pi pi-table"></i>
-            <span>Voir le stock</span>
-            <small>Stock par article et emplacement</small>
-          </a>
-          <a class="nav-tile" [routerLink]="'/stock/mouvements'">
-            <i class="pi pi-history"></i>
-            <span>Historique des mouvements</span>
-            <small>Toutes les entrées / sorties / transferts</small>
-          </a>
-          @if (canAdmin()) {
-            <a class="nav-tile" [routerLink]="'/stock/articles'">
-              <i class="pi pi-tags"></i>
-              <span>Articles</span>
-              <small>Répertoire des articles et alias</small>
-            </a>
-            <a class="nav-tile" [routerLink]="'/stock/emplacements'">
-              <i class="pi pi-map-marker"></i>
-              <span>Emplacements</span>
-              <small>Dépôt central + chantiers</small>
-            </a>
-          }
-        </div>
-      </div>
-
-      <!-- Org-wide summary -->
-      <div class="qa-section">
-        <h2><i class="pi pi-chart-bar"></i> Synthèse du stock</h2>
-        @if (loading()) {
-          <div class="hub-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-        } @else if (orgSummary().length === 0) {
-          <div class="hub-empty">
-            <i class="pi pi-box"></i>
-            <p>Aucun article en stock pour le moment.</p>
-            @if (canAdmin()) {
-              <p-button label="Ajouter un article" icon="pi pi-plus"
-                        routerLink="/stock/articles"></p-button>
-            }
-          </div>
-        } @else {
-          <div class="summary-table-wrap">
-            <table class="summary-table">
-              <thead>
-                <tr>
-                  <th>Article</th>
-                  <th class="num">Qté totale</th>
-                  <th class="num">Unité</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of orgSummary(); track row.itemId) {
-                  <tr>
-                    <td>
-                      <div class="sum-name">{{ row.itemName }}</div>
-                      @if (row.itemCode) {
-                        <div class="sum-code">{{ row.itemCode }}</div>
-                      }
-                    </td>
-                    <td class="num strong">{{ formatQty(row.totalQty) }}</td>
-                    <td class="num">{{ row.uom }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+      <div class="list">
+        <hydra-list-row icon="stock" title="Voir le stock" detail="Par article et par emplacement" link="/stock/stocks" />
+        <hydra-list-row icon="history" title="Historique des mouvements" detail="Entrées, sorties, transferts" link="/stock/mouvements" />
+        @if (canAdmin()) {
+          <hydra-list-row icon="sort" title="Articles" detail="Le répertoire et les autres noms" link="/stock/articles" />
+          <hydra-list-row icon="site" title="Emplacements" detail="Dépôt central et chantiers" link="/stock/emplacements" />
         }
       </div>
-    </section>
+
+      <h2>Ce qu'il y a en stock</h2>
+      <div class="list">
+        @if (loading()) {
+          <hydra-loading />
+        } @else if (orgSummary().length === 0) {
+          <hydra-empty icon="stock" text="Aucun article en stock pour le moment." />
+          @if (canAdmin()) { <p class="add"><hydra-button icon="add" label="Ajouter un article" link="/stock/articles" /></p> }
+        } @else {
+          <table>
+            <thead><tr><th>Article</th><th class="num">Quantité totale</th><th>Unité</th></tr></thead>
+            <tbody>
+              @for (row of orgSummary(); track row.itemId) {
+                <tr>
+                  <td>{{ row.itemName }}@if (row.itemCode) { <small>{{ row.itemCode }}</small> }</td>
+                  <td class="num"><strong>{{ formatQty(row.totalQty) }}</strong></td>
+                  <td>{{ row.uom }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </hydra-page>
   `,
     styles: [`
-    .hub { display: flex; flex-direction: column; gap: 28px; }
-
-    /* Hero */
-    .hub-hero {
-      background: linear-gradient(135deg, #0d9488 0%, #0891b2 100%);
-      color: #fff;
-      border-radius: 18px;
-      padding: 24px 28px;
-      display: flex; align-items: center; gap: 20px;
-      box-shadow: 0 10px 24px -10px rgba(13, 148, 136, 0.4);
-    }
-    .hero-disc {
-      width: 64px; height: 64px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.2);
-      display: grid; place-items: center;
-      font-size: 30px;
-      flex-shrink: 0;
-    }
-    .hero-body h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; }
-    .hero-body p  { margin: 0 0 12px; font-size: 14px; color: rgba(255,255,255,0.9); }
-    .hero-stats { display: flex; flex-wrap: wrap; gap: 12px 22px; }
-    .hero-stat { display: flex; flex-direction: column; align-items: flex-start; }
-    .hero-stat-num { font-size: 22px; font-weight: 800; line-height: 1; }
-    .hero-stat-lbl { font-size: 11px; color: rgba(255,255,255,0.85); text-transform: uppercase; letter-spacing: .06em; margin-top: 2px; }
-
-    /* Section heading */
-    .qa-section h2 {
-      font-size: 15px; font-weight: 700; color: #475569;
-      margin: 0 0 14px;
-      display: flex; align-items: center; gap: 8px;
-      text-transform: uppercase; letter-spacing: .04em;
-    }
-    .qa-section h2 i { font-size: 14px; color: #94a3b8; }
-
-    /* Quick action tiles */
-    .qa-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-      gap: 14px;
-    }
-    .qa-tile {
-      position: relative;
-      background: var(--qa-soft, #f0fdf4);
-      border: 1px solid color-mix(in srgb, var(--qa-color, #16a34a) 25%, transparent);
-      border-radius: 14px;
-      padding: 18px 16px;
-      text-decoration: none;
-      color: #0f172a;
-      display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
-      transition: all .14s ease;
-      min-height: 110px;
-      cursor: pointer;
-    }
-    .qa-tile:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--qa-color, #16a34a) 50%, transparent);
-    }
-    .qa-tile.disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-      pointer-events: none;
-    }
-    .qa-icon {
-      width: 40px; height: 40px;
-      border-radius: 12px;
-      background: var(--qa-color, #16a34a);
-      color: #fff;
-      display: grid; place-items: center;
-      font-size: 18px;
-      margin-bottom: 6px;
-    }
-    .qa-label { font-weight: 700; font-size: 15px; }
-    .qa-hint { font-size: 12px; color: #64748b; }
-    .qa-lock {
-      position: absolute; top: 10px; right: 10px;
-      color: #94a3b8; font-size: 12px;
-    }
-
-    /* Nav tiles */
-    .nav-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-    }
-    .nav-tile {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 14px 16px;
-      text-decoration: none;
-      color: #0f172a;
-      display: flex; flex-direction: column; gap: 4px;
-      transition: all .14s ease;
-    }
-    .nav-tile:hover {
-      border-color: #0d9488;
-      box-shadow: 0 6px 16px -6px rgba(13, 148, 136, 0.3);
-      transform: translateY(-1px);
-    }
-    .nav-tile i { font-size: 18px; color: #0d9488; margin-bottom: 4px; }
-    .nav-tile span { font-weight: 700; font-size: 14px; }
-    .nav-tile small { font-size: 12px; color: #64748b; }
-
-    /* Summary table */
-    .summary-table-wrap {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      overflow: hidden;
-    }
-    .summary-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-    }
-    .summary-table th {
-      background: #f8fafc;
-      color: #64748b;
-      font-weight: 600;
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: .04em;
-      text-align: left;
-      padding: 12px 16px;
-      border-bottom: 1px solid #e2e8f0;
-    }
-    .summary-table th.num { text-align: right; }
-    .summary-table td {
-      padding: 12px 16px;
-      border-bottom: 1px solid #f1f5f9;
-      vertical-align: middle;
-    }
-    .summary-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-    .summary-table td.strong { font-weight: 700; font-size: 15px; color: #0d9488; }
-    .summary-table tr:last-child td { border-bottom: none; }
-    .summary-table tr:hover td { background: #f8fafc; }
-    .sum-name { font-weight: 600; }
-    .sum-code { font-size: 12px; color: #94a3b8; margin-top: 2px; }
-
-    /* States */
-    .hub-loading, .hub-empty {
-      background: #fff;
-      border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 40px 20px;
-      text-align: center;
-      color: #64748b;
-      display: flex; flex-direction: column; align-items: center; gap: 10px;
-    }
-    .hub-loading i, .hub-empty i { font-size: 2.2rem; color: #94a3b8; }
-    .hub-empty p { margin: 0; }
+    h2 { margin: var(--hy-5) 0 var(--hy-2); font-size: var(--hy-text-l); }
+    .list { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
+    .add { margin: 0 0 var(--hy-5); text-align: center; }
+    .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--hy-3); margin-bottom: var(--hy-4); }
+    .tiles a { display: grid; justify-items: center; align-content: start; gap: var(--hy-1); padding: var(--hy-4) var(--hy-2); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l);
+      background: var(--hy-surface); color: var(--hy-ink); text-align: center; text-decoration: none; }
+    .tiles a:hover { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
+    .tiles a:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
+    .tiles strong { font-size: var(--hy-text-l); }
+    .tiles span, small { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    small { display: block; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: var(--hy-3) var(--hy-4); border-bottom: 1px solid var(--hy-line); text-align: left; }
+    th { font-size: var(--hy-text-s); color: var(--hy-ink-2); background: var(--hy-ground); }
+    tr:last-child td { border-bottom: 0; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    @media (max-width: 640px) { .tiles { gap: var(--hy-2); } .tiles span { display: none; } }
   `]
 })
 export class StockHubComponent implements OnInit {
@@ -320,18 +91,13 @@ export class StockHubComponent implements OnInit {
 
   itemCount = computed(() => this.stock.items().length);
   locationCount = computed(() => this.stock.locations().length);
-  orgTotalQty = computed(() => {
-    // Sum of all totalQty rows (a rough "how much stuff is in stock" indicator)
-    return this.orgSummary().reduce((sum, r) => sum + (r.totalQty || 0), 0);
-  });
 
-  readonly quickActions: QuickAction[] = [
-    { type: 'IN',         icon: STOCK_MOVE_TYPE_VISUAL['IN'].icon,         label: 'Entrée',         hint: 'Réceptionner un article',  path: '/stock/mouvements/new', params: { type: 'IN' } },
-    { type: 'OUT',        icon: STOCK_MOVE_TYPE_VISUAL['OUT'].icon,        label: 'Sortie',          hint: 'Pour un article, ou une perte', path: '/stock/sorties/new', params: {} },
-    { type: 'TRANSFER',   icon: STOCK_MOVE_TYPE_VISUAL['TRANSFER'].icon,   label: 'Transfert',       hint: 'Déplacer entre emplacements', path: '/stock/mouvements/new', params: { type: 'TRANSFER' } },
+  readonly acts: { label: string; hint: string; picture: PictureName; path: string; params: Record<string, string> }[] = [
+    { label: 'Entrée', hint: 'Réceptionner un article', picture: 'delivery', path: '/stock/mouvements/new', params: { type: 'IN' } },
+    { label: 'Sortie', hint: 'Pour un article, ou une perte', picture: 'stockout', path: '/stock/sorties/new', params: {} },
+    { label: 'Transfert', hint: 'Déplacer entre emplacements', picture: 'transfer', path: '/stock/mouvements/new', params: { type: 'TRANSFER' } },
   ];
 
-  mtv = moveTypeVisual;
   formatQty = formatQty;
 
   ngOnInit(): void {

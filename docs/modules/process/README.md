@@ -51,6 +51,6 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 |---|---|
 | `ProcessService.java` | 557 |
 | `process-builder.component.ts` | 643 |
-| `approval-desk.component.ts` | 444 |
+| `approval-desk.component.ts` | 372 |
 | `ProcessController.java` | 423 |
 | `start-process.component.ts` | 411 |
