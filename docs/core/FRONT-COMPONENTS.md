@@ -12,7 +12,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 |---|---|---|---|
 | `hydra-page` | Title, one sentence, one main button, content. The tabs of the place are drawn by the shell | `title`, `sub`, slot `action` | Coloured banners, own layouts |
 | `hydra-tabs` | Pages of a place, rare ones under « Plus » | `tabs`, `more`, `current` | Own tab bars |
-| `hydra-tab-groups` | Groups above the tabs, for a place with many pages (« Argent », T58) | `groups`, `current` | A second bar of tabs made by hand |
+| `hydra-tab-groups` | Groups above the tabs, for a place with many pages (« Argent », T58; « Chantiers », T138; not when the person has five pages or fewer) | `groups`, `current` | A second bar of tabs made by hand |
 | `hydra-button` | `main`, `plain`, `danger`, `quiet`; busy state blocks the double click; with `link`, a real link | `kind`, `icon`, `label`, `busy`, `link` | Raw buttons |
 | `hydra-panel` | Side panel, or small window with `kind="window"`; closes with Échap, asks before losing typing; on a phone its buttons take the whole width (T127) | `title`, `kind`, `dirty`, slot `foot` | Dialogs and full-page forms |
 | `AskService` | A question before an action: `if (await asker.ask({ title, text, yes, no, danger }))`; `askWhy` asks a reason (`min` letters, `written` gives back a reason that could not be sent) | — | `confirm()` of the browser, `p-confirmdialog` |

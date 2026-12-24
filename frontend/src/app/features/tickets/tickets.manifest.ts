@@ -7,6 +7,6 @@ export const TICKETS_MANIFEST: ModuleManifest = {
   label: 'Signalements',
   menu: [
     { label: 'Signalements', icon: 'pi-flag', path: '/tickets', perm: PERM.TICKET_READ, color: '#d97706', order: 100,
-      tab: { place: 'chantiers', label: 'Signalements', order: 3 } },
+      tab: { place: 'chantiers', group: 'Chaque jour', label: 'Signalements', order: 3 } },
   ]
 };
