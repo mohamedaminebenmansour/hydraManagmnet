@@ -22,6 +22,7 @@ import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
 import { Candidate, Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText } from './subcontract-words';
+import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 
 type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
 
@@ -43,7 +44,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent,
     MoneyComponent, PageComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,

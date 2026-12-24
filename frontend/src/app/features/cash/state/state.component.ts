@@ -31,6 +31,7 @@ const KEYS = ['type', 'state', 'alert', 'who'];
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="État des comptes" sub="Chaque banque et chaque caisse, avec sa dernière preuve">
+      <hydra-button action kind="quiet" icon="history" label="Soldes de départ" (press)="router.navigateByUrl('/soldes-de-depart')" />
       @if (canSettle) { <hydra-button action icon="settings" label="Régler les alertes" (press)="rules.show()" /> }
       @if (failed()) { <hydra-error text="Impossible de lire l'état des comptes." (retry)="load()" /> }
       @else if (state(); as s) {
@@ -76,7 +77,7 @@ const KEYS = ['type', 'state', 'alert', 'who'];
 export class MoneyStateComponent {
   private readonly api = inject(StateApi);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
   private readonly msgs = inject(MessageService);
   private readonly destroyRef = inject(DestroyRef);
 

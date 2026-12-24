@@ -70,6 +70,8 @@ export const KINDS: Record<string, Kind> = {
     date: 'Période jusqu\'au', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'attachements' }] : ['/sous-traitants'] },
   SUB_DECIDE: { icon: 'stock', one: 'Sous-traitant : déduction à décider', many: 'Sous-traitants : déductions à décider',
     date: 'La plus ancienne :', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'deductions' }] : ['/sous-traitants', { state: 'TO_DECIDE' }] },
+  START_CHECK: { icon: 'count', one: 'Solde de départ à vérifier', many: 'Soldes de départ à vérifier',
+    detail: () => 'À comparer avec un papier', opens: () => ['/soldes-de-depart', { state: 'TODO' }] },
   MARKET_CHECK: { icon: 'work', one: 'Marché client : quantités à vérifier', many: 'Marchés clients : quantités à vérifier',
     opens: l => [l.target ? '/marches/' + l.target : '/marches'] },
   CONTRACT_DELAY: { icon: 'late', one: 'Délai de marché : la fin approche ou est dépassée', many: 'Délais de marché : la fin approche ou est dépassée',

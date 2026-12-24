@@ -146,6 +146,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/batch/batch.component').then(m => m.CashBatchComponent) },
       { path: 'tresorerie/avances', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/batch/advances.component').then(m => m.CashAdvancesComponent) },
+      { path: 'soldes-de-depart', canActivate: [permGuard(PERM.CASH_READ)],
+        loadComponent: () => import('./features/depart/starting-balances.component').then(m => m.StartingBalancesComponent) },
       { path: 'tresorerie/retenues', canActivate: [permGuard(PERM.BANK_READ)],
         loadComponent: () => import('./features/cash/withholding/withholdings.component').then(m => m.WithholdingsComponent) },
       { path: 'tresorerie/caisses/:potId', canActivate: [permGuard(PERM.CASH_READ)],

@@ -12,6 +12,7 @@ import tn.hydra.check.CheckQuery;
 import tn.hydra.field.MyTicketsQuery;
 import tn.hydra.period.PeriodCloseService;
 import tn.hydra.cost.CostQuery;
+import tn.hydra.opening.StartingBalanceQuery;
 import tn.hydra.process.BlockersQuery;
 import tn.hydra.process.MyActionsService;
 import tn.hydra.letter.LetterHome;
@@ -63,7 +64,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "BANK_APPROVAL", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "SITE_ENTRY", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -89,11 +90,13 @@ public class HomeQuery {
     private final BlockersQuery blockers;
     private final CostQuery costs;
     private final MyTicketsQuery myCash;
+    private final StartingBalanceQuery starts;
 
     public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, CheckQuery checks, HeldMoney held,
-                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash) {
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts) {
+        this.starts = starts;
         this.blockers = blockers;
         this.costs = costs;
         this.myCash = myCash;
@@ -152,6 +155,8 @@ public class HomeQuery {
             for (LetterHome.Todo t : letters.todo(me)) add(lines, t.code(), t.count(), t.late(), t.oldest(), text(t.target()));           // T95
         }
         if (can(auth, "CASH_READ")) add(lines, "CHECK_GAP", checks.toSettle(me), 0, null, null);       // T38: two proofs that disagree
+        StartingBalanceQuery.Waiting start = starts.waiting(me);                     // T118: a balance from before HYDRA, never compared with a paper
+        add(lines, "START_CHECK", start.count(), 0, start.oldest(), null);
         if (can(auth, "CASH_POT_MANAGE") && can(auth, "CASH_READ")) {                // T37 A11: the holder has no account any more
             List<UUID> left = held.leftBoxes(me);
             add(lines, "BOX_LEFT", left.size(), 0, null, left.size() == 1 ? text(left.getFirst()) : null);
