@@ -67,9 +67,9 @@
 }
 
 // ── AMOUNTS BAND ──────────────────────────────────────────────────────
-.said { margin-bottom: 14px; padding: 12px 14px; border-radius: var(--hy-r); background: var(--hy-wait-soft); font-size: 14px;
+.said { margin-bottom: var(--hy-4); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-wait-soft);
   strong { color: var(--hy-wait); }
-  p { margin: 6px 0 0; }
+  p { margin: var(--hy-1) 0 0; }
 }
 
 .desk-amounts {

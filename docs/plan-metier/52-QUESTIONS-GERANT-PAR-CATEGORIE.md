@@ -365,7 +365,7 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 |---|---|---|---|---|
 | Y-01 | À partir de quel dépassement du bordereau faut-il un motif, sur le chantier et au décompte ? | G, C | 20 % | « Contrôles » |
 | Y-02 | Un numéro de chèque déjà utilisé : prévenir, demander un motif ou bloquer ? | G, F | Demander un motif | « Contrôles » |
-| Y-03 | Qui peut annuler une réception : le magasinier seul, ou avec le bureau ? | G | Celui qui reçoit, avec un motif | Rôles, « Mouvementer le stock » |
+| Y-03 | Qui peut annuler une réception : le magasinier seul, ou avec le bureau ? | G | Celui qui reçoit, avec un motif | Rôles, « Saisir un mouvement de stock » |
 | Y-04 | Une facture fournisseur datée d'un mois clôturé doit-elle être signalée ? | G, F | Non : la clôture ferme la trésorerie | À décider |
 
 ## Z. Déjà répondu ou mis de côté

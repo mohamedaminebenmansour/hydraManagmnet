@@ -81,7 +81,7 @@ import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/s
     .actions { display: flex; gap: 8px; border-top: 1px solid #e2e8f0; padding-top: 16px; }
     .doc-link { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; }
     .doc-link i { color: #dc2626; }
-    .cancelled { color: #475569; font-size: 14px; }
+    .cancelled { color: var(--hy-ink-2); }
     .doc-label { font-weight: 600; color: #475569; margin-right: 4px; }
     .chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s); color: var(--c); }
     .loading { text-align: center; padding: 40px; color: #64748b; }
