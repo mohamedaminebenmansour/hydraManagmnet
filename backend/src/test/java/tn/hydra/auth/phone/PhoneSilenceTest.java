@@ -54,6 +54,7 @@ class PhoneSilenceTest {
         assertThat(told(co.gerant)).containsExactly(1);
         assertThat(told(chef)).as("no right to the list").isEmpty();
         assertThat(quietOnes()).containsExactly(phoneOf(token).toString());
+        assertThat((List<Boolean>) JsonPath.read(ok(co.get(co.signIn(co.gerant), "/api/phones")), "$.items[*].quiet")).as("who to call comes first").containsExactly(true, false);
 
         ok(co.phone(token, "GET", "/api/mobile/start", null));
         assertThat(told(co.gerant)).as("it came back").isEmpty();

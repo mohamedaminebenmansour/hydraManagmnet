@@ -11,6 +11,7 @@ import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -54,7 +55,7 @@ public class PhoneService {
         Setting setting = setting(org);
         Set<UUID> quiet = silence.quiet(org).stream().map(PhoneSilence.Quiet::phone).collect(Collectors.toSet());
         // The phones in use, and those stopped or silent since three months: older ones only fill the page.
-        return new Phones(setting, silence.days(org), jdbc.query("""
+        List<Phone> items = jdbc.query("""
                 select m.id, u.full_name, m.name, m.created_at, m.last_seen_at,
                        case when m.revoked_at is not null then 'STOPPED'
                             when m.last_seen_at <= now() - make_interval(days => ?) or not u.is_active then 'SILENT' else 'ON' end as state
@@ -62,7 +63,10 @@ public class PhoneService {
                  where m.org_id = ? and coalesce(m.revoked_at, m.last_seen_at) > now() - interval '3 months'
                  order by state, m.last_seen_at desc limit 500
                 """, (rs, i) -> new Phone(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class),
-                rs.getObject(5, OffsetDateTime.class), rs.getString(6), quiet.contains(rs.getObject(1, UUID.class))), setting.signedInDays(), org), jdbc.query("""
+                rs.getObject(5, OffsetDateTime.class), rs.getString(6), quiet.contains(rs.getObject(1, UUID.class))), setting.signedInDays(), org);
+        // Who to call comes first; the rest keeps its order.
+        List<Phone> sorted = items.stream().sorted(Comparator.comparing(Phone::quiet).reversed()).toList();
+        return new Phones(setting, silence.days(org), sorted, jdbc.query("""
                 select id, full_name from app_user where org_id = ? and is_active and not is_owner and id <> ? order by full_name
                 """, (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), org, me.getId()));
     }
