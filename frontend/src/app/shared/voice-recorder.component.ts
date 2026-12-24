@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, output, signal 
 import { ButtonComponent } from '@app/shared/ui/button.component';
 
 const SECONDS = 60;
-/** The first one the browser knows; MP4 first, because every phone plays it. */
-const TYPES = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus'];
+/** The first one the browser knows: AAC plays on every phone, Opus in WebM on every Android. */
+const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
 
 /** T141 « Dire avec la voix »: touch to start, touch to stop, listen, take it back. The sound leaves with the answer, nothing is sent from here. */
 @Component({
