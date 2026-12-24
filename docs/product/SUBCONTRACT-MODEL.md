@@ -67,6 +67,8 @@ and which deductions are possible.
 | **Agrément maître d'ouvrage** | yes/no + document | ⚠ if work starts without it on a public contract |
 | **Partage des données** | default grants (§4) | |
 
+> 24/12/2026: « Tâcheron — l'entreprise gère tout » and « Régie » are **not built** before a lawyer answers (`docs/modules/subcontract/argent-du-sous-traitant.md` §8).
+
 **Presets** (one click, then editable):
 | Preset | Paie | Pointage | Matériaux | Stock | Matériel |
 |--------|------|----------|-----------|-------|----------|

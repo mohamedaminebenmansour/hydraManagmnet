@@ -34,7 +34,7 @@ A contract already running starts with its « situation de départ » (T55, D190
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 
-**Next.** T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), ST portal. The alert « Avance au-dessus du plafond » is built (`SUB_ADVANCE`).
+**Next: `argent-du-sous-traitant.md`** (T161, study): what is missing in the account (our machines and people, advance repaid little by little, « Relevé »), and the law of 2025; order in `docs/product/ROAD.md`. Also T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), ST portal. The alert « Avance au-dessus du plafond » is built (`SUB_ADVANCE`).
 T26 (account with the main contractor) and T27 (client décompte) reuse `Account`.
 
 **Quantities of the site (T114, D240).** `SiteWorkQuery`: what was accepted on site for this contract, proposed in the attachement (`PreviewLine.onSite`); `unnamed` = accepted without saying who did it, shown, never proposed. Rules QT2, QT3: `docs/modules/field/feuille-du-jour.md`.

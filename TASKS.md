@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V147** (V146 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), next decision **D269** (D268 is T148), next task **T161** (T148 to T152 are kept for the money plan).
+**Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V147** (V146 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), next decision **D270** (D268 is T148), next task **T172** (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -96,14 +96,25 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T145 | **Material, step M4**: register for the accountant, material not laid on 31/12, count at the closing (step M3 is T41) | — | todo | — | T41 |
 | T146 | **Design plan**: five levels, 56 menu pages become 32, one winner where two design rules disagree, words, settings that show their effect (`docs/core/DESIGN-PLAN.md`, model `docs/core/maquette/plan-design.html`). Step 0 first: the « Sous-traitant » role can read the names and quantities of other subcontractors on the page of an article (read in the code, not tested) | account2 | approved (D266), old documents corrected; step 0 on `fix/subcontractor-sees-only-his`; step 2 is next | `docs/design-plan` | — |
 | T147 | **Money plan**: five books, a paper becomes something, one list of what is due, the part of each role (`docs/core/MONEY-PLAN.md`, model `plan-argent.html`). Steps T148 to T152 | account2 | approved (D267); step 1 = T148 is next | `docs/design-plan` | T146 |
-| T153 | **Ten steps to a HYDRA that a company really uses** (`docs/product/ROAD-10-STEPS.md`): the order, what finished means, two lanes for two accounts, target 24/02/2027. **Proposal, waits for the owner's yes** | account2 | review | `docs/design-plan` | T147 |
-| T154 | Road step 1: close what is open, all tests on `main`, the full story played once | — | todo | — | T153 |
+| T153 | **Twenty steps to a HYDRA that a company really uses** (`docs/product/ROAD.md`): order, what finished means, two lanes, target 24/02/2027. The order of the first ten is approved (D269); the ten added steps wait for the owner's yes | account2 | review | `docs/design-plan` | T147 |
+| T154 | Road step 1: close what is open, all tests on `main`, the full story played once. **First: a role created or duplicated always covers the whole company (`RoleService`), it must take the scope of its source** | — | todo | — | T153 |
 | T155 | Road step 2: the subcontractor's invoice joins his attachement, one debt and not two | — | todo | — | T154 |
 | T156 | Road step 3: « Demander le paiement », « service fait », three ready circuits by amount | — | todo | — | T155 |
-| T157 | Road step 5: « Mise en route », a company starts in one day | — | todo | — | T154 |
-| T158 | Road step 8: done on site, due to the subcontractors, billed to the client, side by side | — | todo | — | T155 |
-| T159 | Road step 9: « Le dossier », the whole trace on one page and in one PDF | — | todo | — | T156 |
-| T160 | Road step 10: close the real month, correct the most frequent first | — | todo | — | T12 |
+| T157 | Road step 8: « Mise en route », a company starts in one day | — | todo | — | T154 |
+| T158 | Road step 19: done on site, due to the subcontractors, billed to the client, side by side | — | todo | — | T155 |
+| T159 | Road step 20: « Le dossier », the whole trace on one page and in one PDF | — | todo | — | T156 |
+| T160 | Road step 16: close the real month, correct the most frequent first | — | todo | — | T12 |
+| T161 | **Study: all the money of a subcontractor**, workers, machines, requests that climb, three company sizes, automatic / hybrid / manual, the law of 2025 (`docs/modules/subcontract/argent-du-sous-traitant.md`). Rules proposed, no code | account2 | review | `docs/design-plan` | T153 |
+| T162 | Road step 5: chef d'équipe, his role, his team, his screen | — | todo | — | T154 |
+| T163 | Road step 6: a circuit that fits each company (levels passed over, automatic, hybrid, manual) | — | todo | — | T162 |
+| T164 | Road step 7: « J'ai besoin de… », the request that climbs | — | todo | — | T163 |
+| T165 | Road step 9: the contract says who brings what, and at which price | — | todo | — | T155 |
+| T166 | Road step 10: the papers of the law, asked before paying | — | todo | — | T165, the lawyer's answers |
+| T167 | Road step 11: the advance, repaid little by little | — | todo | — | T165 |
+| T168 | Road step 12: our machines and our people lent to the subcontractor | — | todo | — | T165 |
+| T169 | Road step 15: « Relevé », he says yes or contests before each payment | — | todo | — | T167, T168 |
+| T170 | Road step 17: workers by trade, hours and cost per work | — | todo | — | T168 |
+| T171 | Road step 18: machines, driver, mechanic, hired machine against its invoice | — | todo | — | T168 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -247,7 +258,7 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 
 ## Handoff notes
 
-- **Ten steps (account2, 2026-12-24)** — T153, branch `docs/design-plan`, documents only. Start at `docs/product/ROAD-10-STEPS.md`: take the first step not done in your lane (A = money code, B = stock and start). T148 is finished on `feature/paper-to-invoice` (V146, D268). Step 2 begins with the test that shows the debt counted twice.
+- **Twenty steps and the money of the subcontractor (account2, 2026-12-24)** — T153, T161, D269, branch `docs/design-plan`, documents only. Start at `docs/product/ROAD.md`: take the first step not done in your lane (A = money code; B = roles, circuits, site, stock). T148 is finished on `feature/paper-to-invoice` (V146, D268). Step 1 begins with the scope of a duplicated role, step 2 with the test that shows the debt counted twice. Two questions wait for a lawyer (§8 of the study).
 - **Money plan written (account2, 2026-12-24)** — T147, `docs/core/MONEY-PLAN.md`, documents only. Found: a photographed invoice is filed and creates nothing; six gaps in §2. Approved the same day (D267). account2 takes T148 (paper to invoice, V146); T149 to T152 stay free in the order of §7. Next free task T153, next decision D268.
 - **Design plan approved (account2, 2026-12-24)** — T146, D266, branch `docs/design-plan`, documents only. For the front: `docs/core/DESIGN-PLAN.md` wins over the other design documents, which were corrected. A new page in the menu needs a written reason (DP-02); the words of §6 are used in each page changed from now on. Left: words on the screens, `views` in the manifests, then the merges.
 - **Catalogue of materials, step C1 (account2, 2026-12-24)** — T136, D259, V145, branch `feature/item-catalogue-v145`, cut from `feature/supplier-quotes-v144`. Merge order: PR 252, PR 253, supplier quotes, then this one. Back `stock/catalogue/`, front `features/stock/catalogue/` (`items-admin.component.ts` is gone). New right `ITEM_WRITE`: the storekeeper no longer creates articles. Everybody signs in again once. Left: T137, T139; the owner's engineer reads the first families.
