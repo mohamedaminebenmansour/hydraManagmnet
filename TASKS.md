@@ -216,9 +216,9 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
 
 ## Handoff notes
 
-- **Closed month of an invoice (claude, 2026-12-24)** — T124, D253, branch `feature/closed-month-invoice`, on top of PR 243: merge 241, 242, 243 first. No migration. Next free: V136, D254, T125.
-
 - **Real mistakes (claude, 2026-12-24)** — T120, branch `fix/real-mistakes`, migration **V132**, D248, D249. Merge after PR 237 (V130) and PR 238 (V131). Next free: V133, D250, T121. A new check of the company is one line in `guard/Control`; a question with a reason is `AskService.askWhy`.
+
+- **Closed month of an invoice (claude, 2026-12-24)** — T124, D253, branch `feature/closed-month-invoice`, No migration. Next free: V136, D254, T125.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 
