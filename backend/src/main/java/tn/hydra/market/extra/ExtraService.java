@@ -150,12 +150,14 @@ public class ExtraService {
 
     /** TP3: two people of one site often write the same work. */
     private void twin(AppUser me, NewExtra e) {
-        List<String> same = jdbc.query("""
-                select e.what, e.quantity, e.unit, coalesce(u.full_name, u.email) from extra_work e join app_user u on u.id = e.created_by
-                 where e.org_id = ? and e.project_id = ? and e.day = ? and e.cancelled_at is null and (lower(trim(e.what)) = lower(?) or (e.article_id = ? and e.quantity = ?)) limit 1
-                """, (rs, n) -> rs.getString(4) + " : « " + rs.getString(1) + " », " + rs.getBigDecimal(2).stripTrailingZeros().toPlainString().replace('.', ',') + " " + rs.getString(3),
-                me.getOrgId(), e.projectId(), e.day(), e.what().trim(), e.articleId(), e.quantity());
-        if (!same.isEmpty()) throw new BusinessRuleException("EXTRA_TWIN", "Déjà noté ce jour-là par " + same.getFirst() + ". Si c'est un autre travail, confirmez.");
+        record Noted(String what, BigDecimal quantity, String unit, String who, boolean sameArticle) {}
+        List<Noted> same = jdbc.query("""
+                select e.what, e.quantity, e.unit, coalesce(u.full_name, u.email), e.article_id = ? and e.quantity = ? from extra_work e join app_user u on u.id = e.created_by
+                 where e.org_id = ? and e.project_id = ? and e.day = ? and e.cancelled_at is null order by e.created_at
+                """, (rs, n) -> new Noted(rs.getString(1), rs.getBigDecimal(2), rs.getString(3), rs.getString(4), rs.getBoolean(5)), e.articleId(), e.quantity(), me.getOrgId(), e.projectId(), e.day())
+                .stream().filter(x -> x.sameArticle() || ExtraRules.sameWords(x.what(), e.what())).toList();
+        if (!same.isEmpty()) throw new BusinessRuleException("EXTRA_TWIN", "Déjà noté ce jour-là par " + same.getFirst().who() + " : « " + same.getFirst().what() + " », "
+                + same.getFirst().quantity().stripTrailingZeros().toPlainString().replace('.', ',') + " " + same.getFirst().unit() + ". Si c'est un autre travail, confirmez.");
     }
 
     private ExtraQuery.Row seen(AppUser me, UUID id, boolean follow) {

@@ -1,5 +1,6 @@
 package tn.hydra.market.extra;
 
+import tn.hydra.common.WordMatch;
 import tn.hydra.market.claim.ClaimRules;
 
 import java.math.BigDecimal;
@@ -49,5 +50,10 @@ public final class ExtraRules {
             case DROPPED -> "Pas demandé";
             case CANCELLED -> "Annulé";
         };
+    }
+
+    /** TP3: « Démolir un mur » and « demolir le mur » are the same work; a pipe DN110 and a pipe DN160 are not. */
+    static boolean sameWords(String a, String b) {
+        return WordMatch.figures(a).equals(WordMatch.figures(b)) && (WordMatch.letters(a).equals(WordMatch.letters(b)) || WordMatch.oneLetterApart(a, b) || WordMatch.closeness(a, b) >= 0.6);
     }
 }

@@ -40,4 +40,12 @@ class ExtraRulesTest {
         assertThat(ExtraRules.amount(new BigDecimal("3.333"), new BigDecimal("1.111"))).isEqualByComparingTo("3.703");
         assertThat(ExtraRules.amount(TEN, null)).isNull();
     }
+
+    @Test
+    void twoPeopleWriteTheSameWork_withOtherAccents() {
+        assertThat(ExtraRules.sameWords("Démolir un mur de clôture", "demolir le mur de cloture")).isTrue();
+        assertThat(ExtraRules.sameWords("Traversée de route", "Traverse de route")).isTrue();
+        assertThat(ExtraRules.sameWords("Pose PEHD DN110", "Pose PEHD DN160")).isFalse();
+        assertThat(ExtraRules.sameWords("Démolir un mur", "Traversée de route")).isFalse();
+    }
 }
