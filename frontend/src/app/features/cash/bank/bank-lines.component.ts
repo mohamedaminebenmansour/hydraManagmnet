@@ -9,12 +9,13 @@ import { BankCreateBody, BankService, serverCode, serverMessage } from '@app/cor
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
-import { BankLine, BankProposal, bankLineLook, bankLineState } from '@app/core/models/bank.model';
+import { BankLine, BankProposal, BankTwin, bankLineLook, bankLineState } from '@app/core/models/bank.model';
 import { formatAmount, formatDate } from '@app/core/models/cash.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { BankCreateComponent } from './bank-create.component';
 import { BankTabsComponent } from './bank-tabs.component';
+import { BankTwinsComponent } from './bank-twins.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams } from '@app/shared/list/list-query';
 
 const STATUS_OPTIONS = [
@@ -38,7 +39,7 @@ const AGE_OPTIONS = [
 @Component({
     selector: 'app-bank-lines',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, ButtonModule, DialogModule, BankCreateComponent, FilterBarComponent, GridComponent, BankTabsComponent],
+    imports: [RouterLink, ButtonModule, DialogModule, BankCreateComponent, BankTwinsComponent, FilterBarComponent, GridComponent, BankTabsComponent],
     template: `
     <section class="bl">
       <header class="head">
@@ -75,6 +76,7 @@ const AGE_OPTIONS = [
                   {{ entered().length === 1 ? 'une opération' : entered().length + ' opérations' }} de ce montant. La valider
                   compterait peut-être cet argent deux fois.</p>
               }
+              @if (twins().length) { <app-bank-twins [line]="l" [twins]="twins()" [busy]="busy()" (link)="match(l, $event)" /> }
               <p-button label="Valider l'opération" icon="pi pi-check" [loading]="busy()"
                         (onClick)="create(l)" />
               <p-button label="Retirer la proposition" icon="pi pi-times" severity="secondary" [text]="true"
@@ -108,10 +110,11 @@ const AGE_OPTIONS = [
                 <p-button label="Rapprocher avec ces opérations" icon="pi pi-link" [loading]="busy()" (onClick)="matchGroup(l)" />
               </div>
             }
+            @if (twins().length) { <app-bank-twins [line]="l" [twins]="twins()" [busy]="busy()" (link)="match(l, $event)" /> }
             <h3>Ou créer l'opération</h3>
             <p class="muted">Pour ce que la banque montre et que personne n'a saisi (frais, virement). Elle sera
               validée à la date de la banque et liée à cette ligne.</p>
-            <app-bank-create [line]="l" [doubled]="entered().length > 0" [busy]="busy()" (create)="create(l, $event)" />
+            <app-bank-create [line]="l" [doubled]="entered().length + twins().length > 0" [busy]="busy()" (create)="create(l, $event)" />
           } @else {
             <p><i class="pi pi-check-circle ok" aria-hidden="true"></i> Rapprochée
               @if (l.matchedAuto) { automatiquement } avec
@@ -197,6 +200,8 @@ export class BankLinesComponent {
   proposals = signal<BankProposal[]>([]);
   /** D154: operations already entered that make this amount, alone or together. */
   entered = signal<BankProposal[]>([]);
+  /** T133: what may be this line on another date, another account or with another amount. */
+  twins = signal<BankTwin[]>([]);
   lineVisible = signal(false);
   /** BL9: what the delivery note of a waiting proposal says, for who validates it. */
   deliveries = signal<string[]>([]);
@@ -256,6 +261,7 @@ export class BankLinesComponent {
     }
     this.proposals.set([]);
     this.entered.set([]);
+    this.twins.set([]);
     this.lineVisible.set(true);
     if (l.status === 'UNMATCHED') {
       this.bank.proposals(l.id).subscribe({ next: p => this.proposals.set(p), error: () => this.proposals.set([]) });
@@ -268,19 +274,28 @@ export class BankLinesComponent {
       next: p => { if (this.line()?.id === l.id) this.entered.set(p); },
       error: () => this.entered.set([]),      // the server still refuses to create the double
     });
+    this.bank.twins(l.id).subscribe({
+      // Same account, same amount, within a month: already in the list above.
+      next: list => { if (this.line()?.id === l.id) this.twins.set(list.filter(t => !this.shown(l, t))); },
+      error: () => this.twins.set([]),
+    });
+  }
+
+  private shown(l: BankLine, t: BankTwin): boolean {
+    return t.canLink && Math.abs(Date.parse(t.movementDate) - Date.parse(l.opDate)) <= 31 * 86_400_000;
   }
 
   matchGroup(l: BankLine): void {
     this.act(this.bank.matchGroup(l.id, this.entered().map(p => p.movementId)), 'Ligne rapprochée');
   }
 
-  match(l: BankLine, p: BankProposal): void {
+  match(l: BankLine, p: { movementId: string }): void {
     this.act(this.bank.match(l.id, p.movementId), 'Ligne rapprochée');
   }
 
   create(l: BankLine, body: BankCreateBody = {}): void {
     this.busy.set(true);
-    this.bank.createMovement(l.id, { ...body, notEntered: this.entered().length > 0 }).subscribe({
+    this.bank.createMovement(l.id, { ...body, notEntered: this.entered().length + this.twins().length > 0 }).subscribe({
       next: r => {
         this.busy.set(false);
         this.lineVisible.set(false);
@@ -291,7 +306,7 @@ export class BankLinesComponent {
       },
       error: err => {
         this.busy.set(false);
-        if (serverCode(err) === 'ALREADY_ENTERED') this.loadEntered(l);
+        if (serverCode(err) === 'ALREADY_ENTERED' || serverCode(err) === 'MAYBE_ENTERED') this.loadEntered(l);
         this.msgs.add({ severity: 'error', summary: 'Action impossible', detail: serverMessage(err, 'Réessayez.') });
       },
     });

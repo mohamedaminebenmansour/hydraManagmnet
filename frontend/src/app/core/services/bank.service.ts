@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   BankAccountSummary, BankImportResult, BankLinePage, BankPreview, BankProfile, BankProposal, BankSeen,
-  BankUnseenPage, CashSettings,
+  BankTwin, BankUnseenPage, CashSettings,
 } from '@app/core/models/bank.model';
 
 export interface BankCreateBody { nature?: string | null; label?: string | null; partyId?: string | null; deliveryRefs?: string | null; notEntered?: boolean }
@@ -59,6 +59,11 @@ export class BankService {
   /** D154: operations already entered that make the amount of this line, alone or together. */
   alreadyEntered(lineId: string): Observable<BankProposal[]> {
     return this.http.get<BankProposal[]>(`/api/bank/lines/${lineId}/already-entered`);
+  }
+
+  /** T133: operations that may be this line, on another date, another account or with another amount. */
+  twins(lineId: string): Observable<BankTwin[]> {
+    return this.http.get<BankTwin[]>(`/api/bank/lines/${lineId}/twins`);
   }
 
   matchGroup(lineId: string, movementIds: string[]): Observable<unknown> {
