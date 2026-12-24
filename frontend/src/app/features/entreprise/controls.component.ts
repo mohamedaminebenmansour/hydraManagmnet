@@ -14,6 +14,7 @@ const LISTS: { key: ListKind; label: string; help: string; add: string }[] = [
   { key: 'TEST', label: 'Essais', help: 'HYDRA propose un essai quand un de ses mots est dans le nom de l\'article (séparez-les par une virgule). Une personne confirme toujours.', add: 'Ajouter un essai' },
   { key: 'CLAUSE', label: 'Clauses d\'un contrat de sous-traitance', help: 'Cochées sur chaque contrat quand vous les avez vues dans le papier signé.', add: 'Ajouter une clause' },
   { key: 'LOSS_CAUSE', label: 'Causes d\'une perte de matériel', help: 'Le magasinier en choisit une quand du matériel est cassé, volé ou introuvable.', add: 'Ajouter une cause' },
+  { key: 'EXTRA_CAUSE', label: 'Causes d\'un travail en plus', help: 'Le chef de chantier en choisit une quand il note un travail qui n\'est pas dans le marché.', add: 'Ajouter une cause' },
 ];
 const SIZE = 10;
 
@@ -134,7 +135,7 @@ export class ControlsComponent {
   constructor() { this.load(); this.turn(0); }
 
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
-  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : p?.lossCauses) ?? []; }
+  protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LOSS_CAUSE' ? p?.lossCauses : p?.extraCauses) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }
 

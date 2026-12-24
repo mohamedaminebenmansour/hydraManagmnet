@@ -41,6 +41,8 @@ the signed attachement; the server calculates the cumul, the lines A to J down t
 - The checks are said, never blocking, and never in the Excel sent to the client (MK10). « Nothing entered on site » is never « in order ».
 - The site and the market share the same article id: no comparison of words.
 
+**Work in addition (T122, D251, `travaux-en-plus.md`).** Package `market/extra/`, page `/travaux-en-plus`, `/api/extra-works`, tables V134. The site writes, the office prices; `ExtraClaims` gives the priced works to `market/claim`, which asks them once. It writes no money.
+
 **Money to claim (T104, D234, `argent-a-reclamer.md`).** Package `market/claim/`, page `/a-reclamer`, `/api/claims`, tables V124. `LateInterest` and `ClaimRules` are pure; `ClaimQuery` finds and lists; `ClaimService` records decisions. It writes no money.
 A new kind of claim = one value of `ClaimRules.Kind` (and of the check in the database), one block in `ClaimQuery.found`, one letter model with the same code, its word in `ClaimWords` and `claim-words.ts`.
 

@@ -114,7 +114,7 @@ public class LetterQuery {
                           where b.reply_to_id = l.id and b.number is not null and b.cancelled_at is null),
                        l.stop_id, l.order_id, coalesce('Arrêt du ' || to_char(s.started_on, 'DD/MM/YYYY') || ' : ' || c.label,
                           'Ordre de service ' || coalesce('n°' || o.number || ' ', '') || 'du ' || to_char(o.dated_on, 'DD/MM/YYYY'),
-                          case q.kind when 'ADVANCE' then 'Avance' when 'PRICE_UPDATE' then 'Actualisation des prix' when 'LATE_INTEREST' then 'Intérêts de retard' when 'INDEMNITY' then 'Indemnité d''arrêt' end),
+                          case q.kind when 'ADVANCE' then 'Avance' when 'PRICE_UPDATE' then 'Actualisation des prix' when 'LATE_INTEREST' then 'Intérêts de retard' when 'INDEMNITY' then 'Indemnité d''arrêt' when 'EXTRA_WORK' then 'Travaux en plus' end),
                        l.close_note, l.closed_on is not null, l.issued_at is not null, coalesce(u.full_name, u.email), l.cancel_reason, l.version,
                        (? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(l.project_id, ?, 'LETTER_WRITE'))), l.claim_id
                   from let_letter l join project p on p.id = l.project_id left join let_letter a on a.id = l.reply_to_id left join mkt_stop s on s.id = l.stop_id left join mkt_stop_cause c on c.id = s.cause_id

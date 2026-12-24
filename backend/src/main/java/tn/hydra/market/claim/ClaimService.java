@@ -13,6 +13,7 @@ import tn.hydra.market.MarketAccess.Header;
 import tn.hydra.market.MarketBills;
 import tn.hydra.market.claim.ClaimRules.Kind;
 import tn.hydra.market.claim.ClaimRules.State;
+import tn.hydra.market.extra.ExtraClaims;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -40,13 +41,15 @@ public class ClaimService {
     private final MarketAccess access;
     private final MarketBills bills;
     private final ClaimQuery query;
+    private final ExtraClaims extras;
     private final EventLogService audit;
 
-    public ClaimService(JdbcTemplate jdbc, MarketAccess access, MarketBills bills, ClaimQuery query, EventLogService audit) {
+    public ClaimService(JdbcTemplate jdbc, MarketAccess access, MarketBills bills, ClaimQuery query, ExtraClaims extras, EventLogService audit) {
         this.jdbc = jdbc;
         this.access = access;
         this.bills = bills;
         this.query = query;
+        this.extras = extras;
         this.audit = audit;
     }
 
@@ -64,13 +67,16 @@ public class ClaimService {
             throw new BadRequestException("CLAIM_STOP", "Cet arrêt n'est pas sur ce chantier.");
         }
         ClaimQuery.Row seen = query.proposed(me, h.id(), kind);
-        String detail = kind == Kind.LATE_INTEREST && dropped == null && seen != null && seen.missing() == null ? query.detail(me, seen) : null;
+        ExtraClaims.Found extra = kind == Kind.EXTRA_WORK ? extras.found(me.getOrgId(), h.projectId()) : null;
+        if (kind == Kind.EXTRA_WORK && (extra == null || extra.priced() == 0)) throw new BusinessRuleException("CLAIM_NO_EXTRA", "Aucun travail en plus avec un prix n'attend sur ce chantier. Notez d'abord le travail dans « Travaux en plus ».");
+        String detail = extra != null ? extra.detail() : kind == Kind.LATE_INTEREST && dropped == null && seen != null && seen.missing() == null ? query.detail(me, seen) : null;
         try {
             jdbc.update("insert into mkt_claim (id, org_id, market_id, kind, stop_id, amount, note, drop_reason, reason, detail, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     r.id(), me.getOrgId(), h.id(), kind.name(), r.stopId(), r.amount(), text(r.note(), 1000, "La note"), dropped, r.stopId() != null || seen == null ? null : seen.reason(), detail, me.getId());
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("CLAIM_EXISTS", "Une autre personne l'a déjà fait : rechargez la page.");
         }
+        if (extra != null) extras.asked(me.getOrgId(), r.id(), extra.ids());
         audit.log(dropped == null ? "CLAIM_CREATED" : "CLAIM_DROPPED", "mkt_claim", r.id(), "{\"kind\":\"" + kind + "\"}");
         return r.id();
     }
@@ -135,6 +141,7 @@ public class ClaimService {
         follow(me, id, null);
         saved(jdbc.update("update mkt_claim set cancelled_at = now(), cancelled_by = ?, cancel_reason = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ? and cancelled_at is null",
                 me.getId(), need(r.reason()), me.getId(), id, me.getOrgId(), r.version()));
+        extras.takenBack(me.getOrgId(), id);
         audit.log("CLAIM_CANCELLED", "mkt_claim", id, "{}");
     }
 

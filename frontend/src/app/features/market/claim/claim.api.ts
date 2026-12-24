@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 /** R-54-12 (docs/modules/market/argent-a-reclamer.md). Mirrors tn.hydra.market.claim: every amount, date and state is calculated by the server. */
-export type ClaimKind = 'ADVANCE' | 'PRICE_UPDATE' | 'LATE_INTEREST' | 'INDEMNITY';
+export type ClaimKind = 'ADVANCE' | 'PRICE_UPDATE' | 'LATE_INTEREST' | 'INDEMNITY' | 'EXTRA_WORK';
 export type ClaimState = 'FOUND' | 'TO_ASK' | 'WAITING' | 'ACCEPTED' | 'REFUSED' | 'DROPPED';
 
 export interface BillLine { number: number; due: string; paidOn: string | null; days: number; amount: number | null }

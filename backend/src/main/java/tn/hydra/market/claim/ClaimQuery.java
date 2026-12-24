@@ -12,6 +12,7 @@ import tn.hydra.market.MarketBills;
 import tn.hydra.market.MarketQuery;
 import tn.hydra.market.claim.ClaimRules.Kind;
 import tn.hydra.market.claim.ClaimRules.State;
+import tn.hydra.market.extra.ExtraClaims;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -55,13 +56,15 @@ public class ClaimQuery {
     private final MarketQuery markets;
     private final MarketBills bills;
     private final ClaimSettings settings;
+    private final ExtraClaims extras;
 
-    public ClaimQuery(JdbcTemplate jdbc, MarketAccess access, MarketQuery markets, MarketBills bills, ClaimSettings settings) {
+    public ClaimQuery(JdbcTemplate jdbc, MarketAccess access, MarketQuery markets, MarketBills bills, ClaimSettings settings, ExtraClaims extras) {
         this.jdbc = jdbc;
         this.access = access;
         this.markets = markets;
         this.bills = bills;
         this.settings = settings;
+        this.extras = extras;
     }
 
     @Transactional(readOnly = true)
@@ -157,6 +160,8 @@ public class ClaimQuery {
                 out.add(proposal(me, h, Kind.ADVANCE, null, "Le marché prévoit une avance de " + ClaimWords.number(f.advancePercent()) + " %. Aucune avance n'est enregistrée.", estimate,
                         estimate == null ? "Montant du marché à saisir" : null, List.of()));
             }
+            ExtraClaims.Found extra = extras.found(me.getOrgId(), h.projectId());
+            if (extra != null && extra.priced() > 0) out.add(extraWork(me, h, extra));
             Long days = ClaimRules.updateDays(f.offer(), f.start() != null ? f.start() : f.notified(), s.updateDays());
             if (days != null && !once.contains(Kind.PRICE_UPDATE)) {
                 out.add(proposal(me, h, Kind.PRICE_UPDATE, null, days + " jours entre l'offre et " + (f.start() != null ? "l'ordre de commencer" : "la notification") + " : plus que " + s.updateDays() + ".", null,
@@ -171,6 +176,14 @@ public class ClaimQuery {
             }
         }
         return out;
+    }
+
+    /** T122 (TP6): the works that have a price. The others are said, and never hold these back. */
+    private Row extraWork(AppUser me, Header h, ExtraClaims.Found x) {
+        String reason = x.priced() + (x.priced() > 1 ? " travaux notés du " + ClaimWords.day(x.first()) + " au " + ClaimWords.day(x.last()) : " travail noté le " + ClaimWords.day(x.first())) + "."
+                + (x.waiting() > 0 ? " " + x.waiting() + (x.waiting() > 1 ? " autres attendent un prix." : " autre attend un prix.") : "");
+        return new Row(null, h.id(), h.reference(), h.projectId(), h.projectName(), h.partyName(), Kind.EXTRA_WORK, null, reason, x.amount(), null, List.of(), null, null, null, null, x.detail(), null, null, null, null, null,
+                State.FOUND, x.due(), LocalDate.now(MarketAccess.TUNIS).isAfter(x.due()), null, 0, bills.may(me, h, MarketAccess.WRITE));
     }
 
     /** AR4, AR5: the interest of every bill, less what was already asked or given up. */

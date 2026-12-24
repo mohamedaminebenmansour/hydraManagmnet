@@ -502,7 +502,7 @@ sort_order = -
 
 [mkt_claim] Réclamation au client (title = kind)
 market_id = -
-kind = Type | ADVANCE:Avance, PRICE_UPDATE:Actualisation des prix, LATE_INTEREST:Intérêts de retard, INDEMNITY:Indemnité d'arrêt
+kind = Type | ADVANCE:Avance, PRICE_UPDATE:Actualisation des prix, LATE_INTEREST:Intérêts de retard, INDEMNITY:Indemnité d'arrêt, EXTRA_WORK:Travaux en plus
 stop_id = Arrêt de chantier | ref:mkt_stop
 amount = Montant demandé | money
 reason = Pourquoi
@@ -522,6 +522,28 @@ update_days = Jours entre l'offre et l'ordre de commencer | number
 year_days = Jours dans l'année pour les intérêts | number
 min_amount = Montant minimum d'intérêts proposé | money
 answer_days = Jours pour la réponse du client | number
+
+[extra_work] Travail en plus
+day = Jour du travail | date
+cause_id = Pourquoi | ref:company_list_item
+what = Travail
+place = Lieu
+article_id = Article | ref:project_article
+quantity = Quantité | number
+asked_by = Demandé par
+order_ref = Ordre écrit du client
+price = Prix unitaire | money | @CLIENT_PRICE_READ
+drop_reason = Pas demandé au client, raison
+claim_id = Demande au client | ref:mkt_claim
+cancelled_at = Annulé le | time
+cancel_reason = Raison de l'annulation
+
+[extra_work_file] Photo ou ordre joint
+extra_id = -
+
+[extra_work_setting] Règles des travaux en plus
+ask_days = Jours pour demander au client | number
+need_photo = Photo obligatoire | bool
 
 [mkt_interest_rate] Taux d'intérêt de retard (title = starts_on)
 starts_on = À partir du | date
@@ -718,7 +740,7 @@ scope_type = Voit | ALL:Tous les chantiers, ASSIGNED:Ses chantiers
 
 [role_permission] Droit (title = permission_id)
 role_id = -
-permission_id = Droit | AUDIT_VIEW:Voir le rapport d'activité, BANK_READ:Voir les comptes bancaires et la caisse centrale, BANK_RECONCILE:Importer les relevés bancaires et rapprocher les lignes, CASH_DRAFT:Créer et modifier les brouillons, CASH_GAP_DECIDE:Décider des écarts de caisse, CASH_POST:Comptabiliser les opérations, CASH_POT_MANAGE:Gérer les comptes bancaires et les détenteurs de caisse, CASH_READ:Voir les caisses et les opérations de ses chantiers, CASH_SUBMIT:Soumettre pour approbation, CASH_VOID:Annuler les opérations, COST_ASSIGN:Imputer les dépenses à un lot, COST_READ:Voir les coûts par lot, CLIENT_PRICE_READ:Voir les prix du client, CTL_IMPORT:Importer le fichier de caisse, CTL_JUSTIFY:Saisir justificatifs et validations, CTL_READ:Consulter le contrôle de trésorerie, DOCUMENT_APPROVE:Approuver les documents, DOCUMENT_DELETE:Supprimer les documents, DOCUMENT_DOWNLOAD:Télécharger les documents, DOCUMENT_READ:Voir les documents, DOCUMENT_UPLOAD:Ajouter des documents, FIELD_CHECK:Vérifier les saisies de terrain, FIELD_CREATE:Enregistrer une saisie de terrain, FOLDER_GRANT:Attribuer/retirer l'accès à un dossier, FOLDER_MANAGE:Configurer les accès aux dossiers, INVOICE_READ:Voir les factures fournisseurs, INVOICE_WRITE:Saisir et valider les factures fournisseurs, LETTER_READ:Voir le registre des courriers, LETTER_WRITE:Écrire et numéroter un courrier, MARKET_ISSUE:Émettre un décompte au client, MARKET_READ:Voir les marchés clients et leurs décomptes, MARKET_WRITE:Créer un marché client et préparer un décompte, ORG_SETTINGS:Profil de l'entreprise, PARTY_ADMIN:Voir les doublons de tiers et les fusionner, PARTY_MANAGE:Gérer les sous-traitants, PERIOD_CLOSE:Clôturer un mois, PERIOD_REOPEN:Rouvrir un mois clôturé, PROCESS_ADMIN:Configurer les circuits d'approbation, PROJECT_ADMIN:Administrer les projets (membres + ACL), PROJECT_ASSIGN:Affecter des utilisateurs aux projets, PROJECT_MANAGE:Gérer les projets, PROJECT_READ:Voir les projets, PROJECT_WRITE:Créer et modifier les projets, PURCHASE_READ:Voir les bons de commande et leurs prix, PURCHASE_WRITE:Créer et valider les bons de commande, QUALITY_WRITE:Enregistrer les essais de qualité, RIB_APPROVE:Valider le RIB d'un fournisseur ou sous-traitant, ROLE_ASSIGN:Attribuer les rôles, ROLE_MANAGE:Créer des rôles, SITE_DAY_READ:Voir les fiches du jour, STOCK_ADMIN:Administrer les articles et emplacements, STOCK_MOVE:Saisir les mouvements de stock, STOCK_VIEW:Voir le stock, STOP_DECLARE:Déclarer un arrêt de chantier, SUBCONTRACT_READ:Voir les sous-traitants et leur compte, SUBCONTRACT_VALIDATE:Valider les attachements et décider des déductions, SUBCONTRACT_WRITE:Créer un contrat de sous-traitance et saisir les attachements, TICKET_ASSIGN:Assigner les tickets, TICKET_READ:Voir les tickets, TICKET_WRITE:Créer et fermer les tickets, USER_CREATE:Ajouter des utilisateurs, USER_DEACTIVATE:Désactiver des utilisateurs, USER_UPDATE:Modifier des utilisateurs
+permission_id = Droit | EXTRA_WRITE:Noter un travail en plus, AUDIT_VIEW:Voir le rapport d'activité, BANK_READ:Voir les comptes bancaires et la caisse centrale, BANK_RECONCILE:Importer les relevés bancaires et rapprocher les lignes, CASH_DRAFT:Créer et modifier les brouillons, CASH_GAP_DECIDE:Décider des écarts de caisse, CASH_POST:Comptabiliser les opérations, CASH_POT_MANAGE:Gérer les comptes bancaires et les détenteurs de caisse, CASH_READ:Voir les caisses et les opérations de ses chantiers, CASH_SUBMIT:Soumettre pour approbation, CASH_VOID:Annuler les opérations, COST_ASSIGN:Imputer les dépenses à un lot, COST_READ:Voir les coûts par lot, CLIENT_PRICE_READ:Voir les prix du client, CTL_IMPORT:Importer le fichier de caisse, CTL_JUSTIFY:Saisir justificatifs et validations, CTL_READ:Consulter le contrôle de trésorerie, DOCUMENT_APPROVE:Approuver les documents, DOCUMENT_DELETE:Supprimer les documents, DOCUMENT_DOWNLOAD:Télécharger les documents, DOCUMENT_READ:Voir les documents, DOCUMENT_UPLOAD:Ajouter des documents, FIELD_CHECK:Vérifier les saisies de terrain, FIELD_CREATE:Enregistrer une saisie de terrain, FOLDER_GRANT:Attribuer/retirer l'accès à un dossier, FOLDER_MANAGE:Configurer les accès aux dossiers, INVOICE_READ:Voir les factures fournisseurs, INVOICE_WRITE:Saisir et valider les factures fournisseurs, LETTER_READ:Voir le registre des courriers, LETTER_WRITE:Écrire et numéroter un courrier, MARKET_ISSUE:Émettre un décompte au client, MARKET_READ:Voir les marchés clients et leurs décomptes, MARKET_WRITE:Créer un marché client et préparer un décompte, ORG_SETTINGS:Profil de l'entreprise, PARTY_ADMIN:Voir les doublons de tiers et les fusionner, PARTY_MANAGE:Gérer les sous-traitants, PERIOD_CLOSE:Clôturer un mois, PERIOD_REOPEN:Rouvrir un mois clôturé, PROCESS_ADMIN:Configurer les circuits d'approbation, PROJECT_ADMIN:Administrer les projets (membres + ACL), PROJECT_ASSIGN:Affecter des utilisateurs aux projets, PROJECT_MANAGE:Gérer les projets, PROJECT_READ:Voir les projets, PROJECT_WRITE:Créer et modifier les projets, PURCHASE_READ:Voir les bons de commande et leurs prix, PURCHASE_WRITE:Créer et valider les bons de commande, QUALITY_WRITE:Enregistrer les essais de qualité, RIB_APPROVE:Valider le RIB d'un fournisseur ou sous-traitant, ROLE_ASSIGN:Attribuer les rôles, ROLE_MANAGE:Créer des rôles, SITE_DAY_READ:Voir les fiches du jour, STOCK_ADMIN:Administrer les articles et emplacements, STOCK_MOVE:Saisir les mouvements de stock, STOCK_VIEW:Voir le stock, STOP_DECLARE:Déclarer un arrêt de chantier, SUBCONTRACT_READ:Voir les sous-traitants et leur compte, SUBCONTRACT_VALIDATE:Valider les attachements et décider des déductions, SUBCONTRACT_WRITE:Créer un contrat de sous-traitance et saisir les attachements, TICKET_ASSIGN:Assigner les tickets, TICKET_READ:Voir les tickets, TICKET_WRITE:Créer et fermer les tickets, USER_CREATE:Ajouter des utilisateurs, USER_DEACTIVATE:Désactiver des utilisateurs, USER_UPDATE:Modifier des utilisateurs
 
 [company_profile] Fiche de l'entreprise
 pays = Pays
@@ -850,7 +872,7 @@ can_approve = Approuver | bool
 can_delete = Supprimer | bool
 
 [company_list_item] Liste de l'entreprise (title = label)
-list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel
+list = Liste | TEST:Essais, CLAUSE:Clauses des contrats, LOSS_CAUSE:Causes de perte de matériel, EXTRA_CAUSE:Causes de travail en plus
 label = Nom
 words = Mots reconnus
 sort_order = -

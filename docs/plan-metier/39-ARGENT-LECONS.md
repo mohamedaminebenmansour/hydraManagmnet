@@ -358,6 +358,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D250 (24/12/2026, owner's go, T121)**: the company chooses who signs in with a password and a code of the phone: nobody, the money and administration rights, or everybody. Free application, no SMS. Paper codes for a lost phone; a responsible person resets, the server resets the gérant. `docs/modules/user/connexion-deux-etapes.md` DE1 to DE9.
 
+**D251 (24/12/2026, owner's go, T122)**: a work that is not in the contract is written the same day by the site, with a photo and no price; the office prices it; all the priced works of a chantier are one request in « Argent à réclamer », and none is asked twice. It writes no money. Days, photo, causes and letter belong to the company. `docs/modules/market/travaux-en-plus.md` TP1 to TP8.
+
 **D217 (23/12/2026, recommended option taken, default of `52` U-04, T65)**: (a) the client bills enter the forecast by themselves, at the date a person said, else last filing + the real delay of this client;
 never at the delay of the contract; (b) money without a date is in no week: it is a list with its total and its reasons; (c) an entry whose date is passed is not counted any more, because it did not arrive;
 (d) the retention is expected 4 months after the final acceptance (décret 2014-1039, art. 111) and its receipt pays no bill; (e) of a caution, only the blocked money is an entry. Rules AA1 to AA11:
