@@ -4,7 +4,7 @@ import type { Tone } from '@app/shared/ui/status.component';
 import { Claim, ClaimKind, ClaimState } from './claim.api';
 
 /** R-54-12: the words of the claims, the same as ClaimWords of the server. Pure, tested in claim.spec.ts. */
-export const KINDS: Record<ClaimKind, string> = { ADVANCE: 'Avance', PRICE_UPDATE: 'Actualisation des prix', LATE_INTEREST: 'Intérêts de retard', INDEMNITY: 'Indemnité d\'arrêt' };
+export const KINDS: Record<ClaimKind, string> = { ADVANCE: 'Avance', PRICE_UPDATE: 'Actualisation des prix', LATE_INTEREST: 'Intérêts de retard', INDEMNITY: 'Indemnité d\'arrêt', EXTRA_WORK: 'Travaux en plus' };
 
 const look = (label: string, icon: string, c: 'ok' | 'wait' | 'bad' | 'info'): StatusLook & { tone: Tone } => ({ label, icon, color: `var(--hy-${c})`, soft: `var(--hy-${c}-soft)`, tone: c });
 

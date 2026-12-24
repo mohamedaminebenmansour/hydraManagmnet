@@ -32,7 +32,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | — |  |
-| `company_list_item` | V119 | guard | quality, stock |  |
+| `company_list_item` | V119 | guard | market, quality, stock |  |
 | `company_profile` | V54 | cash, organization, purchase | config, field, letter, market, subcontract | ⚠ |
 | `control_pass` | V119 | guard | — |  |
 | `control_rule` | V119 | guard | — |  |
@@ -54,6 +54,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
 | `event_log` | V1 | audit | cash, period, user |  |
+| `extra_work` | V134 | market | — |  |
+| `extra_work_file` | V134 | market | — |  |
+| `extra_work_setting` | V134 | market | — |  |
 | `facture` | V34 | purchase | cash, check, cost, period, withholding |  |
 | `facture_line` | V34 | — | cost, purchase |  |
 | `facture_tax` | V114 | purchase | withholding |  |
@@ -116,7 +119,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_version` | V128 | — | — | orpheline |
 | `process_version_step` | V128 | — | cash, process |  |
 | `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, opening, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
-| `project_article` | V105 | project | article, purchase, quality, stock, subcontract |  |
+| `project_article` | V105 | project | article, market, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | config, project | document, field, process, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
@@ -154,7 +157,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_attachment` | V87 | subcontract | article, opening, project, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, field, opening, project, stock, tax |  |
+| `sub_contract` | V87 | subcontract | article, field, market, opening, project, stock, tax |  |
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |

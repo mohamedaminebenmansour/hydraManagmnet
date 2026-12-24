@@ -73,6 +73,9 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 `STOP_DECLARE` (V122, T94): say that the site is stopped, with a photo, and see the stops of one's chantiers, without any amount. Gérant, chef de projet, conducteur, chef de chantier, ingénieur. Proof: column « stops » of
 `AccessMatrixTest`. Asking the client and recording the answer need `MARKET_WRITE`.
 
+`EXTRA_WRITE` (V134, T122): write down a work that is not in the contract, with its photo, and see those of one's chantiers, without any amount. Gérant, chef de projet, conducteur, chef de chantier, ingénieur, métreur.
+Its price and the request to the client need `MARKET_WRITE`, the amounts `CLIENT_PRICE_READ`. Proof: `ExtraWorkTest`.
+
 `LETTER_READ`, `LETTER_WRITE` (V123, T95): the register of letters of one's chantiers. Writing: Gérant, chef de projet, conducteur, bureau, contrôle documentaire. Reading only: direction, finance, ingénieur. Proof: `LetterTest`.
 
 Money to claim (V124, T104): no new permission; finance also receives `LETTER_WRITE` (it writes the letter of its claim). Reading with `MARKET_READ`; asking with `MARKET_WRITE` or `CASH_DRAFT`; limits and interest rates with `ORG_SETTINGS`. Proof: `ClaimTest`.
