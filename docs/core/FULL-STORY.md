@@ -42,7 +42,9 @@ Corrected with T125:
 2. **« Le montant du marché n'est pas rempli »** on a chantier that has a signed client contract. Now the total of the contract is used, also by the card « Dossier de départ ».
 3. The message of a stock too low wrote « 200.000 »: now « il reste 200 ».
 
-Left, as a task of its own: T126.
+Corrected with T126:
+4. **The page of a client said « Total payé 0,000 » and « Payer ce tiers ».** Now « Total encaissé » and « Encaisser » (`docs/modules/cash/tiers.md` TI5).
+5. **The author of a receipt above the limit still saw « Valider »**, which the server refused. Now the page says that another person must validate it.
 
 ## Not covered by the automatic test
 The bank statement, the cash box and the close of the month: `BankReconcileTest`, `MyBoxTest`, `ScenarioFaultsTest`. Clicks in the browser: by hand (`SCREEN-TESTS.md`).

@@ -58,13 +58,17 @@ public class LedgerRules {
      * @return true when the owner posted their own movement above the limit (to log as « ownPost »).
      */
     public boolean checkSelfPost(AppUser me, UUID createdBy, BigDecimal amount) {
-        if (!me.getId().equals(createdBy)) return false;
+        String refusal = selfPostRefusal(me, createdBy, amount);
+        if (refusal != null) throw new BusinessRuleException("SELF_POST_LIMIT", refusal);
+        return me.getId().equals(createdBy) && amount.compareTo(selfPostLimit(me.getOrgId())) > 0;
+    }
+
+    /** Why this person may not post this movement alone, or null. The page of the operation says it before the click (T126). */
+    public String selfPostRefusal(AppUser me, UUID createdBy, BigDecimal amount) {
+        if (!me.getId().equals(createdBy) || Boolean.TRUE.equals(me.getIsOwner())) return null;
         BigDecimal limit = selfPostLimit(me.getOrgId());
-        if (amount.compareTo(limit) <= 0) return false;
-        if (Boolean.TRUE.equals(me.getIsOwner())) return true;
-        throw new BusinessRuleException("SELF_POST_LIMIT",
-                "Au-delà de " + limit.stripTrailingZeros().toPlainString()
-                        + " TND, une autre personne doit valider ce mouvement (vous l'avez saisi).");
+        return amount.compareTo(limit) <= 0 ? null : "Au-delà de " + limit.stripTrailingZeros().toPlainString()
+                + " TND, une autre personne doit valider ce mouvement (vous l'avez saisi).";
     }
 
     /**
