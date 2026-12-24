@@ -4,8 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
-import { SecondStepService, SecondStepStart, SecondStepState, squares } from '@app/core/services/second-step.service';
+import { SecondStepService, SecondStepStart, SecondStepState } from '@app/core/services/second-step.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { QrComponent } from '@app/shared/ui/qr.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 
 type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
@@ -13,7 +14,7 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
 /** T121: my sign-in in two steps, in « Mon compte », and alone on its page when the company asks for it. */
 @Component({
   selector: 'app-second-step',
-  imports: [ButtonComponent, DatePipe, FormsModule, StatusComponent],
+  imports: [ButtonComponent, DatePipe, FormsModule, QrComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (state(); as s) {
@@ -46,8 +47,7 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
               <li>Installez une application de codes sur votre téléphone.
                 <span class="help">Google Authenticator, Microsoft Authenticator, ou celle que vous avez déjà.</span></li>
               <li>Dans cette application, ajoutez un compte et visez cette image.
-                <svg class="qr" [attr.viewBox]="'0 0 ' + p.rows.length + ' ' + p.rows.length" role="img" aria-label="Image à lire avec l'application de codes" shape-rendering="crispEdges">
-                  <rect width="100%" height="100%" /><path [attr.d]="drawing()" /></svg>
+                <hydra-qr [rows]="p.rows" label="Image à lire avec l'application de codes" />
                 <span class="help">Vous êtes sur le téléphone ? <a [href]="p.address">Ouvrir l'application</a>, ou tapez cette clé : <code>{{ key() }}</code></span></li>
               <li>
                 <form (ngSubmit)="confirm()">
@@ -93,9 +93,6 @@ type Screen = 'state' | 'password' | 'image' | 'paper' | 'renew' | 'stop';
     .help { display: block; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
     a { color: var(--hy-brand); font-weight: 600; }
     code { overflow-wrap: anywhere; font-weight: 700; color: var(--hy-ink); }
-    .qr { display: block; width: min(220px, 70vw); margin: var(--hy-2) 0; border: 1px solid var(--hy-line); border-radius: var(--hy-r); }
-    .qr rect { fill: white; }
-    .qr path { fill: black; }
     .codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: var(--hy-2); margin: 0; padding: var(--hy-3); list-style: none;
       border: 1px solid var(--hy-line); border-radius: var(--hy-r); }
     .codes code { font-size: var(--hy-text-l); }
@@ -116,7 +113,6 @@ export class SecondStepComponent {
   protected readonly phone = signal<SecondStepStart | null>(null);
   protected readonly paper = signal<string[]>([]);
   protected readonly noted = signal(false);
-  protected readonly drawing = computed(() => squares(this.phone()?.rows ?? []));
   protected readonly key = computed(() => (this.phone()?.secret.match(/.{1,4}/g) ?? []).join(' '));
   protected readonly left = computed(() => {
     const n = this.state()?.codesLeft ?? 0;

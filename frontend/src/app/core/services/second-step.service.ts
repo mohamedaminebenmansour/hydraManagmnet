@@ -24,7 +24,3 @@ export class SecondStepService {
   change(who: Who, deviceDays: number): Observable<SecondStepRule> { return this.http.put<SecondStepRule>('/api/second-step/rule', { who, deviceDays }); }
   reset(person: string): Observable<void> { return this.http.post<void>(`/api/second-step/people/${person}/reset`, {}); }
 }
-
-/** The dark squares as one drawing: « M x y h1v1h-1z » each. */
-export const squares = (rows: string[]): string =>
-  rows.map((r, y) => [...r].map((c, x) => (c === '1' ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');

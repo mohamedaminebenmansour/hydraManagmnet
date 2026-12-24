@@ -4,6 +4,8 @@ import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { PhoneSetting, PhonesService, SitePhone, SitePhones } from '@app/core/services/phones.service';
 import { FieldComponent } from '@app/shared/forms/field.component';
+import { PickComponent, PickOption } from '@app/shared/forms/pick.component';
+import { PhoneCodeComponent } from '@app/shared/phone-code.component';
 import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
@@ -19,14 +21,20 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
 /** T128: « Téléphones de chantier », in the tab « Connexion » of the page Entreprise: stop a lost phone in two presses. */
 @Component({
   selector: 'app-phones',
-  imports: [ButtonComponent, DatePipe, ErrorComponent, FieldComponent, StatusComponent],
+  imports: [ButtonComponent, DatePipe, ErrorComponent, FieldComponent, PhoneCodeComponent, PickComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section>
       <h2>Téléphones de chantier</h2>
-      <p>Une personne se connecte une fois dans l'application du téléphone et le reste. Si un téléphone est perdu, arrêtez-le ici.</p>
+      <p>Une personne se connecte une fois et le reste. Si un téléphone est perdu, arrêtez-le ici.</p>
       @if (failed()) { <hydra-error text="Impossible de lire la liste des téléphones." (retry)="load()" /> }
       @else if (saved(); as s) {
+        @if (people().length) {
+          <hydra-field label="Connecter le téléphone de" for="ph-who" help="La personne n'a besoin ni d'e-mail ni de mot de passe. Pour le vôtre, passez par « Mon compte ».">
+            <hydra-pick inputId="ph-who" placeholder="Choisir la personne" [options]="people()" [chosen]="who()?.label ?? ''" (picked)="who.set($event)" />
+          </hydra-field>
+          <hydra-phone-code [person]="who()?.id ?? null" [disabled]="!who()" (done)="connected()" />
+        }
         <hydra-field label="Un téléphone reste connecté" for="ph-days" help="Compté depuis son dernier contact avec HYDRA. Ce qui n'est pas encore envoyé reste sur le téléphone.">
           <select #d id="ph-days" class="hy-input" [disabled]="busy()" (change)="change({ signedInDays: +d.value })">
             @for (x of days(); track x) { <option [value]="x" [selected]="x === s.setting.signedInDays">{{ x }} jours</option> }
@@ -65,7 +73,7 @@ const STATES: Record<SitePhone['state'], [Tone, string]> = {
     section { display: grid; gap: var(--hy-3); min-width: 0; }
     h2 { margin: 0; font-size: var(--hy-text-l); }
     p { margin: 0; color: var(--hy-ink-2); }
-    select { max-width: 320px; }
+    select, hydra-pick { max-width: 320px; }
     ul { margin: 0; padding: 0; list-style: none; }
     li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); min-height: var(--hy-touch); padding: var(--hy-2) 0; border-bottom: 1px solid var(--hy-line); }
     .name { display: grid; flex: 1; min-width: 140px; }
@@ -81,6 +89,8 @@ export class PhonesComponent {
   protected readonly failed = signal(false);
   protected readonly busy = signal(false);
   protected readonly stopping = signal<string | null>(null);
+  protected readonly who = signal<PickOption | null>(null);
+  protected readonly people = computed<PickOption[]>(() => (this.saved()?.people ?? []).map(p => ({ id: p.id, label: p.name })));
   protected readonly days = computed(() => withOwn(DAYS, this.saved()?.setting.signedInDays));
   protected readonly voice = computed(() => withOwn(VOICE, this.saved()?.setting.voiceSeconds));
   protected readonly hours = computed(() => withOwn(HOURS, this.saved()?.setting.reminderHour));
@@ -90,6 +100,11 @@ export class PhonesComponent {
   protected load(): void {
     this.failed.set(false);
     this.api.list().subscribe({ next: r => this.saved.set(r), error: () => this.failed.set(true) });
+  }
+
+  protected connected(): void {
+    this.who.set(null);
+    this.load();
   }
 
   protected change(part: Partial<PhoneSetting>): void {
@@ -104,7 +119,7 @@ export class PhonesComponent {
 
   protected async stop(p: SitePhone): Promise<void> {
     if (!await this.asker.ask({ title: `Arrêter le téléphone de ${p.personName} ?`, yes: 'Oui, arrêter', danger: true,
-      text: "L'application ne pourra plus rien envoyer ni recevoir. La personne pourra se reconnecter avec son mot de passe. Si elle pense qu'il a été volé, changez aussi le mot de passe." })) return;
+      text: "L'application ne pourra plus rien envoyer ni recevoir. La personne pourra se reconnecter avec un nouveau code. Si elle pense qu'il a été volé, changez aussi le mot de passe." })) return;
     this.stopping.set(p.id);
     this.api.stop(p.id).subscribe({
       next: () => { this.stopping.set(null); this.load(); this.msgs.add({ severity: 'success', summary: 'Téléphone arrêté' }); },

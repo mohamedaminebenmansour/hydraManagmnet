@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
-import { squares } from '@app/core/services/second-step.service';
+import { squares } from '@app/shared/ui/qr.component';
 import { SecondStepComponent } from './second-step.component';
 
 describe('SecondStepComponent (T121)', () => {
@@ -29,7 +29,7 @@ describe('SecondStepComponent (T121)', () => {
     submit();
     http.expectOne('/api/me/second-step/start').flush({ secret: 'ABCDEFGH', address: 'otpauth://totp/x', rows: ['01', '10'] });
     f.detectChanges();
-    expect(root.querySelector('.qr path')!.getAttribute('d')).toContain('M1 0');
+    expect(root.querySelector('hydra-qr path')!.getAttribute('d')).toContain('M1 0');
     expect(root.textContent).toContain('ABCD EFGH');
     type('123456');
     submit();
