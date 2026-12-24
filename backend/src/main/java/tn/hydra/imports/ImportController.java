@@ -22,7 +22,7 @@ import java.io.IOException;
 @RequestMapping("/api/imports")
 public class ImportController {
 
-    private static final String PARTIES = "hasAuthority('PERM_PARTY_MANAGE')", ITEMS = "hasAuthority('PERM_STOCK_ADMIN')";
+    private static final String PARTIES = "hasAuthority('PERM_PARTY_MANAGE')", ITEMS = "hasAuthority('PERM_ITEM_WRITE')";
     private static final long MAX_BYTES = 5L * 1024 * 1024;
 
     private final ImportService service;

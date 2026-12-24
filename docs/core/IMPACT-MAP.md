@@ -16,7 +16,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period |  |
 | `bon_livraison` | V33 | purchase | article, cash, field |  |
-| `bon_livraison_line` | V33 | purchase | article, field |  |
+| `bon_livraison_line` | V33 | purchase | article, field, stock |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
 | `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
@@ -59,15 +59,19 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `extra_work_file` | V134 | market | — |  |
 | `extra_work_setting` | V134 | market | — |  |
 | `facture` | V34 | purchase | cash, check, cost, period, withholding |  |
-| `facture_line` | V34 | — | cost, purchase |  |
+| `facture_line` | V34 | — | cost, purchase, stock |  |
 | `facture_tax` | V114 | purchase | withholding |  |
 | `folder_access` | V15 | security | — |  |
 | `folder_access_default` | V131 | security | — |  |
 | `groupement` | V54 | organization | config, market |  |
 | `groupement_member` | V54 | organization | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
-| `item_alias` | V30 | — | imports, stock |  |
-| `item_need` | V121 | purchase | article |  |
+| `item_alias` | V30 | stock | imports |  |
+| `item_code_counter` | V145 | stock | — |  |
+| `item_family` | V145 | stock | timeline |  |
+| `item_need` | V121 | purchase | article, stock |  |
+| `item_old_code` | V145 | stock | — |  |
+| `item_trait` | V145 | stock | — |  |
 | `known_device` | V133 | auth | — |  |
 | `let_file` | V123 | letter | — |  |
 | `let_letter` | V123 | letter | market |  |
@@ -117,7 +121,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `permission` | V1 | — | role, security |  |
 | `phone_code` | V143 | auth | — |  |
 | `price_request` | V144 | purchase | — |  |
-| `price_request_line` | V144 | purchase | — |  |
+| `price_request_line` | V144 | purchase | stock |  |
 | `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
@@ -133,7 +137,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
 | `purchase_order` | V32 | purchase | cash, cost, field, period, process, subcontract |  |
-| `purchase_order_line` | V32 | — | cost, field, process, purchase, subcontract |  |
+| `purchase_order_line` | V32 | — | cost, field, process, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `quality_test` | V119 | quality | — |  |
@@ -165,7 +169,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit` | V129 | stock | article |  |
 | `stock_exit_line` | V129 | stock | article |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | — | article, field, imports, purchase, stock, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, field, imports, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | — | field, purchase, stock |  |
 | `stock_move` | V30 | — | article, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
@@ -178,9 +182,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |
-| `supplier_item_name` | V144 | purchase | — |  |
+| `supplier_item_name` | V144 | purchase | stock |  |
 | `supplier_quote` | V144 | purchase | — |  |
-| `supplier_quote_line` | V144 | purchase | — |  |
+| `supplier_quote_line` | V144 | purchase | stock |  |
 | `tag` | V10 | — | document |  |
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |

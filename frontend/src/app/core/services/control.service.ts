@@ -12,13 +12,13 @@ export interface ControlSetting {
   limit: number | null; changed: boolean;
 }
 
-export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE';
+export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON';
 
 export interface ListItem { id: string; label: string; words: string | null; stopped: boolean }
 
 export interface NumberLook { pattern: string; example: string; choices: string[] }
 
-export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; orderNumber: NumberLook }
+export interface ControlPage { controls: ControlSetting[]; tests: ListItem[]; clauses: ListItem[]; lossCauses?: ListItem[]; extraCauses?: ListItem[]; brandReasons?: ListItem[]; orderNumber: NumberLook }
 
 export interface ControlPass { id: string; code: string | null; label: string; message: string; reason: string | null; by: string; at: string; project: string | null }
 

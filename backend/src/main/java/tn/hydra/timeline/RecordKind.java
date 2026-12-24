@@ -31,7 +31,8 @@ public enum RecordKind {
     LETTER(Set.of("LETTER_READ"), "let_letter", "let_file"),
     SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK"), "site_entry", "site_media"),
     SITE_DAY(Set.of("SITE_DAY_READ"), "site_day", "site_day_line", "site_day_condition"),
-    ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias"),
+    ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias", "item_old_code"),
+    ITEM_FAMILY(Set.of("ORG_SETTINGS"), "item_family", "item_trait"),
     USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
     ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
     /** The company has one row per table and no id: its tables are read whole. */

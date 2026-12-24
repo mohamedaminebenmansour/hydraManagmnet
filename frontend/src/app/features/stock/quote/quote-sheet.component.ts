@@ -14,6 +14,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { qtyText } from '../invoice/match.api';
+import { ItemCreateComponent } from '../catalogue/item-create.component';
 import { Quote, QuoteApi, QuoteLine } from './quote.api';
 import { unitKey } from './quote-line';
 
@@ -22,7 +23,7 @@ const day = (d: string | null) => d ? d.split('-').reverse().join('/') : '—';
 /** A quote that no longer changes (DV1). Two things stay possible: link a line, and open a corrected copy. */
 @Component({
   selector: 'app-quote-sheet',
-  imports: [ButtonComponent, FieldComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, RouterLink],
+  imports: [ButtonComponent, FieldComponent, IconComponent, ItemCreateComponent, PanelComponent, PickComponent, ReasonButtonComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let q = quote();
@@ -72,7 +73,7 @@ const day = (d: string | null) => d ? d.split('-').reverse().join('/') : '—';
       @if (line(); as l) {
         <div class="link">
           <p>« {{ l.words || l.reference }} »@if (l.itemName) { , relié à <strong>{{ l.itemName }}</strong> }</p>
-          <hydra-field label="Notre article" for="l-item"><hydra-pick inputId="l-item" [options]="options()" [chosen]="chosen()?.name ?? ''" placeholder="Choisir l'article" emptyText="Aucun article de ce nom." (picked)="pick($event)" /></hydra-field>
+          <hydra-field label="Notre article" for="l-item"><hydra-pick inputId="l-item" [options]="options()" [chosen]="chosen()?.name ?? ''" placeholder="Choisir l'article" emptyText="Aucun article de ce nom." [addWord]="create.word" (add)="create.start()" (picked)="pick($event)" /></hydra-field>
           @if (asks()) { <hydra-field [label]="'1 ' + l.unit + ' = combien de ' + chosen()!.uom + ' ?'" for="l-factor">
             <input #f id="l-factor" class="hy-input" type="number" min="0" step="any" inputmode="decimal" [value]="factor() ?? ''" (input)="factor.set(f.value === '' ? null : +f.value)" (wheel)="f.blur()" /></hydra-field> }
           <p class="note">HYDRA s'en souviendra pour les prochains devis de {{ q.supplierName }}.</p>
@@ -81,6 +82,7 @@ const day = (d: string | null) => d ? d.split('-').reverse().join('/') : '—';
         </div>
       }
     </hydra-panel>
+    <app-item-create #create (chosen)="pick({ id: $event.id, label: $event.name })" />
   `,
   styles: `
     :host { display: grid; gap: var(--hy-4); }

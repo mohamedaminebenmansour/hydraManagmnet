@@ -14,7 +14,7 @@ A company arrives with its list of suppliers and its list of materials in Excel.
 - **IX5 — Figures decide for articles.** DN110 and DN160 are two articles, whatever the words. Two suppliers with the same name and two different tax ids are « À vérifier ».
 - **IX6 — A line to correct is left out**, said on the screen, and does not stop the others. Everything else is created together or not at all, and every rule is checked again at the confirmation.
 - **IX7 — A RIB never comes from a file.** It is entered on the third party and approved by a second person (V1.6). The page says so when the file has such a column.
-- **IX8 — Same rights as by hand**: `PARTY_MANAGE` for third parties, `STOCK_ADMIN` for articles. No new right. 500 lines and 5 Mo at most.
+- **IX8 — Same rights as by hand**: `PARTY_MANAGE` for third parties, `ITEM_WRITE` for articles (T136). 500 lines and 5 Mo at most.
 - **IX9 — The columns are found by their title**, in any order, with the usual words (« Raison sociale », « MF », « Unité »…). The page shows which column was read as what, and which were not used.
 
 ## 3. Columns
