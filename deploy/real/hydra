@@ -243,9 +243,9 @@ cmd_status() {
 
 # ---------------------------------------------------------------- lost phone (T121)
 cmd_second_step_off() {
-  local email=${1:-} done
+  local email=${1:-} reset
   [[ $email =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$ ]] || die "say whose: hydra second-step-off <e-mail>"
-  done=$(dc exec -T db psql -X -q -At -v ON_ERROR_STOP=1 -v email="$email" -U postgres -d hydra <<'SQL'
+  reset=$(dc exec -T db psql -X -q -At -v ON_ERROR_STOP=1 -v email="$email" -U postgres -d hydra <<'SQL'
 begin;
 create temp table person on commit drop as select u.id, u.org_id, u.email from app_user u join second_step s on s.user_id = u.id where lower(u.email) = lower(:'email');
 delete from second_step_code where user_id in (select id from person);
@@ -257,7 +257,7 @@ select count(*) from person;
 commit;
 SQL
 )
-  [ "$done" = 1 ] || die "no account with a second step has this e-mail"
+  [ "$reset" = 1 ] || die "no account with a second step has this e-mail"
   say "Done. $email signs in with the password alone and must set up the new phone now, in « Mon compte »."
 }
 
