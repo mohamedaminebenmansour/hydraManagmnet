@@ -52,7 +52,7 @@
 | Site app: photos at once or on Wi-Fi, length of a voice message, hour of the reminder | ⚙ | `/entreprise`, tab « Connexion » | `T/mobile/MobileEntriesTest.java` |
 | What the site app sends and reads | 🔧 | `contract/mobile/examples` first, then `B/mobile/MobileEntry.java`, `B/mobile/MobileIntake.java`, `B/mobile/MobileMine.java`; the same examples in `hydra_v0` | `T/mobile/MobileEntriesTest.java`, `T/mobile/MobileTeamAndMoneyTest.java` |
 | Who answers a request of money of a chantier, and how | 🔧 | `B/cash/request/MoneyRequestService.java` | `T/mobile/MobileTeamAndMoneyTest.java` |
-| Phones of the site app: stop one, days a silent phone stays signed in | ⚙ | `/entreprise`, tab « Connexion » | `T/auth/phone/PhoneSignInTest.java` |
+| Phones of the site app: stop one, days a silent phone stays signed in, after how many days without news the office is told | ⚙ | `/entreprise`, tab « Connexion » | `T/auth/phone/PhoneSignInTest.java`, `PhoneSilenceTest.java` |
 | How the end of a contract and its penalty are calculated | 🔧 | `B/market/delay/DelayClock.java` (pure calculation) | `T/market/delay/DelayClockTest.java` |
 | Number of the letters, their models, delays, signatory | ⚙ | `/courriers`, « Règles » | `T/letter/LetterTest.java` |
 | Where a letter is, what is late; the words a model may use | 🔧 | `B/letter/LetterRules.java`, `B/letter/LetterDraft.java` | `T/letter/LetterRulesTest.java` |

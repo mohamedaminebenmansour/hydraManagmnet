@@ -11,8 +11,11 @@ import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
 import java.time.OffsetDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** T128 (TP4, TP5): the phones of the company: who has one, since when, stop a lost one, how long a phone stays signed in. */
 @Service
@@ -21,8 +24,8 @@ public class PhoneService {
     private static final int MAX_DAYS = 90, MIN_VOICE = 15, MAX_VOICE = 180, FIRST_HOUR = 6, LAST_HOUR = 22;
     private static final Setting DEFAULT = new Setting(30, 60, false, 18);
 
-    /** state: ON, STOPPED (by a person) or SILENT (no contact for longer than the company allows). */
-    public record Phone(UUID id, String personName, String name, OffsetDateTime since, OffsetDateTime lastSeen, String state) {}
+    /** state: ON, STOPPED (by a person) or SILENT (no contact for longer than the company allows). quiet: still connected, but no news (TP11). */
+    public record Phone(UUID id, String personName, String name, OffsetDateTime since, OffsetDateTime lastSeen, String state, boolean quiet) {}
 
     /** reminderHour: « some entries have not left your phone »; null = never. */
     public record Setting(Integer signedInDays, Integer voiceSeconds, Boolean photosOnWifi, Integer reminderHour) {}
@@ -30,13 +33,16 @@ public class PhoneService {
     /** Somebody whose phone the office can connect (T142). */
     public record Person(UUID id, String name) {}
 
-    public record Phones(Setting setting, List<Phone> items, List<Person> people) {}
+    /** silentDays: working days without news before the office is told; null = never. Not in the setting: the phone has no use for it. */
+    public record Phones(Setting setting, Integer silentDays, List<Phone> items, List<Person> people) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final EventLogService audit;
+    private final PhoneSilence silence;
 
-    public PhoneService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit) {
+    public PhoneService(JdbcTemplate jdbc, AppUserRepository users, EventLogService audit, PhoneSilence silence) {
+        this.silence = silence;
         this.jdbc = jdbc;
         this.users = users;
         this.audit = audit;
@@ -47,8 +53,9 @@ public class PhoneService {
         AppUser me = me(auth);
         UUID org = me.getOrgId();
         Setting setting = setting(org);
+        Set<UUID> quiet = silence.quiet(org).stream().map(PhoneSilence.Quiet::phone).collect(Collectors.toSet());
         // The phones in use, and those stopped or silent since three months: older ones only fill the page.
-        return new Phones(setting, jdbc.query("""
+        List<Phone> items = jdbc.query("""
                 select m.id, u.full_name, m.name, m.created_at, m.last_seen_at,
                        case when m.revoked_at is not null then 'STOPPED'
                             when m.last_seen_at <= now() - make_interval(days => ?) or not u.is_active then 'SILENT' else 'ON' end as state
@@ -56,7 +63,10 @@ public class PhoneService {
                  where m.org_id = ? and coalesce(m.revoked_at, m.last_seen_at) > now() - interval '3 months'
                  order by state, m.last_seen_at desc limit 500
                 """, (rs, i) -> new Phone(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class),
-                rs.getObject(5, OffsetDateTime.class), rs.getString(6)), setting.signedInDays(), org), jdbc.query("""
+                rs.getObject(5, OffsetDateTime.class), rs.getString(6), quiet.contains(rs.getObject(1, UUID.class))), setting.signedInDays(), org);
+        // Who to call comes first; the rest keeps its order.
+        List<Phone> sorted = items.stream().sorted(Comparator.comparing(Phone::quiet).reversed()).toList();
+        return new Phones(setting, silence.days(org), sorted, jdbc.query("""
                 select id, full_name from app_user where org_id = ? and is_active and not is_owner and id <> ? order by full_name
                 """, (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), org, me.getId()));
     }
