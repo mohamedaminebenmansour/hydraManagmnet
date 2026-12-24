@@ -188,6 +188,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T116 | **Complete machine list**: ours or hired, litres, whose people, conditions of the day (`docs/modules/field/feuille-du-jour.md` FJ12 to FJ16, V127, D243) | claude | review | `claude/project-thread-y2qf50` | T59 |
 | T117 | **Complete stock exit**: its article, who received it, cause and photo of a loss (`docs/modules/stock/sortie.md`, V129, D245) | claude | review | `claude/project-thread-y2qf50` | T116, T106 step 1 |
 | T118 | **« Non vérifié » on the starting balances**, removed one by one by a person (V130, D246) | claude | todo | `claude/project-thread-y2qf50` | T117 |
+| T120 | **Real mistakes that HYDRA did not stop or could not repair**: cancel a received delivery, wrong article or unit, cheque used twice, a zero too many, same entry twice, bill issued by mistake (`docs/modules/purchase/annuler-reception.md`, `docs/modules/platform/controles.md` CT7, V132, D248, D249) | claude | review | `fix/real-mistakes` | T118, T119 |
 
 Not now: drag and drop for bank and payments, reminders by schedule, planning board, offline phone. They wait for the trial month (stage 4).
 
@@ -209,6 +210,8 @@ Mobile (`hydra_v0`) is **frozen** until the money V1 works on a real project (`3
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
 ## Handoff notes
+
+- **Real mistakes (claude, 2026-12-24)** — T120, branch `fix/real-mistakes`, migration **V132**, D248, D249. Merge after PR 237 (V130) and PR 238 (V131). Next free: V133, D250, T121. A new check of the company is one line in `guard/Control`; a question with a reason is `AskService.askWhy`.
 
 - **Facts to record before the real data (claude, 2026-12-24)** — T116 (V127, D243), branch `claude/project-thread-y2qf50`, on top of the branch of the seven trial steps: merge that one first. T106 step 1, T117 and T118 follow, one pull request each.
 

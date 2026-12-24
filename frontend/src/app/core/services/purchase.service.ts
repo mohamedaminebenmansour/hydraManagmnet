@@ -215,6 +215,7 @@ export class PurchaseService {
     );
   }
 
+  /** A received delivery gives its articles back: a reason is asked (docs/modules/purchase/annuler-reception.md). */
   cancelBl(id: string, reason?: string): Observable<BonLivraison | null> {
     return this.http.post<AnyRaw>(`/api/bons-livraison/${id}/cancel`, { reason: reason ?? null }).pipe(
       map(raw => mapBonLivraison(raw)),

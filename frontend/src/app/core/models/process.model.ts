@@ -584,6 +584,8 @@ export interface ApprovalDesk {
   hasAttachment: boolean;
   // ── mini-timeline ──
   steps: DeskStepView[];
+  /** What the checks of the company said when it was sent, with the reason given (D249). */
+  said: string[];
 }
 
 /** Defensive mapper: any raw backend row → ApprovalDesk. */
@@ -629,6 +631,7 @@ export function mapApprovalDesk(raw: any): ApprovalDesk {
     canComplete: Boolean(raw?.canComplete ?? raw?.can_complete ?? false),
     canReject: Boolean(raw?.canReject ?? raw?.can_reject ?? false),
     hasAttachment: Boolean(raw?.hasAttachment ?? raw?.has_attachment ?? false),
+    said: Array.isArray(raw?.said) ? raw.said.map(String) : [],
     steps: (Array.isArray(raw?.steps) ? raw.steps : []).map((s: any) => ({
       stepOrder: Number(s?.stepOrder ?? s?.step_order ?? 0),
       stepKey: String(s?.stepKey ?? s?.step_key ?? ''),

@@ -8,7 +8,7 @@ export type ControlMode = 'OFF' | 'WARN' | 'REASON' | 'BLOCK';
 export interface ControlPoint { code: string; mode: ControlMode; label: string; text: string }
 
 export interface ControlSetting {
-  code: string; group: 'BILL' | 'SUB' | 'ORDER'; label: string; help: string; mode: ControlMode; fromAmount: number; limitLabel: string | null; limitUnit: string | null;
+  code: string; group: 'BILL' | 'SUB' | 'ORDER' | 'PAY' | 'SITE'; label: string; help: string; mode: ControlMode; fromAmount: number; limitLabel: string | null; limitUnit: string | null;
   limit: number | null; changed: boolean;
 }
 

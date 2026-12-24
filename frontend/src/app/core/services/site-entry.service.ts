@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { ControlPoint } from './control.service';
 import { Observable } from 'rxjs';
 import { AcceptBody, Choice, EntryOptions, NewEntry, SiteEntryDetail, SiteEntryPage } from '@app/core/models/site-entry.model';
 
@@ -36,6 +37,11 @@ export class SiteEntryService {
 
   options(id: string): Observable<EntryOptions> {
     return this.http.get<EntryOptions>(`${API}/${id}/options`);
+  }
+
+  /** What the company's checks say of this decision; writes nothing. */
+  check(id: string, body: AcceptBody): Observable<ControlPoint[]> {
+    return this.http.post<ControlPoint[]>(`${API}/${id}/check`, body);
   }
 
   accept(id: string, body: AcceptBody): Observable<SiteEntryDetail> {

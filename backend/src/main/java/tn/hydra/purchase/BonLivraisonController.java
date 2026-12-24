@@ -35,9 +35,11 @@ import java.util.UUID;
 public class BonLivraisonController {
 
     private final BonLivraisonService service;
+    private final DeliveryCancel deliveryCancel;
 
-    public BonLivraisonController(BonLivraisonService service) {
+    public BonLivraisonController(BonLivraisonService service, DeliveryCancel deliveryCancel) {
         this.service = service;
+        this.deliveryCancel = deliveryCancel;
     }
 
     @PostMapping
@@ -102,7 +104,8 @@ public class BonLivraisonController {
     public BonLivraisonService.BlResponse cancel(@PathVariable UUID id,
                                                   @RequestBody(required = false) BonLivraisonService.CancelRequest body,
                                                   Authentication auth) {
-        return service.cancel(auth, id, body);
+        deliveryCancel.cancel(auth, service.detail(auth, id), body == null ? null : body.reason());
+        return service.detail(auth, id);
     }
 
     @PostMapping("/{id}/documents")

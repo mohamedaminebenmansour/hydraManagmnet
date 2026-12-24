@@ -19,6 +19,7 @@ import tn.hydra.document.service.DocumentService;
 import tn.hydra.document.service.FileStorage;
 import tn.hydra.document.service.FolderFilingService;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.guard.ControlGate;
 import tn.hydra.purchase.BonLivraisonService;
 import tn.hydra.user.AppUser;
 
@@ -67,8 +68,10 @@ public class SiteEntryService {
         public Work(String articleKey, BigDecimal quantity, String uom) { this(articleKey, quantity, uom, null); }
     }
 
-    /** Only the part of the kind of the entry is read. */
-    public record Accept(Reception reception, Cash cash, Work work) {}
+    /** Only the part of the kind of the entry is read. reason: asked by a control of the company (D249). */
+    public record Accept(Reception reception, Cash cash, Work work, String reason) {
+        public Accept(Reception reception, Cash cash, Work work) { this(reception, cash, work, null); }
+    }
 
     public record Refuse(String reason) {}
 
@@ -84,13 +87,15 @@ public class SiteEntryService {
     private final PaymentFacade payments;
     private final CashService cash;
     private final EventLogService audit;
+    private final SiteEntryChecks checks;
 
     @PersistenceContext
     private EntityManager em;
 
     public SiteEntryService(JdbcTemplate jdbc, SiteEntryQuery query, DocumentService documents, FolderFilingService folders,
                             FileStorage storage, BonLivraisonService receipts, PaymentFacade payments, CashService cash,
-                            EventLogService audit) {
+                            EventLogService audit, SiteEntryChecks checks) {
+        this.checks = checks;
         this.jdbc = jdbc;
         this.query = query;
         this.documents = documents;
@@ -148,6 +153,7 @@ public class SiteEntryService {
     public SiteEntryQuery.Detail accept(Authentication auth, UUID id, Accept a) {
         AppUser me = query.me(auth);
         Row e = lockPending(me, id);
+        checks.pass(me, id, e.projectId(), a);
         switch (e.kind()) {
             case "RECEPTION" -> {
                 UUID bl = receipt(auth, e, a == null ? null : a.reception());
@@ -159,6 +165,14 @@ public class SiteEntryService {
         }
         audit.log("SITE_ENTRY_ACCEPTED", "site_entry", id, "{\"kind\":\"" + e.kind() + "\"}");
         return query.detail(me, id);
+    }
+
+    /** What the company's checks say of this decision, before it is taken. */
+    @Transactional(readOnly = true)
+    public List<ControlGate.Point> check(Authentication auth, UUID id, Accept a) {
+        AppUser me = query.me(auth);
+        query.requireVisible(me, id);
+        return checks.points(me, id, a);
     }
 
     @Transactional

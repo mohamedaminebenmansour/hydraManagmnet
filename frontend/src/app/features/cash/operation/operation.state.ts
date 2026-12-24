@@ -79,6 +79,7 @@ export class OperationState {
   readonly tried = signal(false);
   readonly preview = signal<Preview>(NOTHING);
   readonly checking = signal(false);
+  readonly controlReason = signal('');
   readonly suggestions = signal<string[]>([]);
   readonly loadFailed = signal<string | null>(null);
   readonly pots = computed(() => this.cash.pots().filter(p => p.active !== false));
@@ -143,7 +144,7 @@ export class OperationState {
 
     const asked = computed(() => JSON.stringify({
       kind: this.kind(), amount: this.amount(), fromPotId: this.from(), toPotId: this.to(), projectId: this.project(), partyId: this.party()?.id ?? null,
-      factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, replaces: this.replaces(), date: this.date(),
+      factureId: this.invoice()?.id ?? null, nature: this.nature(), paymentMode: this.pay()?.kind ?? null, paymentRef: this.pay()?.reference || null, replaces: this.replaces(), date: this.date(),
       forPartyId: this.kind() === 'OUT' ? this.forParty() : null, deliveryRefs: this.asksDelivery() ? this.deliveries().trim() : null,
       moneyKind: this.advance() ? 'ADVANCE' : null, bcId: this.kind() === 'OUT' ? this.bc() : null,
       ...(this.kind() === 'OUT' && (({ ruleId, none, amount }) => ({ withholdingRule: ruleId, withholdingNone: none ? 'true' : null, withholdingAmount: amount }))(this.withheld())),
@@ -271,6 +272,7 @@ export class OperationState {
       forPartyId: out && this.forParty() !== this.party()?.id ? this.forParty() : null,
       deliveryRefs: this.asksDelivery() ? text(this.deliveries()) : null, redoes: out ? this.redoes() : null,
       withholding: out && !this.advance() ? this.withheld() : null,
+      controlReason: out && this.preview().points?.length ? text(this.controlReason()) : null,
     };
   }
 

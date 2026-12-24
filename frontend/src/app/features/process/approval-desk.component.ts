@@ -140,6 +140,13 @@ import {
           </div>
         </section>
 
+        @if (d.said.length) {
+          <section class="said" aria-label="Ce que HYDRA a signalé">
+            <strong><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> HYDRA a signalé avant l'envoi</strong>
+            @for (t of d.said; track $index) { <p>{{ t }}</p> }
+          </section>
+        }
+
         <!-- ── META CHIPS: Mode, Bon, Nature, Date, Caisse ── -->
         <section class="desk-meta">
           <div class="meta-chip" [style.--chip-color]="'#0891b2'">

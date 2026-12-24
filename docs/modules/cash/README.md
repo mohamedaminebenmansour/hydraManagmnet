@@ -32,6 +32,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 - A trial of the forecast (`ForecastTrial`, PV11) calculates and stores nothing. Dragging never writes money; each drag has buttons that do the same.
 - Cash tickets are checked by relevé (`cash/batch/`): validated once by a second person, one payment per retained ticket, one refill of the same total; a validated relevé is frozen (CB1–CB12).
 - Two payments are the same one by their delivery number, not by their amount; numbers are compared only by `hydra_bl_key` (BL3, BL4); also on cash tickets and bank lines (BL7–BL9).
+- What looks like a mistake in a payment (same payment, cheque number used twice, too much cash) is found by `cash/operation/PayChecks` and decided by the company in « Contrôles » (D249). Never a warning written in the preview.
 - What a payment pays is decided in one place, the view `payment_source` (V101, D191); a missing document warns and never blocks; a reason is not a document (PS2, PS5, PS7).
 - Copy the layout of `cash/bank/`. `CashService` is a door: no rule in it, one-line calls to `cash/movement/` only.
 - (T100 to T102) A payment may keep a withholding tax: `cash_movement.amount` is the money that left, `payment_withholding` the tax kept. What is left on an invoice comes from `facture_balance`, the cost from `cost_part`. Code `withholding/`, page `/tresorerie/retenues`, spec `retenue-a-la-source.md`.

@@ -359,6 +359,15 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | X-05 | Qui a fait le travail : le chef de chantier peut-il le dire lui-même ? | G | Non : la personne qui vérifie | Code (petit) |
 | X-06 | Une fiche peut-elle être changée après le mois clôturé ? | G | Oui, avec son historique : elle ne porte aucun montant | Code (petit) |
 
+## Y. Erreurs de saisie et contrôles (T120, 24/12/2026)
+
+| # | Question | Qui | Par défaut | Où le changer |
+|---|---|---|---|---|
+| Y-01 | À partir de quel dépassement du bordereau faut-il un motif, sur le chantier et au décompte ? | G, C | 20 % | « Contrôles » |
+| Y-02 | Un numéro de chèque déjà utilisé : prévenir, demander un motif ou bloquer ? | G, F | Demander un motif | « Contrôles » |
+| Y-03 | Qui peut annuler une réception : le magasinier seul, ou avec le bureau ? | G | Celui qui reçoit, avec un motif | Rôles, « Mouvementer le stock » |
+| Y-04 | Une facture fournisseur datée d'un mois clôturé doit-elle être signalée ? | G, F | Non : la clôture ferme la trésorerie | À décider |
+
 ## Z. Déjà répondu ou mis de côté
 
 | Question | Réponse | Source |

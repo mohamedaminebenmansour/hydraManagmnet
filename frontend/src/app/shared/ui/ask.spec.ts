@@ -41,6 +41,25 @@ describe('A question before an action (T49)', () => {
     expect(await third).toBeFalse();
   });
 
+  it('askWhy: the button waits for a reason; giving up answers nothing (T120)', async () => {
+    const { f, el, press } = open();
+    const asker = TestBed.inject(AskService);
+    const ask = () => { const a = asker.askWhy({ title: 'Annuler ?', text: 'Rien n\'est effacé.', why: 'Pourquoi ?', yes: 'Annuler la réception', no: 'La garder' }); f.detectChanges(); return a; };
+    const why = ask();
+    const main = () => Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('Annuler la réception')) as HTMLButtonElement;
+    expect(main().disabled).toBeTrue();
+    const box = el.querySelector('textarea')!;
+    box.value = ' Mauvais chantier ';
+    box.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    press('Annuler la réception');
+    expect(await why).toBe('Mauvais chantier');
+    const again = ask();
+    expect(asker.reason()).withContext('the old reason is not proposed').toBe('');
+    press('La garder');
+    expect(await again).toBeNull();
+  });
+
   it('the blue is written once: the shades follow it', () => {
     const css = getComputedStyle(document.documentElement);
     const v = (name: string) => css.getPropertyValue(name).trim();
