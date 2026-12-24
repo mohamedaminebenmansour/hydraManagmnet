@@ -49,7 +49,7 @@ class SecondStepTest {
 
     @Test
     void aPhoneThatDidNotReadTheImage_locksNobodyOut() {
-        refused(co.post(session, MINE + "/start", "{\"password\":\"autre\"}"), 409, "WRONG_PASSWORD");
+        refused(co.post(session, MINE + "/start", "{\"password\":\"" + co.secret() + "x\"}"), 409, "WRONG_PASSWORD");
         String start = ok(co.post(session, MINE + "/start", "{\"password\":\"" + co.secret() + "\"}"));
         assertThat((List<String>) JsonPath.read(start, "$.rows")).hasSizeGreaterThan(20).allMatch(r -> r.matches("[01]+"));
         assertThat((String) JsonPath.read(start, "$.address")).startsWith("otpauth://totp/HYDRA:").endsWith("&issuer=HYDRA");
