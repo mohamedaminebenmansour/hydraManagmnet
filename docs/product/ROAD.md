@@ -120,6 +120,7 @@ Specified in the money plan: MP-05, MP-06, §6. Invoices and subcontractors firs
 **Done**: « À payer », « Tiers », forecast and home give the same total, to the millime, in one automatic test.
 
 ### Step 5 — Chef d'équipe: his role, his team, his screen (T162)
+> Built on 25/12/2026, branch `feature/team-leader`, D276, V151. « J'ai besoin de » comes with step 7.
 **Why**: he knows the truth first, and he does not exist in HYDRA.
 **Do**: ready role « Chef d'équipe » (assigned chantiers only): sheet of the day, papers, his requests, his box if he has one; no price, no amount of others. A team = a name, a chef, trades with numbers; it fills the sheet of the day. On a chantier: who is chef d'équipe, chef de chantier, chef de projet, with a replacement; **a place may stay empty**.
 **Screen**: four big buttons, photo first (DP-25): « La journée », « J'ai besoin de », « Déposer un papier », « Problème ».

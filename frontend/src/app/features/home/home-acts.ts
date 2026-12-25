@@ -101,10 +101,18 @@ const GO: Record<'pay' | 'collect' | 'bank' | 'decide' | 'money' | 'sites' | 'st
 const TILES = 4;
 
 /**
+ * T162: who writes the day of a team and nothing of the office, the store or the checks (the ready role « Chef d'équipe »): the day, a paper,
+ * a problem, a ticket. « J'ai besoin de » takes its place here with T164.
+ */
+const leadsTeam = (can: (perm: string) => boolean) => can(PERM.FIELD_CREATE) && can(PERM.SITE_DAY_READ) && can(PERM.PAPER_SEND)
+  && ![PERM.STOCK_MOVE, PERM.FIELD_CHECK, PERM.PURCHASE_READ, PERM.CASH_READ].some(can);
+
+/**
  * T138: the four big buttons of the home page, by right (the gérant is the owner of the account, not a role). What does not fit is one
  * press away under them, so nothing that was there is lost. Who works on site keeps the order of T127.
  */
 export function homeTiles(can: (perm: string) => boolean, owner = false): { tiles: Act[]; rest: Act[] } {
+  if (!owner && leadsTeam(can)) return { tiles: [{ ...ACT.day, label: 'La journée', short: 'La journée' }, PAPER, ACT.problem, CASH_TICKET].filter(a => can(a.perm)), rest: [MY_PAPERS, ...rareActs(can)] };
   const site = siteTiles(can), acts = actsFor(can);
   const onlyPapers = !owner && can(PERM.PAPER_SEND) && !can(PERM.FIELD_CREATE);
   const usual = onlyPapers ? [PAPER, ...acts]

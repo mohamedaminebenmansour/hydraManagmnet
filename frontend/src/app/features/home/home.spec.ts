@@ -123,6 +123,14 @@ describe('Home page: acts by right (T19)', () => {
     expect(seen(ROLE.siteManager).flat()).withContext('the company took the right away').not.toContain('Déposer un papier');
   });
 
+  it('the chef d\'équipe has four buttons, the day first; nobody else changes (T162)', () => {
+    const chef = 'PROJECT_READ SITE_DAY_READ FIELD_CREATE PAPER_SEND TICKET_READ TICKET_WRITE', first = (p: string) => homeTiles(has(p)).tiles.map(a => a.label);
+    expect(first(chef)).toEqual(['La journée', 'Déposer un papier', 'Signaler un problème', 'Bon de caisse']);
+    for (const a of [...homeTiles(has(chef)).tiles, ...homeTiles(has(chef)).rest]) expect(rights(pageOf(a.link))).withContext(a.label).toContain(a.perm);
+    expect(first(chef + ' STOCK_MOVE')[0]).toBe('Fiche du jour');
+    expect(first(chef + ' FIELD_CHECK')[0]).toBe('Fiche du jour');
+  });
+
   it('each act opens a page with the same right', () => {
     const all = [homeTiles(() => true, true), homeTiles(() => true), ...Object.values(ROLE).map(p => homeTiles(has(p))), homeTiles(has('PURCHASE_WRITE MARKET_READ COST_READ')), homeTiles(has('INVOICE_WRITE'))];
     for (const a of all.flatMap(t => [...t.tiles, ...t.rest])) {

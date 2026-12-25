@@ -32,7 +32,7 @@ public class MobileStart {
     /** trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
     public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting) {}
 
-    /** team: the people of the last sheet of the day, « comme hier ». */
+    /** team: the people of the last sheet of the day, « comme hier »; for who leads a team, the last sheet of this team. */
     public record Site(UUID id, String name, List<Article> articles, List<Last> team) {}
 
     /** company: the subcontractor of these people, null = ours. */
@@ -94,14 +94,14 @@ public class MobileStart {
                       from (select distinct on (x.project_id) x.id, x.project_id from site_day x
                              where x.org_id = ? and x.day > current_date - 60
                                and exists (select 1 from site_day_line y join site_resource z on z.id = y.resource_id where y.day_id = x.id and z.kind = 'PEOPLE')
-                             order by x.project_id, x.day desc) d
+                             order by x.project_id, coalesce((select ? in (t.chief_id, t.deputy_id) from site_team t where t.id = x.team_id and t.archived_at is null), false) desc, x.day desc) d
                       join site_day_line l on l.day_id = d.id join site_resource r on r.id = l.resource_id
                       left join sub_contract c on c.id = l.contract_id left join party t on t.id = c.party_id
                      where r.kind = 'PEOPLE' and l.idle_reason is null order by l.position
                     """, rs -> {
                 out.computeIfAbsent(rs.getObject("project_id", UUID.class), p -> new ArrayList<>())
                         .add(new Last(rs.getString("name"), rs.getBigDecimal("quantity"), rs.getBigDecimal("hours"), rs.getObject("contract_id", UUID.class), rs.getString("company")));
-            }, me.getOrgId());
+            }, me.getOrgId(), me.getId());
             return out;
         }
 

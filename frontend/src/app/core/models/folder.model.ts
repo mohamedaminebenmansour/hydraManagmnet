@@ -89,7 +89,7 @@ export interface FolderAccessGrant {
 /** Static company role catalog used by the folder ACL UI. */
 export const COMPANY_ROLE_OPTS = [
   'OWNER', 'DIRECTION', 'CHEF_PROJET', 'DOC_CTRL', 'INGENIEUR', 'CONDUCTEUR',
-  'METREUR', 'BUREAU', 'QA', 'CHEF_CHANTIER', 'MAGASIN', 'FINANCE', 'COMPTABLE_EXT', 'ACHAT', 'HSE', 'SOUS_TRAITANT'
+  'METREUR', 'BUREAU', 'QA', 'CHEF_CHANTIER', 'TEAM_LEAD', 'MAGASIN', 'FINANCE', 'COMPTABLE_EXT', 'ACHAT', 'HSE', 'SOUS_TRAITANT'
 ] as const;
 
 /** Static French labels for role codes (fallback when backend labels missing). */
@@ -106,6 +106,7 @@ export const COMPANY_ROLE_LABELS: Record<string, string> = {
   COMPTABLE_EXT: 'Comptable externe',
   QA: 'Qualité',
   CHEF_CHANTIER: 'Chef de chantier',
+  TEAM_LEAD: 'Chef d\'équipe',
   FINANCE: 'Finance',
   ACHAT: 'Achats',
   HSE: 'HSE',

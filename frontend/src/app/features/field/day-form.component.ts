@@ -13,8 +13,8 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { DayConditionsComponent } from './day-conditions.component';
 import { DayRowsComponent } from './day-rows.component';
-import { DayStart, NewDay, SiteDayApi } from './site-day.api';
-import { DraftRow, DraftWork, copiedConditions, linesOf, mainArticle, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
+import { DayStart, NewDay, SiteDayApi, WHOLE } from './site-day.api';
+import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
 
 const MAX_FILES = 5;
 /** On this phone: the chantier of the last sheet is proposed first. */
@@ -23,6 +23,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
 /**
  * T59 « Fiche du jour » (docs/modules/field/feuille-du-jour.md): one minute on a phone. The article of the day once, then who worked, which machines, what was done.
  * « Reprendre » copies the people and the machines of the last sheet, never a quantity. Without network the sheet stays on the phone.
+ * T162 (equipe.md): who leads a team finds its people already written; the photos come first, what is rare is closed.
  */
 @Component({
   selector: 'app-day-form',
@@ -38,6 +39,9 @@ const LAST_SITE = 'hydra.fiche.chantier';
         </div>
       } @else {
         <div class="form" (input)="dirty.set(true)">
+          @if (short()) {
+            <p class="where"><hydra-icon name="site" /> <span><strong>{{ siteName() }}</strong>, aujourd'hui</span> <button type="button" class="again" (click)="places.set(true)">Changer</button></p>
+          } @else {
           <div class="two">
             <hydra-field label="Chantier" for="day-site">
               <select id="day-site" class="hy-input" [disabled]="!!version()" (change)="pickSite($any($event.target).value)">
@@ -47,11 +51,22 @@ const LAST_SITE = 'hydra.fiche.chantier';
             </hydra-field>
             <hydra-field label="Jour" for="day-day"><hydra-date-input inputId="day-day" [value]="day()" [disabled]="!!version()" (valueChange)="pickDay($event)" /></hydra-field>
           </div>
+          }
           @if (start(); as s) {
+            @if (s.crews?.length && (s.crews!.length > 1 || !s.crew || places())) {
+              <hydra-field label="Équipe" for="day-crew">
+                <select id="day-crew" class="hy-input" (change)="pickCrew($any($event.target).value)">
+                  @for (c of s.crews; track c.id) { <option [value]="c.id" [selected]="c.id === s.crew?.id">{{ c.name }}</option> }
+                  <option [value]="whole" [selected]="!s.crew">Tout le chantier</option>
+                </select>
+              </hydra-field>
+            } @else if (s.crew) { <p class="where"><hydra-icon name="person" /> <span>Équipe <strong>{{ s.crew.name }}</strong></span></p> }
+            @if (s.written?.length) { <p class="hint"><hydra-icon name="info" /> Déjà écrit ce jour : {{ s.written!.join(', ') }}. Ne comptez pas ces personnes une deuxième fois.</p> }
             @if (locked()) {
               <p class="wait"><hydra-icon name="info" /> {{ s.today!.day.authorName }} a déjà écrit la fiche de ce jour. Seule cette personne, ou qui vérifie les saisies, peut la changer.</p>
               <div><hydra-button icon="read" label="Voir la journée" [link]="'/fiches/' + site() + '/' + day()" /></div>
             } @else {
+              <hydra-photos label="Photos" hint="facultatives" [max]="max" [(files)]="files" />
               @if (s.before && !s.today && !people().length && !machines().length) {
                 <div><hydra-button icon="redo" [label]="'Reprendre l\\'équipe du ' + date(s.before.day.day)" (press)="copy()" /></div>
               }
@@ -65,7 +80,6 @@ const LAST_SITE = 'hydra.fiche.chantier';
               }
               <app-day-rows id="day-people" [names]="names('PEOPLE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="people" />
               <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="machines" />
-              @if (s.conditions?.length) { <app-day-conditions [offered]="s.conditions!" [(chosen)]="conditions" (chosenChange)="dirty.set(true)" /> }
               @if (s.articles.length) {
                 <section>
                   <h3>Quantité faite</h3>
@@ -86,7 +100,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
                   <div><hydra-button kind="quiet" icon="add" label="Un autre article fait" (press)="addWork('')" /></div>
                 </section>
               }
-              <hydra-photos label="Photos" hint="facultatives" [max]="max" [(files)]="files" />
+              @if (s.conditions?.length) { <app-day-conditions [offered]="s.conditions!" [(chosen)]="conditions" (chosenChange)="dirty.set(true)" /> }
               <hydra-field label="Note" for="day-note" [optional]="true">
                 <textarea #n id="day-note" class="hy-input" rows="2" maxlength="1000" [value]="note()" (input)="note.set(n.value)"></textarea>
               </hydra-field>
@@ -113,6 +127,9 @@ const LAST_SITE = 'hydra.fiche.chantier';
     .work label { display: flex; align-items: center; gap: var(--hy-1); }
     .work label input { text-align: end; }
     .work small { grid-column: 1 / -1; }
+    .where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); }
+    .where span { min-width: 0; overflow-wrap: anywhere; }
+    .where .again { min-height: var(--hy-touch); }
     .good, .wait, .bad { display: flex; gap: var(--hy-2); align-items: flex-start; font-weight: 600; }
     .good { color: var(--hy-ok); font-size: var(--hy-text-l); }
     .wait { color: var(--hy-wait); }
@@ -149,10 +166,20 @@ export class DayFormComponent {
   /** The sheet of this day exists and this person changes it. */
   protected readonly version = computed(() => this.start()?.today && !this.locked() ? String(this.start()!.today!.day.version) : '');
   protected readonly locked = computed(() => this.start()?.today?.day.canChange === false);
+  protected readonly whole = WHOLE;
+  /** The team asked for, '' = the one the server proposes. */
+  private readonly crew = signal('');
+  /** The person asked to change the chantier, the day or the team. */
+  protected readonly places = signal(false);
+  protected readonly siteName = computed(() => this.sites().find(s => s.id === this.site())?.label ?? '');
+  /** One chantier and today: nothing to choose, one sentence says it. */
+  protected readonly short = computed(() => !this.places() && this.sites().length === 1 && !!this.site() && this.day() === todayInTunis());
   protected readonly date = dateText;
   protected readonly num = qty;
 
-  show(sites: readonly Choice[], site = '', day = todayInTunis()): void {
+  show(sites: readonly Choice[], site = '', day = todayInTunis(), crew = ''): void {
+    this.crew.set(crew);
+    this.places.set(false);
     this.sites.set(sites);
     const last = localStorage.getItem(LAST_SITE);
     this.site.set(site || (sites.length === 1 ? sites[0].id : sites.some(s => s.id === last) ? last! : ''));
@@ -164,7 +191,8 @@ export class DayFormComponent {
     this.load();
   }
 
-  protected pickSite(id: string): void { this.site.set(id); this.load(); }
+  protected pickSite(id: string): void { this.site.set(id); this.crew.set(''); this.load(); }
+  protected pickCrew(id: string): void { this.crew.set(id); this.load(); }
   protected pickDay(day: string): void { this.day.set(day); this.load(); }
 
   protected load(): void {
@@ -172,7 +200,7 @@ export class DayFormComponent {
     this.start.set(null);
     this.failed.set(false);
     if (!this.site() || !this.day()) return;
-    this.request = this.api.start(this.site(), this.day()).pipe(takeUntilDestroyed(this.gone)).subscribe({
+    this.request = this.api.start(this.site(), this.day(), this.crew()).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: s => this.fill(s),
       error: () => this.failed.set(true),
     });
@@ -182,8 +210,8 @@ export class DayFormComponent {
     const offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
     this.sheetId = s.today?.day.id ?? crypto.randomUUID();
     this.main.set(mainArticle(s.today ?? s.before, offered));
-    this.people.set(s.today ? rowsOf(s.today, 'PEOPLE', this.main(), offered, teams) : []);
-    this.machines.set(s.today ? rowsOf(s.today, 'MACHINE', this.main(), offered, teams) : []);
+    this.people.set(s.today ? rowsOf(s.today, 'PEOPLE', this.main(), offered, teams) : s.crew ? crewRows(s.crew) : []);
+    this.machines.set(s.today ? rowsOf(s.today, 'MACHINE', this.main(), offered, teams) : s.crew && s.before ? this.lastMachines(s, offered, teams) : []);
     this.conditions.set((s.today?.conditions ?? []).map(c => c.id));
     this.note.set(s.today?.day.note ?? '');
     this.works.set([]);
@@ -196,12 +224,17 @@ export class DayFormComponent {
   protected copy(): void {
     const s = this.start()!, offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
     this.people.set(rowsOf(s.before!, 'PEOPLE', this.main(), offered, teams));
-    this.machines.set(rowsOf(s.before!, 'MACHINE', this.main(), offered, teams).map(r => ({ ...r, idle: '', fuel: '', hours: num(r.hours) === 0 ? '8' : r.hours })));
+    this.machines.set(this.lastMachines(s, offered, teams));
     this.conditions.set(copiedConditions(s.before!, new Set((s.conditions ?? []).map(c => c.id))));
     this.dirty.set(true);
   }
 
-  protected names(kind: 'PEOPLE' | 'MACHINE'): string[] { return (this.start()?.resources ?? []).filter(r => r.kind === kind).map(r => r.name); }
+  /** The machines of the last sheet, without its breakdowns nor its fuel. */
+  private lastMachines(s: DayStart, offered: ReadonlySet<string>, teams: ReadonlySet<string>): DraftRow[] {
+    return rowsOf(s.before!, 'MACHINE', this.main(), offered, teams).map(r => ({ ...r, idle: '', fuel: '', hours: num(r.hours) === 0 ? '8' : r.hours }));
+  }
+
+  protected names(kind: 'PEOPLE' | 'MACHINE'): string[] { return (this.start()?.resources ?? []).filter(r => r.kind === kind).map(r => r.name).concat(kind === 'PEOPLE' ? this.start()?.trades ?? [] : []); }
   /** Until another one is chosen, the quantity is the one of the article of the day. */
   protected articleOf(w: DraftWork): string { return w.article || (w === this.works()[0] ? this.main() : ''); }
   protected unit(key: string): string { return this.start()?.articles.find(a => a.key === key)?.unit ?? ''; }
@@ -224,8 +257,8 @@ export class DayFormComponent {
     }
     const lines = [...linesOf(this.people(), 'PEOPLE', this.main()), ...linesOf(this.machines(), 'MACHINE', this.main())];
     if (!lines.length && !done.length && !this.note().trim() && !this.files().length) return 'Ajoutez au moins une équipe, un engin, une quantité, une photo ou une note.';
-    const today = this.start()?.today;
-    return { id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines, conditions: [...this.conditions()],
+    const today = this.start()?.today, crew = this.start()?.crew;
+    return { teamId: crew?.id ?? null, whole: !crew, id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines, conditions: [...this.conditions()],
       works: done.map(w => ({ id: w.id, articleId: this.articleOf(w), quantity: num(w.quantity)!, uom: this.unit(this.articleOf(w)) || null })) };
   }
 

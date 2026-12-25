@@ -158,6 +158,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_problem_media` | V137 | mobile | — |  |
 | `site_resource` | V126 | field | article, mobile |  |
 | `site_resource_rate` | V126 | field | — |  |
+| `site_team` | V151 | field | mobile, timeline |  |
+| `site_team_line` | V151 | field | — |  |
 | `site_test` | V135 | quality | — |  |
 | `site_test_file` | V135 | quality | — |  |
 | `site_test_measure` | V135 | quality | — |  |

@@ -93,6 +93,35 @@ describe('Fiche du jour: the form (T59)', () => {
     expect(text()).not.toContain('Enregistrer la fiche');
   });
 
+  it('the team fills the sheet: machines of the last day, people of the team, and the team is sent (T162)', async () => {
+    const crew = { id: 'k1', name: 'Pose A', trades: [{ name: 'Poseur', quantity: 4 }, { name: 'Soudeur PEHD', quantity: 1 }] };
+    open({ before: sheet('2026-12-22'), crew, crews: [crew], written: ['Tout le chantier'], trades: ['Gardien'] });
+    expect(text()).toContain('Équipe Pose A');
+    expect(text()).toContain('Déjà écrit ce jour : Tout le chantier');
+    expect(Array.from(document.querySelectorAll('#day-people-names option')).map(o => (o as HTMLOptionElement).value)).toEqual(['Gardien']);
+    const order = Array.from(document.querySelectorAll('hydra-photos, app-day-rows')).map(e => e.tagName);
+    expect(order[0]).toBe('HYDRA-PHOTOS');
+    press('Enregistrer la fiche');
+    const sent = await read(http.expectOne('/api/site-days').request.body as FormData);
+    expect([sent.teamId, sent.whole]).toEqual(['k1', false]);
+    expect(sent.lines.map(l => [l.name, l.quantity, l.hours])).toEqual([['Poseur', 4, 8], ['Soudeur PEHD', 1, 8], ['Pelle', 1, 8]]);
+  });
+
+  it('who checks the chantier chooses the team, or the whole chantier (T162)', () => {
+    const crews = [{ id: 'k1', name: 'Pose A', trades: [] }, { id: 'k2', name: 'Terrassement', trades: [] }];
+    open({ crew: null, crews, written: [] });
+    const pick = document.querySelector<HTMLSelectElement>('#day-crew')!;
+    expect(Array.from(pick.options).map(o => o.text)).toEqual(['Pose A', 'Terrassement', 'Tout le chantier']);
+    expect(pick.value).toBe('WHOLE');
+    pick.value = 'k2'; pick.dispatchEvent(new Event('change'));
+    http.expectOne('/api/site-days/start?projectId=p1&day=2026-12-23&team=k2').flush({ today: null, before: null, resources: [], articles, crew: crews[1], crews });
+    f.detectChanges();
+    expect(document.querySelector<HTMLSelectElement>('#day-crew')!.value).toBe('k2');
+    document.querySelector<HTMLSelectElement>('#day-crew')!.value = 'WHOLE';
+    document.querySelector<HTMLSelectElement>('#day-crew')!.dispatchEvent(new Event('change'));
+    http.expectOne('/api/site-days/start?projectId=p1&day=2026-12-23&whole=true');
+  });
+
   it('without network the sheet stays on the phone with the same id', async () => {
     open({ today: sheet('2026-12-23') });
     press('Enregistrer la fiche');

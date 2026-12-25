@@ -71,7 +71,7 @@ public class MobileTeam {
         if (sheet != null) sheet.lines().stream().filter(l -> !"PEOPLE".equals(l.kind()) || l.idleReason() != null)
                 .map(l -> new NewLine(l.kind(), l.name(), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId())).forEach(lines::add);
         String note = e.note() != null && !e.note().isBlank() ? e.note() : sheet == null ? null : sheet.day().note();
-        service.save(auth, new SiteDayService.NewDay(id, e.projectId(), day, note, sheet == null ? null : sheet.day().version(), lines, List.of(), null), List.of());
+        service.save(auth, new SiteDayService.NewDay(id, e.projectId(), day, note, sheet == null ? null : sheet.day().version(), lines, List.of(), null, null, null), List.of());
         jdbc.update("""
                 insert into site_day_phone (id, org_id, day_id, phone_id, author_id, people, captured_at, clock_gap_seconds, lat, lng, accuracy_m, position_mocked)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

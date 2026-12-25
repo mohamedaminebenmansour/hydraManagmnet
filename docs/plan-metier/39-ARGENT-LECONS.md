@@ -398,6 +398,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D275 (25/12/2026, recommended option taken, T149)**: what the company owes is read from one view, `payable`: validated invoices with something left, and the validated work of a subcontractor whose invoice has not come, never both for the same work. « À payer », « Tiers », « Prévision » and « Accueil » show its total and calculate nothing. Work without an invoice has no due date; the forecast supposes 30 days and says so. Page: `docs/modules/cash/a-payer.md`.
 
+**D276 (25/12/2026, recommended option taken, T162)**: a chantier may have teams; a team is a name, who leads it, who replaces them, and trades with numbers, never the name of a worker. Each team has its own sheet of the day, filled by the team; the whole chantier keeps one. The ready role « Chef d'équipe » opens its chantiers only, without any price. A place may stay empty. Page: `docs/modules/field/equipe.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

@@ -9,7 +9,7 @@ again: it is proposed in the client's décompte and in the attachement of the su
 Click budget (DS-03): 1 to open the sheet from the home page, 2 to send the same team as yesterday (« Reprendre », « Enregistrer »), plus what changed.
 
 ## 2. The sheet
-- **FJ1 — One sheet per chantier and per day.** A second one is refused (`DAY_EXISTS`); the person opens the first one. No sheet for a day to come.
+- **FJ1 — One sheet per chantier, per day and per team** (T162, `equipe.md`); a chantier without teams has one. A second one is refused (`DAY_EXISTS`); the person opens the first one. No sheet for a day to come.
 - **FJ2 — Who writes.** `FIELD_CREATE`, on a chantier where the person may add an entry. The author changes the sheet, and who checks the entries of the chantier. Each change is in « Historique »;
   two people at the same time: the second one is told (`DAY_CHANGED`). A sheet sent twice by a bad network is one sheet (its id comes from the phone).
 - **FJ3 — Copy, then change what is different.** « Reprendre l'équipe » copies people and machines of the last sheet. Never a quantity, never a photo, never the breakdown of yesterday.

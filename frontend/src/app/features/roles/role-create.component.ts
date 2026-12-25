@@ -17,7 +17,7 @@ import { RoleScope, SCOPE_CHOICES, SCOPE_HELP } from './role-scope';
     <hydra-panel kind="window" title="Nouveau rôle" [(open)]="open" [dirty]="!!name().trim() && !busy()">
       <form id="role-new" (ngSubmit)="create()">
         <hydra-field label="Nom du rôle" for="role-new-name">
-          <input id="role-new-name" class="hy-input" name="name" maxlength="80" autocomplete="off" placeholder="Ex. : Chef d'équipe" [ngModel]="name()" (ngModelChange)="name.set($event)" />
+          <input id="role-new-name" class="hy-input" name="name" maxlength="80" autocomplete="off" placeholder="Ex. : Pointeur" [ngModel]="name()" (ngModelChange)="name.set($event)" />
         </hydra-field>
         <hydra-field label="Chantiers visibles" for="role-new-scope" [help]="help()">
           <hydra-choice id="role-new-scope" label="Chantiers visibles" [options]="choices" [(value)]="scope" />
