@@ -6,7 +6,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,8 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.purchase.delivery.DeliveryTruth;
 import tn.hydra.purchase.delivery.TrueDelivery;
-import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -40,13 +37,11 @@ public class ReceptionController {
 
     private final TrueDelivery deliveries;
     private final DeliveryTruth truth;
-    private final AppUserRepository users;
 
-    public ReceptionController(ReceptionQuery receptions, TrueDelivery deliveries, DeliveryTruth truth, AppUserRepository users) {
+    public ReceptionController(ReceptionQuery receptions, TrueDelivery deliveries, DeliveryTruth truth) {
         this.receptions = receptions;
         this.deliveries = deliveries;
         this.truth = truth;
-        this.users = users;
     }
 
     /** T143: the delivery as it happened, with the photo of its paper. draft in the body: kept, nothing enters the stock. */
@@ -62,31 +57,27 @@ public class ReceptionController {
 
     @GetMapping("/start")
     @PreAuthorize("hasAuthority('PERM_STOCK_MOVE')")
-    public DeliveryTruth.Start start(Authentication auth, @RequestParam UUID projectId) { return truth.start(me(auth), projectId); }
+    public DeliveryTruth.Start start(Authentication auth, @RequestParam UUID projectId) { return truth.start(auth, projectId); }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")
     public DeliveryTruth.Truth read(Authentication auth, @PathVariable UUID id) {
-        return truth.read(me(auth), id, can(auth, "PERM_STOCK_CONFIRM"), can(auth, "PERM_PURCHASE_WRITE"));
+        return truth.read(auth, id);
     }
 
     @PostMapping("/{id}/confirm")
     @PreAuthorize("hasAuthority('PERM_STOCK_CONFIRM')")
     public DeliveryTruth.Truth confirm(Authentication auth, @PathVariable UUID id) {
-        truth.confirm(me(auth), id);
+        truth.confirm(auth, id);
         return read(auth, id);
     }
 
     @PostMapping("/{id}/claimed")
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     public DeliveryTruth.Truth claimed(Authentication auth, @PathVariable UUID id, @RequestBody(required = false) Claim claim) {
-        truth.claimed(me(auth), id, claim == null ? null : claim.note());
+        truth.claimed(auth, id, claim == null ? null : claim.note());
         return read(auth, id);
     }
-
-    private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(() -> new AccessDeniedException("Unknown user")); }
-
-    private static boolean can(Authentication auth, String right) { return auth.getAuthorities().stream().anyMatch(a -> right.equals(a.getAuthority())); }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_STOCK_VIEW')")

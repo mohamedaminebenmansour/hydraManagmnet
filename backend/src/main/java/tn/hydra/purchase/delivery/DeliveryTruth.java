@@ -18,7 +18,10 @@ import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.stock.HolderPlaces;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import tn.hydra.user.AppUser;
+import tn.hydra.user.AppUserRepository;
 
 /** T143: what one delivery said, and the two words that close it: « Confirmer » (MV8) and « C'est réclamé » (MV5). No price here. */
 @Service
@@ -44,25 +47,30 @@ public class DeliveryTruth {
     public static final String TO_CONFIRM = "bl.status = 'POSTED' and bl.signer = 'SUB' and bl.confirmed_at is null";
 
     private final JdbcTemplate jdbc;
+    private final AppUserRepository users;
     private final HolderPlaces holders;
     private final EventLogService audit;
 
-    public DeliveryTruth(JdbcTemplate jdbc, HolderPlaces holders, EventLogService audit) {
+    public DeliveryTruth(JdbcTemplate jdbc, AppUserRepository users, HolderPlaces holders, EventLogService audit) {
         this.jdbc = jdbc;
+        this.users = users;
         this.holders = holders;
         this.audit = audit;
     }
 
     /** « Livré où ? »: the store of the chantier first, the depot, then who has a contract there. */
     @Transactional(readOnly = true)
-    public Start start(AppUser me, UUID project) {
+    public Start start(Authentication auth, UUID project) {
+        AppUser me = me(auth);
         require(me, project, "STOCK_MOVE");
         return new Start(jdbc.query("select id, name, type = 'CENTRAL' from stock_location where org_id = ? and active and (type = 'CENTRAL' or type = 'SITE' and project_id = ?) order by type = 'CENTRAL', created_at",
                 (rs, i) -> new Place(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3)), me.getOrgId(), project), holders.of(me, project));
     }
 
     @Transactional(readOnly = true)
-    public Truth read(AppUser me, UUID id, boolean confirms, boolean claims) {
+    public Truth read(Authentication auth, UUID id) {
+        AppUser me = me(auth);
+        boolean confirms = can(auth, "PERM_STOCK_CONFIRM"), claims = can(auth, "PERM_PURCHASE_WRITE");
         Head h = head(me, id, "STOCK_VIEW", false);
         Map<UUID, List<Share>> shares = new HashMap<>();
         jdbc.query("select s.line_id, p.name, s.quantity from bon_livraison_share s join bon_livraison_line l on l.id = s.line_id join stock_location p on p.id = s.location_id where l.bon_livraison_id = ? order by p.name",
@@ -87,7 +95,8 @@ public class DeliveryTruth {
 
     /** MV8: the subcontractor signed alone for a quantity we pay and he uses. One of ours looks, then says it is right. */
     @Transactional
-    public void confirm(AppUser me, UUID id) {
+    public void confirm(Authentication auth, UUID id) {
+        AppUser me = me(auth);
         Head h = head(me, id, "STOCK_CONFIRM", true);
         if (!"POSTED".equals(h.status()) || !"SUB".equals(h.signer())) throw new BusinessRuleException("DELIVERY_NOTHING_TO_CONFIRM", "Cette livraison n'attend pas de confirmation.");
         if (h.confirmed()) throw new BusinessRuleException("DELIVERY_CONFIRMED", "Cette livraison est déjà confirmée.");
@@ -97,7 +106,8 @@ public class DeliveryTruth {
     }
 
     @Transactional
-    public void claimed(AppUser me, UUID id, String note) {
+    public void claimed(Authentication auth, UUID id, String note) {
+        AppUser me = me(auth);
         Head h = head(me, id, "PURCHASE_WRITE", true);
         String said = note == null || note.isBlank() ? null : note.trim();
         if (said != null && said.length() > 300) throw new BadRequestException("CLAIM_NOTE", "300 lettres au plus.");
@@ -120,6 +130,10 @@ public class DeliveryTruth {
     }
 
     /** Alone with this right, a person confirms their own work: a small company is not blocked. */
+    private AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(() -> new AccessDeniedException("Unknown user")); }
+
+    private static boolean can(Authentication auth, String right) { return auth.getAuthorities().stream().anyMatch(a -> right.equals(a.getAuthority())); }
+
     private boolean ownWork(AppUser me, Head h) {
         return me.getId().equals(h.typedBy()) && Boolean.TRUE.equals(jdbc.queryForObject("""
                 select exists (select 1 from app_user u where u.org_id = ? and u.is_active and u.id <> ? and hydra_has_permission(u.id, 'STOCK_CONFIRM') and hydra_sees_project(?, u.id, 'STOCK_CONFIRM'))
