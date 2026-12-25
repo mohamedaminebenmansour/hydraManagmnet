@@ -149,6 +149,8 @@ A backup restored once for real. An empty company and one filled with invented d
 **Done**: a person who never saw HYDRA starts an invented company in one day, watched, without help from us.
 **Three sizes** (*Petite, Moyenne, Structurée*, `argent-du-sous-traitant.md` §7): one press fills roles, circuits and controls; everything can be changed after.
 
+> Built on 25/12/2026, branch `feature/company-start`, D279, V154. Left: the try with a new person, watched; the real backup waits for the server.
+
 ### Step 9 — The contract says who brings what (T165)
 **Do**: in the contract, one small table: material, machine, driver, fuel, lodging, other → *he brings it · given free · given and deducted, at this price*. Four ready models (`plan-metier/27` §3.2), frozen at the signature.
 **Rules**: AS1, AS2, VA5. **Done**: an exit of stock proposes the right decision by itself; a contract without the table behaves as today.

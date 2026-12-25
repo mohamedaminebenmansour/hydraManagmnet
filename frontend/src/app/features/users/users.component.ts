@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, OnInit, computed, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -278,7 +278,7 @@ import { UserCreateDialogComponent } from './user-create-dialog.component';
     }
   `]
 })
-export class UsersComponent implements OnInit {
+export class UsersComponent implements OnInit, AfterViewInit {
   private userService = inject(UserService);
   private auth = inject(AuthService);
   private msgs = inject(MessageService);
@@ -403,6 +403,12 @@ export class UsersComponent implements OnInit {
   onCreated(u: UserDto): void {
     this.users.update(list => [...list, u]);
     this.userService.summary().subscribe({ next: s => this.summary.set(s), error: () => {} });
+  }
+
+  /** T157: ?creer=CHEF_CHANTIER opens the form with this role. */
+  ngAfterViewInit(): void {
+    const role = this.route.snapshot.queryParamMap.get('creer');
+    if (role) setTimeout(() => this.createDialog?.show(role));
   }
 
   onTempPw(e: { name: string; pw: string }): void {

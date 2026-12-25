@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CashService } from '@app/core/services/cash.service';
 import { AuthService } from '@app/core/auth.service';
@@ -100,7 +100,8 @@ export class PotListComponent implements OnInit {
   canPost = this.auth.can(PERM.CASH_POST);
   canManage = this.auth.can(PERM.CASH_POT_MANAGE);
   canCreateCompany = this.auth.can(PERM.BANK_READ) && this.auth.can(PERM.CASH_DRAFT);
-  bankVisible = signal(false);
+  /** ?ajouter=banque: asked by « Mise en route » (T157). */
+  bankVisible = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('ajouter') === 'banque');
   currentVisible = signal(false);
 
   pots = this.cashService.visiblePots;

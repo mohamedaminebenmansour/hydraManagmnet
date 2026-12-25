@@ -45,6 +45,9 @@ public enum Control {
     /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. BLOCK: refused. */
     public enum Mode { OFF, WARN, REASON, BLOCK }
 
+    /** What a company has before it changes anything. */
+    public Mode firstDay() { return mode; }
+
     final Group group;
     final String label;
     final String help;

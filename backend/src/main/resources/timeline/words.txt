@@ -955,8 +955,12 @@ reason = Texte
 cancelled_by = Annulé par | ref:app_user
 cancelled_at = Annulé le | time
 
+[company_start_mark] Mise en route (title = item)
+item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour l'argent, SITE:Pas de chantier à reprendre, CONTRACTS:Pas de contrat en cours, SUPPLIERS:Pas de fournisseur à reprendre, PAGE:Rangée de l'accueil
+reason = Texte
+
 [control_rule] Contrôle (title = code)
-code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, DELIVERY_INVOICED:Réception annulée après la facture, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite
 mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
 from_amount = À partir de | money
 limit_value = Limite | number

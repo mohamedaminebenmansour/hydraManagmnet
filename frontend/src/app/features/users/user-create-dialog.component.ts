@@ -5,7 +5,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { DialogModule } from 'primeng/dialog';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { MessageService } from 'primeng/api';
-import { UserService } from '@app/core/services/user.service';
+import { RoleOption, UserService } from '@app/core/services/user.service';
 import { AccountService } from '@app/core/services/account.service';
 import { ROLE_OPTIONS } from '@app/shared/hydra-design';
 import { UserDto } from '@app/core/models/user.model';
@@ -38,7 +38,7 @@ import { UserDto } from '@app/core/models/user.model';
         <div class="field">
           <label>Rôles*</label>
           <div class="role-list">
-            @for (r of roleOptions; track r.code) {
+            @for (r of roleOptions(); track r.code) {
               <label class="role-item" [style.--rc-color]="r.color" [style.--rc-soft]="r.soft">
                 <input type="checkbox" [checked]="selectedRoles.has(r.code)" (change)="toggleRole(r.code)" />
                 <i class="pi {{ r.icon }}"></i>
@@ -145,9 +145,14 @@ export class UserCreateDialogComponent {
   resultName = signal('');
   tempPw = signal('');
 
-  roleOptions = ROLE_OPTIONS;
+  roleOptions = signal<RoleOption[]>(ROLE_OPTIONS);
 
-  show(): void { this.visible.set(true); }
+  /** role: ticked in advance (« Mise en route » asks for one missing role). */
+  show(role?: string): void {
+    if (role) this.selectedRoles.add(role);
+    this.userService.roleOptions().subscribe(all => this.roleOptions.set(all));
+    this.visible.set(true);
+  }
 
   constructor() {
     this.accountService.mailStatus().subscribe({

@@ -8,13 +8,13 @@ What every module uses: company isolation, history of every change, events, numb
 ## 2. Where the code is
 | What | Where |
 |---|---|
-| Backend | `backend/src/main/java/tn/hydra/tenant/`, `backend/src/main/java/tn/hydra/history/`, `backend/src/main/java/tn/hydra/timeline/`, `backend/src/main/java/tn/hydra/audit/`, `backend/src/main/java/tn/hydra/event/`, `backend/src/main/java/tn/hydra/mail/`, `backend/src/main/java/tn/hydra/notice/`, `backend/src/main/java/tn/hydra/config/`, `backend/src/main/java/tn/hydra/common/`, `backend/src/main/java/tn/hydra/exception/`, `backend/src/main/java/tn/hydra/health/` |
-| Screens | `frontend/src/app/features/audit/`, `frontend/src/app/features/events/`, `frontend/src/app/features/shell/`, `frontend/src/app/features/home/` |
-| Pages | `/`, `/audit`, `/evenements` |
-| API | `/api/audit`, `/api/events`, `/api/history`, `/api/notices` |
-| Tables | `organization`, `change_log`, `event_log`, `domain_event`, `doc_number_series`, `notice_setting`, `notice_refusal`, `notice_sent`, `notice_reader`, `spring_session`, `spring_session_attributes` |
-| Permissions | `AUDIT_VIEW`, `USER_UPDATE` |
-| Tests | `backend/src/test/java/tn/hydra/tenant/`, `backend/src/test/java/tn/hydra/history/`, `backend/src/test/java/tn/hydra/timeline/`, `backend/src/test/java/tn/hydra/audit/`, `backend/src/test/java/tn/hydra/event/`, `backend/src/test/java/tn/hydra/config/`, `backend/src/test/java/tn/hydra/notice/`, `backend/src/test/java/tn/hydra/common/` |
+| Backend | `backend/src/main/java/tn/hydra/tenant/`, `backend/src/main/java/tn/hydra/history/`, `backend/src/main/java/tn/hydra/timeline/`, `backend/src/main/java/tn/hydra/audit/`, `backend/src/main/java/tn/hydra/event/`, `backend/src/main/java/tn/hydra/mail/`, `backend/src/main/java/tn/hydra/notice/`, `backend/src/main/java/tn/hydra/config/`, `backend/src/main/java/tn/hydra/common/`, `backend/src/main/java/tn/hydra/exception/`, `backend/src/main/java/tn/hydra/health/`, `backend/src/main/java/tn/hydra/start/` |
+| Screens | `frontend/src/app/features/audit/`, `frontend/src/app/features/events/`, `frontend/src/app/features/shell/`, `frontend/src/app/features/home/`, `frontend/src/app/features/start/` |
+| Pages | `/`, `/audit`, `/evenements`, `/mise-en-route` |
+| API | `/api/audit`, `/api/events`, `/api/history`, `/api/notices`, `/api/company-start` |
+| Tables | `organization`, `change_log`, `event_log`, `domain_event`, `doc_number_series`, `notice_setting`, `notice_refusal`, `notice_sent`, `notice_reader`, `spring_session`, `spring_session_attributes`, `company_start_mark` |
+| Permissions | `AUDIT_VIEW`, `USER_UPDATE`, `ORG_SETTINGS` |
+| Tests | `backend/src/test/java/tn/hydra/tenant/`, `backend/src/test/java/tn/hydra/history/`, `backend/src/test/java/tn/hydra/timeline/`, `backend/src/test/java/tn/hydra/audit/`, `backend/src/test/java/tn/hydra/event/`, `backend/src/test/java/tn/hydra/config/`, `backend/src/test/java/tn/hydra/notice/`, `backend/src/test/java/tn/hydra/common/`, `backend/src/test/java/tn/hydra/start/` |
 
 ## 3. Rules not to break
 - Every new table has `org_id`, a row-level-security policy and `select hydra_enable_history('t');`.
@@ -28,6 +28,7 @@ What every module uses: company isolation, history of every change, events, numb
 - A rate of the law (TVA, RS and retenue de TVA of the client) has a first day (T85, `tax/`, `taux-dates.md`): read it with `TaxRates.on`, never write 19 in the code. The taxes of a purchase are another list (T93, `docs/modules/purchase/taxes-achat.md`).
 - What a company does before a bill, a subcontractor's work or an order is a setting (D229, `guard/`, `controles.md`): the module finds the facts and gives them to `ControlGate`; it never decides alone to warn or to block.
 - A new kind of balance typed at the start joins `opening/StartingBalanceQuery` and its page shows `<app-start-mark>` (D246, `soldes-de-depart.md`).
+- What a new company must fill is read in the records, never ticked (T157, `start/`, `mise-en-route.md`). A new thing without which HYDRA does not work adds its need in `CompanyStartQuery` and its words in `start-words.ts`.
 - A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
 - A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 
@@ -37,6 +38,7 @@ What every module uses: company isolation, history of every change, events, numb
 3. `docs/core/FRONT-V2.md`, `docs/core/FRONT-COMPONENTS.md`
 4. `docs/core/FRONT-FOUNDATION.md`
 5. `docs/REAL-SERVER.md` (real environment: install, backup, restore, alert)
+6. `mise-en-route.md` (a company starts)
 
 Spec not yet accepted: `plan.md` (page « Plan », tab of Accueil, T105).
 
