@@ -69,11 +69,12 @@ class SiteStartQuery {
     }
 
     /** The circuits of this chantier: those switched on for it, or all the active ones when nothing was chosen (the rule of RolesNeeded). */
+    /** Only the circuits that would wait: since T163 a level nobody holds is passed over in a circuit with a way, and its last visa is never empty. */
     private State visas(UUID org, UUID project) {
         List<String> roles = jdbc.queryForList("""
                 select distinct coalesce((select r.label from role r where r.code = s.assignee_role and (r.org_id is null or r.org_id = ?) order by r.org_id nulls last limit 1), s.assignee_role)
                   from process_template t join process_template_step s on s.template_id = t.id
-                 where t.active and (t.org_id is null or t.org_id = ?)
+                 where t.active and t.way is null and (t.org_id is null or t.org_id = ?)
                    and (not exists (select 1 from project_process_template x where x.project_id = ?)
                         or exists (select 1 from project_process_template x where x.project_id = ? and x.template_id = t.id and x.enabled))
                    and not (s.assignee_role = 'OWNER' and exists (select 1 from app_user u where u.org_id = ? and u.is_owner and coalesce(u.is_active, true)))

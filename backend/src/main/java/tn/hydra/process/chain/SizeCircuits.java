@@ -20,7 +20,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * T163: « Qui décide d'une commande », by the size of the company. Written as one ordinary circuit in the one engine ({@code process_template}, key SIZE_ORDER);
+ * T163: « Qui décide d'une commande », by the size of the company. Written as ordinary circuits in the one engine ({@code process_template}, keys SIZE_ORDER and SIZE_REQUEST);
  * the levels are read back from it, so there is one truth. Payments keep their own page (PayCircuits, T156).
  */
 @Service
@@ -28,6 +28,9 @@ public class SizeCircuits {
 
     static final String KEY = "SIZE_ORDER";
     private static final String KIND = "PURCHASE_ORDER";
+    /** T164: « J'ai besoin de… » follows the same choice, with the levels of {@link CompanySize#requests}. */
+    static final String REQUEST_KEY = "SIZE_REQUEST";
+    private static final int REQUEST_DELAY = 1;
     /** After what a company built itself (100 by default), before HYDRA's own one (1000). */
     private static final int PRIORITY = 900;
     private static final int DELAY = 2;
@@ -36,19 +39,20 @@ public class SizeCircuits {
 
     public record Role(String code, String label) {}
 
-    public record Model(String code, String label, String help, BigDecimal freeUpTo, List<Level> levels) {}
+    public record Model(String code, String label, String help, BigDecimal freeUpTo, List<Level> levels, List<Level> requests) {}
 
     /** size null: nothing chosen, the circuit of HYDRA. roles: who can be a level. own: circuits the company built itself, which pass first. */
-    public record Page(String size, String way, BigDecimal freeUpTo, List<Level> levels, List<Model> models, List<Role> roles, List<String> own) {}
+    public record Page(String size, String way, BigDecimal freeUpTo, List<Level> levels, List<Level> requests, List<Model> models, List<Role> roles, List<String> own) {}
 
-    public record Choice(String size, String way, BigDecimal freeUpTo, List<Level> levels) {}
+    /** levels: of an order; requests: of « J'ai besoin de… » (T164). Empty: the ones of the size. */
+    public record Choice(String size, String way, BigDecimal freeUpTo, List<Level> levels, List<Level> requests) {}
 
     /** The orders of the last 30 days in this circuit. direct: nobody asked. owner: the gérant decides. empty: chantiers where a level has nobody. */
     public record Effect(int orders, int direct, int owner, List<Hole> empty) {}
 
     public record Hole(String roleLabel, int sites) {}
 
-    record Checked(CompanySize size, Way way, BigDecimal freeUpTo, List<Level> levels) {}
+    record Checked(CompanySize size, Way way, BigDecimal freeUpTo, List<Level> levels, List<Level> requests) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -63,15 +67,24 @@ public class SizeCircuits {
     @Transactional(readOnly = true)
     public Page page(Authentication auth) {
         UUID org = me(auth).getOrgId();
-        List<Model> models = Arrays.stream(CompanySize.values()).map(s -> new Model(s.name(), s.label, s.help, CompanySize.FREE, s.levels)).toList();
+        List<Model> models = Arrays.stream(CompanySize.values()).map(s -> new Model(s.name(), s.label, s.help, CompanySize.FREE, s.levels, s.requests)).toList();
         List<Role> roles = roles(org);
         List<String> own = jdbc.queryForList("select name from process_template where org_id = ? and subject_type = ? and active and key <> ? order by priority", String.class, org, KIND, KEY);
         String size = jdbc.queryForList("select company_size from company_profile where org_id = ?", String.class, org).stream().filter(Objects::nonNull).findFirst().orElse(null);
-        List<Page> chosen = jdbc.query("select id, way, (conditions ->> 'amount_min')::numeric from process_template where org_id = ? and key = ? and active",
-                (rs, i) -> new Page(size, rs.getString(2), rs.getBigDecimal(3).subtract(ONE), jdbc.query(
-                        "select assignee_role, decide_upto from process_template_step where template_id = ? order by step_order",
-                        (l, n) -> new Level(l.getString(1), l.getBigDecimal(2)), rs.getObject(1, UUID.class)), models, roles, own), org, KEY);
-        return chosen.isEmpty() ? new Page(null, null, null, List.of(), models, roles, own) : chosen.getFirst();
+        List<Page> chosen = jdbc.query("select way, (conditions ->> 'amount_min')::numeric from process_template where org_id = ? and key = ? and active",
+                (rs, i) -> new Page(size, rs.getString(1), rs.getBigDecimal(2).subtract(ONE), written(org, KEY), requests(org), models, roles, own), org, KEY);
+        return chosen.isEmpty() ? new Page(null, null, null, List.of(), List.of(), models, roles, own) : chosen.getFirst();
+    }
+
+    /** A company that chose its size before the requests existed (T164) still uses the circuit of HYDRA: the page says so. */
+    private List<Level> requests(UUID org) {
+        List<Level> own = written(org, REQUEST_KEY);
+        return own.isEmpty() ? written(null, "SITE_REQUEST_APPROVAL") : own;
+    }
+
+    private List<Level> written(UUID org, String key) {
+        return jdbc.query("select s.assignee_role, s.decide_upto from process_template_step s join process_template t on t.id = s.template_id where t.org_id is not distinct from ? and t.key = ? and t.active order by s.step_order",
+                (l, n) -> new Level(l.getString(1), l.getBigDecimal(2)), org, key);
     }
 
     /** VA6: said before saving, writes nothing. The amount of each order alone, without the 30-day total. */
@@ -109,26 +122,31 @@ public class SizeCircuits {
         if (jdbc.update("update company_profile set company_size = ?, updated_at = now() where org_id = ?", k == null ? null : k.size().name(), org) == 0) {
             throw new BusinessRuleException("COMPANY_PROFILE_MISSING", "Complétez d'abord la fiche Entreprise, puis choisissez qui décide.");
         }
-        jdbc.update("update process_template set active = false, updated_at = now() where org_id = ? and key = ? and active", org, KEY);
-        if (k != null) write(org, k);
+        jdbc.update("update process_template set active = false, updated_at = now() where org_id = ? and key in (?, ?) and active", org, KEY, REQUEST_KEY);
+        if (k != null) {
+            String size = k.size().label.toLowerCase(java.util.Locale.FRANCE);
+            write(org, new Circuit(KEY, "Commande, entreprise " + size, KIND, "{\"amount_min\": " + k.freeUpTo().add(ONE).toPlainString() + "}", k.way(), DELAY, k.levels()));
+            write(org, new Circuit(REQUEST_KEY, "Demande du chantier, entreprise " + size, "SITE_REQUEST", "{}", Way.HYBRID, REQUEST_DELAY, k.requests()));
+        }
         audit.log("SIZE_CIRCUIT_CHOSEN", "company_profile", org, k == null ? "{\"size\":null}"
                 : "{\"size\":\"" + k.size() + "\",\"way\":\"" + k.way() + "\",\"freeUpTo\":" + k.freeUpTo().toPlainString() + ",\"levels\":" + k.levels().size() + "}");
         return page(auth);
     }
 
-    private void write(UUID org, Checked k) {
+    private record Circuit(String key, String name, String subject, String conditions, Way way, int days, List<Level> levels) {}
+
+    private void write(UUID org, Circuit c) {
         UUID id = jdbc.queryForObject("""
                 insert into process_template (key, name, org_id, active, subject_type, conditions, priority, way) values (?, ?, ?, true, ?, ?::jsonb, ?, ?)
                 on conflict (key, org_id) where org_id is not null
                 do update set name = excluded.name, active = true, conditions = excluded.conditions, priority = excluded.priority, way = excluded.way, updated_at = now() returning id
-                """, UUID.class, KEY, "Commande, entreprise " + k.size().label.toLowerCase(java.util.Locale.FRANCE), org, KIND,
-                "{\"amount_min\": " + k.freeUpTo().add(ONE).toPlainString() + "}", PRIORITY, k.way().name());
+                """, UUID.class, c.key(), c.name(), org, c.subject(), c.conditions(), PRIORITY, c.way().name());
         // Requests that run keep their version (D244): the lines of the settings can be written again.
         jdbc.update("delete from process_template_step where template_id = ?", id);
-        for (int i = 0; i < k.levels().size(); i++) {
-            Level l = k.levels().get(i);
+        for (int i = 0; i < c.levels().size(); i++) {
+            Level l = c.levels().get(i);
             jdbc.update("insert into process_template_step (template_id, step_order, step_key, name, assignee_role, due_days, decide_upto) values (?, ?, ?, ?, ?, ?, ?)",
-                    id, i + 1, "VISA_" + l.role(), "Visa " + label(org, l.role()), l.role(), DELAY, l.upTo());
+                    id, i + 1, "VISA_" + l.role(), "Visa " + label(org, l.role()), l.role(), c.days(), l.upTo());
         }
     }
 
@@ -143,8 +161,17 @@ public class SizeCircuits {
         if (way == null) throw new BadRequestException("WAY_UNKNOWN", "Choisissez « Le premier qui peut décider » ou « Chaque niveau signe ».");
         BigDecimal free = c.freeUpTo() == null ? CompanySize.FREE : c.freeUpTo();
         List<Level> levels = c.levels() == null || c.levels().isEmpty() ? size.levels : c.levels();
-        if (levels.size() > 5) throw new BadRequestException("LEVELS_TOO_MANY", "Cinq niveaux au plus : au-delà, plus personne ne se sent responsable.");
+        List<Level> requests = c.requests() == null || c.requests().isEmpty() ? size.requests : c.requests();
         List<String> known = roles(org).stream().map(Role::code).toList();
+        checkLevels(known, levels, free);
+        checkLevels(known, requests, BigDecimal.ZERO);
+        if (free.signum() < 0) throw new BadRequestException("LEVEL_LIMIT", "Le montant sans visa ne peut pas être négatif.");
+        amount(free);
+        return new Checked(size, way, free, levels, requests);
+    }
+
+    private static void checkLevels(List<String> known, List<Level> levels, BigDecimal free) {
+        if (levels.size() > 5) throw new BadRequestException("LEVELS_TOO_MANY", "Cinq niveaux au plus : au-delà, plus personne ne se sent responsable.");
         BigDecimal before = free;
         List<String> seen = new ArrayList<>();
         for (int i = 0; i < levels.size(); i++) {
@@ -160,9 +187,6 @@ public class SizeCircuits {
                 before = l.upTo();
             }
         }
-        if (free.signum() < 0) throw new BadRequestException("LEVEL_LIMIT", "Le montant sans visa ne peut pas être négatif.");
-        amount(free);
-        return new Checked(size, way, free, levels);
     }
 
     private static void amount(BigDecimal v) {

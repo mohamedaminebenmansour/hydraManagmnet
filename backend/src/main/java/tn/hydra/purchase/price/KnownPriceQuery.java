@@ -8,6 +8,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -48,6 +49,12 @@ public class KnownPriceQuery {
 
     public KnownPriceQuery(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /** T164: the last price of an item in its own unit, whoever sold it. For a rule of the server only: never shown to who may not read prices. */
+    public Optional<BigDecimal> last(UUID org, UUID itemId, String uom) {
+        return jdbc.queryForList("select k.price from " + PRICES + " where k.org_id = ? and k.item_id = ? and lower(trim(k.uom)) = lower(trim(?)) order by k.day desc, k.created_at desc limit 1",
+                BigDecimal.class, org, itemId, uom).stream().findFirst();
     }
 
     public List<KnownPrice> of(AppUser me, Ask ask) {

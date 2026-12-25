@@ -8,15 +8,15 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `answer_voice` | V142 | answer | field, mobile |  |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, guard, history, letter, market, mobile, notice, opening, period, process, project, purchase, quality, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `answer_voice` | V142 | answer | field, mobile, need |  |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, event, field, guard, history, letter, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, stock, subcontract, tax, ticket, timeline | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period |  |
-| `bon_livraison` | V33 | field, purchase | article, cash, mobile | ⚠ |
-| `bon_livraison_line` | V33 | purchase | article, field, stock |  |
+| `bon_livraison` | V33 | field, purchase | article, cash, mobile, need | ⚠ |
+| `bon_livraison_line` | V33 | purchase | article, field, need, stock |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
 | `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
@@ -25,10 +25,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `cash_count` | V71 | cash | field, process |  |
 | `cash_forecast_item` | V86 | cash, config | — |  |
 | `cash_gap` | V71 | cash | field, opening, period, process |  |
-| `cash_movement` | V20 | cash, config | check, cost, field, home, market, mobile, opening, period, process, purchase, subcontract, withholding |  |
+| `cash_movement` | V20 | cash, config | check, cost, field, home, market, mobile, need, opening, period, process, purchase, subcontract, withholding |  |
 | `cash_movement_document` | V20 | cash | — |  |
 | `cash_operation_key` | V80 | cash | — |  |
-| `cash_pot` | V20 | cash, config | field, home, mobile, opening, period, process, project, purchase, timeline |  |
+| `cash_pot` | V20 | cash, config | field, home, mobile, need, opening, period, process, project, purchase, timeline |  |
 | `change_log` | V61 | — | history, timeline |  |
 | `check_decision` | V95 | check | — |  |
 | `check_month` | V98 | check | — |  |
@@ -101,7 +101,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mobile_setting` | V136 | auth | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
-| `money_request` | V138 | cash | mobile, process |  |
+| `money_request` | V138 | cash | mobile, need, process |  |
 | `notice_reader` | V104 | notice | — |  |
 | `notice_refusal` | V103 | notice | — |  |
 | `notice_sent` | V103 | notice | — |  |
@@ -109,7 +109,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `number_format` | V121 | common | — |  |
 | `organization` | V1 | config | cash, letter, market, organization, purchase, subcontract, tax, user, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config, withholding | article, check, cost, field, letter, market, mobile, opening, period, process, purchase, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `party` | V20 | cash, config, withholding | article, check, cost, field, letter, market, mobile, need, opening, period, process, purchase, stock, subcontract, tax, ticket, timeline | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | check, period, withholding |  |
@@ -123,26 +123,26 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `phone_code` | V143 | auth | — |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
-| `process_instance` | V17 | config, process, purchase | cash, check, market, period, subcontract, withholding | ⚠ |
+| `process_instance` | V17 | config, process, purchase | cash, check, market, need, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
-| `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
+| `process_step_instance` | V17 | process, purchase | cash, check, config, need, period | ⚠ |
 | `process_template` | V17 | cash, process | config, project | ⚠ |
-| `process_template_step` | V17 | cash, process | project | ⚠ |
+| `process_template_step` | V17 | cash, process | need, project | ⚠ |
 | `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
-| `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, opening, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
-| `project_article` | V105 | project | article, market, mobile, purchase, quality, stock, subcontract |  |
+| `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, need, opening, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
+| `project_article` | V105 | project | article, market, mobile, need, purchase, quality, stock, subcontract |  |
 | `project_member` | V8 | config, project | document, field, mobile, process, role, security, ticket, user |  |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
-| `purchase_order` | V32 | purchase | cash, cost, field, period, process, subcontract |  |
-| `purchase_order_line` | V32 | — | cost, field, process, purchase, stock, subcontract |  |
+| `purchase_order` | V32 | purchase | cash, cost, field, need, period, process, subcontract |  |
+| `purchase_order_line` | V32 | — | cost, field, need, process, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `quality_test` | V119 | quality | — |  |
-| `role` | V1 | config, role | process, project, security, ticket, timeline, user |  |
+| `role` | V1 | config, role | need, process, project, security, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `second_step` | V133 | auth | — |  |
 | `second_step_code` | V133 | auth | — |  |
@@ -156,7 +156,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_media` | V76 | field | cash, mobile |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_resource` | V126 | field | article, mobile |  |
+| `site_request` | V153 | need | process, timeline |  |
+| `site_request_act` | V153 | need | — |  |
+| `site_request_photo` | V153 | need | — |  |
+| `site_resource` | V126 | field | article, mobile, need |  |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | mobile, timeline |  |
 | `site_team_line` | V151 | field | — |  |
@@ -170,18 +173,18 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `starting_check` | V130 | opening | — |  |
 | `stock_exit` | V129 | stock | article |  |
-| `stock_exit_line` | V129 | stock | article |  |
+| `stock_exit_line` | V129 | stock | article, need |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, field, imports, purchase, subcontract, timeline |  |
-| `stock_location` | V30 | — | field, purchase, stock |  |
-| `stock_move` | V30 | — | article, purchase, stock, subcontract |  |
+| `stock_item` | V30 | stock | article, field, imports, need, purchase, subcontract, timeline |  |
+| `stock_location` | V30 | — | field, need, purchase, stock |  |
+| `stock_move` | V30 | — | article, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article |  |
 | `sub_attachment` | V87 | subcontract | article, cash, opening, project, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, field, market, mobile, opening, project, stock, tax |  |
+| `sub_contract` | V87 | subcontract | article, cash, field, market, mobile, need, opening, project, stock, tax |  |
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |

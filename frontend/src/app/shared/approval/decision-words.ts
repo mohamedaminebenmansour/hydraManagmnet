@@ -51,6 +51,7 @@ export const ACT: Record<Decision['act'], { button: string; done: string }> = {
 };
 
 export const REASONS = ['Papier manquant', 'Montant à revoir', 'Déjà payé'];
+export const NEED_REASONS = ['Pas nécessaire maintenant', 'Déjà commandé', 'Trop'];
 
 export function nameOf(d: Decision): string { return d.who ?? d.what ?? 'Sans bénéficiaire'; }
 
@@ -58,7 +59,11 @@ export function sumText(list: Decision[]): string {
   return moneyText(list.reduce((millimes, d) => millimes + Math.round((d.amount ?? 0) * 1000), 0) / 1000) + '\u00a0TND';
 }
 
+/** What a sentence says of a decision: with its amount when it has one. */
+export function said(d: Decision): string { return d.amount == null ? nameOf(d) : `${nameOf(d)}, ${sumText([d])}`; }
+
 /** Where the whole file is: every detail, the same buttons, and the address of the e-mails. */
 export function fileLink(d: Decision): string {
+  if (d.subjectType === 'SITE_REQUEST') return '/besoins';
   return d.subjectType === 'CASH_MOVEMENT' ? `/processus/etapes/${d.stepInstanceId}/validation` : `/processes/${d.instanceId}`;
 }

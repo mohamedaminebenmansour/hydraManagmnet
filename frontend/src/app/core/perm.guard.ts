@@ -10,12 +10,12 @@ const noAccess = () => {
 };
 
 /** A guard that says which right it asks for (AC-01: the menu and the page must ask for the same one). */
-export type PermGuard = CanActivateFn & { perm: string; or?: string };
+export type PermGuard = CanActivateFn & { perm: string; or: string[] };
 
-/** `or`: a second right that also opens the page, for less (T148: a paper, on the page of the field entries). The menu follows the first one. */
-export const permGuard = (perm: string, or?: string): PermGuard => Object.assign(() => {
+/** `or`: other rights that also open the page, for less (T148: a paper; T164: who serves a request of the chantier). The menu follows the first one. */
+export const permGuard = (perm: string, ...or: string[]): PermGuard => Object.assign(() => {
   const auth = inject(AuthService);
-  return auth.can(perm) || (!!or && auth.can(or)) ? true : noAccess();
+  return [perm, ...or].some(p => auth.can(p)) ? true : noAccess();
 }, { perm, or });
 
 /** Owner-only access (process builder, sensitive admin areas). */

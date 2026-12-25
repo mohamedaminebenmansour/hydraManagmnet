@@ -11,7 +11,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { DecisionRowComponent } from './decision-row.component';
-import { ACT, nameOf, sumText } from './decision-words';
+import { ACT, nameOf, said, sumText } from './decision-words';
 
 /**
  * T69 « À décider »: the payments and orders that wait for me, decided in the line (Accueil, Mes actions). A decided line leaves and the next one
@@ -64,7 +64,7 @@ import { ACT, nameOf, sumText } from './decision-words';
 export class DecisionsComponent {
   /** How many lines at once. */
   readonly size = input(20);
-  /** PURCHASE_ORDER or CASH_MOVEMENT; empty: both. */
+  /** PURCHASE_ORDER, CASH_MOVEMENT or SITE_REQUEST; empty: all. */
   readonly type = input('');
   /** The page with all of them, when this one shows the first ones only. */
   readonly more = input('');
@@ -114,7 +114,7 @@ export class DecisionsComponent {
     this.start(d.stepInstanceId);
     this.api.approve(d).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: r => this.finish([d.stepInstanceId], r.newStatus === 'PENDING' ? `Votre accord est noté pour ${nameOf(d)}. Une autre personne doit aussi valider.`
-        : `${ACT[d.act].done} : ${nameOf(d)}, ${sumText([d])}`),
+        : `${ACT[d.act].done} : ${said(d)}`),
       error: e => this.failed({ [d.stepInstanceId]: serverMessage(e, 'Pas validé. Vérifiez la connexion, puis réessayez.') }),
     });
   }

@@ -10,6 +10,7 @@ import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { CircuitTryComponent } from './circuit-try.component';
+import { LevelsComponent } from './levels.component';
 import { Level, SizeChoice, SizeCircuitApi, SizeCode, SizeEffect, SizeModel, SizePage, WayCode } from './size-circuit.api';
 
 const short = (n: number) => moneyText(n).replace(/,000$/, '');
@@ -36,10 +37,10 @@ export function levelsProblem(free: number | null, levels: Level[]): string {
   return new Set(levels.map(l => l.role)).size < levels.length ? 'Le même rôle est écrit deux fois.' : '';
 }
 
-/** T163 (docs/modules/process/circuit-par-taille.md): who decides of an order. Three sizes, one press; « Personnaliser » changes each level. */
+/** T163 (docs/modules/process/circuit-par-taille.md): who decides of an order, and of a request of the chantier. Three sizes, one press; « Personnaliser » changes each level. */
 @Component({
   selector: 'app-size-circuit',
-  imports: [ButtonComponent, ChoiceComponent, CircuitTryComponent, ErrorComponent, FieldComponent, LoadingComponent, MoneyInputComponent, StatusComponent],
+  imports: [ButtonComponent, ChoiceComponent, CircuitTryComponent, ErrorComponent, FieldComponent, LevelsComponent, LoadingComponent, MoneyInputComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-error text="Impossible de lire qui décide des commandes." (retry)="load()" /> }
@@ -63,6 +64,7 @@ export function levelsProblem(free: number | null, levels: Level[]): string {
 
       @if (size()) {
         <p class="sum"><strong>Sans visa jusqu'à {{ money(free() ?? 0) }} TND.</strong> Ensuite : {{ text(levels()) }}.</p>
+        <p class="hint">Une demande du chantier (« J'ai besoin de… ») : {{ text(requests()) }}.</p>
         <div class="acts"><hydra-button icon="filter" [label]="own() ? 'Fermer' : 'Personnaliser'" (press)="own.set(!own())" />
           @if (p.size) { <hydra-button icon="back" label="Revenir au circuit de HYDRA" [busy]="busy()" (press)="save(true)" /> }</div>
         @if (own()) {
@@ -72,23 +74,11 @@ export function levelsProblem(free: number | null, levels: Level[]): string {
             </hydra-field>
             <hydra-choice label="Comment ça marche" [options]="ways" [value]="way()" (valueChange)="setWay($event)" />
             <p class="hint">{{ wayHelp[way()] }}</p>
-            <ol aria-label="Les niveaux, dans l'ordre">
-              @for (l of levels(); track $index; let i = $index, last = $last) {
-                <li>
-                  <hydra-field [label]="'Niveau ' + (i + 1)" [for]="'sc-role-' + i">
-                    <select class="hy-input" [id]="'sc-role-' + i" [value]="l.role" (change)="change(i, { role: $any($event.target).value })">
-                      @for (r of p.roles; track r.code) { <option [value]="r.code" [selected]="r.code === l.role">{{ r.label }}</option> }
-                    </select>
-                  </hydra-field>
-                  @if (last) { <p class="end">Décide sans limite. Ce dernier visa n'est jamais passé.</p> }
-                  @else {
-                    <hydra-field label="Décide jusqu'à (TND)" [for]="'sc-upto-' + i"><hydra-money-input [inputId]="'sc-upto-' + i" [value]="l.upTo" (valueChange)="change(i, { upTo: $event })" /></hydra-field>
-                    <hydra-button icon="remove" label="Enlever" (press)="remove(i)" />
-                  }
-                </li>
-              }
-            </ol>
-            @if (levels().length < 5) { <div class="acts"><hydra-button icon="add" label="Ajouter un niveau" (press)="add()" /></div> }
+            <h3>Une commande</h3>
+            <app-levels inputId="sc" [roles]="p.roles" [free]="free() ?? 0" [levels]="levels()" (levelsChange)="levels.set($event); ask()" />
+            <h3>Une demande du chantier, « J'ai besoin de… »</h3>
+            <p class="hint">Selon la valeur connue de ce qui est demandé. Ce qui est déjà au dépôt du chantier ne passe par personne.</p>
+            <app-levels inputId="sr" label="Les niveaux d'une demande du chantier" [roles]="p.roles" [levels]="requests()" (levelsChange)="requests.set($event)" />
           </div>
         }
         @if (problem(); as why) { <p class="bad" role="alert">{{ why }}</p> }
@@ -120,15 +110,12 @@ export function levelsProblem(free: number | null, levels: Level[]): string {
     p { margin: 0; }
     .now { grid-column: 1 / -1; color: var(--hy-ink-2); }
     .own { display: grid; gap: var(--hy-4); padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); }
-    ol { display: grid; gap: var(--hy-3); margin: 0; padding: 0; list-style: none; }
-    li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: var(--hy-3); align-items: end; padding-bottom: var(--hy-3); border-bottom: 1px solid var(--hy-line); }
-    .end { align-self: center; grid-column: span 2; color: var(--hy-ink-2); }
+    h3 { margin: 0; font-size: var(--hy-text); }
     .hint { color: var(--hy-ink-2); }
     .effect { font-weight: 600; }
     .bad { color: var(--hy-bad); font-weight: 600; }
     .warn { padding: var(--hy-2) var(--hy-3); border-radius: var(--hy-r); background: var(--hy-wait-soft); color: var(--hy-wait); }
     .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
-    @media (max-width: 860px) { li { grid-template-columns: 1fr; align-items: start; } .end { grid-column: auto; } }
   `,
 })
 export class SizeCircuitComponent {
@@ -142,17 +129,19 @@ export class SizeCircuitComponent {
   protected readonly way = signal<WayCode>('HYBRID');
   protected readonly free = signal<number | null>(null);
   protected readonly levels = signal<Level[]>([]);
+  /** Of « J'ai besoin de… » (T164). */
+  protected readonly requests = signal<Level[]>([]);
   protected readonly effect = signal<SizeEffect | null>(null);
   protected readonly ways: ChoiceOption[] = [{ value: 'HYBRID', label: 'Le premier qui peut décider', icon: 'approve' }, { value: 'MANUAL', label: 'Chaque niveau signe', icon: 'sign' }];
   protected readonly wayHelp: Record<WayCode, string> = {
     HYBRID: 'La demande s\'arrête au premier qui peut décider de ce montant. Un doute signalé par les contrôles la fait monter.',
     MANUAL: 'Chaque niveau tenu signe, quel que soit le montant.',
   };
-  protected readonly choice = computed<SizeChoice>(() => ({ size: this.size(), way: this.way(), freeUpTo: this.free(), levels: this.levels() }));
-  protected readonly problem = computed(() => this.size() ? levelsProblem(this.free(), this.levels()) : '');
+  protected readonly choice = computed<SizeChoice>(() => ({ size: this.size(), way: this.way(), freeUpTo: this.free(), levels: this.levels(), requests: this.requests() }));
+  protected readonly problem = computed(() => this.size() ? levelsProblem(this.free(), this.levels()) || levelsProblem(0, this.requests()) : '');
   protected readonly changed = computed(() => {
     const p = this.page();
-    return !!p && JSON.stringify(this.choice()) !== JSON.stringify({ size: p.size, way: p.way, freeUpTo: p.freeUpTo, levels: p.levels });
+    return !!p && JSON.stringify(this.choice()) !== JSON.stringify({ size: p.size, way: p.way, freeUpTo: p.freeUpTo, levels: p.levels, requests: p.requests });
   });
   protected readonly effectText = orderEffect;
   protected readonly money = short;
@@ -163,28 +152,11 @@ export class SizeCircuitComponent {
 
   protected pick(m: SizeModel): void {
     const p = this.page()!, mine = p.size === m.code;
-    this.fill(m.code, mine ? p.way! : 'HYBRID', mine ? p.freeUpTo! : m.freeUpTo, mine ? p.levels : m.levels);
+    this.fill(m.code, mine ? p.way! : 'HYBRID', mine ? p.freeUpTo! : m.freeUpTo, mine ? p.levels : m.levels, mine ? p.requests : m.requests);
     this.ask();
   }
 
   protected setWay(way: string): void { this.way.set(way as WayCode); this.ask(); }
-
-  protected change(i: number, part: Partial<Level>): void {
-    this.levels.update(list => list.map((l, n) => n === i ? { ...l, ...part } : l));
-    this.ask();
-  }
-
-  protected remove(i: number): void { this.levels.update(list => list.filter((_, n) => n !== i)); this.ask(); }
-
-  /** Before the last one: twice the limit below it, the first role not used yet. */
-  protected add(): void {
-    this.levels.update(list => {
-      const before = list.length > 1 ? list[list.length - 2].upTo ?? 0 : this.free() ?? 0;
-      const role = this.page()!.roles.find(r => !list.some(l => l.role === r.code))?.code ?? '';
-      return [...list.slice(0, -1), { role, upTo: Math.max(before * 2, 1000) }, list[list.length - 1]];
-    });
-    this.ask();
-  }
 
   protected load(): void {
     this.failed.set(false);
@@ -194,7 +166,7 @@ export class SizeCircuitComponent {
   protected save(back = false): void {
     this.busy.set(true);
     this.api.choose(back ? { size: null } : this.choice()).subscribe({
-      next: p => { this.busy.set(false); this.show(p); this.msgs.add({ severity: 'success', summary: 'Enregistré', detail: 'Compte dès la prochaine commande.' }); },
+      next: p => { this.busy.set(false); this.show(p); this.msgs.add({ severity: 'success', summary: 'Enregistré', detail: 'Compte dès la prochaine demande.' }); },
       error: err => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Enregistrement impossible', detail: serverMessage(err, 'Réessayez.') }); },
     });
   }
@@ -202,15 +174,16 @@ export class SizeCircuitComponent {
   private show(p: SizePage): void {
     this.page.set(p);
     this.effect.set(null);
-    if (p.size) { this.fill(p.size, p.way!, p.freeUpTo!, p.levels); this.ask(); }
+    if (p.size) { this.fill(p.size, p.way!, p.freeUpTo!, p.levels, p.requests); this.ask(); }
     else { this.size.set(null); this.own.set(false); }
   }
 
-  private fill(size: SizeCode, way: WayCode, free: number, levels: Level[]): void {
+  private fill(size: SizeCode, way: WayCode, free: number, levels: Level[], requests: Level[]): void {
     this.size.set(size);
     this.way.set(way);
     this.free.set(free);
     this.levels.set(levels);
+    this.requests.set(requests);
   }
 
   /** The effect of an older choice must not be shown under a newer one. */

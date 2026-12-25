@@ -16,7 +16,7 @@ import { HomeComponent } from './home.component';
 
 const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
 const pageOf = (link: string) => pages.find(r => new RegExp('^/' + (r.path ?? '').replace(/:\w+/g, '[^/]+') + '$').test(link));
-const rights = (r: Route | undefined) => (r?.canActivate ?? []).flatMap(g => [(g as PermGuard).perm, (g as PermGuard).or]).filter(Boolean);
+const rights = (r: Route | undefined) => (r?.canActivate ?? []).flatMap(g => [(g as PermGuard).perm, ...(g as PermGuard).or ?? []]).filter(Boolean);
 const has = (perms: string) => (p: string) => perms.split(' ').includes(p);
 const line = (code: string, over: Partial<HomeLine> = {}): HomeLine =>
   ({ code, count: 1, late: 0, oldest: null, target: null, stepInstanceId: null, instanceId: null, ...over });
@@ -125,7 +125,8 @@ describe('Home page: acts by right (T19)', () => {
 
   it('the chef d\'équipe has four buttons, the day first; nobody else changes (T162)', () => {
     const chef = 'PROJECT_READ SITE_DAY_READ FIELD_CREATE PAPER_SEND TICKET_READ TICKET_WRITE', first = (p: string) => homeTiles(has(p)).tiles.map(a => a.label);
-    expect(first(chef)).toEqual(['La journée', 'Déposer un papier', 'Signaler un problème', 'Bon de caisse']);
+    expect(first(chef)).toEqual(['La journée', 'Déposer un papier', 'Signaler un problème', 'J\'ai besoin de…']);   // T164 took the fourth place, as T162 said
+    expect(homeTiles(has(chef)).rest.map(a => a.label).slice(0, 2)).toEqual(['Bon de caisse', 'Mes demandes']);
     for (const a of [...homeTiles(has(chef)).tiles, ...homeTiles(has(chef)).rest]) expect(rights(pageOf(a.link))).withContext(a.label).toContain(a.perm);
     expect(first(chef + ' STOCK_MOVE')[0]).toBe('Fiche du jour');
     expect(first(chef + ' FIELD_CHECK')[0]).toBe('Fiche du jour');

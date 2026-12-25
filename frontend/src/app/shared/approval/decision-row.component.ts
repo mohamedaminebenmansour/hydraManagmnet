@@ -4,7 +4,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { moneyText } from '@app/shared/ui/money.component';
-import { ACT, REASONS, fileLink, nameOf, rulesOf, sinceText } from './decision-words';
+import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from './decision-words';
 
 /** One decision in a line (T69, design study §6): who receives and how much, for what, the paper, the rule, then « Valider » or « Refuser ». */
 @Component({
@@ -19,8 +19,8 @@ import { ACT, REASONS, fileLink, nameOf, rulesOf, sinceText } from './decision-w
         @else { <hydra-icon name="document" /><small>Papier</small> }
       </button>
     } @else {
-      <span class="paper" [class.no]="payment() && !d.hasPaper"><hydra-icon [name]="payment() ? 'document' : 'buy'" />
-        <small>{{ !payment() ? 'Commande' : d.hasPaper ? 'Au bureau' : 'Rien' }}</small></span>
+      <span class="paper" [class.no]="payment() && !d.hasPaper"><hydra-icon [name]="payment() ? 'document' : need() ? 'site' : 'buy'" />
+        <small>{{ need() ? 'Chantier' : !payment() ? 'Commande' : d.hasPaper ? 'Au bureau' : 'Rien' }}</small></span>
     }
     <div class="text">
       <p class="top"><strong>{{ name() }}</strong> <strong class="sum">{{ amount() }}</strong></p>
@@ -33,7 +33,7 @@ import { ACT, REASONS, fileLink, nameOf, rulesOf, sinceText } from './decision-w
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     </div>
     <div class="acts">
-      <hydra-button label="Voir" [link]="file()" />
+      <hydra-button label="Voir" [link]="file()" [params]="need() ? { demande: d.subjectId } : undefined" />
       <hydra-button label="Refuser" [disabled]="busy()" (press)="why.set(!why())" />
       <hydra-button [kind]="d.insteadOf ? 'plain' : 'main'" icon="approve" [label]="word()" [busy]="busy()" [disabled]="!d.canApprove" (press)="approve.emit()" />
     </div>
@@ -41,7 +41,7 @@ import { ACT, REASONS, fileLink, nameOf, rulesOf, sinceText } from './decision-w
     @if (why()) {
       <div class="why" role="group" [attr.aria-label]="'Pourquoi refuser ' + name() + ' ?'">
         <b>Pourquoi ?</b>
-        @for (r of reasons; track r) { <hydra-button [label]="r" [disabled]="busy()" (press)="refuse.emit(r)" /> }
+        @for (r of reasons(); track r) { <hydra-button [label]="r" [disabled]="busy()" (press)="refuse.emit(r)" /> }
         <span class="free"><input class="hy-input" #text aria-label="Autre raison" placeholder="Autre raison" maxlength="300" (keydown.enter)="say(text.value)" />
           <hydra-button kind="danger" label="Refuser" [disabled]="busy()" (press)="say(text.value)" /></span>
       </div>
@@ -88,7 +88,8 @@ export class DecisionRowComponent {
   readonly refuse = output<string>();
   readonly paper = output<void>();
 
-  protected readonly reasons = REASONS;
+  protected readonly need = computed(() => this.item().subjectType === 'SITE_REQUEST');
+  protected readonly reasons = computed(() => (this.need() ? NEED_REASONS : REASONS));
   protected readonly why = signal(false);
   protected readonly broken = signal(false);
   protected readonly name = computed(() => nameOf(this.item()));

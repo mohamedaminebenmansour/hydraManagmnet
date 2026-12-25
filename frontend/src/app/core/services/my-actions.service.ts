@@ -49,9 +49,15 @@ export const ACTION_TYPE_LABELS: Record<string, string> = {
   CASH_GAP: 'Écart de caisse à décider',
   PARTY_RIB: 'RIB à valider',
   SITE_ENTRY: 'Saisie de terrain',
+  SITE_REQUEST: 'Demande du chantier à décider',
+  SITE_NEED: 'Demande du chantier à servir',
+  NEED_WHY: 'Demande urgente à expliquer',
   CASH_TO_FIX: 'Paiement refusé, à corriger',
   ORDER_TO_FIX: 'Commande refusée, à corriger',
 };
+
+/** T164: a request of the chantier, to decide, to serve or to explain: always its own panel. */
+const NEEDS = ['SITE_REQUEST', 'SITE_NEED', 'NEED_WHY'];
 
 /** Where a line opens: a payment → the approval desk; anything else → the visa page (timeline, Viser / Rejeter). */
 export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 'instanceId'> & { subjectId?: string }): string[] {
@@ -68,13 +74,15 @@ export function actionLink(a: Pick<MyAction, 'subjectType' | 'stepInstanceId' | 
   if (a.subjectType === 'SITE_ENTRY') return ['/terrain', a.subjectId ?? ''];                    // V1.8
   if (a.subjectType === 'CASH_TO_FIX') return ['/tresorerie/operations', a.subjectId ?? ''];     // T19: my refused request
   if (a.subjectType === 'ORDER_TO_FIX') return ['/stock/commandes', a.subjectId ?? ''];
+  if (NEEDS.includes(a.subjectType)) return ['/besoins'];                                         // T164
   return a.subjectType === 'CASH_MOVEMENT'
     ? ['/processus/etapes', a.stepInstanceId, 'validation']
     : ['/processes', a.instanceId];
 }
 
 /** D141: the filter « À expliquer » opens with for a bank item of « Mes actions ». */
-export function actionQuery(a: Pick<MyAction, 'subjectType'>): Record<string, string> {
+export function actionQuery(a: Pick<MyAction, 'subjectType'> & { subjectId?: string }): Record<string, string> {
+  if (NEEDS.includes(a.subjectType)) return a.subjectId ? { demande: a.subjectId } : {};
   switch (a.subjectType) {
     case 'BANK_LINE': return { age: 'OVER_90' };
     case 'BANK_REVIEW': return { status: 'TO_REVIEW' };

@@ -102,10 +102,10 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
     expect(groupsOf(owner.find(p => p.code === 'achats')!)).toEqual([]);
   });
 
-  it('sorts the twelve pages of « Chantiers » in three groups; who sees five or fewer keeps one line (T138)', () => {
+  it('sorts the pages of « Chantiers » in three groups; who sees five or fewer keeps one line (T138)', () => {
     const all = owner.find(p => p.code === 'chantiers')!;
     expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
-      'Chaque jour': ['Liste', 'Fiches du jour', 'Saisies', 'Signalements'],
+      'Chaque jour': ['Liste', 'Demandes', 'Fiches du jour', 'Saisies', 'Signalements'],
       'Contrôler': ['Coûts', 'Essais du chantier', 'PV d\'essais', 'Arrêts'],
       'Client': ['Marchés clients', 'Travaux en plus', 'Courriers', 'À réclamer'],
     });

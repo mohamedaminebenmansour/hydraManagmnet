@@ -41,3 +41,6 @@ Every role and every limit can be changed; one to five levels. Example, 600 m of
 ## Not done
 - One circuit per chantier or per contract (VA5): a chantier can only stop the circuit of the company in « Règles de validation ».
 - Weekends and public holidays count in the 2 days.
+
+## Since T164
+The size also writes who decides of « J'ai besoin de… » (`CompanySize.requests`, circuit `SIZE_REQUEST`). « Personnaliser » shows both lists of levels.
