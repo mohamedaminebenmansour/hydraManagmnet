@@ -7,6 +7,7 @@ import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
+import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -22,6 +23,7 @@ import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
 import { Candidate, Charge, Decision, Detail, InvoiceBoard, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText } from './subcontract-words';
+import { SupplyTableComponent } from './supply-table.component';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 
 type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
@@ -45,7 +47,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
 @Component({
   selector: 'app-contract',
   imports: [StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
-    OpeningFormComponent, ReleaseFormComponent,
+    OpeningFormComponent, ReleaseFormComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
@@ -56,6 +58,7 @@ export class ContractComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly msgs = inject(MessageService);
+  private readonly asker = inject(AskService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly form = viewChild.required(ContractFormComponent);
   protected readonly attachment = viewChild.required(AttachmentFormComponent);
@@ -202,11 +205,20 @@ export class ContractComponent {
     this.load();
   }
 
-  protected decide(c: Charge, decision: Decision): void {
+  protected decide(c: Charge, decision: Decision, why: string | null = null): void {
     this.busy.set(c.id + decision);
-    this.api.decide(c.id, { decision, unitPrice: null, note: c.note, version: c.version }).subscribe({
+    this.api.decide(c.id, { decision, unitPrice: null, note: why ?? c.note, version: c.version }).subscribe({
       next: () => { this.busy.set(''); this.load(); },
-      error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+      error: async e => {
+        this.busy.set('');
+        // QA-4: against the contract, the server asks why; the same press goes again with the reason.
+        if (e.error?.code === 'SUB_CHARGE_REASON' && why === null) {
+          const said = await this.asker.askWhy({ title: 'Décider autrement que le contrat ?', text: serverMessage(e, ''), why: 'Pourquoi ?', yes: 'Enregistrer' });
+          if (said) this.decide(c, decision, said);
+          return;
+        }
+        this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 });
+      },
     });
   }
 

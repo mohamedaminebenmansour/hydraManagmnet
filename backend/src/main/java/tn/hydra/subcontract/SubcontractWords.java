@@ -38,6 +38,11 @@ final class SubcontractWords {
                 + (ref == null ? "" : ("CAUTION".equals(basis) ? " n° " : ", PV ") + ref) + ")";
     }
 
+    /** « 12,500 ». */
+    static String amount(java.math.BigDecimal v) {
+        return v.setScale(3, java.math.RoundingMode.HALF_UP).toPlainString().replace('.', ',');
+    }
+
     static String source(String code) {
         return "STOCK".equals(code) ? "Fourni par nous" : "Payé à sa place";
     }

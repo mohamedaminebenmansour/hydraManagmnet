@@ -17,7 +17,7 @@ export const ICONS = {
   // things
   todo: 'pi-inbox', bell: 'pi-bell', person: 'pi-user', document: 'pi-file', photo: 'pi-camera', voice: 'pi-microphone', ticket: 'pi-receipt', history: 'pi-history',
   delivery: 'pi-truck', work: 'pi-hammer', problem: 'pi-megaphone', month: 'pi-calendar', empty: 'pi-inbox', busy: 'pi-spinner',
-  board: 'pi-chart-bar', pdf: 'pi-file-pdf', forecast: 'pi-chart-line', remove: 'pi-trash', taxes: 'pi-percentage', folder: 'pi-folder',
+  fuel: 'pi-bolt', board: 'pi-chart-bar', pdf: 'pi-file-pdf', forecast: 'pi-chart-line', remove: 'pi-trash', taxes: 'pi-percentage', folder: 'pi-folder',
   // checks: each one its own sign, `count` is only for counting money (T138)
   test: 'pi-gauge', start: 'pi-flag', price: 'pi-tag', team: 'pi-users', market: 'pi-file-edit', sort: 'pi-tags', compare: 'pi-equals', claim: 'pi-comments',
   // who may do what

@@ -50,9 +50,11 @@ public class ContractProofService {
     private final ControlGate gate;
     private final PaperFiling papers;
     private final EventLogService audit;
+    private final SupplyTermService supply;
 
     public ContractProofService(JdbcTemplate jdbc, SubcontractAccess access, ContractService contracts, ContractProofs proofs, CompanyLists lists, ControlGate gate, PaperFiling papers,
-                                EventLogService audit) {
+                                EventLogService audit, SupplyTermService supply) {
+        this.supply = supply;
         this.jdbc = jdbc;
         this.access = access;
         this.contracts = contracts;
@@ -122,7 +124,7 @@ public class ContractProofService {
         }
     }
 
-    /** SG1: from now on, lines, quantities and prices change only by an avenant. The database refuses the rest (V120). */
+    /** SG1: from now on, lines, quantities and prices change only by an avenant, and who brings what does not change (T165). The database refuses the rest (V120). */
     @Transactional
     public void sign(AppUser me, UUID contractId, SignRequest r) {
         Header h = access.header(me, contractId, SubcontractAccess.VALIDATE);
@@ -131,6 +133,7 @@ public class ContractProofService {
         }
         row(me, contractId, r.version());
         if (proofs.stored(me, contractId).signedAt() != null) throw new BusinessRuleException("SUBCONTRACT_ALREADY_SIGNED", "Ce contrat est déjà marqué signé.");
+        supply.sign(me, h);                       // before the mark: a signed contract reads only its own table
         jdbc.update("update sub_contract set signed_on = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
                 ContractService.date(r.signedOn()), me.getId(), h.id(), me.getOrgId());
         jdbc.update("update sub_contract_check set signed_at = now(), signed_by = ?, unsign_reason = null, version = version + 1, updated_by = ?, updated_at = now() where contract_id = ?",
@@ -150,6 +153,7 @@ public class ContractProofService {
         }
         jdbc.update("update sub_contract_check set signed_at = null, signed_by = null, unsign_reason = ?, version = version + 1, updated_by = ?, updated_at = now() where contract_id = ?",
                 why, me.getId(), contractId);
+        supply.unsign(contractId);
         audit.log("SUBCONTRACT_UNSIGNED", "sub_contract", contractId, "{}");
     }
 

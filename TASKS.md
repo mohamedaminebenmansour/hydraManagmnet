@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD.md` (twenty steps, T153).** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 25/12/2026, only the road steps are open: task **T174**, decision **D280**, migration **V155** (V154 and D279 are road step 8). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD.md` (twenty steps, T153).** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 25/12/2026, only the road steps are open: task **T174**, decision **D281**, migration **V156** (V155 and D280 are road step 9). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -109,7 +109,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T162 | Road step 5: chef d'équipe, his role, his team, his screen (`docs/modules/field/equipe.md`, D276, V151) | claude | review | `feature/team-leader` | T149 |
 | T163 | Road step 6: a circuit that fits each company, three sizes and « Essayer » (`docs/modules/process/circuit-par-taille.md`, D277, V152) | claude | review | `feature/circuit-by-size` | T162 |
 | T164 | Road step 7: « J'ai besoin de… », the request that climbs (`docs/modules/field/besoin.md`, D278, V153) | claude | review | `feature/site-request` | T163 |
-| T165 | Road step 9: the contract says who brings what, and at which price | — | todo | — | T155 |
+| T165 | Road step 9: the contract says who brings what, at which price (`docs/modules/subcontract/qui-apporte-quoi.md`, D280, V155) | claude | review | `feature/contract-supply` | T157 |
 | T166 | Road step 10: the papers of the law, asked before paying | — | todo | — | T165, the lawyer's answers |
 | T167 | Road step 11: the advance, repaid little by little | — | todo | — | T165 |
 | T168 | Road step 12: our machines and our people lent to the subcontractor | — | todo | — | T165 |
@@ -303,9 +303,14 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 8 | The rates count as ready only when a person says they were read with the accountant | « Mise en route », first line; « Reprendre » takes it back |
 | 8 | The balance of a bank before its first statement is taken over by a person, once, and is no income | Cancel the movement « Solde de départ », then take it over again |
 | 8 | The home page shows « Mise en route » until six lines are answered or it is put away | « Ne plus la montrer sur l'accueil » |
+| 9 | The nearest whole table counts: the contract, else the chantier, else the company. Nothing is written by default, so nothing changes until somebody writes one | Contract of a subcontractor, tab « Contrat », « Qui apporte quoi » |
+| 9 | Something he had to bring and we gave: « à décider », not deducted alone. Deciding against the contract asks why | Same table; rule QA-5, in the code |
+| 9 | Given and deducted without a price: the last order price for material and fuel | Add the article with its price |
+| 9 | A signed contract without a table may be copied once from the paper, by who validates the work | Rule QA-7, in the code |
 
 ## Handoff notes
 
+- **Road step 9 (claude, 2026-12-25)** — T165, D280, V155, branch `feature/contract-supply`, cut from `feature/company-start`. « Qui apporte quoi »: one table per contract, chantier or company, four ready models, frozen at the signature; an exit of stock proposes its decision and its price. Left: machines and drivers lent are counted in T168. Next free: T174, D281, V156.
 - **Road step 8 (claude, 2026-12-25)** — T157, D279, V154, branch `feature/company-start`, cut from `feature/site-request`. « Mise en route »: six lines, state read in the records; one press for the size; the starting balance of a bank. Corrected: the page « Personnes » offers every role of the company (« Chef d'équipe » of step 5 could not be given there). Left: a watched try by a new person, the real backup. Next free: T174, D280, V155.
 - **Road step 7 (claude, 2026-12-25)** — T164, D278, V153, branch `feature/site-request`, cut from `feature/circuit-by-size`. « J'ai besoin de… »: five kinds, HYDRA answers first, the request climbs by its value, ends as an exit, a transfer, an order, a day, a word or a refusal. Module `need/`, page `/besoins`. Works at once with HYDRA's own circuit; a size (step 6) writes the company's one. Left: sending from the phone app without a network; what each contract supplies (T165). Next free: T174, D279, V154.
 - **Road step 6 (claude, 2026-12-25)** — T163, D277, V152, branch `feature/circuit-by-size`, cut from `feature/team-leader`. Who decides of an order: Petite, Moyenne, Structurée, then « Personnaliser » and « Essayer ». One pure class (`process/chain/ApprovalChain`) answers the engine and « Essayer ». After the merge, the gérant opens Entreprise, « Commandes » and chooses a size; before that nothing changes. Left: a circuit per chantier or per contract (VA5). Next free: T174, D278, V153.

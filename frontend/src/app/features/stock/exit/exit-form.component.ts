@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, inject, output, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Subscription, catchError, of, switchMap } from 'rxjs';
 import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -10,7 +10,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { num, qty, todayInTunis } from '@app/features/field/site-day-words';
-import { ExitChoice, ExitKind, ExitPlace, ExitStart, NewExit, StockExitApi } from './stock-exit.api';
+import { ExitChoice, ExitKind, ExitPlace, ExitSaid, ExitStart, NewExit, StockExitApi } from './stock-exit.api';
 
 const MAX_FILES = 5, LAST_PLACE = 'hydra.sortie.depot';
 interface Line { itemId: string; quantity: string }
@@ -69,12 +69,13 @@ interface Line { itemId: string; quantity: string }
             </hydra-field>
             @if (kind() === 'WORK') {
               @if (s.teams.length) {
-                <hydra-field label="Remis à" for="exit-team" [help]="team() ? 'La sortie attend sur le compte du sous-traitant : son chef de projet décide s\\'il la déduit.' : ''">
+                <hydra-field label="Remis à" for="exit-team" [help]="team() && !said().length ? 'La sortie attend sur le compte du sous-traitant : son chef de projet décide s\\'il la déduit.' : ''">
                   <select id="exit-team" class="hy-input" (change)="team.set($any($event.target).value); dirty.set(true)">
                     <option value="">Notre équipe</option>
                     @for (t of s.teams; track t.id) { <option [value]="t.id" [selected]="team() === t.id">{{ t.label }}</option> }
                   </select>
                 </hydra-field>
+                @for (s of said(); track s.itemId) { <p class="said" [class.look]="s.who === 'HE' || s.who === 'ASK'"><hydra-icon [name]="s.who === 'HE' || s.who === 'ASK' ? 'late' : 'ok'" /> {{ s.text }}</p> }
               }
               @if (!team()) {
                 <hydra-field label="Pris par" for="exit-who">
@@ -118,6 +119,8 @@ interface Line { itemId: string; quantity: string }
     .line small { grid-column: 1 / -1; }
     .bad { color: var(--hy-bad); font-weight: 600; }
     p.bad { display: flex; gap: var(--hy-2); align-items: flex-start; }
+    .said { display: flex; gap: var(--hy-2); align-items: flex-start; font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+    .said.look { color: var(--hy-wait); font-weight: 600; }
     @media (max-width: 420px) { .two { grid-template-columns: 1fr; } .line { grid-template-columns: minmax(0, 1fr) 120px; } }
   `,
 })
@@ -147,12 +150,25 @@ export class ExitFormComponent {
   protected readonly cause = signal('');
   protected readonly note = signal('');
   protected readonly files = signal<File[]>([]);
+  /** T165: what his contract says of the articles written above, before they leave the store. */
+  protected readonly said = signal<ExitSaid[]>([]);
   protected readonly maxFiles = MAX_FILES;
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
   protected readonly num = qty;
   protected readonly central = computed(() => this.places().some(p => p.id === this.place() && !p.projectId));
   protected readonly options = computed<PickOption[]>(() => (this.start()?.items ?? []).map(i => ({ id: i.id, label: i.name, detail: `${qty(i.inStock)} ${i.unit}` })));
+
+  constructor() {
+    const asked = computed(() => {
+      const place = this.places().find(p => p.id === this.place()), site = place?.projectId ?? this.site(), items = this.lines().map(l => l.itemId).filter(Boolean);
+      return this.kind() === 'WORK' && this.team() && site && items.length ? [site, this.team(), ...items].join(' ') : '';
+    });
+    toObservable(asked).pipe(switchMap(a => {
+      const [site, team, ...items] = a.split(' ');
+      return a ? this.api.said(site, team, items).pipe(catchError(() => of([]))) : of([]);             // only words: the exit works without them
+    }), takeUntilDestroyed()).subscribe(s => this.said.set(s));
+  }
 
   /** place and item: known when the form is opened from a line of the stock. */
   show(place = '', item = ''): void {

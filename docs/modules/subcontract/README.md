@@ -33,6 +33,8 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **The invoice (T155, D273, V148).** `SubInvoices`, `SubInvoiceController`: an invoice joined to an attachement adds no debt, what is left on it comes from the account. Every new reader of a debt uses `facture_balance`, never `amount_ttc`. Rules FS1 to FS7: `facture-du-sous-traitant.md`.
 
+**Who brings what (T165, D280, V155).** `SupplyTerms`, table `sub_supply_term` (company, chantier, contract; frozen at the signature): what an exit of stock proposes. Every new source of a deduction asks `SupplyTerms`, never `supply_rule` alone. Rules QA-1 to QA-7: `qui-apporte-quoi.md`.
+
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 

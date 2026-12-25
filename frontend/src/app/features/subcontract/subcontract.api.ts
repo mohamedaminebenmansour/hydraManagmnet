@@ -95,6 +95,8 @@ export interface Detail {
 export interface Candidate {
   source: 'STOCK' | 'PAYMENT'; refId: string; date: string; label: string; who: string | null; quantity: number | null; unit: string | null;
   amount: number | null; price: number | null; priceRule: string | null; mine: boolean;
+  /** T165: what the link will write, the words of his contract (null without a table), and whether the contract fixes the price. */
+  decision?: Decision; said?: string | null; fixed?: boolean;
 }
 
 export interface LineRequest { id: string | null; code: string | null; designation: string; unit: string; quantity: number | null; unitPrice: number | null; articleId?: string | null }
