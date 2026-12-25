@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD.md` (twenty steps, T153).** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 25/12/2026 at 00:30 UTC, only the road steps are open: task **T174**, decision **D276**, migration **V151** (V150 and D275 are road step 4). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD.md` (twenty steps, T153).** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 25/12/2026 at 00:30 UTC, only the road steps are open: task **T174**, decision **D277**, migration **V152** (V151 and D276 are road step 5). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -106,7 +106,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T159 | Road step 20: « Le dossier », the whole trace on one page and in one PDF | — | todo | — | T156 |
 | T160 | Road step 16: close the real month, correct the most frequent first | — | todo | — | T12 |
 | T161 | **Study: all the money of a subcontractor**, workers, machines, requests that climb, three company sizes, automatic / hybrid / manual, the law of 2025 (`docs/modules/subcontract/argent-du-sous-traitant.md`). Rules proposed, no code | account2 | review | `docs/design-plan` | T153 |
-| T162 | Road step 5: chef d'équipe, his role, his team, his screen | — | todo | — | T154 |
+| T162 | Road step 5: chef d'équipe, his role, his team, his screen (`docs/modules/field/equipe.md`, D276, V151) | claude | review | `feature/team-leader` | T149 |
 | T163 | Road step 6: a circuit that fits each company (levels passed over, automatic, hybrid, manual) | — | todo | — | T162 |
 | T164 | Road step 7: « J'ai besoin de… », the request that climbs | — | todo | — | T163 |
 | T165 | Road step 9: the contract says who brings what, and at which price | — | todo | — | T155 |
@@ -282,9 +282,15 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 | 4 | An old invoice of a subcontractor that nobody has classed yet is counted once: it is taken off the line of their account | Class it: « Accueil », « Facture à rattacher » |
 | 4 | « On nous doit » counts décomptes, advances, retentions and blocked cautions | Filter « Nature » |
 | 4 | No button « Relancer »: a press opens the market. A letter for a client who has not paid does not exist yet | A new letter model, to ask for |
+| 5 | A chantier with several teams has one sheet per team and day, plus one for the whole chantier. Without teams nothing changes | Tab « Équipe » of the chantier: make no team, or archive them |
+| 5 | Who checks the entries of the chantier sets its teams | Right « Vérifier les saisies de terrain », page « Rôles » |
+| 5 | The chef d'équipe opens no document folder, no stock and no amount | Entreprise, « Dossiers »; or duplicate the role and tick more |
+| 5 | The name of the ready role « Chef chantier » is corrected to « Chef de chantier », same rights | — |
+| 5 | The four buttons of the chef d'équipe: La journée, Déposer un papier, Problème, Bon de caisse. « J'ai besoin de » arrives with step 7 | `home-acts.ts` |
 
 ## Handoff notes
 
+- **Road step 5 (claude, 2026-12-25)** — T162, D276, V151, branch `feature/team-leader`, cut from `feature/to-pay`. Ready role « Chef d'équipe », teams on the tab « Équipe » of a chantier, one sheet of the day per team, « Responsables du chantier » with replacement. After the merge: give the role to a person, add them to the chantier with « Peut déposer des documents », then « Nouvelle équipe ». Left: the try by two people of a site (DP-27). Next free: T174, D277, V152.
 - **Road step 4 (claude, 2026-12-25)** — T149, D275, V150, branch `feature/to-pay`, cut from `feature/ask-payment`. « À payer », « Tiers », « Prévision » and « Accueil » show one total, read from the view `payable`; `PayableTest` compares the four. New tab « On nous doit ». The total of « À payer » becomes higher than before for a company with subcontractors: their validated work without an invoice was missing. Left: « Relancer ». Next free: T174, D276, V151.
 - **Road step 3 (claude, 2026-12-25)** — T156, D274, V149, branch `feature/ask-payment`, cut from `feature/subcontractor-invoice`. After the merge, the gérant opens Réglages, Entreprise, « Paiements » and chooses one of the three circuits; before that nothing changes. Two older tests changed because the rule changed (the total of 30 days now decides): `ApprovalLifeTest` pays the small amount first, `DecisionTest` uses a wider range. Left: a delivery or an attachement could say « le travail est fait » by itself.
 - **Road step 2 (claude, 2026-12-24)** — T155, D273, V148, branch `feature/subcontractor-invoice`, cut from `fix/role-scope`. One debt: « À payer », « Tiers », the forecast and the account say the same figure, tested to the millime. After the merge, open « Accueil »: the line « Sous-traitant : facture à rattacher » lists the old invoices to class. Not done: the withholding (H-15, K-22 wait for the accountant).

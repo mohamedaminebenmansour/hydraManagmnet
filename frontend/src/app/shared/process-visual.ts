@@ -116,7 +116,8 @@ export const ROLE_VISUAL: Record<string, RoleVisual> = {
   DOC_CTRL:     { icon: 'pi-file-edit',  color: '#2563eb', soft: '#eff6ff', label: 'Contrôle doc.' },
   ACHAT:        { icon: 'pi-shopping-cart', color: '#b45309', soft: '#fffbeb', label: 'Achat' },
   FINANCE:      { icon: 'pi-wallet',     color: '#0891b2', soft: '#ecfeff', label: 'Finance' },
-  CHEF_CHANTIER:{ icon: 'pi-hammer',     color: '#dc2626', soft: '#fef2f2', label: 'Chef chantier' },
+  CHEF_CHANTIER:{ icon: 'pi-hammer',     color: '#dc2626', soft: '#fef2f2', label: 'Chef de chantier' },
+  TEAM_LEAD:    { icon: 'pi-users',      color: '#dc2626', soft: '#fef2f2', label: 'Chef d\'équipe' },
   HSE:          { icon: 'pi-shield',     color: '#ea580c', soft: '#fff7ed', label: 'HSE' },
   SOUS_TRAITANT:{ icon: 'pi-truck',      color: '#ca8a04', soft: '#fefce8', label: 'Sous-traitant' }
 };

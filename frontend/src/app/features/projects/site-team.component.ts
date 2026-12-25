@@ -11,14 +11,19 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { SiteTeamsComponent } from '../field/site-teams.component';
 import { MemberPanelComponent, ROLE_ICONS } from './member-panel.component';
+import { SitePlacesComponent } from './site-places.component';
 
-/** Tab « Équipe » of a chantier: who sees it, and with which role. The server refuses a change to who may not make it; here the buttons are absent. */
+/** Tab « Équipe » of a chantier: who is responsible, the teams (T162), who sees it and with which role. The server refuses a change to who may not make it; here the buttons are absent. */
 @Component({
   selector: 'app-site-team',
-  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent],
+  imports: [ButtonComponent, EmptyComponent, ErrorComponent, IconComponent, MemberPanelComponent, SitePlacesComponent, SiteTeamsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (members(); as all) { <app-site-places class="part" [siteId]="siteId()" [members]="all" [canManage]="places()" /> }
+    @if (teams) { <app-site-teams class="part" [siteId]="siteId()" /> }
+    <h2>Membres du chantier</h2>
     <div class="head">
       <p><hydra-icon name="info" /> Ces personnes voient ce chantier, avec le gérant et les rôles qui voient tous les chantiers.</p>
       @if (canManage()) { <hydra-button label="Ajouter un membre" icon="add" kind="main" (press)="edit(null)" /> }
@@ -43,6 +48,8 @@ import { MemberPanelComponent, ROLE_ICONS } from './member-panel.component';
     @if (canManage()) { <app-member-panel [siteId]="siteId()" [members]="members() ?? []" [target]="target()" [(open)]="open" (saved)="load()" /> }
   `,
   styles: `
+    .part { margin-bottom: var(--hy-5); }
+    h2 { margin: 0 0 var(--hy-2); font-size: var(--hy-text-l); }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); margin-bottom: var(--hy-3); }
     .head p { flex: 1 1 280px; margin: 0; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
@@ -67,6 +74,10 @@ export class SiteTeamComponent implements OnInit {
   protected readonly open = signal(false);
   /** The rule of the server (ProjectController). */
   protected readonly canManage = computed(() => this.auth.can(PERM.PROJECT_ASSIGN) || this.auth.can(PERM.PROJECT_WRITE));
+
+  /** T162: the rule of the server for « Responsables »: the gérant, or an administrator of this chantier. */
+  protected readonly places = computed(() => !!this.auth.me()?.isOwner || !!this.members()?.some(m => m.userId === this.auth.me()?.id && m.projectRole === 'ADMIN'));
+  protected readonly teams = this.auth.can(PERM.SITE_DAY_READ);
 
   ngOnInit(): void { this.load(); }
 

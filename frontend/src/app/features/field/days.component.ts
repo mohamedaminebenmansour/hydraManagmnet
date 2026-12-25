@@ -72,7 +72,7 @@ export class DaysComponent {
   protected readonly resources = viewChild.required(SiteResourcesComponent);
 
   protected readonly columns: GridColumn[] = [
-    { key: 'day', label: 'Jour', kind: 'date' }, { key: 'projectName', label: 'Chantier', card: 'title' }, { key: 'who', label: 'Personnes' }, { key: 'peopleHours', label: 'Heures', kind: 'num', card: 'amount' },
+    { key: 'day', label: 'Jour', kind: 'date' }, { key: 'projectName', label: 'Chantier', card: 'title' }, { key: 'team', label: 'Équipe' }, { key: 'who', label: 'Personnes' }, { key: 'peopleHours', label: 'Heures', kind: 'num', card: 'amount' },
     { key: 'machinesText', label: 'Engins', sub: 'idleText' }, { key: 'machineHours', label: 'Heures d\'engin', kind: 'num' }, { key: 'articles', label: 'Articles' }, { key: 'authorName', label: 'Écrite par' },
   ];
   protected readonly sites = signal<Choice[]>([]);
@@ -86,7 +86,7 @@ export class DaysComponent {
   protected readonly date = dateText;
   protected readonly num = qty;
   protected readonly filtered = computed(() => isFiltered(this.query()));
-  protected readonly rows = computed(() => (this.page()?.items ?? []).map(d => ({ ...d, who: d.people === 1 ? '1 personne' : `${qty(d.people)} personnes`, machinesText: qty(d.machines),
+  protected readonly rows = computed(() => (this.page()?.items ?? []).map(d => ({ ...d, team: d.teamName ?? 'Tout le chantier', who: d.people === 1 ? '1 personne' : `${qty(d.people)} personnes`, machinesText: qty(d.machines),
     idleText: d.idle ? `${d.idle} à l'arrêt` : '', articles: d.articles ?? '—' }) as unknown as Record<string, unknown>));
   protected readonly filters = computed<FilterDef[]>(() => {
     const known = new Map([...this.sites().map(s => [s.id, s.label] as const), ...(this.page()?.items ?? []).map(d => [d.projectId, d.projectName] as const)]);
@@ -103,7 +103,7 @@ export class DaysComponent {
       next: list => {
         this.sites.set(list);
         const p = this.route.snapshot.queryParamMap;
-        if (p.has('nouveau') && list.length) { this.form().show(list, p.get('chantier') ?? '', p.get('jour') ?? undefined); this.go(this.query(), true); }
+        if (p.has('nouveau') && list.length) { this.form().show(list, p.get('chantier') ?? '', p.get('jour') ?? undefined, p.get('equipe') ?? ''); this.go(this.query(), true); }
       },
       error: () => this.sites.set([]),
     });

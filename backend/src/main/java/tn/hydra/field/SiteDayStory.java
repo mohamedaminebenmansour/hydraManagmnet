@@ -29,8 +29,9 @@ public class SiteDayStory {
 
     public record Stop(UUID id, String cause, LocalDate from, LocalDate to, String place) {}
 
-    /** deliveries null = this person does not see the stock. */
-    public record Day(UUID projectId, String projectName, LocalDate day, Sheet sheet, List<SiteDayQuery.Work> works, List<Photo> photos, List<Delivery> deliveries,
+    /** sheet: the one of the whole chantier, else of the first team; others: the other teams of that day (T162).
+     *  deliveries null = this person does not see the stock. */
+    public record Day(UUID projectId, String projectName, LocalDate day, Sheet sheet, List<Sheet> others, List<SiteDayQuery.Work> works, List<Photo> photos, List<Delivery> deliveries,
                       List<Stop> stops) {}
 
     private final JdbcTemplate jdbc;
@@ -68,7 +69,8 @@ public class SiteDayStory {
                  where s.org_id = ? and s.project_id = ? and s.cancelled_at is null and s.started_on <= ? and (s.ended_on is null or s.ended_on >= ?) order by s.started_on
                 """, (rs, i) -> new Stop(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getDate(4) == null ? null : rs.getDate(4).toLocalDate(),
                 rs.getString(5)), me.getOrgId(), projectId, d, d);
-        return new Day(projectId, name, day, days.of(me, projectId, day), days.works(me, projectId, day), photos, deliveries, stops);
+        List<Sheet> sheets = days.of(me, projectId, day);
+        return new Day(projectId, name, day, sheets.isEmpty() ? null : sheets.getFirst(), sheets.stream().skip(1).toList(), days.works(me, projectId, day), photos, deliveries, stops);
     }
 
     /** One photo of a day, with the same rule as the list. */

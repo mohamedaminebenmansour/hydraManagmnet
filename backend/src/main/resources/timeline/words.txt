@@ -636,6 +636,7 @@ contract_id = Fait par | ref:sub_contract
 
 [site_day] Fiche du jour
 day = Jour | date
+team_id = Équipe | ref:site_team
 
 [site_day_line] Ligne (title = resource_id)
 day_id = -
@@ -647,6 +648,18 @@ idle_reason = Arrêt | BREAKDOWN:En panne, WAITING:En attente, RAIN:Pluie
 article_id = Article | ref:project_article
 fuel_litres = Gasoil (litres) | number
 contract_id = Équipe de | ref:sub_contract
+
+[site_team] Équipe (title = name)
+name = Nom
+chief_id = Chef d'équipe | ref:app_user
+deputy_id = Remplaçant | ref:app_user
+archived_at = Retirée le | time
+
+[site_team_line] Métier (title = resource_id)
+team_id = -
+position = -
+resource_id = Métier | ref:site_resource
+quantity = Nombre | number
 
 [site_day_condition] Condition (title = condition_id)
 day_id = -

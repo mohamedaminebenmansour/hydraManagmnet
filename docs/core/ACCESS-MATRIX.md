@@ -66,6 +66,7 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 | Conducteur | theirs | read | no | write | theirs | no | − invoices, − banks, − writing orders |
 | Bureau | all | read | no | no | no | no | − invoices, − cash, − stock |
 | Chef de chantier | theirs | to receive, **no price** | no | write | own box | no | − invoices, − prices |
+| Chef d'équipe (V151) | theirs | no | no | no | own box | no | new: sheet of the day, entries, papers, problems; **no price**, no document folder |
 | Ingénieur, HSE, contrôle documentaire | theirs | no | no | no | no | no | − orders, − invoices, − stock |
 | QA | theirs | no | no | no | no | no | same, − cash |
 | Sous-traitant | shared documents | no | no | no | no | no | — |

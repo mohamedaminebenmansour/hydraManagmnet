@@ -105,6 +105,7 @@ public class RecordGate {
             case LETTER -> letters.one(me, id) != null;
             case SITE_ENTRY -> entries.detail(me, id) != null;
             case SITE_DAY -> days.sheet(me, id) != null;
+            case SITE_TEAM -> exists("select 1 from site_team t where t.id = ? and t.org_id = ? and hydra_sees_project(t.project_id, ?, 'SITE_DAY_READ')", id, me.getOrgId(), me.getId());
             case BOX -> exists("select 1 from cash_pot t where t.id = ? and t.org_id = ? and hydra_sees_pot(t.id, ?)", id, me.getOrgId(), me.getId());
             case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case ITEM_FAMILY -> exists("select 1 from item_family t where t.id = ? and t.org_id = ?", id, me.getOrgId());

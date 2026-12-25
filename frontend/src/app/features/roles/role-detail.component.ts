@@ -215,7 +215,7 @@ interface PermGroup {
         <label class="field-label">Libellé du nouveau rôle</label>
         <input pInputText [ngModel]="duplicateLabel()" (ngModelChange)="duplicateLabel.set($event)"
                class="dlg-input"
-               placeholder="Ex. : Chef chantier (copie)" />
+               placeholder="Ex. : Chef de chantier (copie)" />
       </div>
       <ng-template pTemplate="footer">
         <p-button label="Annuler" [text]="true" (onClick)="duplicateVisible.set(false)" />

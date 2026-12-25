@@ -21,7 +21,7 @@ describe('Page of a chantier (T72)', () => {
   const open = async (url: string, rights: string[]) => {
     TestBed.configureTestingModule({
       providers: [provideZoneChangeDetection(), provideRouter([{ path: 'projects/:id', component: SitePageComponent }]), provideHttpClient(), provideHttpClientTesting(), MessageService,
-        { provide: AuthService, useValue: { can: (p: string) => rights.includes(p) } }],
+        { provide: AuthService, useValue: { me: () => null, can: (p: string) => rights.includes(p) } }],
     });
     http = TestBed.inject(HttpTestingController);
     harness = await RouterTestingHarness.create(url);
@@ -46,6 +46,9 @@ describe('Page of a chantier (T72)', () => {
     await open('/projects/p1?onglet=equipe', []);
     http.expectOne('/api/projects/p1/members').flush([{ userId: 'u1', fullName: 'MO-B', email: 'b@hydra.test', projectRole: 'MANAGER', canUpload: true }]);
     see();
+    http.expectOne('/api/projects/p1/process-role-assignees').flush([]);   // T162: « Responsables du chantier »
+    see();
+    expect(text()).toContain('Place libre');
     expect(text()).toContain('Chef de projet · dépose des documents · b@hydra.test');
     expect(buttons()).toEqual([]);
     http.verify();

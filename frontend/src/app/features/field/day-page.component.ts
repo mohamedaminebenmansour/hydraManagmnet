@@ -11,7 +11,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
-import { DayStory, DayWork, SiteCondition, SiteDayApi } from './site-day.api';
+import { DayKind, DaySheet, DayStory, DayWork, SiteCondition, SiteDayApi, WHOLE } from './site-day.api';
 import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-day-words';
 
 /** T59 (FJ10) « La journée d'un chantier »: the sheet, the quantities, the photos, the deliveries and the stops of one day. Read only, no amount. */
@@ -23,7 +23,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
     <hydra-page [title]="story()?.projectName ?? 'Journée du chantier'" [sub]="title()">
       <div action class="acts">
         <hydra-button icon="document" label="Imprimer" (press)="print()" />
-        @if (mayWrite()) { <hydra-button kind="main" [icon]="story()?.sheet ? 'work' : 'add'" [label]="story()?.sheet ? 'Changer la fiche' : 'Écrire la fiche'" link="/fiches" [params]="write()" /> }
+        @if (mayWrite()) { <hydra-button kind="main" [icon]="mine() ? 'work' : 'add'" [label]="mine() ? 'Changer la fiche' : sheets().length ? 'Écrire une fiche' : 'Écrire la fiche'" link="/fiches" [params]="mine() ? write(sheets()[0]) : write()" /> }
       </div>
       <nav aria-label="Changer de jour">
         <hydra-button [link]="link(-1)" label="Jour d'avant" />
@@ -45,20 +45,24 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
                 <hydra-status [tone]="look(w).tone" [label]="look(w).label" /></p>
             } @empty { <p class="none">Aucune quantité ce jour.</p> }
           </section>
-          @if (s.sheet; as f) {
+          @for (f of sheets(); track f.day.id) {
+            @if (sheets().length > 1 || f.day.teamName) {
+              <h2 class="wide team"><hydra-icon name="person" /> {{ f.day.teamName ? 'Équipe ' + f.day.teamName : 'Tout le chantier' }}
+                @if (writes && f.day.canChange) { <hydra-button kind="quiet" icon="work" label="Changer" link="/fiches" [params]="write(f)" /> }</h2>
+            }
             <section>
               <h2>Personnes <small>{{ num(f.day.peopleHours) }} h</small></h2>
-              @for (l of people(); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @for (l of of(f, 'PEOPLE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Personne n'est écrit sur la fiche.</p> }
             </section>
             <section>
               <h2>Engins <small>{{ num(f.day.machineHours) }} h</small></h2>
-              @for (l of machines(); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @for (l of of(f, 'MACHINE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Aucun engin ce jour.</p> }
             </section>
             @if (f.conditions?.length) { <section><h2>Conditions</h2><p>{{ said(f.conditions!) }}</p></section> }
             @if (f.day.note) { <section><h2>Note</h2><p>{{ f.day.note }}</p></section> }
-          } @else { <section><h2>Personnes et engins</h2><p class="none"><hydra-icon name="info" /> Pas de fiche ce jour.</p></section> }
+          } @empty { <section><h2>Personnes et engins</h2><p class="none"><hydra-icon name="info" /> Pas de fiche ce jour.</p></section> }
           @if (s.deliveries; as d) {
             <section>
               <h2>Livraisons reçues</h2>
@@ -71,7 +75,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
             <div class="photos">@for (p of s.photos; track p.url) { <a [href]="p.url" target="_blank" rel="noopener"><img [src]="p.url" [alt]="p.title || 'Photo du chantier'" loading="lazy" /></a> }</div>
             @if (!s.photos.length) { <p class="none">Aucune photo ce jour.</p> }
           </section>
-          @if (s.sheet; as f) { <section class="wide noprint"><p class="none">Fiche écrite par {{ f.day.authorName }}.</p><hydra-history kind="SITE_DAY" [id]="f.day.id" [mark]="f" /></section> }
+          @for (f of sheets(); track f.day.id) { <section class="wide noprint"><p class="none">Fiche{{ f.day.teamName ? ' de ' + f.day.teamName : '' }} écrite par {{ f.day.authorName }}.</p><hydra-history kind="SITE_DAY" [id]="f.day.id" [mark]="f" /></section> }
         </div>
       } @else { <p role="status">Chargement…</p> }
     </hydra-page>
@@ -85,6 +89,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
     h2, p { margin: 0; }
     h2 { font-size: var(--hy-text-l); }
     small, em, .none { color: var(--hy-ink-2); font-size: var(--hy-text-s); font-style: normal; font-weight: 500; }
+    .team { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); margin-top: var(--hy-2); }
     em { display: block; }
     .line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-1) var(--hy-3); padding: var(--hy-1) 0; }
     .line > :first-child { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
@@ -110,10 +115,11 @@ export class DayPageComponent {
   protected readonly story = signal<DayStory | null>(null);
   protected readonly failed = signal(false);
   protected readonly title = computed(() => this.day() ? longDay(this.day()) : '');
-  protected readonly people = computed(() => (this.story()?.sheet?.lines ?? []).filter(l => l.kind === 'PEOPLE'));
-  protected readonly machines = computed(() => (this.story()?.sheet?.lines ?? []).filter(l => l.kind === 'MACHINE'));
-  protected readonly mayWrite = computed(() => this.writes && !!this.story() && this.story()!.sheet?.day.canChange !== false);
-  protected readonly write = computed(() => ({ nouveau: '1', chantier: this.site(), jour: this.day() }));
+  /** T162: the sheet of the whole chantier, then one per team. */
+  protected readonly sheets = computed(() => this.story()?.sheet ? [this.story()!.sheet!, ...this.story()!.others ?? []] : []);
+  /** One sheet, and this person changes it. With teams, each sheet has its own « Changer » and the button above writes the one of this person. */
+  protected readonly mine = computed(() => this.sheets().length === 1 && this.sheets()[0].day.canChange);
+  protected readonly mayWrite = computed(() => this.writes && !!this.story() && (this.sheets().length !== 1 || !!this.sheets()[0].day.teamName || this.sheets()[0].day.canChange));
   protected readonly date = dateText;
   protected readonly num = qty;
   protected readonly text = lineText;
@@ -137,6 +143,8 @@ export class DayPageComponent {
     });
   }
 
+  protected of(sheet: DaySheet, kind: DayKind) { return sheet.lines.filter(l => l.kind === kind); }
+  protected write(sheet?: DaySheet) { return { nouveau: '1', chantier: this.site(), jour: this.day(), ...(sheet ? { equipe: sheet.day.teamId ?? WHOLE } : {}) }; }
   protected link(by: number): string { return `/fiches/${this.site()}/${addDays(this.day(), by)}`; }
   protected look(w: DayWork): { tone: Tone; label: string } {
     return w.status === 'ACCEPTED' ? { tone: 'ok', label: 'Accepté' } : w.status === 'REFUSED' ? { tone: 'bad', label: 'Refusé' } : { tone: 'wait', label: 'À vérifier' };

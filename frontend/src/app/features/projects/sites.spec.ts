@@ -15,7 +15,7 @@ describe('Chantiers (T73)', () => {
   const start = async (url: string, rights: string[]) => {
     TestBed.configureTestingModule({
       providers: [provideZoneChangeDetection(), provideRouter([{ path: 'projects', component: SitesComponent }, { path: 'projects/:id', component: SitePageComponent }]),
-        provideHttpClient(), provideHttpClientTesting(), MessageService, { provide: AuthService, useValue: { can: (p: string) => rights.includes(p) } }],
+        provideHttpClient(), provideHttpClientTesting(), MessageService, { provide: AuthService, useValue: { me: () => null, can: (p: string) => rights.includes(p) } }],
     });
     return { harness: await RouterTestingHarness.create(url), http: TestBed.inject(HttpTestingController) };
   };

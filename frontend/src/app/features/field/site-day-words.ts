@@ -1,4 +1,4 @@
-import { DayKind, DayLine, DaySheet, IDLES, Idle, NewDay } from './site-day.api';
+import { Crew, DayKind, DayLine, DaySheet, IDLES, Idle, NewDay } from './site-day.api';
 
 /** One row being typed. fuel: litres of today. team: the subcontract, '' = ours. article: '' = the article of the day. more: the person asked to say a stop or another article. */
 export interface DraftRow { name: string; quantity: string; hours: string; idle: Idle | ''; article: string; fuel?: string; team?: string; more?: boolean }
@@ -22,6 +22,9 @@ export function rowsOf(sheet: DaySheet, kind: DayKind, main: string, offered: Re
     article: l.articleId && l.articleId !== main && offered.has(l.articleId) ? l.articleId : l.articleId ? '' : main ? 'NONE' : '',
     fuel: l.fuel == null ? '' : qty(l.fuel), team: l.contractId && teams.has(l.contractId) ? l.contractId : '' }));
 }
+
+/** T162: the team fills the sheet; the person changes only who is missing or extra today. */
+export function crewRows(crew: Crew): DraftRow[] { return crew.trades.map(t => ({ ...newRow(), name: t.name, quantity: qty(t.quantity) })); }
 
 /** The article most hours went to: it is proposed as the article of the day. */
 export function mainArticle(sheet: DaySheet | null, offered: ReadonlySet<string>): string {

@@ -42,8 +42,9 @@ public class SiteDayService {
     /** id: made by the sender, so sending again does not count twice. */
     public record NewWork(UUID id, UUID articleId, BigDecimal quantity, String uom) {}
 
-    /** version null = a new sheet. conditions null = not said by this sender, what is written stays. */
-    public record NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works, List<UUID> conditions) {}
+    /** version null = a new sheet. conditions null = not said by this sender, what is written stays.
+     *  teamId null: the team this person leads, else the whole chantier; whole: the whole chantier, said by the person (T162). The team of a sheet never changes. */
+    public record NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works, List<UUID> conditions, UUID teamId, Boolean whole) {}
 
     /** said: what the person gets back at once, in quantities (FJ7). */
     public record Saved(SiteDayQuery.Sheet sheet, List<String> said) {}
@@ -54,9 +55,13 @@ public class SiteDayService {
     private final SiteDayQuery query;
     private final EventLogService audit;
     private final SiteConditionService conditions;
+    private final SiteTeams teams;
+    private final SiteResourceService resources;
 
     public SiteDayService(JdbcTemplate jdbc, SiteEntryQuery entries, SiteEntryService works, SiteDayQuery query, EventLogService audit,
-                          SiteConditionService conditions) {
+                          SiteConditionService conditions, SiteTeams teams, SiteResourceService resources) {
+        this.teams = teams;
+        this.resources = resources;
         this.conditions = conditions;
         this.jdbc = jdbc;
         this.entries = entries;
@@ -109,14 +114,16 @@ public class SiteDayService {
     }
 
     private void create(AppUser me, NewDay d, String note) {
+        SiteTeams.Crew crew = teams.of(me, d.projectId(), d.teamId(), Boolean.TRUE.equals(d.whole()));
         try {
             int added = jdbc.update("""
-                    insert into site_day (id, org_id, project_id, day, note, created_by) values (?, ?, ?, ?, ?, ?) on conflict (id) do nothing
-                    """, d.id(), me.getOrgId(), d.projectId(), Date.valueOf(d.day()), note, me.getId());
+                    insert into site_day (id, org_id, project_id, day, note, created_by, team_id) values (?, ?, ?, ?, ?, ?, ?) on conflict (id) do nothing
+                    """, d.id(), me.getOrgId(), d.projectId(), Date.valueOf(d.day()), note, me.getId(), crew == null ? null : crew.id());
             if (added == 0) sentAgain(me, d);
             else audit.log("SITE_DAY_CREATED", "site_day", d.id(), "{}");
         } catch (DuplicateKeyException e) {
-            throw new BusinessRuleException("DAY_EXISTS", "Une fiche existe déjà pour ce chantier et ce jour : ouvrez-la pour la compléter.");
+            throw new BusinessRuleException("DAY_EXISTS", crew == null ? "Une fiche existe déjà pour ce chantier et ce jour : ouvrez-la pour la compléter."
+                    : "La fiche de l'équipe « " + crew.name() + " » existe déjà pour ce jour : ouvrez-la pour la compléter.");
         }
     }
 
@@ -160,18 +167,8 @@ public class SiteDayService {
             jdbc.update("""
                     insert into site_day_line (org_id, day_id, position, resource_id, quantity, hours, idle_reason, article_id, fuel_litres, contract_id)
                     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, me.getOrgId(), day, position++, resource(me, l.kind(), name), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId());
+                    """, me.getOrgId(), day, position++, resources.named(me, l.kind(), name), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId());
         }
-    }
-
-    /** The trade or the machine of this name; a new name is added to the list of the company (FJ4). */
-    private UUID resource(AppUser me, String kind, String name) {
-        jdbc.update("""
-                insert into site_resource (org_id, kind, name, created_by) values (?, ?, ?, ?)
-                on conflict (org_id, kind, lower(name)) where archived_at is null do nothing
-                """, me.getOrgId(), kind, name, me.getId());
-        return jdbc.queryForObject("select id from site_resource where org_id = ? and kind = ? and lower(name) = lower(?) and archived_at is null", UUID.class,
-                me.getOrgId(), kind, name);
     }
 
     private void checkArticles(AppUser me, NewDay d, List<NewLine> lines, List<NewWork> done) {

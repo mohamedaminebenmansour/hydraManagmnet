@@ -40,6 +40,7 @@ role matrix).
 | `PLANIFICATEUR` | Planning | Planning and progress |
 | `CONDUCTEUR` | Conducteur de travaux | Several sites, daily execution |
 | `CHEF_CHANTIER` | Chef de chantier | One site, journal, site cash, photos |
+| `TEAM_LEAD` | Chef d'équipe | His team on his chantiers: sheet of the day, papers, problems (T162) |
 | `METREUR` | Métreur | Attachements and décomptes |
 | `TOPOGRAPHE` | Topographe | Implantation, levés, récolement |
 | `QA` | Qualité | Essais, PV, réserves |

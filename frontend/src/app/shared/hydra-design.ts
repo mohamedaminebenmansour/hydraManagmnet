@@ -92,7 +92,7 @@ export const ROLE_VISUAL: Record<string, RoleVisual> = {
   },
   CHEF_CHANTIER: {
     icon: 'pi-hammer', color: '#dc2626', soft: '#fef2f2',
-    label: 'Chef chantier', description: 'Team leader terrain'
+    label: 'Chef de chantier', description: 'Team leader terrain'
   },
   HSE: {
     icon: 'pi-shield', color: '#ea580c', soft: '#fff7ed',

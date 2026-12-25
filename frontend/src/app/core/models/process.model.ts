@@ -466,6 +466,7 @@ export const ROLE_LABEL: Record<string, string> = {
   FINANCE: 'Finance',
   OWNER: 'Gérant',
   ACHAT: 'Achats',
+  TEAM_LEAD: 'Chef d\'équipe',
   CHEF_CHANTIER: 'Chef de chantier',
   CHEF_PROJET: 'Chef de projet',
   CONDUCTEUR: 'Conducteur de travaux',

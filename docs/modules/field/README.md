@@ -11,8 +11,8 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 | Backend | `backend/src/main/java/tn/hydra/field/` |
 | Screens | `frontend/src/app/features/field/` |
 | Pages | `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
-| API | `/api/field-entries`, `/api/site-days`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
-| Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127), `site_problem`, `site_problem_media` (V137), `site_day_phone` (V138) |
+| API | `/api/field-entries`, `/api/site-days`, `/api/site-teams`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
+| Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127), `site_problem`, `site_problem_media` (V137), `site_day_phone` (V138), `site_team`, `site_team_line` (V151) |
 | Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `PAPER_SEND` (V147), `SITE_DAY_READ` |
 | Tests | `backend/src/test/java/tn/hydra/field/` |
 
@@ -38,6 +38,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 3. `docs/modules/field/mes-tickets.md` — « Mes tickets, mon avance » of the home page, rules MA1–MA6, D195
 4. `docs/modules/field/ma-caisse.md` — « Ma caisse », rules MC1–MC10, D198, D224
 5. `docs/modules/field/feuille-du-jour.md` — sheet of the day FJ1–FJ11, quantities typed once QT1–QT4, D240, D241
+   and `docs/modules/field/equipe.md` — chef d'équipe, teams, EQ-1 to EQ-10, D276
 6. `docs/modules/field/images-telephone.md` — a picture for each trade and article on the phone IM1–IM5, D262
 7. `docs/modules/field/refus.md` — a refusal understood without reading, RF1–RF5, D263
 8. `docs/modules/field/papiers.md` — a paper becomes an invoice, a receipt or a refusal, PA1–PA8, D268

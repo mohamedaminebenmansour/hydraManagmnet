@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * T59 « Fiches du jour ».
  *   GET  /api/site-days(/export)?projectId&from&to&q the sheets of the chantiers I see; total of the hours
- *   GET  /api/site-days/start?projectId&day          the form: today's sheet, the one before, names, articles; FIELD_CREATE
+ *   GET  /api/site-days/start?projectId&day&team&whole          the form: today's sheet, the one before, names, articles; FIELD_CREATE
  *   GET  /api/site-days/day?projectId&day            everything of one day of one chantier, sheet or not
  *   GET  /api/site-days/photos/{id}                  a photo of a day
  *   GET  /api/site-days/{id}                         one sheet, with the quantities said that day
@@ -80,8 +80,9 @@ public class SiteDayController {
 
     @GetMapping("/start")
     @PreAuthorize(WRITE)
-    public SiteDayQuery.Start start(@RequestParam UUID projectId, @RequestParam LocalDate day, Authentication auth) {
-        return query.start(people.me(auth), projectId, day);
+    public SiteDayQuery.Start start(@RequestParam UUID projectId, @RequestParam LocalDate day, @RequestParam(required = false) UUID team,
+                                    @RequestParam(defaultValue = "false") boolean whole, Authentication auth) {
+        return query.start(people.me(auth), projectId, day, team, whole);
     }
 
     @GetMapping("/day")

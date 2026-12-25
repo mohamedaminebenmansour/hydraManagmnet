@@ -100,6 +100,16 @@ public class SiteResourceService {
         }
     }
 
+    /** The trade or the machine of this name; a new name is added to the list of the company (FJ4). */
+    UUID named(AppUser me, String kind, String name) {
+        jdbc.update("""
+                insert into site_resource (org_id, kind, name, created_by) values (?, ?, ?, ?)
+                on conflict (org_id, kind, lower(name)) where archived_at is null do nothing
+                """, me.getOrgId(), kind, name, me.getId());
+        return jdbc.queryForObject("select id from site_resource where org_id = ? and kind = ? and lower(name) = lower(?) and archived_at is null", UUID.class,
+                me.getOrgId(), kind, name);
+    }
+
     private static String word(String s) {
         String name = SiteEntryService.blank(s);
         if (name != null && (name.length() < 2 || name.length() > 60)) throw new BadRequestException("RESOURCE_NAME", "Le nom a 2 à 60 lettres.");

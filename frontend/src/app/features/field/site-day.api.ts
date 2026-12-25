@@ -19,13 +19,19 @@ export interface DayWork { entryId: string; article: string | null; quantity: nu
 export interface DayRow {
   id: string; projectId: string; projectName: string; day: string; authorName: string; note: string | null; version: number; people: number; peopleHours: number;
   machines: number; machineHours: number; idle: number; articles: string | null; canChange: boolean;
+  /** T162: null = the sheet of the whole chantier. */
+  teamId?: string | null; teamName?: string | null;
 }
 export interface DayPage { items: DayRow[]; total: number; page: number; size: number; peopleHours: number; machineHours: number }
 export interface DaySheet { day: DayRow; lines: DayLine[]; works: DayWork[]; conditions?: SiteCondition[] }
+/** T162: a team of the chantier, with its trades and how many of each. */
+export interface Crew { id: string; name: string; trades: { name: string; quantity: number }[] }
 export interface DayStart { today: DaySheet | null; before: DaySheet | null; resources: { id: string; kind: DayKind; name: string }[]; articles: EntryArticle[];
-  teams?: { id: string; label: string }[]; conditions?: SiteCondition[] }
+  teams?: { id: string; label: string }[]; conditions?: SiteCondition[];
+  /** crew: the team of this sheet, null = the whole chantier. crews: those this person may write for. written: the other sheets of that day. trades: ready words not used yet. */
+  crew?: Crew | null; crews?: Crew[]; written?: string[]; trades?: string[] }
 export interface DayStory {
-  projectId: string; projectName: string; day: string; sheet: DaySheet | null; works: DayWork[]; photos: { url: string; title: string }[];
+  projectId: string; projectName: string; day: string; sheet: DaySheet | null; others?: DaySheet[]; works: DayWork[]; photos: { url: string; title: string }[];
   /** null: this person does not see the stock. */
   deliveries: { id: string; reference: string | null; supplier: string | null; items: string | null }[] | null;
   stops: { id: string; cause: string; from: string; to: string | null; place: string | null }[];
@@ -35,6 +41,7 @@ export interface NewDay {
   lines: { kind: DayKind; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; fuel: number | null; contractId: string | null }[];
   works: { id: string; articleId: string | null; quantity: number; uom: string | null }[];
   conditions: string[];
+  teamId?: string | null; whole?: boolean;
 }
 /** origin: a machine is ours or hired, null = not said yet. */
 export interface SiteResource { id: string; kind: DayKind; name: string; hourCost: number | null; sheets: number; origin: 'OWN' | 'HIRED' | null; supplierId: string | null; supplier: string | null;
@@ -48,6 +55,9 @@ export const IDLES: { value: Idle; label: string }[] = [{ value: 'BREAKDOWN', la
 export const FAMILIES: { value: ConditionFamily; label: string }[] = [{ value: 'GROUND', label: 'Sol' }, { value: 'WATER', label: 'Eau' }, { value: 'DEPTH', label: 'Profondeur' },
   { value: 'ACCESS', label: 'Accès' }, { value: 'WEATHER', label: 'Météo' }];
 
+/** In the choice « Équipe »: the sheet of the whole chantier. */
+export const WHOLE = 'WHOLE';
+
 @Injectable({ providedIn: 'root' })
 export class SiteDayApi {
   private readonly http = inject(HttpClient);
@@ -60,7 +70,10 @@ export class SiteDayApi {
   list(params: Record<string, string | string[]>): Observable<DayPage> { return this.http.get<DayPage>(this.base, { params }); }
   export(params: Record<string, string | string[]>): Observable<Blob> { return this.http.get(`${this.base}/export`, { params, responseType: 'blob' }); }
   projects(): Observable<Choice[]> { return this.http.get<Choice[]>('/api/field-entries/projects'); }
-  start(projectId: string, day: string): Observable<DayStart> { return this.http.get<DayStart>(`${this.base}/start`, { params: { projectId, day } }); }
+  /** crew: '' = the server says which team this person leads; WHOLE = the whole chantier. */
+  start(projectId: string, day: string, crew = ''): Observable<DayStart> {
+    return this.http.get<DayStart>(`${this.base}/start`, { params: { projectId, day, ...(crew === WHOLE ? { whole: true } : crew ? { team: crew } : {}) } });
+  }
   story(projectId: string, day: string): Observable<DayStory> { return this.http.get<DayStory>(`${this.base}/day`, { params: { projectId, day } }); }
   resources(): Observable<SiteResource[]> { return this.http.get<SiteResource[]>(`${this.base}/resources`); }
   changeResource(id: string, body: { name: string; hourCost: number | null; from: string; archived: boolean; origin: SiteResource['origin']; supplierId: string | null; picture: PictureName | null; nameAr: string | null; nameEn: string | null }): Observable<void> { return this.http.put<void>(`${this.base}/resources/${id}`, body); }

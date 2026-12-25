@@ -1,0 +1,41 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideZoneChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MessageService } from 'primeng/api';
+import { ProjectMember } from '@app/core/models/project.model';
+import { SitePlacesComponent } from './site-places.component';
+
+describe('Who is responsible on a chantier (T162)', () => {
+  it('a place stays empty until somebody is chosen, and can be emptied again', () => {
+    TestBed.configureTestingModule({ providers: [provideZoneChangeDetection(), provideHttpClient(), provideHttpClientTesting(), MessageService] });
+    const f = TestBed.createComponent(SitePlacesComponent), http = TestBed.inject(HttpTestingController), url = '/api/projects/p1/process-role-assignees';
+    const el = f.nativeElement as HTMLElement, text = () => el.textContent!.replace(/\s+/g, ' ');
+    const press = (label: string, n = 0) => { Array.from(el.querySelectorAll('button')).filter(b => b.textContent!.trim() === label)[n].click(); f.detectChanges(); };
+    const choose = (n: number, v: string) => { const s = el.querySelectorAll('select')[n]; s.value = v; s.dispatchEvent(new Event('change')); f.detectChanges(); };
+    f.componentRef.setInput('siteId', 'p1');
+    f.componentRef.setInput('members', [{ userId: 'u1', fullName: 'Personne A' }, { userId: 'u2', fullName: 'Personne B' }] as ProjectMember[]);
+    f.detectChanges();
+    http.expectOne(url).flush([]);
+    f.detectChanges();
+    expect(text().match(/Place libre/g)!.length).toBe(2);
+    expect(text()).not.toContain('Modifier');
+    f.componentRef.setInput('canManage', true);
+    f.detectChanges();
+    press('Modifier', 1);
+    choose(0, 'u1');
+    choose(1, 'u2');
+    press('Enregistrer');
+    const call = http.expectOne(url), saved = [{ roleCode: 'CHEF_CHANTIER', userId: 'u1', userName: 'Personne A', userEmail: '', substituteUserId: 'u2', substituteUserName: 'Personne B' }];
+    expect(call.request.body).toEqual({ items: [{ roleCode: 'CHEF_CHANTIER', userId: 'u1', substituteUserId: 'u2' }] });
+    call.flush(saved);
+    http.expectOne(url).flush(saved);
+    f.detectChanges();
+    expect(text()).toContain('Personne A · remplaçant : Personne B');
+    press('Modifier', 1);
+    choose(0, '');
+    press('Enregistrer');
+    expect(http.expectOne(url + '/CHEF_CHANTIER').request.method).toBe('DELETE');
+    http.verify();
+  });
+});
