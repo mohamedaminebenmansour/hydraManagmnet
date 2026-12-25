@@ -88,7 +88,7 @@ public class ControleExcelReader {
         }
         XSSFWorkbook wb;
         try {
-            wb = new XSSFWorkbook(ExcelFile.checked(xlsx));
+            wb = new XSSFWorkbook(tn.hydra.common.ExcelFile.checked(xlsx));
         } catch (Exception e) {
             if (e instanceof tn.hydra.exception.BadRequestException tooBig) throw tooBig;
             throw new BusinessRuleException("IMPORT_FORMAT", "Le fichier Excel ne peut pas être lu.");
