@@ -1,5 +1,7 @@
 # Twenty steps to a HYDRA that a company really uses
 
+> **Steps 1 to 20 are merged (25/12/2026). What comes next: [`ROAD-2.md`](ROAD-2.md).**
+
 > 24/12/2026. **The order of the first ten was approved by the owner the same day (D269)**; they then asked for workers, machines, chef d'équipe, requests that climb, and all the money of the subcontractor. This page puts them in, in the same order. **The owner then said yes to steps 5, 6, 7, 9 and 10 (D270).** Steps 11 to 20 of the added ones wait for a yes.
 > Usable in two months (about 24/02/2027); easy to change; any AI must understand it. Task **T153**.
 > Read with [`argent-du-sous-traitant.md`](../modules/subcontract/argent-du-sous-traitant.md) (T161, why and rules AS, OM, DM, VA), [`MONEY-PLAN.md`](../core/MONEY-PLAN.md) (D267), [`DESIGN-PLAN.md`](../core/DESIGN-PLAN.md) (D266). The chain was first described in [`plan-metier/49`](../plan-metier/49-UNE-SEULE-CHAINE-COMMANDE-STOCK-ST-DECOMPTE-BANQUE-CAISSE.md).
