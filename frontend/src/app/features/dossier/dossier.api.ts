@@ -4,12 +4,12 @@ import { Observable } from 'rxjs';
 import { DossierKind } from '@app/shared/chain/dossier-link.component';
 
 
-/** T159 (docs/modules/cash/dossier.md). waited: days between the first act and the last, or until today while it waits. after: days since the step before. */
+/** T159 (docs/modules/cash/dossier.md). waited: days between the first act and the last, or until today while it waits. sounds: parts of the message, played at /api/voices. after: days since the step before. */
 export interface DossierAct { what: string; who: string | null; at: string; note: string | null }
 export interface DossierPaper { id: string; name: string; type: string }
 export interface DossierStep {
   kind: DossierKind; id: string; title: string; ref: string | null; party: string | null; date: string | null; amount: number | null; state: 'DONE' | 'WAIT' | 'REFUSED'; acts: DossierAct[];
-  papers: DossierPaper[]; waited: number | null; after: number | null;
+  papers: DossierPaper[]; sounds: string[]; waited: number | null; after: number | null;
 }
 export interface DossierPage { kind: DossierKind; id: string; title: string; project: string | null; party: string | null; amount: number | null; steps: DossierStep[]; hidden: boolean }
 

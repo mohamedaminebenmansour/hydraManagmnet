@@ -28,6 +28,7 @@ Today the chantier sends a WhatsApp voice or calls. Asking it to fill a form is 
 | VO-12 | The same sound twice on a chantier is one message: the first one opens. Known by its bytes, not by its name | `VoiceIntake.known` |
 | VO-13 | A sound is known by its first bytes; 2 MB each, 10 files a message. It is stored as received and only added, never changed | `VoiceParts` |
 | VO-14 | The request says « Dit par… », with the sound one press away | `GET /api/voices/of/{id}` |
+| VO-16 | Finished too early, or the request made from it was withdrawn (100 typed for 10): « Rouvrir ». The message comes back in my hand, what was made stays written on it, a withdrawn request is no longer counted in « Devenu » (T182) | `VoiceDesk.reopen` |
 | VO-15 | HYDRA never listens (D160): no transcription, no guess. The search reads the words people wrote | — |
 
 ## Short plan (as built)
@@ -42,5 +43,6 @@ Today the chantier sends a WhatsApp voice or calls. Asking it to fill a form is 
 - **To try on a real Android phone**: HYDRA in the « Partager » list of WhatsApp. It needs an https address and « Installer l'application » in Chrome. The receiver was tried here with a simulated share.
 - An iPhone web page cannot receive a share: use the file. An old iPhone may not play a WhatsApp sound: « Télécharger » is there.
 - A listener cannot hand a message to a chosen person; another one takes it (VO-4).
+- A sign-in that ends while somebody writes no longer empties the page: the password is asked over it, then the same act is sent once (T182, `AuthService.signedBack`).
 - No network: the page keeps what was said while it is open, and nothing after. The phone app will queue it.
 - Later steps: a WhatsApp number of the company that sends each voice alone, sharing into `hydra_v0`, deleting after a delay, hiding a private message (lawyer first). Calls are never recorded.

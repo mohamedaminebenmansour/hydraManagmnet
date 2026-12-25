@@ -7,6 +7,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { serverMessage } from '@app/core/services/bank.service';
 import { MyActionsService } from '@app/core/services/my-actions.service';
+import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -28,7 +29,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
 /** T164: one request. First where it is and who has it; then what this person can do now, and nothing else; then what was done. */
 @Component({
   selector: 'app-need-panel',
-  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
+  imports: [ButtonComponent, DateInputComponent, DossierLinkComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open">
@@ -93,7 +94,8 @@ import { NEED_STATES, count, needTitle } from './need-words';
 
             @if (d.acts.length) {
               <section><h3>Ce qui a été fait</h3>
-                <ul class="done">@for (a of d.acts; track a.at) { <li [class.off]="!a.live"><strong>{{ actText(a, r) }}</strong>@if (!a.live) { <em> annulé</em> }<small>{{ a.by }}, le {{ day(a.at) }}</small></li> }</ul></section>
+                <ul class="done">@for (a of d.acts; track a.at) { <li [class.off]="!a.live"><strong>{{ actText(a, r) }}</strong>@if (!a.live) { <em> annulé</em> }<small>{{ a.by }}, le {{ day(a.at) }}</small></li> }</ul>
+                @if (ordered()) { <div><app-dossier-link kind="NEED" [id]="r.id" /></div> }</section>
             }
             @if (d.explanation) { <p><b>Pourquoi c'était urgent :</b> {{ d.explanation }}</p> }
             @if (d.may.cancel) { <div><hydra-button kind="quiet" icon="remove" label="Je n'en ai plus besoin" [busy]="busy()" (press)="cancel(r)" /></div> }
@@ -156,6 +158,8 @@ export class NeedPanelComponent {
   protected readonly needsItem = computed(() => { const d = this.d(); return !!d && d.row.kind === 'MATERIAL' && !d.itemId && (d.may.give || d.may.order); });
   /** The chosen store is not the one of this chantier: the material can be sent there. */
   protected readonly far = computed(() => { const d = this.d(), s = d?.stores.find(x => x.id === this.store()); return !!d && !!s && s.projectId !== d.row.projectId; });
+  /** From here the dossier leads to the delivery, the invoice and the payment (DO10). */
+  protected readonly ordered = computed(() => !!this.d()?.acts.some(a => a.kind === 'ORDER' && a.live));
   protected readonly date = dateText;
 
   /** With the line when it is known (money has nothing more to show); by its id from a link. */

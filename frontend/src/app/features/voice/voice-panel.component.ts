@@ -112,6 +112,7 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
               }
             }
           }
+          @if (d.may.reopen) { <div class="back"><p class="hint">Terminé trop tôt, ou demande retirée ?</p><hydra-button kind="quiet" icon="redo" label="Rouvrir" [busy]="busy()" (press)="run('Message rouvert', api.reopen(d.row.id))" /></div> }
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
           <hydra-history kind="SITE_MESSAGE" [id]="d.row.id" [mark]="d" />
         </div>
@@ -143,6 +144,7 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
     .chips button[aria-checked=true] { border-color: var(--hy-brand); background: var(--hy-brand-soft); color: var(--hy-brand-strong); }
     .chips button:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
     .again { display: grid; gap: var(--hy-2); padding: var(--hy-3); border-radius: var(--hy-r); background: var(--hy-ground); } .again .words { padding: 0; }
+    .back { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-1) var(--hy-3); }
     .bad { color: var(--hy-bad); font-weight: 600; }
     @media (max-width: 480px) { .big { grid-template-columns: minmax(0, 1fr); } }
   `,

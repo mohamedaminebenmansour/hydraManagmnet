@@ -46,7 +46,7 @@ public class VoiceQuery {
     public record Link(UUID id, String kind, String title, String state, boolean known, boolean opens) {}
 
     /** What this person may do now. holder: somebody else has it in hand; take it in his place first. */
-    public record May(boolean work, boolean need, boolean problem, boolean reply, String holder) {}
+    public record May(boolean work, boolean need, boolean problem, boolean reply, boolean reopen, String holder) {}
 
     public record Detail(Row row, UUID senderId, List<Part> parts, List<Link> links, May may, String heardBy, Instant heardAt, String endedBy, Instant endedAt) {}
 
@@ -89,7 +89,7 @@ public class VoiceQuery {
               cross join lateral (select (array_agg(c.words order by c.position) filter (where c.words is not null and c.way = 'IN'))[1] as note,
                                          (array_agg(c.id order by c.position) filter (where c.content_type is not null and c.way = 'IN'))[1] as sound,
                                          count(c.content_type) as sounds, count(c.document_id) as photos from site_message_part c where c.message_id = m.id) x
-              left join lateral (select string_agg(case k.kind when 'NEED' then concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) else t.title end, ' ; ' order by k.created_at) as became
+              left join lateral (select string_agg(case k.kind when 'NEED' then concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) else t.title end, ' ; ' order by k.created_at) filter (where r.status is distinct from 'CANCELLED') as became
                                    from site_message_link k left join site_request r on k.kind = 'NEED' and r.id = k.target_id left join ticket t on k.kind = 'PROBLEM' and t.id = k.target_id
                                   where k.message_id = m.id) l on true
              where m.org_id = ? and hydra_sees_message(m.id, ?)
@@ -167,7 +167,7 @@ public class VoiceQuery {
         return switch (rs.getString("status")) {
             case "OPEN" -> became != null ? "Commencé par " + held + "." : heard == null ? "Envoyé, pas encore écouté." : "Écouté par " + heard + (held == null || held.equals(heard) ? "." : ", pris par " + held + ".");
             case "ASKED" -> "Une question attend la réponse de " + rs.getString("sender") + ".";
-            case "DONE" -> "Devenu : " + became + ".";
+            case "DONE" -> became == null ? "La demande a été retirée." : "Devenu : " + became + ".";
             case "ANSWERED" -> "Répondu par " + rs.getString("ended_name") + ".";
             default -> "Fermé par " + rs.getString("ended_name") + " : " + rs.getString("end_reason");
         };
@@ -185,10 +185,10 @@ public class VoiceQuery {
                 """, (rs, i) -> new Part(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), instant(rs, "created_at")), id);
         return jdbc.queryForObject("select * from (" + ROWS + ") x where id = ?", (rs, i) -> {
             Row row = row(rs, me);
-            boolean open = "OPEN".equals(row.state()) || "ASKED".equals(row.state()), work = open && access.listens(me, row.projectId());
+            boolean open = "OPEN".equals(row.state()) || "ASKED".equals(row.state()), listens = access.listens(me, row.projectId()), work = open && listens;
             UUID holder = rs.getObject("held_by", UUID.class), sender = rs.getObject("sender_id", UUID.class);
             May may = new May(work, work && access.yes("select hydra_has_permission(?, 'FIELD_CREATE') and hydra_sees_project(?, ?, 'FIELD_CREATE')", me.getId(), row.projectId(), me.getId()),
-                    work && access.yes("select hydra_has_permission(?, 'TICKET_WRITE')", me.getId()), "ASKED".equals(row.state()) && (work || me.getId().equals(sender)),
+                    work && access.yes("select hydra_has_permission(?, 'TICKET_WRITE')", me.getId()), "ASKED".equals(row.state()) && (work || me.getId().equals(sender)), !open && listens,
                     open && holder != null && !holder.equals(me.getId()) ? rs.getString("held_name") : null);
             return new Detail(row, sender, parts, links(me, id), may, rs.getString("heard_name"), instant(rs, "heard_at"), rs.getString("ended_name"), instant(rs, "ended_at"));
         }, me.getOrgId(), me.getId(), id);

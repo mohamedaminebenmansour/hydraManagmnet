@@ -129,7 +129,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `phone_code` | V143 | auth | — |  |
 | `price_request` | V144 | purchase | — |  |
 | `price_request_line` | V144 | purchase | stock |  |
-| `process_instance` | V17 | config, process, purchase | cash, check, market, need, period, subcontract, withholding | ⚠ |
+| `process_instance` | V17 | config, process, purchase | cash, check, dossier, market, need, period, subcontract, withholding | ⚠ |
 | `process_step_approval` | V40 | process | check, dossier |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, dossier, need, period | ⚠ |
@@ -160,14 +160,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_entry` | V76 | field | article, cash, dossier, mobile, period, process |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
-| `site_message` | V166 | voice | timeline |  |
-| `site_message_link` | V166 | voice | — |  |
-| `site_message_part` | V166 | voice | — |  |
+| `site_message` | V166 | voice | dossier, timeline |  |
+| `site_message_link` | V166 | voice | dossier |  |
+| `site_message_part` | V166 | voice | dossier |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_request` | V153 | need | process, timeline, voice |  |
-| `site_request_act` | V153 | need | — |  |
-| `site_request_photo` | V153 | need | — |  |
+| `site_request` | V153 | need | dossier, process, timeline, voice |  |
+| `site_request_act` | V153 | need | dossier |  |
+| `site_request_photo` | V153 | need | dossier |  |
 | `site_resource` | V126 | field | article, machine, mobile, need, subcontract, timeline |  |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | mobile, timeline |  |

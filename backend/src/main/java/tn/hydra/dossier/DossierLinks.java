@@ -12,11 +12,11 @@ import java.util.UUID;
 @Component
 class DossierLinks {
 
-    enum Kind { PAYMENT, INVOICE, ORDER, DELIVERY, CONTRACT, ATTACHMENT, ENTRY }
+    enum Kind { PAYMENT, INVOICE, ORDER, DELIVERY, CONTRACT, ATTACHMENT, ENTRY, NEED, MESSAGE }
 
     static final class Found {
         final Set<UUID> payments = new LinkedHashSet<>(), invoices = new LinkedHashSet<>(), orders = new LinkedHashSet<>(), deliveries = new LinkedHashSet<>(),
-                contracts = new LinkedHashSet<>(), attachments = new LinkedHashSet<>(), entries = new LinkedHashSet<>();
+                contracts = new LinkedHashSet<>(), attachments = new LinkedHashSet<>(), entries = new LinkedHashSet<>(), needs = new LinkedHashSet<>(), messages = new LinkedHashSet<>();
     }
 
     private static final String ALIVE = " and m.status <> 'VOID' and m.reverses_id is null and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')";
@@ -30,7 +30,7 @@ class DossierLinks {
         switch (kind) {
             case PAYMENT -> payment(org, f, id);
             case INVOICE -> f.invoices.add(id);
-            case ORDER -> order(org, f, id);
+            case ORDER -> { f.orders.add(id); orders(org, f); }
             case DELIVERY -> {
                 f.deliveries.add(id);
                 add(f.orders, "select bc_id from bon_livraison where org_id = ? and id = any (?)", org, f.deliveries);
@@ -56,6 +56,12 @@ class DossierLinks {
                 add(f.payments, "select movement_id from site_entry where org_id = ? and id = any (?)", org, f.entries);
                 add(f.orders, "select bc_id from bon_livraison where org_id = ? and id = any (?)", org, f.deliveries);
             }
+            case NEED -> { f.needs.add(id); needs(org, f); }
+            case MESSAGE -> {
+                f.messages.add(id);
+                add(f.needs, "select target_id from site_message_link where org_id = ? and message_id = any (?) and kind = 'NEED'", org, f.messages);
+                needs(org, f);
+            }
         }
         if (kind != Kind.PAYMENT) add(f.payments, "select a.movement_id from payment_allocation_state a join cash_movement m on m.id = a.movement_id where a.org_id = ? and a.state <> 'NONE' and a.facture_id = any (?)" + ALIVE, org, f.invoices);
         // What came before the invoices and the orders found: the same rule from every start.
@@ -67,7 +73,15 @@ class DossierLinks {
         add(f.entries, "select id from site_entry where org_id = ? and facture_id = any (?)", org, f.invoices);
         add(f.entries, "select id from site_entry where org_id = ? and bl_id = any (?)", org, f.deliveries);
         add(f.entries, "select id from site_entry where org_id = ? and movement_id = any (?)", org, f.payments);
+        // DO10: what the site asked, and the voice it was asked with.
+        add(f.needs, "select request_id from site_request_act where org_id = ? and order_id = any (?)", org, f.orders);
+        add(f.messages, "select message_id from site_message_link where org_id = ? and target_id = any (?)", org, f.needs);
         return f;
+    }
+
+    private void needs(UUID org, Found f) {
+        add(f.orders, "select a.order_id from site_request_act a join purchase_order o on o.id = a.order_id and o.status <> 'CANCELLED' where a.org_id = ? and a.request_id = any (?)", org, f.needs);
+        orders(org, f);
     }
 
     private void payment(UUID org, Found f, UUID id) {
@@ -83,8 +97,7 @@ class DossierLinks {
                 org, f.payments);
     }
 
-    private void order(UUID org, Found f, UUID id) {
-        f.orders.add(id);
+    private void orders(UUID org, Found f) {
         add(f.invoices, "select id from facture where org_id = ? and bc_id = any (?) and status <> 'CANCELLED'", org, f.orders);
         add(f.payments, "select m.id from cash_movement m where m.org_id = ? and m.bc_id = any (?)" + ALIVE, org, f.orders);
     }

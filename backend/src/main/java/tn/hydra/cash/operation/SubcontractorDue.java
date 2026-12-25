@@ -37,7 +37,11 @@ class SubcontractorDue {
     static Line line(Account.Lines account, BigDecimal amount) {
         BigDecimal due = account.left().max(BigDecimal.ZERO), after = account.left().subtract(amount);
         if (after.signum() >= 0) {
-            return new Line("INFO", "money", "Reste dû à ce sous-traitant : " + tnd(due) + " TND, puis " + tnd(after) + " TND.");
+            String said = "Reste dû à ce sous-traitant : " + tnd(due) + " TND, puis " + tnd(after) + " TND.";
+            int open = account.toDecideCount() + account.handed();
+            // T182: the last situation was paid in full while the pipes given to him waited for a decision.
+            return open == 0 ? new Line("INFO", "money", said) : new Line("WARN", "money", said + (open == 1 ? " Une chose donnée à ce sous-traitant attend" : " " + open + " choses données à ce sous-traitant attendent")
+                    + " une décision sur son contrat. Déduire laisse moins à payer.");
         }
         BigDecimal advance = after.negate();
         return new Line("WARN", "money", (due.signum() == 0 ? "Rien n'est dû à ce sous-traitant aujourd'hui" : "Seulement " + tnd(due) + " TND sont dus à ce sous-traitant")

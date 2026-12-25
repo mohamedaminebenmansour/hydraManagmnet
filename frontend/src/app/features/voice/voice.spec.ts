@@ -16,7 +16,7 @@ const START: VoiceStart = { listens: true, named: false, sites: [{ id: 'p1', lab
   senders: [{ kind: 'USER', id: 'u1', label: 'P-1', projectId: 'p2', projects: ['p1', 'p2'] }, { kind: 'PARTY', id: 't1', label: 'ST-A', projectId: null, projects: ['p1'] }] };
 const ROW: VoiceRow = { id: 'm1', projectId: 'p1', projectName: 'CH-A', source: 'WHATSAPP', sender: 'P-1', partyId: null, kind: 'MATERIAL', urgent: true, state: 'OPEN', late: false, note: null, sound: 's1', sounds: 1, photos: 0,
   saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false };
-const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, holder: null };
+const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null };
 const detail = (may: Partial<VoiceMay> = {}, row: Partial<VoiceRow> = {}, o: Partial<VoiceDetail> = {}): VoiceDetail => ({ row: { ...ROW, ...row }, senderId: 'u1', links: [], may: { ...MAY, ...may },
   heardBy: null, heardAt: null, endedBy: null, endedAt: null, parts: [{ id: 's1', way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: ROW.receivedAt }], ...o });
 
@@ -45,6 +45,15 @@ describe('« À écouter » (T176)', () => {
     expect(at('WhatsApp Audio 2026-01-20 at 12.05.09 AM.ogg')).toEqual(['2026-01-20T00:05', true]);
     expect(at('PTT-20260120-WA0003.opus')).toEqual(['2026-01-20T12:00', false]);
     for (const n of ['voix.opus', 'WhatsApp Audio 2026-02-31 at 14.32.11.ogg', 'PTT-20261320-WA0003.opus']) expect(at(n)).withContext(n).toBeNull();
+  });
+
+  it('a finished message is reopened: 100 typed for 10 is made again from the same voice (T182)', () => {
+    show(detail({ work: false, need: false, problem: false, reopen: true }, { state: 'DONE', where: 'La demande a été retirée.' }));
+    press('Rouvrir');
+    http.expectOne(r => r.method === 'POST' && r.url === '/api/voices/m1/reopen').flush(null);
+    read(detail());
+    expect(button('Rouvrir')).toBeUndefined();
+    expect(button('Créer une demande')).toBeDefined();
   });
 
   it('says in one line what came', () => {

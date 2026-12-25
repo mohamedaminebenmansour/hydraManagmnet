@@ -612,10 +612,12 @@ public class BonLivraisonService {
             BigDecimal remaining = qtyOrdered.subtract(alreadyReceived);
             throw new BusinessRuleException("BL_OVER_RECEIVE",
                     "Quantité reçue supérieure à la quantité commandée. " +
-                    "Commandé: " + qtyOrdered + ", déjà reçu: " + alreadyReceived +
-                    ", cette réception: " + newQty + ", restant possible: " + remaining);
+                    "Commandé : " + number(qtyOrdered) + ", déjà reçu : " + number(alreadyReceived) +
+                    ", cette réception : " + number(newQty) + ", restant possible : " + number(remaining) + ".");
         }
     }
+
+    private static String number(BigDecimal q) { return q.stripTrailingZeros().toPlainString().replace('.', ','); }
 
     private String projectName(UUID projectId) {
         try { return jdbc.queryForObject("select name from project where id = ?", String.class, projectId); }

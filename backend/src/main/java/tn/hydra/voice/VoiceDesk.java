@@ -166,6 +166,16 @@ public class VoiceDesk {
         end(me, id, "CLOSED", why);
     }
 
+    /** VO-16: finished too early, or the request made from it was withdrawn. What was made stays written on it. */
+    @Transactional
+    public void reopen(Authentication auth, UUID id) {
+        AppUser me = access.me(auth);
+        Message m = lock(me, id);
+        if (m.open()) return;
+        jdbc.update("update site_message set status = 'OPEN', end_reason = null, ended_by = null, ended_at = null, waits_since = now(), held_by = ?, held_at = now() where id = ?", me.getId(), id);
+        audit.log("VOICE_REOPENED", "site_message", id, "{\"was\":\"" + m.status() + "\"}");
+    }
+
     /** VM-9: who listens knows better. The first choice stays in the history. The chantier changes only while nothing was made. */
     @Transactional
     public void correct(Authentication auth, UUID id, Correction c) {
@@ -208,7 +218,7 @@ public class VoiceDesk {
 
     /** Open, and in my hand: an act on a free message takes it. */
     private void work(AppUser me, Message m) {
-        if (!m.open()) throw new BusinessRuleException("MESSAGE_ENDED", "Ce message est déjà terminé. Rouvrez la page pour voir ce qu'il est devenu.");
+        if (!m.open()) throw new BusinessRuleException("MESSAGE_ENDED", "Ce message est déjà terminé. « Rouvrir » permet d'en faire autre chose.");
         if (m.heldBy() == null) {
             jdbc.update("update site_message set held_by = ?, held_at = now(), heard_by = coalesce(heard_by, ?), heard_at = coalesce(heard_at, now()) where id = ?", me.getId(), me.getId(), m.id());
         } else if (!m.heldBy().equals(me.getId())) {

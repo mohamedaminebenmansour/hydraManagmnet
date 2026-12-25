@@ -29,7 +29,7 @@ import java.util.UUID;
  *   GET  /api/voices, /export, /start, /{id}, /{id}/parts/{part}, /{id}/known   what I said, added, or listen to
  *   GET  /api/voices/of/{target}                                                « Dit par… » beside a request or a problem
  *   POST /api/voices                                                            multipart: message (JSON) + files; FIELD_CREATE or VOICE_LISTEN
- *   POST /{id}/take, /needs, /problems, /join, /finish, /ask, /answer, /close, /correct   VOICE_LISTEN
+ *   POST /{id}/take, /needs, /problems, /join, /finish, /ask, /answer, /close, /reopen, /correct   VOICE_LISTEN
  *   POST /{id}/reply                                                            who said it, or who listens
  *   GET, PUT /api/voices/settings, PUT /settings/{projectId}                    « Qui écoute ? »
  */
@@ -163,6 +163,11 @@ public class VoiceController {
     @PreAuthorize(SEND)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reply(@PathVariable UUID id, @RequestPart("words") Words words, @RequestPart(value = "files", required = false) List<MultipartFile> files, Authentication auth) { desk.reply(auth, id, words.text(), files); }
+
+    @PostMapping("/{id}/reopen")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reopen(@PathVariable UUID id, Authentication auth) { desk.reopen(auth, id); }
 
     @PostMapping("/{id}/close")
     @PreAuthorize(LISTEN)

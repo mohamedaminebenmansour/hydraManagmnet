@@ -9,7 +9,7 @@ import { DossierPage, DossierStep, MonthToSee, afterText, hourText, waitText } f
 import { DossierComponent } from './dossier.component';
 import { MonthToSeeComponent } from './month-to-see.component';
 
-const step = (s: Partial<DossierStep>): DossierStep => ({ kind: 'INVOICE', id: 'f1', title: 'Facture', ref: 'FA-1', party: 'FRN-A', date: '2026-12-01', amount: 100, state: 'DONE', acts: [], papers: [], waited: null, after: null, ...s });
+const step = (s: Partial<DossierStep>): DossierStep => ({ kind: 'INVOICE', id: 'f1', title: 'Facture', ref: 'FA-1', party: 'FRN-A', date: '2026-12-01', amount: 100, state: 'DONE', acts: [], papers: [], sounds: [], waited: null, after: null, ...s });
 
 /** T159 (docs/modules/cash/dossier.md). */
 describe('« Le dossier » (T159)', () => {
@@ -26,7 +26,7 @@ describe('« Le dossier » (T159)', () => {
     expect(waitText(step({ state: 'REFUSED' }))).toBe('Refusé ou annulé');
     expect(afterText(step({ after: 2 }))).toBe("2 jours après l'étape d'avant");
     expect(hourText('2026-12-01T08:05:11')).toBe('01/12/2026 à 08:05');
-    for (const k of ['PAYMENT', 'INVOICE', 'ORDER', 'DELIVERY', 'CONTRACT', 'ATTACHMENT', 'ENTRY'] as DossierKind[]) expect(dossierKind(dossierLink(k, 'x').split('/')[2])).toBe(k);
+    for (const k of ['PAYMENT', 'INVOICE', 'ORDER', 'DELIVERY', 'CONTRACT', 'ATTACHMENT', 'ENTRY', 'NEED', 'MESSAGE'] as DossierKind[]) expect(dossierKind(dossierLink(k, 'x').split('/')[2])).toBe(k);
   });
 
   it('shows the photo of the paper itself, and says when there is none', async () => {
@@ -39,6 +39,16 @@ describe('« Le dossier » (T159)', () => {
     expect(el.textContent).toContain('Pas de papier');
     expect(el.textContent).toContain('Votre rôle ne voit pas toutes les étapes');
     expect(el.textContent).toContain('Personne A');
+  });
+
+  it('plays the voice that started it, and never says « Pas de papier » beside a sound (DO10)', async () => {
+    const h = await RouterTestingHarness.create('/dossier/message/v1');
+    http.expectOne('/api/dossiers/MESSAGE/v1').flush({ kind: 'MESSAGE', id: 'v1', title: 'Message du chantier', project: 'PRJ-A', party: 'ST-1', amount: null, hidden: false,
+      steps: [step({ kind: 'MESSAGE', id: 'v1', title: 'Message du chantier', ref: null, party: 'ST-1', amount: null, sounds: ['p1'] })] } satisfies DossierPage);
+    h.detectChanges();
+    const el = h.routeNativeElement!;
+    expect(el.querySelector('audio')!.getAttribute('src')).toBe('/api/voices/v1/parts/p1');
+    expect(el.textContent).not.toContain('Pas de papier');
   });
 
   it('the month: four questions, ten lines first, each line opens its dossier', async () => {

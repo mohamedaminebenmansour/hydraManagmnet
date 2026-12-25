@@ -4,17 +4,21 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AskComponent } from '@app/shared/ui/ask.component';
 import { Messages } from '@app/shared/ui/messages.service';
+import { PanelComponent } from '@app/shared/ui/panel.component';
+import { AuthService } from '@app/core/auth.service';
+import { LoginComponent } from '@app/features/login/login.component';
 import { ToastModule } from 'primeng/toast';
 
 @Component({
     selector: 'app-root',
-    imports: [RouterOutlet, ToastModule, AskComponent],
+    imports: [RouterOutlet, ToastModule, AskComponent, PanelComponent, LoginComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss'
 })
 export class AppComponent {
   title = 'hydra-web';
   protected readonly messages = inject(Messages);
+  protected readonly auth = inject(AuthService);
 
   constructor() {
     dotIsAComma(inject(DOCUMENT));

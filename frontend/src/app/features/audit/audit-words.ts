@@ -52,7 +52,7 @@ export const ACTIONS: Record<string, string> = {
   SITE_REQUEST_ASKED: 'Demande du chantier envoyée', SITE_REQUEST_ACCEPTED: 'Demande du chantier acceptée', SITE_REQUEST_REFUSED: 'Demande du chantier refusée',
   SITE_REQUEST_CANCELLED: 'Demande du chantier retirée', SITE_REQUEST_EXPLAINED: 'Demande urgente expliquée', SITE_REQUEST_TO_BUY: 'Demande du chantier passée aux achats', SITE_REQUEST_SERVED: 'Demande du chantier servie',
   VOICE_RECEIVED: 'Message du chantier reçu', VOICE_TAKEN: 'Message du chantier pris en main', VOICE_TURNED: 'Demande ou problème fait d\'un message', VOICE_ASKED: 'Question posée sur un message',
-  VOICE_REPLIED: 'Réponse à une question ajoutée', VOICE_ENDED: 'Message du chantier terminé', VOICE_CORRECTED: 'Message du chantier corrigé', VOICE_SETTING: 'Personne qui écoute changée',
+  VOICE_REPLIED: 'Réponse à une question ajoutée', VOICE_ENDED: 'Message du chantier terminé', VOICE_REOPENED: 'Message du chantier rouvert', VOICE_CORRECTED: 'Message du chantier corrigé', VOICE_SETTING: 'Personne qui écoute changée',
   SITE_PAPER_CHANGED: 'Type d\'un papier changé',
   SITE_ENTRY_CREATED: 'Saisie de terrain envoyée', SITE_ENTRY_ACCEPTED: 'Saisie de terrain acceptée', SITE_ENTRY_REFUSED: 'Saisie de terrain refusée',
   // documents

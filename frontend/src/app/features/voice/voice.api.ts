@@ -16,7 +16,7 @@ export interface VoicePage { items: VoiceRow[]; total: number; open: number; lat
 export interface VoicePart { id: string; way: 'IN' | 'ASK' | 'ANSWER'; words: string | null; type: string | null; by: string; at: string }
 export interface VoiceLink { id: string; kind: 'NEED' | 'PROBLEM'; title: string; state: string; known: boolean; opens: boolean }
 /** holder: another person has it in hand. */
-export interface VoiceMay { work: boolean; need: boolean; problem: boolean; reply: boolean; holder: string | null }
+export interface VoiceMay { work: boolean; need: boolean; problem: boolean; reply: boolean; reopen: boolean; holder: string | null }
 export interface VoiceDetail {
   row: VoiceRow; senderId: string | null; parts: VoicePart[]; links: VoiceLink[]; may: VoiceMay; heardBy: string | null; heardAt: string | null; endedBy: string | null; endedAt: string | null;
 }
@@ -56,6 +56,7 @@ export class VoiceApi {
   join(id: string, target: string, finish: boolean): Observable<unknown> { return this.http.post(`${this.base}/${id}/join`, { id: target }, { params: { finish } }); }
   finish(id: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/finish`, {}); }
   close(id: string, text: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/close`, { text }); }
+  reopen(id: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/reopen`, {}); }
   correct(id: string, body: { projectId: string; kind: VoiceKind | null; urgent: boolean }): Observable<unknown> { return this.http.post(`${this.base}/${id}/correct`, body); }
   say(id: string, act: 'ask' | 'answer' | 'reply', text: string, files: File[]): Observable<unknown> { return this.http.post(`${this.base}/${id}/${act}`, form('words', { text: text || null }, files)); }
 
