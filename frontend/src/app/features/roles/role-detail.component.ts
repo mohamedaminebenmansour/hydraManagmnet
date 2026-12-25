@@ -13,6 +13,10 @@ import { userStatusVisual, type UserStatusVisual } from '../users/user-status';
 import { EmptyStateComponent } from '../../shared/empty-state.component';
 import { LoadErrorComponent } from '../../shared/load-error.component';
 import { HistoryComponent } from '@app/shared/history/history.component';
+import { ChoiceComponent } from '@app/shared/forms/choice.component';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { RoleScope, SCOPE_CHOICES, SCOPE_HELP, SCOPE_WORDS } from './role-scope';
 
 interface RoleRow {
   id: string;
@@ -22,6 +26,7 @@ interface RoleRow {
   permissions: string[];
   userCount?: number;
   moduleKeys?: string[];
+  scope: RoleScope;
 }
 
 interface PermRow { id: string; description: string | null; }
@@ -51,6 +56,7 @@ interface PermGroup {
         CheckboxModule,
         EmptyStateComponent,
         LoadErrorComponent,
+        ChoiceComponent, FieldComponent, IconComponent,
     ],
     template: `
     <div class="page">
@@ -102,6 +108,13 @@ interface PermGroup {
                      [ngModel]="labelSig()" (ngModelChange)="labelSig.set($event)"
                      [readonly]="r.isSystem" [disabled]="r.isSystem"
                      placeholder="Nom du rôle" />
+              <hydra-field label="Chantiers visibles" for="role-scope" [help]="scopeHelp()">
+                @if (r.isSystem) {
+                  <span id="role-scope" class="scope"><hydra-icon [name]="r.scope === 'ALL' ? 'manage' : 'site'" /> {{ scopeWord(r.scope) }}</span>
+                } @else {
+                  <hydra-choice id="role-scope" label="Chantiers visibles" [options]="scopeChoices" [value]="scope()" (valueChange)="scope.set($any($event))" />
+                }
+              </hydra-field>
             </div>
 
             <div class="cards">
@@ -198,7 +211,7 @@ interface PermGroup {
     <p-dialog header="Dupliquer le rôle" [visible]="duplicateVisible()" (visibleChange)="duplicateVisible.set($event)"
               [modal]="true" [style]="{ width: '460px' }" [dismissableMask]="true">
       <div class="dlg">
-        <p class="dlg-text">Le nouveau rôle sera une copie modifiable des permissions actuelles.</p>
+        <p class="dlg-text">Le nouveau rôle sera une copie modifiable : mêmes permissions, mêmes chantiers visibles ({{ scopeWord(role()?.scope) }}).</p>
         <label class="field-label">Libellé du nouveau rôle</label>
         <input pInputText [ngModel]="duplicateLabel()" (ngModelChange)="duplicateLabel.set($event)"
                class="dlg-input"
@@ -266,11 +279,12 @@ interface PermGroup {
     }
 
     .perms-tab { display: flex; flex-direction: column; gap: 16px; }
-    .name-block { display: flex; flex-direction: column; gap: 6px; max-width: 480px; }
+    .name-block { display: flex; flex-direction: column; gap: 12px; max-width: 480px; }
     .field-label { font-size: 12px; font-weight: 700; color: #475569;
       text-transform: uppercase; letter-spacing: .04em; }
     .role-name { font-size: 17px; padding: 10px 12px; width: 100%; box-sizing: border-box; }
 
+    .scope { display: inline-flex; align-items: center; gap: var(--hy-2); font-weight: 600; }
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
     .perm-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
       padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -340,7 +354,10 @@ export class RoleDetailComponent implements OnInit, OnDestroy {
 
   readonly labelSig = signal<string>('');
   readonly selected = signal<Set<string>>(new Set());
-  private original = signal<{ label: string; perms: Set<string> } | null>(null);
+  readonly scope = signal<RoleScope>('ASSIGNED');
+  readonly scopeChoices = SCOPE_CHOICES;
+  readonly scopeHelp = computed(() => SCOPE_HELP[this.scope()]);
+  private original = signal<{ label: string; perms: Set<string>; scope: RoleScope } | null>(null);
 
   readonly allPermissions = signal<string[]>([]);
 
@@ -366,6 +383,7 @@ export class RoleDetailComponent implements OnInit, OnDestroy {
     if (!orig) return 0;
     let n = 0;
     if (this.labelSig().trim() !== orig.label) n++;
+    if (this.scope() !== orig.scope) n++;
     const cur = this.selected();
     for (const p of cur) if (!orig.perms.has(p)) n++;
     for (const p of orig.perms) if (!cur.has(p)) n++;
@@ -415,7 +433,8 @@ export class RoleDetailComponent implements OnInit, OnDestroy {
         this.labelSig.set(r.label);
         const perms = new Set<string>(r.permissions ?? []);
         this.selected.set(new Set(perms));
-        this.original.set({ label: r.label, perms });
+        this.scope.set(r.scope);
+        this.original.set({ label: r.label, perms, scope: r.scope });
         this.loading.set(false);
         this.loadUsers();
       },
@@ -445,6 +464,8 @@ export class RoleDetailComponent implements OnInit, OnDestroy {
     if (!r) return;
     this.router.navigate(['/users'], { queryParams: { role: r.code } });
   }
+
+  scopeWord(scope?: RoleScope): string { return scope ? SCOPE_WORDS[scope] : ''; }
 
   sentence(code: string): string { return PERM_SENTENCES[code] ?? code; }
 
@@ -486,18 +507,23 @@ export class RoleDetailComponent implements OnInit, OnDestroy {
     if (!orig) return;
     this.labelSig.set(orig.label);
     this.selected.set(new Set(orig.perms));
+    this.scope.set(orig.scope);
   }
 
-  save(): void {
+  save(): void { this.send(false); }
+
+  confirmSave(): void { this.send(true); }
+
+  private send(confirm: boolean): void {
     if (this.isSystem() || !this.roleId) return;
-    const trimmed = this.labelSig().trim();
-    if (!trimmed) {
+    const label = this.labelSig().trim();
+    if (!label) {
       this.msgs.add({ severity: 'warn', summary: 'Libellé requis' });
       return;
     }
+    this.confirmVisible.set(false);
     this.saving.set(true);
-    const body = { label: trimmed, permissionCodes: [...this.selected()], confirm: false };
-    this.http.put(`/api/roles/${this.roleId}`, body).subscribe({
+    this.http.put(`/api/roles/${this.roleId}`, { label, permissionCodes: [...this.selected()], scope: this.scope(), confirm }).subscribe({
       next: () => {
         this.saving.set(false);
         this.msgs.add({ severity: 'success', summary: 'Rôle enregistré' });
@@ -506,37 +532,12 @@ export class RoleDetailComponent implements OnInit, OnDestroy {
       },
       error: err => {
         this.saving.set(false);
-        if (err?.status === 409 && err?.error?.code === 'CONFIRM_IMPACT') {
+        if (!confirm && err?.status === 409 && err?.error?.code === 'CONFIRM_IMPACT') {
           this.confirmMessage.set(err?.error?.message ?? "Ce changement s'applique à plusieurs personnes.");
           this.confirmVisible.set(true);
           return;
         }
-        this.msgs.add({
-          severity: 'error', summary: 'Erreur',
-          detail: err?.error?.message ?? 'Enregistrement impossible',
-        });
-      },
-    });
-  }
-
-  confirmSave(): void {
-    if (this.isSystem() || !this.roleId) return;
-    this.confirmVisible.set(false);
-    this.saving.set(true);
-    const body = { label: this.labelSig().trim(), permissionCodes: [...this.selected()], confirm: true };
-    this.http.put(`/api/roles/${this.roleId}`, body).subscribe({
-      next: () => {
-        this.saving.set(false);
-        this.msgs.add({ severity: 'success', summary: 'Rôle enregistré' });
-        this.commitOriginal();
-        this.router.navigate(['/roles']);
-      },
-      error: err => {
-        this.saving.set(false);
-        this.msgs.add({
-          severity: 'error', summary: 'Erreur',
-          detail: err?.error?.message ?? 'Enregistrement impossible',
-        });
+        this.msgs.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? 'Enregistrement impossible' });
       },
     });
   }
@@ -572,6 +573,6 @@ export class RoleDetailComponent implements OnInit, OnDestroy {
   private commitOriginal(): void {
     const r = this.role();
     if (!r) return;
-    this.original.set({ label: this.labelSig().trim(), perms: new Set(this.selected()) });
+    this.original.set({ label: this.labelSig().trim(), perms: new Set(this.selected()), scope: this.scope() });
   }
 }

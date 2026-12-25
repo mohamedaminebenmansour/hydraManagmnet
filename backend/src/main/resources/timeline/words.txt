@@ -778,7 +778,7 @@ assigned_at = -
 [role] Rôle
 code = -
 label = Nom
-scope_type = Voit | ALL:Tous les chantiers, ASSIGNED:Ses chantiers
+scope_type = Voit | ALL:Toute la société, ASSIGNED:Chantiers affectés
 
 [role_permission] Droit (title = permission_id)
 role_id = -

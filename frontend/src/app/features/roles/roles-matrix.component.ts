@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
+import { RoleScope, SCOPE_WORDS } from './role-scope';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
 import { SelectModule } from 'primeng/select';
@@ -16,6 +17,7 @@ interface RoleRow {
   code: string;
   label: string;
   isSystem: boolean;
+  scope: RoleScope;
   permissions: string[];
   userCount?: number;
   moduleKeys?: string[];
@@ -59,11 +61,6 @@ interface SelectOption {
         </div>
         <p-button label="Retour" icon="pi pi-arrow-left" [text]="true" size="small" (onClick)="back()" />
       </header>
-
-      <!-- DEBUG INFO — visible on screen -->
-      <div class="debug-info" style="background:#fef3c7;border:1px solid #f59e0b;padding:12px;border-radius:8px;font-size:13px;margin-bottom:12px;">
-        <strong>DEBUG:</strong> loading={{loading()}} | loadError={{loadError()}} | rolesCount={{roles().length}} | sortedCount={{sortedRoles().length}} | flatRowsCount={{flatRows().length}} | groups={{groups.length}}
-      </div>
 
       <div class="toolbar">
         <span class="p-input-icon-left search">
@@ -116,6 +113,10 @@ interface SelectOption {
                 </tr>
               </thead>
               <tbody>
+                <tr>
+                  <th class="perm-name"><span class="perm-sentence">Chantiers visibles</span></th>
+                  @for (r of sortedRoles(); track r.id) { <td class="cell">{{ words(r.scope) }}</td> }
+                </tr>
                 @for (row of flatRows(); track $index) {
                   @if (row.isHeader) {
                     <tr class="module-row" (click)="toggleModule(row.group!.key)">
@@ -172,6 +173,10 @@ interface SelectOption {
                   </tr>
                 </thead>
                 <tbody>
+                <tr>
+                  <th class="perm-name"><span class="perm-sentence">Chantiers visibles</span></th>
+                  <td class="cell">{{ words(mr.scope) }}</td>
+                </tr>
                   @for (row of flatRows(); track $index) {
                     @if (row.isHeader) {
                       <tr class="module-row">
@@ -277,8 +282,14 @@ interface SelectOption {
 
     .state { padding: 60px; text-align: center; color: #64748b; font-size: 16px; }
 
+    .matrix-scroll { overflow-x: auto; }
+    .matrix-scroll th, .matrix-scroll td { padding: var(--hy-2); text-align: start; }
+    .mobile-view { display: none; }
+
     /* Mobile */
     @media (max-width: 640px) {
+      .desktop-view { display: none; }
+      .mobile-view { display: block; }
       .role-cards { gap: 6px; }
       .role-card { padding: 8px 12px; font-size: 13px; }
       .rc-label { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -399,6 +410,8 @@ export class RolesMatrixComponent implements OnInit {
     return s;
   }
 
+  words(scope: RoleScope): string { return SCOPE_WORDS[scope]; }
+
   hasPerm(r: RoleRow, code: string): boolean {
     return (r.permissions ?? []).includes(code);
   }
@@ -417,6 +430,7 @@ export class RolesMatrixComponent implements OnInit {
     if (rs.length === 0) return;
     const lines: string[] = [];
     lines.push(['Permission', ...rs.map(r => r.label)].join(';'));
+    lines.push(['Chantiers visibles', ...rs.map(r => SCOPE_WORDS[r.scope])].join(';'));
     for (const g of this.groups) {
       for (const p of g.ids) {
         lines.push([PERM_SENTENCES[p] ?? p, ...rs.map(r => this.hasPerm(r, p) ? 'X' : '')].join(';'));

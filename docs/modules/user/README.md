@@ -1,6 +1,6 @@
 # Module « Utilisateurs, rôles, connexion » (`user`)
 
-> Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §4.
+> Start page of the module for every AI and every person. Keep it under 80 lines; details go in the documents of §5.
 
 ## 1. What it does
 Accounts, roles, permissions, login, passwords, absences.
@@ -23,7 +23,14 @@ Accounts, roles, permissions, login, passwords, absences.
 - The site app signs in through `auth/phone/PhoneSignIn` (T128, `connexion-telephone.md`): same password, code and limit of tries, or a code shown by the office (T142). Its token opens only `/api/mobile/**`, never an office page.
 - After a migration that adds permissions, everyone signs in again.
 
-## 4. Read next, in this order
+## 4. Which chantiers a role sees (T154, D271)
+- « Toute la société » or « Chantiers affectés » (`role.scope_type`). Always read through `hydra_sees_project`, never by hand.
+- New role: « Chantiers affectés ». Copy: same as its source. Asked wrongly: refused, never guessed (`role/RoleScope`).
+- Changed with `ROLE_MANAGE` on the page of the role. The server first answers how many people it touches and how many would see no chantier (`CONFIRM_IMPACT`), then writes « Historique ». Roles delivered with HYDRA: read only.
+- « Rôles » lists the company's own roles that see everything. HYDRA changes none by itself.
+- A new address that reads a chantier is opened by `RoleScopeTest` without being told: it must answer nothing about a chantier of others.
+
+## 5. Read next, in this order
 1. `docs/product/ROLES-AND-ACCESS.md`
 2. `docs/core/FOUNDATION-STEPS.md` F5 — D133
 3. `docs/SECURITY.md`
@@ -31,7 +38,7 @@ Accounts, roles, permissions, login, passwords, absences.
 Older notes from November 2026, useful for detail; **the code and the documents above win**:
 - `backend/docs/users.md`
 
-## 5. State and next step
+## 6. State and next step
 Decided (D151, V78): the bank balance needs `BANK_READ`; a site manager does not have it. Table: `docs/core/ACCESS-MATRIX.md` §3.
 
 Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a new class or component.
@@ -39,9 +46,9 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 | File | Lines |
 |---|---|
 | `UserService.java` | 869 |
-| `role-detail.component.ts` | 575 |
+| `role-detail.component.ts` | 578 |
 | `users.component.ts` | 510 |
 | `FolderAccessService.java` | 447 |
-| `roles-matrix.component.ts` | 433 |
+| `roles-matrix.component.ts` | 446 |
 | `user-panel.component.ts` | 420 |
 | `my-account.component.ts` | 401 |

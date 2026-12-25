@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD.md` (twenty steps, T153).** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next migration **V148** (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), next decision **D270** (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD.md` (twenty steps, T153).** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 24/12/2026 at 23:30 UTC, no other pull request open: task **T174**, decision **D273**, migration **V148**. Next migration **V148** (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), next decision **D270** (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -97,7 +97,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T172 | **Design plan**: five levels, 56 menu pages become 32, one winner where two design rules disagree, words, settings that show their effect (`docs/core/DESIGN-PLAN.md`, model `docs/core/maquette/plan-design.html`). Step 0 first: the « Sous-traitant » role can read the names and quantities of other subcontractors on the page of an article (read in the code, not tested) | account2 | approved (D266), old documents corrected; step 0 on `fix/subcontractor-sees-only-his`; step 2 is next | `docs/design-plan` | — |
 | T173 | **Money plan**: five books, a paper becomes something, one list of what is due, the part of each role (`docs/core/MONEY-PLAN.md`, model `plan-argent.html`). Steps T148 to T152 | account2 | approved (D267); step 1 = T148 is next | `docs/design-plan` | T172 |
 | T153 | **Twenty steps to a HYDRA that a company really uses** (`docs/product/ROAD.md`): order, what finished means, two lanes, target 24/02/2027. The order of the first ten is approved (D269); the ten added steps wait for the owner's yes | account2 | review | `docs/design-plan` | T173 |
-| T154 | Road step 1: close what is open, all tests on `main`, the full story played once. **First: a role created or duplicated always covers the whole company (`RoleService`), it must take the scope of its source** | — | todo | — | T153 |
+| T154 | Road step 1: a new role sees its chantiers only, a copy keeps what its source sees, the role page shows and changes it (`docs/modules/user/README.md` §4, D271); all tests on `main`; the full story played in the browser; « today » is the day of the company (D272). No migration | claude | review | `fix/role-scope` | T153 |
 | T155 | Road step 2: the subcontractor's invoice joins his attachement, one debt and not two | — | todo | — | T154 |
 | T156 | Road step 3: « Demander le paiement », « service fait », three ready circuits by amount | — | todo | — | T155 |
 | T157 | Road step 8: « Mise en route », a company starts in one day | — | todo | — | T154 |
@@ -259,8 +259,19 @@ Mobile (`hydra_v0`): the owner started steps 0 to 4 of `hydra_v0` `docs/PLAN.md`
 - Docs 40–42 (bordereau → estimation, lot 2 site analysis, reusable stock and probabilistic
   simulation) were added on 15/12 by another session. Level 4 in the ladder: later phase.
 
+## Choices made while the owner was away (24/12/2026)
+
+The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D270). Each line: what was chosen, and how to change it.
+
+| Step | Choice | To change it |
+|---|---|---|
+| 1 | A role created without saying anything sees « Chantiers affectés »; the old roles of a company keep what they had | « Rôles », open the role, « Quels chantiers voit ce rôle ? » |
+| 1 | The roles delivered with HYDRA cannot be changed: duplicate one, then change the copy | — |
+| 1 | « Today » is the day in Tunisia, also when the server runs on another clock | Setting `HYDRA_TIME_ZONE` of the server |
+
 ## Handoff notes
 
+- **Road step 1 (claude, 2026-12-24)** — T154, D271, D272, no migration, branch `fix/role-scope`. A role says which chantiers it sees; the gérant finds the company's own roles that see everything on « Rôles » (none was changed). « Today » comes from one place, `config/CompanyTimeZone`. The full story was played in the browser by thirteen people, same figures. Left, as ideas only: the matrix page still has its old look; the first download of the site is 673 kB for a goal of 500.
 - **A site phone without news (claude, 2026-12-24)** — T146, V146, no decision. New line `PHONE_SILENT` in « À faire » and the morning e-mail, setting and mark in « Entreprise », « Connexion »; `/entreprise?onglet=…` opens a tab. Left: public holidays are not known; the app says nothing of what waits on the phone. Next free: T147, D266 (D265 is the material), V147.
 - **Catalogue of materials, step C1 (account2, 2026-12-24)** — T136, D259, V145, branch `feature/item-catalogue-v145`, cut from `feature/supplier-quotes-v144`. Merge order: PR 252, PR 253, supplier quotes, then this one. Back `stock/catalogue/`, front `features/stock/catalogue/` (`items-admin.component.ts` is gone). New right `ITEM_WRITE`: the storekeeper no longer creates articles. Everybody signs in again once. Left: T137, T139; the owner's engineer reads the first families.
 - **Supplier quotes, step 1 (account2, 2026-12-24)** — T135, D258, V144, branch `feature/supplier-quotes-v144`, cut from `feature/quotes-spec`. Merge order: PR 252, PR 253, then this one. Back `purchase/quote/`, front `features/stock/quote/`. Left: S2 (choice, reason, draft order, PDF); the buyer creates the missing articles since T136.

@@ -386,6 +386,12 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D269 (24/12/2026, owner: « yes i love this order », T153)**: one chain finished to the end before new modules; money before stock; real use on one chantier before the last steps; the subcontractor's own access after the real month. The added steps (workers, machines, requests, advance, law) wait for a yes. `docs/product/ROAD.md`.
 
+**D270 (24/12/2026, owner's yes in writing)**: steps 5, 6, 7, 9 and 10 of `docs/product/ROAD.md` are approved, and steps 1 to 10 are built one after the other without waiting, one pull request per step; the owner merges. With it, the owner's choices: *Équilibrée* = up to 1 000 TND finance alone, up to 10 000 chef de projet and finance, above the gérant too; a subcontractor without an invoice is shown, not blocked; money never leaves by itself and the last approval is never skipped; what the contract does not say is « à décider »; a rate not confirmed by the accountant is « non calculée »; everything can be changed, with a good default for a small company.
+
+**D271 (24/12/2026, owner's words, T154)**: a new role sees « Chantiers affectés ». A copy sees what its source sees. Who has `ROLE_MANAGE` changes it on the page of the role, after reading how many people it touches. HYDRA changes no existing role by itself: it lists the company's own roles that see the whole company. `docs/modules/user/README.md` §4.
+
+**D272 (24/12/2026, recommended option taken, T154)**: « today », the days and the months of HYDRA are those of the company (`HYDRA_TIME_ZONE`, by default `Africa/Tunis`), whatever the clock of the server. Before, a payment typed between midnight and one o'clock was dated the day before.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.
