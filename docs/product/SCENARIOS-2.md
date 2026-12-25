@@ -216,6 +216,36 @@ Story `frontend/e2e/stories/24-fast-listener.mjs`. Ten messages: five simple, tw
 
 ## Step 23 — A notice when something waits (T184)
 <!-- 23 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | chooses the hours of the company | 00:00:00 to 23:59:00, Sunday too | OK |
+| good | Bureau | says yes on his phone | one press; « Activé ici » and the name of the device | OK |
+| good | Bureau | presses « Essayer » | « Essai réussi : vous serez prévenu ici. » after 0 s; the device shows « HYDRA : Essai réussi : vous serez prévenu ici. » | OK |
+| good | Chef d'équipe | says something urgent; the office does not look at HYDRA | « Un message urgent attend. » after 10 s | OK |
+| good | HYDRA | writes in the notice | no name, no chantier, no amount: Essai réussi : vous serez prévenu ici. Un message urgent attend. | OK |
+| good | Bureau | touches the notice | opens /a-ecouter | OK |
+| good | Chef d'équipe | says three more things in the next minutes, two of them urgent | 0 notices in the ten minutes, then one: « 2 messages urgents attendent. » after 57 s | OK |
+| good | Chef d'équipe | signals a danger, two minutes after another notice | « Un danger est signalé. Écoutez-le maintenant. » after 20 s, not held by the ten minutes | OK |
+| good | Bureau | asks a question to the person who spoke | the chef: « Une question vous attend. » after 19 s | OK |
+| good | Chef d'équipe | answers | the office: « Une réponse vous attend. » after 20 s | OK |
+| good | Finance | sends a payment to decide | the gérante: « Un paiement attend votre décision. » after 20 s; opens /mes-actions | OK |
+| good | Gérante | refuses it | Finance: « Une de vos demandes a été refusée. » after 18 s; the gérante is told nothing of her own act | OK |
+| mistake | Bureau | was already listening when it arrived | nothing | OK |
+| mistake | Chef d'équipe | signals a danger and an urgent need when the company is closed | « Un danger est signalé. Écoutez-le maintenant. » after 15 s: the rest waits for the opening | OK |
+| good | HYDRA | at the opening | « Un message urgent attend. » after 20 s | OK |
+| mistake | Gérante | types the end before the beginning | 400 L'heure de fin doit être après l'heure de début. | OK |
+| mistake | Bureau | presses yes twice | 200 and 200; 1 device | OK |
+| mistake | Bureau | signs out and leaves the phone on the table | nothing; 0 device kept | OK |
+| mistake | Magasin | signs in on the same phone | 0 device: nobody said yes for him; his page proposes it | OK |
+| good | Bureau | comes back on his phone | « Un message urgent attend. » after 8 s, without a press | OK |
+| mistake | Bureau | lost his phone and removes it from the computer | the computer: « Un message urgent attend. » after 16 s; the phone: nothing; opened again, it proposes the yes and does not take it back alone | OK |
+| technical | The service of notices | is down | 3 tries, then given up; the message is there: 200 | OK |
+| technical | HYDRA | restarts between the message and the notice | « Un message urgent attend. » after 19 s, once: 0 more; | OK |
+| technical | Somebody | gives a false address, to make the server call it | 400 Ce navigateur utilise un service de notification que HYDRA ne connaît pas. Essayez avec Chrome, Edge, Firefox ou Safari. | OK |
+| technical | A person of another company; a chef | removes my device; reads the setting of the company | 404, 403 | OK |
+| technical | A person of another company | said yes and waits | 0 notices of all this | OK |
+| mistake | Gérante | stops the notices of the company | nothing, even for a danger; « Mon compte » says why | OK |
+| good | HYDRA | at the end | 23 things told, 0 told twice | OK |
 <!-- /23 -->
 
 The service of notices is a false one: it opens each letter with the key of the browser, as Chrome does, then the real `share-worker.js` shows it.

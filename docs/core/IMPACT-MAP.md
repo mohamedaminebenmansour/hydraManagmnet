@@ -106,7 +106,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `mobile_setting` | V136 | auth | — |  |
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
-| `money_request` | V138 | cash | mobile, need, process |  |
+| `money_request` | V138 | cash | mobile, need, notice, process |  |
 | `month_compare` | V163 | period | — |  |
 | `notice_reader` | V104 | notice | — |  |
 | `notice_refusal` | V103 | notice | — |  |
@@ -147,6 +147,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_order_line` | V32 | — | cost, field, need, process, purchase, stock, subcontract |  |
 | `purchase_tax` | V114 | purchase | cash, withholding |  |
 | `purchase_tax_value` | V114 | purchase | — |  |
+| `push_device` | V171 | notice, security | — | ⚠ |
 | `quality_test` | V119 | quality | — |  |
 | `role` | V1 | config, role | dossier, need, process, project, security, start, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
@@ -158,15 +159,15 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_condition` | V127 | field | — |  |
 | `site_day_line` | V126 | field | article, machine, mobile, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
-| `site_entry` | V76 | field | article, cash, dossier, mobile, period, process |  |
+| `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
-| `site_message` | V166 | voice | dossier, process, timeline |  |
+| `site_message` | V166 | voice | dossier, notice, process, timeline |  |
 | `site_message_link` | V166 | voice | dossier |  |
-| `site_message_part` | V166 | voice | dossier, mobile |  |
-| `site_message_phone` | V169 | voice | mobile |  |
+| `site_message_part` | V166 | voice | dossier, mobile, notice |  |
+| `site_message_phone` | V169 | voice | mobile, notice |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_request` | V153 | need | dossier, process, timeline, voice |  |
+| `site_request` | V153 | need | dossier, notice, process, timeline, voice |  |
 | `site_request_act` | V153 | need | dossier |  |
 | `site_request_photo` | V153 | need | dossier |  |
 | `site_resource` | V126 | field | article, machine, mobile, need, subcontract, timeline |  |
