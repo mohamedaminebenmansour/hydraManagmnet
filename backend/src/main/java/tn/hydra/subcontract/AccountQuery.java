@@ -81,8 +81,8 @@ public class AccountQuery {
         Map<UUID, LocalDate> last = new HashMap<>();
         Map<UUID, Set<UUID>> payers = new HashMap<>();
         jdbc.query("""
-                select c.id, coalesce(sum(m.amount + hydra_movement_withheld(m.id)) filter (where s.state = 'PAID'), 0),
-                       coalesce(sum(m.amount + hydra_movement_withheld(m.id)) filter (where s.state = 'IN_PROGRESS'), 0),
+                select c.id, coalesce(sum(hydra_sub_counted(m.id, m.amount)) filter (where s.state = 'PAID'), 0),
+                       coalesce(sum(hydra_sub_counted(m.id, m.amount)) filter (where s.state = 'IN_PROGRESS'), 0),
                        max(m.movement_date) filter (where s.state <> 'NONE'),
                        string_agg(distinct m.created_by::text, ',') filter (where s.state <> 'NONE')
                   from sub_contract c join cash_movement m on m.org_id = c.org_id and m.party_id = c.party_id and m.project_id = c.project_id
@@ -244,7 +244,10 @@ public class AccountQuery {
     /** SD3: already in HYDRA when the starting position was saved, and dated up to its day: inside it. For a paid movement m of a contract c. */
     static final String COVERED_SQL = " hydra_sub_covered(c.id, m.movement_date, coalesce(m.posted_at, m.created_at))";
 
-    /** The payments of the account, the total paid before HYDRA first. Each counts with the tax withheld on it (T101, RS7): he is settled for the whole. */
+    /**
+     * The payments of the account, the total paid before HYDRA first. Each counts with the tax withheld on it (T101, RS7): he is settled for the whole. The part
+     * that paid an invoice of something else (« Autre chose », an order) is not his work and does not count (T155, FS5).
+     */
     List<Payment> payments(AppUser me, Header h) {
         List<Payment> out = new ArrayList<>();
         Opening start = openings.of(me, h.id());
@@ -264,10 +267,10 @@ public class AccountQuery {
         return jdbc.query("""
                 select m.id, m.number, m.movement_date, coalesce(m.label, 'Paiement')
                        || case when hydra_movement_withheld(m.id) > 0 then ' (dont retenue à la source ' || replace(hydra_movement_withheld(m.id)::text, '.', ',') || ')' else '' end,
-                       m.amount + hydra_movement_withheld(m.id), """ + state + "\n" + """
+                       hydra_sub_counted(m.id, m.amount), """ + state + "\n" + """
                   from cash_movement m join sub_contract c on c.id = ? cross join lateral (select """ + STATE_SQL + """
                    as state) s
-                 where m.org_id = ? and m.party_id = ? and m.project_id = ? and s.state <> 'NONE'
+                 where m.org_id = ? and m.party_id = ? and m.project_id = ? and s.state <> 'NONE' and hydra_sub_counted(m.id, m.amount) > 0
                  order by m.movement_date, m.created_at
                 """, (rs, n) -> new Payment(rs.getObject(1, UUID.class), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getString(4),
                 rs.getBigDecimal(5), rs.getString(6)), h.id(), me.getOrgId(), h.partyId(), h.projectId());

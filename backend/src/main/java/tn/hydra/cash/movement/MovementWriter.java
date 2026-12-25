@@ -140,6 +140,8 @@ public class MovementWriter {
         // V1.3 (R7): a payment of an invoice never exceeds what is left to pay on it.
         if (req.factureId() != null && "OUT".equals(normalizeType(req.movementType()))) {
             allocations.allocateNew(me, id, req.factureId(), req.partyId(), effectiveAmount);
+        } else {
+            allocations.settleAccount(me.getOrgId(), id);
         }
 
         audit.log("CASH_MOVEMENT_CREATED", "cash_movement", id,

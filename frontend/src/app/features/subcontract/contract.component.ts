@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
@@ -20,7 +20,7 @@ import { ContractFormComponent } from './contract-form.component';
 import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
-import { Candidate, Charge, Decision, Detail, SubcontractApi } from './subcontract.api';
+import { Candidate, Charge, Decision, Detail, InvoiceBoard, SubcontractApi } from './subcontract.api';
 import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText } from './subcontract-words';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 
@@ -46,7 +46,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
   selector: 'app-contract',
   imports: [StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent,
-    MoneyComponent, PageComponent, StatusComponent],
+    MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
   styleUrl: './contract.component.scss',
@@ -132,9 +132,18 @@ export class ContractComponent {
   protected readonly lineTotals = computed(() => ({ amount: this.data()!.lines.reduce((n, l) => n + l.amount, 0), doneAmount: this.data()!.lines.reduce((n, l) => n + l.doneAmount, 0) }));
   protected readonly attColumns: GridColumn[] = [
     { key: 'status', label: 'État', kind: 'status' }, { key: 'name', label: 'Attachement', sub: 'by' }, { key: 'periodEnd', label: 'Fin de période', kind: 'date' },
-    { key: 'periodAmount', label: 'De la période', kind: 'money' }, { key: 'cumulAmount', label: 'Cumul', kind: 'money' },
+    { key: 'invoiceText', label: 'Facture' }, { key: 'periodAmount', label: 'De la période', kind: 'money' }, { key: 'cumulAmount', label: 'Cumul', kind: 'money' },
   ];
-  protected readonly attRows = computed(() => this.data()!.attachments.map(a => ({ ...a, name: `N°${a.number}` + (a.number === this.data()!.opening?.number ? ' · situation de départ' : ''),
+  /** T155 (FS4): which invoice proves each attachement, and the ones still to receive. null while unknown. */
+  protected readonly invoices = signal<InvoiceBoard | null>(null);
+  protected readonly toClass = computed(() => [...(this.invoices()?.unsaid ?? []).map(f => ({ ...f, why: 'personne n\'a dit pour quelle situation' })),
+    ...(this.invoices()?.waiting ?? []).map(f => ({ ...f, why: 'arrivée avant la situation' }))]);
+  private invoiceText(id: string): string {
+    const s = this.invoices()?.situations.find(x => x.id === id);
+    if (!s) return '—';
+    return s.invoice ? (s.invoice.reference ?? 'Sans numéro') + (s.invoice.status === 'DRAFT' ? ' (à valider)' : '') : s.opening ? 'Avant HYDRA' : s.amount > 0 ? 'À recevoir' : '—';
+  }
+  protected readonly attRows = computed(() => this.data()!.attachments.map(a => ({ ...a, invoiceText: this.invoiceText(a.id), name: `N°${a.number}` + (a.number === this.data()!.opening?.number ? ' · situation de départ' : ''),
     by: a.status === 'VALIDATED' ? `Validé par ${a.validatedBy ?? '—'}` : 'Ne compte pas tant qu\'il n\'est pas validé' }) as Record<string, unknown>));
   protected readonly attTotals = computed(() => ({ periodAmount: this.data()!.attachments.filter(a => a.status === 'VALIDATED').reduce((n, a) => n + a.periodAmount, 0) }));
   protected readonly payColumns: GridColumn[] = [
@@ -158,9 +167,14 @@ export class ContractComponent {
   load(): void {
     this.failed.set(false);
     this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: d => this.data.set(d),
+      next: d => { this.data.set(d); this.loadInvoices(); },
       error: () => { this.data.set(null); this.failed.set(true); },
     });
+  }
+
+  /** Beside the account: without it the page stays whole. */
+  private loadInvoices(): void {
+    this.api.invoices(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: b => this.invoices.set(b), error: () => this.invoices.set(null) });
   }
 
   protected show(t: TabKey | undefined): void {

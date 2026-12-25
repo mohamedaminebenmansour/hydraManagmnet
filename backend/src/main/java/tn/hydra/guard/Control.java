@@ -20,6 +20,9 @@ public enum Control {
     SUB_PAYEE_CERTIFIES(Group.SUB, "Celui qui est payé certifie", "La personne qui valide ou saisit le travail est celle que ce contrat paie.", Mode.BLOCK),
     SUB_PRICE_RULE(Group.SUB, "Prix du sous-traitant", "Un prix dépasse la règle du contrat (prix du marché moins x %), ou le prix du client.", Mode.WARN, "Écart accepté", "%", BigDecimal.ZERO),
 
+    SUB_INVOICE_GAP(Group.SUB, "Facture différente de la situation", "La facture d'un sous-traitant ne dit pas le montant des situations qu'elle couvre.", Mode.REASON, "Écart accepté", "%", BigDecimal.ONE),
+    SUB_NO_INVOICE(Group.SUB, "Payer sans la facture", "Un paiement à un sous-traitant couvre un travail dont la facture n'est pas arrivée.", Mode.WARN),
+
     ORDER_SUPPLIER(Group.ORDER, "Commande sans fournisseur", "Le bon de commande part sans fournisseur.", Mode.WARN),
     ORDER_PRICE(Group.ORDER, "Ligne sans prix", "Une ligne du bon de commande n'a pas de prix.", Mode.WARN),
     ORDER_APPROVER(Group.ORDER, "Commande sans visa", "Aucun circuit de visa ne s'applique à cette commande : personne d'autre ne la voit avant qu'elle parte.", Mode.WARN,

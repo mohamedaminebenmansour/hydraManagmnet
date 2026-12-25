@@ -23,6 +23,9 @@ import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { DocumentPickerDialogComponent } from './document-picker-dialog.component';
 import { TAX_GAP } from './invoice/invoice-taxes';
+import { ControlPoint } from '@app/core/services/control.service';
+import { SubQuestion } from './invoice/sub-answer.api';
+import { SubInvoiceCardComponent } from './invoice/sub-invoice-card.component';
 import { InvoiceMatchComponent } from './invoice/invoice-match.component';
 
 const STATES: Record<Facture['status'], { tone: Tone; label: string }> = {
@@ -36,7 +39,7 @@ const PAYMENTS = {
 @Component({
   selector: 'app-facture-detail',
   imports: [HistoryComponent, DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, ErrorComponent,
-    InvoiceMatchComponent, MoneyComponent, PageComponent, PayPanelComponent, StatusComponent],
+    InvoiceMatchComponent, MoneyComponent, PageComponent, PayPanelComponent, StatusComponent, SubInvoiceCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './facture-detail.component.html',
   styleUrl: './facture-detail.component.scss',
@@ -53,6 +56,9 @@ export class FactureDetailComponent {
   protected readonly busy = signal(false);
   protected readonly picking = signal(false);
   protected readonly paying = signal(false);
+  private readonly answer = signal<SubQuestion['answer'] | undefined>(undefined);
+  /** T155: the checks of the situation it covers, answered with the validation. */
+  protected readonly workPoints = signal<readonly ControlPoint[]>([]);
   protected readonly state = computed(() => STATES[this.fac()?.status ?? 'DRAFT']);
   /** T93: each tax of the paper; an invoice entered before has one TVA, and the rest up to the TTC. */
   protected readonly taxes = computed(() => {
@@ -76,6 +82,14 @@ export class FactureDetailComponent {
   protected readonly canCancel = computed(() => this.mayWrite && (this.fac()?.status === 'DRAFT'
     || this.fac()?.status === 'VALIDATED' && !(this.fac()?.payments ?? []).some(p => p.state !== 'NONE')));
 
+  /** T155: what the account of the subcontractor already settled or keeps on this invoice, so the figures of the page add up. */
+  protected readonly byAccount = computed(() => {
+    const b = this.fac()?.balance, answer = this.answer();
+    if (!b || answer !== 'SITUATION' && answer !== 'WAITING') return null;
+    const amount = Math.round(((b.netToPay ?? 0) - b.paid - b.inProgress - (b.leftToPay ?? 0)) * 1000) / 1000;
+    return amount > 0 ? { amount, label: answer === 'WAITING' ? 'Pas encore dû' : 'Réglé ou retenu sur son compte' } : null;
+  });
+
   constructor() { this.load(); }
 
   protected load(): void {
@@ -87,6 +101,14 @@ export class FactureDetailComponent {
     this.fac.set(f);
     this.msgs.add({ severity: 'success', summary: 'Facture validée', detail: 'Elle peut être payée.' });
     this.load();   // what is left to pay comes with the full invoice
+  }
+
+  /** What it is for decides what is left to pay. */
+  protected classed(q: SubQuestion): void {
+    this.workPoints.set(q.points);
+    const before = this.answer();
+    this.answer.set(q.answer);
+    if (before !== undefined && before !== q.answer) this.load();
   }
 
   protected link(documentId: string): void {

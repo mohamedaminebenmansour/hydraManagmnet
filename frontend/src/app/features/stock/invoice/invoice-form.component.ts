@@ -25,6 +25,8 @@ import { InvoiceLinesComponent } from './invoice-lines.component';
 import { InvoicePaper } from './invoice-paper';
 import { emptyVat, isWritten, taxProblem, toSend, totalTaxes, TaxDraft } from './invoice-taxes';
 import { InvoiceTaxesComponent } from './invoice-taxes.component';
+import { SubAnswer, SubAnswerApi, SubQuestion, firstAnswer } from './sub-answer.api';
+import { SubAnswerComponent } from './sub-answer.component';
 import { MatchApi } from './match.api';
 
 interface Named { id: string; name: string }
@@ -43,7 +45,7 @@ const UNREADABLE = 'Montant illisible. Exemple : 1 250,500.';
  */
 @Component({
   selector: 'app-invoice-form',
-  imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, InvoiceTaxesComponent, MoneyInputComponent, PickComponent, SupplierPickComponent],
+  imports: [DateInputComponent, RouterLink, ButtonComponent, FieldComponent, FileInputComponent, IconComponent, InvoiceLinesComponent, InvoiceTaxesComponent, MoneyInputComponent, PickComponent, SubAnswerComponent, SupplierPickComponent],
   providers: [InvoicePaper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(input)': 'dirty.set(true)', '[class.beside]': '!!from()' },
@@ -111,6 +113,20 @@ export class InvoiceFormComponent {
     debounceTime(300),
     switchMap(a => a.site && a.day ? this.match.month(a.site, a.day, a.ttc).pipe(catchError(() => of([]))) : of([])),
     map(all => all[0]?.text ?? '')), { initialValue: '' });
+  /** T155: this supplier has a subcontract on this chantier: the invoice joins his situations, HYDRA proposes which ones until a person answers. */
+  private readonly work = inject(SubAnswerApi);
+  protected readonly answered = signal(false);
+  private asked: string | null | undefined;
+  protected readonly answer = signal<SubAnswer>({ situations: [], other: false });
+  protected readonly question = toSignal(toObservable(computed(() => ({ site: this.projectId(), party: this.supplier()?.id, order: this.order()?.id, ttc: this.ttc() }))).pipe(
+    debounceTime(300),
+    switchMap(a => a.site && a.party && !a.order ? this.work.ask(a.site, a.party, a.ttc).pipe(catchError(() => of(null))) : of(null)),
+    map(q => q?.contractId ? q : null),
+    tap(q => {
+      if (q?.contractId !== this.asked) this.answered.set(false);
+      this.asked = q?.contractId;
+      if (q && !this.answered()) this.answer.set(firstAnswer(q));
+    })), { initialValue: null as SubQuestion | null });
   protected readonly written = computed(() => this.taxes().filter(isWritten));
   protected readonly net = computed(() => round(this.ttc() - (this.withheld() ?? 0)));
   protected readonly filled = computed(() => this.lines().filter(isFilled));
@@ -225,7 +241,7 @@ export class InvoiceFormComponent {
     const body = {
       projectId: this.projectId(), bcId: this.order()?.id ?? null, supplierPartyId: this.supplier()?.id ?? null, reference: this.reference().trim(),
       invoiceDate: this.date() || null, dueDate: this.due() || null, amountHt: this.ht(), amountTtc: this.ttc(), taxes: toSend(this.ht(), this.taxes()),
-      withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId,
+      withheldAmount: this.withheld(), notes: this.notes().trim() || null, documentId, ...(this.question() ? { sub: this.answer() } : {}),
       lines: lines.length
         ? lines.map(l => ({ bcLineId: l.from?.bcLineId ?? null, description: l.description.trim(), qty: l.qty, uom: l.uom.trim() || 'unité', unitPrice: l.unitPrice }))
         : [{ description: 'Selon facture', qty: 1, uom: 'forfait', unitPrice: this.ht() }],

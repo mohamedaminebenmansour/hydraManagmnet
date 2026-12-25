@@ -83,6 +83,7 @@ Step 3 uses the present engine (`process/`) and does not change it; step 6 chang
 **Also, first of all**: a role created or duplicated takes the scope of its source, and the screen of a role shows and changes « toute la société / chantiers affectés ». Today it is always the whole company. With the test of a person who must not see another chantier; list the existing roles for the gérant to check, change none alone.
 
 ### Step 2 — The subcontractor's invoice joins his attachement (T155)
+> Built on 24/12/2026, branch `feature/subcontractor-invoice`, D273, V148.
 **Why**: today the same debt can be read twice: 34 000 in his account, and 34 000 in « À payer » once his invoice is typed. Somebody can pay it twice.
 **Rules to write** in `docs/modules/subcontract/facture-du-sous-traitant.md`:
 - FS1: an invoice whose supplier has a contract on this chantier asks « Pour quelle situation ? », and proposes the validated attachements not yet invoiced. One press.

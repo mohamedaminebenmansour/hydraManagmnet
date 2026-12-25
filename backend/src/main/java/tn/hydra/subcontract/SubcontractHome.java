@@ -56,7 +56,18 @@ public class SubcontractHome {
                  where (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
                 """, (rs, n) -> todo("SUB_DECIDE", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), me.getOrgId(), me.getOrgId(), owner,
                 me.getId());
-        return java.util.stream.Stream.of(drafts, decide).filter(t -> t.count() > 0).toList();
+        // T155: a validated invoice nobody classed (the debt is then said twice), or one that came before its attachement.
+        Todo invoices = jdbc.queryForObject("""
+                select count(*), min(f.invoice_date), case when count(distinct c.id) = 1 then min(c.id::text) end
+                  from facture f join sub_contract c on c.org_id = f.org_id and c.party_id = f.supplier_party_id and c.project_id = f.project_id and c.archived_at is null
+                 where f.org_id = ? and f.status = 'VALIDATED' and f.bc_id is null and f.bl_id is null and not f.sub_other
+                   and (f.sub_contract_id is null
+                        or not exists (select 1 from facture_situation s where s.facture_id = f.id)
+                           and exists (select 1 from sub_attachment a where a.contract_id = c.id and a.status = 'VALIDATED' and not a.opening and a.archived_at is null
+                                          and not exists (select 1 from facture_situation s join facture g on g.id = s.facture_id and g.status <> 'CANCELLED' where s.attachment_id = a.id)))
+                   and (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
+                """, (rs, n) -> todo("SUB_INVOICE", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), owner, me.getId());
+        return java.util.stream.Stream.of(drafts, decide, invoices).filter(t -> t.count() > 0).toList();
     }
 
     private static Todo todo(String code, long count, java.sql.Date oldest, String target) {

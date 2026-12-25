@@ -31,6 +31,8 @@ A contract already running starts with its « situation de départ » (T55, D190
 - The TVA of an attachement is the rate of its last day (T85, `TaxRates.vatLater`, spec `docs/modules/platform/taux-dates.md`), not `vat_rate` alone.
 - Same words in the screens (`subcontract-words.ts`) and in Excel/PDF (`SubcontractWords.java`).
 
+**The invoice (T155, D273, V148).** `SubInvoices`, `SubInvoiceController`: an invoice joined to an attachement adds no debt, what is left on it comes from the account. Every new reader of a debt uses `facture_balance`, never `amount_ttc`. Rules FS1 to FS7: `facture-du-sous-traitant.md`.
+
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 

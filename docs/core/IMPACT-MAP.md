@@ -58,8 +58,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `extra_work` | V134 | market | — |  |
 | `extra_work_file` | V134 | market | — |  |
 | `extra_work_setting` | V134 | market | — |  |
-| `facture` | V34 | field, purchase | cash, check, cost, mobile, period, withholding | ⚠ |
+| `facture` | V34 | field, purchase, subcontract | cash, check, cost, mobile, period, withholding | ⚠ |
 | `facture_line` | V34 | — | cost, purchase, stock |  |
+| `facture_situation` | V148 | subcontract | cash |  |
 | `facture_tax` | V114 | purchase | withholding |  |
 | `folder_access` | V15 | security | — |  |
 | `folder_access_default` | V131 | security | — |  |
@@ -175,10 +176,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article |  |
-| `sub_attachment` | V87 | subcontract | article, opening, project, tax |  |
+| `sub_attachment` | V87 | subcontract | article, cash, opening, project, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, field, market, mobile, opening, project, stock, tax |  |
+| `sub_contract` | V87 | subcontract | article, cash, field, market, mobile, opening, project, stock, tax |  |
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |

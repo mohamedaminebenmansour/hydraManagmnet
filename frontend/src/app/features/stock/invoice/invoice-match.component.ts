@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Facture } from '@app/core/models/stock.model';
+import { ControlPoint } from '@app/core/services/control.service';
 import { serverCode, serverMessage } from '@app/core/services/bank.service';
 import { PurchaseService } from '@app/core/services/purchase.service';
 import { ControlPointsComponent } from '@app/shared/control-points.component';
@@ -25,6 +26,8 @@ import { Match, MatchApi, qtyText } from './match.api';
 export class InvoiceMatchComponent {
   readonly invoice = input.required<Facture>();
   readonly mayValidate = input(false);
+  /** T155: other checks answered by the same reason (the situation of a subcontractor). */
+  readonly more = input<readonly ControlPoint[]>([]);
   readonly validated = output<Facture>();
 
   private readonly api = inject(MatchApi);
@@ -44,7 +47,7 @@ export class InvoiceMatchComponent {
   protected readonly compares = computed(() => this.match()?.lines.some(l => l.line.linked) ?? false);
   protected readonly whole = computed(() => this.match()?.gaps ?? []);
   protected readonly hard = computed(() => [...this.whole(), ...(this.match()?.lines.flatMap(l => l.gaps) ?? [])].filter(g => !g.soft).length);
-  protected readonly points = computed(() => this.match()?.points ?? []);
+  protected readonly points = computed(() => [...this.more(), ...(this.match()?.points ?? [])]);
   protected readonly stopped = computed(() => this.points().some(p => p.mode === 'BLOCK'));
   /** One reason answers both: the gap, and the check of the company. */
   protected readonly pointAsks = computed(() => this.points().some(p => p.mode === 'REASON'));
