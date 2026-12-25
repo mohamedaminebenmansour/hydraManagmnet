@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -130,8 +131,10 @@ public class CostQuery {
                 "Part %", "Engagé", "Réalisé", "Payé"}, rows);
     }
 
+    /** The parts are made once, then looked at (VI-6): joined directly, PostgreSQL made them again for each chantier. */
     private static final String FROM = """
-             from cost_part c join project p on p.id = c.project_id left join party t on t.id = c.party_id
+             from (with once as materialized (select * from cost_part where org_id = ? and (?::uuid is null or project_id = ?)) select * from once) c
+             join project p on p.id = c.project_id left join party t on t.id = c.party_id
             """;
     private static final String ORDER = " order by c.doc_date desc, c.id, c.lot nulls last, c.article_key nulls last, c.percent desc";
 
@@ -145,13 +148,12 @@ public class CostQuery {
     }
 
     private static String where(AppUser me, Filter f, List<Object> args) {
-        StringBuilder w = new StringBuilder(" where c.org_id = ?");
-        args.add(me.getOrgId());
+        StringBuilder w = new StringBuilder(" where true");
+        args.addAll(Arrays.asList(me.getOrgId(), f.projectId(), f.projectId()));        // FROM
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
             w.append(" and hydra_sees_project(c.project_id, ?, 'COST_READ')");
             args.add(me.getId());
         }
-        if (f.projectId() != null) { w.append(" and c.project_id = ?"); args.add(f.projectId()); }
         one(w, args, "place", f.place(), PLACES);
         one(w, args, "kind", f.kind(), KINDS);
         one(w, args, "nature", f.nature(), CostKeyService.NATURES.keySet());
