@@ -5,6 +5,7 @@ import org.springframework.stereotype.Component;
 import tn.hydra.cash.operation.OperationPreview.Ask;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate.Found;
+import tn.hydra.stock.holder.HandsQuery;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -27,7 +28,12 @@ class SubcontractorPapers {
 
     private final JdbcTemplate jdbc;
 
-    SubcontractorPapers(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final HandsQuery hands;
+
+    SubcontractorPapers(JdbcTemplate jdbc, HandsQuery hands) {
+        this.jdbc = jdbc;
+        this.hands = hands;
+    }
 
     /** An invoice that is not of a contract (a hired machine) is not his work: nothing to say. An advance neither: no work is paid yet. */
     List<Found> found(AppUser me, Ask a) {
@@ -44,6 +50,8 @@ class SubcontractorPapers {
             guarantee(a, contract, rs.getString(3), rs.getDate(4), out);
             workers(a, rs.getObject(1, UUID.class), contract, out);
         }, me.getOrgId(), a.partyId(), a.projectId(), a.fromPotId(), a.factureId(), a.factureId(), a.replaces());
+        UUID project = jdbc.queryForObject("select hydra_cash_project(?, ?, null)", UUID.class, a.projectId(), a.fromPotId());
+        hands.beforePayment(me.getOrgId(), project, a.partyId(), a.amount()).ifPresent(out::add);
         return out;
     }
 

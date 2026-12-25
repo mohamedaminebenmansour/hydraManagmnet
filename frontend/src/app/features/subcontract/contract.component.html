@@ -51,6 +51,7 @@
               </tbody>
             </table>
             <app-sub-advance [contract]="d.contract.id" [version]="d" (saved)="load()" />
+            <app-contract-hands [contract]="d.contract.id" [version]="d" />
             @if (d.canOpen) {
               <p class="notice"><hydra-icon name="info" /> Ce contrat a commencé avant HYDRA ? Recopiez où il en est : le compte sera juste tout de suite.
                 <button type="button" class="link" (click)="openOpening()">Saisir la situation de départ</button></p>

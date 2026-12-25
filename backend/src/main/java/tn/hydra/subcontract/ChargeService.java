@@ -89,26 +89,40 @@ public class ChargeService {
     List<Candidate> stock(AppUser me, Header h, boolean onlyMine) {
         SupplyTerms.Table table = terms.of(me.getOrgId(), h.id(), h.projectId());
         return jdbc.query("""
-                select sm.id, sm.move_date, i.name, t.name, sm.qty, sm.uom, sm.party_id = ?, lp.unit_price, coalesce(lp.number, lp.reference), i.id
-                  from stock_move sm join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
+                select sm.id, sm.move_date, i.name, t.name, hydra_handed_qty(sm.id), sm.uom, g.party_id is not distinct from ?, lp.unit_price, coalesce(lp.number, lp.reference), i.id, g.kind, had.unit_price, had.decision
+                  from stock_move sm join stock_item i on i.id = sm.item_id left join sub_handed g on g.move_id = sm.id left join party t on t.id = g.party_id
+                  left join stock_location f on f.id = sm.from_location_id
+                  left join lateral (select y.unit_price, y.decision from sub_charge y join sub_handed yg on yg.move_id = y.stock_move_id and yg.kind = 'GIVEN'
+                                      where y.contract_id = ? and y.archived_at is null and yg.item_id = sm.item_id order by y.created_at desc limit 1) had on true
                   left join lateral (select l.unit_price, po.number, po.reference from purchase_order_line l join purchase_order po on po.id = l.purchase_order_id
                                       where l.org_id = sm.org_id and l.item_id = sm.item_id and l.unit_price is not null and po.status <> 'DRAFT'
                                         and po.status <> 'CANCELLED'
                                       order by po.ordered_at desc, l.created_at desc limit 1) lp on true
-                 where sm.org_id = ? and sm.project_id = ? and sm.move_type in ('OUT', 'DIRECT_USE') and (not ? or sm.party_id = ?)
-                   and not hydra_sub_covered(?, sm.move_date, sm.created_at) and not exists (select 1 from stock_move r where r.reverses_id = sm.id)
+                 where sm.org_id = ? and sm.project_id = ? and (g.move_id is not null or sm.move_type in ('OUT', 'DIRECT_USE') and f.type is distinct from 'HOLDER')
+                   and (not ? or g.party_id = ?) and not hydra_sub_covered(?, sm.move_date, sm.created_at) and not exists (select 1 from stock_move r where r.reverses_id = sm.id)
                    and not exists (select 1 from sub_charge c where c.stock_move_id = sm.id and c.archived_at is null)
-                 order by sm.party_id = ? desc nulls last, sm.move_date desc, sm.created_at desc limit 200
+                 order by g.party_id = ? desc nulls last, sm.move_date desc, sm.created_at desc limit 200
                 """, (rs, n) -> {
             SupplyTerms.Proposal said = table == null ? null : SupplyTerms.item(table, rs.getObject(10, UUID.class), rs.getString(3), rs.getString(6));
             boolean fixed = said != null && said.price() != null;
             BigDecimal price = fixed ? said.price() : rs.getBigDecimal(8);
-            String bc = rs.getString(9);
-            return new Candidate("STOCK", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3), rs.getString(4), rs.getBigDecimal(5),
+            String bc = rs.getString(9), kind = rs.getString(11), had = rs.getString(13);
+            if ("RETURNED".equals(kind) && had != null) {                        // back at the price it was counted with: the two lines balance
+                BigDecimal was = rs.getBigDecimal(12);
+                return new Candidate("STOCK", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3) + " (rendu)", rs.getString(4), rs.getBigDecimal(5), rs.getString(6),
+                        was == null ? null : Account.money(rs.getBigDecimal(5).multiply(was)), was, "Prix compté quand il l'a reçu", rs.getBoolean(7), had, null, true, null);
+            }
+            if ("OWED".equals(kind)) {
+                boolean pays = "DEDUCT".equals(had) || said != null && "DEDUCT".equals(said.decision());
+                return new Candidate("STOCK", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3) + " (pas rendu, à sa charge)", rs.getString(4), rs.getBigDecimal(5), rs.getString(6),
+                        price == null ? null : Account.money(rs.getBigDecimal(5).multiply(price)), price, fixed ? "Prix de son contrat" : price == null ? null : "Dernier prix de commande" + (bc == null ? "" : " " + bc),
+                        rs.getBoolean(7), "ASK", null, fixed, pays ? "Il paie déjà ce matériel quand il le reçoit : ne le comptez pas deux fois." : null);
+            }
+            return new Candidate("STOCK", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3) + ("RETURNED".equals(kind) ? " (rendu)" : ""), rs.getString(4), rs.getBigDecimal(5),
                     rs.getString(6), price == null ? null : Account.money(rs.getBigDecimal(5).multiply(price)), price,
                     fixed ? "Prix de son contrat" : price == null ? null : "Dernier prix de commande" + (bc == null ? "" : " " + bc), rs.getBoolean(7),
                     said == null ? h.supplyRule() : said.decision(), said == null ? null : said.text(), fixed, null);
-        }, h.partyId(), me.getOrgId(), h.projectId(), onlyMine, h.partyId(), h.id(), h.partyId());
+        }, h.partyId(), h.id(), me.getOrgId(), h.projectId(), onlyMine, h.partyId(), h.id(), h.partyId());
     }
 
     /**
@@ -143,7 +157,7 @@ public class ChargeService {
     private boolean fuelFromStock(AppUser me, Header h) {
         return jdbc.queryForList("""
                 select distinct i.name from stock_move sm join stock_item i on i.id = sm.item_id
-                 where sm.org_id = ? and sm.project_id = ? and sm.party_id = ? and sm.move_type in ('OUT', 'DIRECT_USE') and not exists (select 1 from stock_move r where r.reverses_id = sm.id)
+                 where sm.org_id = ? and sm.project_id = ? and exists (select 1 from sub_handed g where g.move_id = sm.id and g.party_id = ?)
                 """, String.class, me.getOrgId(), h.projectId(), h.partyId()).stream().anyMatch(SupplyTerms::fuel);
     }
 

@@ -179,10 +179,9 @@ public class AccountQuery {
     Map<UUID, Integer> handed(AppUser me, UUID contractId) {
         Map<UUID, Integer> out = new HashMap<>();
         jdbc.query("""
-                select c.id, (select count(*) from stock_move sm
-                               where sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id and sm.move_type in ('OUT', 'DIRECT_USE')
-                                 and not hydra_sub_covered(c.id, sm.move_date, sm.created_at) and not exists (select 1 from stock_move r where r.reverses_id = sm.id)
-                                 and not exists (select 1 from sub_charge x where x.stock_move_id = sm.id and x.archived_at is null))
+                select c.id, (select count(*) from sub_handed g
+                               where g.org_id = c.org_id and g.party_id = c.party_id and g.project_id = c.project_id and not hydra_sub_covered(c.id, g.move_date, g.created_at)
+                                 and not exists (select 1 from sub_charge x where x.stock_move_id = g.move_id and x.archived_at is null))
                            + (select count(*) from cash_movement m
                                where m.org_id = c.org_id and m.for_party_id = c.party_id and m.project_id = c.project_id and m.movement_type = 'OUT'
                                  and m.status = 'POSTED' and m.reverses_id is null
@@ -228,9 +227,9 @@ public class AccountQuery {
     /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version, sheet now. */
     static final String CHARGE_SQL = """
             select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id, c.lent_ref), coalesce(sm.move_date, m.movement_date, c.lent_day),
-                   coalesce(i.name, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
-                   coalesce(sm.qty, c.quantity), case c.source when 'STOCK' then round(sm.qty * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) else m.amount end, c.decision, c.note, c.unit_price,
-                   c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
+                   coalesce(i.name || case when hydra_handed_qty(sm.id) < 0 then ' (rendu)' else '' end, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
+                   coalesce(hydra_handed_qty(sm.id), c.quantity), case c.source when 'STOCK' then round(hydra_handed_qty(sm.id) * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) else m.amount end, c.decision, c.note, c.unit_price,
+                   c.source = 'STOCK' and hydra_handed_qty(sm.id) = 0 or c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
                                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')),
                    coalesce(sm.uom, i.uom, c.unit), coalesce(u.full_name, u.email), c.version,
                    case when c.source = 'LENT' and coalesce(sl.quantity, 0) <> c.quantity then coalesce(sl.quantity, 0) end

@@ -99,6 +99,7 @@ export const ACTIONS: Record<string, string> = {
   STOCK_BC_CLOSED: 'Commande soldée', STOCK_BC_CANCELLED: 'Commande annulée', STOCK_BC_DOCUMENT_LINKED: 'Document lié à la commande',
   STOCK_BL_CREATED: 'Réception créée', STOCK_BL_LINE_ADDED: 'Ligne de réception ajoutée', STOCK_BL_LINE_UPDATED: 'Ligne de réception modifiée',
   STOCK_BL_LINE_REMOVED: 'Ligne de réception supprimée', STOCK_BL_POSTED: 'Réception validée', STOCK_BL_CANCELLED: 'Réception annulée',
+  STOCK_HOLDER_ACT: 'Matériel rendu ou expliqué', STOCK_HOLDER_ACT_CANCELLED: 'Matériel rendu ou expliqué : annulé',
   STOCK_BL_CONFIRMED: 'Livraison confirmée', STOCK_BL_CLAIMED: 'Manque réclamé au fournisseur',
   STOCK_BL_DOCUMENT_LINKED: 'Document lié à la réception', PURCHASE_DELIVERY_PRICED: 'Livraison valorisée',
   STOCK_FACTURE_CREATED: 'Facture créée', STOCK_FACTURE_UPDATED: 'Facture modifiée', STOCK_FACTURE_LINE_UPDATED: 'Ligne de facture modifiée',

@@ -102,7 +102,10 @@ public class SiteRequestAnswers {
         BigDecimal need = needs.needs(org, a.projectId()).get(a.itemId());
         if (need == null || a.quantity() == null) return;
         BigDecimal used = jdbc.queryForObject("""
-                select coalesce(sum(m.qty), 0) from stock_move m where m.org_id = ? and m.project_id = ? and m.item_id = ? and m.move_type in ('OUT', 'DIRECT_USE')
+                select coalesce(sum(case when m.move_type in ('OUT', 'DIRECT_USE') and f.type <> 'HOLDER' or t.type = 'HOLDER' and f.type is distinct from 'HOLDER' then m.qty
+                                         when m.move_type = 'TRANSFER' and f.type = 'HOLDER' and t.type <> 'HOLDER' then -m.qty else 0 end), 0)
+                  from stock_move m left join stock_location f on f.id = m.from_location_id left join stock_location t on t.id = m.to_location_id
+                 where m.org_id = ? and m.project_id = ? and m.item_id = ?
                    and m.reverses_id is null and not exists (select 1 from stock_move r where r.reverses_id = m.id)
                 """, BigDecimal.class, org, a.projectId(), a.itemId());
         // What the store holds was ordered before: only a new purchase adds to the orders.

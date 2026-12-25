@@ -413,6 +413,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D285 (25/12/2026, T143)**: a delivery has three numbers: on the paper, counted, refused. Only what is accepted enters the stock and is owed to the supplier; the gap is claimed by who buys. Material can go straight to a subcontractor: it is then in his hands and still ours. If he signed alone, one of ours confirms, or the invoice needs a reason.
 
+**D286 (25/12/2026, T144)**: costly material given to a subcontractor stays ours until it is laid, returned or explained. Received − returned − laid − explained = to explain, said before his payment, never deducted alone. Without the need of one unit HYDRA says that it cannot compare. A return gives back the price it was counted with. The storekeeper cannot close a gap himself. `docs/modules/stock/entre-ses-mains.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

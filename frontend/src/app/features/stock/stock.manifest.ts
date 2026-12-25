@@ -28,9 +28,11 @@ export const STOCK_MANIFEST: ModuleManifest = {
       tab: { place: 'stock', label: 'Mouvements', order: 3 } },
     { label: 'Bons de sortie', icon: 'pi-sign-out', path: '/stock/sorties', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 82,
       tab: { place: 'stock', label: 'Sorties', order: 4 } },
+    { label: 'Chez les sous-traitants', icon: 'pi-users', path: '/stock/chez-qui', perm: PERM.STOCK_VIEW, color: 'var(--hy-brand)', order: 82,
+      tab: { place: 'stock', label: 'Chez qui ?', order: 5 } },
     { label: 'Articles', icon: 'pi-tag', path: '/stock/articles', perm: PERM.STOCK_VIEW, color: '#0d9488', order: 83,
-      tab: { place: 'stock', label: 'Articles', order: 5 } },
+      tab: { place: 'stock', label: 'Articles', order: 6 } },
     { label: 'Emplacements', icon: 'pi-map-marker', path: '/stock/emplacements', perm: PERM.STOCK_VIEW, color: '#0d9488', order: 84,
-      tab: { place: 'stock', label: 'Emplacements', order: 6 } },
+      tab: { place: 'stock', label: 'Emplacements', order: 7 } },
   ]
 };

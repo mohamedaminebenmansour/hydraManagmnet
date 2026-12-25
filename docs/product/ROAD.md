@@ -182,6 +182,7 @@ The invoice is then compared with the quantity **accepted**.
 > Built on 25/12/2026, branch `feature/true-delivery`, D285, V160: RC9 to RC14 of `docs/modules/purchase/receptions.md`. The owner gave the go for steps 11 to 20 the same day. Left: surprise count, drawn signature, our teams as holders.
 
 ### Step 14 — Material in the hands of the subcontractor (T144)
+> Built on 25/12/2026, branch `feature/in-his-hands`, D286, V161, `docs/modules/stock/entre-ses-mains.md`. Loans between subcontractors and reusable material wait, as said here.
 Specified in the same documents. To keep for this step: give, return, « Entre ses mains » (given − returned − laid), one line in his account before each payment. Lending between subcontractors and reusable material wait.
 **Done**: 600 m given, 540 laid, 40 returned: 20 to explain, shown before his payment. Never deducted alone (ST7).
 

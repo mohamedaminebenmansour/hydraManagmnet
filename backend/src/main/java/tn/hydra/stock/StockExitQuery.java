@@ -30,7 +30,8 @@ public class StockExitQuery {
 
     public record Choice(UUID id, String label) {}
 
-    public record Stocked(UUID id, String name, String unit, BigDecimal inStock) {}
+    /** followed: given to a subcontractor, it stays in his name until he lays it or gives it back (T144, EM1). */
+    public record Stocked(UUID id, String name, String unit, BigDecimal inStock, boolean followed) {}
 
     public record Start(List<Stocked> items, List<Choice> articles, List<Choice> teams, List<Choice> causes, List<String> receivers) {}
 
@@ -86,11 +87,11 @@ public class StockExitQuery {
     public Start start(AppUser me, UUID locationId, UUID projectId) {
         UUID project = projectOf(me, locationId, projectId);
         List<Stocked> items = jdbc.query("""
-                select i.id, i.name, i.uom, b.qty from stock_item i
+                select i.id, i.name, i.uom, b.qty, coalesce(f.to_count, false) from stock_item i left join item_family f on f.id = i.family_id
                   join lateral (select sum(case when m.move_type = 'ADJUST' or m.to_location_id = ? then m.qty else -m.qty end) as qty from stock_move m
                                  where m.org_id = i.org_id and m.item_id = i.id and (m.from_location_id = ? or m.to_location_id = ?)) b on b.qty > 0
                  where i.org_id = ? order by i.name
-                """, (rs, i) -> new Stocked(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4)), locationId, locationId, locationId, me.getOrgId());
+                """, (rs, i) -> new Stocked(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getBigDecimal(4), rs.getBoolean(5)), locationId, locationId, locationId, me.getOrgId());
         List<Choice> articles = jdbc.query("""
                 select a.id, min(b.article_label) from project_article a join bordereau_article b on b.org_id = a.org_id and b.project_id = a.project_id and b.article_key = a.id::text
                  where a.org_id = ? and a.project_id = ? and not b.stopped group by a.id order by min(b.sort_order)

@@ -7,7 +7,7 @@ export type ExitKind = 'WORK' | 'LOSS';
 export interface ExitChoice { id: string; label: string }
 /** projectId null: the central store, the form asks for which chantier. */
 export interface ExitPlace { id: string; label: string; projectId: string | null }
-export interface ExitItem { id: string; name: string; unit: string; inStock: number }
+export interface ExitItem { id: string; name: string; unit: string; inStock: number; followed?: boolean }
 export interface ExitStart { items: ExitItem[]; articles: ExitChoice[]; teams: ExitChoice[]; causes: ExitChoice[]; receivers: string[] }
 export interface NewExit {
   id: string; kind: ExitKind; locationId: string; projectId: string | null; day: string; lines: { itemId: string; quantity: number }[];

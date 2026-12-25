@@ -77,6 +77,7 @@ interface Line { itemId: string; quantity: string }
                 </hydra-field>
                 @for (s of said(); track s.itemId) { <p class="said" [class.look]="s.who === 'HE' || s.who === 'ASK'"><hydra-icon [name]="s.who === 'HE' || s.who === 'ASK' ? 'late' : 'ok'" /> {{ s.text }}</p> }
               }
+              @if (stays(); as s) { <p class="said"><hydra-icon name="info" /> {{ s }} : reste à son nom jusqu'à ce qu'il le pose ou le rende. Voir « Chez qui ? ».</p> }
               @if (!team()) {
                 <hydra-field label="Pris par" for="exit-who">
                   <input #w id="exit-who" class="hy-input" maxlength="80" list="exit-whos" autocomplete="off" placeholder="Nom de la personne" [value]="receiver()" (input)="receiver.set(w.value)" />
@@ -158,6 +159,9 @@ export class ExitFormComponent {
   protected readonly num = qty;
   protected readonly central = computed(() => this.places().some(p => p.id === this.place() && !p.projectId));
   protected readonly options = computed<PickOption[]>(() => (this.start()?.items ?? []).map(i => ({ id: i.id, label: i.name, detail: `${qty(i.inStock)} ${i.unit}` })));
+
+  /** T144 (EM1): the followed material given to a subcontractor. */
+  protected readonly stays = computed(() => this.team() ? this.lines().map(l => this.start()?.items.find(i => i.id === l.itemId)).filter(i => i?.followed).map(i => i!.name).join(', ') : '');
 
   constructor() {
     const asked = computed(() => {
