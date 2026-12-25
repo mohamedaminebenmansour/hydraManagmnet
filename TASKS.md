@@ -113,7 +113,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T166 | Road step 10: the papers of the law, asked before paying: questions and warnings only (`docs/modules/subcontract/papiers-du-sous-traitant.md`, D281, V156) | claude | done, PR 280 | `feature/law-papers` | T165; the lawyer's answers complete it |
 | T167 | Road step 11: the advance, repaid little by little (`docs/modules/subcontract/avance-reprise.md`, D283, V158) | account2 | review | `feature/advance-repaid` | T165 |
 | T168 | Road step 12: our machines and our people lent to the subcontractor (FJ17, QA-8 to QA-11, D284, V159) | account2 | review | `feature/lent-to-him` | T165 |
-| T169 | Road step 15: « Relevé », he says yes or contests before each payment | — | todo | — | T167, T168 |
+| T169 | Road step 15: « Relevé », he says yes or contests before each payment | account2 | review | `feature/releve-answer` | T167, T168 |
 | T170 | Road step 17: workers by trade, hours and cost per work | — | todo | — | T168 |
 | T171 | Road step 18: machines, driver, mechanic, hired machine against its invoice | — | todo | — | T168 |
 | T174 | The ten road steps read again and played in the real app; what was wrong corrected (D282, V157) | account2 | review | `fix/ten-steps-review` | T166 |
@@ -315,6 +315,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road step 15 (account2, 2026-12-25)** — T169, D287, V162, branch `feature/releve-answer`, cut from `feature/in-his-hands`. He signs his statement or contests a line (S, D, P numbers of the PDF); a contested deduction waits for a decision and every page has the same figure. Left: his own access, signature on the screen. Next free: T175, D288, V163.
 - **Road step 14 (account2, 2026-12-25)** — T144, D286, V161, branch `feature/in-his-hands`, cut from `feature/true-delivery`. « Chez qui ? »: given, returned, laid, explained; the gap is said on his account and before his payment. To make it work: tick « à compter » on the families, link the lines of the contracts to the articles, write the need of one unit. Left: loans between subcontractors, reusable material, « en route ». Next free: T175, D287, V162.
 - **Road step 13 (account2, 2026-12-25)** — T143, D285, V160, branch `feature/true-delivery`, cut from `feature/lent-to-him`. On the paper, counted, refused; straight to a subcontractor; truck divided; signed by him alone = to confirm; gap to claim. The French words of the history for V158 and V159 were missing: also corrected on their own branches. Left: surprise count, drawn signature, our teams as holders. Next free: T175, D286, V161.
 - **Road step 12 (account2, 2026-12-25)** — T168, D284, V159, branch `feature/lent-to-him`, cut from `feature/advance-repaid`. On a line of the sheet of the day: « notre engin, prêté à ST-A ». Hours and litres are proposed on his account with the price of his contract; one press links what the contract settles. Left: the phone app does not ask it yet (the sheet it changes keeps the loans). Next free: T175, D285, V160.

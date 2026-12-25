@@ -234,6 +234,7 @@ public class ChargeService {
                 update sub_charge set decision = ?, unit_price = coalesce(?, unit_price), note = ?, decided_by = ?, decided_at = now(), version = version + 1
                  where id = ? and org_id = ?
                 """, r.decision(), price, ContractService.note(r.note()), "ASK".equals(r.decision()) ? null : me.getId(), id, me.getOrgId());
+        if (!"ASK".equals(r.decision())) closeDispute(me, id, "DEDUCT".equals(r.decision()) ? "KEPT" : "CORRECTED", r.note() == null || r.note().isBlank() ? "Décidé sur sa déduction." : r.note().trim());
         audit.log("SUB_CHARGE_DECIDED", "sub_charge", id, "{\"decision\":\"" + r.decision() + "\"}");
     }
 
@@ -262,7 +263,13 @@ public class ChargeService {
         access.headerOf(me, "sub_charge", id, SubcontractAccess.WRITE);
         version(jdbc.queryForMap("select version from sub_charge where id = ?", id), version);
         jdbc.update("update sub_charge set archived_at = now(), version = version + 1 where id = ? and org_id = ?", id, me.getOrgId());
+        closeDispute(me, id, "CORRECTED", "Ligne retirée de son compte.");
         audit.log("SUB_CHARGE_UNLINKED", "sub_charge", id, "{}");
+    }
+
+    /** T169: he contested this deduction; whatever way it is decided, his question gets its answer. */
+    private void closeDispute(AppUser me, UUID chargeId, String status, String answer) {
+        jdbc.update("update sub_dispute set status = ?, answer = ?, decided_by = ?, decided_at = now() where charge_id = ? and org_id = ? and status = 'OPEN'", status, answer, me.getId(), chargeId, me.getOrgId());
     }
 
     private static void version(Map<String, Object> row, Integer version) {

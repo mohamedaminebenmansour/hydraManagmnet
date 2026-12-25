@@ -1,5 +1,6 @@
 package tn.hydra.subcontract;
 
+import tn.hydra.stock.holder.HandsQuery;
 import org.openpdf.text.Document;
 import org.openpdf.text.Element;
 import org.openpdf.text.Font;
@@ -46,7 +47,7 @@ final class StatementPdf {
 
     private StatementPdf() {}
 
-    static byte[] write(String companyName, Detail d, LocalDateTime madeAt) {
+    static byte[] write(String companyName, Detail d, StatementAnswers.Page answer, HandsQuery.Summary hands, LocalDateTime madeAt) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 36, 36, 30, 28);
         PdfWriter.getInstance(doc, out);
@@ -68,6 +69,15 @@ final class StatementPdf {
         doc.add(charges(d.charges(), d.opening()));
         doc.add(title("Paiements"));
         doc.add(payments(d.payments()));
+        if (!hands.open().isEmpty()) {
+            doc.add(title("Notre matériel entre ses mains, à expliquer"));
+            doc.add(hands(hands));
+        }
+        if (!answer.disputes().isEmpty()) {
+            doc.add(title("Lignes contestées"));
+            doc.add(disputes(answer.disputes()));
+        }
+        doc.add(signature());
         Paragraph foot = new Paragraph("Chaque ligne vient d'un document de " + (companyName == null ? "l'entreprise" : companyName)
                 + " : attachement validé, sortie de stock, paiement. Une déduction se conteste avant le paiement, avec son motif. "
                 + "Un paiement compte avec la retenue à la source gardée dessus, versée à l'État pour le sous-traitant.", font(REGULAR, 7.5f, GREY));
@@ -168,7 +178,7 @@ final class StatementPdf {
         PdfPTable t = table(new float[] {12, 22, 22, 22, 22});
         for (String h : List.of("N°", "Fin de période", "État", "De la période", "Cumul")) t.addCell(header(h));
         for (AttachmentRow r : rows) {
-            t.addCell(text(String.valueOf(r.number())));
+            t.addCell(text("S" + r.number()));
             t.addCell(text(DAY.format(r.periodEnd())));
             t.addCell(text(opening != null && r.id().equals(opening.id()) ? "Situation de départ" : "VALIDATED".equals(r.status()) ? "Validé" : "Brouillon (ne compte pas)"));
             t.addCell(number(Money.number(r.periodAmount())));
@@ -179,9 +189,10 @@ final class StatementPdf {
     }
 
     private static PdfPTable charges(List<ChargeRow> rows, OpeningQuery.Opening opening) {
-        PdfPTable t = table(new float[] {14, 18, 36, 14, 18});
-        for (String h : List.of("Date", "Source", "Document", "Décision", "Montant")) t.addCell(header(h));
+        PdfPTable t = table(new float[] {7, 13, 17, 34, 13, 16});
+        for (String h : List.of("N°", "Date", "Source", "Document", "Décision", "Montant")) t.addCell(header(h));
         for (ChargeRow c : rows) {
+            t.addCell(text(StatementAnswers.code('D', rows.indexOf(c))));
             t.addCell(text(c.date() == null ? "" : DAY.format(c.date())));
             t.addCell(text(SubcontractWords.source(c.source())));
             String what = !"PAYMENT".equals(c.source())
@@ -196,13 +207,14 @@ final class StatementPdf {
             before(t, opening, "STOCK", opening.supplied());
             before(t, opening, "PAYMENT", opening.paidFor());
         }
-        if (rows.isEmpty() && !before) t.addCell(span("Rien.", 5));
+        if (rows.isEmpty() && !before) t.addCell(span("Rien.", 6));
         return t;
     }
 
     /** T55: what was already deducted before HYDRA, one line per source. */
     private static void before(PdfPTable t, OpeningQuery.Opening o, String source, BigDecimal amount) {
         if (amount.signum() == 0) return;
+        t.addCell(text(""));
         t.addCell(text(DAY.format(o.asOf())));
         t.addCell(text(SubcontractWords.source(source)));
         t.addCell(text("Avant HYDRA, situation de départ"));
@@ -211,15 +223,58 @@ final class StatementPdf {
     }
 
     private static PdfPTable payments(List<Payment> rows) {
-        PdfPTable t = table(new float[] {14, 18, 46, 22});
-        for (String h : List.of("Date", "N°", "Libellé", "Montant")) t.addCell(header(h));
+        PdfPTable t = table(new float[] {7, 14, 18, 41, 20});
+        for (String h : List.of("N°", "Date", "Pièce", "Libellé", "Montant")) t.addCell(header(h));
         for (Payment p : rows) {
+            t.addCell(text(StatementAnswers.code('P', rows.indexOf(p))));
             t.addCell(text(DAY.format(p.date())));
             t.addCell(text(p.number() != null ? p.number() : "IN_PROGRESS".equals(p.state()) ? "En circuit" : "—"));
             t.addCell(text(p.label() + ("IN_PROGRESS".equals(p.state()) ? " (en attente de visa)" : "COVERED".equals(p.state()) ? " (déjà compris dans la situation de départ)" : "")));
             t.addCell(number(Money.number(p.amount())));
         }
-        if (rows.isEmpty()) t.addCell(span("Aucun paiement.", 4));
+        if (rows.isEmpty()) t.addCell(span("Aucun paiement.", 5));
+        return t;
+    }
+
+    private static PdfPTable hands(HandsQuery.Summary h) {
+        PdfPTable t = table(new float[] {40, 12, 12, 12, 12, 12});
+        for (String s : List.of("Matériel", "Reçu", "Rendu", "Posé", "Expliqué", "À expliquer")) t.addCell(header(s));
+        for (HandsQuery.Row r : h.open()) {
+            t.addCell(text(r.item() + " (" + r.unit() + ")"));
+            for (BigDecimal q : List.of(r.received(), r.returned(), r.laid(), r.explained(), r.toExplain())) t.addCell(number(AttachmentService.qty(q)));
+        }
+        return t;
+    }
+
+    private static PdfPTable disputes(List<StatementAnswers.Dispute> rows) {
+        PdfPTable t = table(new float[] {14, 30, 32, 24});
+        for (String s : List.of("Date", "Ligne", "Ce qu'il dit", "Réponse")) t.addCell(header(s));
+        for (StatementAnswers.Dispute r : rows) {
+            t.addCell(text(DAY.format(r.at().atZoneSameInstant(SubcontractAccess.TUNIS))));
+            t.addCell(text(r.text() + (r.amount() == null ? "" : " (" + Money.number(r.amount()) + ")")));
+            t.addCell(text(r.reason()));
+            t.addCell(text("OPEN".equals(r.status()) ? "À décider" : ("KEPT".equals(r.status()) ? "Ligne gardée. " : "Il a raison. ") + r.answer()));
+        }
+        return t;
+    }
+
+    /** RL2: what he fills in by hand. Its photo is the proof of his yes. */
+    private static PdfPTable signature() {
+        PdfPTable t = table(new float[] {50, 50});
+        t.setSpacingBefore(14);
+        t.setKeepTogether(true);
+        PdfPCell yes = new PdfPCell();
+        yes.setBorderColor(LINE);
+        yes.setPadding(8);
+        yes.addElement(new Paragraph("Je suis d'accord avec ce relevé.", font(BOLD, 9, INK)));
+        yes.addElement(new Paragraph("Nom et date :\n\nSignature :\n\n\n", font(REGULAR, 8.5f, GREY)));
+        t.addCell(yes);
+        PdfPCell no = new PdfPCell();
+        no.setBorderColor(LINE);
+        no.setPadding(8);
+        no.addElement(new Paragraph("Je conteste les lignes n° :", font(BOLD, 9, INK)));
+        no.addElement(new Paragraph("(S : travaux, D : déductions, P : paiements)\n\nMotif :\n\n\n", font(REGULAR, 8.5f, GREY)));
+        t.addCell(no);
         return t;
     }
 

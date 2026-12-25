@@ -1119,6 +1119,28 @@ document_id = Papier | file
 said_by = Dit par | ref:app_user
 said_at = Dit le | time
 
+[sub_statement_answer] Relevé signé (title = said_on)
+contract_id = -
+said_on = Signé le | date
+works = Travaux TTC | money
+due = Dû | money
+document_id = Relevé signé | file
+
+[sub_dispute] Ligne contestée (title = line_text)
+contract_id = -
+kind = Type | ATTACHMENT:Travaux, CHARGE:Déduction, PAYMENT:Paiement, OTHER:Autre
+attachment_id = Situation | ref:sub_attachment
+charge_id = -
+movement_id = -
+line_text = Ligne
+amount = Montant | money
+reason = Ce qu'il dit
+document_id = Papier | file
+status = État | OPEN:À décider, KEPT:On garde la ligne, CORRECTED:Il a raison
+answer = Notre réponse
+decided_by = Décidé par | ref:app_user
+decided_at = Décidé le | time
+
 [sub_wage_word] Ouvriers payés (title = attachment_id)
 contract_id = -
 attachment_id = Situation | ref:sub_attachment

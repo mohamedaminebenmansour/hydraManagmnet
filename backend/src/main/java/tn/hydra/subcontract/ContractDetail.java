@@ -55,9 +55,13 @@ public class ContractDetail {
     private final OpeningQuery openings;
     private final TaxRates rates;
     private final ContractService contracts;
+    private final StatementAnswers answers;
+    private final tn.hydra.stock.holder.HandsQuery hands;
 
     public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
-                          OpeningQuery openings, TaxRates rates, ContractService contracts) {
+                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands) {
+        this.answers = answers;
+        this.hands = hands;
         this.contracts = contracts;
         this.rates = rates;
         this.jdbc = jdbc;
@@ -81,7 +85,7 @@ public class ContractDetail {
         String company = jdbc.queryForObject("""
                 select coalesce(nullif(trim(c.raison_sociale), ''), o.name) from organization o left join company_profile c on c.org_id = o.id where o.id = ?
                 """, String.class, me.getOrgId());
-        return StatementPdf.write(company, d, java.time.LocalDateTime.now(SubcontractAccess.TUNIS));
+        return StatementPdf.write(company, d, answers.page(me, id), hands.of(me.getOrgId(), d.contract().projectId(), d.contract().partyId()), java.time.LocalDateTime.now(SubcontractAccess.TUNIS));
     }
 
     /** What the contract form offers: the chantiers where this person may write a contract, and the subcontractors of the company. */

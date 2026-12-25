@@ -187,6 +187,7 @@ Specified in the same documents. To keep for this step: give, return, « Entre s
 **Done**: 600 m given, 540 laid, 40 returned: 20 to explain, shown before his payment. Never deducted alone (ST7).
 
 ### Step 15 — « Relevé »: yes or contested, before each payment (T169)
+> Built on 25/12/2026, branch `feature/releve-answer`, D287, V162, `docs/modules/subcontract/releve.md`.
 **Do**: the PDF that exists, in the order of AS6, with proofs. « D'accord » (photo of the signed page) or « Contesté » per line, with the reason, typed by the chef de projet for him. A contested line waits for a decision (AS4). The three facts « agreed, contested, not answered » are read by the request of payment.
 **Done**: a payment shows whether he agreed; the company chooses *warn* or *reason* when he did not answer.
 

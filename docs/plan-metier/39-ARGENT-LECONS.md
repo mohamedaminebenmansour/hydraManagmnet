@@ -415,6 +415,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D286 (25/12/2026, T144)**: costly material given to a subcontractor stays ours until it is laid, returned or explained. Received − returned − laid − explained = to explain, said before his payment, never deducted alone. Without the need of one unit HYDRA says that it cannot compare. A return gives back the price it was counted with. The storekeeper cannot close a gap himself. `docs/modules/stock/entre-ses-mains.md`.
 
+**D287 (25/12/2026, T169)**: before a payment the subcontractor signs his statement or contests a line. His yes is about the amounts of that day. A contested deduction counts for nothing until a person decides, with an answer he reads. HYDRA warns before a payment without a yes; the company may ask a reason. `docs/modules/subcontract/releve.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

@@ -24,6 +24,8 @@ public enum Control {
     SUB_NO_INVOICE(Group.SUB, "Payer sans la facture", "Un paiement à un sous-traitant couvre un travail dont la facture n'est pas arrivée.", Mode.WARN),
     SUB_GUARANTEE(Group.SUB, "Payer sans réponse sur la garantie", "Avant un paiement : personne n'a dit s'il y a une garantie, ou elle est manquante ou finie.", Mode.WARN),
     SUB_WORKERS_PAID(Group.SUB, "Ses ouvriers sont-ils payés ?", "Avant un paiement : personne n'a dit que ses ouvriers sont payés pour une situation, ou ils ne le sont pas.", Mode.WARN),
+    SUB_CONTESTED(Group.SUB, "Il conteste une ligne", "Avant un paiement : le sous-traitant conteste une ligne de son relevé et personne n'a décidé.", Mode.WARN),
+    SUB_NOT_ANSWERED(Group.SUB, "Relevé sans réponse", "Avant un paiement : le sous-traitant n'a pas dit oui à son relevé, ou son compte a changé depuis.", Mode.WARN),
     SUB_MATERIAL_LEFT(Group.SUB, "Matériel pas expliqué", "Avant un paiement : le sous-traitant a reçu plus de matériel qu'il n'en a posé ou rendu.", Mode.WARN, "Écart accepté", "%", new BigDecimal("2")),
 
     ORDER_SUPPLIER(Group.ORDER, "Commande sans fournisseur", "Le bon de commande part sans fournisseur.", Mode.WARN),

@@ -38,7 +38,7 @@ public class SubcontractHome {
                 select count(*), min(w.day), case when count(distinct w.contract_id) = 1 then min(w.contract_id::text) end
                   from (select x.contract_id, coalesce(sm.move_date, m.movement_date, x.lent_day) as day
                           from sub_charge x left join stock_move sm on sm.id = x.stock_move_id left join cash_movement m on m.id = x.movement_id
-                         where x.org_id = ? and x.archived_at is null and x.decision = 'ASK'
+                         where x.org_id = ? and x.archived_at is null and x.decision = 'ASK' and not exists (select 1 from sub_dispute d where d.charge_id = x.id and d.status = 'OPEN')
                         union all
                         select c.id, g.move_date
                           from sub_contract c join sub_handed g on g.org_id = c.org_id and g.party_id = c.party_id and g.project_id = c.project_id
@@ -68,7 +68,13 @@ public class SubcontractHome {
                                           and not exists (select 1 from facture_situation s join facture g on g.id = s.facture_id and g.status <> 'CANCELLED' where s.attachment_id = a.id)))
                    and (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
                 """, (rs, n) -> todo("SUB_INVOICE", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), owner, me.getId());
-        return java.util.stream.Stream.of(drafts, decide, invoices).filter(t -> t.count() > 0).toList();
+        // T169: a line he contests waits for the person who decides.
+        Todo contested = jdbc.queryForObject("""
+                select count(*), min(d.created_at)::date, case when count(distinct d.contract_id) = 1 then min(d.contract_id::text) end
+                  from sub_dispute d join sub_contract c on c.id = d.contract_id and c.archived_at is null
+                 where d.org_id = ? and d.status = 'OPEN' and (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
+                """, (rs, n) -> todo("SUB_CONTESTED", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), owner, me.getId());
+        return java.util.stream.Stream.of(drafts, contested, decide, invoices).filter(t -> t.count() > 0).toList();
     }
 
     private static Todo todo(String code, long count, java.sql.Date oldest, String target) {

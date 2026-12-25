@@ -49,10 +49,27 @@ class SubcontractorPapers {
             String contract = rs.getString(2);
             guarantee(a, contract, rs.getString(3), rs.getDate(4), out);
             workers(a, rs.getObject(1, UUID.class), contract, out);
+            answer(a, rs.getObject(1, UUID.class), contract, out);
         }, me.getOrgId(), a.partyId(), a.projectId(), a.fromPotId(), a.factureId(), a.factureId(), a.replaces());
         UUID project = jdbc.queryForObject("select hydra_cash_project(?, ?, null)", UUID.class, a.projectId(), a.fromPotId());
         hands.beforePayment(me.getOrgId(), project, a.partyId(), a.amount()).ifPresent(out::add);
         return out;
+    }
+
+    /** T169 (RL6): agreed, contested, not answered. No amount is written: who asks for a payment does not always see the account. */
+    private void answer(Ask a, UUID contractId, String contract, List<Found> out) {
+        List<String> lines = jdbc.queryForList("select line_text from sub_dispute where contract_id = ? and status = 'OPEN' order by created_at", String.class, contractId);
+        if (!lines.isEmpty()) {
+            out.add(new Found(Control.SUB_CONTESTED, a.amount(), "Contrat " + contract + " : il conteste " + String.join(" ; ", lines.stream().limit(NAMED).map(l -> "« " + l + " »").toList())
+                    + (lines.size() > NAMED ? " et " + (lines.size() - NAMED) + " autres" : "") + ". Décidez, ou payez seulement ce qu'il ne conteste pas."));
+            return;
+        }
+        List<Boolean> same = jdbc.query("""
+                select s.due = hydra_sub_due(s.contract_id) and s.works = (select w.ttc from hydra_sub_work(s.contract_id, null) w)
+                  from sub_statement_answer s where s.contract_id = ? order by s.created_at desc limit 1
+                """, (rs, n) -> rs.getBoolean(1), contractId);
+        if (same.isEmpty()) out.add(new Found(Control.SUB_NOT_ANSWERED, a.amount(), "Contrat " + contract + " : il n'a pas encore dit oui à son relevé."));
+        else if (!same.getFirst()) out.add(new Found(Control.SUB_NOT_ANSWERED, a.amount(), "Contrat " + contract + " : il a dit oui à un relevé plus ancien, et son compte a changé depuis."));
     }
 
     private void guarantee(Ask a, String contract, String answer, Date until, List<Found> out) {

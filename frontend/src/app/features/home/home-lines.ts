@@ -77,6 +77,8 @@ export const KINDS: Record<string, Kind> = {
     date: 'La plus ancienne :', opens: () => ['/stock/a-valoriser', { status: 'NO_PRICE' }] },
   SUB_ATTACHMENT: { icon: 'team', one: 'Attachement de sous-traitant à valider', many: 'Attachements de sous-traitants à valider',
     date: 'Période jusqu\'au', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'attachements' }] : ['/sous-traitants'] },
+  SUB_CONTESTED: { icon: 'team', one: 'Sous-traitant : ligne contestée à décider', many: 'Sous-traitants : lignes contestées à décider',
+    date: 'La plus ancienne :', opens: l => l.target ? ['/sous-traitants/' + l.target] : ['/sous-traitants'] },
   SUB_DECIDE: { icon: 'team', one: 'Sous-traitant : déduction à décider', many: 'Sous-traitants : déductions à décider',
     date: 'La plus ancienne :', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'deductions' }] : ['/sous-traitants', { state: 'TO_DECIDE' }] },
   SUB_INVOICE: { icon: 'document', one: 'Sous-traitant : facture à rattacher', many: 'Sous-traitants : factures à rattacher',

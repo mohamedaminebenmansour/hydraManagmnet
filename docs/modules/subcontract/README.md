@@ -35,6 +35,8 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **Who brings what (T165, D280, V155).** `SupplyTerms`, table `sub_supply_term` (company, chantier, contract; frozen at the signature): what an exit of stock proposes. Every new source of a deduction asks `SupplyTerms`, never `supply_rule` alone. Rules QA-1 to QA-7: `qui-apporte-quoi.md`.
 
+**His answer to the statement (T169, D287, V162).** `releve.md`: signed page = yes, a contested deduction waits for a decision.
+
 **Papers asked before paying (T166, D281, V156).** Guarantee and « ses ouvriers sont payés » per situation: `LawPaperService`; said at the payment by `cash/operation/SubcontractorPapers`; never blocking. Rules PL-1 to PL-5: `papiers-du-sous-traitant.md`.
 
 **The advance (T167, D283, V158).** Repaid at once, by a share of each situation or by a fixed amount: `AdvanceService`, one calculation `hydra_sub_advance`, read by `hydra_sub_left`. Every new sum of « left to pay » uses `hydra_sub_left`. Rules AV1 to AV7: `avance-reprise.md`.

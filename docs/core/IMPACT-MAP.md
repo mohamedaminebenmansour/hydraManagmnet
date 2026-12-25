@@ -192,7 +192,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_check` | V120 | subcontract | — |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |
+| `sub_dispute` | V162 | subcontract | cash |  |
 | `sub_guarantee` | V156 | subcontract | cash |  |
+| `sub_statement_answer` | V162 | subcontract | cash |  |
 | `sub_supply_term` | V155 | subcontract | — |  |
 | `sub_wage_word` | V156 | subcontract | cash |  |
 | `supplier_item_name` | V144 | purchase | stock |  |
