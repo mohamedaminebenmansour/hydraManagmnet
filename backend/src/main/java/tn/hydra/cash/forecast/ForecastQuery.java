@@ -9,6 +9,7 @@ import tn.hydra.cash.forecast.ForecastItems.Item;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.market.ExpectedMoney;
 import tn.hydra.market.MarketComing;
+import tn.hydra.subcontract.SubDues;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 import tn.hydra.withholding.WithholdingQuery;
@@ -82,8 +83,10 @@ public class ForecastQuery {
     private final WithholdingQuery withholdings;
     private final ForecastItems items;
     private final MarketComing markets;
+    private final SubDues dues;
 
-    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items, MarketComing markets, WithholdingQuery withholdings) {
+    public ForecastQuery(JdbcTemplate jdbc, AppUserRepository users, BalanceVisibility visibility, TaxCalendar taxes, ForecastItems items, MarketComing markets, WithholdingQuery withholdings, SubDues dues) {
+        this.dues = dues;
         this.withholdings = withholdings;
         this.jdbc = jdbc;
         this.users = users;
@@ -223,9 +226,10 @@ public class ForecastQuery {
                 me.getOrgId(), owner, me.getId(), Date.valueOf(today), me.getOrgId(), me.getOrgId());
     }
 
-    /** « À payer » (T149): each document at its due date, else at its date + 30 days (PV3), the past in week 1 (PV4). Returns all that is owed, and the part after these weeks. */
+    /** « À payer » (T149): each document at its due date, else the day that his contract says (T177), else at its date + 30 days (PV3), the past in week 1 (PV4). Returns all that is owed, and the part after these weeks. */
     private BigDecimal[] owed(AppUser me, boolean owner, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
         BigDecimal[] sum = {BigDecimal.ZERO, BigDecimal.ZERO};
+        Map<UUID, SubDues.Due> said = this.dues.of(me);
         jdbc.query("""
                 select v.id, v.reference, v.doc_date, v.due_date, v.left_to_pay, s.name, p.name, v.kind = 'INVOICE'
                   from payable v join project p on p.id = v.project_id left join party s on s.id = v.party_id
@@ -234,16 +238,37 @@ public class ForecastQuery {
             Date due = rs.getDate(4);
             BigDecimal left = rs.getBigDecimal(5);
             LocalDate date = due != null ? due.toLocalDate() : rs.getDate(3).toLocalDate().plusDays(ASSUMED_DAYS);
+            boolean invoice = rs.getBoolean(8);
             sum[0] = sum[0].add(left);
+            SubDues.Due contract = due == null ? said.get(rs.getObject(1, UUID.class)) : null;
+            if (contract != null) {
+                sum[1] = sum[1].add(parts(contract, left, date, today, monday, end, (invoice ? "Facture " : "Travail validé, facture à recevoir : ") + rs.getString(2),
+                        invoice ? "FACTURE" : "SUBCONTRACT", who(rs.getString(6), rs.getString(7)), lines));
+                return;
+            }
             if (date.isAfter(end)) {
                 sum[1] = sum[1].add(left);
                 return;
             }
-            boolean invoice = rs.getBoolean(8);
             lines.add(new Line(date, week(date, today, monday), invoice ? "FACTURE" : "SUBCONTRACT", (invoice ? "Facture " : "Travail validé, facture à recevoir : ") + rs.getString(2),
                     who(rs.getString(6), rs.getString(7)), null, left, date.isBefore(today), due == null, false, rs.getObject(1, UUID.class), true));
         }, me.getOrgId(), owner, me.getId());
         return sum;
+    }
+
+    /** T177: each part in the week that his contract gives. A part that waits for a client without a date stays at the usual 30 days, « échéance supposée »: money owed is never left out. */
+    private static BigDecimal parts(SubDues.Due d, BigDecimal left, LocalDate assumed, LocalDate today, LocalDate monday, LocalDate end, String label, String source, String who, List<Line> lines) {
+        BigDecimal later = BigDecimal.ZERO, rest = left;
+        for (int i = 0; i < d.parts().size(); i++) {
+            SubDues.Part p = d.parts().get(i);
+            BigDecimal amount = i == d.parts().size() - 1 ? rest : p.amount();       // the parts are exactly what is left
+            rest = rest.subtract(amount);
+            boolean guess = p.due() == null && p.expected() == null;
+            LocalDate date = p.due() != null ? p.due() : p.expected() != null ? p.expected() : assumed;
+            if (date.isAfter(end)) later = later.add(amount);
+            else lines.add(new Line(date, week(date, today, monday), source, label, who, null, amount, date.isBefore(today), guess, false, d.id(), source + ":" + d.id() + ":" + i, true, null, p.why()));
+        }
+        return later;
     }
 
     /** Payments waiting for their visa (draft in a running circuit), the same as IN_PROGRESS of payment_allocation_state. Transfers count nothing. */

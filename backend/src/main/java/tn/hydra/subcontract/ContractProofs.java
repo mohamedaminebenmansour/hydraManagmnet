@@ -38,8 +38,10 @@ public class ContractProofs {
     private final JdbcTemplate jdbc;
     private final CompanyLists lists;
     private final ControlRules rules;
+    private final ContractFacts facts;
 
-    ContractProofs(JdbcTemplate jdbc, CompanyLists lists, ControlRules rules) {
+    ContractProofs(JdbcTemplate jdbc, CompanyLists lists, ControlRules rules, ContractFacts facts) {
+        this.facts = facts;
         this.jdbc = jdbc;
         this.lists = lists;
         this.rules = rules;
@@ -86,6 +88,12 @@ public class ContractProofs {
         if (!gone.isEmpty()) out.add(new Found(Control.SUB_CLAUSES, amount, (gone.size() == 1 ? "Clause pas vue dans le contrat : " : "Clauses pas vues dans le contrat : ") + String.join(", ", gone) + "."));
         if (s.payee() != null && certifiers.contains(s.payee())) {
             out.add(new Found(Control.SUB_PAYEE_CERTIFIES, amount, s.payeeName() + " est payé par ce contrat : une autre personne doit saisir et valider le travail."));
+        }
+        if (s.signedAt() != null && !certifiers.isEmpty()) {            // T177: only when an attachement is being validated
+            ContractFacts.Fact who = ContractFacts.counting(facts.all(me.getOrgId(), h.id()), LocalDate.now(SubcontractAccess.TUNIS)).get(ContractFacts.Kind.ACCEPTS);
+            if (who != null && (who.chose("CONTROL") || who.chose("CLIENT"))) {
+                out.add(new Found(Control.SUB_ACCEPTS, amount, "Son contrat demande que l'attachement soit accepté par : " + FactWords.said(who).toLowerCase(java.util.Locale.FRANCE) + ". Avez-vous le papier signé ?"));
+            }
         }
         List<PriceGap> gaps = gaps(me, h, s.belowPct());
         if (!gaps.isEmpty()) {

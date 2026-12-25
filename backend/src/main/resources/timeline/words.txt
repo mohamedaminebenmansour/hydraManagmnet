@@ -350,6 +350,7 @@ amendment_id = Avenant | ref:sub_amendment
 [sub_amendment] Avenant (title = number)
 contract_id = -
 object = Objet
+document_id = Papier de l'avenant | file
 
 [sub_amendment_line] Ligne d'avenant (title = contract_line_id)
 amendment_id = -
@@ -374,7 +375,7 @@ quantity = Quantité | number
 
 [sub_charge] Fourni ou payé à sa place
 contract_id = -
-source = Origine | STOCK:Fourni par nous, PAYMENT:Payé à sa place, LENT:Prêté par nous
+source = Origine | STOCK:Fourni par nous, PAYMENT:Payé à sa place, LENT:Prêté par nous, LATE:Retard
 lent_ref = -
 lent_day = Prêté le | date
 lent_name = Ce qui est prêté
@@ -1175,6 +1176,38 @@ payee_user_id = Personne payée par ce contrat | ref:app_user
 below_client_pct = Marché moins | percent
 unsign_reason = Motif du retrait de la signature
 supply_frozen_at = Qui apporte quoi, figé le | time
+start_order_on = Ordre de commencer du | date
+
+[sub_contract_fact] Ce que dit le contrat (title = kind)
+contract_id = -
+kind = Réponse | PRICE:Prix, START:Début des travaux, DAYS:Délai, DAYS_OFF:Jours qui ne comptent pas, LATE:S'il est en retard, LATE_CAP:Plafond du retard, NOTICE:Préavis pour le matériel, OUR_LATE:Si nous sommes en retard, PAY:Quand il est payé, ACCEPTS:Qui accepte l'attachement, PAPERS:Papiers avec chaque paiement, LOSSES:Pertes acceptées, MEASURES:Qui mesure
+answer = Le papier dit | VALUE:une réponse, NOTHING:rien n'est écrit
+day = Jour | date
+number = Nombre | number
+share = Part qui attend le client | percent
+choice = Choix | YES:écrit, DAY:un jour fixé, ORDER:à l'ordre de commencer, WEATHER:intempéries, OUR_LATE:notre retard, DAY_AMOUNT:montant par jour, DAY_RATE:part du contrat par jour, LEVELS:paliers, DAYS:jours ajoutés, WORKERS:ouvriers payés, ATTACHMENT:après l'attachement, CLIENT:client, US:nous, HIM:lui, BOTH:les deux, CONTROL:bureau de contrôle, CNSS:attestation CNSS, INSURANCE:assurance
+levels = Paliers
+page = Page du papier
+source = Origine | FIRST:contrat, CORRECTION:correction, AMENDMENT:avenant
+corrects_id = -
+amendment_id = Avenant | ref:sub_amendment
+from_on = À partir du | date
+reason = Motif
+typed_by = Saisi par | ref:app_user
+typed_at = Saisi le | time
+read_by = Relu par | ref:app_user
+read_at = Relu le | time
+
+[sub_day_added] Jours à ajouter (title = cause)
+contract_id = -
+first_day = Du | date
+last_day = Au | date
+cause = Pourquoi | WEATHER:Intempéries, OUR_LATE:Notre retard, OTHER:Autre
+note = Explication
+status = Réponse | ASKED:Demandé, ACCEPTED:Accepté, REFUSED:Refusé
+decision = Motif de la réponse
+decided_by = Décidé par | ref:app_user
+decided_at = Décidé le | time
 
 [sub_supply_term] Qui apporte quoi (title = kind)
 project_id = -

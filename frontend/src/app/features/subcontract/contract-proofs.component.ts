@@ -42,6 +42,7 @@ import { readNumber } from './subcontract-words';
           @if (p.canSign) {
             <div class="acts">
               <hydra-field label="Signé le" for="cp-day"><hydra-date-input inputId="cp-day" [value]="signedOn()" (valueChange)="signedOn.set($event)" /></hydra-field>
+              @if (askReason()) { <hydra-field label="Motif pour signer avec des questions ouvertes" for="cp-open"><input #w id="cp-open" class="hy-input" maxlength="300" [value]="reason()" (input)="reason.set(w.value)" /></hydra-field> }
               <hydra-button icon="sign" label="Marquer signé" [busy]="busy()" [disabled]="!signedOn()" (press)="sign()" />
             </div>
           }
@@ -131,6 +132,9 @@ export class ContractProofsComponent {
   protected readonly busy = signal(false);
   protected readonly dirty = signal(false);
   protected readonly signedOn = signal('');
+  /** T177 (CF7): only when the company asks a reason to sign a contract with open questions. */
+  protected readonly askReason = signal(false);
+  protected readonly reason = signal('');
   protected readonly approval = signal('');
   protected readonly approvedOn = signal('');
   protected readonly approvalRef = signal('');
@@ -174,7 +178,7 @@ export class ContractProofsComponent {
 
   protected async sign(): Promise<void> {
     const yes = await this.asker.ask({ title: 'Marquer ce contrat signé ?', text: 'Ses lignes, ses quantités et ses prix ne changeront plus que par un avenant.', yes: 'Oui, il est signé' });
-    if (yes) this.run(this.api.sign(this.contract(), this.signedOn(), this.page()!.version), 'Contrat marqué signé');
+    if (yes) this.run(this.api.sign(this.contract(), this.signedOn(), this.page()!.version, this.reason().trim() || null), 'Contrat marqué signé');
   }
 
   protected unsign(reason: string): void { this.run(this.api.unsign(this.contract(), reason, this.page()!.version), 'Signature retirée'); }
@@ -188,7 +192,7 @@ export class ContractProofsComponent {
     this.busy.set(true);
     call.subscribe({
       next: () => { this.busy.set(false); this.msgs.add({ severity: 'success', summary: done }); this.changed.emit(); },
-      error: e => { this.busy.set(false); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+      error: e => { this.busy.set(false); if (e?.error?.code === 'CONTROL_REASON_NEEDED') this.askReason.set(true); this.msgs.add({ severity: 'error', summary: 'Non enregistré', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
     });
   }
 }

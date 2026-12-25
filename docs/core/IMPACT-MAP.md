@@ -200,7 +200,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract` | V87 | subcontract | article, cash, dossier, field, machine, market, mobile, need, opening, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
+| `sub_contract_fact` | V173 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |
+| `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |
 | `sub_guarantee` | V156 | subcontract | cash |  |
 | `sub_statement_answer` | V162 | subcontract | cash |  |

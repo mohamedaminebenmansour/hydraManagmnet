@@ -79,6 +79,11 @@ public class MarketAccess {
         return jdbc.query(HEADER_SQL + " order by p.name", (rs, n) -> header(rs), me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), perm);
     }
 
+    /** Every market of the company, whoever asks: for a rule that must give the same day to everybody. Never shown as it is. */
+    List<Header> ofCompany(UUID orgId) {
+        return jdbc.query(HEADER_SQL + " order by m.created_at, m.id", (rs, n) -> header(rs), orgId, true, null, null);
+    }
+
     /** One market seen with this permission, else 404. */
     public Header header(AppUser me, UUID id, String perm) {
         return jdbc.query(HEADER_SQL + " and m.id = ?", (rs, n) -> header(rs), me.getOrgId(), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), perm, id)

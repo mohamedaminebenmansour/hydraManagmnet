@@ -442,6 +442,10 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 **D300 (25/12/2026, T186)**: the sounds of the chantier live in the file storage, the database keeps the fingerprint (`docs/modules/field/sons-gardes.md`). « Message privé »: who listens hides a sound at once, for everybody, the gérant too; only the gérant puts it back or deletes it for ever; the line stays. The delay of deletion is a setting, empty = never, seven days after the choice, and never while a request, a problem or a dispute is open. On a storage that does not last, the sounds stay in the database.
 Before a subcontractor is paid, the page also says how many things given to him still wait for a decision on his account: his due can only go down.
 
+**D301 (25/12/2026, T177)**: what a signed contract says is typed once, beside its paper, and drives the days, the day of payment and the warnings (`docs/modules/subcontract/contrat-faits.md`). The paper wins; three answers (a value, « rien n'est écrit », not answered);
+signed = frozen, then « Corriger » with a reason or an avenant, which does not go back. An answer that moves money counts only when a second person has read it beside the scan. A late amount is proposed with its calculation, never taken alone.
+`SubDues` is the only calculation of the day he is paid: « À payer », « Tiers », the 13 weeks and the contract read it. Default choices, each a question: calendar days (Y-07), levels in % of the guarantee (Y-08), whether these clauses are allowed (Y-09).
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

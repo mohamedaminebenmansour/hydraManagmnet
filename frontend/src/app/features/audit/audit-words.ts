@@ -161,6 +161,9 @@ export const ACTIONS: Record<string, string> = {
   SITE_TEST_NOTED: 'Essai noté sur le chantier', SITE_TEST_CHANGED: 'Essai du chantier modifié', SITE_TEST_RESULT: 'Résultat d\'un essai écrit', SITE_TEST_FILE_ADDED: 'Fichier joint à un essai',
   SITE_TEST_ACCEPTED: 'Essai du chantier devenu PV', SITE_TEST_GIVEN_BACK: 'Essai du chantier à corriger', SITE_TEST_CANCELLED: 'Essai du chantier annulé', SITE_TEST_SETTINGS_CHANGED: 'Règles des essais modifiées', SITE_TEST_KIND_CHANGED: 'Mesures d\'un essai modifiées',
   ARTICLE_TESTS_SAID: 'Essais demandés par article', QUALITY_TEST_RECORDED: 'PV d\'essai ajouté', QUALITY_TEST_CANCELLED: 'PV d\'essai annulé',
+  SUBCONTRACT_FACTS_SAVED: 'Réponses du contrat recopiées', SUBCONTRACT_FACTS_READ: 'Réponses du contrat relues', SUBCONTRACT_FACT_CORRECTED: 'Réponse du contrat corrigée d\'après le papier',
+  SUBCONTRACT_START_ORDER: 'Ordre de commencer noté', SUBCONTRACT_DAYS_ASKED: 'Jours à ajouter au contrat', SUBCONTRACT_DAYS_DECIDED: 'Jours à ajouter décidés',
+  SUBCONTRACT_LATE_PROPOSED: 'Retard proposé en déduction',
   SUBCONTRACT_PROOFS_CHANGED: 'Papiers du contrat modifiés', SUBCONTRACT_SIGNED: 'Contrat marqué signé', SUBCONTRACT_UNSIGNED: 'Signature du contrat retirée',
   ITEM_NEED_ADDED: 'Besoin du chantier ajouté', ITEM_NEED_REMOVED: 'Besoin du chantier retiré',
   // contrôle Excel

@@ -43,8 +43,8 @@ export function advanceError(way: AdvanceWay, value: number | null): string | nu
   return way === 'FIXED' && (value == null || value <= 0) ? 'Écrivez le montant repris à chaque situation.' : null;
 }
 
-export const SOURCES: Record<Source, string> = { STOCK: 'Fourni par nous', LENT: 'Prêté par nous', PAYMENT: 'Payé à sa place' };
-export const SOURCE_ICONS: Record<Source, IconName> = { STOCK: 'stock', LENT: 'delivery', PAYMENT: 'pay' };
+export const SOURCES: Record<Source, string> = { STOCK: 'Fourni par nous', LENT: 'Prêté par nous', PAYMENT: 'Payé à sa place', LATE: 'Retard' };
+export const SOURCE_ICONS: Record<Source, IconName> = { STOCK: 'stock', LENT: 'delivery', PAYMENT: 'pay', LATE: 'late' };
 
 /** What we give and deduct needs a price; what his contract says we lend free does not (QA-8). */
 export function priceMissing(c: Candidate, price: number | null): boolean {

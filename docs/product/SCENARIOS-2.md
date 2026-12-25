@@ -304,3 +304,58 @@ Played with `frontend/e2e/stories/25-private-sounds.mjs`: the real server and a 
 | A storage that does not last, or a full disk, would lose the voice | The voice stays in the database and moves when the storage works |
 
 **Not tried**: a storage of another company (S3), a disk of a real server, 2 GB of old sounds. The two delays (seven days, two hours) were moved by hand.
+
+## Step 30 — The facts of the contract beside the signed paper (T177)
+Played with `frontend/e2e/stories/30-contract-facts.mjs`: three contracts with invented figures (levels and a notice; paid after the client; a truck without a price), on the real server and the real pages.
+<!-- 30 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Achat | opens « Contrat » of a new contract | Ce que dit le contrat Projet Rien de ceci ne compte avant la signature. Voir les 13 questions sans réponse À vérifier Personne n'a recopié ce que dit le contrat. Recopier le contrat | OK |
+| mistake | Achat | forgets a figure and saves | What is missing is said; nothing typed is lost | OK |
+| good | Achat | copies the whole paper on one page, one « Enregistrer » | Écrit dans le papier ; Le 27/10/2026 ; 400 jours ; Intempéries ; 10 j : 2 % · 20 j : 4 % de la garantie ; 30 jours après l'attachement ; Attestation CNSS | OK |
+| mistake | Achat | typed 400 days for 40, sees it, types 40 before the signature | 40 jours | OK |
+| mistake | Achat and métreur | type the same contract at the same moment | the second is refused; kept: 10 jours avant | OK |
+| mistake | Achat | a delay of 0 day | 400 « Délai » : écrivez un nombre de jours, de 1 à 3650. | OK |
+| mistake | Achat | levels in the wrong order | 400 « S'il est en retard » : chaque palier commence après le précédent (en jours). | OK |
+| mistake | Achat | closes the page before « Enregistrer » | still 40 jours | OK |
+| good | Gérante | opens it before signing | Pas encore répondu : plafond du retard, si nous sommes en retard, qui accepte l'attachement, pertes de matériel acceptées, qui mesure le travail. | OK |
+| good | HYDRA | says the work done before the signature | Travail validé avant la signature : le 10/11/2026. | OK |
+| good | HYDRA | counts the days | 20 jours de retard, fin prévue le 05/12/2026. | OK |
+| good | Finance | opens « À payer »: the day of payment is not read by a second person | due: none | OK |
+| mistake | Achat | changes the delay after the signature | 409 Ce contrat est signé : corrigez d'après le papier, avec un motif, ou enregistrez un avenant. | OK |
+| mistake | Chef de projet | reads the answers while the signed paper is not in HYDRA | 409 Ajoutez d'abord le contrat signé : on relit une réponse à côté du papier. | OK |
+| mistake | Achat | reads its own typing without the right | 403 Vous n'avez pas cette permission | OK |
+| good | Chef de projet | reads the money answers beside the paper: « Tout relu » | 0 left to read; due 24/01/2027; Selon le contrat, situation n° 1 acceptée le 25/12/2026 + 30 j | OK |
+| good | HYDRA | the same day on « Tiers » and « À payer » | 24/01/2027 and 24/01/2027 | OK |
+| good | HYDRA | calculates the price of the late days | 20 jours de retard, palier « 20 j : 4 % » de la garantie (10 000,000 TND) | OK |
+| mistake | Chef de projet | presses « Proposer cette déduction » twice | 1 proposal; left to pay 5400 and 5400 | OK |
+| good | Gérante | decides « Déduire » | left 5000 on the contract, 5000 on « À payer » | OK |
+| good | HYDRA | the line of « Déductions » was made with 20 days: now 15 | 15 jours de retard, palier « 10 j : 2 % » de la garantie (10 000,000 TND). « Déductions » garde 400,000 TND : retirez cette ligne pour la recalculer | OK |
+| good | Conducteur, chef de projet | one asks 5 days of rain, the other accepts | 15 jours de retard, fin prévue le 10/12/2026 (5 jours ajoutés). | OK |
+| mistake | Conducteur | asks the same days again | 409 Ces jours sont déjà écrits, pour la même raison. | OK |
+| mistake | Conducteur | asks days that have not come | 400 Ces jours ne sont pas encore passés : ajoutez-les quand ils sont finis. | OK |
+| mistake | Achat, then chef de projet | typed 30 days, the paper says 60: corrected with a reason | 60 jours après l'attachement; « À payer » still 24/01/2027 until a person has read it | OK |
+| good | Gérante | reads the correction | « À payer »: 23/02/2027 | OK |
+| good | Gérante | types an avenant with its paper: 50 days, paid after 15 | 5 jours de retard, fin prévue le 20/12/2026 (5 jours ajoutés). 50 jours; the old work keeps 23/02/2027 | OK |
+| mistake | Gérante | an avenant that changes nothing | 400 Un avenant change au moins une réponse. | OK |
+| good | Achat | writes the day of the order to start | Fin prévue le 19/03/2027, reste 84 jours. | OK |
+| good | Finance | opens « À payer »: 80 % waits for the client | 9000 left; 7 200,000 TND : attend le paiement du client : pas encore de décompte pour cette période | OK |
+| mistake | Finance | pays all of it before the client has paid | Contrat ST-A-1 : attend le paiement du client : pas encore de décompte pour cette période. 1 800,000 TND seulement ne l'attend pas. | OK |
+| good | Gérante | opens the 13 weeks | in the weeks 1800 + 7200 + 5000, later 0 | OK |
+| good | Gérante | opens a hire before signing | Pas encore répondu : début des travaux, délai, jours qui ne comptent pas, s'il est en retard, plafond du retard, préavis pour demander le matériel, si nous sommes en retard, qui accepte l'attachement, papiers à donner av | OK |
+| good | HYDRA | a contract of before, without answers | 0 answers, days: nothing, late: nothing | OK |
+| mistake | Another company, another chantier, chef de chantier, bureau | try the address directly | 404 Contrat de sous-traitance introuvable. ; 403 Vous n'avez pas cette permission ; 403 Vous n'avez pas cette permission ; 403 Vous n'avez pas cette permission ; 404 Contrat de sous-traitance introuvable. | OK |
+| technical | Chef de projet | corrects an answer that does not exist | 404 Réponse introuvable : rechargez la page. | OK |
+| technical | Gérante | her sign-in ended while she types | 403; nothing written: true | OK |
+| good | HYDRA | the history | SUBCONTRACT_FACTS_READ 4, SUBCONTRACT_FACTS_SAVED 4, SUBCONTRACT_FACT_CORRECTED 1 | OK |
+<!-- /30 -->
+
+**Faults found while building, all corrected, story played from the start on the last build**
+
+| Fault | Correction |
+|---|---|
+| An avenant that changed only the page number was accepted: a new avenant with nothing in it | Refused: « Un avenant change au moins une réponse » |
+| The late amount was put in « Déductions » with 20 days; then 5 days of rain were accepted: the page showed 200, « Déductions » kept 400, and nothing said it | The page says it: « Déductions » garde 400,000 TND : retirez cette ligne pour la recalculer |
+| After « Enregistrer » the page stayed far below the answers, on another part of the contract | The page goes back to the beginning of the answers |
+
+**Not tried**: a real contract (all figures are invented), a lawyer's reading, three years of contracts on one chantier.

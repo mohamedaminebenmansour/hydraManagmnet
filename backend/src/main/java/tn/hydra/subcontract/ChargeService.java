@@ -224,7 +224,7 @@ public class ChargeService {
         String source = (String) row.get("source");
         version(row, r.version());
         BigDecimal price = r.unitPrice();
-        if ("PAYMENT".equals(source)) price = null;
+        if ("PAYMENT".equals(source) || "LATE".equals(source)) price = null;
         else {
             if (price == null) price = (BigDecimal) row.get("unit_price");
             if (!"LENT".equals(source) || price != null || "DEDUCT".equals(r.decision())) price(price);

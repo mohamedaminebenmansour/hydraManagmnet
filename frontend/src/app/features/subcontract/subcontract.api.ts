@@ -35,7 +35,7 @@ export type ReleaseBasis = 'RECEPTION_DEFINITIVE' | 'CAUTION';
 
 /** ST1: the lines of the account, calculated by the server. */
 export interface AccountLines {
-  contractAmount: number; works: number; vat: number; worksTtc: number; retention: number; supplied: number; paidForHim: number; due: number;
+  contractAmount: number; works: number; vat: number; worksTtc: number; retention: number; supplied: number; paidForHim: number; late?: number; due: number;
   paid: number; inCircuit: number; left: number; advancePaid: number; advanceCap: number; aboveCap: boolean; toDecide: number; toDecideCount: number;
   offered: number; handed: number; state: AccountState;
   /** T167: 0 when the advance is repaid at once; else what he received as an advance, and the part his next situations repay. */
@@ -55,7 +55,7 @@ export interface ContractLine {
 export interface Article { id: string; lot: string; articleNo: string | null; designation: string; unit: string | null; quantity: number | null }
 
 /** ST13: an avenant, final once saved. amount: change of the contract amount, in its basis (HT or TTC). */
-export interface Amendment { id: string; number: number; signedOn: string; object: string; amount: number; changes: string[]; createdBy: string | null; createdAt: string }
+export interface Amendment { id: string; number: number; signedOn: string; object: string; amount: number; changes: string[]; createdBy: string | null; createdAt: string; documentId?: string | null }
 
 export interface AmendmentRequest {
   signedOn: string | null; object: string; deltas: Qty[]; lines: LineRequest[]; version: number;
@@ -68,8 +68,8 @@ export interface Attachment {
   validatedBy: string | null; validatedAt: string | null; version: number; lines: Qty[];
 }
 
-/** LENT: our machine, our people or our fuel, said on the sheet of the day (T168). */
-export type Source = 'STOCK' | 'PAYMENT' | 'LENT';
+/** LENT: our machine, our people or our fuel, said on the sheet of the day (T168). LATE: the amount of his contract for late days, proposed by a person (T177). */
+export type Source = 'STOCK' | 'PAYMENT' | 'LENT' | 'LATE';
 export interface Charge {
   id: string; source: Source; refId: string; date: string | null; label: string; who: string | null; quantity: number | null; unit: string | null;
   unitPrice: number | null; amount: number; decision: Decision; note: string | null; cancelled: boolean; decidedBy: string | null; version: number;
@@ -220,7 +220,7 @@ export class SubcontractApi {
   proofs(id: string): Observable<Proofs> { return this.http.get<Proofs>(`${this.base}/${id}/proofs`); }
   invoices(id: string): Observable<InvoiceBoard> { return this.http.get<InvoiceBoard>(`${this.base}/${id}/invoices`); }
   saveProofs(id: string, r: ProofsRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/proofs`, r); }
-  sign(id: string, signedOn: string, version: number): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/sign`, { signedOn, version }); }
+  sign(id: string, signedOn: string, version: number, reason: string | null = null): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/sign`, { signedOn, version, reason }); }
   unsign(id: string, reason: string, version: number): Observable<void> { return this.http.post<void>(`${this.base}/${id}/proofs/unsign`, { reason, version }); }
   proofFile(id: string, paper: 'CONTRACT' | 'APPROVAL', file: File): Observable<void> {
     const f = new FormData();

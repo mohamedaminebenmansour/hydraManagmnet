@@ -34,7 +34,7 @@ public class AmendmentService {
 
     /** One avenant as the page shows it: what it moved, what it added, and the change of the contract amount. */
     public record AmendmentRow(UUID id, int number, LocalDate signedOn, String object, BigDecimal amount, List<String> changes,
-                               String createdBy, OffsetDateTime createdAt) {}
+                               String createdBy, OffsetDateTime createdAt, UUID documentId) {}
 
     private static final BigDecimal MAX = new BigDecimal("1000000000");
 
@@ -43,8 +43,10 @@ public class AmendmentService {
     private final ContractService contracts;
     private final AccountQuery query;
     private final EventLogService audit;
+    private final ContractFacts facts;
 
-    public AmendmentService(JdbcTemplate jdbc, SubcontractAccess access, ContractService contracts, AccountQuery query, EventLogService audit) {
+    public AmendmentService(JdbcTemplate jdbc, SubcontractAccess access, ContractService contracts, AccountQuery query, EventLogService audit, ContractFacts facts) {
+        this.facts = facts;
         this.jdbc = jdbc;
         this.access = access;
         this.contracts = contracts;
@@ -61,12 +63,8 @@ public class AmendmentService {
             throw new BusinessRuleException("SUBCONTRACT_NO_AMENDMENT_YET",
                     "Le contrat n'est pas signé et aucun attachement n'est validé : modifiez directement le contrat (« Modifier le contrat »).");
         }
-        String object = ContractService.clean(r.object());
-        if (object.length() < 2 || object.length() > 300) throw new BadRequestException("SUBCONTRACT_AMENDMENT_OBJECT", "Dites l'objet de l'avenant (2 à 300 caractères).");
-        if (r.signedOn() == null || r.signedOn().isAfter(LocalDate.now(SubcontractAccess.TUNIS)) || r.signedOn().getYear() < 2000
-                || (h.signedOn() != null && r.signedOn().isBefore(h.signedOn()))) {
-            throw new BadRequestException("SUBCONTRACT_AMENDMENT_DATE", "La date de l'avenant est entre la signature du contrat et aujourd'hui.");
-        }
+        String object = object(r.object());
+        date(h, r.signedOn());
         List<Delta> deltas = r.deltas() == null ? List.of() : r.deltas().stream().filter(d -> d.quantity() != null && d.quantity().signum() != 0).toList();
         List<LineRequest> added = r.lines() == null ? List.of() : r.lines();
         if (deltas.isEmpty() && added.isEmpty()) {
@@ -88,27 +86,51 @@ public class AmendmentService {
         }
         ContractService.checkLines(added, lines.size() + 1);
         contracts.checkArticles(me, h.projectId(), added);
-        // One avenant at a time per contract: its number follows the last one.
-        jdbc.queryForObject("select id from sub_contract where id = ? and org_id = ? for update", UUID.class, contractId, me.getOrgId());
-        int number = jdbc.queryForObject("select coalesce(max(number), 0) + 1 from sub_amendment where contract_id = ? and org_id = ?",
-                Integer.class, contractId, me.getOrgId());
-        UUID id = jdbc.queryForObject("""
-                insert into sub_amendment (org_id, contract_id, number, signed_on, object, created_by) values (?, ?, ?, ?, ?, ?) returning id
-                """, UUID.class, me.getOrgId(), contractId, number, Date.valueOf(r.signedOn()), object, me.getId());
+        UUID id = open(me, h, r.signedOn(), object);
         for (Delta d : deltas) {
             jdbc.update("insert into sub_amendment_line (org_id, amendment_id, contract_line_id, quantity_delta) values (?, ?, ?, ?)",
                     me.getOrgId(), id, d.contractLineId(), d.quantity());
         }
         int position = jdbc.queryForObject("select coalesce(max(position), 0) from sub_contract_line where contract_id = ?", Integer.class, contractId);
         for (LineRequest l : added) contracts.insertLine(me, contractId, ++position, l, id);
-        jdbc.update("update sub_contract set version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?", me.getId(), contractId, me.getOrgId());
-        audit.log("SUBCONTRACT_AMENDED", "sub_contract", contractId, "{\"number\":" + number + "}");
         return id;
     }
 
+    /** The avenant itself, without what it changes: a quantity and a line here, an answer of the contract in {@link FactService} (T177). One at a time per contract: its number follows the last one. */
+    UUID open(AppUser me, Header h, LocalDate signedOn, String text) {
+        String object = object(text);
+        date(h, signedOn);
+        jdbc.queryForObject("select id from sub_contract where id = ? and org_id = ? for update", UUID.class, h.id(), me.getOrgId());
+        int number = jdbc.queryForObject("select coalesce(max(number), 0) + 1 from sub_amendment where contract_id = ? and org_id = ?", Integer.class, h.id(), me.getOrgId());
+        UUID id = jdbc.queryForObject("insert into sub_amendment (org_id, contract_id, number, signed_on, object, created_by) values (?, ?, ?, ?, ?, ?) returning id",
+                UUID.class, me.getOrgId(), h.id(), number, Date.valueOf(signedOn), object, me.getId());
+        jdbc.update("update sub_contract set version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?", me.getId(), h.id(), me.getOrgId());
+        audit.log("SUBCONTRACT_AMENDED", "sub_contract", h.id(), "{\"number\":" + number + "}");
+        return id;
+    }
+
+    private static String object(String text) {
+        String object = ContractService.clean(text);
+        if (object.length() < 2 || object.length() > 300) throw new BadRequestException("SUBCONTRACT_AMENDMENT_OBJECT", "Dites l'objet de l'avenant (2 à 300 caractères).");
+        return object;
+    }
+
+    private static void date(Header h, LocalDate day) {
+        if (day == null || day.isAfter(LocalDate.now(SubcontractAccess.TUNIS)) || day.getYear() < 2000 || h.signedOn() != null && day.isBefore(h.signedOn())) {
+            throw new BadRequestException("SUBCONTRACT_AMENDMENT_DATE", "La date de l'avenant est entre la signature du contrat et aujourd'hui.");
+        }
+    }
+
     /** The avenants of a contract, newest first, each with its lines in words. */
-    List<AmendmentRow> list(UUID contractId) {
+    List<AmendmentRow> list(UUID orgId, UUID contractId) {
         Map<UUID, List<String>> changes = new HashMap<>();
+        Map<UUID, Integer> numbers = new HashMap<>();
+        jdbc.query("select id, number from sub_amendment where contract_id = ?", rs -> { numbers.put(rs.getObject(1, UUID.class), rs.getInt(2)); }, contractId);
+        if (!numbers.isEmpty()) {
+            List<ContractFacts.Fact> facts = this.facts.all(orgId, contractId);
+            numbers.forEach((a, n) -> facts.stream().filter(f -> "AMENDMENT".equals(f.source()) && n.equals(f.amendment()))
+                    .forEach(f -> changes.computeIfAbsent(a, k -> new ArrayList<>()).add(FactWords.label(f.kind()) + " : " + FactWords.said(f))));
+        }
         Map<UUID, BigDecimal> amounts = new HashMap<>();
         jdbc.query("""
                 select d.amendment_id, l.designation, l.unit, d.quantity_delta, round(d.quantity_delta * l.unit_price, 3)
@@ -131,13 +153,13 @@ public class AmendmentService {
             amounts.merge(a, rs.getBigDecimal(5), BigDecimal::add);
         }, contractId);
         return jdbc.query("""
-                select a.id, a.number, a.signed_on, a.object, coalesce(u.full_name, u.email), a.created_at
+                select a.id, a.number, a.signed_on, a.object, coalesce(u.full_name, u.email), a.created_at, a.document_id
                   from sub_amendment a left join app_user u on u.id = a.created_by
                  where a.contract_id = ? order by a.number desc
                 """, (rs, n) -> {
             UUID a = rs.getObject(1, UUID.class);
             return new AmendmentRow(a, rs.getInt(2), rs.getDate(3).toLocalDate(), rs.getString(4), amounts.getOrDefault(a, BigDecimal.ZERO),
-                    changes.getOrDefault(a, List.of()), rs.getString(5), rs.getObject(6, OffsetDateTime.class));
+                    changes.getOrDefault(a, List.of()), rs.getString(5), rs.getObject(6, OffsetDateTime.class), rs.getObject(7, UUID.class));
         }, contractId);
     }
 }

@@ -123,6 +123,9 @@
 /api/subcontracts/charges/{cid} = sub_charge
 /api/subcontracts/disputes/{id} = sub_dispute
 /api/subcontracts/{id} = sub_contract
+/api/subcontracts/{id}/facts/amendment/{amendment} = sub_amendment
+/api/subcontracts/{id}/facts/days/{days} = sub_day_added
+/api/subcontracts/{id}/facts/{fact} = sub_contract_fact
 /api/tags/{id} = tag
 /api/tax-rates/{id} = tax_rate
 /api/tickets/{id} = ticket
