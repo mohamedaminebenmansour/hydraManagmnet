@@ -20,6 +20,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { VoiceOriginComponent } from '@app/features/voice/voice-origin.component';
 import { amountOf } from './need-ask.component';
 import { NeedAct, NeedApi, NeedChoice, NeedDetail, NeedRow, NeedStore } from './need.api';
 import { NEED_STATES, count, needTitle } from './need-words';
@@ -27,7 +28,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
 /** T164: one request. First where it is and who has it; then what this person can do now, and nothing else; then what was done. */
 @Component({
   selector: 'app-need-panel',
-  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent],
+  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open">
@@ -41,6 +42,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
             @if (d.item && d.item !== r.what) { <p><b>Matériel :</b> {{ d.item }}</p> }
             @if (d.note) { <p><b>Note :</b> {{ d.note }}</p> }
             @if (d.voice) { <audio controls preload="none" [src]="'/api/site-requests/' + r.id + '/voice'" aria-label="Message vocal"></audio> }
+            <app-voice-origin [target]="r.id" />
             @if (d.photos.length) { <div class="photos">@for (p of d.photos; track p) { <a [href]="photo(p)" target="_blank" rel="noopener"><img [src]="photo(p)" alt="Photo de la demande" loading="lazy" /></a> }</div> }
             @if (d.answers.length) {
               <ul class="said" aria-label="Ce que HYDRA sait">@for (a of d.answers; track a.text) { <li [class.look]="a.tone === 'look'"><hydra-icon [name]="a.tone === 'look' ? 'late' : 'info'" /> {{ a.text }}</li> }</ul>

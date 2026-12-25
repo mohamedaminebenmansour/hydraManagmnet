@@ -62,7 +62,7 @@ public class BlockersQuery {
     private static final String BOX_LEFT = "BOX_LEFT";
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     /** Work given by a right: the gérant may always do it, so the gérant is named only when no other person can. */
-    private static final List<String> BY_RIGHT = List.of("BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY", "SITE_NEED");
+    private static final List<String> BY_RIGHT = List.of("BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY", "SITE_NEED", "VOICE");
 
     private record Person(UUID id, String name, LocalDate absentUntil) {
         boolean absent() { return absentUntil != null; }
@@ -227,7 +227,7 @@ public class BlockersQuery {
         }
         return switch (rs.getString("subject_type")) {
             case "CASH_TRANSIT", "CASH_COUNT", "CASH_SIGN" -> "La caisse n'a pas de responsable avec un compte actif";
-            case "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY" -> "Le demandeur n'a plus de compte";
+            case "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "VOICE_REPLY" -> "Le demandeur n'a plus de compte";
             default -> "Il faut une deuxième personne avec ce droit";
         };
     }

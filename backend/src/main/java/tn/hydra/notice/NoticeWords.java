@@ -24,6 +24,8 @@ final class NoticeWords {
             word("SITE_REQUEST", "Demande du chantier à décider", "Demandes du chantier à décider"),
             word("SITE_NEED", "Demande du chantier à servir", "Demandes du chantier à servir"),
             word("NEED_WHY", "Demande urgente à expliquer", "Demandes urgentes à expliquer"),
+            word("VOICE", "Message du chantier à écouter", "Messages du chantier à écouter"),
+            word("VOICE_REPLY", "Question du bureau sur votre message", "Questions du bureau sur vos messages"),
             word("BANK_APPROVAL", "Ligne de banque à valider", "Lignes de banque à valider"),
             word("MONEY_CHECK", "Argent reçu ou envoyé, à valider", "Opérations d'argent à valider"),
             word("MONEY_REQUEST", "Argent demandé par un chantier", "Demandes d'argent des chantiers"),

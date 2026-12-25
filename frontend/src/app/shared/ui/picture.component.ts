@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 /** The drawings of `public/pictures`, the same as in the phone app. One drawing, one meaning; a wrong name does not build. */
-export type PictureName = 'approve' | 'backfill' | 'bank' | 'bill' | 'bl' | 'clock' | 'collect' | 'concrete' | 'count' | 'delivery' | 'dig' | 'digger'
+export type PictureName = 'approve' | 'backfill' | 'bank' | 'bill' | 'bl' | 'clock' | 'collect' | 'concrete' | 'count' | 'danger' | 'delivery' | 'dig' | 'digger'
   | 'driver' | 'invoice' | 'labour' | 'layPipe' | 'manhole' | 'mason' | 'money' | 'order' | 'paper' | 'pay' | 'pipeman' | 'problem' | 'pump'
-  | 'receipt' | 'site' | 'stockout' | 'test' | 'transfer' | 'valve' | 'work';
+  | 'receipt' | 'say' | 'site' | 'stockout' | 'test' | 'transfer' | 'valve' | 'work';
 
 /** `<hydra-picture name="pay" />`: for a daily act or a trade, always with its word beside it. Small signs stay `hydra-icon`. */
 @Component({

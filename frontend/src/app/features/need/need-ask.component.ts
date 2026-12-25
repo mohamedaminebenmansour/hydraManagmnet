@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MessageService } from 'primeng/api';
-import { Subject, Subscription, catchError, debounceTime, of, switchMap } from 'rxjs';
+import { Observable, Subject, Subscription, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { Choice } from '@app/core/models/site-entry.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
@@ -14,7 +14,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { PictureComponent } from '@app/shared/ui/picture.component';
 import { VoiceRecorderComponent } from '@app/shared/voice-recorder.component';
-import { NeedAnswer, NeedApi, NeedChoice, NeedKind, NeedStart } from './need.api';
+import { NeedAnswer, NeedApi, NeedChoice, NeedKind, NeedStart, NewNeed } from './need.api';
 import { NEED_KINDS } from './need-words';
 
 const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], teams: [], boxes: [] };
@@ -28,10 +28,11 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
   imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, PhotosComponent, PickComponent, PictureComponent, VoiceRecorderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel title="J'ai besoin de…" [(open)]="open" [dirty]="dirty()">
+    <hydra-panel [title]="through() ? 'Créer la demande' : 'J\\'ai besoin de…'" [(open)]="open" [dirty]="dirty()">
       <div class="form" (input)="dirty.set(true)">
+        <ng-content />
         <div class="kinds" role="radiogroup" aria-label="De quoi avez-vous besoin ?">
-          @for (k of kinds; track k.value) {
+          @for (k of kinds(); track k.value) {
             <button type="button" role="radio" [attr.aria-checked]="kind() === k.value" (click)="choose(k.value)"><hydra-picture [name]="k.picture" />{{ k.label }}</button>
           }
         </div>
@@ -72,8 +73,10 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
                 @for (a of answers(); track a.text) { <li [class.look]="a.tone === 'look'"><hydra-icon [name]="a.tone === 'look' ? 'late' : 'info'" /> {{ a.text }}</li> }
               </ul>
             }
-            <hydra-photos label="Photo" hint="si c'est plus simple" [(files)]="files" />
-            <app-voice-recorder (recorded)="voice.set($event); dirty.set(true)" (recording)="recording.set($event)" />
+            @if (!through()) {
+              <hydra-photos label="Photo" hint="si c'est plus simple" [(files)]="files" />
+              <app-voice-recorder (recorded)="voice.set($event); dirty.set(true)" (recording)="recording.set($event)" />
+            }
             <label class="urgent"><input type="checkbox" [checked]="urgent()" (change)="urgent.set($any($event.target).checked); dirty.set(true)" /> <strong>Urgent</strong> <span>le chantier est arrêté ou va s'arrêter</span></label>
             <details>
               <summary>Dire plus <small>(jour, travail, sous-traitant)</small></summary>
@@ -95,7 +98,7 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
         }
         @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
       </div>
-      <hydra-button foot kind="main" icon="send" label="Envoyer la demande" [busy]="busy()" [disabled]="!kind() || recording()" (press)="send()" />
+      <hydra-button foot kind="main" [icon]="through() ? 'ok' : 'send'" [label]="through() ? 'Créer la demande' : 'Envoyer la demande'" [busy]="busy()" [disabled]="!kind() || recording()" (press)="send()" />
     </hydra-panel>
   `,
   styles: `
@@ -121,8 +124,10 @@ export class NeedAskComponent {
   private readonly msgs = inject(MessageService);
   private readonly gone = inject(DestroyRef);
   readonly sent = output<void>();
+  /** T176: another page sends it, with the message it was heard in (shown above the form). No photo, no voice and no money then. */
+  readonly through = input<((need: NewNeed) => Observable<unknown>) | null>(null);
 
-  protected readonly kinds = NEED_KINDS;
+  protected readonly kinds = computed(() => this.through() ? NEED_KINDS.filter(k => k.value !== 'MONEY') : NEED_KINDS);
   protected readonly open = signal(false);
   protected readonly dirty = signal(false);
   protected readonly busy = signal(false);
@@ -157,6 +162,7 @@ export class NeedAskComponent {
   /** Same id until the server answers: a double press or a retry after a cut never makes two requests. */
   private id = '';
   private reading: Subscription | null = null;
+  private wanted = '';
   private readonly look = new Subject<void>();
 
   constructor() {
@@ -167,13 +173,14 @@ export class NeedAskComponent {
     effect(() => { if (this.files().length) untracked(() => this.dirty.set(true)); });
   }
 
-  show(sites: Choice[], site = ''): void {
+  show(sites: Choice[], site = '', known: { kind?: NeedKind | null; urgent?: boolean; partyId?: string | null } = {}): void {
     this.id = crypto.randomUUID();
-    this.kind.set(null);
+    this.kind.set(known.kind ?? null);
+    this.wanted = known.partyId ?? '';
     this.sites.set(sites);
     this.noSite.set(!sites.length);
     this.clear();
-    this.files.set([]); this.voice.set(null); this.urgent.set(false); this.day.set(''); this.article.set(null); this.team.set(''); this.note.set('');
+    this.files.set([]); this.voice.set(null); this.urgent.set(!!known.urgent); this.day.set(''); this.article.set(null); this.team.set(''); this.note.set('');
     this.problem.set('');
     this.dirty.set(false);
     this.site.set('');
@@ -188,7 +195,7 @@ export class NeedAskComponent {
     this.reading?.unsubscribe();
     if (!id) return;
     this.reading = this.api.start(id).pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: s => { this.start.set(s); this.box.set(s.boxes[0]?.id ?? ''); this.read.set(true); this.look.next(); },
+      next: s => { this.start.set(s); this.box.set(s.boxes[0]?.id ?? ''); this.read.set(true); if (s.teams.some(t => t.id === this.wanted)) this.team.set(this.wanted); this.look.next(); },
       error: e => this.problem.set(serverMessage(e, 'Les listes ne se chargent pas. Vous pouvez écrire ce qu\'il vous faut.')),
     });
   }
@@ -219,10 +226,11 @@ export class NeedAskComponent {
       : { ...base, what: c ? null : this.what().trim() || null, itemId: material ? c?.id ?? null : null, resourceId: material ? null : c?.id ?? null, quantity: kind === 'OTHER' ? null : amountOf(this.quantity()) || (material ? null : 1),
         unit: material && !c ? this.unit().trim() || null : null, neededOn: this.day() || null, urgent: this.urgent(), articleId: this.article()?.id ?? null, partyId: this.team() || null, note: this.note().trim() || null, voice: this.voice() };
     this.busy.set(true);
-    this.api.send(body, kind === 'MONEY' ? [] : this.files()).pipe(takeUntilDestroyed(this.gone)).subscribe({
+    const through = this.through();
+    (through ? through(body) : this.api.send(body, kind === 'MONEY' ? [] : this.files())).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: () => {
         this.busy.set(false); this.dirty.set(false); this.open.set(false);
-        this.msgs.add({ severity: 'success', summary: 'Demande envoyée', detail: 'Cette page dit à tout moment chez qui elle est.' });
+        this.msgs.add({ severity: 'success', summary: through ? 'Demande créée' : 'Demande envoyée', detail: through ? 'Elle suit le même chemin qu\'une demande écrite.' : 'Cette page dit à tout moment chez qui elle est.' });
         this.sent.emit();
       },
       error: e => { this.busy.set(false); this.problem.set('Pas envoyé. ' + serverMessage(e, 'Appuyez de nouveau : ce que vous avez écrit est gardé.')); },
@@ -235,7 +243,7 @@ export class NeedAskComponent {
     if (!this.site()) return 'Choisissez le chantier.';
     if (this.kind() === 'MONEY') return !this.box() ? 'L\'argent se demande pour une caisse que vous tenez.' : !this.amount() ? 'Écrivez combien.' : !this.what().trim() ? 'Dites pour quoi.' : '';
     const shown = this.files().length > 0 || !!this.voice();
-    if (!this.what().trim() && !shown) return 'Dites ce qu\'il vous faut, avec un mot, une photo ou la voix.';
+    if (!this.what().trim() && !shown) return this.through() ? 'Écrivez ce que la personne demande.' : 'Dites ce qu\'il vous faut, avec un mot, une photo ou la voix.';
     if (Number.isNaN(q)) return 'La quantité n\'est pas un nombre.';
     return this.kind() === 'MATERIAL' && !q && (!!this.chosen() || !shown) ? 'Écrivez combien il en faut.' : '';
   }

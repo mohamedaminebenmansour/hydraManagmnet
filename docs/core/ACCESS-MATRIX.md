@@ -98,6 +98,7 @@ Every job can work (V125, V126, T110 to T113, T59). Proof: `JobRightsTest`, `Sit
 - `PAPER_SEND` (V147, T148, D268): hands in the photo of a paper and reads what it became, never an amount. Each role that has `FIELD_CREATE`, and direction, QA, HSE, document control; not the outside accountant nor the subcontractor. An invoice paper is decided with `INVOICE_WRITE`, a delivery paper with `STOCK_MOVE`. Proof: `PaperToInvoiceTest`.
 - `QUALITY_WRITE`: tests of quality, page `/essais`. Gérant, QA. `SITE_DAY_READ`: sheets of the day. Who has `FIELD_CREATE` or `FIELD_CHECK`, and direction, QA, HSE.
 - `MACHINE_READ`: machines and « En panne »; who has `SITE_DAY_READ`, and the mechanic. `MACHINE_REPAIR`: gérant, conducteur, chef de chantier, mécanicien (T171).
+- `VOICE_LISTEN`: hears the messages of the chantiers and makes a request or a problem of them; at the start, who has `FIELD_CHECK`, and Bureau, Achat, Magasin, Chef de chantier (T176). « Qui écoute ? » is changed by the gérant or `ORG_SETTINGS`, and by the chef de projet for a chantier of theirs.
 - `TICKET_WRITE` for chef de chantier, QA, HSE; `TICKET_READ` and `STOP_DECLARE` for HSE; `CTL_READ` for finance.
 - Two more default roles: **Magasinier** (`MAGASIN`: stock and its places, chooses the articles without creating them (T136), deliveries, problems; no price, no money) and **Métreur** (`METREUR`: bordereau with prices, décompte and attachement in
   draft, check of the entries; never issues a bill, no cash, no bank).

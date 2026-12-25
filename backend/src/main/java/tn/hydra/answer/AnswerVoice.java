@@ -17,7 +17,7 @@ public class AnswerVoice {
     public record Sound(String contentType, byte[] content) {}
 
     /** One minute of speech of a browser is under 500 KB. */
-    static final int MAX_BYTES = 2 * 1024 * 1024;
+    public static final int MAX_BYTES = 2 * 1024 * 1024;
 
     private final JdbcTemplate jdbc;
 
@@ -38,11 +38,17 @@ public class AnswerVoice {
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("VOICE_NOT_FOUND", "Message vocal introuvable."));
     }
 
-    /** The first bytes say what it is: the browsers record in one of these three. */
     private static String type(byte[] b) {
+        String t = soundType(b);
+        if (t == null) throw new BadRequestException("VOICE_TYPE", "Ce fichier n'est pas un message vocal.");
+        return t;
+    }
+
+    /** The first bytes say what it is, never its name: the browsers and WhatsApp record in one of these three. Null: not a sound. */
+    public static String soundType(byte[] b) {
         if (b.length > 12 && "ftyp".equals(new String(b, 4, 4, StandardCharsets.US_ASCII))) return "audio/mp4";
         if (b.length > 4 && (b[0] & 0xFF) == 0x1A && (b[1] & 0xFF) == 0x45 && (b[2] & 0xFF) == 0xDF && (b[3] & 0xFF) == 0xA3) return "audio/webm";
         if (b.length > 4 && "OggS".equals(new String(b, 0, 4, StandardCharsets.US_ASCII))) return "audio/ogg";
-        throw new BadRequestException("VOICE_TYPE", "Ce fichier n'est pas un message vocal.");
+        return null;
     }
 }

@@ -8,12 +8,12 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 ## 2. Where the code is
 | What | Where |
 |---|---|
-| Backend | `backend/src/main/java/tn/hydra/field/`; « J'ai besoin de… » `need/` (T164, `besoin.md`) |
-| Screens | `frontend/src/app/features/field/`, `features/need/` |
-| Pages | `/besoins` (T164), `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
-| API | `/api/field-entries`, `/api/site-days`, `/api/site-teams`, `/api/site-requests`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
+| Backend | `backend/src/main/java/tn/hydra/field/`; « J'ai besoin de… » `need/` (T164, `besoin.md`); « À écouter » `voice/` (T176, `a-ecouter.md`) |
+| Screens | `frontend/src/app/features/field/`, `features/need/`, `features/voice/` |
+| Pages | `/a-ecouter` (T176), `/besoins` (T164), `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
+| API | `/api/field-entries`, `/api/site-days`, `/api/site-teams`, `/api/site-requests`, `/api/voices`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
 | Tables | `site_entry`, `site_media`, `site_day`, `site_day_line`, `site_resource`, `site_resource_rate` (V126), `site_condition`, `site_day_condition` (V127), `site_problem`, `site_problem_media` (V137), `site_day_phone` (V138), `site_team`, `site_team_line` (V151), `site_request`, `site_request_photo`, `site_request_act` (V153) |
-| Permissions | `FIELD_CHECK`, `FIELD_CREATE`, `PAPER_SEND` (V147), `SITE_DAY_READ` |
+| Permissions | `VOICE_LISTEN` (V166), `FIELD_CHECK`, `FIELD_CREATE`, `PAPER_SEND` (V147), `SITE_DAY_READ` |
 | Tests | `backend/src/test/java/tn/hydra/field/` |
 
 ## 3. Rules not to break
@@ -44,6 +44,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 8. `docs/modules/field/papiers.md` — a paper becomes an invoice, a receipt or a refusal, PA1–PA8, D268
 9. `docs/modules/field/heures-par-metier.md` — `/heures`, hours by trade and by article (T170), HM1–HM6, D289
 10. `docs/modules/field/engins.md` — `/engins`, breakdowns, mechanic, hired machine against its invoice (T171), EN1–EN9, D290
+11. `docs/modules/field/a-ecouter.md` — `/a-ecouter`, a voice, a WhatsApp file or a call becomes a request or a problem (T176), VO-1 to VO-15, D293
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130), with pictures and refusals for people who do not read (T140, T141).

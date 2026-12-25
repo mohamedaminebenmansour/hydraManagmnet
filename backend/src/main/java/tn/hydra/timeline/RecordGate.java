@@ -105,6 +105,7 @@ public class RecordGate {
             case LETTER -> letters.one(me, id) != null;
             case SITE_ENTRY -> entries.detail(me, id) != null;
             case SITE_REQUEST -> exists("select 1 from site_request t where t.id = ? and t.org_id = ? and hydra_sees_request(t.id, ?)", id, me.getOrgId(), me.getId());
+            case SITE_MESSAGE -> exists("select 1 from site_message t where t.id = ? and t.org_id = ? and hydra_sees_message(t.id, ?)", id, me.getOrgId(), me.getId());
             case SITE_DAY -> days.sheet(me, id) != null;
             case SITE_TEAM -> exists("select 1 from site_team t where t.id = ? and t.org_id = ? and hydra_sees_project(t.project_id, ?, 'SITE_DAY_READ')", id, me.getOrgId(), me.getId());
             // Its breakdowns are in the history: all of them must be on chantiers this person sees.

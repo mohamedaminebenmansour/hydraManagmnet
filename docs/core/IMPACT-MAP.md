@@ -9,7 +9,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `answer_voice` | V142 | answer | field, mobile, need |  |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, tax, ticket, timeline, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | opening, period, process |  |
@@ -115,7 +115,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `number_format` | V121 | common | — |  |
 | `organization` | V1 | config | cash, dossier, letter, market, organization, purchase, subcontract, tax, user, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
-| `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline | ⚠ |
+| `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
 | `password_token` | V52 | auth | — |  |
 | `payment_allocation` | V70 | cash | check, dossier, period, withholding |  |
@@ -137,9 +137,9 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_template_step` | V17 | cash, process | dossier, need, project | ⚠ |
 | `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
-| `project` | V5 | config, project | article, cash, check, common, cost, document, dossier, event, field, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, tax, ticket, timeline, user, withholding |  |
+| `project` | V5 | config, project | article, cash, check, common, cost, document, dossier, event, field, guard, home, letter, machine, market, need, opening, organization, period, process, purchase, quality, security, start, stock, subcontract, tax, ticket, timeline, user, voice, withholding |  |
 | `project_article` | V105 | project | article, market, mobile, need, purchase, quality, stock, subcontract |  |
-| `project_member` | V8 | config, project | document, field, mobile, process, role, security, ticket, user |  |
+| `project_member` | V8 | config, project | document, field, mobile, process, role, security, ticket, user, voice |  |
 | `project_process_template` | V18 | process | project |  |
 | `project_role_assignee` | V27 | process | project |  |
 | `project_start_skip` | V108 | project | — |  |
@@ -160,9 +160,12 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_entry` | V76 | field | article, cash, dossier, mobile, period, process |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
+| `site_message` | V166 | voice | timeline |  |
+| `site_message_link` | V166 | voice | — |  |
+| `site_message_part` | V166 | voice | — |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
-| `site_request` | V153 | need | process, timeline |  |
+| `site_request` | V153 | need | process, timeline, voice |  |
 | `site_request_act` | V153 | need | — |  |
 | `site_request_photo` | V153 | need | — |  |
 | `site_resource` | V126 | field | article, machine, mobile, need, subcontract, timeline |  |
@@ -191,7 +194,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, project, start, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, dossier, field, machine, market, mobile, need, opening, project, start, stock, tax |  |
+| `sub_contract` | V87 | subcontract | article, cash, dossier, field, machine, market, mobile, need, opening, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_line` | V87 | subcontract | article, field, tax |  |
@@ -207,10 +210,11 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |
 | `tax_rate_use` | V109 | tax | — |  |
-| `ticket` | V1 | config, process, ticket | cash, mobile, user | ⚠ |
+| `ticket` | V1 | config, process, ticket | cash, mobile, user, voice | ⚠ |
 | `ticket_attachment` | V49 | mobile, ticket | — | ⚠ |
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
 | `user_role` | V1 | config, user | cash, field, process, project, role, security, start, ticket |  |
+| `voice_setting` | V166 | voice | — |  |
 | `withholding_certificate` | V116 | market, withholding | timeline | ⚠ |
 | `withholding_settlement` | V116 | withholding | cash |  |

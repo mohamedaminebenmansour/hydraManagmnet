@@ -27,7 +27,7 @@ describe('Machines and breakdowns (T171)', () => {
 
   it('gives the mechanic four big buttons, the machines first', () => {
     const rights = ['MACHINE_READ', 'MACHINE_REPAIR', 'FIELD_CREATE', 'PAPER_SEND', 'TICKET_READ', 'TICKET_WRITE', 'PROJECT_READ'];
-    expect(homeTiles(p => rights.includes(p)).tiles.map(t => t.short)).toEqual(['Engins', 'J\'ai besoin de…', 'Déposer un papier', 'Problème']);
+    expect(homeTiles(p => rights.includes(p)).tiles.map(t => t.short)).toEqual(['Engins', 'Dire', 'Déposer un papier', 'Problème']);
   });
 
   it('puts the stopped machine first, and asks what was done before « Réparé »', () => {

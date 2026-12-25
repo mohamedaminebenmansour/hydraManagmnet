@@ -52,6 +52,7 @@ class RecordNames {
             Map.entry("sub_contract", "(select p.name from party p where p.id = t.party_id)"),
             Map.entry("site_resource", "t.name"),
             Map.entry("site_request", "t.what"),
+            Map.entry("site_message", "coalesce((select coalesce(u.full_name, u.email) from app_user u where u.id = t.sender_id), (select p.name from party p where p.id = t.party_id), t.sender_name)"),
             Map.entry("stock_move", "'Sortie du ' || to_char(t.move_date, 'DD/MM/YYYY')"),
             Map.entry("site_team", "t.name"),
             Map.entry("site_condition", "t.label"),

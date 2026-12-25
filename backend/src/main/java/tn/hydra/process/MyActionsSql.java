@@ -235,6 +235,17 @@ final class MyActionsSql {
                   from site_request_now sq join project qj on qj.id = sq.project_id
                  where sq.org_id = me.org_id and sq.state = 'SERVE' and (me.sees_all or hydra_request_turn(sq.project_id, sq.serve, sq.serve_by, me.id))
                 union all
+                -- T176: a message of the chantier waits for who listens; a question waits for who spoke
+                select vm.id, null::uuid, vm.project_id, vj.name, 'VOICE', vm.id, 'Message du chantier', case vm.status when 'ASKED' then 'Réponse attendue' else 'À écouter' end, 'PENDING', null::text,
+                       vm.waits_since, null::timestamptz, vm.late, coalesce(vu.full_name, vu.email, vt.name, vm.sender_name), null::numeric, 'TODO'
+                  from site_message_now vm join project vj on vj.id = vm.project_id left join app_user vu on vu.id = vm.sender_id left join party vt on vt.id = vm.party_id
+                 where vm.org_id = me.org_id and (vm.status = 'OPEN' or vm.status = 'ASKED' and vm.sender_id is null) and (me.sees_all or hydra_message_turn(vm.project_id, vm.held_by, me.id))
+                union all
+                select va.id, null::uuid, va.project_id, aj.name, 'VOICE_REPLY', va.id, 'Votre message', 'Répondre à la question du bureau', 'PENDING', null::text,
+                       va.waits_since, null::timestamptz, va.late, null::text, null::numeric, 'TODO'
+                  from site_message_now va join project aj on aj.id = va.project_id
+                 where va.org_id = me.org_id and va.status = 'ASKED' and va.sender_id is not null and (me.sees_all or va.sender_id = me.id)
+                union all
                 select sw.id, null::uuid, sw.project_id, wj.name, 'NEED_WHY', sw.id, 'Demande urgente',
                        'Dire pourquoi c''était urgent', 'PENDING', null::text, sw.accepted_at, null::timestamptz, sw.explain_before < now(), sw.what, null::numeric, 'TODO'
                   from site_request sw join project wj on wj.id = sw.project_id
