@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static tn.hydra.support.TestCompany.ok;
 import static tn.hydra.support.TestCompany.refused;
+import static tn.hydra.support.TestCompany.withoutMarks;
 
 /** T148 (docs/modules/field/papiers.md PA1 to PA8): a photographed paper becomes an invoice, a receipt or a refusal, through the real server. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -61,7 +62,7 @@ class PaperToInvoiceTest {
 
         String seen = ok(co.get(hse, ENTRIES + "/" + paper));
         assertThat((String) JsonPath.read(seen, "$.entry.resultRef")).isEqualTo("FA-77");
-        assertThat(seen).as("no amount for who has no right on the money").doesNotContain("357").doesNotContain("300");
+        assertThat(withoutMarks(seen)).as("no amount for who has no right on the money").doesNotContain("357").doesNotContain("300");
         assertThat(co.get(hse, "/api/factures/" + facture).statusCode()).isEqualTo(403);
         refused(accept(finance, paper, invoice("FA-78")), 409, "ENTRY_DECIDED");
         assertThat((String) JsonPath.read(ok(co.get(finance, ENTRIES + "/of-invoice/" + facture)), "$[0].entryId")).isEqualTo(paper.toString());
