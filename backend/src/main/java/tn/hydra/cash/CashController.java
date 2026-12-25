@@ -281,7 +281,9 @@ public class CashController {
 
     /** CSV-quote a single cell value (RFC 4180 style, ';'-delimited for FR Excel). */
     private static String csv(String v) {
-        if (v == null) return "";
+        if (v == null || v.isEmpty()) return "";
+        // T188 (MP7): a label that begins with one of these is run as a formula by Excel when the CSV is opened.
+        if ("=+-@\t\r".indexOf(v.charAt(0)) >= 0) v = "'" + v;
         if (v.contains(";") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
             return "\"" + v.replace("\"", "\"\"") + "\"";
         }

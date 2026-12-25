@@ -28,7 +28,6 @@ import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 import tools.jackson.databind.ObjectMapper;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.*;
@@ -51,7 +50,7 @@ import java.util.regex.Pattern;
  * becomes the first element of section_path. Sheets without a header row
  * (e.g. "Résultat attendu") are skipped.
  *
- * <p>Accepts .xls (HSSF) and .xlsx (XSSF) via {@link WorkbookFactory}.
+ * <p>Accepts .xls (HSSF) and .xlsx (XSSF) via {@link tn.hydra.common.ExcelFile}.
  */
 @Service
 public class BordereauImportService {
@@ -348,7 +347,7 @@ public class BordereauImportService {
             throw new BusinessRuleException("INVALID_FORMAT",
                     "Le fichier doit être au format .xls ou .xlsx (Excel).");
 
-        // Parse with WorkbookFactory (handles both .xls and .xlsx).
+        // Both .xls and .xlsx.
         List<ParsedSheet> sheets;
         try {
             sheets = parseWorkbook(file.getBytes());
@@ -526,11 +525,11 @@ public class BordereauImportService {
     }
 
     // ═══════════════════════════════════════════════════════════════
-    // EXCEL PARSING (multi-sheet, WorkbookFactory)
+    // EXCEL PARSING (multi-sheet)
     // ═══════════════════════════════════════════════════════════════
 
      static List<ParsedSheet> parseWorkbook(byte[] bytes) throws IOException {
-        Workbook wb = WorkbookFactory.create(new ByteArrayInputStream(bytes));
+        Workbook wb = tn.hydra.common.ExcelFile.open(bytes);
         List<ParsedSheet> sheets = new ArrayList<>();
         FormulaEvaluator evaluator = wb.getCreationHelper().createFormulaEvaluator();
 

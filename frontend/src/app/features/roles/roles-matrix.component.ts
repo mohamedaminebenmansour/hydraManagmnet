@@ -8,15 +8,15 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { LoadingComponent } from '@app/shared/ui/loading.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { RoleRow, SCOPE_WORDS } from './role-scope';
+import { csvCell } from '../../shared/csv-cell';
 
 /** « Peut voir les documents » → « Voir les documents »: a column of a hundred « Peut » says nothing. */
 export const rightText = (code: string): string => { const s = (PERM_SENTENCES[code] ?? code).replace(/^Peut /, ''); return s[0].toUpperCase() + s.slice(1); };
 
 export function matrixCsv(roles: RoleRow[]): string {
-  const cell = (s: string) => `"${s.replace(/"/g, '""')}"`;
   const lines = [['Droit', ...roles.map(r => r.label)], ['Chantiers visibles', ...roles.map(r => SCOPE_WORDS[r.scope])],
     ...PERM_GROUPS.flatMap(g => g.ids.map(p => [rightText(p), ...roles.map(r => (r.permissions.includes(p) ? 'Oui' : ''))]))];
-  return '\uFEFF' + lines.map(l => l.map(cell).join(';')).join('\r\n');
+  return '\uFEFF' + lines.map(l => l.map(csvCell).join(';')).join('\r\n');
 }
 
 /** Who may do what: every right against every role. Read only; a role is changed on its own page. On a phone, one role at a time. */

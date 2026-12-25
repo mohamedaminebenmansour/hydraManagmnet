@@ -81,6 +81,12 @@ public class GlobalExceptionHandler {
                 .body(new ApiError("FILE_TOO_LARGE", "Fichier trop volumineux"));
     }
 
+    /** A page or a program that sends no file where one is expected: its mistake, not a fault of HYDRA. */
+    @ExceptionHandler({org.springframework.web.multipart.MultipartException.class, org.springframework.web.HttpMediaTypeNotSupportedException.class})
+    public ResponseEntity<ApiError> notAFile(Exception e) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(new ApiError("NOT_A_FILE", "HYDRA n'a pas reçu ce qu'il attendait. Rechargez la page et choisissez le fichier à nouveau."));
+    }
+
     // Method security denies must stay 403; without this the generic handler below
     // would turn them into 500.
     @ExceptionHandler(AccessDeniedException.class)

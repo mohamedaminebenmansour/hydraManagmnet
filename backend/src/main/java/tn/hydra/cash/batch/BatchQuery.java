@@ -319,7 +319,7 @@ public class BatchQuery {
                 """, (rs, i) -> new Source(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), me.getOrgId(), box, me.getId(), usual);
     }
 
-    /** CB7: the account that sent the last money to this box; else the office box. */
+    /** CB7: the account that sent the last money to this box; else the office box; else nothing is proposed (T188: a company without an office box could not open its relevés). */
     UUID usualSource(UUID box) {
         return jdbc.queryForList("""
                 select coalesce(
@@ -327,7 +327,7 @@ public class BatchQuery {
                       and m.status in ('POSTED', 'IN_TRANSIT') and m.reverses_id is null order by m.movement_date desc, m.created_at desc limit 1),
                   (select c.id from cash_pot c where c.org_id = p.org_id and c.type = 'COMPANY' and c.active and c.id <> p.id order by c.created_at limit 1))
                   from cash_pot p where p.id = ?
-                """, UUID.class, box).stream().findFirst().orElse(null);
+                """, UUID.class, box).stream().filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     // ---- shared figures ----

@@ -100,7 +100,7 @@ public class BankPotService {
     public HolderResponse setHolder(Authentication auth, UUID potId, HolderRequest req) {
         AppUser me = me(auth);
         List<Map<String, Object>> box = jdbc.queryForList(
-                "select type, holder_id from cash_pot where id = ? and org_id = ? for update", potId, me.getOrgId());
+                "select type, holder_id from cash_pot where id = ? and org_id = ? and (type <> 'PROJECT' or hydra_sees_pot(id, ?)) for update", potId, me.getOrgId(), me.getId());
         if (box.isEmpty()) throw new ResourceNotFoundException("POT_NOT_FOUND", "Caisse introuvable");
         if ("BANK".equals(box.get(0).get("type"))) {
             throw new BadRequestException("BANK_HAS_NO_HOLDER", "Un compte bancaire n'a pas de porteur.");

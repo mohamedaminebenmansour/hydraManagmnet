@@ -29,6 +29,8 @@ What every module uses: company isolation, history of every change, events, numb
 - What a company does before a bill, a subcontractor's work or an order is a setting (D229, `guard/`, `controles.md`): the module finds the facts and gives them to `ControlGate`; it never decides alone to warn or to block.
 - A new kind of balance typed at the start joins `opening/StartingBalanceQuery` and its page shows `<app-start-mark>` (D246, `soldes-de-depart.md`).
 - What a new company must fill is read in the records, never ticked (T157, `start/`, `mise-en-route.md`). A new thing without which HYDRA does not work adds its need in `CompanyStartQuery` and its words in `start-words.ts`.
+- Every address is tried by the wrong person (T188, D295, `mauvaise-personne.md`): a new `{part}` is said in `wrong-person/ids.txt`, a new door is read in `doors.txt`; an address with `{projectId}` passes by `SiteDoor`.
+- An Excel somebody gives is opened by `common/ExcelFile` only, and a word of a CSV is written by `shared/csv-cell.ts` or `CashController.csv` (T188).
 - A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
 - A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 

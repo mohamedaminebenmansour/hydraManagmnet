@@ -206,7 +206,7 @@ final class MyActionsSql {
                    and (me.is_owner or (exists (
                          select 1 from user_role ur6 join role_permission rp6 on rp6.role_id = ur6.role_id
                           where ur6.user_id = me.id and rp6.permission_id = 'CASH_GAP_DECIDE')
-                        and eg.holder_id is distinct from me.id))
+                        and eg.holder_id is distinct from me.id and hydra_sees_pot(eg.pot_id, me.id)))
                 union all
                 select pr.id, null::uuid, null::uuid, 'Bureau', 'PARTY_RIB', pr.party_id, 'RIB d''un tiers',
                        'RIB à vérifier et à valider', 'PENDING', null::text, pr.proposed_at, null::timestamptz,

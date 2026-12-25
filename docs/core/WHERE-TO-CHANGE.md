@@ -14,6 +14,8 @@
 | Who receives a step, the substitute, giving a step to someone else | 🔧 | `B/process/run/StepAssignee.java`, `B/process/run/StepRights.java`, `B/process/run/StepReassign.java` | `T/process/ApprovalLifeTest.java`, `T/process/ApprovalPersonTest.java` |
 | What happens when a request starts, is approved or refused | 🔧 | `B/process/run/RequestStart.java`, `B/process/run/StepApproval.java`, `B/process/run/StepRefusal.java` | `T/process/ProcessApprovalModeAllTest.java`, `T/cash/PaymentFacadeFlowTest.java` |
 | Something new that can be approved | 🔧 | Copy `B/purchase/PurchaseOrderApproval.java` (it implements `ProcessSubjectHandler`) | `T/purchase/BcApprovalTest.java` |
+| Who opens an address that names a chantier (the permission and the chantier) | 🔧 | `B/security/SiteDoor.java` | `T/security/WrongPersonTest.java` |
+| How big an Excel may be | 🔧 | `B/common/ExcelFile.java` | `T/common/ExcelFileTest.java` |
 | What a job may do | ⚙ | Screen `/roles` | `T/security/RoleMatrixTest.java`, `T/security/AccessMatrixTest.java` |
 
 ## 2. Money

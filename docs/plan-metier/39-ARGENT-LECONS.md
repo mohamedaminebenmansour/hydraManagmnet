@@ -429,6 +429,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D293 (25/12/2026, T176)**: the site keeps its habit (WhatsApp, a call) and the office does the typing. A message changes nothing alone; it always has an owner; playing it takes it in hand; the record made from it goes through the same door as a typed one. HYDRA does not listen (D160 stands).
 **D294 (25/12/2026, T182)**: the voice and the request of the chantier are the first steps of « Le dossier », each for who may hear or see it. A finished message can be reopened by who listens; nothing made from it is erased.
+
+**D295 (25/12/2026, T188)**: an address that names a chantier asks for the permission **and this chantier** in one place (`SiteDoor`), for every module. The addresses of the whole company are written one by one with their reason (`company-wide.txt`).
 Before a subcontractor is paid, the page also says how many things given to him still wait for a decision on his account: his due can only go down.
 
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,

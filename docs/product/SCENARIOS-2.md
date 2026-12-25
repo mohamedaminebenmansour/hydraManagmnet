@@ -59,3 +59,33 @@ To play one: start the server (8080) and the built front (3000) on an empty data
 **Not a fault, checked**: a person of the role Bureau reads the voices of every chantier. The ready role is made for the whole company; a chef de chantier of another chantier gets « not found ».
 
 **Not tried**: a real WhatsApp file from a real telephone (the sounds are made here, in the same format); the share menu of a real Android phone.
+
+## Step 27 — Every address tried by the wrong person (T188)
+<!-- 27 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef de projet | makes a version of the bordereau of his chantier | 200, « Version 1 » | OK |
+| good | Chef de projet | adds an ouvrage on his chantier | Lot commun R1 | OK |
+| good | Achat | imports an Excel of articles | the line « Bride DN 200 » is shown before it is saved | OK |
+| mistake | Gérant and Chef de projet | approve the same payment at the same second, one of them presses twice | 1 accepted; the others read « Cette étape a déjà été traitée par une autre personne. » | OK |
+| mistake | Chef de projet of PRJ-A | deletes an ouvrage of PRJ-B, where he does not work | 404 Chantier introuvable. | OK |
+| mistake | Chef de projet of PRJ-A | makes a version of the bordereau of PRJ-B | 404 Chantier introuvable. | OK |
+| mistake | Chef de projet of PRJ-A | opens the page of PRJ-B from a link somebody sent him | Chantier introuvable, ou vous ne le voyez pas. | OK |
+| mistake | Chef de chantier | types the address of the bank forecast | / | OK |
+| mistake | Finance | names who holds the money, which only the gérant and the direction do | 403 Vous n'avez pas cette permission | OK |
+| mistake | Gérant | gives a holder to a bank account | 400 Un compte bancaire n'a pas de porteur. | OK |
+| mistake | Bureau 2, who left the company | goes on with the page still open | 401 | OK |
+| technical | Achat | gives an Excel of 60 KB that becomes 60 MB once opened | Ce fichier Excel a trop de lignes pour HYDRA. Gardez seulement la feuille utile, supprimez les lignes vides du bas, puis réessayez. | OK |
+| technical | Achat | gives an Excel of 200 000 lines | 400 Ce fichier Excel a trop de lignes pour HYDRA. Gardez seulement la feuille utile, supprimez les lignes vides du bas, puis réessayez. | OK |
+| technical | Achat | gives a text renamed .xlsx | 400 Ce fichier Excel ne peut pas être lu. Enregistrez-le en .xlsx ou en CSV et réessayez. | OK |
+| technical | A program | sends words where a file is expected | 415 HYDRA n'a pas reçu ce qu'il attendait. Rechargez la page et choisissez le fichier à nouveau. | OK |
+| technical | Somebody | writes « =2+3 » at the start of a label, the gérant opens the export in Excel | 2026-12-25;;ST-1 Terrassement;;'=2+3 Avance ST-1;OUT;VIREMENT;;;700.000;TND;DRAFT;PRJ-A Conduite nord | OK |
+| technical | Gérant of another company | tries the addresses of the payment, its dossier, the PDF of the dossier, its bon, the chantier, the bordereau | 404, 404, 404, 404, 404, 404 | OK |
+| technical | Chef de chantier of PRJ-B | tries the same addresses | 403, 404, 404, 403, 404, 404 | OK |
+| technical | Gérant of another company | ties his bordereau to a document that is not his | 404 Document introuvable sur ce chantier. | OK |
+| technical | Somebody without sign-in | asks for the list of the chantiers | 401 | OK |
+| technical | Somebody without sign-in | opens the link of a payment | /login | OK |
+| good | Everybody | the server still answers after these files | 200 | OK |
+<!-- /27 -->
+
+The 820 addresses themselves are tried by `WrongPersonTest` at each run of the tests, not by this story: `docs/modules/platform/mauvaise-personne.md` has the rules, the eleven faults it found and their corrections.

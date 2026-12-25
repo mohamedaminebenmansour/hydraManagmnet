@@ -30,7 +30,7 @@ public abstract class ServerTest {
     @Autowired private PasswordEncoder encoder;
 
     private final HttpClient http = HttpClient.newHttpClient();
-    private final String secret = UUID.randomUUID().toString();
+    protected final String secret = UUID.randomUUID().toString();
 
     /** The company the next records and people belong to. */
     protected UUID org;
@@ -86,6 +86,9 @@ public abstract class ServerTest {
         return send(HttpRequest.newBuilder(uri(path)).header("Cookie", session).GET());
     }
 
+    /** The same address, asked as another kind of file. */
+    protected HttpResponse<String> getAs(String session, String path, String accept) { return send(HttpRequest.newBuilder(uri(path)).header("Cookie", session).header("Accept", accept).GET()); }
+
     protected HttpResponse<String> put(String session, String path, String body) { return write(session, path, "PUT", body); }
 
     protected HttpResponse<String> post(String session, String path, String body) { return write(session, path, "POST", body); }
@@ -117,14 +120,21 @@ public abstract class ServerTest {
         return send(request(session, path, "multipart/form-data; boundary=" + b).POST(HttpRequest.BodyPublishers.ofByteArrays(parts)));
     }
 
+    /** One call of {@link Addresses}. session null: nobody is signed in. */
+    protected HttpResponse<String> call(String session, Addresses.Call c) {
+        String who = session == null ? "nobody=1" : session;
+        if (c.form()) return form(who, c.path(), c.part() == null ? "nothing" : c.part(), c.json(), c.file() == null ? "nothing" : c.file(), List.of(new Sent("p.png", "image/png", PHOTO)));
+        return c.method().equals("GET") ? get(who, c.path()) : write(who, c.path(), c.method(), c.json());
+    }
+
     private HttpRequest.Builder request(String session, String path, String type) {
         String csrf = UUID.randomUUID().toString();
         return HttpRequest.newBuilder(uri(path)).header("Content-Type", type).header("X-XSRF-TOKEN", csrf).header("Cookie", "XSRF-TOKEN=" + csrf + "; " + session);
     }
 
-    private URI uri(String path) { return URI.create("http://127.0.0.1:" + port + path); }
+    protected URI uri(String path) { return URI.create("http://127.0.0.1:" + port + path); }
 
-    private HttpResponse<String> send(HttpRequest.Builder request) {
+    protected HttpResponse<String> send(HttpRequest.Builder request) {
         try {
             return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
         } catch (Exception e) {

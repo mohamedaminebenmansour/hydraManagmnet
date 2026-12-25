@@ -89,7 +89,11 @@ public class ControleExcelReader {
         }
         XSSFWorkbook wb;
         try {
-            wb = new XSSFWorkbook(xlsx);
+            byte[] data = xlsx.readAllBytes();
+            tn.hydra.common.ExcelFile.check(data);
+            wb = new XSSFWorkbook(new java.io.ByteArrayInputStream(data));
+        } catch (tn.hydra.exception.BadRequestException e) {
+            throw e;
         } catch (Exception e) {
             throw new BusinessRuleException("IMPORT_FORMAT", "Le fichier Excel ne peut pas être lu.");
         }

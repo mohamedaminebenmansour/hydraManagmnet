@@ -1,5 +1,6 @@
 package tn.hydra.project;
 
+import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.event.DomainEventService;
 import tn.hydra.event.EventType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -155,6 +156,8 @@ public class BordereauService {
 
         if (body.label() == null || body.label().isBlank())
             throw new BusinessRuleException("REQUIRED_FIELDS", "Le libellé de la version est obligatoire");
+        if (body.documentId() != null && jdbc.queryForList("select 1 from document d join doc_folder f on f.id = d.folder_id where d.id = ? and d.org_id = ? and f.project_id = ?", body.documentId(), me.getOrgId(), projectId).isEmpty())
+            throw new ResourceNotFoundException("DOCUMENT_NOT_FOUND", "Document introuvable sur ce chantier.");
 
         // Find the current active version (to copy lines from).
         List<Map<String, Object>> active = jdbc.queryForList("""

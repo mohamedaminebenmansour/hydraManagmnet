@@ -38,14 +38,13 @@ public class ForecastItems {
         this.audit = audit;
     }
 
-    /** The lines in force, for the forecast. projectName only when this person may see the chantier. */
+    /** The lines in force, for the forecast. projectId and projectName only when this person may see the chantier. */
     List<Item> list(AppUser me) {
         return jdbc.query("""
-                select i.id, i.direction, i.label, i.amount, i.due_date, i.repeat_until, i.project_id,
-                       case when ? or hydra_sees_project(p.id, ?, 'PROJECT_READ') then p.name end, i.note, i.version, coalesce(u.full_name, u.email)
-                  from cash_forecast_item i left join project p on p.id = i.project_id join app_user u on u.id = i.created_by
+                select i.id, i.direction, i.label, i.amount, i.due_date, i.repeat_until, p.id, p.name, i.note, i.version, coalesce(u.full_name, u.email)
+                  from cash_forecast_item i left join project p on p.id = i.project_id and hydra_sees_project(p.id, ?, 'PROJECT_READ') join app_user u on u.id = i.created_by
                  where i.org_id = ? and i.archived_at is null order by i.due_date, i.label
-                """, (rs, n) -> item(rs), Boolean.TRUE.equals(me.getIsOwner()), me.getId(), me.getOrgId());
+                """, (rs, n) -> item(rs), me.getId(), me.getOrgId());
     }
 
     @Transactional
@@ -67,9 +66,9 @@ public class ForecastItems {
         int n = jdbc.update("""
                 update cash_forecast_item set direction = ?, label = ?, amount = ?, due_date = ?, repeat_until = ?, project_id = ?, note = ?,
                        version = version + 1, updated_by = ?, updated_at = now()
-                 where id = ? and org_id = ? and archived_at is null and version = ?
+                 where id = ? and org_id = ? and archived_at is null and version = ? and (project_id is null or hydra_sees_project(project_id, ?, 'PROJECT_READ'))
                 """, r.direction(), clean(r.label()), r.amount(), Date.valueOf(r.dueDate()), r.repeatUntil() == null ? null : Date.valueOf(r.repeatUntil()),
-                r.projectId(), note(r.note()), me.getId(), id, me.getOrgId(), r.version());
+                r.projectId(), note(r.note()), me.getId(), id, me.getOrgId(), r.version(), me.getId());
         if (n == 0) gone(me, id);
         audit.log("FORECAST_ITEM_CHANGED", "cash_forecast_item", id, "{}");
         return one(me, id);
@@ -80,15 +79,15 @@ public class ForecastItems {
         if (version == null) throw new BadRequestException("VERSION_MISSING", "Version manquante : rechargez la page.");
         int n = jdbc.update("""
                 update cash_forecast_item set archived_at = now(), version = version + 1, updated_by = ?, updated_at = now()
-                 where id = ? and org_id = ? and archived_at is null and version = ?
-                """, me.getId(), id, me.getOrgId(), version);
+                 where id = ? and org_id = ? and archived_at is null and version = ? and (project_id is null or hydra_sees_project(project_id, ?, 'PROJECT_READ'))
+                """, me.getId(), id, me.getOrgId(), version, me.getId());
         if (n == 0) gone(me, id);
         audit.log("FORECAST_ITEM_REMOVED", "cash_forecast_item", id, "{}");
     }
 
     private void gone(AppUser me, UUID id) {
-        Boolean exists = jdbc.queryForObject("select exists (select 1 from cash_forecast_item where id = ? and org_id = ? and archived_at is null)",
-                Boolean.class, id, me.getOrgId());
+        Boolean exists = jdbc.queryForObject("select exists (select 1 from cash_forecast_item where id = ? and org_id = ? and archived_at is null and (project_id is null or hydra_sees_project(project_id, ?, 'PROJECT_READ')))",
+                Boolean.class, id, me.getOrgId(), me.getId());
         if (!Boolean.TRUE.equals(exists)) throw new ResourceNotFoundException("FORECAST_ITEM_NOT_FOUND", "Ligne de prévision introuvable.");
         throw new BusinessRuleException("FORECAST_ITEM_CHANGED", "Une autre personne vient de changer cette ligne. Rechargez la page, puis recommencez.");
     }

@@ -19,6 +19,7 @@ import { userStatusVisual } from './user-status';
 import { LeaveDialogComponent } from './leave-dialog.component';
 import { UserPanelComponent } from './user-panel.component';
 import { UserCreateDialogComponent } from './user-create-dialog.component';
+import { csvCell } from '../../shared/csv-cell';
 
 @Component({
     selector: 'app-users',
@@ -471,7 +472,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
       (u.projectNames ?? []).join(', '),
       this.statusVisual(u.status).label,
       u.lastLoginAt ?? ''
-    ].map(v => `"${(v ?? '').replace(/"/g, '""')}"`).join(';'));
+    ].map(csvCell).join(';'));
     const csv = '\uFEFF' + header.join(';') + '\n' + lines.join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
