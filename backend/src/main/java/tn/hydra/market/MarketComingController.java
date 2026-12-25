@@ -1,5 +1,6 @@
 package tn.hydra.market;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -27,11 +28,30 @@ public class MarketComingController {
     private final MarketAccess access;
     private final MarketComing coming;
     private final MarketComingService service;
+    private final MarketOwed owed;
 
-    public MarketComingController(MarketAccess access, MarketComing coming, MarketComingService service) {
+    public MarketComingController(MarketAccess access, MarketComing coming, MarketComingService service, MarketOwed owed) {
+        this.owed = owed;
         this.access = access;
         this.coming = coming;
         this.service = service;
+    }
+
+    /** « On nous doit » (T149), the other side of « À payer ». */
+    @GetMapping("/owed")
+    @PreAuthorize("hasAuthority('PERM_MARKET_READ')")
+    public MarketOwed.Page owed(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String kind, @RequestParam(required = false) String state,
+                                @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
+        return owed.list(access.me(auth), new MarketOwed.Filter(projectId, kind, state, q), page, size);
+    }
+
+    @GetMapping("/owed/export")
+    @PreAuthorize("hasAuthority('PERM_MARKET_READ')")
+    public ResponseEntity<byte[]> exportOwed(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String kind, @RequestParam(required = false) String state,
+                                             @RequestParam(required = false) String q, Authentication auth) {
+        return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"on-nous-doit.xlsx\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(owed.export(access.me(auth), new MarketOwed.Filter(projectId, kind, state, q)));
     }
 
     @GetMapping("/{id}/coming")

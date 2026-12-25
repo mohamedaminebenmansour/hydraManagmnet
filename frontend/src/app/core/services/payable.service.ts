@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { InvoicePage, UninvoicedPage } from '@app/core/models/payable.model';
+import { InvoicePage, OwedPage, PayablePage, UninvoicedPage } from '@app/core/models/payable.model';
 
 type Params = Record<string, string | string[]>;
 
@@ -18,12 +18,22 @@ export class PayableService {
     return this.http.get('/api/factures/export', { params, responseType: 'blob' });
   }
 
-  toPay(params: Params): Observable<InvoicePage> {
-    return this.http.get<InvoicePage>('/api/payables', { params });
+  /** « On doit » (T149). */
+  toPay(params: Params): Observable<PayablePage> {
+    return this.http.get<PayablePage>('/api/payables', { params });
   }
 
   exportToPay(params: Params): Observable<Blob> {
     return this.http.get('/api/payables/export', { params, responseType: 'blob' });
+  }
+
+  /** « On nous doit » (T149), MARKET_READ. */
+  owed(params: Params): Observable<OwedPage> {
+    return this.http.get<OwedPage>('/api/markets/owed', { params });
+  }
+
+  exportOwed(params: Params): Observable<Blob> {
+    return this.http.get('/api/markets/owed/export', { params, responseType: 'blob' });
   }
 
   withoutInvoice(params: Params): Observable<UninvoicedPage> {

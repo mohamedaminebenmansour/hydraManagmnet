@@ -33,7 +33,7 @@ describe('Tiers (T75)', () => {
 
   it('without the right of a payer: no column, no zero, no word about a debt', async () => {
     const { el } = await start([], false);
-    expect(el.textContent).not.toMatch(/Factures à payer|0,000|doit/);
+    expect(el.textContent).not.toMatch(/À payer|0,000|doit/);
   });
 
   it('looks for the same company before creating a second one', async () => {

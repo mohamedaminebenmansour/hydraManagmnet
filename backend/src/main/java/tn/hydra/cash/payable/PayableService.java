@@ -64,9 +64,11 @@ public class PayableService {
     private final FactureQuery factures;
     private final PaymentFacade payments;
     private final AllocationService allocations;
+    private final PayableQuery owed;
 
     public PayableService(JdbcTemplate jdbc, AppUserRepository users, FactureQuery factures, PaymentFacade payments,
-                          AllocationService allocations) {
+                          AllocationService allocations, PayableQuery owed) {
+        this.owed = owed;
         this.jdbc = jdbc;
         this.users = users;
         this.factures = factures;
@@ -74,12 +76,12 @@ public class PayableService {
         this.allocations = allocations;
     }
 
-    public FactureQuery.FacturePage toPay(Authentication auth, FactureQuery.Filter f, int page, int size) {
-        return factures.list(me(auth), PERMISSION, f, page, size);
+    public PayableQuery.Page toPay(Authentication auth, PayableQuery.Filter f, int page, int size) {
+        return owed.list(me(auth), PERMISSION, f, page, size);
     }
 
-    public byte[] exportToPay(Authentication auth, FactureQuery.Filter f) {
-        return factures.export(me(auth), PERMISSION, f);
+    public byte[] exportToPay(Authentication auth, PayableQuery.Filter f) {
+        return owed.export(me(auth), PERMISSION, f);
     }
 
     @Transactional

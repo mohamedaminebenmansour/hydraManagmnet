@@ -180,7 +180,7 @@ class ForecastTest {
         assertThat(assumed).containsExactly(true);
         assertThat(JsonPath.<List<Integer>>read(f, "$.plan.lines[?(@.label == 'Facture FA-SANS')].week")).containsExactly(1);
         assertThat(JsonPath.<List<Number>>read(f, "$.plan.lines[?(@.source == 'DATED')].out").stream().map(Number::intValue).toList()).containsExactly(7000);
-        assertThat(JsonPath.<List<String>>read(f, "$.sentence")).contains("1 facture sans échéance : date supposée à 30 jours.",
+        assertThat(JsonPath.<List<String>>read(f, "$.sentence")).contains("1 montant à payer sans échéance : date supposée à 30 jours.",
                 "Aucune entrée d'argent prévue : ajoutez l'argent attendu des clients.");
         assertThat(get(owner, API + "/export").statusCode()).isEqualTo(200);
     }

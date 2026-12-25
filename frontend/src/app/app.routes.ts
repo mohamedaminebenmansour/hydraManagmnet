@@ -103,6 +103,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/cash/payable/payables.component').then(m => m.PayablesComponent) },
       { path: 'tresorerie/a-payer/sans-facture', canActivate: [permGuard(PERM.CASH_SUBMIT)],
         loadComponent: () => import('./features/cash/payable/uninvoiced.component').then(m => m.UninvoicedComponent) },
+      { path: 'tresorerie/a-payer/on-nous-doit', canActivate: [permGuard(PERM.MARKET_READ)],
+        loadComponent: () => import('./features/cash/payable/owed-to-us.component').then(m => m.OwedToUsComponent) },
       { path: 'tresorerie/bons', canActivate: [permGuard(PERM.CASH_READ)],
         loadComponent: () => import('./features/cash/voucher/vouchers.component').then(m => m.VouchersComponent) },
       { path: 'tresorerie/reglages-paiement', canActivate: [permGuard(PERM.ORG_SETTINGS)],

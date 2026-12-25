@@ -108,13 +108,14 @@ class SubInvoiceTest extends WebCompany {
     void anAttachement_hasOneLivingInvoice_andACancelledOneFreesIt() {
         String s = work(1000);
         String small = validated("F-3", 9950, s);                                   // 50 less, under 1 %: nothing is asked
-        assertThat(toPay()).isEqualByComparingTo("9950");
-        assertThat(left()).isEqualByComparingTo("10000");
+        assertThat(toPay("INVOICE")).isEqualByComparingTo("9950");
+        assertThat(toPay("SUBCONTRACT")).isEqualByComparingTo("50");                // T149: owed, and no paper says it yet
+        everyPageSays("10000");
         String again = invoice("F-4", 10000);
         assertThat(join(gerant, again, s).body()).contains("SITUATION_INVOICED").contains("F-3");
         ok(post(gerant, "/api/factures/" + small + "/cancel", "{\"reason\":\"Erreur\"}"));
-        assertThat(toPay()).isEqualByComparingTo("0");
-        assertThat(left()).isEqualByComparingTo("10000");                           // the debt never was on the paper
+        assertThat(toPay("INVOICE")).isEqualByComparingTo("0");
+        everyPageSays("10000");                                                     // the debt never was on the paper
         ok(join(gerant, again, s));
         ok(post(gerant, "/api/factures/" + again + "/validate", "{}"));
         everyPageSays("10000");
@@ -142,7 +143,8 @@ class SubInvoiceTest extends WebCompany {
         assertThat(JsonPath.<Integer>read(ok(get(gerant, "/api/subcontracts/" + contract + "/invoices")), "$.toReceive")).isEqualTo(1);
         assertThat(left()).isEqualByComparingTo("20000");
         validated("F-8", 10000, s);
-        assertThat(toPay()).isEqualByComparingTo("10000");
+        assertThat(toPay("INVOICE")).isEqualByComparingTo("10000");
+        everyPageSays("20000");                                                     // T149: the rest of the starting position is owed too
         String start = JsonPath.<List<String>>read(ok(get(gerant, "/api/subcontracts/" + contract + "/invoices")), "$.situations[?(@.opening == true)].id").get(0);
         validated("F-OLD", 30000, start);
         everyPageSays("20000");                                                     // 40 000 of paper, 20 000 due
@@ -220,14 +222,17 @@ class SubInvoiceTest extends WebCompany {
         BigDecimal owed = num(ok(get(gerant, "/api/parties/list?type=SUB")), "$.totalOwed");
         assertThat(owed).as("Tiers").isEqualByComparingTo(amount);
         assertThat(forecast()).as("Prévision").isEqualByComparingTo(amount);
+        assertThat(num(ok(get(gerant, "/api/home")), "$.money.owed")).as("Accueil").isEqualByComparingTo(amount);
     }
 
     private BigDecimal left() { return num(ok(get(gerant, "/api/subcontracts/" + contract)), "$.account.left"); }
 
+    private BigDecimal toPay(String kind) { return num(ok(get(gerant, "/api/payables?kind=" + kind)), "$.totalLeft"); }
+
     private BigDecimal toPay() { return num(ok(get(gerant, "/api/payables")), "$.totalLeft"); }
 
     private BigDecimal forecast() {
-        List<Object> out = JsonPath.read(ok(get(gerant, "/api/cash/insight/forecast")), "$.plan.lines[?(@.source == 'FACTURE')].out");
+        List<Object> out = JsonPath.read(ok(get(gerant, "/api/cash/insight/forecast")), "$.plan.lines[?(@.source == 'FACTURE' || @.source == 'SUBCONTRACT')].out");
         return out.stream().map(x -> new BigDecimal(x.toString())).reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 

@@ -10,7 +10,7 @@ import { CASH_MANIFEST } from '../cash.manifest';
 import { ALERTS, amountText } from '../state/alert-words';
 import { Forecast, ForecastLine } from './forecast.api';
 import { ForecastComponent } from './forecast.component';
-import { axis, day, lineLink, lowLook, lineNote, lowNote, matches, monthsText, shortMoney, trialText, weekState, weekText, withMove } from './forecast-words';
+import { axis, day, lineLink, lowLook, lineNote, lowNote, matches, monthsText, shortMoney, toPayText, trialText, weekState, weekText, withMove } from './forecast-words';
 import { itemErrors } from './item-dialog.component';
 import { taxError } from './tax-dialog.component';
 
@@ -41,6 +41,14 @@ const forecast = (o: Partial<Forecast> = {}): Forecast => ({
 });
 
 describe('Prévision: words, checks and links (T31)', () => {
+  it('says the total of « À payer », and the part these weeks do not show (T149)', () => {
+    const p = forecast().plan;
+    expect(toPayText(p)).toBe('');
+    expect(flat(toPayText({ ...p, toPay: 21700 }))).toBe('À payer en tout : 21 700,000 TND.');
+    expect(flat(toPayText({ ...p, toPay: 21700, toPayLater: 700 }))).toBe('À payer en tout : 21 700,000 TND, dont 700,000 TND après ces 13 semaines.');
+    expect(lineLink(line({ source: 'SUBCONTRACT', refId: 'c1' }))).toEqual({ link: '/sous-traitants/c1' });
+  });
+
   it('names each week and the point bas with words, never a colour alone (PV7)', () => {
     expect(day('2027-01-05')).toBe('05/01/2027');
     expect(weekText('2027-01-05', '2027-01-11')).toBe('du 05/01 au 11/01');

@@ -16,7 +16,7 @@ import tn.hydra.cash.insight.FlowQuery;
 import tn.hydra.cash.insight.SiteMoney;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.process.MyActionsService;
-import tn.hydra.purchase.FactureQuery;
+import tn.hydra.cash.payable.PayableQuery;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -89,7 +89,7 @@ public class CompanyDashboardQuery {
     private final AlertQuery alerts;
     private final AlertRules rules;
     private final MyActionsService actions;
-    private final FactureQuery invoices;
+    private final PayableQuery owed;
     private final BalanceVisibility visibility;
     private final ForecastQuery forecast;
     private final ClientMargin clients;
@@ -97,7 +97,7 @@ public class CompanyDashboardQuery {
     private final CurrentAccounts currents;
 
     public CompanyDashboardQuery(JdbcTemplate jdbc, FlowQuery flows, SiteMoney money, AlertQuery alerts, AlertRules rules,
-                                 MyActionsService actions, FactureQuery invoices, BalanceVisibility visibility, ForecastQuery forecast, ClientMargin clients, CurrentAccounts currents) {
+                                 MyActionsService actions, PayableQuery owed, BalanceVisibility visibility, ForecastQuery forecast, ClientMargin clients, CurrentAccounts currents) {
         this.currents = currents;
         this.clients = clients;
         this.jdbc = jdbc;
@@ -106,7 +106,7 @@ public class CompanyDashboardQuery {
         this.alerts = alerts;
         this.rules = rules;
         this.actions = actions;
-        this.invoices = invoices;
+        this.owed = owed;
         this.visibility = visibility;
         this.forecast = forecast;
     }
@@ -205,10 +205,10 @@ public class CompanyDashboardQuery {
         BigDecimal amount = BigDecimal.ZERO;
         long count = 0, late = 0;
         for (String due : List.of("LATE", "WEEK")) {
-            FactureQuery.FacturePage p = invoices.list(me, "CASH_SUBMIT", new FactureQuery.Filter(null, null, null, due, null, null, null, true), 0, 1);
-            amount = amount.add(p.totalLeft());
-            count += p.total();
-            if ("LATE".equals(due)) late = p.total();
+            PayableQuery.Due p = owed.due(me, "CASH_SUBMIT", due);
+            amount = amount.add(p.left());
+            count += p.count();
+            if ("LATE".equals(due)) late = p.count();
         }
         return new ToPay(amount, count, late);
     }

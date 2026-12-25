@@ -114,6 +114,7 @@ Step 3 uses the present engine (`process/`) and does not change it; step 6 chang
 **Owner decides**: the limits of *Équilibrée*. Proposal: up to 1 000 finance alone, up to 10 000 chef de projet + finance, above the gérant too.
 
 ### Step 4 — « À payer »: one list of what is due (T149)
+> Built on 25/12/2026, branch `feature/to-pay`, D275, V150.
 Specified in the money plan: MP-05, MP-06, §6. Invoices and subcontractors first, « On nous doit » shows the client's décomptes.
 **Depends on** step 2 (without it the list would double the debts).
 **Done**: « À payer », « Tiers », forecast and home give the same total, to the millime, in one automatic test.

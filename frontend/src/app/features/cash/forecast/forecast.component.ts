@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -18,7 +18,7 @@ import { DashFigureComponent } from '../dashboard/figure.component';
 import { statementText } from '../dashboard/dashboard-words';
 import { Forecast, ForecastApi, ForecastLine, Move, Trial } from './forecast.api';
 import { ForecastChartComponent } from './forecast-chart.component';
-import { LOW_LOOK, SOURCES, lowLook, day, lineLink, lineNote, lowNote, matches, trialText, weekState, weekText, withMove } from './forecast-words';
+import { LOW_LOOK, SOURCES, lowLook, day, lineLink, lineNote, lowNote, matches, toPayText, trialText, weekState, weekText, withMove } from './forecast-words';
 import { ForecastItemComponent } from './item-dialog.component';
 import { TaxCalendarComponent } from './tax-dialog.component';
 
@@ -32,7 +32,7 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
  */
 @Component({
   selector: 'app-forecast',
-  imports: [ButtonComponent, DashFigureComponent, ErrorComponent, FilterBarComponent, ForecastChartComponent, ForecastItemComponent, GridComponent, IconComponent, PageComponent,
+  imports: [ButtonComponent, DashFigureComponent, ErrorComponent, FilterBarComponent, ForecastChartComponent, ForecastItemComponent, GridComponent, IconComponent, PageComponent, RouterLink,
     TaxCalendarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -44,6 +44,7 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
         <div class="stack">
           <section class="sentence" aria-label="En une phrase">
             @for (w of sentence(); track $index) { <p>{{ w }}</p> }
+            @if (owed(); as w) { <p class="part"><a routerLink="/tresorerie/a-payer">{{ w }}</a></p> }
             @if (f.part) { <p class="part"><hydra-icon name="info" /> Vous voyez une partie des comptes seulement : cette prévision est celle de votre partie.</p> }
           </section>
 
@@ -109,6 +110,7 @@ const NONE: StatusLook = { label: '—', icon: 'pi-minus', color: 'var(--hy-ink-
     .sentence { gap: var(--hy-1); padding: var(--hy-4); border-inline-start: 4px solid var(--hy-brand); border-radius: var(--hy-r-l); background: var(--hy-brand-soft); }
     .sentence p { margin: 0; font-size: var(--hy-text-l); line-height: 1.45; }
     .sentence p:first-child { font-weight: 700; }
+    .part a { color: inherit; }
     .sentence .part { display: flex; gap: var(--hy-2); align-items: center; font-size: var(--hy-text); color: var(--hy-info); }
     .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .state { display: flex; gap: var(--hy-2); align-items: center; justify-self: start; margin: calc(-1 * var(--hy-4)) 0 0; padding: 4px 10px;
@@ -163,6 +165,7 @@ export class ForecastComponent {
   /** What the page shows: the trial when there is one, else the forecast. */
   protected readonly plan = computed(() => this.trial()?.plan ?? this.data()!.plan);
   protected readonly sentence = computed(() => this.trial()?.sentence ?? this.data()!.sentence);
+  protected readonly owed = computed(() => toPayText(this.plan()));
   protected readonly trialWords = computed(() => {
     const n = this.moves().length;
     return `${n} ${n > 1 ? 'dates changées' : 'date changée'}. ${trialText(this.data()!.plan, this.plan())}.`;

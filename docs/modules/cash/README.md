@@ -50,6 +50,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0j. `docs/modules/cash/depart-detenteur.md` — a person who leaves with a box, gap, ticket or advance: rules LV1–LV6
 0h. `docs/modules/cash/avance-avant-paiement.md` — the open advance said before the next payment: rules AP1–AP6
 0m. `docs/modules/cash/demander-un-paiement.md` — asking for a payment, « le travail est fait », three circuits by amount: rules DP-A to DP-F
+0n. `docs/modules/cash/a-payer.md` — « À payer », the same total on every page, « On nous doit »: rules AP-1 to AP-7
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
 0m. `docs/modules/cash/chaine.md` — the form in a panel, « Où c'est allé », the chain: rules CH1–CH6

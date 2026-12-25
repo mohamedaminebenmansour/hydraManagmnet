@@ -1,4 +1,5 @@
 /** V1.3 (D143) — supplier invoices to pay: types of /api/payables and /api/factures, and their labels. */
+import { ICONS } from '@app/shared/ui/icons';
 
 export type DueBand = 'LATE' | 'WEEK' | 'LATER' | 'NONE';
 
@@ -23,6 +24,25 @@ export interface InvoiceRow {
   leftToPay: number | null;
   lineCount: number;
 }
+
+/** T149: one line of « On doit ». SUBCONTRACT: validated work whose invoice has not come; id is the contract, no due date. */
+export type PayableKind = 'INVOICE' | 'SUBCONTRACT';
+export interface PayableRow {
+  kind: PayableKind; id: string; projectId: string; projectName: string; supplierPartyId: string | null; supplierName: string | null;
+  reference: string | null; invoiceDate: string | null; dueDate: string | null; dueBand: DueBand; daysLate: number | null;
+  netToPay: number | null; paid: number | null; inProgress: number | null; leftToPay: number;
+}
+/** waiting: the part of totalLeft whose invoice has not come. */
+export interface PayablePage { items: PayableRow[]; total: number; totalLeft: number; waiting: number; page: number; size: number }
+
+export const PAYABLE_KINDS: Record<PayableKind, string> = { INVOICE: 'Facture', SUBCONTRACT: 'Travail validé, facture à recevoir' };
+
+/** T149: one line of « On nous doit » (tn.hydra.market.MarketOwed). date: the day it is expected, or the day that went by when LATE. */
+export type OwedState = 'LATE' | 'DATED' | 'UNDATED';
+export interface OwedRow { id: string; marketId: string; kind: string; label: string; who: string; date: string | null; state: OwedState; amount: number; why: string }
+export interface OwedPage { items: OwedRow[]; total: number; totalAmount: number; page: number; size: number }
+
+export const OWED_KINDS: Record<string, string> = { BILL: 'Décompte', ADVANCE: 'Avance', RETENTION: 'Retenue de garantie', CAUTION: 'Caution bloquée' };
 
 export interface InvoicePage {
   items: InvoiceRow[];
@@ -65,6 +85,14 @@ export function dueLook(band: string): StateLook {
     case 'WEEK': return { label: 'Sous 7 jours', icon: 'pi-clock', color: '#b45309', soft: '#fffbeb' };
     case 'LATER': return { label: 'Plus tard', icon: 'pi-calendar', color: '#1d4ed8', soft: '#eff6ff' };
     default: return { label: 'Sans échéance', icon: 'pi-minus-circle', color: '#475569', soft: '#f1f5f9' };
+  }
+}
+
+export function owedLook(state: string): StateLook {
+  switch (state) {
+    case 'LATE': return { label: 'Date passée', icon: ICONS.late, color: 'var(--hy-bad)', soft: 'var(--hy-bad-soft)' };
+    case 'DATED': return { label: 'Attendu', icon: ICONS.month, color: 'var(--hy-info)', soft: 'var(--hy-info-soft)' };
+    default: return { label: 'Sans date', icon: ICONS.none, color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
   }
 }
 

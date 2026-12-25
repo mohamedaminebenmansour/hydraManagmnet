@@ -1,60 +1,58 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { Subscription } from 'rxjs';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { PartyService } from '@app/core/services/party.service';
 import { PayableService } from '@app/core/services/payable.service';
 import { ProjectService } from '@app/core/services/project.service';
-import { dueLook, localDay } from '@app/core/models/payable.model';
+import { PAYABLE_KINDS, PayableKind, PayableRow, dueLook, localDay } from '@app/core/models/payable.model';
 import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, emptyQuery, fromParams, toApiParams, toParams, isFiltered, cleared } from '@app/shared/list/list-query';
-import { PayPanelComponent } from '../operation/pay-panel.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { MoneyComponent } from '@app/shared/ui/money.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { OperationStart } from '../operation/operation.state';
+import { PayFrom, PayPanelComponent } from '../operation/pay-panel.component';
+import { PayableTabsComponent } from './payable-tabs.component';
 
 const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, label: dueLook(value).label }));
+const KIND_OPTIONS = Object.entries(PAYABLE_KINDS).map(([value, label]) => ({ value, label }));
 
 /**
- * V1.3 (R7, D143) — « À payer »: validated supplier invoices with something left, the oldest due date first.
- * A click on a line opens « Payer », pre-filled. Filters in the URL, total of the filtered rows, Excel export.
+ * V1.3 (R7, D143), T149 (D275) — « À payer », side « On doit »: validated invoices with something left, and validated work of a subcontractor whose
+ * invoice has not come. The oldest due date first. A click opens the payment request, filled, with where its amount comes from.
  */
 @Component({
     selector: 'app-payables',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [RouterLink, FilterBarComponent, GridComponent, PayPanelComponent],
+    imports: [FilterBarComponent, GridComponent, IconComponent, MoneyComponent, PageComponent, PayableTabsComponent, PayPanelComponent],
     template: `
-    <section class="pay">
-      <header class="head">
-        <div>
-          <h1><i class="pi pi-money-bill" aria-hidden="true"></i> À payer</h1>
-          <p>Factures fournisseurs validées qui ne sont pas encore entièrement payées. Cliquez sur une ligne pour demander le paiement.</p>
-        </div>
-      </header>
-      <nav class="tabs" aria-label="Paiements fournisseurs">
-        <a class="on" aria-current="page" [routerLink]="'/tresorerie/a-payer'"><i class="pi pi-file" aria-hidden="true"></i> Factures à payer</a>
-        <a [routerLink]="'/tresorerie/a-payer/sans-facture'"><i class="pi pi-inbox" aria-hidden="true"></i> Sans facture</a>
-      </nav>
+    <hydra-page title="À payer" sub="Tout ce que l'entreprise doit : factures validées, et travail validé d'un sous-traitant. Touchez une ligne pour demander le paiement.">
+      <section class="stack">
+      <app-payable-tabs current="/tresorerie/a-payer" />
 
       <hydra-filter-bar listKey="payables" [query]="query()" [filters]="filters()" [total]="total()"
-                        [defaultViews]="views" searchPlaceholder="N° facture ou fournisseur…" [exporting]="exporting()"
+                        [defaultViews]="views" searchPlaceholder="N°, fournisseur ou sous-traitant…" [exporting]="exporting()"
                         (queryChange)="go($event)" (exportClick)="exportExcel()" />
 
+      @if (waiting()) {
+        <p class="part"><hydra-icon name="info" /> <span>Dont <hydra-money [value]="waiting()" [unit]="true" /> de travail validé dont la facture n'est pas encore arrivée.</span></p>
+      }
       <hydra-grid [filtered]="filtered()" (clearFilters)="go(clearedQuery())" [columns]="columns" [rows]="rows()" [total]="total()" [totals]="{ leftToPay: totalLeft() }" [selectable]="true" [page]="query().page" [size]="query().size"
                   [loading]="loading()" [error]="error()" [statusVisual]="look"
-                  emptyText="Aucune facture à payer pour ces filtres."
+                  emptyText="Rien à payer pour ces filtres."
                   (rowClick)="open($event)" (pageChange)="toPage($event)" (retry)="load(query())" />
 
-      <app-pay-panel [factureId]="invoice()" [(open)]="payVisible" (paid)="load(query())" />
-    </section>
+      <app-pay-panel [factureId]="invoice()" [filled]="work()" [from]="from()" [(open)]="payVisible" (paid)="load(query())" />
+      </section>
+    </hydra-page>
   `,
     styles: [`
-    .pay { display: flex; flex-direction: column; gap: 12px; }
-    .head h1 { margin: 0 0 4px; font-size: 22px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
-    .head p { margin: 0; color: #64748b; font-size: 14px; }
-    .tabs { display: flex; gap: 8px; }
-    .tabs a { color: #475569; text-decoration: none; font-weight: 600; padding: 6px 12px; border-bottom: 3px solid transparent; }
-    .tabs a.on { color: #0f766e; border-color: #0d9488; }
+    .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
+    .part { display: flex; gap: var(--hy-2); margin: 0; color: var(--hy-ink-2); }
   `]
 })
 export class PayablesComponent {
@@ -69,15 +67,15 @@ export class PayablesComponent {
   readonly views: ListView[] = [
     { name: 'En retard', params: { due: 'LATE' } },
     { name: 'Sous 7 jours', params: { due: 'WEEK' } },
+    { name: 'Facture à recevoir', params: { kind: 'SUBCONTRACT' } },
   ];
   readonly columns: GridColumn[] = [
     { key: 'dueDate', label: 'Échéance', kind: 'date' },
     { key: 'dueBand', label: 'Délai', kind: 'status' },
-    { key: 'supplierName', label: 'Fournisseur, facture', sub: 'reference' },
+    { key: 'supplierName', label: 'Fournisseur ou sous-traitant', sub: 'paper' },
     { key: 'projectName', label: 'Chantier' },
     { key: 'netToPay', label: 'Net à payer', kind: 'money' },
-    { key: 'paid', label: 'Payé', kind: 'money' },
-    { key: 'inProgress', label: 'En validation', kind: 'money' },
+    { key: 'given', label: 'Payé ou en circuit', kind: 'money' },
     { key: 'leftToPay', label: 'Reste', kind: 'money' },
   ];
 
@@ -86,6 +84,7 @@ export class PayablesComponent {
     .map(p => ({ value: p.id, label: p.name })));
   filters = computed<FilterDef[]>(() => [
     { key: 'due', label: 'Échéance', icon: 'pi-clock', kind: 'select', options: DUE_OPTIONS },
+    { key: 'kind', label: 'Document', icon: 'pi-file', kind: 'select', options: KIND_OPTIONS },
     { key: 'supplierId', label: 'Fournisseur', icon: 'pi-truck', kind: 'select', options: this.supplierOptions() },
     { key: 'projectId', label: 'Chantier', icon: 'pi-briefcase', kind: 'select', options: this.projectOptions() },
   ]);
@@ -98,17 +97,20 @@ export class PayablesComponent {
   rows = signal<Record<string, unknown>[]>([]);
   total = signal(0);
   totalLeft = signal(0);
+  waiting = signal(0);
   loading = signal(true);
   error = signal(false);
   exporting = signal(false);
   invoice = signal<string | null>(null);
+  work = signal<OperationStart | null>(null);
+  from = signal<PayFrom | null>(null);
   payVisible = signal(false);
 
   private pending: Subscription | null = null;
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
-      const q = fromParams(p, ['due', 'supplierId', 'projectId']);
+      const q = fromParams(p, ['due', 'kind', 'supplierId', 'projectId']);
       this.query.set(q);
       this.load(q);
     });
@@ -133,15 +135,17 @@ export class PayablesComponent {
     this.error.set(false);
     this.pending = this.payables.toPay(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
-        this.rows.set(page.items as unknown as Record<string, unknown>[]);
+        this.rows.set(page.items.map(r => ({ ...r, given: r.paid == null ? null : r.paid + (r.inProgress ?? 0), paper: r.kind === 'INVOICE' ? r.reference ?? 'Facture sans n°' : `${r.reference} · facture à recevoir` })));
         this.total.set(page.total);
         this.totalLeft.set(page.totalLeft);
+        this.waiting.set(page.waiting);
         this.loading.set(false);
       },
       error: () => {
         this.rows.set([]);
         this.total.set(0);
         this.totalLeft.set(0);
+        this.waiting.set(0);
         this.error.set(true);
         this.loading.set(false);
       },
@@ -149,7 +153,10 @@ export class PayablesComponent {
   }
 
   open(row: Record<string, unknown>): void {
-    this.invoice.set(String(row['id']));
+    const r = row as unknown as PayableRow, invoice = r.kind === ('INVOICE' satisfies PayableKind);
+    this.invoice.set(invoice ? r.id : null);
+    this.work.set(invoice ? null : { kind: 'OUT', partyId: r.supplierPartyId, projectId: r.projectId, amount: r.leftToPay, label: `Travaux validés — ${r.reference}` });
+    this.from.set(invoice ? { label: 'voir la facture', link: '/stock/factures/' + r.id } : { label: 'voir le compte du sous-traitant', link: '/sous-traitants/' + r.id });
     this.payVisible.set(true);
   }
 
@@ -158,7 +165,7 @@ export class PayablesComponent {
     this.payables.exportToPay(toApiParams(this.query(), false)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob);
-        triggerBrowserDownload(url, `factures-a-payer-${localDay(new Date())}.xlsx`);
+        triggerBrowserDownload(url, `a-payer-${localDay(new Date())}.xlsx`);
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
         this.exporting.set(false);
       },

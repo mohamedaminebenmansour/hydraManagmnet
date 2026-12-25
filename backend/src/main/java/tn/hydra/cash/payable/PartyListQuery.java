@@ -20,8 +20,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * T75 (docs/modules/cash/tiers.md): the list « Tiers », the ones we owe first. « Factures à payer » is the sum of « À payer » for this party: the same view (facture_balance),
- * the same invoices, the same right (CASH_SUBMIT) on the same chantiers. Without that right the amounts are absent, never 0.
+ * T75 (docs/modules/cash/tiers.md): the list « Tiers », the ones we owe first. « À payer » is the sum of the page « À payer » for this party: the same view (payable, T149),
+ * the same documents, the same right (CASH_SUBMIT) on the same chantiers. Without that right the amounts are absent, never 0.
  */
 @Service
 public class PartyListQuery {
@@ -70,7 +70,7 @@ public class PartyListQuery {
     public byte[] export(Authentication auth, Filter f) {
         List<Object[]> lines = rows(build(me(auth), seesOwed(auth), f), " limit 20000").stream().map(r -> new Object[] {r.name(), typeWord(r), r.phone(), r.taxId(),
                 r.sells(), r.owed(), r.oldest(), stateWord(r.state()), r.missing()}).toList();
-        return ExcelTable.write("Tiers", new String[] {"Nom", "Type", "Téléphone", "Matricule fiscal", "Ce qu'il vend", "Factures à payer", "Première échéance", "État", "À compléter"}, lines);
+        return ExcelTable.write("Tiers", new String[] {"Nom", "Type", "Téléphone", "Matricule fiscal", "Ce qu'il vend", "À payer", "Première échéance", "État", "À compléter"}, lines);
     }
 
     private List<Row> rows(Built b, String tail) {
@@ -87,14 +87,14 @@ public class PartyListQuery {
         StringBuilder w = new StringBuilder("select p.id, p.name, p.type, p.phone, p.tax_id, p.is_supplier, p.is_sub, p.sells, " + STATE + " as state, " + MISSING + " as missing, ");
         if (sees) {
             w.append("coalesce(o.owed, 0) as owed, coalesce(o.n, 0) as invoices, o.oldest, coalesce(o.oldest < current_date, false) as late from party p left join (");
-            w.append("select f.supplier_party_id as party, sum(b.left_to_pay) as owed, count(*) as n, min(f.due_date) as oldest from facture f join facture_balance b on b.facture_id = f.id")
-                    .append(" where f.org_id = ? and f.status = 'VALIDATED' and b.left_to_pay > 0");
+            w.append("select v.party_id as party, sum(v.left_to_pay) as owed, count(*) as n, min(v.due_date) as oldest from payable v")
+                    .append(" where v.org_id = ?");
             args.add(me.getOrgId());
             if (!Boolean.TRUE.equals(me.getIsOwner())) {
-                w.append(" and hydra_sees_project(f.project_id, ?, '" + PayableService.PERMISSION + "')");
+                w.append(" and hydra_sees_project(v.project_id, ?, '" + PayableService.PERMISSION + "')");
                 args.add(me.getId());
             }
-            w.append(" group by f.supplier_party_id) o on o.party = p.id");
+            w.append(" group by v.party_id) o on o.party = p.id");
         } else {
             w.append("null::numeric as owed, null::bigint as invoices, null::date as oldest, false as late from party p");
         }

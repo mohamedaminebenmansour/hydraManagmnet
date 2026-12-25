@@ -186,7 +186,8 @@ export class MarketComponent {
   private lateOf(id: string): string { const b = this.billOf(id); return b && b.state.lateDays > 0 ? awaited(b) : ''; }
 
   constructor() {
-    if (this.route.snapshot?.queryParamMap?.get('onglet') === 'delai') this.tab.set('delai');
+    const tab = this.route.snapshot?.queryParamMap?.get('onglet');
+    if (tab === 'delai' || tab === 'attendu') this.tab.set(tab);
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });
   }
 

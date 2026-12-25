@@ -133,7 +133,7 @@ class InvoicePaymentTest {
         approve(pay(f, null).processInstanceId());                 // no amount = what is left
         assertBalance(f, "1200", "0", "0");
         refused("déjà entièrement payée", () -> pay(f, "1"));
-        assertThat(as(finance, auth -> payables.list(null, null, null, null, 0, 50, auth)).total()).isZero();
+        assertThat(as(finance, auth -> payables.list(null, null, null, null, null, 0, 50, auth)).total()).isZero();
     }
 
     @Test
@@ -282,18 +282,18 @@ class InvoicePaymentTest {
         UUID late = invoice("F-051", "200", null, LocalDate.now().minusDays(3));
         UUID none = invoice("F-052", "300", null, null);
         UUID week = invoice("F-053", "400", null, LocalDate.now().plusDays(7));
-        var all = as(finance, auth -> payables.list(null, null, null, null, 0, 50, auth));
-        assertThat(all.items()).extracting(FactureQuery.FactureListRow::id).containsExactly(late, week, later, none);
-        assertThat(all.items()).extracting(FactureQuery.FactureListRow::dueBand).containsExactly("LATE", "WEEK", "LATER", "NONE");
+        var all = as(finance, auth -> payables.list(null, null, null, null, null, 0, 50, auth));
+        assertThat(all.items()).extracting(PayableQuery.Row::id).containsExactly(late, week, later, none);
+        assertThat(all.items()).extracting(PayableQuery.Row::dueBand).containsExactly("LATE", "WEEK", "LATER", "NONE");
         assertThat(all.totalLeft()).isEqualByComparingTo("1000");
         for (String band : new String[] {"LATE", "WEEK", "LATER", "NONE"}) {
-            assertThat(as(finance, auth -> payables.list(null, null, band, null, 0, 50, auth)).items())
-                    .as(band).singleElement().extracting(FactureQuery.FactureListRow::dueBand).isEqualTo(band);
+            assertThat(as(finance, auth -> payables.list(null, null, null, band, null, 0, 50, auth)).items())
+                    .as(band).singleElement().extracting(PayableQuery.Row::dueBand).isEqualTo(band);
         }
-        var small = as(finance, auth -> payables.list(project, supplier, null, "f-05", 0, 2, auth));
+        var small = as(finance, auth -> payables.list(project, supplier, null, null, "f-05", 0, 2, auth));
         assertThat(small.items()).hasSize(2);
         assertThat(small.total()).isEqualTo(4);
-        assertThat(as(finance, auth -> payables.export(null, null, null, null, auth)).getBody()).isNotEmpty();
+        assertThat(as(finance, auth -> payables.export(null, null, null, null, null, auth)).getBody()).isNotEmpty();
         assertThat(as(finance, auth -> payables.exportWithoutInvoice(null, null, null, auth)).getBody()).isNotEmpty();
         assertThatThrownBy(() -> as(site, auth -> invoiceApi.list(null, null, "VALIDATED", null, null, null, null, 0, 50, auth))).isInstanceOf(AccessDeniedException.class); // V78
     }
@@ -301,14 +301,14 @@ class InvoicePaymentTest {
     @Test
     void withoutThePermission_orFromAnotherCompany_nothing() {
         UUID f = invoice("F-060", "100", null);
-        assertThatThrownBy(() -> as(site, auth -> payables.list(null, null, null, null, 0, 50, auth)))
+        assertThatThrownBy(() -> as(site, auth -> payables.list(null, null, null, null, null, 0, 50, auth)))
                 .isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> as(site, auth -> payables.pay(f, payRequest("10"), auth))).isInstanceOf(AccessDeniedException.class);
 
         UUID otherOrg = owner.queryForObject("insert into organization (name) values (?) returning id", UUID.class,
                 "V13 SOC-B " + UUID.randomUUID());
         Person stranger = person(otherOrg, true, null);
-        assertThat(as(stranger, auth -> payables.list(null, null, null, null, 0, 50, auth)).total()).isZero();
+        assertThat(as(stranger, auth -> payables.list(null, null, null, null, null, 0, 50, auth)).total()).isZero();
         assertThatThrownBy(() -> as(stranger, auth -> payables.pay(f, payRequest("10"), auth)))
                 .isInstanceOf(ResourceNotFoundException.class);
     }
