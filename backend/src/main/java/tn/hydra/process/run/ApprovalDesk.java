@@ -147,7 +147,7 @@ public class ApprovalDesk {
                 """
                 select psi.step_order, psi.step_key, psi.name, psi.status,
                        psi.assignee_role, au.full_name as assignee_name,
-                       psi.completed_at, psi.comment
+                       psi.completed_at, psi.comment, psi.note
                 from process_step_instance psi
                 left join app_user au on au.id = psi.completed_by
                 where psi.instance_id = ?
@@ -164,7 +164,7 @@ public class ApprovalDesk {
                         (String) r.get("assignee_role"),
                         (String) r.get("assignee_name"),
                         toInstant(r.get("completed_at") instanceof Timestamp t ? t : null),
-                        (String) r.get("comment")))
+                        (String) r.get("comment"), (String) r.get("note")))
                 .toList();
 
         // ── (6) movementDate as ISO string (yyyy-MM-dd) for the front-end ──

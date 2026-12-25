@@ -61,7 +61,7 @@ public class RequestReads {
                        psi.status, psi.assignee_role,
                        psi.assignee_user_id, u.full_name as assignee_name,
                        psi.requires_attachment, psi.started_at,
-                       psi.completed_at, psi.comment
+                       psi.completed_at, psi.comment, psi.note
                 from process_step_instance psi
                 left join app_user u on u.id = psi.assignee_user_id
                 where psi.instance_id = ?
@@ -85,7 +85,7 @@ public class RequestReads {
                             toInstant(rs.getTimestamp("started_at")),
                             toInstant(rs.getTimestamp("completed_at")),
                             rs.getString("comment"),
-                            docIds);
+                            docIds, rs.getString("note"));
                 },
                 instanceId);
 

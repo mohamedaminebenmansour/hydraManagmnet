@@ -145,6 +145,9 @@ import {
                   </div>
                 }
 
+                @if (step.note && step.note !== step.comment) {
+                  <div class="step-comment"><i class="pi pi-info-circle"></i><div>{{ step.note }}</div></div>
+                }
                 @if (step.comment) {
                   <div class="step-comment">
                     <i class="pi pi-comment"></i>

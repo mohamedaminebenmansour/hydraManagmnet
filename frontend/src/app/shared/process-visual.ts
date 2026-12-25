@@ -147,7 +147,7 @@ export const STEP_STATUS_VISUAL: Record<string, StepStatusVisual> = {
   PENDING:  { icon: 'pi-clock',         color: '#ea580c', soft: '#fff7ed', label: 'En attente' },
   DONE:     { icon: 'pi-check-circle',  color: '#16a34a', soft: '#f0fdf4', label: 'Terminé' },
   REJECTED: { icon: 'pi-times-circle',  color: '#dc2626', soft: '#fef2f2', label: 'Refusé' },
-  SKIPPED:  { icon: 'pi-minus-circle',  color: '#94a3b8', soft: '#f8fafc', label: 'Ignoré' },
+  SKIPPED:  { icon: 'pi-minus-circle',  color: '#94a3b8', soft: '#f8fafc', label: 'Passé' },
   RUNNING:  { icon: 'pi-play',          color: '#0891b2', soft: '#ecfeff', label: 'En cours' },
   COMPLETED:{ icon: 'pi-check-circle',  color: '#16a34a', soft: '#f0fdf4', label: 'Clôturé' },
   CANCELLED:{ icon: 'pi-ban',           color: '#64748b', soft: '#f1f5f9', label: 'Annulé' }

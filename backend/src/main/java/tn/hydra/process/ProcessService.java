@@ -82,7 +82,8 @@ public class ProcessService {
             Instant startedAt,
             Instant completedAt,
             String comment,
-            List<UUID> documentIds) {}
+            List<UUID> documentIds,
+            String note) {}
 
     /** Full traceability view. */
     public record ProcessTimeline(
@@ -115,7 +116,8 @@ public class ProcessService {
             String assigneeRole,
             String assigneeName,
             Instant completedAt,
-            String comment) {}
+            String comment,
+            String note) {}
 
     /**
      * Approval desk response — everything an approver needs to decide on a

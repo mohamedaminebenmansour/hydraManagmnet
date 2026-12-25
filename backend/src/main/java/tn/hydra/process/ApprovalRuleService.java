@@ -136,8 +136,11 @@ public class ApprovalRuleService {
                        (org_id is not null) as org_scoped, created_at
                 from process_template
                 where subject_type = ? and (active = true or id = ?)
-                  and (org_id = ? or org_id is null)
-                """, subjectType, forceIncludeId, orgId);
+                  and (org_id = ? or org_id is null and not exists (
+                        -- T163: a company that chose its circuit by size left HYDRA's own one, on every chantier where it did not stop the new one
+                        select 1 from process_template c where c.org_id = ? and c.active and c.subject_type = process_template.subject_type and c.key like 'SIZE\\_%'
+                           and not exists (select 1 from project_process_template x where x.project_id = ? and x.template_id = c.id and not x.enabled)))
+                """, subjectType, forceIncludeId, orgId, orgId, facts.projectId());
 
         if (templates.isEmpty()) {
             return List.of();

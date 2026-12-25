@@ -11,7 +11,7 @@ One approval engine for every document: rules, steps, who approves, absences. «
 | Backend | `backend/src/main/java/tn/hydra/process/` |
 | Screens | `frontend/src/app/features/process/` |
 | Pages | `/mes-actions`, `/qui-bloque` (gérant), `/processus` |
-| API | `/api/my-actions`, `/api/blockers`, `/api/process`, `/api/processes`, `/api/projects/{projectId}/pending-approvals`, `/api/projects/{projectId}/process-role-assignees`, `/api/projects/{projectId}/process-roles-needed`, `/api/projects/{projectId}/process-templates`, `/api/projects/{projectId}/processes` |
+| API | `/api/my-actions`, `/api/blockers`, `/api/size-circuit`, `/api/process`, `/api/processes`, `/api/projects/{projectId}/pending-approvals`, `/api/projects/{projectId}/process-role-assignees`, `/api/projects/{projectId}/process-roles-needed`, `/api/projects/{projectId}/process-templates`, `/api/projects/{projectId}/processes` |
 | Tables | `process_template`, `process_template_step`, `process_instance`, `process_step_instance`, `process_step_approval`, `process_step_document`, `project_process_template`, `project_role_assignee`, `process_version`, `process_version_step` (V128) |
 | Permissions | `PROCESS_ADMIN` |
 | Tests | `backend/src/test/java/tn/hydra/process/` |
@@ -24,6 +24,8 @@ One approval engine for every document: rules, steps, who approves, absences. «
 - « What waits for me » has one definition, `MyActionsSql`: the bell, « Mes actions » and the home page read it (D155), and « Qui bloque quoi » reads it for the company and for each person (D196). A new kind goes there, in `ACTION_TYPE_LABELS` and in `home-lines.ts`. `MONEY_CHECK` (T125): money received or sent that its author may not validate alone.
 - « À décider » (T69) shows and groups the visas; it never approves by another way than `ProcessService.completeStep` (DL1–DL8).
 - `ProcessService` is only a door: read the class of `run/` or `template/` that it calls.
+
+- Which step comes next, and why, is asked only to `chain/ApprovalChain`; only `chain/StepOpener` opens a step (T163, `circuit-par-taille.md`). « Essayer » uses the same class.
 
 ## 4. Read next, in this order
 1. `docs/core/FOUNDATION-STEPS.md` F7 — D135

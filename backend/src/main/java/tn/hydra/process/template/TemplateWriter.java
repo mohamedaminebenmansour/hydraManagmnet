@@ -202,7 +202,7 @@ public class TemplateWriter {
 
         List<Map<String, Object>> src = jdbc.queryForList(
                 """
-                select id, key, name, subject_type, conditions::text as conditions, priority
+                select id, key, name, subject_type, conditions::text as conditions, priority, way
                 from process_template
                 where id = ? and (org_id = ? or org_id is null)
                 """,
@@ -220,23 +220,23 @@ public class TemplateWriter {
                 """
                 insert into process_template
                   (id, key, name, org_id, active, description, created_at, updated_at,
-                   subject_type, conditions, priority)
-                values (?, ?, ?, ?, false, null, now(), now(), ?, ?::jsonb, ?)
+                   subject_type, conditions, priority, way)
+                values (?, ?, ?, ?, false, null, now(), now(), ?, ?::jsonb, ?, ?)
                 """,
                 newId, copyKey, ((String) s.get("name")) + " (copie)", orgId,
                 s.get("subject_type"),
                 s.get("conditions") == null ? "{}" : s.get("conditions"),
-                priority);
+                priority, s.get("way"));
 
         // Copy steps verbatim (same step_order/step_key/name/assignee_role/
-        // requires_attachment/approval_mode/due_days).
+        // requires_attachment/approval_mode/due_days/decide_upto).
         jdbc.update(
                 """
                 insert into process_template_step
                   (id, template_id, step_order, step_key, name, assignee_role,
-                   requires_attachment, approval_mode, due_days)
+                   requires_attachment, approval_mode, due_days, decide_upto)
                 select gen_random_uuid(), ?, step_order, step_key, name, assignee_role,
-                       requires_attachment, approval_mode, due_days
+                       requires_attachment, approval_mode, due_days, decide_upto
                 from process_template_step
                 where template_id = ?
                 """,

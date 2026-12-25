@@ -105,9 +105,9 @@ public class PayCircuits {
         BigDecimal max = part == Part.SMALL ? k.financeUpTo() : part == Part.MIDDLE ? k.ownerAbove() : null;
         String name = "Paiement, " + model.label.toLowerCase(java.util.Locale.FRANCE) + (part == Part.SMALL ? ", petit" : part == Part.MIDDLE ? ", moyen" : ", grand");
         UUID id = jdbc.queryForObject("""
-                insert into process_template (key, name, org_id, active, subject_type, conditions, priority) values (?, ?, ?, true, 'CASH_PAYMENT', ?::jsonb, ?)
+                insert into process_template (key, name, org_id, active, subject_type, conditions, priority, way) values (?, ?, ?, true, 'CASH_PAYMENT', ?::jsonb, ?, 'MANUAL')
                 on conflict (key, org_id) where org_id is not null
-                do update set name = excluded.name, active = true, conditions = excluded.conditions, priority = excluded.priority, updated_at = now() returning id
+                do update set name = excluded.name, active = true, conditions = excluded.conditions, priority = excluded.priority, way = excluded.way, updated_at = now() returning id
                 """, UUID.class, "PAY_" + part, name, org, max == null ? "{}" : "{\"amount_max\": " + max.toPlainString() + "}", PRIORITY + part.ordinal());
         List<PayCircuit.Step> steps = model.steps(part);
         List<Map<String, Object>> old = jdbc.queryForList("select step_key, name, assignee_role from process_template_step where template_id = ? order by step_order", id);

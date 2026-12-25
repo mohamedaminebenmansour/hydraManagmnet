@@ -34,8 +34,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | — |  |
 | `company_list_item` | V119 | guard | market, quality, stock |  |
-| `company_profile` | V54 | cash, organization, purchase | config, field, letter, market, process, subcontract | ⚠ |
-| `control_pass` | V119 | guard | process |  |
+| `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, subcontract | ⚠ |
+| `control_pass` | V119 | guard | process, purchase |  |
 | `control_rule` | V119 | guard | — |  |
 | `cost_key` | V75 | cost | cash |  |
 | `ctl_account` | V55 | controle | — |  |
@@ -129,7 +129,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
 | `process_template` | V17 | cash, process | config, project | ⚠ |
 | `process_template_step` | V17 | cash, process | project | ⚠ |
-| `process_version` | V128 | — | — | orpheline |
+| `process_version` | V128 | — | process |  |
 | `process_version_step` | V128 | — | cash, process |  |
 | `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, opening, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |
 | `project_article` | V105 | project | article, market, mobile, purchase, quality, stock, subcontract |  |
