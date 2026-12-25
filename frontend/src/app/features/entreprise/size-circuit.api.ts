@@ -6,9 +6,9 @@ export type SizeCode = 'PETITE' | 'MOYENNE' | 'STRUCTUREE';
 export type WayCode = 'HYBRID' | 'MANUAL';
 /** upTo null: decides without limit. Only the last level has none. */
 export interface Level { role: string; upTo: number | null }
-export interface SizeModel { code: SizeCode; label: string; help: string; freeUpTo: number; levels: Level[] }
-export interface SizePage { size: SizeCode | null; way: WayCode | null; freeUpTo: number | null; levels: Level[]; models: SizeModel[]; roles: { code: string; label: string }[]; own: string[] }
-export interface SizeChoice { size: SizeCode | null; way?: WayCode; freeUpTo?: number | null; levels?: Level[] }
+export interface SizeModel { code: SizeCode; label: string; help: string; freeUpTo: number; levels: Level[]; /** Who decides of « J'ai besoin de… » (T164). */ requests: Level[] }
+export interface SizePage { size: SizeCode | null; way: WayCode | null; freeUpTo: number | null; levels: Level[]; requests: Level[]; models: SizeModel[]; roles: { code: string; label: string }[]; own: string[] }
+export interface SizeChoice { size: SizeCode | null; way?: WayCode; freeUpTo?: number | null; levels?: Level[]; requests?: Level[] }
 export interface SizeEffect { orders: number; direct: number; owner: number; empty: { roleLabel: string; sites: number }[] }
 
 /** state: WAITS (says yes and it goes on), DECIDES (it ends here), PASSED (nobody, or the person who asks), NOT_ASKED. */

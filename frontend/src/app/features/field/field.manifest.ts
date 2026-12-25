@@ -10,6 +10,8 @@ export const FIELD_MANIFEST: ModuleManifest = {
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Saisies', order: 2.5, opensOn: { perm: PERM.FIELD_CHECK, params: { status: 'PENDING' } } } },
     { label: 'Fiches du jour', icon: 'pi-calendar', path: '/fiches', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 66,
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Fiches du jour', order: 2 } },
+    { label: 'Demandes', icon: 'pi-inbox', path: '/besoins', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 64,
+      tab: { place: 'chantiers', group: 'Chaque jour', label: 'Demandes', order: 1.5 } },
     { label: 'Ma caisse', icon: 'pi-wallet', path: '/ma-caisse', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 12, boxHolderOnly: true,
       tab: { place: 'accueil', label: 'Ma caisse', order: 1.5 } },
   ]

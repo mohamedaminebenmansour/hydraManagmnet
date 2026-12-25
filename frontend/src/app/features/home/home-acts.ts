@@ -32,6 +32,10 @@ const ACT: Record<'money' | 'order' | 'invoice' | 'receive' | 'move' | 'day' | '
 
 const CASH_TICKET: Act = { label: 'Bon de caisse', short: 'Bon de caisse', icon: 'ticket', picture: 'receipt', link: '/terrain', params: { nouveau: 'CASH' }, perm: PERM.FIELD_CREATE };
 
+/** T164: one door for everything a chantier asks for. HYDRA finds who decides. */
+const NEED: Act = { label: 'J\'ai besoin de…', short: 'J\'ai besoin de…', icon: 'send', picture: 'order', link: '/besoins', params: { nouveau: '1' }, perm: PERM.FIELD_CREATE };
+const MY_NEEDS: Act = { label: 'Mes demandes', short: 'Mes demandes', icon: 'todo', picture: 'order', link: '/besoins', params: { view: 'mine' }, perm: PERM.FIELD_CREATE };
+
 /** T148: the photo of a paper. Who sends nothing else begins with it, and finds under it what the papers became. */
 const PAPER: Act = { label: 'Déposer un papier', short: 'Déposer un papier', icon: 'photo', picture: 'paper', link: '/terrain', params: { nouveau: 'PAPER' }, perm: PERM.PAPER_SEND };
 const MY_PAPERS: Act = { label: 'Mes papiers', short: 'Mes papiers', icon: 'document', picture: 'paper', link: '/terrain', params: { source: 'mine' }, perm: PERM.PAPER_SEND };
@@ -102,7 +106,7 @@ const TILES = 4;
 
 /**
  * T162: who writes the day of a team and nothing of the office, the store or the checks (the ready role « Chef d'équipe »): the day, a paper,
- * a problem, a ticket. « J'ai besoin de » takes its place here with T164.
+ * a problem, and « J'ai besoin de » (T164), which took the place of the ticket: the ticket is under them.
  */
 const leadsTeam = (can: (perm: string) => boolean) => can(PERM.FIELD_CREATE) && can(PERM.SITE_DAY_READ) && can(PERM.PAPER_SEND)
   && ![PERM.STOCK_MOVE, PERM.FIELD_CHECK, PERM.PURCHASE_READ, PERM.CASH_READ].some(can);
@@ -112,7 +116,7 @@ const leadsTeam = (can: (perm: string) => boolean) => can(PERM.FIELD_CREATE) && 
  * press away under them, so nothing that was there is lost. Who works on site keeps the order of T127.
  */
 export function homeTiles(can: (perm: string) => boolean, owner = false): { tiles: Act[]; rest: Act[] } {
-  if (!owner && leadsTeam(can)) return { tiles: [{ ...ACT.day, label: 'La journée', short: 'La journée' }, PAPER, ACT.problem, CASH_TICKET].filter(a => can(a.perm)), rest: [MY_PAPERS, ...rareActs(can)] };
+  if (!owner && leadsTeam(can)) return { tiles: [{ ...ACT.day, label: 'La journée', short: 'La journée' }, PAPER, ACT.problem, NEED].filter(a => can(a.perm)), rest: [CASH_TICKET, MY_NEEDS, MY_PAPERS, ...rareActs(can)].filter(a => can(a.perm)) };
   const site = siteTiles(can), acts = actsFor(can);
   const onlyPapers = !owner && can(PERM.PAPER_SEND) && !can(PERM.FIELD_CREATE);
   const usual = onlyPapers ? [PAPER, ...acts]
@@ -124,5 +128,5 @@ export function homeTiles(can: (perm: string) => boolean, owner = false): { tile
   // « Payer » and « Encaisser » are « Nouvelle opération »: not a third way to the same form.
   const all = [...usual, ...acts.filter(a => !(a === ACT.money && usual.includes(GO.pay)))].filter((a, i, l) => (!a.perm || can(a.perm)) && l.indexOf(a) === i);
   if (onlyPapers) return { tiles: all.slice(0, TILES), rest: [...all.slice(TILES), MY_PAPERS] };
-  return { tiles: all.slice(0, TILES), rest: [...all.slice(TILES), ...(can(PAPER.perm) ? [PAPER] : []), ...rareActs(can)] };
+  return { tiles: all.slice(0, TILES), rest: [...(site ? [NEED] : []), ...all.slice(TILES), ...(can(PAPER.perm) ? [PAPER] : []), ...rareActs(can)] };
 }

@@ -11,6 +11,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
+import { NeedApi, NeedPromise } from '@app/features/need/need.api';
 import { DayKind, DaySheet, DayStory, DayWork, SiteCondition, SiteDayApi, WHOLE } from './site-day.api';
 import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-day-words';
 
@@ -37,6 +38,11 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
         <div class="cards">
           @for (x of s.stops; track x.id) {
             <p class="stop"><hydra-icon name="late" /> Chantier à l'arrêt : {{ x.cause }}@if (x.place) { , {{ x.place }} } (depuis le {{ date(x.from) }})</p>
+          }
+          @if (promised().length) {
+            <section class="wide"><h2>Promis pour ce jour</h2>
+              @for (p of promised(); track p.id) { <p class="line"><a routerLink="/besoins" [queryParams]="{ demande: p.id }">{{ p.quantity ? num(p.quantity) + ' × ' : '' }}{{ p.what }}</a>@if (p.words) { <em>{{ p.words }}</em> }</p> }
+            </section>
           }
           <section>
             <h2>Travail fait</h2>
@@ -103,7 +109,10 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
 })
 export class DayPageComponent {
   private readonly api = inject(SiteDayApi);
+  private readonly needs = inject(NeedApi);
   private readonly gone = inject(DestroyRef);
+  /** T164: the machines and the people somebody promised for this day; the sheet says what really came. */
+  protected readonly promised = signal<NeedPromise[]>([]);
   protected readonly writes = inject(AuthService).can(PERM.FIELD_CREATE);
   protected readonly tests = inject(AuthService).can(PERM.TEST_NOTE);
   protected readonly extras = inject(AuthService).can(PERM.EXTRA_WRITE);
@@ -137,10 +146,16 @@ export class DayPageComponent {
   protected load(): void {
     this.request?.unsubscribe();
     this.failed.set(false);
+    this.promised.set([]);
     this.request = this.api.story(this.site(), this.day()).pipe(takeUntilDestroyed(this.gone)).subscribe({
-      next: s => this.story.set(s),
+      next: s => { this.story.set(s); this.readPromised(); },
       error: () => { this.story.set(null); this.failed.set(true); },
     });
+  }
+
+  /** Only a help: without an answer the page of the day is complete. */
+  private readPromised(): void {
+    this.needs.promised(this.site(), this.day()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.promised.set(p), error: () => {} });
   }
 
   protected of(sheet: DaySheet, kind: DayKind) { return sheet.lines.filter(l => l.kind === kind); }

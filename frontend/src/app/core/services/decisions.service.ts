@@ -12,7 +12,7 @@ export interface DecisionPaper { documentId: string; revisionId: string; fileNam
 export interface Decision {
   stepInstanceId: string;
   instanceId: string;
-  subjectType: 'CASH_MOVEMENT' | 'PURCHASE_ORDER';
+  subjectType: 'CASH_MOVEMENT' | 'PURCHASE_ORDER' | 'SITE_REQUEST';
   subjectId: string;
   who: string | null;
   amount: number | null;

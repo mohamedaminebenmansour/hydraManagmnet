@@ -41,7 +41,7 @@ public class MyActionsService {
     public record ActionPage(List<Action> items, long total, int page, int size, long todo, long late, long done) {}
 
     static final Set<String> TYPES = Set.of("PURCHASE_ORDER", "CASH_MOVEMENT", "TICKET", "CASH_TRANSIT", "BANK_LINE", "BANK_REVIEW", "BANK_APPROVAL",
-            "MONEY_CHECK", "MONEY_REQUEST", "CASH_COUNT", "CASH_SIGN", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY", "CASH_TO_FIX", "ORDER_TO_FIX");
+            "MONEY_CHECK", "MONEY_REQUEST", "CASH_COUNT", "CASH_SIGN", "CASH_GAP", "PARTY_RIB", "SITE_ENTRY", "SITE_REQUEST", "SITE_NEED", "NEED_WHY", "CASH_TO_FIX", "ORDER_TO_FIX");
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;

@@ -7,11 +7,11 @@ import { SizePage } from './size-circuit.api';
 import { SizeCircuitComponent, levelsProblem, levelsText, orderEffect } from './size-circuit.component';
 
 const URL = '/api/size-circuit';
-const CHEF = { role: 'CHEF_PROJET', upTo: 10000 }, GERANT = { role: 'OWNER', upTo: null };
+const CHEF = { role: 'CHEF_PROJET', upTo: 10000 }, GERANT = { role: 'OWNER', upTo: null }, SITE = { role: 'CHEF_CHANTIER', upTo: 1000 };
 const page = (over: Partial<SizePage> = {}): SizePage => ({
-  size: null, way: null, freeUpTo: null, levels: [], own: [],
-  models: [{ code: 'PETITE', label: 'Petite', help: '', freeUpTo: 1000, levels: [GERANT] }, { code: 'MOYENNE', label: 'Moyenne', help: '', freeUpTo: 1000, levels: [CHEF, GERANT] }],
-  roles: [{ code: 'OWNER', label: 'Gérant' }, { code: 'CHEF_PROJET', label: 'Chef de projet' }, { code: 'DIRECTION', label: 'Direction' }], ...over,
+  size: null, way: null, freeUpTo: null, levels: [], requests: [], own: [],
+  models: [{ code: 'PETITE', label: 'Petite', help: '', freeUpTo: 1000, levels: [GERANT], requests: [SITE, GERANT] }, { code: 'MOYENNE', label: 'Moyenne', help: '', freeUpTo: 1000, levels: [CHEF, GERANT], requests: [SITE, CHEF, GERANT] }],
+  roles: [{ code: 'OWNER', label: 'Gérant' }, { code: 'CHEF_PROJET', label: 'Chef de projet' }, { code: 'DIRECTION', label: 'Direction' }, { code: 'CHEF_CHANTIER', label: 'Chef de chantier' }], ...over,
 });
 
 describe('« Qui décide d\'une commande » (T163)', () => {
@@ -40,8 +40,8 @@ describe('« Qui décide d\'une commande » (T163)', () => {
     expect(text()).toContain('Chef de projet : personne sur 1 chantier.');
     press('Enregistrer');
     const put = http.expectOne(r => r.method === 'PUT');
-    expect(put.request.body).toEqual({ size: 'MOYENNE', way: 'HYBRID', freeUpTo: 1000, levels: [CHEF, GERANT] });
-    put.flush(page({ size: 'MOYENNE', way: 'HYBRID', freeUpTo: 1000, levels: [CHEF, GERANT] }));
+    expect(put.request.body).toEqual({ size: 'MOYENNE', way: 'HYBRID', freeUpTo: 1000, levels: [CHEF, GERANT], requests: [SITE, CHEF, GERANT] });
+    put.flush(page({ size: 'MOYENNE', way: 'HYBRID', freeUpTo: 1000, levels: [CHEF, GERANT], requests: [SITE, CHEF, GERANT] }));
     effect();
     expect(text()).toContain('MoyenneEn place');
   });
@@ -50,14 +50,24 @@ describe('« Qui décide d\'une commande » (T163)', () => {
     pick(1);
     press('Personnaliser');
     press('Ajouter un niveau');
-    expect(root().querySelectorAll('li select').length).toBe(3);
+    expect(root().querySelectorAll('[aria-label="Les niveaux, dans l\'ordre"] select').length).toBe(3);
     expect(text()).toContain('Chef de projet jusqu\'à 10 000 TND, puis Direction jusqu\'à 20 000 TND, puis Gérant');
     press('Enlever');
-    expect(root().querySelectorAll('li select').length).toBe(2);
+    expect(root().querySelectorAll('[aria-label="Les niveaux, dans l\'ordre"] select').length).toBe(2);
     expect(levelsProblem(1000, [{ role: 'CHEF_PROJET', upTo: 900 }, GERANT])).toContain('plus grande');
     expect(levelsProblem(0, [CHEF, { role: 'CHEF_PROJET', upTo: null }])).toContain('deux fois');
     expect(levelsProblem(null, [GERANT])).toContain('sans visa');
     expect(levelsProblem(1000, [CHEF, GERANT])).toBe('');
+  });
+
+  it('the requests of the chantier have their own levels (T164)', () => {
+    pick(1);
+    expect(text()).toContain('« J\'ai besoin de… ») : Chef de chantier jusqu\'à 1 000 TND, puis Chef de projet jusqu\'à 10 000 TND, puis Gérant.');
+    press('Personnaliser');
+    Array.from(root().querySelectorAll<HTMLButtonElement>('[aria-label="Les niveaux d\'une demande du chantier"] button')).find(b => b.textContent!.includes('Enlever'))!.click();
+    f.detectChanges();
+    press('Enregistrer');
+    expect(http.expectOne(r => r.method === 'PUT').request.body.requests).toEqual([CHEF, GERANT]);
   });
 
   it('« Essayer » plays the invented request with real names', () => {

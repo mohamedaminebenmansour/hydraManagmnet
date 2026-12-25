@@ -109,7 +109,7 @@ public class ItemNeeds {
     }
 
     /** The need of each item of this chantier; an item nobody described is not in the answer. */
-    Map<UUID, BigDecimal> needs(UUID orgId, UUID projectId) {
+    public Map<UUID, BigDecimal> needs(UUID orgId, UUID projectId) {
         Map<UUID, BigDecimal> out = new HashMap<>();
         jdbc.query("""
                 select n.item_id, sum(coalesce(n.quantity, n.per_unit * coalesce(b.quantity, 0)))
@@ -120,7 +120,7 @@ public class ItemNeeds {
     }
 
     /** except: this order is left out, so that its own lines are not counted twice. */
-    Map<UUID, BigDecimal> ordered(UUID orgId, UUID projectId, UUID except) {
+    public Map<UUID, BigDecimal> ordered(UUID orgId, UUID projectId, UUID except) {
         Map<UUID, BigDecimal> out = new HashMap<>();
         jdbc.query(ORDERED, rs -> { out.put(rs.getObject(1, UUID.class), rs.getBigDecimal(2)); }, orgId, projectId, except);
         return out;

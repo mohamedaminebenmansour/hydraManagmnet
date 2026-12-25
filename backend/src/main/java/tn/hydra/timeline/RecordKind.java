@@ -30,6 +30,7 @@ public enum RecordKind {
     SITE_TEST(Set.of("TEST_NOTE"), "site_test", "site_test_value", "site_test_file"),
     LETTER(Set.of("LETTER_READ"), "let_letter", "let_file"),
     SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK", "PAPER_SEND"), "site_entry", "site_media"),
+    SITE_REQUEST(Set.of("FIELD_CREATE", "FIELD_CHECK", "STOCK_MOVE", "PURCHASE_WRITE", "SITE_DAY_READ"), "site_request", "site_request_act"),
     SITE_DAY(Set.of("SITE_DAY_READ"), "site_day", "site_day_line", "site_day_condition"),
     SITE_TEAM(Set.of("SITE_DAY_READ"), "site_team", "site_team_line"),
     ITEM(Set.of("STOCK_VIEW"), "stock_item", "item_alias", "item_old_code"),

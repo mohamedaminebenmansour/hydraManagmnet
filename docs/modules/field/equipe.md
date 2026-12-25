@@ -27,5 +27,5 @@
 - Tests: `SiteTeamTest` (two chefs on two chantiers, two teams on one, replacement, empty place, two people at once, rights, no amount), `AccessMatrixTest`, `site-teams.spec.ts`, `site-places.spec.ts`, `day-page.spec.ts`, `site-day.spec.ts`, `home.spec.ts`.
 
 ## Not done
-- « J'ai besoin de » takes the place of « Bon de caisse » among the four buttons with T164.
+- Since T164 the fourth button is « J'ai besoin de… » (`besoin.md`); « Bon de caisse » is under the four.
 - DP-27, the try with the words hidden by two people of a site: only the owner can do it.

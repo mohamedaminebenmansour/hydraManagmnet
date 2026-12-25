@@ -48,12 +48,14 @@ final class MyActionsSql {
                        psi.name as step_name, psi.status as step_status, psi.assignee_role,
                        psi.started_at, psi.completed_at,
                        (psi.status = 'PENDING' and psi.started_at is not null and pts.due_days is not null
-                            and psi.started_at < now() - (pts.due_days * interval '1 day')) as late,
+                            and psi.started_at < now() - (pts.due_days * interval '1 day')
+                            or psi.status = 'PENDING' and coalesce(sr.waits_long, false)) as late,
                        case pi.subject_type
                             when 'CASH_MOVEMENT' then cm.label
                             when 'PURCHASE_ORDER' then coalesce(po.reference, 'Bon de commande')
                                                        || coalesce(' — ' || sp.name, '')
                             when 'TICKET' then tk.title
+                            when 'SITE_REQUEST' then concat_ws(' ', trim(to_char(sr.quantity, 'FM999999990.999'), '.'), sr.unit, sr.what)
                        end as subject_label,
                        case pi.subject_type
                             when 'CASH_MOVEMENT' then cm.amount
@@ -70,6 +72,7 @@ final class MyActionsSql {
                   left join cash_movement cm on pi.subject_type = 'CASH_MOVEMENT' and cm.id = pi.subject_id
                   left join purchase_order po on pi.subject_type = 'PURCHASE_ORDER' and po.id = pi.subject_id
                   left join party sp on sp.id = po.supplier_party_id
+                  left join site_request_now sr on pi.subject_type = 'SITE_REQUEST' and sr.id = pi.subject_id
                   left join ticket tk on pi.subject_type = 'TICKET' and tk.id = pi.subject_id
                  where pi.org_id = me.org_id
                    and (
@@ -224,6 +227,18 @@ final class MyActionsSql {
                   from site_entry se join project sj on sj.id = se.project_id
                  where se.org_id = me.org_id and (se.decided_by = me.id
                                           or se.status = 'PENDING' and hydra_can_check_entry(se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind), me.id))
+                union all
+                -- T164: an accepted request of the chantier waits for the store, the buyer or the person who organises
+                select sq.id, null::uuid, sq.project_id, qj.name, 'SITE_NEED', sq.id, 'Demande du chantier',
+                       case sq.serve when 'STORE' then 'À préparer au dépôt' when 'BUY' then 'À commander' else 'À organiser' end, 'PENDING', null::text, sq.accepted_at, null::timestamptz,
+                       sq.waits_long, concat_ws(' ', trim(to_char(sq.quantity, 'FM999999990.999'), '.'), sq.unit, sq.what), null::numeric, 'TODO'
+                  from site_request_now sq join project qj on qj.id = sq.project_id
+                 where sq.org_id = me.org_id and sq.state = 'SERVE' and (me.sees_all or hydra_request_turn(sq.project_id, sq.serve, sq.serve_by, me.id))
+                union all
+                select sw.id, null::uuid, sw.project_id, wj.name, 'NEED_WHY', sw.id, 'Demande urgente',
+                       'Dire pourquoi c''était urgent', 'PENDING', null::text, sw.accepted_at, null::timestamptz, sw.explain_before < now(), sw.what, null::numeric, 'TODO'
+                  from site_request sw join project wj on wj.id = sw.project_id
+                 where sw.org_id = me.org_id and sw.status = 'ACCEPTED' and sw.explain_before is not null and sw.explained_at is null and (me.sees_all or sw.asked_by = me.id)
                 union all
                 select cr.id, null::uuid, cr.project_id, xj.name, 'CASH_TO_FIX', cr.id, 'Paiement refusé',
                        'Paiement refusé à corriger', 'PENDING', null::text, xp.updated_at, null::timestamptz,

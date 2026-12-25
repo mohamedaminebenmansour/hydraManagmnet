@@ -21,6 +21,9 @@ final class NoticeWords {
     private static final Map<String, Word> WORDS = Map.ofEntries(
             word("CASH_MOVEMENT", "Paiement à valider", "Paiements à valider"),
             word("PURCHASE_ORDER", "Commande à valider", "Commandes à valider"),
+            word("SITE_REQUEST", "Demande du chantier à décider", "Demandes du chantier à décider"),
+            word("SITE_NEED", "Demande du chantier à servir", "Demandes du chantier à servir"),
+            word("NEED_WHY", "Demande urgente à expliquer", "Demandes urgentes à expliquer"),
             word("BANK_APPROVAL", "Ligne de banque à valider", "Lignes de banque à valider"),
             word("MONEY_CHECK", "Argent reçu ou envoyé, à valider", "Opérations d'argent à valider"),
             word("MONEY_REQUEST", "Argent demandé par un chantier", "Demandes d'argent des chantiers"),

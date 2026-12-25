@@ -139,6 +139,8 @@ Specified in the money plan: MP-05, MP-06, §6. Invoices and subcontractors firs
 **HYDRA answers first**: in stock, elsewhere, already ordered, over the need of the bordereau, « he must bring it himself ».
 **Done**: a request sent from a phone at 8:00 has an owner at every minute until its end; no request without an answer after the delay is invisible.
 
+> Built on 25/12/2026, branch `feature/site-request`, D278, V153. From the browser of the phone; the phone app itself does not send it yet.
+
 ### Step 8 — Ready for a real company (T157)
 **Why**: a good program that takes two weeks to start is not used.
 **Do**: a page « Mise en route » with six lines, each with its state: company and rates; people and roles; bank accounts and boxes with their balance of the day; chantier and bordereau; contracts already running (T55, exists); suppliers (import). It links pages that exist; new code only where a line has none.
