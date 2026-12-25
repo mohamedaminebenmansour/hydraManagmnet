@@ -26,6 +26,9 @@ import { HomeMoney } from './home.api';
         <span>À payer sous 7 jours<small>retards compris</small></span><hydra-money [value]="money().toPay" [unit]="true" />
       </a>
     }
+    @if (money().owed != null) {
+      <a routerLink="/tresorerie/a-payer"><span>À payer, en tout</span><hydra-money [value]="money().owed" [unit]="true" /></a>
+    }
   `,
   styles: `
     :host { display: block; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }

@@ -43,7 +43,7 @@ describe('Page of a third party (T126)', () => {
     expect(text).toContain('20/11/2026Dernier encaissement');
     expect(text).toContain('Aucun encaissement pour ce tiers');
     expect(link(el, 'Encaisser')).toBeDefined();
-    expect(text).not.toMatch(/Total payé|Payer ce tiers|Ses factures à payer|Dernier paiement/);
+    expect(text).not.toMatch(/Total payé|Payer ce tiers|Ce qu'on lui doit|Dernier paiement/);
   });
 
   it('a supplier: as before', () => {
@@ -51,7 +51,7 @@ describe('Page of a third party (T126)', () => {
     expect(text).toContain('300,000 TNDTotal payé');
     expect(text).toContain('Aucun paiement pour ce tiers');
     expect(link(el, 'Payer ce tiers')).toBeDefined();
-    expect(link(el, 'Ses factures à payer')).toBeDefined();
+    expect(link(el, "Ce qu'on lui doit")).toBeDefined();
     expect(text).not.toMatch(/ncaiss/);
   });
 

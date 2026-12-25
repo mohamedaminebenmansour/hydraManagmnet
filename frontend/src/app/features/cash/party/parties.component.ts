@@ -79,7 +79,7 @@ export class PartiesComponent {
   protected readonly columns = computed<GridColumn[]>(() => [
     { key: 'name', label: 'Nom', sub: 'typeText' }, { key: 'today', label: 'Aujourd\'hui', kind: 'status' }, { key: 'phone', label: 'Téléphone' }, { key: 'taxId', label: 'Matricule fiscal', kind: 'mono' },
     { key: 'missing', label: 'À compléter' },
-    ...(this.seesOwed() ? [{ key: 'oldest', label: 'Première échéance', kind: 'date' }, { key: 'owed', label: 'Factures à payer', kind: 'money' }] satisfies GridColumn[] : []),
+    ...(this.seesOwed() ? [{ key: 'oldest', label: 'Première échéance', kind: 'date' }, { key: 'owed', label: 'À payer', kind: 'money' }] satisfies GridColumn[] : []),
   ]);
   protected readonly filters = computed<FilterDef[]>(() => [
     { key: 'state', label: 'État', icon: 'pi-flag', kind: 'select', options: [{ value: 'ACTIVE', label: 'Actifs' }, { value: 'BLOCKED', label: 'Bloqués' }, { value: 'INACTIVE', label: 'Inactifs' }] },

@@ -78,7 +78,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
                       [queryParams]="{ partyId: p.id, type: 'OUT' }"></button>
               }
               @if (pays() && canSubmit) {
-                <button pButton label="Ses factures à payer" icon="pi pi-file" [outlined]="true" [routerLink]="'/tresorerie/a-payer'" [queryParams]="{ supplierId: p.id }"></button>
+                <button pButton label="Ce qu'on lui doit" icon="pi pi-file" [outlined]="true" [routerLink]="'/tresorerie/a-payer'" [queryParams]="{ supplierId: p.id }"></button>
               }
             </div>
           }

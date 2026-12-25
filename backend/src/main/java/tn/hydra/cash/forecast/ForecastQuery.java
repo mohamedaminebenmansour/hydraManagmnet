@@ -34,12 +34,12 @@ import java.util.stream.Collectors;
 
 /**
  * T31 « Prévision » (docs/modules/cash/prevision-13-semaines.md, D162): the money of the next 13 weeks. It only reads: the accounts
- * (cash_pot_leg, like the dashboard), « À payer » (facture_balance), the payments in their circuit, the tax calendar and the lines typed by a person.
+ * (cash_pot_leg, like the dashboard), « À payer » (payable), the payments in their circuit, the tax calendar and the lines typed by a person.
  */
 @Service
 public class ForecastQuery {
 
-    /** PV3. source: FACTURE, CIRCUIT, DATED, CLIENT, GUARANTEE, TAX or TYPED. refId: the invoice, the movement, the client market or the typed line it opens; null for a tax date.
+    /** PV3. source: FACTURE, SUBCONTRACT (work validated, invoice not come), CIRCUIT, DATED, CLIENT, GUARANTEE, TAX or TYPED. refId: the invoice, the movement, the client market or the typed line it opens; null for a tax date.
      *  key names the line in a trial (PV11); movable: its date may be tried elsewhere; movedFrom: its real date, in a trial only.
      *  rule: how the date was found, for client money (T65, AA2); null otherwise. */
     public record Line(LocalDate date, int week, String source, String label, String who, BigDecimal in, BigDecimal out,
@@ -61,10 +61,11 @@ public class ForecastQuery {
     public record Undated(UUID marketId, String label, String who, BigDecimal amount, String why) {}
 
     /** What the page, the dashboard, the PDF and the alerts read. Counts are for the sentence.
+     *  toPay: everything owed, the figure of the page « À payer » (T149); toPayLater: its part after these weeks.
      *  twice: typed entries on a chantier whose client money is read too (AA7); noMarkets: this person does not see the client markets (AA11). */
     public record Plan(LocalDate today, BigDecimal start, boolean countFirst, String oldestBank, LocalDate oldestStatement, BigDecimal minimum,
                        List<Week> weeks, List<Line> lines, Low low, int taxesWithoutAmount, int assumed, int late, int pastTyped, boolean anyIn,
-                       List<Undated> undated, int twice, boolean noMarkets) {}
+                       List<Undated> undated, int twice, boolean noMarkets, BigDecimal toPay, BigDecimal toPayLater) {}
 
     public record Forecast(LocalDate today, List<String> sentence, boolean part, Plan plan, boolean canEdit, boolean canTaxes,
                            boolean defaultTaxes, List<Item> items) {}
@@ -147,7 +148,7 @@ public class ForecastQuery {
         BigDecimal start = countFirst ? null : (BigDecimal) head[0];
 
         List<Line> lines = new ArrayList<>();
-        invoices(me, owner, today, monday, end, lines);
+        BigDecimal[] owed = owed(me, owner, today, monday, end, lines);
         circuit(me, owner, today, monday, end, lines);
         dated(me, owner, today, monday, end, lines);
         YearMonth counted = YearMonth.of(2000, 1);
@@ -169,7 +170,7 @@ public class ForecastQuery {
         Set<UUID> sites = coming.stream().map(ExpectedMoney.Expected::projectId).collect(Collectors.toSet());
         int twice = (int) typed.stream().filter(t -> "IN".equals(t.direction()) && t.projectId() != null && sites.contains(t.projectId())).count();
         return assemble(new Plan(today, start, countFirst, (String) head[1], (LocalDate) head[2], (BigDecimal) head[3],
-                List.of(), List.of(), null, 0, 0, 0, 0, false, undated, twice, !markets.seesMarkets(me)), lines);
+                List.of(), List.of(), null, 0, 0, 0, 0, false, undated, twice, !markets.seesMarkets(me), owed[0], owed[1]), lines);
     }
 
     /** Lines → weeks, point bas and counts; the start and the accounts come from `base`. The real forecast and a trial (PV11) use the same sum. */
@@ -192,7 +193,7 @@ public class ForecastQuery {
                 (int) lines.stream().filter(Line::noAmount).count(), (int) lines.stream().filter(Line::assumed).count(),
                 (int) lines.stream().filter(l -> l.late() && !"TYPED".equals(l.source())).count(),
                 (int) lines.stream().filter(l -> l.late() && "TYPED".equals(l.source())).count(),
-                lines.stream().anyMatch(l -> l.in() != null && l.in().signum() > 0), base.undated(), base.twice(), base.noMarkets());
+                lines.stream().anyMatch(l -> l.in() != null && l.in().signum() > 0), base.undated(), base.twice(), base.noMarkets(), base.toPay(), base.toPayLater());
     }
 
     /** PV7: the lowest end of week, the first one when two are equal, against the minimums of the accounts. */
@@ -222,19 +223,27 @@ public class ForecastQuery {
                 me.getOrgId(), owner, me.getId(), Date.valueOf(today), me.getOrgId(), me.getOrgId());
     }
 
-    /** « À payer »: validated invoices with something left, at their due date, else at their date + 30 days (PV3), the past in week 1 (PV4). */
-    private void invoices(AppUser me, boolean owner, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+    /** « À payer » (T149): each document at its due date, else at its date + 30 days (PV3), the past in week 1 (PV4). Returns all that is owed, and the part after these weeks. */
+    private BigDecimal[] owed(AppUser me, boolean owner, LocalDate today, LocalDate monday, LocalDate end, List<Line> lines) {
+        BigDecimal[] sum = {BigDecimal.ZERO, BigDecimal.ZERO};
         jdbc.query("""
-                select f.id, f.reference, f.invoice_date, f.due_date, b.left_to_pay, s.name, p.name
-                  from facture f join facture_balance b on b.facture_id = f.id join project p on p.id = f.project_id left join party s on s.id = f.supplier_party_id
-                 where f.org_id = ? and f.status = 'VALIDATED' and b.left_to_pay > 0 and (? or hydra_sees_project(f.project_id, ?, 'CASH_READ'))
+                select v.id, v.reference, v.doc_date, v.due_date, v.left_to_pay, s.name, p.name, v.kind = 'INVOICE'
+                  from payable v join project p on p.id = v.project_id left join party s on s.id = v.party_id
+                 where v.org_id = ? and (? or hydra_sees_project(v.project_id, ?, 'CASH_READ'))
                 """, rs -> {
             Date due = rs.getDate(4);
+            BigDecimal left = rs.getBigDecimal(5);
             LocalDate date = due != null ? due.toLocalDate() : rs.getDate(3).toLocalDate().plusDays(ASSUMED_DAYS);
-            if (date.isAfter(end)) return;
-            lines.add(new Line(date, week(date, today, monday), "FACTURE", "Facture " + rs.getString(2), who(rs.getString(6), rs.getString(7)), null,
-                    rs.getBigDecimal(5), date.isBefore(today), due == null, false, rs.getObject(1, UUID.class), true));
+            sum[0] = sum[0].add(left);
+            if (date.isAfter(end)) {
+                sum[1] = sum[1].add(left);
+                return;
+            }
+            boolean invoice = rs.getBoolean(8);
+            lines.add(new Line(date, week(date, today, monday), invoice ? "FACTURE" : "SUBCONTRACT", (invoice ? "Facture " : "Travail validé, facture à recevoir : ") + rs.getString(2),
+                    who(rs.getString(6), rs.getString(7)), null, left, date.isBefore(today), due == null, false, rs.getObject(1, UUID.class), true));
         }, me.getOrgId(), owner, me.getId());
+        return sum;
     }
 
     /** Payments waiting for their visa (draft in a running circuit), the same as IN_PROGRESS of payment_allocation_state. Transfers count nothing. */
@@ -315,7 +324,7 @@ public class ForecastQuery {
     }
 
     private static int order(String source) {
-        return List.of("DATED", "CIRCUIT", "CLIENT", "GUARANTEE", "FACTURE", "TAX", "TYPED").indexOf(source);
+        return List.of("DATED", "CIRCUIT", "CLIENT", "GUARANTEE", "FACTURE", "SUBCONTRACT", "TAX", "TYPED").indexOf(source);
     }
 
     private static String who(String party, String project) {

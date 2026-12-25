@@ -23,7 +23,7 @@ public final class ForecastWords {
         }
         if (p.late() > 0) words.add(many(p.late(), "facture ou paiement en retard, compté", "factures ou paiements en retard, comptés") + " cette semaine.");
         if (p.taxesWithoutAmount() > 0) words.add(many(p.taxesWithoutAmount(), "échéance fiscale sans montant, comptée", "échéances fiscales sans montant, comptées") + " 0 : à saisir.");
-        if (p.assumed() > 0) words.add(many(p.assumed(), "facture sans échéance", "factures sans échéance") + " : date supposée à " + ForecastQuery.ASSUMED_DAYS + " jours.");
+        if (p.assumed() > 0) words.add(many(p.assumed(), "montant à payer sans échéance", "montants à payer sans échéance") + " : date supposée à " + ForecastQuery.ASSUMED_DAYS + " jours.");
         if (p.pastTyped() > 0) words.add(many(p.pastTyped(), "ligne à la main dont la date est passée", "lignes à la main dont la date est passée") + " : à mettre à jour.");
         if (!p.undated().isEmpty()) {
             words.add(many(p.undated().size(), "somme attendue n'a pas de date", "sommes attendues n'ont pas de date") + " : "
@@ -51,6 +51,7 @@ public final class ForecastWords {
     static String source(String code) {
         return switch (code) {
             case "FACTURE" -> "Facture";
+            case "SUBCONTRACT" -> "Travail d'un sous-traitant";
             case "CIRCUIT" -> "Paiement en circuit";
             case "DATED" -> "Déjà saisi, daté plus tard";
             case "CLIENT" -> "Décompte client";

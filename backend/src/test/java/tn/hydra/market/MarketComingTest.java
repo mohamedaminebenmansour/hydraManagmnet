@@ -105,6 +105,24 @@ class MarketComingTest {
         done(put(owner, expected, day(null, null)));
     }
 
+    /** T149: « On nous doit » is the same money as « Argent attendu », of every market, with the late ones first. */
+    @Test
+    void owedToUs_oneListForAllTheMarkets() {
+        String id = threeBills();
+        String page = ok(get(owner, API + "/" + id + "/coming")), list = ok(get(owner, API + "/owed"));
+        assertThat(num(list, "$.totalAmount")).isEqualByComparingTo(sum(page, "$.bills[*].amount").add(num(page, "$.retention.left")));
+        assertThat(JsonPath.<List<String>>read(list, "$.items[*].label")).containsExactlyInAnyOrder("Décompte n°2", "Décompte n°3", "Retenue de garantie");
+        done(put(owner, API + "/" + id + "/expected", day(bill(id, 2), today.plusDays(1))));
+        jdbc.update("update mkt_expected_date set expected_on = ? where decompte_id = ?::uuid", java.sql.Date.valueOf(today.minusDays(3)), bill(id, 2));
+        list = ok(get(owner, API + "/owed"));
+        assertThat(JsonPath.<List<String>>read(list, "$.items[*].state")).containsExactly("LATE", "DATED", "UNDATED");
+        assertThat(JsonPath.<String>read(list, "$.items[0].label")).isEqualTo("Décompte n°3");
+        assertThat(JsonPath.<Integer>read(ok(get(owner, API + "/owed?kind=RETENTION&size=1")), "$.total")).isEqualTo(1);
+        assertThat(JsonPath.<Integer>read(ok(get(owner, API + "/owed?q=rien")), "$.total")).isZero();
+        assertThat(get(owner, API + "/owed/export").statusCode()).isEqualTo(200);
+        assertThat(get(signIn(user("CHEF_CHANTIER", false)), API + "/owed").statusCode()).isEqualTo(403);
+    }
+
     /** AA7: the same money is never twice in the weeks. */
     @Test
     void countedOnce() {

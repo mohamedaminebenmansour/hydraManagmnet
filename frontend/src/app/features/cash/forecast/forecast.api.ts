@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
 /** T31 (docs/modules/cash/prevision-13-semaines.md): mirrors tn.hydra.cash.forecast. Dates are ISO days (Tunis). */
-export type Source = 'FACTURE' | 'CIRCUIT' | 'DATED' | 'CLIENT' | 'GUARANTEE' | 'TAX' | 'TYPED';
+export type Source = 'FACTURE' | 'SUBCONTRACT' | 'CIRCUIT' | 'DATED' | 'CLIENT' | 'GUARANTEE' | 'TAX' | 'TYPED';
 export type LowState = 'OK' | 'NEAR' | 'BELOW';
 
 export interface ForecastLine {
@@ -27,6 +27,8 @@ export interface ForecastPlan {
   today: string; start: number | null; countFirst: boolean; oldestBank: string | null; oldestStatement: string | null; minimum: number;
   weeks: ForecastWeek[]; lines: ForecastLine[]; low: ForecastLow | null; taxesWithoutAmount: number; assumed: number; late: number; pastTyped: number; anyIn: boolean;
   undated?: Undated[]; twice?: number; noMarkets?: boolean;
+  /** T149: the total of « À payer », and the part of it that falls after the 13 weeks. */
+  toPay?: number; toPayLater?: number;
 }
 
 export interface ForecastItem {

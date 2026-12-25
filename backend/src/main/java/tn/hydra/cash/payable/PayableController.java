@@ -13,13 +13,12 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.cash.PaymentFacade;
-import tn.hydra.purchase.FactureQuery;
 
 import java.util.UUID;
 
 /**
  * V1.3 (D143) « À payer ». Everything needs {@code CASH_SUBMIT}.
- *   GET  /api/payables?(filters)&page&size                validated invoices with something left, oldest due date first
+ *   GET  /api/payables?(filters)&page&size                what we owe (T149): invoices, and validated work whose invoice has not come; oldest due date first
  *   GET  /api/payables/export?(filters)                   Excel of the filtered rows
  *   POST /api/payables/{factureId}/pay                    payment request (visa) for an invoice
  *   GET  /api/payables/without-invoice(/export)           suppliers paid without an invoice
@@ -37,19 +36,19 @@ public class PayableController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PERM_CASH_SUBMIT')")
-    public FactureQuery.FacturePage list(
+    public PayableQuery.Page list(
             @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID supplierId,
-            @RequestParam(required = false) String due, @RequestParam(required = false) String q,
+            @RequestParam(required = false) String kind, @RequestParam(required = false) String due, @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
-        return service.toPay(auth, filter(projectId, supplierId, due, q), page, size);
+        return service.toPay(auth, new PayableQuery.Filter(projectId, supplierId, kind, due, q), page, size);
     }
 
     @GetMapping("/export")
     @PreAuthorize("hasAuthority('PERM_CASH_SUBMIT')")
     public ResponseEntity<byte[]> export(
             @RequestParam(required = false) UUID projectId, @RequestParam(required = false) UUID supplierId,
-            @RequestParam(required = false) String due, @RequestParam(required = false) String q, Authentication auth) {
-        return excel(service.exportToPay(auth, filter(projectId, supplierId, due, q)), "factures-a-payer.xlsx");
+            @RequestParam(required = false) String kind, @RequestParam(required = false) String due, @RequestParam(required = false) String q, Authentication auth) {
+        return excel(service.exportToPay(auth, new PayableQuery.Filter(projectId, supplierId, kind, due, q)), "a-payer.xlsx");
     }
 
     @PostMapping("/{factureId}/pay")
@@ -81,10 +80,6 @@ public class PayableController {
     public PayableService.LinkResult link(@PathVariable UUID movementId, @RequestBody PayableService.LinkRequest req,
                                           Authentication auth) {
         return service.link(auth, movementId, req);
-    }
-
-    private static FactureQuery.Filter filter(UUID projectId, UUID supplierId, String due, String q) {
-        return new FactureQuery.Filter(projectId, supplierId, null, due, null, null, q, true);
     }
 
     private static ResponseEntity<byte[]> excel(byte[] file, String name) {

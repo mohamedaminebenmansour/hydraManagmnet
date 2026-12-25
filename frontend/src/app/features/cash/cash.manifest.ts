@@ -11,7 +11,7 @@ export const CASH_MANIFEST: ModuleManifest = {
     { label: 'Espace Finance', icon: 'pi-briefcase', path: '/tresorerie/finance', perm: PERM.CASH_READ, color: '#0891b2', order: 50,
       tab: { place: 'argent', group: 'Décider', label: 'Espace Finance', order: 13 } },
     { label: 'À payer', icon: 'pi-money-bill', path: '/tresorerie/a-payer', perm: PERM.CASH_SUBMIT, color: '#b45309', order: 52,
-      tab: { place: 'argent', group: 'Chaque jour', label: 'À payer', order: 1, also: ['/tresorerie/a-payer/sans-facture'] } },
+      tab: { place: 'argent', group: 'Chaque jour', label: 'À payer', order: 1, also: ['/tresorerie/a-payer/sans-facture', '/tresorerie/a-payer/on-nous-doit'] } },
     { label: 'Bons pour paiement', icon: 'pi-receipt', path: '/tresorerie/bons', perm: PERM.CASH_READ, color: '#0f766e', order: 53,
       tab: { place: 'argent', group: 'Chaque jour', label: 'Bons pour paiement', order: 10 } },
     { label: 'Comptages de caisse', icon: 'pi-calculator', path: '/tresorerie/comptages', perm: PERM.CASH_READ, color: '#7c3aed', order: 54,

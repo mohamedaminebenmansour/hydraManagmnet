@@ -21,6 +21,8 @@ export interface HomeMoney {
   countFirst: boolean;
   inTransit: number | null;
   toPay: number | null;
+  /** T149: all that is owed, the total of « À payer ». */
+  owed?: number | null;
 }
 
 /** One kind of money alert for me (T29). name and amount only when there is one. */

@@ -23,6 +23,7 @@ import tn.hydra.market.claim.ClaimHome;
 import tn.hydra.market.delay.DelayHome;
 import tn.hydra.quality.site.SiteTestHome;
 import tn.hydra.subcontract.SubcontractHome;
+import tn.hydra.cash.payable.PayableQuery;
 import tn.hydra.purchase.FactureQuery;
 import tn.hydra.purchase.PurchaseOrderListService;
 import tn.hydra.purchase.price.ToPriceQuery;
@@ -75,6 +76,7 @@ public class HomeQuery {
     private final AppUserRepository users;
     private final MyActionsService actions;
     private final FactureQuery invoices;
+    private final PayableQuery owed;
     private final BankLineQuery bank;
     private final PurchaseOrderListService orders;
     private final TicketService tickets;
@@ -96,7 +98,7 @@ public class HomeQuery {
     private final StartingBalanceQuery starts;
     private final PhoneSilence phones;
 
-    public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, BankLineQuery bank,
+    public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
                      BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones) {
@@ -117,6 +119,7 @@ public class HomeQuery {
         this.users = users;
         this.actions = actions;
         this.invoices = invoices;
+        this.owed = owed;
         this.bank = bank;
         this.orders = orders;
         this.tickets = tickets;
@@ -182,7 +185,7 @@ public class HomeQuery {
 
         boolean readsMoney = can(auth, "CASH_READ");
         AlertQuery.HomeWatch watch = readsMoney ? alerts.home(auth, me, lines.stream().anyMatch(l -> "CASH_COUNT".equals(l.code()))) : null;
-        return new Home(lines, readsMoney ? money.read(auth, me, toPay) : null,
+        return new Home(lines, readsMoney ? money.read(auth, me, toPay, toPay == null ? null : owed.due(me, "CASH_SUBMIT", null).left()) : null,
                 !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null,
                 watch == null ? null : watch.alerts(), watch == null ? 0 : watch.others(),
                 can(auth, "FIELD_CREATE") ? myCash.read(auth, me).orElse(null) : null);
@@ -200,12 +203,10 @@ public class HomeQuery {
     private BigDecimal payable(AppUser me, List<Line> lines) {
         BigDecimal left = BigDecimal.ZERO;
         for (String due : List.of("LATE", "WEEK")) {
-            FactureQuery.FacturePage p = invoices.list(me, "CASH_SUBMIT",
-                    new FactureQuery.Filter(null, null, null, due, null, null, null, true), 0, 1);
-            left = left.add(p.totalLeft());
+            PayableQuery.Due p = owed.due(me, "CASH_SUBMIT", due);
+            left = left.add(p.left());
             boolean late = "LATE".equals(due);
-            add(lines, late ? "INVOICE_LATE" : "INVOICE_WEEK", p.total(), late ? p.total() : 0,
-                    p.items().isEmpty() ? null : p.items().getFirst().dueDate(), null);
+            add(lines, late ? "INVOICE_LATE" : "INVOICE_WEEK", p.count(), late ? p.count() : 0, p.oldest(), null);
         }
         return left;
     }

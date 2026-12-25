@@ -5,7 +5,7 @@ import { ForecastLine, ForecastLow, ForecastPlan, LowState, Move, Source } from 
 
 /** T31: the words of « Prévision ». Pure; tested in forecast.spec.ts. */
 export const SOURCES: Record<Source, string> = {
-  FACTURE: 'Facture', CIRCUIT: 'Paiement en circuit', DATED: 'Déjà saisi, daté plus tard', CLIENT: 'Décompte client', GUARANTEE: 'Retenue ou caution', TAX: 'Impôts et CNSS', TYPED: 'Prévu à la main',
+  FACTURE: 'Facture', SUBCONTRACT: "Travail d'un sous-traitant", CIRCUIT: 'Paiement en circuit', DATED: 'Déjà saisi, daté plus tard', CLIENT: 'Décompte client', GUARANTEE: 'Retenue ou caution', TAX: 'Impôts et CNSS', TYPED: 'Prévu à la main',
 };
 
 /** Short names that stay distinct (juin ≠ juil.). */
@@ -37,6 +37,12 @@ export function lowNote(l: ForecastLow): string {
   return `Semaine du ${day(l.from, true)} · ${min}`;
 }
 
+/** T149: the same total as « À payer », and what of it these weeks do not show. */
+export function toPayText(p: ForecastPlan): string {
+  if (!p.toPay) return '';
+  return `À payer en tout : ${moneyText(p.toPay)} TND` + (p.toPayLater ? `, dont ${moneyText(p.toPayLater)} TND après ces 13 semaines` : '') + '.';
+}
+
 /** The note of a line (PV3, PV4, PV5), the same words as the Excel file. */
 export function lineNote(l: ForecastLine): string {
   const n: string[] = [];
@@ -52,6 +58,7 @@ export function lineNote(l: ForecastLine): string {
 export function lineLink(l: ForecastLine): { link: string; params?: Record<string, string> } | null {
   if (!l.refId) return null;
   if (l.source === 'FACTURE') return { link: '/stock/factures/' + l.refId };
+  if (l.source === 'SUBCONTRACT') return { link: '/sous-traitants/' + l.refId };
   if (l.source === 'CLIENT' || l.source === 'GUARANTEE') return { link: '/marches/' + l.refId };
   if (l.source === 'CIRCUIT' || l.source === 'DATED') return { link: '/tresorerie/operations/' + l.refId };
   return null;
