@@ -21,7 +21,7 @@ public enum RecordKind {
     PARTY(Set.of("CASH_READ", "PURCHASE_WRITE", "INVOICE_WRITE"), "party", "party_rib"),
     BOX(Set.of("CASH_READ"), "cash_pot"),
     BATCH(Set.of("CASH_READ"), "cash_batch", "cash_batch_line", "cash_batch_document"),
-    CONTRACT(Set.of("SUBCONTRACT_READ"), "sub_contract", "sub_contract_line", "sub_amendment", "sub_attachment", "sub_charge", "sub_contract_check", "sub_contract_clause", "sub_supply_term",
+    CONTRACT(Set.of("SUBCONTRACT_READ"), "sub_contract", "sub_contract_line", "sub_amendment", "sub_attachment", "sub_charge", "sub_contract_check", "sub_contract_clause", "sub_supply_term", "sub_guarantee", "sub_wage_word",
             "sub_amendment_line < sub_amendment", "sub_attachment_line < sub_attachment"),
     MARKET(Set.of("MARKET_READ"), "mkt_market", "mkt_decompte", "mkt_receipt_place", "mkt_expected_date", "mkt_retention_back", "mkt_caution", "mkt_contract_card", "mkt_service_order", "mkt_claim", "mkt_decompte_line < mkt_decompte",
             "mkt_bill_step < mkt_decompte", "mkt_signed < mkt_decompte"),

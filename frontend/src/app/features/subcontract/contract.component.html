@@ -214,6 +214,7 @@
           </section>
         }
         @case ('contrat') { <section aria-label="Contrat"><app-contract-proofs [contract]="d.contract.id" [mark]="d" (changed)="load()" />
+          <app-law-papers [contract]="d.contract.id" [mark]="d" />
           <app-supply-table [contract]="d.contract.id" [project]="d.contract.projectId" [mark]="d.signed" (changed)="load()" /></section> }
         @case ('paiements') {
           <section aria-label="Paiements">

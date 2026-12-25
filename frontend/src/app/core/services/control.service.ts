@@ -10,6 +10,8 @@ export interface ControlPoint { code: string; mode: ControlMode; label: string; 
 export interface ControlSetting {
   code: string; group: 'BILL' | 'SUB' | 'ORDER' | 'INVOICE' | 'PAY' | 'SITE'; label: string; help: string; mode: ControlMode; fromAmount: number; limitLabel: string | null; limitUnit: string | null;
   limit: number | null; changed: boolean;
+  /** T166: only « ne rien dire » and « prévenir » exist for it. */
+  warnOnly?: boolean;
 }
 
 export type ListKind = 'TEST' | 'CLAUSE' | 'LOSS_CAUSE' | 'EXTRA_CAUSE' | 'BRAND_REASON';

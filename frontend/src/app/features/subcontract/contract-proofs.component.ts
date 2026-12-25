@@ -50,7 +50,7 @@ import { readNumber } from './subcontract-words';
 
       <section aria-label="Accord de l'acheteur public">
         <h2>Accord de l'acheteur public</h2>
-        <p class="hint">Marché public : l'acheteur donne son accord écrit à la sous-traitance (décret 2014-1039, articles 88 et 89).</p>
+        <p class="hint">Marché public : demandez à votre avocat s'il faut l'accord écrit de l'acheteur pour ce sous-traitant, puis dites-le ici.</p>
         <fieldset [disabled]="!p.canWrite">
           <legend class="sr">L'accord est-il nécessaire ?</legend>
           <label><input type="radio" name="cp-approval" [checked]="approval() === 'NEEDED'" (change)="set(approval, 'NEEDED')" /> Nécessaire</label>
