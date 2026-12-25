@@ -252,6 +252,11 @@ public final class TestCompany {
         return r.body();
     }
 
+    /** An answer without its identifiers and its hours: their digits can look like the amount that must not be there (06:12:44.635782 holds « 357 »). */
+    public static String withoutMarks(String body) {
+        return body.replaceAll("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "id").replaceAll("\\d{4}-\\d{2}-\\d{2}T[0-9:.]+(Z|[+-]\\d{2}:\\d{2})?", "hour");
+    }
+
     /** Refused with this status and this code, which the screens read. */
     public static void refused(HttpResponse<String> r, int status, String code) {
         assertThat(r.statusCode()).as(r.body()).isEqualTo(status);

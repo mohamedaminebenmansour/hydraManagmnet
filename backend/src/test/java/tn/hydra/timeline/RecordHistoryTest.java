@@ -16,6 +16,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static tn.hydra.support.TestCompany.ok;
+import static tn.hydra.support.TestCompany.withoutMarks;
 
 /** T83 (docs/modules/platform/historique.md): « Historique » through the real server and database, rules HI1 to HI6. Fake data only. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "hydra.jobs=false")
@@ -174,7 +175,7 @@ class RecordHistoryTest {
 
         jdbc.update("insert into party_rib (org_id, party_id, rib, status, proposed_by) values (?, ?, '01234567890123456789', 'PROPOSED', ?)", co.org, co.supplier, co.gerant);
         assertThat(history(gerant, RecordKind.PARTY, co.supplier)).contains("01234567890123456789");
-        assertThat(history(session, RecordKind.PARTY, co.supplier)).contains("Fournisseur ST-1").doesNotContain("6789");
+        assertThat(withoutMarks(history(session, RecordKind.PARTY, co.supplier))).contains("Fournisseur ST-1").doesNotContain("6789");
     }
 
     @Test
