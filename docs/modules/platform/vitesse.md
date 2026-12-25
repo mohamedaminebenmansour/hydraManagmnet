@@ -10,7 +10,7 @@
 | VI-3 | With a large company, each address that reads answers in 1 second; the home page, the dashboard, a PDF and an Excel of everything in 2 seconds; for the gérant, a chef de chantier, a chef de projet and the finance | `SpeedTest` |
 | VI-4 | A list has pages: no answer over 200 kB, except those named in the test with their reason, and the Excel | `SpeedTest` |
 | VI-5 | **No amount is kept aside to go faster.** A wrong fast amount is worse than a slow right one | – |
-| VI-6 | A right (`hydra_sees_…`, `hydra_…_turn`) is asked once per chantier, never once per line, when the lines can be thousands | `MyActionsSql`, `ExtraQuery` |
+| VI-6 | A right (`hydra_sees_…`, `hydra_…_turn`) is asked once per chantier, never once per line, when the lines can be thousands. The list of the chantiers is written `with once as materialized (…)`: with a simple sub-query, PostgreSQL reads it again for each line as soon as its statistics are old, and « Demandes du chantier » went from 0,3 to 15 seconds | `MyActionsSql`, `ExtraQuery` |
 | VI-7 | A page that draws a PrimeNG piece brings its colours: `drawn(...)` in `app.routes.ts`, one line in `core/theme-parts.ts` | `tools/speed/speed.py` |
 
 ## The large company

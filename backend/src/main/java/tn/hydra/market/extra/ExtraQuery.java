@@ -162,10 +162,10 @@ public class ExtraQuery {
                        p.may_write, p.may_follow
                   from extra_work e
                   -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
-                  join (select q.id, q.name, ? or hydra_sees_project(q.id, ?, 'EXTRA_WRITE') or hydra_sees_project(q.id, ?, 'MARKET_READ') as may_read,
+                  join (with once as materialized (select q.id, q.name, ? or hydra_sees_project(q.id, ?, 'EXTRA_WRITE') or hydra_sees_project(q.id, ?, 'MARKET_READ') as may_read,
                                ? or (hydra_has_permission(?, 'EXTRA_WRITE') and hydra_sees_project(q.id, ?, 'EXTRA_WRITE')) as may_write,
                                ? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(q.id, ?, 'MARKET_WRITE')) as may_follow
-                          from project q where q.org_id = ? offset 0) p on p.id = e.project_id
+                          from project q where q.org_id = ?) select * from once) p on p.id = e.project_id
                   join company_list_item c on c.id = e.cause_id left join party t on t.id = e.party_id left join app_user u on u.id = e.created_by
                   left join mkt_claim k on k.id = e.claim_id left join mkt_market m on m.project_id = e.project_id and m.archived_at is null
                   left join lateral (select concat_ws(' — ', nullif(trim(b.article_no), ''), b.designation) as article_label, case when not b.provisional and lower(b.unit) = lower(e.unit) then nullif(b.unit_price, 0) end as unit_price

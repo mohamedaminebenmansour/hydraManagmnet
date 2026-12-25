@@ -236,8 +236,8 @@ final class MyActionsSql {
                        case sq.serve when 'STORE' then 'À préparer au dépôt' when 'BUY' then 'À commander' else 'À organiser' end, 'PENDING', null::text, sq.accepted_at, null::timestamptz,
                        sq.waits_long, concat_ws(' ', trim(to_char(sq.quantity, 'FM999999990.999'), '.'), sq.unit, sq.what), null::numeric, 'TODO'
                   from site_request_now sq join project qj on qj.id = sq.project_id
-                  join lateral (select t.project_id, t.serve, t.serve_by from (select distinct r.project_id, r.serve, r.serve_by from site_request r where r.org_id = me.org_id and r.status = 'ACCEPTED' offset 0) t
-                                 where me.sees_all or hydra_request_turn(t.project_id, t.serve, t.serve_by, me.id) offset 0) turn
+                  join lateral (with once as materialized (select t.project_id, t.serve, t.serve_by from (select distinct r.project_id, r.serve, r.serve_by from site_request r where r.org_id = me.org_id and r.status = 'ACCEPTED' offset 0) t
+                                 where me.sees_all or hydra_request_turn(t.project_id, t.serve, t.serve_by, me.id)) select * from once) turn
                     on turn.project_id = sq.project_id and turn.serve is not distinct from sq.serve and turn.serve_by is not distinct from sq.serve_by
                  where sq.org_id = me.org_id and sq.state = 'SERVE'
                 union all
@@ -246,8 +246,8 @@ final class MyActionsSql {
                        vm.waits_since, null::timestamptz, vm.late, hydra_speaker(coalesce(vu.full_name, vu.email), vt.name, vm.sender_name), null::numeric, 'TODO'
                   from site_message_now vm join project vj on vj.id = vm.project_id left join app_user vu on vu.id = vm.sender_id left join party vt on vt.id = vm.party_id
                   -- T187: whose turn it is, asked once per chantier, never once per message
-                  join lateral (select t.project_id, t.held_by from (select distinct s.project_id, s.held_by from site_message s where s.org_id = me.org_id and s.status in ('OPEN', 'ASKED') offset 0) t
-                                 where me.sees_all or (me.is_owner or hydra_listens(t.project_id, me.id)) and hydra_message_turn(t.project_id, t.held_by, me.id) offset 0) turn
+                  join lateral (with once as materialized (select t.project_id, t.held_by from (select distinct s.project_id, s.held_by from site_message s where s.org_id = me.org_id and s.status in ('OPEN', 'ASKED') offset 0) t
+                                 where me.sees_all or (me.is_owner or hydra_listens(t.project_id, me.id)) and hydra_message_turn(t.project_id, t.held_by, me.id)) select * from once) turn
                     on turn.project_id = vm.project_id and turn.held_by is not distinct from vm.held_by
                  where vm.org_id = me.org_id and (vm.status = 'OPEN' or vm.status = 'ASKED' and vm.sender_id is null)
                 union all

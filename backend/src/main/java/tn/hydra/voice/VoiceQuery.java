@@ -146,8 +146,8 @@ public class VoiceQuery {
         if ("todo".equals(f.view())) {
             w.append(" and ").append(OPEN).append("""
                      and (status = 'OPEN' or sender_id is null) and id in (select k.id from site_message k
-                       join (select * from (select distinct project_id, held_by from site_message where org_id = ? and status in ('OPEN', 'ASKED') offset 0) t
-                              where hydra_message_turn(t.project_id, t.held_by, ?) offset 0) o on o.project_id = k.project_id and o.held_by is not distinct from k.held_by where k.org_id = ?)""");
+                       join (with once as materialized (select * from (select distinct project_id, held_by from site_message where org_id = ? and status in ('OPEN', 'ASKED') offset 0) t
+                              where hydra_message_turn(t.project_id, t.held_by, ?)) select * from once) o on o.project_id = k.project_id and o.held_by is not distinct from k.held_by where k.org_id = ?)""");
             args.addAll(List.of(me.getOrgId(), me.getId(), me.getOrgId()));
         }
         if (f.from() != null) { w.append(" and said_at >= ?"); args.add(Timestamp.from(f.from().atStartOfDay(TUNIS).toInstant())); }

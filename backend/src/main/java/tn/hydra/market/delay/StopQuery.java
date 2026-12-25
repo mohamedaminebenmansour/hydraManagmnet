@@ -128,10 +128,10 @@ public class StopQuery {
                            and s2.started_on <= coalesce(s.ended_on, 'infinity') and s.started_on <= coalesce(s2.ended_on, 'infinity'))
                   from mkt_stop s
                   -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
-                  join (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'STOP_DECLARE') or hydra_sees_project(r.id, ?, 'MARKET_READ') as may_read,
+                  join (with once as materialized (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'STOP_DECLARE') or hydra_sees_project(r.id, ?, 'MARKET_READ') as may_read,
                                ? or (hydra_has_permission(?, 'STOP_DECLARE') and hydra_sees_project(r.id, ?, 'STOP_DECLARE')) as may_declare,
                                ? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(r.id, ?, 'MARKET_WRITE')) as may_write
-                          from project r where r.org_id = ? offset 0) p on p.id = s.project_id
+                          from project r where r.org_id = ?) select * from once) p on p.id = s.project_id
                   join mkt_stop_cause c on c.id = s.cause_id left join app_user u on u.id = s.created_by
                   left join mkt_market m on m.project_id = s.project_id and m.archived_at is null left join mkt_contract_card k on k.market_id = m.id
                  where s.org_id = ? and s.cancelled_at is null and p.may_read %s %s

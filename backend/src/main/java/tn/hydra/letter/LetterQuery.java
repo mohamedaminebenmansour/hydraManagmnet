@@ -119,8 +119,8 @@ public class LetterQuery {
                        p.may_write, l.claim_id
                   from let_letter l
                   -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
-                  join (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'LETTER_READ') as may_read, ? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(r.id, ?, 'LETTER_WRITE')) as may_write
-                          from project r where r.org_id = ? offset 0) p on p.id = l.project_id
+                  join (with once as materialized (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'LETTER_READ') as may_read, ? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(r.id, ?, 'LETTER_WRITE')) as may_write
+                          from project r where r.org_id = ?) select * from once) p on p.id = l.project_id
                   left join let_letter a on a.id = l.reply_to_id left join mkt_stop s on s.id = l.stop_id left join mkt_stop_cause c on c.id = s.cause_id
                   left join mkt_service_order o on o.id = l.order_id left join mkt_claim q on q.id = l.claim_id left join app_user u on u.id = l.created_by
                  where l.org_id = ? and p.may_read %s

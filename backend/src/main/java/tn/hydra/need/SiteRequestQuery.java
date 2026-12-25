@@ -155,13 +155,13 @@ public class SiteRequestQuery {
                                         exists (select 1 from bon_livraison d where d.bc_id = o.id and d.status = 'POSTED') as received
                                    from site_request_act c left join purchase_order o on o.id = c.order_id where c.request_id = r.id order by c.created_at desc limit 1) e on true
               -- T187: who serves, read once per chantier. Per request, forty requests took five seconds.
-              left join (select t.*, (select string_agg(x.name, ' ou ' order by x.name) from (
+              left join (with once as materialized (select t.*, (select string_agg(x.name, ' ou ' order by x.name) from (
                                         select coalesce(u.full_name, u.email) as name from hydra_request_turns(t.project_id, t.serve, t.serve_by) o join app_user u on u.id = o
                                          where u.is_active and (not u.is_owner or u.id = t.serve_by) order by 1 limit 2) x) as names
-                           from (select distinct k.project_id, k.serve, k.serve_by from site_request k where k.org_id = ? and k.status = 'ACCEPTED' offset 0) t offset 0) h
+                           from (select distinct k.project_id, k.serve, k.serve_by from site_request k where k.org_id = ? and k.status = 'ACCEPTED' offset 0) t) select * from once) h
                 on r.state = 'SERVE' and h.project_id = r.project_id and h.serve is not distinct from r.serve and h.serve_by is not distinct from r.serve_by
-              left join (select t.id, hydra_serves_request(t.id, 'STORE', null, ?) or hydra_serves_request(t.id, 'BUY', null, ?) or hydra_serves_request(t.id, 'SITE', null, ?) as all_of_it
-                           from project t where t.org_id = ? offset 0) o on o.id = r.project_id
+              left join (with once as materialized (select t.id, hydra_serves_request(t.id, 'STORE', null, ?) or hydra_serves_request(t.id, 'BUY', null, ?) or hydra_serves_request(t.id, 'SITE', null, ?) as all_of_it
+                           from project t where t.org_id = ?) select * from once) o on o.id = r.project_id
              where r.org_id = ? and (o.all_of_it or r.asked_by = ? or hydra_sees_request(r.id, ?))
             union all
             select m.id, 'MONEY', coalesce(m.reason, c.name), null, null, coalesce(m.project_id, c.project_id), coalesce(p.name, 'Bureau'), null, false, coalesce(a.full_name, a.email), m.captured_at,
@@ -227,8 +227,8 @@ public class SiteRequestQuery {
         if ("todo".equals(f.view())) {
             w.append("""
                      and state = 'SERVE' and id in (select k.id from site_request k
-                       join (select * from (select distinct project_id, serve, serve_by from site_request where org_id = ? and status = 'ACCEPTED' offset 0) t
-                              where hydra_request_turn(t.project_id, t.serve, t.serve_by, ?) offset 0) o
+                       join (with once as materialized (select * from (select distinct project_id, serve, serve_by from site_request where org_id = ? and status = 'ACCEPTED' offset 0) t
+                              where hydra_request_turn(t.project_id, t.serve, t.serve_by, ?)) select * from once) o
                          on o.project_id = k.project_id and o.serve is not distinct from k.serve and o.serve_by is not distinct from k.serve_by where k.org_id = ?)""");
             args.addAll(List.of(me.getOrgId(), me.getId(), me.getOrgId()));
         }

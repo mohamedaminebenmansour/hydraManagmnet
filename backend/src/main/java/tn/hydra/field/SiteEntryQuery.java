@@ -253,9 +253,9 @@ public class SiteEntryQuery {
 
     /** T187: who may check, asked once per chantier and kind of entry, never per line. */
     private static final String MAY = """
-             left join (select t.project_id, t.what, hydra_can_check_entry(t.project_id, t.what, me.id) as ok
+             left join (with once as materialized (select t.project_id, t.what, hydra_can_check_entry(t.project_id, t.what, me.id) as ok
                           from (select distinct w.project_id, coalesce('PAPER_' || w.paper_kind, w.kind) as what from site_entry w where w.org_id = ? and w.status = 'PENDING' offset 0) t,
-                               (select ?::uuid as id) me offset 0) may on may.project_id = e.project_id and may.what = coalesce('PAPER_' || e.paper_kind, e.kind)""";
+                               (select ?::uuid as id) me) select * from once) may on may.project_id = e.project_id and may.what = coalesce('PAPER_' || e.paper_kind, e.kind)""";
 
     private static final String COLUMNS = """
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,

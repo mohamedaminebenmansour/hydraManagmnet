@@ -160,9 +160,9 @@ public class SiteTestQuery {
                        p.may_follow
                   from site_test s
                   -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
-                  join (select o.id, o.name, ? or hydra_sees_project(o.id, ?, 'TEST_NOTE') as may_read,
+                  join (with once as materialized (select o.id, o.name, ? or hydra_sees_project(o.id, ?, 'TEST_NOTE') as may_read,
                                ? or exists (select 1 from unnest(array['MARKET_WRITE', 'FIELD_CHECK', 'QUALITY_WRITE']) r where hydra_has_permission(?, r) and hydra_sees_project(o.id, ?, r)) as may_follow
-                          from project o where o.org_id = ? offset 0) p on p.id = s.project_id
+                          from project o where o.org_id = ?) select * from once) p on p.id = s.project_id
                   join company_list_item i on i.id = s.test_id left join quality_test q on q.id = s.report_id left join app_user u on u.id = s.created_by
                   left join lateral (select concat_ws(' — ', nullif(trim(l.article_no), ''), l.designation) as label, coalesce(l.unit, l.unit_raw, '') as unit from bordereau_line l
                                       where l.org_id = s.org_id and l.article_id = s.article_id order by l.created_at desc limit 1) a on true
