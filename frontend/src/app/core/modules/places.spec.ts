@@ -106,7 +106,7 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
     const all = owner.find(p => p.code === 'chantiers')!;
     expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
       'Chaque jour': ['Liste', 'Demandes', 'Fiches du jour', 'Saisies', 'Signalements'],
-      'Contrôler': ['Coûts', 'Essais du chantier', 'PV d\'essais', 'Arrêts'],
+      'Contrôler': ['Coûts', 'Heures par métier', 'Essais du chantier', 'PV d\'essais', 'Arrêts'],
       'Client': ['Marchés clients', 'Travaux en plus', 'Courriers', 'À réclamer'],
     });
     expect(groupsOf(all).flatMap(g => g.pages).length).withContext('no page is lost').toBe(all.pages.length);

@@ -114,7 +114,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T167 | Road step 11: the advance, repaid little by little (`docs/modules/subcontract/avance-reprise.md`, D283, V158) | account2 | review | `feature/advance-repaid` | T165 |
 | T168 | Road step 12: our machines and our people lent to the subcontractor (FJ17, QA-8 to QA-11, D284, V159) | account2 | review | `feature/lent-to-him` | T165 |
 | T169 | Road step 15: « Relevé », he says yes or contests before each payment | account2 | review | `feature/releve-answer` | T167, T168 |
-| T170 | Road step 17: workers by trade, hours and cost per work | — | todo | — | T168 |
+| T170 | Road step 17: workers by trade, hours and cost per work | account2 | review | `feature/workers-by-trade` | T168 |
 | T171 | Road step 18: machines, driver, mechanic, hired machine against its invoice | — | todo | — | T168 |
 | T174 | The ten road steps read again and played in the real app; what was wrong corrected (D282, V157) | account2 | review | `fix/ten-steps-review` | T166 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
@@ -315,6 +315,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road step 17 (account2, 2026-12-25)** — T170, D289, branch `feature/workers-by-trade`. Hours of the sheets added up by trade and by article for one month, ours, lent and the subcontractors' apart. Page `/heures`, back `field/WorkforceQuery`, no table. Left: several chantiers on one page. Next free: T175, D290, V164.
 - **Road step 16 (account2, 2026-12-25)** — T160, D288, V163, branch `feature/real-month`. The totals of the office Excel beside HYDRA on « Valider le mois »; each difference has a name; the most frequent ones are counted. Left: the real month itself (owner: O6, O9, backup), the five timed tasks. Next free: T175, D289, V164.
 - **Road step 15 (account2, 2026-12-25)** — T169, D287, V162, branch `feature/releve-answer`, cut from `feature/in-his-hands`. He signs his statement or contests a line (S, D, P numbers of the PDF); a contested deduction waits for a decision and every page has the same figure. Left: his own access, signature on the screen. Next free: T175, D288, V163.
 - **Road step 14 (account2, 2026-12-25)** — T144, D286, V161, branch `feature/in-his-hands`, cut from `feature/true-delivery`. « Chez qui ? »: given, returned, laid, explained; the gap is said on his account and before his payment. To make it work: tick « à compter » on the families, link the lines of the contracts to the articles, write the need of one unit. Left: loans between subcontractors, reusable material, « en route ». Next free: T175, D287, V162.

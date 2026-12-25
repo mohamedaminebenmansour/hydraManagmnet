@@ -197,6 +197,7 @@ Close the month in HYDRA and in the Excel: each difference has a name. Correct w
 **Done**: a month closed with the same totals; the owner decides with facts: next company, or one more month.
 
 ### Step 17 — Workers by trade: hours and cost per work (T170)
+> Built on 25/12/2026, branch `feature/workers-by-trade`, D289, `docs/modules/field/heures-par-metier.md`. 
 **Do**: hours and cost per trade, per article, per month; our work and lent apart; « 8 poseurs · 64 h · 96 ml ». Output per day against the same work of last month, as a fact, never as a judgment of a person.
 **Rules**: OM1, OM4, AS9; cost only for `COST_READ`. **Done**: the total equals « Coûts » of the chantier.
 
