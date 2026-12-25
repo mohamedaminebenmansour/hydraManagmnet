@@ -131,6 +131,8 @@
 /api/tax-rates/{id} = tax_rate
 /api/tickets/{id} = ticket
 /api/tickets/{id}/photos/{attachmentId} = ticket_attachment
+/api/troubles/{id} = trouble
+/api/troubles/{id}/voice = trouble
 /api/users/{id} = app_user
 /api/voices/of/{target} = site_request
 /api/voices/{id} = site_message

@@ -90,6 +90,9 @@ class SiteRequestTest extends WebCompany {
         bought(coupling, "10", "1");
         String r = need(lead, "MATERIAL", coupling, "20");
         yes(foreman, r);
+        for (String more : new String[] {"", "&kind=MATERIAL", "&state=OPEN", "&projectId=" + site}) {
+            assertThat(num(ok(get(keeper, PATH + "?view=todo" + more)), "$.total")).as("« À servir par moi »" + more).isEqualByComparingTo("1");
+        }
         ok(serve(keeper, r, "give", siteStore, "5"));
         assertThat(where(lead, r)).contains("Déjà servi : 5 sur 20.");
         refused(serve(keeper, r, "move", central, "16"), 400, "MORE_THAN_ASKED");

@@ -31,6 +31,7 @@ import tn.hydra.purchase.PurchaseOrderListService;
 import tn.hydra.purchase.delivery.DeliveryHome;
 import tn.hydra.purchase.price.ToPriceQuery;
 import tn.hydra.ticket.TicketService;
+import tn.hydra.trial.TroubleService;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -71,7 +72,7 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "VOICE", "VOICE_REPLY", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_DAYS", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "TROUBLE", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
@@ -104,11 +105,13 @@ public class HomeQuery {
     private final StartingBalanceQuery starts;
     private final PhoneSilence phones;
     private final CompanyStartService companyStart;
+    private final TroubleService troubles;
 
     public HomeQuery(MachineQuery machines, ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
-                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart) {
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart, TroubleService troubles) {
+        this.troubles = troubles;
         this.companyStart = companyStart;
         this.machines = machines;
         this.arrived = arrived;
@@ -155,6 +158,8 @@ public class HomeQuery {
         if (can(auth, "COST_ASSIGN") && can(auth, "COST_READ")) {                    // T60: an expense without a lot makes each margin wrong
             add(lines, "TO_CLASS", costs.parts(me, new CostQuery.Filter(null, "TODO", null, null, null, null), 0, 1).total(), 0, null, null);
         }
+        TroubleService.Todo trouble = troubles.todo(me);                                // T189
+        add(lines, "TROUBLE", trouble.count(), 0, trouble.oldest(), null);
         BlockersQuery.Stuck stuck = blockers.stuck(me);                              // T60: target = how many nobody can do
         if (stuck != null) add(lines, "STUCK", stuck.count(), stuck.late(), day(stuck.oldest()), Long.toString(stuck.nobody()));
         if (can(auth, "TICKET_READ")) myTickets(auth, lines);

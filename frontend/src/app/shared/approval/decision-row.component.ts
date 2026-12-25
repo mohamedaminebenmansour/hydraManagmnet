@@ -71,7 +71,8 @@ import { ACT, NEED_REASONS, REASONS, fileLink, nameOf, rulesOf, sinceText } from
     .why { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); padding-top: var(--hy-2); }
     .free { display: flex; flex: 1 1 260px; gap: var(--hy-2); }
     .free input { flex: 1; min-width: 0; }
-    @media (max-width: 860px) {
+    /* The room of the list itself (decisions.component.ts), not of the window: beside the cards of « Accueil » it is narrow on a small laptop too. */
+    @container (max-width: 640px) {
       :host { grid-template-columns: 52px minmax(0, 1fr); }
       .acts, .why, .note { grid-column: 1 / -1; }
       .acts { padding-top: var(--hy-2); }

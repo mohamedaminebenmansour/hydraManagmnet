@@ -63,6 +63,17 @@ public class MonthCompare {
         return new Page(lines, (int) lines.stream().filter(l -> l.excel() != null).count(), open(lines), causes);
     }
 
+    /** T189: how many payments make the SITE_OUT of this chantier for this month. The same rule as `lines`. */
+    @Transactional(readOnly = true)
+    public long payments(Authentication auth, UUID project, LocalDate month) {
+        AppUser me = me(auth);
+        return seesAll(me) ? jdbc.queryForObject("""
+                select count(*) from cash_movement m
+                 where m.org_id = ? and m.movement_type = 'OUT' and m.status = 'POSTED' and m.movement_date >= ? and m.movement_date < ? and m.reverses_id is null
+                   and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED') and hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?
+                """, Long.class, me.getOrgId(), month, month.plusMonths(1), project) : 0;
+    }
+
     /** Differences without a name: « Valider le mois » says it, and never blocks. */
     int open(UUID org, LocalDate month) {
         Boolean used = jdbc.queryForObject("select exists (select 1 from month_compare where org_id = ? and month = ?)", Boolean.class, org, month);

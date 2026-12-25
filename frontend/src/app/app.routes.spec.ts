@@ -6,7 +6,7 @@ import { ownerGuard, PermGuard } from './core/perm.guard';
 /** T16 (AC-01, AC-02): a page without a right fails here, and the menu asks for the same right as the page. */
 describe('Pages and rights', () => {
   /** Open to every signed-in person, by name on purpose. Their content is limited by the server. */
-  const FOR_ALL = ['', 'mon-compte', 'mes-actions', 'mes-taches', 'processes/:id', 'processus/etapes/:stepInstanceId/validation'];
+  const FOR_ALL = ['', 'mon-compte', 'mes-actions', 'mes-taches', 'fiches-de-role', 'fiche-de-role/:role', 'processes/:id', 'processus/etapes/:stepInstanceId/validation'];
   const pages: Route[] = PAGES;
   const perms = (r: Route) => (r.canActivate ?? []).map(g => (g as PermGuard).perm).filter(Boolean);
 

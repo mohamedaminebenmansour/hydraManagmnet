@@ -403,3 +403,54 @@ Played with `frontend/e2e/stories/31-material-clock.mjs`: he spoke 14 days ago, 
 The scenarios found no fault in this step. Two limits to know: the day 24/12 had people at work and is still in the four days proposed (the page shows it; a person takes « Seulement une partie »); a request ended by a word is « brought » the day of the word.
 
 **Not tried**: a real contract and a real dispute; a word of a Friday evening (question Y-10); public holidays (the days are calendar days, Y-07).
+
+## Step 28 (T189), the trial kit
+
+`frontend/e2e/stories/28-trial-kit.mjs`. The seven sheets take their pictures from the same application: `28-role-sheets.mjs`.
+
+<!-- 28 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « L'essai »: 6 days written of the days of work | Jours de travail avec au moins une saisie Limite : 8 sur 10 au moins Sans rien : 21/12, 22/12, 23/12, 24/12, 25/12 Demandez pourquoi, sur place, avant d'ajouter quoi que ce soit. 6 sur 11 À regarder | OK |
+| good | HYDRA | nothing to measure is said, it is not a bad mark | Messages écoutés à temps Aucun message du chantier. — Rien à mesurer | OK |
+| good | HYDRA | the answer of the server holds no name of a person | 0 names in 716 letters | OK |
+| good | Chef de chantier | gives something said on a day that was empty | Jours de travail avec au moins une saisie Limite : 8 sur 10 au moins Sans rien : 22/12, 23/12, 24/12, 25/12 Demandez pourquoi, sur place, avant d'ajouter quoi que ce soit. 7 sur 11 À regarder | OK |
+| mistake | Chef de projet | presses « Envoyer » twice | 1 souci | OK |
+| good | HYDRA | the address of the page has no number of the record | /projects/… / Chantiers, Liste | OK |
+| mistake | Chef d'équipe | has no network when he sends his voice | the voice stays in the form (1), sent when the network is back: 1 souci with a voice | OK |
+| mistake | Magasinier | opens « Un souci ? » and says nothing | « Envoyer » is closed | OK |
+| mistake | Magasinier | writes, then closes the panel | Fermer sans enregistrer ? Ce que vous avez écrit sera perdu. | OK |
+| mistake | Magasinier | sends spaces | 400 Dites ce qui ne va pas : un mot, ou votre voix. | OK |
+| mistake | Magasinier | sends a page as a sound | 400 Ce fichier n'est pas un message vocal. | OK |
+| mistake | Magasinier | sends a sound that is too big | 400 Le message vocal est trop long. Une minute au plus. | OK |
+| mistake | Magasinier | writes too much | 400 1 000 lettres au plus. Dites le reste avec la voix. | OK |
+| mistake | Magasinier | sends with the number of the souci of another person | 409 Ce souci est déjà envoyé. Fermez, puis recommencez.; its words did not change | OK |
+| mistake | A page | sends an address with a number and an amount | /besoins/… | OK |
+| mistake | Achat | sends the same thing forty times | 409 30 soucis envoyés depuis hier : appelez le gérant.; 30 kept | OK |
+| mistake | Chef de projet | tries the pages of the gérant by their address | 403, 403, 403, 403, 403 | OK |
+| mistake | Bureau | tries the pages of the gérant by their address | 403, 403, 403, 403, 403 | OK |
+| mistake | Finance | tries the pages of the gérant by their address | 403, 403, 403, 403, 403 | OK |
+| mistake | The gérant of another company, and a colleague | try the voice and the souci by their address | 404 Souci introuvable. / 404 Souci introuvable. / 404 Chantier introuvable. / 404 Souci introuvable. | OK |
+| mistake | Bureau | types /essai in the browser | / | OK |
+| good | Gérante, then chef de projet | answers; the person reads it where they wrote | Réglé Je ne trouve pas la facture de Fournisseur Alpha de 12 500 dinars pour PRJ-A Conduite nord. J'ai demandé à Finance Un. Ouvrez Achats, puis Factures. | OK |
+| mistake | Gérante | closed it by mistake and opens it again | open | OK |
+| good | Gérante | « Copier pour le support »: no name, no amount | Je ne trouve pas la facture de [nom] de # dinars pour [nom]. J'ai demandé à [nom]. | OK |
+| mistake | Gérante | types 150 for a limit on 100 | Une limite va de 1 à 100 %. | OK |
+| good | Gérante | puts the limit at 50: the same number is now good | Jours de travail avec au moins une saisie Limite : 5 sur 10 au moins Sans rien : 22/12, 23/12, 24/12, 25/12 7 sur 11 Bien | OK |
+| mistake | Gérante | the last day before the first | 400 Choisissez deux dates dans l'ordre, six mois au plus. | OK |
+| good | Chef d'équipe | opens « Ma fiche » | Dire ce qui manque | OK |
+| good | HYDRA | the Arabic says that it must be read by a person | À relire par une personne qui lit l'arabe | OK |
+| good | Gérante | prints the seven sheets: one page each | chef-equipe 1+1, chef-chantier 1+1, magasinier 1+1, bureau 1, chef-projet 1, finance 1, gerant 1 | OK |
+| good | Gérante | says that the Arabic was read | {"read":true,"by":"Gérante Un","at":"2026-12-25T23:04:59.39761Z"} | OK |
+| mistake | Gérante | a sheet that does not exist | Votre fiche Aucune fiche pour vos droits. Regardez la liste. Toutes les fiches Un souci su | OK |
+| good | Conducteur | a role without a sheet of its own | Chef de chantier Fiche de prise en main العربية Imprimer Toutes les fiches Écrir | OK |
+| good | HYDRA | the history shows the answer, the limits and the Arabic | TRIAL_ARABIC, TRIAL_LIMITS, TROUBLE_ANSWERED | OK |
+<!-- /28 -->
+
+**Faults found and corrected**
+- The storekeeper opens « Demandes du chantier à servir »: « Erreur technique ». The filter « À servir par moi » had lost a space in its question to the database since step 26. A test now asks each filter alone.
+- « À faire » of the gérant on a small laptop (1000 px): the name of a request was written one letter under the other. The line now looks at its own room, not at the width of the window.
+- « Copier pour le support » took « Alpha » out but left « Finance Un », a name made of usual words. A name of several words now goes whole.
+- A souci written on a chantier was named « Liste ». It is now « Chantiers, Liste ».
+
+**Not tried**: a person who never saw HYDRA with the sheet alone (road step 28 asks it, only people can do it); the Arabic, a draft that a person must read; a real printer; « Un souci ? » in the phone app, which does not have it yet.

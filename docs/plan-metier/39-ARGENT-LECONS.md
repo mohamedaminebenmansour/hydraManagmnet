@@ -447,6 +447,8 @@ signed = frozen, then « Corriger » with a reason or an avenant, which does not
 `SubDues` is the only calculation of the day he is paid: « À payer », « Tiers », the 13 weeks and the contract read it. Default choices, each a question: calendar days (Y-07), levels in % of the guarantee (Y-08), whether these clauses are allowed (Y-09).
 
 **D302 (25/12/2026, T178)**: when a subcontractor waits for a thing that we bring, the clock starts the day he spoke, not the day somebody listened; the last day is this day + the notice of his contract (`docs/modules/subcontract/horloge-du-materiel.md`).
+
+**D303 (25/12/2026, T189)**: the trial of a chantier is judged with six numbers of the chantier, never of a person, with limits that the company changes. What goes wrong in HYDRA is said from the page where it happens; the text for the support leaves without the figures and the names that HYDRA knows, and only when the gérant copies it. One sheet per role; its Arabic stays « À relire » until a person has read it. `docs/modules/trial/spec.md`.
 The days late on our side are proposed with the sheets of these days, and a person adds them, a part of them, or none with a reason. A day counts once. The stopped workers are counted, never priced. Friday evening counts as Friday (Y-10).
 
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,

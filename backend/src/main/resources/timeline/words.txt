@@ -1308,3 +1308,25 @@ lat = -
 lng = -
 accuracy_m = -
 position_mocked = -
+
+[trouble] Souci (title = page_name)
+page = Page
+page_name = Nom de la page
+width = Largeur de l'écran | number
+front = -
+server = -
+words = Ce qui ne va pas
+voice = Avec une voix | bool
+kind = Genre
+answer = Réponse
+done_by = Réglé par | ref:app_user
+done_at = Réglé le | time
+
+[trial_setting] Limites de l'essai
+days_min = Jours avec une saisie, au moins (%) | number
+heard_min = Messages écoutés à temps, au moins (%) | number
+answered_min = Demandes répondues à temps, au moins (%) | number
+decided_min = Saisies lues à temps, au moins (%) | number
+refused_max = Saisies refusées, au plus (%) | number
+arabic_by = Texte arabe relu, dit par | ref:app_user
+arabic_at = Texte arabe relu le | time

@@ -20,6 +20,7 @@ import { BottomBarComponent } from './bottom-bar.component';
 import { PageFinderComponent } from './page-finder.component';
 import { OperationPanelComponent } from '../cash/operation/operation-panel.component';
 import { SideNavComponent } from './side-nav.component';
+import { TroublePanelComponent } from '../trial/trouble-panel.component';
 
 /** Menu narrowed on this computer (T67). */
 const NARROW = 'hydra.menu.narrow';
@@ -31,7 +32,7 @@ function wasNarrow(): boolean {
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, IconComponent, TabGroupsComponent, TabsComponent, AccountMenuComponent, BottomBarComponent,
-    ButtonComponent, OperationPanelComponent, PageFinderComponent, SideNavComponent],
+    ButtonComponent, OperationPanelComponent, PageFinderComponent, SideNavComponent, TroublePanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'navOpen.set(false)' },
   templateUrl: './shell.component.html',
@@ -72,10 +73,16 @@ export class ShellComponent implements OnInit {
   protected readonly findable = this.all;
 
   private path = '';
-  private readonly url = toSignal(this.router.events.pipe(
+  protected readonly url = toSignal(this.router.events.pipe(
     filter(e => e instanceof NavigationEnd), tap(e => { this.navOpen.set(false); this.operation.asked.set(null); this.toTop(e.urlAfterRedirects); }), map(e => e.urlAfterRedirects)),
     { initialValue: this.router.url });
   private readonly here = computed(() => locate(this.all(), this.url()));
+  /** T189 « Un souci ? »: its panel is loaded at the first press. The page is named by its word in the menu, never by a record. */
+  protected readonly trouble = signal(false);
+  protected readonly pageName = computed(() => {
+    const here = this.here();                                                     // « Liste » alone says nothing: the menu goes first
+    return here ? [...new Set([here.place.label, here.page.tab.label])].join(', ') : null;
+  });
   protected readonly current = computed(() => (this.onSite() ? navAt(this.places(), this.url()) : this.here()?.place.code ?? null));
 
   /** Tabs only on the pages of the menu: a fiche has its own title and its own way back. */

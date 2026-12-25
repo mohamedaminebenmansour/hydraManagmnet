@@ -233,7 +233,7 @@ public class SiteRequestQuery {
         if (f.kind() != null && !f.kind().isBlank()) { w.append(" and kind = ?"); args.add(f.kind()); }
         if ("mine".equals(f.view())) { w.append(" and asked_by = ?"); args.add(me.getId()); }
         if ("todo".equals(f.view())) {
-            w.append("""
+            w.append(" ").append("""
                      and state = 'SERVE' and id in (select k.id from site_request k
                        join (with once as materialized (select * from (select distinct project_id, serve, serve_by from site_request where org_id = ? and status = 'ACCEPTED' offset 0) t
                               where hydra_request_turn(t.project_id, t.serve, t.serve_by, ?)) select * from once) o

@@ -43,6 +43,11 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/periods/month-review.component').then(m => m.MonthReviewComponent) },
   { path: 'clotures', canActivate: [permGuard(PERM.PERIOD_CLOSE)],
     loadComponent: () => import('./features/periods/periods.component').then(m => m.PeriodsComponent) },
+  // T189 (docs/modules/trial/spec.md): « L'essai » and the list of soucis for the gérant; the sheet of a role for everybody.
+  { path: 'essai', canActivate: [ownerGuard], loadComponent: () => import('./features/trial/trial.component').then(m => m.TrialComponent) },
+  { path: 'soucis', canActivate: [ownerGuard], loadComponent: () => import('./features/trial/troubles.component').then(m => m.TroublesComponent) },
+  { path: 'fiches-de-role', loadComponent: () => import('./features/trial/sheets.component').then(m => m.RoleSheetsComponent) },
+  { path: 'fiche-de-role/:role', loadComponent: () => import('./features/trial/sheet.component').then(m => m.RoleSheetComponent) },
   { path: 'mise-en-route', canActivate: [permGuard(PERM.ORG_SETTINGS)],
     loadComponent: () => import('./features/start/start.component').then(m => m.StartComponent) },
   { path: 'entreprise', canActivate: [permGuard(PERM.ORG_SETTINGS)],
