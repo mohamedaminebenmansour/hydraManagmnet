@@ -41,7 +41,7 @@
                 @for (r of rows(); track r.label) {
                   <tr [class.strong]="r.strong" [class.bad]="r.bad">
                     <th scope="row">
-                      @if (r.minus) { <span class="sign" aria-hidden="true">−</span> } @else if (r.strong) { <span class="sign" aria-hidden="true">=</span> }
+                      @if (r.minus) { <span class="sign" aria-hidden="true">−</span> } @else if (r.plus) { <span class="sign" aria-hidden="true">+</span> } @else if (r.strong) { <span class="sign" aria-hidden="true">=</span> }
                       @if (r.tab) { <button type="button" class="link" (click)="show(r.tab)">{{ r.label }}</button> } @else { {{ r.label }} }
                       @if (r.note) { <small>{{ r.note }}</small> }
                     </th>
@@ -50,6 +50,7 @@
                 }
               </tbody>
             </table>
+            <app-sub-advance [contract]="d.contract.id" [version]="d" (saved)="load()" />
             @if (d.canOpen) {
               <p class="notice"><hydra-icon name="info" /> Ce contrat a commencé avant HYDRA ? Recopiez où il en est : le compte sera juste tout de suite.
                 <button type="button" class="link" (click)="openOpening()">Saisir la situation de départ</button></p>

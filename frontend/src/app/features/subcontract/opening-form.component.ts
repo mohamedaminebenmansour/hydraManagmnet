@@ -12,8 +12,8 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { Detail, OpeningPreview, OpeningRequest, SubcontractApi } from './subcontract.api';
 import { qtyText, readNumber } from './subcontract-words';
 
-type Field = 'number' | 'paid' | 'supplied' | 'paidFor' | 'note' | 'reason';
-const EMPTY: Record<Field, string> = { number: '', paid: '', supplied: '', paidFor: '', note: '', reason: '' };
+type Field = 'number' | 'paid' | 'supplied' | 'paidFor' | 'note' | 'reason' | 'advance';
+const EMPTY: Record<Field, string> = { number: '', paid: '', supplied: '', paidFor: '', advance: '', note: '', reason: '' };
 const text = (v: number) => (v ? String(v).replace('.', ',') : '');
 
 /**
@@ -53,6 +53,9 @@ const text = (v: number) => (v ? String(v).replace('.', ',') : '');
         <hydra-field label="Déjà payé (TND)" for="op-paid" [help]="paidHelp()">
           <input #p id="op-paid" class="hy-input num" inputmode="decimal" placeholder="0" [value]="f().paid" (input)="set('paid', p.value)" />
         </hydra-field>
+        <hydra-field label="Dont avance encore à reprendre (TND)" for="op-advance" [optional]="true" help="Seulement si le contrat reprend l'avance petit à petit : ce qu'il doit encore rembourser ce jour-là.">
+          <input #x id="op-advance" class="hy-input num" inputmode="decimal" placeholder="0" [value]="f().advance" [disabled]="locked()" (input)="set('advance', x.value)" />
+        </hydra-field>
         <div class="two">
           <hydra-field label="Fourni par nous, déduit (TND)" for="op-supplied" [optional]="true" help="Tuyaux, sable, gasoil déjà déduits de son compte.">
             <input #s id="op-supplied" class="hy-input num" inputmode="decimal" placeholder="0" [value]="f().supplied" (input)="set('supplied', s.value)" />
@@ -67,6 +70,7 @@ const text = (v: number) => (v ? String(v).replace('.', ',') : '');
             <div><span>Retenue de garantie</span><b>− {{ money(v.account.retention) }}</b></div>
             <div><span>Déductions</span><b>− {{ money(v.account.supplied + v.account.paidForHim) }}</b></div>
             <div><span>Payé</span><b>− {{ money(v.account.paid) }}</b></div>
+            @if (v.account.advanceOpen; as o) { <div><span>Avance encore ouverte</span><b>+ {{ money(o) }}</b></div> }
             <div class="main"><span>Reste à payer</span><b>{{ money(v.account.left) }}</b></div>
           </div>
         }
@@ -120,7 +124,7 @@ export class OpeningFormComponent {
     const o = d.opening, lines = d.attachments.find(a => a.number === o?.number)?.lines ?? [];
     this.detail.set(d);
     this.day.set(o?.asOf ?? today);
-    this.f.set(o ? { number: String(o.number), paid: text(o.paid), supplied: text(o.supplied), paidFor: text(o.paidFor), note: o.note ?? '', reason: '' } : EMPTY);
+    this.f.set(o ? { number: String(o.number), paid: text(o.paid), supplied: text(o.supplied), paidFor: text(o.paidFor), advance: text(o.advance ?? 0), note: o.note ?? '', reason: '' } : EMPTY);
     this.cumul.set(Object.fromEntries(lines.map(q => [q.contractLineId, text(q.quantity)])));
     this.preview.set(null);
     this.tried.set(false);
@@ -135,7 +139,7 @@ export class OpeningFormComponent {
 
   private request(): OpeningRequest {
     const f = this.f(), n = (s: string) => readNumber(s) ?? 0;
-    return { asOf: this.day() || null, number: readNumber(f.number), paid: n(f.paid), supplied: n(f.supplied), paidFor: n(f.paidFor), note: f.note.trim() || null,
+    return { asOf: this.day() || null, number: readNumber(f.number), paid: n(f.paid), supplied: n(f.supplied), paidFor: n(f.paidFor), advance: n(f.advance), note: f.note.trim() || null,
       reason: f.reason.trim() || null, version: this.detail()?.opening?.version ?? null,
       lines: Object.entries(this.cumul()).map(([contractLineId, t]) => ({ contractLineId, quantity: n(t ?? '') })) };
   }

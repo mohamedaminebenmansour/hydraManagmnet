@@ -118,8 +118,11 @@ final class StatementPdf {
         row(t, "− Fourni par nous", a.supplied().negate(), false, false);
         row(t, "− Payé à sa place", a.paidForHim().negate(), false, false);
         row(t, "= Dû au sous-traitant", a.due(), true, false);
-        row(t, "− Déjà payé", a.paid().negate(), false, false);
+        row(t, "− Déjà payé" + (a.advanceGiven().signum() == 0 ? "" : " (dont " + Money.number(a.advanceGiven()) + " d'avance)"), a.paid().negate(), false, false);
         if (a.inCircuit().signum() != 0) row(t, "− Bons en circuit", a.inCircuit().negate(), false, false);
+        if (a.advanceOpen().signum() != 0) {
+            row(t, "+ Avance encore ouverte, " + SubcontractWords.way(d.contract().advanceWay(), d.contract().advanceShare(), d.contract().advanceFixed()), a.advanceOpen(), false, false);
+        }
         row(t, "= Reste à payer", a.left(), true, a.left().signum() < 0);
         if (a.toDecideCount() > 0) {
             t.addCell(span("Non déduit, à décider : " + Money.text(a.toDecide()) + " (" + a.toDecideCount() + (a.toDecideCount() == 1 ? " ligne)." : " lignes)."), 2));

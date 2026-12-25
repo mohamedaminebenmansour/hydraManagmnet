@@ -14,6 +14,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { SubAdvanceComponent } from './advance.component';
 import { AmendmentFormComponent } from './amendment-form.component';
 import { AttachmentFormComponent } from './attachment-form.component';
 import { ChargeAddComponent } from './charge-add.component';
@@ -30,7 +31,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
 type TabKey = 'compte' | 'travaux' | 'attachements' | 'deductions' | 'paiements' | 'contrat';
 
 /** One line of « Compte » (ST1): the sign is in the words, the amount is positive. tab: where its documents are. */
-interface AccountRow { label: string; amount: number; strong?: boolean; bad?: boolean; minus?: boolean; tab?: TabKey; note?: string }
+interface AccountRow { label: string; amount: number; strong?: boolean; bad?: boolean; minus?: boolean; plus?: boolean; tab?: TabKey; note?: string }
 
 const ATT_LOOK: Record<string, StatusLook> = {
   VALIDATED: { label: 'Validé', icon: 'pi-check-circle', color: 'var(--hy-ok)', soft: 'var(--hy-ok-soft)' },
@@ -48,7 +49,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
 @Component({
   selector: 'app-contract',
   imports: [StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
-    OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, SupplyTableComponent,
+    OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract.component.html',
@@ -118,9 +119,10 @@ export class ContractComponent {
       { label: 'Fourni par nous', amount: a.supplied, minus: true, tab: 'deductions', note: before(d.opening?.supplied) },
       { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions', note: before(d.opening?.paidFor) },
       { label: 'Dû au sous-traitant', amount: a.due, strong: true },
-      { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements', note: before(d.opening?.paid) },
+      { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements', note: a.advanceGiven ? `dont ${this.money(a.advanceGiven)} d'avance` : before(d.opening?.paid) },
     );
     if (a.inCircuit) out.push({ label: 'Bons en circuit (en attente de visa)', amount: a.inCircuit, minus: true, tab: 'paiements' });
+    if (a.advanceOpen) out.push({ label: 'Avance encore ouverte', amount: a.advanceOpen, plus: true, note: 'ses prochaines situations la rembourseront' });
     out.push({ label: 'Reste à payer', amount: a.left, strong: true, bad: a.aboveCap });
     return out;
   });
@@ -158,7 +160,7 @@ export class ContractComponent {
   protected readonly payTotals = computed(() => ({ amount: this.data()!.payments.filter(p => p.state !== 'COVERED').reduce((n, p) => n + p.amount, 0) }));
   /** The money form, filled (ST8). */
   protected readonly bonParams = computed(() => this.params(this.data()?.bon ?? null));
-  protected readonly advanceParams = computed(() => this.params(this.data()?.advance ?? null));
+  protected readonly advanceParams = computed(() => { const p = this.params(this.data()?.advance ?? null); return p && { ...p, moneyKind: 'ADVANCE' }; });
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id') ?? ''; this.load(); });

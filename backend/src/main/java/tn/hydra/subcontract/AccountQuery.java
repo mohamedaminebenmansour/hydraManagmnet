@@ -98,11 +98,12 @@ public class AccountQuery {
         }, me.getOrgId());
         Map<UUID, Integer> handed = handed(me, null);
         Map<UUID, BigDecimal> vatLater = rates.vatLater(me.getOrgId(), null);
+        Map<UUID, Account.Advance> advances = advances(me, null, null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
             BigDecimal before = starts.containsKey(h.id()) ? starts.get(h.id()).paid() : BigDecimal.ZERO;
             Account.Lines a = Account.of(terms(h, vatLater), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), before.add(p[0]), p[1],
-                    handed.getOrDefault(h.id(), 0));
+                    handed.getOrDefault(h.id(), 0), advances.getOrDefault(h.id(), Account.Advance.AT_ONCE));
             return new Standing(h, a, last.get(h.id()), payers.getOrDefault(h.id(), Set.of()));
         }).toList();
     }
@@ -148,19 +149,30 @@ public class AccountQuery {
     public Optional<Account.Lines> beforePaying(AppUser me, UUID partyId, UUID projectId, UUID replaces) {
         if (partyId == null || projectId == null) return Optional.empty();
         return access.headers(me, SubcontractAccess.READ).stream().filter(h -> h.partyId().equals(partyId) && h.projectId().equals(projectId)).findFirst()
-                .map(h -> account(me, h, payments(me, h).stream().filter(p -> p.id() == null || !p.id().equals(replaces)).toList()));
+                .map(h -> account(me, h, payments(me, h).stream().filter(p -> p.id() == null || !p.id().equals(replaces)).toList(), replaces));
     }
 
     /** The account of one contract (ST1) and its parts. */
     Account.Lines account(AppUser me, Header h) {
-        return account(me, h, payments(me, h));
+        return account(me, h, payments(me, h), null);
     }
 
-    private Account.Lines account(AppUser me, Header h, List<Payment> pays) {
+    private Account.Lines account(AppUser me, Header h, List<Payment> pays, UUID except) {
         Opening start = openings.of(me, h.id());
         List<Account.Charge> charges = new ArrayList<>(start == null ? List.of() : start.charges());
         charges(me, h.id()).stream().filter(c -> !c.cancelled()).forEach(c -> charges.add(new Account.Charge(c.source(), c.decision(), c.amount())));
-        return Account.of(terms(h, rates.vatLater(me.getOrgId(), h.id())), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0));
+        return Account.of(terms(h, rates.vatLater(me.getOrgId(), h.id())), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0),
+                advances(me, h.id(), except).getOrDefault(h.id(), Account.Advance.AT_ONCE));
+    }
+
+    /** AS5: the advance of each contract that is not repaid at once. contractId null: all; except: a payment being written, not counted. */
+    private Map<UUID, Account.Advance> advances(AppUser me, UUID contractId, UUID except) {
+        Map<UUID, Account.Advance> out = new HashMap<>();
+        jdbc.query("""
+                select c.id, v.given, v.open from sub_contract c cross join lateral hydra_sub_advance(c.id, ?) v
+                 where c.org_id = ? and c.archived_at is null and c.advance_way <> 'ONCE' and v.number is null and (?::uuid is null or c.id = ?)
+                """, rs -> { out.put(rs.getObject(1, UUID.class), new Account.Advance(rs.getBigDecimal(2), rs.getBigDecimal(3))); }, except, me.getOrgId(), contractId, contractId);
+        return out;
     }
 
     /** ST14: per contract, the stock exits of its chantier given to its subcontractor and not linked to any contract yet. contractId null: all. */

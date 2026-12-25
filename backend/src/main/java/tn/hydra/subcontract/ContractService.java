@@ -32,7 +32,12 @@ public class ContractService {
 
     public record ContractRequest(String reference, String title, UUID projectId, UUID partyId, LocalDate signedOn, String priceBasis,
                                   BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate, String supplyRule, String note,
-                                  List<LineRequest> lines, Integer version) {}
+                                  List<LineRequest> lines, Integer version, String advanceWay, BigDecimal advanceShare, BigDecimal advanceFixed) {
+        public ContractRequest(String reference, String title, UUID projectId, UUID partyId, LocalDate signedOn, String priceBasis, BigDecimal vatRate, BigDecimal retentionRate,
+                               BigDecimal advanceCapRate, String supplyRule, String note, List<LineRequest> lines, Integer version) {
+            this(reference, title, projectId, partyId, signedOn, priceBasis, vatRate, retentionRate, advanceCapRate, supplyRule, note, lines, version, null, null, null);
+        }
+    }
 
     /** ST17: basis RECEPTION_DEFINITIVE (default) or CAUTION; reference = n° of the PV or of the bank guarantee (needed for a guarantee). */
     public record ReceptionRequest(LocalDate receivedOn, Integer version, String basis, String reference) {
@@ -56,6 +61,7 @@ public class ContractService {
     @Transactional
     public UUID create(AppUser me, ContractRequest r) {
         check(me, r);
+        AdvanceService.Way way = AdvanceService.way(r.advanceWay(), r.advanceShare(), r.advanceFixed());
         checkLines(r.lines());
         if (!access.sees(me, r.projectId(), SubcontractAccess.WRITE)) throw new BadRequestException("SUBCONTRACT_PROJECT_UNKNOWN", "Chantier inconnu.");
         checkArticles(me, r.projectId(), r.lines());
@@ -64,10 +70,11 @@ public class ContractService {
         try {
             id = jdbc.queryForObject("""
                     insert into sub_contract (org_id, reference, title, project_id, party_id, signed_on, price_basis, vat_rate, retention_rate,
-                                              advance_cap_rate, supply_rule, note, created_by)
-                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
+                                              advance_cap_rate, supply_rule, note, created_by, advance_way, advance_share, advance_fixed)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
                     """, UUID.class, me.getOrgId(), clean(r.reference()), clean(r.title()), r.projectId(), r.partyId(), date(r.signedOn()),
-                    r.priceBasis(), rate(r.vatRate(), 19), rate(r.retentionRate(), 5), rate(r.advanceCapRate(), 10), r.supplyRule(), note(r.note()), me.getId());
+                    r.priceBasis(), rate(r.vatRate(), 19), rate(r.retentionRate(), 5), rate(r.advanceCapRate(), 10), r.supplyRule(), note(r.note()), me.getId(),
+                    way.way(), way.share(), way.fixed());
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUBCONTRACT_REFERENCE_TAKEN", "La référence « " + clean(r.reference()) + " » existe déjà. Choisissez-en une autre.");
         }

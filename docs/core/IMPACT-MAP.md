@@ -180,6 +180,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_location` | V30 | — | field, need, purchase, stock |  |
 | `stock_move` | V30 | — | article, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
+| `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article |  |
 | `sub_attachment` | V87 | subcontract | article, cash, opening, project, start, tax |  |

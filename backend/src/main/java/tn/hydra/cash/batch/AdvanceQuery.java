@@ -19,7 +19,7 @@ import java.util.UUID;
 
 /**
  * T25 (docs/modules/cash/caisse-chantier.md CB9): the advances still open, per person. One source, the view money_flow (D158), limited by
- * hydra_sees_money like every list of money. What came back pays the oldest advance first (same rule as the alert ADVANCE).
+ * hydra_sees_money like every list of money. The advance of a subcontractor is repaid on his contract (T167, AV6): it is not here. What came back pays the oldest advance first (same rule as the alert ADVANCE).
  */
 @Component
 public class AdvanceQuery {
@@ -43,6 +43,7 @@ public class AdvanceQuery {
                 left join cash_batch_line bl on bl.back_movement_id = coalesce(cm.reverses_id, cm.id)
                 left join cash_batch xb on xb.id = bl.batch_id
                where f.org_id = ? and f.money_kind = 'ADVANCE' and f.party_id is not null and f.branch in ('IN', 'OUT')
+                 and not exists (select 1 from sub_contract sc where sc.org_id = f.org_id and sc.party_id = f.party_id and sc.project_id = cm.project_id and sc.archived_at is null)
                  and hydra_sees_money(f.right_project_id, f.from_pot_id, f.to_pot_id, f.created_by, ?)
             ),
             """;

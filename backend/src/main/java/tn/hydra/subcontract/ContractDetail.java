@@ -177,6 +177,7 @@ public class ContractDetail {
                 + " d'avance, dans le plafond de " + Money.text(a.advanceCap()) + ". Les prochains attachements la couvriront. Pas de nouveau bon.");
         else if (a.left().signum() < 0) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate()) + " de plus que son dû. Pas de nouveau bon.");
         else s.add(h.partyName() + " est payé de tout son dû.");
+        if (a.advanceOpen().signum() > 0) s.add("Avance encore ouverte : " + Money.text(a.advanceOpen()) + ", " + SubcontractWords.way(h.advanceWay(), h.advanceShare(), h.advanceFixed()) + ".");
         int since = opening == null ? validated : validated - 1;
         String count = since + (since == 1 ? " attachement validé" : " attachements validés");
         s.add(validated == 0 ? "Aucun attachement validé : les travaux comptent 0."

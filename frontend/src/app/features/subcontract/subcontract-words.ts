@@ -1,6 +1,7 @@
 import { StatusLook } from '@app/shared/list/grid.component';
+import { moneyText } from '@app/shared/ui/money.component';
 import { Tone } from '@app/shared/ui/status.component';
-import { AccountState, ContractRequest, Decision, LineRequest } from './subcontract.api';
+import { AccountState, AdvanceWay, ContractRequest, Decision, LineRequest } from './subcontract.api';
 
 /** T24: the words of the screens, the same as tn.hydra.subcontract.SubcontractWords (Excel, PDF). Colour + icon + word, always (DS-02). */
 export const STATES: Record<AccountState, { label: string; tone: Tone; look: StatusLook }> = {
@@ -23,6 +24,23 @@ export const SUPPLY_RULES: { value: Decision; label: string }[] = [
   { value: 'DEDUCT', label: 'Déduire de son décompte' },
   { value: 'OFFERED', label: 'Offert (ne pas déduire)' },
 ];
+
+/** T167: how an advance is repaid. */
+export const ADVANCE_WAYS: { value: AdvanceWay; label: string }[] = [
+  { value: 'ONCE', label: 'En une fois, dès le premier travail' },
+  { value: 'SHARE', label: 'Une part de chaque situation (%)' },
+  { value: 'FIXED', label: 'Un montant fixe par situation' },
+];
+
+/** « reprise 10 % de chaque situation »: the same words as the server. */
+export function advanceText(w: { way: AdvanceWay; share: number | null; fixed: number | null }): string {
+  return w.way === 'SHARE' ? `reprise ${rateText(w.share ?? 0)} de chaque situation` : w.way === 'FIXED' ? `reprise ${moneyText(w.fixed ?? 0)} TND par situation` : 'reprise en une fois';
+}
+
+export function advanceError(way: AdvanceWay, value: number | null): string | null {
+  if (way === 'SHARE' && (value == null || value <= 0 || value > 100)) return 'Écrivez une part entre 0,01 et 100 %.';
+  return way === 'FIXED' && (value == null || value <= 0) ? 'Écrivez le montant repris à chaque situation.' : null;
+}
 
 export const SOURCES: Record<'STOCK' | 'PAYMENT', string> = { STOCK: 'Fourni par nous', PAYMENT: 'Payé à sa place' };
 
@@ -57,6 +75,8 @@ export function contractErrors(r: ContractRequest): Record<string, string> {
   if (r.priceBasis === 'HT' && rate(r.vatRate, 30)) e['vatRate'] = 'La TVA est entre 0 et 30 %.';
   if (rate(r.retentionRate, 20)) e['retentionRate'] = 'La retenue de garantie est entre 0 et 20 %.';
   if (rate(r.advanceCapRate, 50)) e['advanceCapRate'] = 'Le plafond d\'avance est entre 0 et 50 %.';
+  const way = r.advanceWay ?? 'ONCE', wrong = advanceError(way, (way === 'SHARE' ? r.advanceShare : r.advanceFixed) ?? null);
+  if (wrong) e['advanceValue'] = wrong;
   // null: an attachement is validated, the lines change by an avenant (ST13).
   if (r.lines) {
     if (!r.lines.length) e['lines'] = 'Ajoutez au moins une ligne de prix.';

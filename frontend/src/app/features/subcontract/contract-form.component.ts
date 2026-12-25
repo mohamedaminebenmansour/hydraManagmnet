@@ -8,8 +8,9 @@ import { FieldComponent } from '@app/shared/forms/field.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { AdvanceWayComponent } from './advance-way.component';
 import { LineRow, LinesEditorComponent, blankLine, lineRequests } from './lines-editor.component';
-import { Article, Basis, ContractRequest, Decision, Detail, Option, SubcontractApi } from './subcontract.api';
+import { AdvanceWay, Article, Basis, ContractRequest, Decision, Detail, Option, SubcontractApi } from './subcontract.api';
 import { SUPPLY_RULES, contractErrors, qtyText, readNumber } from './subcontract-words';
 
 /**
@@ -18,7 +19,7 @@ import { SUPPLY_RULES, contractErrors, qtyText, readNumber } from './subcontract
  */
 @Component({
   selector: 'app-contract-form',
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, LinesEditorComponent, PanelComponent],
+  imports: [AdvanceWayComponent, ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, LinesEditorComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contract-form.component.html',
   styleUrl: './contract-form.component.scss',
@@ -44,6 +45,8 @@ export class ContractFormComponent {
   protected readonly vat = signal('19');
   protected readonly retention = signal('5');
   protected readonly cap = signal('10');
+  protected readonly advanceWay = signal<AdvanceWay>('ONCE');
+  protected readonly advanceValue = signal('');
   protected readonly rule = signal<Decision>('ASK');
   protected readonly note = signal('');
   protected readonly rows = signal<LineRow[]>([]);
@@ -58,11 +61,14 @@ export class ContractFormComponent {
     reference: this.reference(), title: this.title(), projectId: this.projectId() || null, partyId: this.partyId() || null, signedOn: this.signedOn() || null,
     priceBasis: this.basis(), vatRate: readNumber(this.vat()), retentionRate: readNumber(this.retention()), advanceCapRate: readNumber(this.cap()),
     supplyRule: this.rule(), note: this.note().trim() || null, version: this.detail()?.contract.version ?? null,
+    ...(this.detail() ? {} : { advanceWay: this.advanceWay(), advanceShare: this.advanceWay() === 'SHARE' ? readNumber(this.advanceValue()) : null,
+      advanceFixed: this.advanceWay() === 'FIXED' ? readNumber(this.advanceValue()) : null }),
     lines: this.locked() ? null : lineRequests(this.rows()),
   }));
   private readonly errors = computed(() => contractErrors(this.request()));
   /** Amount of the contract as typed, in its basis (the server gives the true one once saved). */
   protected readonly total = computed(() => (this.request().lines ?? []).reduce((n, l) => n + Math.round((l.quantity ?? 0) * (l.unitPrice ?? 0) * 1000) / 1000, 0));
+  protected readonly triedNow = this.tried.asReadonly();
   protected readonly lineErrorsShown = computed(() => (this.tried() ? this.errors() : {}));
   protected readonly totalText = computed(() => moneyText(this.total()) + (this.basis() === 'HT' ? ' TND HT' : ' TND TTC'));
 
@@ -80,6 +86,8 @@ export class ContractFormComponent {
     if (!d) this.taxes.current().subscribe({ next: now => { const v = now.find(n => n.kind === 'VAT'); if (v && !this.dirty() && !this.detail()) this.vat.set(String(v.rate).replace('.', ',')); }, error: () => undefined });
     this.retention.set(String(c?.retentionRate ?? 5).replace('.', ','));
     this.cap.set(String(c?.advanceCapRate ?? 10).replace('.', ','));
+    this.advanceWay.set('ONCE');
+    this.advanceValue.set('');
     this.rule.set(c?.supplyRule ?? 'ASK');
     this.note.set(c?.note ?? '');
     this.rows.set(d ? d.lines.map(l => ({ id: l.id, code: l.code, designation: l.designation, unit: l.unit, quantity: l.quantity, unitPrice: l.unitPrice, articleId: l.articleId ?? null,
