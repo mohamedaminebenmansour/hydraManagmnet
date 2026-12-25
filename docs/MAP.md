@@ -218,6 +218,7 @@ V161 in_his_hands (T144, D286: `holder_act`; views `sub_hands`, `sub_handed`; `h
 V162 his_answer (T169, D287: `sub_statement_answer`, `sub_dispute`; `hydra_sub_due`, `hydra_sub_left` starts from it; back `StatementAnswers`; front `statement-answer`; test `StatementAnswerTest`)
 V163 month_compare (T160, D288: `month_compare`; back `period/MonthCompare`; front `periods/month-compare`; test `MonthCompareTest`)
 V164 machines (T171, D290: `machine_breakdown`, `machine_paper`, role `MECHANIC`, `MACHINE_READ`, `MACHINE_REPAIR`; back `machine/`; front `features/machine/`; routes `/engins`, `/engins/:id`; test `MachineTest`)
+V165 the view `stock_balance_org` reads with the rights of the person again (a view written again with `create or replace` must repeat `with (security_invoker = true)`; test `TenantIsolationTest`)
 T158 quantities (D291, no migration: back `article/QuantitiesQuery`, `article/QuantityGaps`, `subcontract/DueQuantities`, `GET /api/projects/{id}/quantities`; front `projects/quantities.component`, `article-gaps.component`, tab `?onglet=quantites`; test `QuantitiesTest`)
 T159 dossier (D292, no migration: back `dossier/` (`DossierLinks`, `DossierQuery`, `DossierPdf`, `MonthToSee`), `/api/dossiers`; front `features/dossier/`, `/dossier/:kind/:id`, `/a-regarder`, button `shared/chain/dossier-link.component`; test `DossierTest`)
 T131 (no migration): page of one signalement in `features/tickets/{ticket-detail,ticket-photos,ticket-resolve}.component.ts`, page of one delivery `features/stock/bl-detail.component.ts`; `AskService` `min`, `written`.
