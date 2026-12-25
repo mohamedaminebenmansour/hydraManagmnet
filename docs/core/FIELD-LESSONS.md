@@ -324,3 +324,22 @@ Page 1 of 2 only; figures and words that differ; one receipt that fits two sites
 ### F11 — A list of what is missing is useful only with a name
 The list became useful when each line said whom to ask and the sentence to send.
 → **Each missing paper has a person, a message ready to copy, and a date.** Plan: T37, T60.
+
+## Part G — Contracts and spoken requests (study G, T175)
+Details: `docs/product/voice-and-contracts-2026-12/`.
+
+### G1 — A message about material can be money
+One subcontract makes him ask by message some days before; if the company is late, it pays the idle workers and the days come off his delay.
+→ **Keep the hour of the message and the days of notice of the contract.** Plan: T176 to T178.
+
+### G2 — What a contract does not say is what is argued
+Who pays the sand, the machine, the fuel and the losses was absent from the French subcontract; a hire contract had no price.
+→ **« Rien n'est écrit » is an answer, shown before signing.** Plan: T177, T179.
+
+### G3 — The work starts before the signature
+A contract by steps was signed days after its own start, by one side only.
+→ **Say it on the contract, then let the company choose to block.** Built in part (T97); T177.
+
+### G4 — The decision is spoken, the paper never comes
+Replaced pieces and « à vérifier » lived in calls and in comments of an Excel.
+→ **One place to listen, one owner, one end.** Plan: T176.
