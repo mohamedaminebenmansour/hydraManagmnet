@@ -7,6 +7,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,8 +21,10 @@ public class PeriodController {
 
     private final PeriodCloseService svc;
     private final MonthReviewService reviews;
+    private final MonthCompare compare;
 
-    public PeriodController(PeriodCloseService svc, MonthReviewService reviews) {
+    public PeriodController(PeriodCloseService svc, MonthReviewService reviews, MonthCompare compare) {
+        this.compare = compare;
         this.reviews = reviews;
         this.svc = svc;
     }
@@ -50,6 +53,15 @@ public class PeriodController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"cloture.xlsx\"")
                 .body(reviews.export(auth, month, projectId));
     }
+
+    /** T160: the totals of the office's Excel beside ours. */
+    @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE') and hasAuthority('PERM_CASH_READ')")
+    @GetMapping("/api/periods/compare")
+    public MonthCompare.Page compare(Authentication auth, @RequestParam String month) { return compare.page(auth, month); }
+
+    @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE') and hasAuthority('PERM_CASH_READ')")
+    @PutMapping("/api/periods/compare")
+    public MonthCompare.Page saveCompare(Authentication auth, @RequestBody MonthCompare.SaveRequest body) { return compare.save(auth, body); }
 
     @PreAuthorize("hasAuthority('PERM_PERIOD_CLOSE')")
     @PostMapping("/api/periods/close")

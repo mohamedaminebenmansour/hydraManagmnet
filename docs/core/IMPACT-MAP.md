@@ -105,6 +105,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `money_alert_setting` | V83 | cash | — |  |
 | `money_alert_snooze` | V83 | cash | — |  |
 | `money_request` | V138 | cash | mobile, need, process |  |
+| `month_compare` | V163 | period | — |  |
 | `notice_reader` | V104 | notice | — |  |
 | `notice_refusal` | V103 | notice | — |  |
 | `notice_sent` | V103 | notice | — |  |

@@ -30,8 +30,10 @@ public class MonthChecks {
     private final JdbcTemplate jdbc;
     private final CashCountRules counts;
     private final CheckMonth proofs;
+    private final MonthCompare compare;
 
-    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts, CheckMonth proofs) {
+    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts, CheckMonth proofs, MonthCompare compare) {
+        this.compare = compare;
         this.proofs = proofs;
         this.jdbc = jdbc;
         this.counts = counts;
@@ -154,6 +156,8 @@ public class MonthChecks {
                         + String.join(", ", banks) + ".", banks.size()));
             }
             proofs(out, me, month, false);
+            int unnamed = compare.open(orgId, month);                          // T160: only for a company that types the totals of its Excel
+            if (unnamed > 0) out.add(new Check("EXCEL_GAP", "WARN", unnamed + (unnamed > 1 ? " écarts avec votre Excel n'ont pas de nom." : " écart avec votre Excel n'a pas de nom."), unnamed));
         }
         List<LocalDate> older = stillOpenBefore(orgId, month, projectId);
         if (!older.isEmpty()) {

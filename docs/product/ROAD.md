@@ -192,6 +192,7 @@ Specified in the same documents. To keep for this step: give, return, « Entre s
 **Done**: a payment shows whether he agreed; the company chooses *warn* or *reason* when he did not answer.
 
 ### Step 16 — Close the real month (T160)
+> Built on 25/12/2026, branch `feature/real-month`, D288, V163, `docs/modules/period/vrai-mois.md`. The tool is ready; the real month waits for the owner.
 Close the month in HYDRA and in the Excel: each difference has a name. Correct what blocked people, **the most frequent first**. Time the five tasks of `plan-metier/51` F with three people.
 **Done**: a month closed with the same totals; the owner decides with facts: next company, or one more month.
 

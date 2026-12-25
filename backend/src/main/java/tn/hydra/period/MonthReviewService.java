@@ -44,8 +44,10 @@ public class MonthReviewService {
     private final PeriodCloseService periods;
     private final MonthChecks checks;
     private final CheckMonth proofs;
+    private final MonthCompare compare;
 
-    public MonthReviewService(JdbcTemplate jdbc, AppUserRepository users, PeriodCloseService periods, MonthChecks checks, CheckMonth proofs) {
+    public MonthReviewService(JdbcTemplate jdbc, AppUserRepository users, PeriodCloseService periods, MonthChecks checks, CheckMonth proofs, MonthCompare compare) {
+        this.compare = compare;
         this.proofs = proofs;
         this.jdbc = jdbc;
         this.users = users;
@@ -81,6 +83,11 @@ public class MonthReviewService {
         sheets.put("Contrôles", new ExcelTable.Table(new String[] {"Type", "Détail", "Nombre"}, controls));
         sheets.put("Caisses et banques", new ExcelTable.Table(new String[] {"Caisse ou compte", "Solde début", "Entrées", "Sorties", "Solde fin"},
                 pots(me, month, projectId).stream().map(p -> new Object[] {p.name(), p.opening(), p.in(), p.out(), p.closing()}).toList()));
+        MonthCompare.Page typed = projectId == null && compare.seesAll(me) ? compare.page(me, month) : null;
+        if (typed != null && typed.typed() > 0) {
+            sheets.put("HYDRA et Excel", new ExcelTable.Table(new String[] {"Ligne", "Total", "HYDRA", "Votre Excel", "Écart", "Nom de l'écart"},
+                    typed.lines().stream().filter(l -> l.excel() != null).map(l -> new Object[] {l.name(), MonthCompare.kind(l.kind()), l.hydra(), l.excel(), l.gap(), l.cause()}).toList()));
+        }
         if (projectId == null && state.closed()) {
             sheets.put("Deux preuves", new ExcelTable.Table(new String[] {"Contrôle", "Lignes regardées", "Écarts ouverts", "Écarts acceptés", "Total des écarts ouverts"},
                     proofs.taken(me, month).stream().map(r -> new Object[] {r.question(), BigDecimal.valueOf(r.lines()), BigDecimal.valueOf(r.open()),

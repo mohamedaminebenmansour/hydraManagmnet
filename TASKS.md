@@ -104,7 +104,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T157 | Road step 8: « Mise en route », a company starts in one day (`docs/modules/platform/mise-en-route.md`, D279, V154) | claude | done, PR 278 | `feature/company-start` | T154 |
 | T158 | Road step 19: done on site, due to the subcontractors, billed to the client, side by side | — | todo | — | T155 |
 | T159 | Road step 20: « Le dossier », the whole trace on one page and in one PDF | — | todo | — | T156 |
-| T160 | Road step 16: close the real month, correct the most frequent first | — | todo | — | T12 |
+| T160 | Road step 16: close the real month, correct the most frequent first | account2 | tool in review; the real month waits for the owner (O6, O9) | `feature/real-month` | T12 |
 | T161 | **Study: all the money of a subcontractor**, workers, machines, requests that climb, three company sizes, automatic / hybrid / manual, the law of 2025 (`docs/modules/subcontract/argent-du-sous-traitant.md`). Rules proposed, no code | account2 | review | `docs/design-plan` | T153 |
 | T162 | Road step 5: chef d'équipe, his role, his team, his screen (`docs/modules/field/equipe.md`, D276, V151) | claude | done, PR 275 | `feature/team-leader` | T149 |
 | T163 | Road step 6: a circuit that fits each company, three sizes and « Essayer » (`docs/modules/process/circuit-par-taille.md`, D277, V152) | claude | done, PR 276 | `feature/circuit-by-size` | T162 |
@@ -315,6 +315,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road step 16 (account2, 2026-12-25)** — T160, D288, V163, branch `feature/real-month`. The totals of the office Excel beside HYDRA on « Valider le mois »; each difference has a name; the most frequent ones are counted. Left: the real month itself (owner: O6, O9, backup), the five timed tasks. Next free: T175, D289, V164.
 - **Road step 15 (account2, 2026-12-25)** — T169, D287, V162, branch `feature/releve-answer`, cut from `feature/in-his-hands`. He signs his statement or contests a line (S, D, P numbers of the PDF); a contested deduction waits for a decision and every page has the same figure. Left: his own access, signature on the screen. Next free: T175, D288, V163.
 - **Road step 14 (account2, 2026-12-25)** — T144, D286, V161, branch `feature/in-his-hands`, cut from `feature/true-delivery`. « Chez qui ? »: given, returned, laid, explained; the gap is said on his account and before his payment. To make it work: tick « à compter » on the families, link the lines of the contracts to the articles, write the need of one unit. Left: loans between subcontractors, reusable material, « en route ». Next free: T175, D287, V162.
 - **Road step 13 (account2, 2026-12-25)** — T143, D285, V160, branch `feature/true-delivery`, cut from `feature/lent-to-him`. On the paper, counted, refused; straight to a subcontractor; truck divided; signed by him alone = to confirm; gap to claim. The French words of the history for V158 and V159 were missing: also corrected on their own branches. Left: surprise count, drawn signature, our teams as holders. Next free: T175, D286, V161.
