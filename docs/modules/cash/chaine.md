@@ -23,4 +23,4 @@ a part of the way from the order to the bank.
 Tests: `cash/chain/ChainTest`, `chain.spec.ts`, `shell-operation.spec.ts`.
 
 ## 4. Not in this step
-The chain on a reception, a site ticket and a subcontractor's contract; a panel that does not block the list (design study §8).
+The chain on a reception, a site ticket and a contract: done by « Le dossier » (`dossier.md`, T159). A panel that does not block the list (design study §8).

@@ -5,6 +5,7 @@
       @if (d.rights.write) {
         <hydra-button icon="work" [label]="d.draftId ? 'Reprendre le brouillon' : 'Nouvel attachement'" (press)="openAttachment()" />
       }
+      <app-dossier-link kind="CONTRACT" [id]="d.contract.id" />
       <hydra-button icon="pdf" label="Relevé PDF" [busy]="busy() === 'pdf'" (press)="pdf()" />
     </div>
   }

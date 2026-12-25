@@ -3,6 +3,7 @@ import { HOME_MANIFEST } from './features/home/home.manifest';
 import { PROCESS_MANIFEST } from './features/process/process.manifest';
 import { CASH_MANIFEST } from './features/cash/cash.manifest';
 import { CHECK_MANIFEST } from './features/check/check.manifest';
+import { DOSSIER_MANIFEST } from './features/dossier/dossier.manifest';
 import { CONTROLE_MANIFEST } from './features/controle/controle.manifest';
 import { PROJECTS_MANIFEST } from './features/projects/projects.manifest';
 import { FIELD_MANIFEST } from './features/field/field.manifest';
@@ -29,6 +30,7 @@ export const MODULES: ModuleManifest[] = [
   PROCESS_MANIFEST,
   CASH_MANIFEST,
   CHECK_MANIFEST,
+  DOSSIER_MANIFEST,
   CONTROLE_MANIFEST,
   PROJECTS_MANIFEST,
   FIELD_MANIFEST,

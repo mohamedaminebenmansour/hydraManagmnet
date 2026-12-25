@@ -425,6 +425,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D291 (25/12/2026, T158)**: four figures of each article on one page, each one read from its own page and never stored. A gap is a sentence with a button. Two lines of one contract on the same article, or another unit, are not compared; two subcontractors on one article are a question, not an accusation. The totals are in money, equal to the pages they come from. `docs/modules/project/quantites.md`.
 
+**D292 (25/12/2026, T159)**: one step per record, each with who, when, its paper and how long it waited; a step without the right is absent and the page says so. A paper is sent only through a dossier that holds it. The monthly list asks four questions (one person did both acts, no paper, a limit changed, an entry corrected); it accuses nobody and blocks nothing. No signature or seal on the PDF: its legal value is a question for the lawyer. `docs/modules/cash/dossier.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

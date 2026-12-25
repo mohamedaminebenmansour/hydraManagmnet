@@ -214,6 +214,7 @@ Close the month in HYDRA and in the Excel: each difference has a name. Correct w
 **Done**: the total of each column equals the page it comes from, in one test.
 
 ### Step 20 — « Le dossier »: the whole trace on one page (T159)
+> Built on 25/12/2026, branch `feature/whole-file`, D292, `docs/modules/cash/dossier.md`. 
 **Do**: the chain (`cash/chain`, D201) also from a contract, an attachement, a delivery, a site paper and a ticket. Each step: who, when, which paper, how long it waited. A PDF « Dossier de paiement » with its papers, for the accountant or a control.
 A monthly list for the gérant: one person who did two acts, payment without paper, limit changed, entry corrected.
 **Rules**: CH5 (a step without the right is absent), CH6 (reads only). Nothing is erased: a correction is a new entry.

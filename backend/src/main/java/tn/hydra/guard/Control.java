@@ -55,6 +55,9 @@ public enum Control {
     /** OFF: nothing is said. WARN: said, and recorded if the person goes on. REASON: a reason is needed. BLOCK: refused. */
     public enum Mode { OFF, WARN, REASON, BLOCK }
 
+    /** Its name in French, for a page that is not the settings (T159). */
+    public String words() { return label; }
+
     /** What a company has before it changes anything. */
     public Mode firstDay() { return mode; }
 

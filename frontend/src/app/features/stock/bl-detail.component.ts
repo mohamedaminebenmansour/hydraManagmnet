@@ -11,6 +11,7 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
 import { DeliveryTruthComponent } from './delivery/delivery-truth.component';
@@ -19,11 +20,12 @@ import { DeliveryTruthComponent } from './delivery/delivery-truth.component';
 @Component({
     selector: 'app-bl-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent, DeliveryTruthComponent],
+    imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent, DeliveryTruthComponent, DossierLinkComponent],
     template: `
     <a class="back" routerLink="/stock/receptions"><hydra-icon name="back" /> Réceptions</a>
     @if (bl(); as b) {
       <hydra-page [title]="b.reference ? 'Livraison ' + b.reference : 'Livraison sans numéro'" [sub]="b.projectName ?? ''">
+        <app-dossier-link action kind="DELIVERY" [id]="b.id" />
         <p class="state"><hydra-status [tone]="tone(b.status)" [label]="label(b.status)" /></p>
         <section class="card">
           <dl>

@@ -8,6 +8,7 @@ import { HistoryComponent } from '@app/shared/history/history.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.component';
 import { AskService } from '@app/shared/ui/ask.service';
+import { DossierLinkComponent, dossierLink } from '@app/shared/chain/dossier-link.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
@@ -50,7 +51,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -199,7 +200,7 @@ export class ContractComponent {
 
   protected openAttachment(r?: Record<string, unknown>): void {
     const d = this.data()!;
-    if (r && r['status'] !== 'DRAFT') return;
+    if (r && r['status'] !== 'DRAFT') { void this.router.navigateByUrl(dossierLink('ATTACHMENT', String(r['id']))); return; }           // validated: its story and its paper
     if (d.rights.write) this.attachment().show(d, new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' }));
   }
 
