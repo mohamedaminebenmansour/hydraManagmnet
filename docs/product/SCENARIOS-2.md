@@ -454,3 +454,9 @@ The scenarios found no fault in this step. Two limits to know: the day 24/12 had
 - A souci written on a chantier was named « Liste ». It is now « Chantiers, Liste ».
 
 **Not tried**: a person who never saw HYDRA with the sheet alone (road step 28 asks it, only people can do it); the Arabic, a draft that a person must read; a real printer; « Un souci ? » in the phone app, which does not have it yet.
+
+## The ten stories again, on the last branch (26/12/2026)
+
+After step 28, on a new empty database, each story was played from the start with the code of all ten steps together: 21, 22, 23, 24, 25, 26, 27, 28, 30 and 31. Step 25 needs a server started with `HYDRA_STORAGE_PERSISTENT=false`; started otherwise, its first line fails and says nothing of the product.
+
+Result: 283 lines, 0 fault. The server tests (1,605) and the front tests (692) were run on the same code.
