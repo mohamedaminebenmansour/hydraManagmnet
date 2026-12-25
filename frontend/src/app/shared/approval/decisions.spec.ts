@@ -7,7 +7,7 @@ import { MessageService } from 'primeng/api';
 import { Decision } from '@app/core/services/decisions.service';
 import { MyActionsService } from '@app/core/services/my-actions.service';
 import { AskService } from '@app/shared/ui/ask.service';
-import { routes } from '../../app.routes';
+import { PAGES } from '../../app.pages';
 import { DecisionsComponent } from './decisions.component';
 import { LOOKS, fileLink, rulesOf, sinceText, sumText } from './decision-words';
 
@@ -30,7 +30,7 @@ describe('Words of a decision (T69)', () => {
     expect([sinceText('2026-12-22T07:00:00', now), sinceText('2026-12-21T23:00:00', now), sinceText('2026-12-19T10:00:00', now)])
       .toEqual(['depuis aujourd\'hui', 'depuis hier', 'depuis 3 jours']);
     expect(sumText([one(1, { amount: 0.1 }), one(2, { amount: 0.2 })])).toBe('0,300\u00a0TND');
-    const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
+    const pages: Route[] = PAGES;
     for (const d of [one(1), one(2, { subjectType: 'PURCHASE_ORDER' })]) {
       expect(pages.some(r => new RegExp('^/' + (r.path ?? '').replace(/:\w+/g, '[^/]+') + '$').test(fileLink(d)))).withContext(fileLink(d)).toBeTrue();
     }

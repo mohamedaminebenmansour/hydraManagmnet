@@ -15,6 +15,7 @@
  * Local development with hot reload: npm run start:dev (dev server).
  */
 import http from 'node:http';
+import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, normalize, extname, resolve } from 'node:path';
 
@@ -94,8 +95,10 @@ const server = http.createServer((req, res) => {
     return;
   }
   const type = MIME[extname(filePath).toLowerCase()] || 'application/octet-stream';
-  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache' });
-  res.end(readFileSync(filePath));
+  // Compressed like the real server (deploy/real/web/Caddyfile), so that a measure here says something (T187).
+  const small = /text|json/.test(type) && /gzip/.test(req.headers['accept-encoding'] ?? '');
+  res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-cache', ...(small ? { 'Content-Encoding': 'gzip' } : {}) });
+  res.end(small ? gzipSync(readFileSync(filePath)) : readFileSync(filePath));
 });
 
 server.listen(PORT, '0.0.0.0', () => {

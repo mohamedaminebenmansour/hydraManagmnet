@@ -159,15 +159,20 @@ public class ExtraQuery {
                 select e.id, e.project_id, p.name, m.id, e.day, (e.created_at at time zone 'Africa/Tunis')::date, e.cause_id, c.label, e.what, e.place, e.article_id, a.article_label, e.quantity, e.unit, e.asked_by, e.order_ref,
                        e.party_id, t.name, e.note, e.price, a.unit_price, k.drop_reason, k.asked_on, k.answered_on, k.accepted_amount, e.claim_id, coalesce(e.cancel_reason, e.drop_reason, k.drop_reason, k.answer_note),
                        coalesce(u.full_name, u.email), array(select f.document_id from extra_work_file f where f.extra_id = e.id order by f.created_at), e.version, e.cancelled_at is not null, e.drop_reason is not null,
-                       (? or (hydra_has_permission(?, 'EXTRA_WRITE') and hydra_sees_project(e.project_id, ?, 'EXTRA_WRITE'))),
-                       (? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(e.project_id, ?, 'MARKET_WRITE')))
-                  from extra_work e join project p on p.id = e.project_id join company_list_item c on c.id = e.cause_id left join party t on t.id = e.party_id left join app_user u on u.id = e.created_by
+                       p.may_write, p.may_follow
+                  from extra_work e
+                  -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
+                  join (select q.id, q.name, ? or hydra_sees_project(q.id, ?, 'EXTRA_WRITE') or hydra_sees_project(q.id, ?, 'MARKET_READ') as may_read,
+                               ? or (hydra_has_permission(?, 'EXTRA_WRITE') and hydra_sees_project(q.id, ?, 'EXTRA_WRITE')) as may_write,
+                               ? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(q.id, ?, 'MARKET_WRITE')) as may_follow
+                          from project q where q.org_id = ? offset 0) p on p.id = e.project_id
+                  join company_list_item c on c.id = e.cause_id left join party t on t.id = e.party_id left join app_user u on u.id = e.created_by
                   left join mkt_claim k on k.id = e.claim_id left join mkt_market m on m.project_id = e.project_id and m.archived_at is null
                   left join lateral (select concat_ws(' — ', nullif(trim(b.article_no), ''), b.designation) as article_label, case when not b.provisional and lower(b.unit) = lower(e.unit) then nullif(b.unit_price, 0) end as unit_price
                           from bordereau_line b join bordereau_version v on v.id = b.version_id where b.org_id = e.org_id and b.article_id = e.article_id order by v.status = 'ACTIVE' desc, v.version_no desc limit 1) a on true
-                 where e.org_id = ? and (?::uuid is null or e.id = ?) and (? or hydra_sees_project(e.project_id, ?, 'EXTRA_WRITE') or hydra_sees_project(e.project_id, ?, 'MARKET_READ'))
+                 where e.org_id = ? and p.may_read %s
                  order by e.day desc, e.created_at desc
-                """, (rs, n) -> {
+                """.formatted(id == null ? "" : "and e.id = '" + id + "'"), (rs, n) -> {
             BigDecimal own = rs.getBigDecimal(20), price = own != null ? own : rs.getBigDecimal(21);
             boolean asked = rs.getObject(26) != null;
             ClaimRules.State claim = asked ? ClaimRules.read(rs.getString(22) != null, rs.getObject(23, LocalDate.class), rs.getObject(24, LocalDate.class), rs.getBigDecimal(25) != null, 0, today).state() : null;
@@ -177,6 +182,6 @@ public class ExtraQuery {
                     rs.getString(10), rs.getObject(11, UUID.class), rs.getString(12), rs.getBigDecimal(13), rs.getString(14), rs.getString(15), rs.getString(16), rs.getObject(17, UUID.class), rs.getString(18), rs.getString(19),
                     prices ? price : null, own != null, prices ? ExtraRules.amount(rs.getBigDecimal(13), price) : null, state, day.plusDays(rules.askDays()), ExtraRules.late(state, day, rules.askDays(), today),
                     rs.getObject(26, UUID.class), rs.getString(27), rs.getString(28), List.of((UUID[]) rs.getArray(29).getArray()), rs.getInt(30), rs.getBoolean(33), rs.getBoolean(34));
-        }, owner, me.getId(), me.getId(), owner, me.getId(), me.getId(), me.getOrgId(), id, id, owner, me.getId(), me.getId());
+        }, owner, me.getId(), me.getId(), owner, me.getId(), me.getId(), owner, me.getId(), me.getId(), me.getOrgId(), me.getOrgId());
     }
 }

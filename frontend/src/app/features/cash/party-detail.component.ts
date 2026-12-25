@@ -1,3 +1,6 @@
+import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { OperationList } from './operation-list';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -29,7 +32,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
  */
 @Component({
     selector: 'app-party-detail',
-    imports: [HistoryComponent, ButtonModule, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
+    imports: [ButtonComponent, LoadErrorComponent, HistoryComponent, ButtonModule, RouterLink, PartyAddressCardComponent, PartyTermsCardComponent, PartyRibCardComponent],
     styleUrl: './party-detail.component.scss',
     template: `
     <section class="party-detail">
@@ -128,9 +131,11 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
             <h2><i class="pi pi-list"></i> {{ receives() ? (pays() ? 'Paiements et encaissements' : 'Encaissements') : 'Paiements' }}</h2>
           </header>
 
-          @if (movementsLoading()) {
+          @if (operations.loading()) {
             <div class="pdm-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-          } @else if (movements().length === 0) {
+          } @else if (operations.failed() && !operations.rows().length) {
+            <app-load-error message="Les opérations n'ont pas pu être lues." (retry)="operations.load()" />
+          } @else if (operations.rows().length === 0) {
             <div class="pdm-empty">
               <i class="pi pi-inbox"></i>
               <p>Aucun {{ pays() ? 'paiement' : 'encaissement' }} pour ce tiers.</p>
@@ -138,7 +143,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
             </div>
           } @else {
             <div class="pdm-list">
-              @for (m of movements(); track m.id) {
+              @for (m of operations.rows(); track m.id) {
                 <a [routerLink]="['/tresorerie/operations', m.id]" class="mv-row"
                    [style.--mv-color]="tv(m.movementType).color">
                   <div class="mv-icon"><i class="pi" [class]="tv(m.movementType).icon"></i></div>
@@ -169,6 +174,7 @@ import { avatarGradient, initials } from '@app/shared/hydra-design';
               }
             </div>
           }
+          @if (operations.more()) { <hydra-button kind="quiet" label="Voir les suivantes" [busy]="operations.asksMore()" (press)="operations.load(true)" /> }
         </section>
         }
         <hydra-history kind="PARTY" [id]="party()!.id" [mark]="party()" />
@@ -192,9 +198,8 @@ export class PartyDetailComponent implements OnInit {
   asking = signal(true);
   receives = computed(() => this.summary()?.receives ?? false);
   pays = computed(() => this.summary()?.pays ?? true);
-  movements = signal<any[]>([]);
   loading = signal(true);
-  movementsLoading = signal(true);
+  protected readonly operations = new OperationList((size, skip) => this.cashService.listMovements({ partyId: this.id, size, skip }));
 
   private id = '';
 
@@ -239,10 +244,7 @@ export class PartyDetailComponent implements OnInit {
 
     // Also load the broader movement list (DRAFT + POSTED + VOID, all OUT
     // and IN to this party) for the full history view below the stats.
-    this.cashService.listMovements({ partyId: this.id }).subscribe(list => {
-      this.movements.set(list);
-      this.movementsLoading.set(false);
-    });
+    this.operations.load();
 
     this.cashService.loadPots().subscribe();
   }

@@ -4,7 +4,7 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { routes } from '@app/app.routes';
+import { PAGES } from '@app/app.pages';
 import { AuthService } from '@app/core/auth.service';
 import { HomeWatchComponent } from '@app/features/home/watch-card.component';
 import { ALERTS, accountState, ago, amountText, detail, stateLook } from './alert-words';
@@ -21,7 +21,7 @@ const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
 
 describe('Money alerts: words and actions (T29)', () => {
   it('each action opens a page that exists', () => {
-    const paths = (routes.flatMap(r => r.children ?? []).map(r => r.path ?? ''));
+    const paths = PAGES.map(r => r.path ?? '');
     for (const [code, k] of Object.entries(ALERTS)) {
       for (const can of [() => true, () => false]) {
         const to = k.action(alert(code as AlertCode), can).link;

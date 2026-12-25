@@ -34,7 +34,7 @@ public class DataSourceConfig {
     public TenantAwareDataSource dataSource(DataSourceProperties props, Environment env) {
         HikariDataSource hikari = props.initializeDataSourceBuilder().type(HikariDataSource.class).build();
         Binder.get(env).bind("spring.datasource.hikari", Bindable.ofInstance(hikari));
-        return new TenantAwareDataSource(hikari);
+        return new TenantAwareDataSource(withoutJit(hikari));
     }
 
     /** Declared here because Boot's JdbcTemplate auto-configuration backs off once a second JdbcTemplate exists. */
@@ -57,6 +57,14 @@ public class DataSourceConfig {
         ds.setPoolName("hydra-system");
         ds.setMaximumPoolSize(2);
         ds.setMinimumIdle(0);
+        return withoutJit(ds);
+    }
+
+    /**
+     * T187: PostgreSQL compiles a query whose cost it guesses high, and guesses very high for our money views. Compiling took 4 seconds, the reading 0.1 second.
+     */
+    private static HikariDataSource withoutJit(HikariDataSource ds) {
+        ds.addDataSourceProperty("options", "-c jit=off");
         return ds;
     }
 

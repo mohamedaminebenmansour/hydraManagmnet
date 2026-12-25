@@ -181,8 +181,10 @@ public class CashController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(defaultValue = "0") int skip,
             Authentication auth) {
-        return ResponseEntity.ok(svc.listMovements(auth, potId, partyId, projectId, status, from, to));
+        return ResponseEntity.ok(svc.listMovements(auth, potId, partyId, projectId, status, from, to, size, skip));
     }
 
     /**

@@ -306,8 +306,8 @@ public class CashService {
 
     // MovementReads: movements, read only
     public List<MovementResponse> listMovements(Authentication auth, UUID potId, UUID partyId, UUID projectId,
-            String status, LocalDate from, LocalDate to) {
-        return movementReads.listMovements(auth, potId, partyId, projectId, status, from, to);
+            String status, LocalDate from, LocalDate to, Integer size, int skip) {
+        return movementReads.listMovements(auth, potId, partyId, projectId, status, from, to, size, skip);
     }
     public List<MovementDetailResponse> listMovementsDetail(Authentication auth, UUID potId, UUID partyId, UUID projectId,
             String status, LocalDate from, LocalDate to) {

@@ -140,10 +140,7 @@ public class SiteRequestQuery {
                    r.serve, r.served, r.draft_id, r.end_reason, r.created_at, r.asked_by,
                    case r.state when 'DECIDE' then v.started_at when 'SERVE' then r.accepted_at when 'DONE' then e.at else r.ended_at end as since,
                    case r.state when 'DECIDE' then v.holder
-                        when 'SERVE' then coalesce((select string_agg(x.name, ' ou ' order by x.name) from (
-                               select coalesce(u.full_name, u.email) as name from app_user u
-                                where u.org_id = r.org_id and u.is_active and (not u.is_owner or u.id = r.serve_by) and hydra_request_turn(r.project_id, r.serve, r.serve_by, u.id)
-                                order by 1 limit 2) x), 'le gérant')
+                        when 'SERVE' then coalesce(h.names, 'le gérant')
                    end as holder,
                    e.kind as end_kind, e.day as end_day, e.words as end_words, e.expected_at, e.received, coalesce(z.full_name, z.email) as ended_name
               from site_request_now r join project p on p.id = r.project_id join app_user a on a.id = r.asked_by
@@ -155,7 +152,15 @@ public class SiteRequestQuery {
               left join lateral (select c.kind, c.day, c.words, c.created_at as at, o.expected_at,
                                         exists (select 1 from bon_livraison d where d.bc_id = o.id and d.status = 'POSTED') as received
                                    from site_request_act c left join purchase_order o on o.id = c.order_id where c.request_id = r.id order by c.created_at desc limit 1) e on true
-             where r.org_id = ? and hydra_sees_request(r.id, ?)
+              -- T187: who serves, read once per chantier. Per request, forty requests took five seconds.
+              left join (select t.*, (select string_agg(x.name, ' ou ' order by x.name) from (
+                                        select coalesce(u.full_name, u.email) as name from hydra_request_turns(t.project_id, t.serve, t.serve_by) o join app_user u on u.id = o
+                                         where u.is_active and (not u.is_owner or u.id = t.serve_by) order by 1 limit 2) x) as names
+                           from (select distinct k.project_id, k.serve, k.serve_by from site_request k where k.org_id = ? and k.status = 'ACCEPTED' offset 0) t offset 0) h
+                on r.state = 'SERVE' and h.project_id = r.project_id and h.serve is not distinct from r.serve and h.serve_by is not distinct from r.serve_by
+              left join (select t.id, hydra_serves_request(t.id, 'STORE', null, ?) or hydra_serves_request(t.id, 'BUY', null, ?) or hydra_serves_request(t.id, 'SITE', null, ?) as all_of_it
+                           from project t where t.org_id = ? offset 0) o on o.id = r.project_id
+             where r.org_id = ? and (o.all_of_it or r.asked_by = ? or hydra_sees_request(r.id, ?))
             union all
             select m.id, 'MONEY', coalesce(m.reason, c.name), null, null, coalesce(m.project_id, c.project_id), coalesce(p.name, 'Bureau'), null, false, coalesce(a.full_name, a.email), m.captured_at,
                    null, case m.status when 'PENDING' then 'DECIDE' when 'SENT' then case when v.status = 'VOID' then 'REFUSED' else 'DONE' end else 'REFUSED' end,
@@ -165,6 +170,12 @@ public class SiteRequestQuery {
               left join app_user d on d.id = m.decided_by left join cash_movement v on v.id = m.movement_id
              where m.org_id = ? and m.asked_by = ?
             """;
+
+    /** What ROWS asks for, in its order. */
+    private static List<Object> who(AppUser me) {
+        UUID org = me.getOrgId(), id = me.getId();
+        return List.of(org, id, id, id, org, org, id, id, org, id);
+    }
 
     private static final String OPEN = "state in ('DECIDE', 'SERVE')";
 
@@ -198,7 +209,7 @@ public class SiteRequestQuery {
     };
 
     private static String where(AppUser me, Filter f, List<Object> args) {
-        args.addAll(List.of(me.getOrgId(), me.getId(), me.getOrgId(), me.getId()));
+        args.addAll(who(me));
         StringBuilder w = new StringBuilder(" from (" + ROWS + ") x where true");
         if (f.projectId() != null) { w.append(" and project_id = ?"); args.add(f.projectId()); }
         String state = f.state() == null ? "" : f.state();
@@ -211,7 +222,14 @@ public class SiteRequestQuery {
         }
         if (f.kind() != null && !f.kind().isBlank()) { w.append(" and kind = ?"); args.add(f.kind()); }
         if ("mine".equals(f.view())) { w.append(" and asked_by = ?"); args.add(me.getId()); }
-        if ("todo".equals(f.view())) { w.append(" and state = 'SERVE' and exists (select 1 from site_request k where k.id = x.id and hydra_request_turn(k.project_id, k.serve, k.serve_by, ?))"); args.add(me.getId()); }
+        if ("todo".equals(f.view())) {
+            w.append("""
+                     and state = 'SERVE' and id in (select k.id from site_request k
+                       join (select * from (select distinct project_id, serve, serve_by from site_request where org_id = ? and status = 'ACCEPTED' offset 0) t
+                              where hydra_request_turn(t.project_id, t.serve, t.serve_by, ?) offset 0) o
+                         on o.project_id = k.project_id and o.serve is not distinct from k.serve and o.serve_by is not distinct from k.serve_by where k.org_id = ?)""");
+            args.addAll(List.of(me.getOrgId(), me.getId(), me.getOrgId()));
+        }
         if (f.q() != null && !f.q().isBlank()) {
             w.append(" and lower(concat_ws(' ', what, project_name, asker, for_whom)) like ?");
             args.add("%" + f.q().trim().toLowerCase(java.util.Locale.FRENCH).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
@@ -271,7 +289,9 @@ public class SiteRequestQuery {
 
     @Transactional(readOnly = true)
     public Detail detail(AppUser me, UUID id) {
-        List<Row> found = jdbc.query("select * from (" + ROWS + ") x where id = ? and kind <> 'MONEY'", (rs, i) -> row(rs), me.getOrgId(), me.getId(), me.getOrgId(), me.getId(), id);
+        List<Object> args = new ArrayList<>(who(me));
+        args.add(id);
+        List<Row> found = jdbc.query("select * from (" + ROWS + ") x where id = ? and kind <> 'MONEY'", (rs, i) -> row(rs), args.toArray());
         if (found.isEmpty()) throw missing();
         Row row = found.getFirst();
         return jdbc.queryForObject("""

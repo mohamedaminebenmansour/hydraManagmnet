@@ -251,11 +251,17 @@ public class SiteEntryQuery {
     private static final String ORDER = " order by e.received_at desc, e.id";
     private static final RowMapper<Choice> CHOICE = (rs, i) -> new Choice(rs.getObject(1, UUID.class), rs.getString(2));
 
+    /** T187: who may check, asked once per chantier and kind of entry, never per line. */
+    private static final String MAY = """
+             left join (select t.project_id, t.what, hydra_can_check_entry(t.project_id, t.what, me.id) as ok
+                          from (select distinct w.project_id, coalesce('PAPER_' || w.paper_kind, w.kind) as what from site_entry w where w.org_id = ? and w.status = 'PENDING' offset 0) t,
+                               (select ?::uuid as id) me offset 0) may on may.project_id = e.project_id and may.what = coalesce('PAPER_' || e.paper_kind, e.kind)""";
+
     private static final String COLUMNS = """
             select e.*, p.name as project_name, a.full_name as author_name, d.full_name as decided_name,
                    (select count(*) from site_media m where m.entry_id = e.id and m.kind = 'PHOTO') as photos,
                    exists (select 1 from answer_voice v where v.id = e.id) as refuse_voice,
-                   e.status = 'PENDING' and hydra_can_check_entry(e.project_id, coalesce('PAPER_' || e.paper_kind, e.kind), ?) as can_check,
+                   e.status = 'PENDING' and coalesce(may.ok, false) as can_check,
                    coalesce(bl.reference, fc.reference, cm.number, cm.label) as result_ref, coalesce(bl.status, fc.status, cm.status) as result_status,
                    (select t.name from sub_contract s join party t on t.id = s.party_id where s.id = e.contract_id) as made_by,
                    (select c.id from site_entry c where c.corrects_id = e.id and c.status <> 'REFUSED' limit 1) as corrected_by,
@@ -274,10 +280,11 @@ public class SiteEntryQuery {
             """;
 
     private List<EntryRow> read(AppUser me, String tail, List<Object> args) {
-        List<Object> all = new ArrayList<>(args.size() + 1);
+        List<Object> all = new ArrayList<>(args.size() + 2);
+        all.add(me.getOrgId());
         all.add(me.getId());
         all.addAll(args);
-        return jdbc.query(COLUMNS + FROM + " left join app_user d on d.id = e.decided_by left join bon_livraison bl on bl.id = e.bl_id"
+        return jdbc.query(COLUMNS + FROM + " " + MAY + " left join app_user d on d.id = e.decided_by left join bon_livraison bl on bl.id = e.bl_id"
                 + " left join cash_movement cm on cm.id = e.movement_id left join facture fc on fc.id = e.facture_id" + tail, (rs, i) -> row(rs, me), all.toArray());
     }
 

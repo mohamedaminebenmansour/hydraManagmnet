@@ -20,11 +20,14 @@ export type ErrorPlace = WritableSignal<SaidError[]>;
 export class Messages extends MessageService {
   private corner: SaidError[] = [];
   private readonly windows: ErrorPlace[] = [];
+  /** T187: the corner comes after the page. What is said before it is there waits here, and asks for it. */
+  private waiting: ToastMessageOptions[] | null = [];
+  readonly asked = signal(false);
 
   override add(m: ToastMessageOptions): void {
     if (m.severity !== 'error') {
       if (m.severity === 'success') this.leave(TOGETHER_MS);
-      super.add({ ...m, life: Math.max(m.life ?? 0, m.severity === 'warn' ? LIFE_MS.warn : LIFE_MS.quiet) });
+      this.say({ ...m, life: Math.max(m.life ?? 0, m.severity === 'warn' ? LIFE_MS.warn : LIFE_MS.quiet) });
       return;
     }
     const error: SaidError = { ...m, sticky: true, at: Date.now() };
@@ -39,7 +42,7 @@ export class Messages extends MessageService {
     if (left.length < this.corner.length) this.draw([...left, error]);
     else {
       this.corner.push(error);
-      super.add(error);
+      this.say(error);
     }
   }
 
@@ -49,6 +52,7 @@ export class Messages extends MessageService {
 
   override clear(key?: string): void {
     this.corner = [];
+    if (this.waiting) this.waiting = [];
     super.clear(key);
   }
 
@@ -75,6 +79,18 @@ export class Messages extends MessageService {
     for (const e of unread) this.add(e);
   }
 
+  cornerOpened(): void {
+    const first = this.waiting ?? [];
+    this.waiting = null;
+    for (const m of first) super.add(m);
+  }
+
+  private say(m: ToastMessageOptions): void {
+    if (!this.waiting) return super.add(m);
+    this.waiting.push(m);
+    this.asked.set(true);
+  }
+
   private leave(older: number): void {
     const young = (e: SaidError) => Date.now() - e.at < older;
     for (const w of this.windows) w.update(list => list.filter(young));
@@ -86,6 +102,6 @@ export class Messages extends MessageService {
   private draw(list: SaidError[]): void {
     this.clear();
     this.corner = list.map(e => ({ ...e }));
-    if (this.corner.length) super.addAll(this.corner);
+    for (const e of this.corner) this.say(e);
   }
 }

@@ -46,18 +46,18 @@ public class FlowLines {
         int page = Math.max(0, asked);
         int size = askedSize <= 0 || askedSize > 200 ? 50 : askedSize;
         FlowFilter.Where w = where(auth, f, view, path);
-        List<Line> items = jdbc.query(SELECT + FlowFilter.FROM + w.sql + ORDER + " limit ? offset ?", (rs, i) -> line(rs), w.with(size, (long) page * size));
+        List<Line> items = jdbc.query(SELECT + w.from() + ORDER + " limit ? offset ?", (rs, i) -> line(rs), w.with(size, (long) page * size));
         return jdbc.queryForObject("""
                 select count(*), coalesce(sum(f.amount) filter (where f.branch = 'IN'), 0), coalesce(sum(f.amount) filter (where f.branch = 'OUT'), 0),
                        coalesce(sum(f.amount) filter (where f.branch = 'TRANSFER'), 0)
-                """ + FlowFilter.FROM + w.sql, (rs, i) -> new Page(items, rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4), page, size),
+                """ + w.from(), (rs, i) -> new Page(items, rs.getLong(1), rs.getBigDecimal(2), rs.getBigDecimal(3), rs.getBigDecimal(4), page, size),
                 w.args.toArray());
     }
 
     @Transactional(readOnly = true)
     public byte[] export(Authentication auth, FlowFilter f, String view, String path) {
         FlowFilter.Where w = where(auth, f, view, path);
-        List<Object[]> rows = jdbc.query(SELECT + FlowFilter.FROM + w.sql + ORDER + " limit ?", (rs, i) -> line(rs), w.with(EXPORT_LIMIT)).stream()
+        List<Object[]> rows = jdbc.query(SELECT + w.from() + ORDER + " limit ?", (rs, i) -> line(rs), w.with(EXPORT_LIMIT)).stream()
                 .map(x -> new Object[] {x.date(), x.number(), branchName(x.branch()), x.label(), x.partyName(), x.projectName(), x.nature(), x.fromName(), x.toName(),
                         "IN".equals(x.branch()) ? x.amount() : null, "OUT".equals(x.branch()) ? x.amount() : null,
                         "TRANSFER".equals(x.branch()) ? x.amount() : null, proofName(x.proof()),

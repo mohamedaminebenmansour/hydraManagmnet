@@ -3,21 +3,23 @@ import { dotIsAComma } from '@app/shared/forms/decimal-dot';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AskComponent } from '@app/shared/ui/ask.component';
+import { AskService } from '@app/shared/ui/ask.service';
 import { Messages } from '@app/shared/ui/messages.service';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { AuthService } from '@app/core/auth.service';
 import { LoginComponent } from '@app/features/login/login.component';
-import { ToastModule } from 'primeng/toast';
+import { CornerComponent } from '@app/shared/ui/corner.component';
 
 @Component({
     selector: 'app-root',
-    imports: [RouterOutlet, ToastModule, AskComponent, PanelComponent, LoginComponent],
+    imports: [RouterOutlet, CornerComponent, AskComponent, PanelComponent, LoginComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss'
 })
 export class AppComponent {
   title = 'hydra-web';
   protected readonly messages = inject(Messages);
+  protected readonly asker = inject(AskService);
   protected readonly auth = inject(AuthService);
 
   constructor() {

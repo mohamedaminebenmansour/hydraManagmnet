@@ -157,13 +157,18 @@ public class SiteTestQuery {
                 select s.id, s.project_id, p.name, s.article_id, a.label, a.unit, s.test_id, i.label, s.day, s.place, s.quantity, s.conform, s.due_on, coalesce(q.reference, s.reference), s.witness, s.note,
                        s.cancelled_at is not null or q.cancelled_at is not null, s.report_id, s.back_reason, coalesce(s.cancel_reason, q.cancel_reason, s.back_reason), coalesce(u.full_name, u.email), s.version, s.created_by,
                        array(select f.document_id from site_test_file f where f.site_test_id = s.id order by f.created_at),
-                       (? or exists (select 1 from unnest(array['MARKET_WRITE', 'FIELD_CHECK', 'QUALITY_WRITE']) r where hydra_has_permission(?, r) and hydra_sees_project(s.project_id, ?, r)))
-                  from site_test s join project p on p.id = s.project_id join company_list_item i on i.id = s.test_id left join quality_test q on q.id = s.report_id left join app_user u on u.id = s.created_by
+                       p.may_follow
+                  from site_test s
+                  -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
+                  join (select o.id, o.name, ? or hydra_sees_project(o.id, ?, 'TEST_NOTE') as may_read,
+                               ? or exists (select 1 from unnest(array['MARKET_WRITE', 'FIELD_CHECK', 'QUALITY_WRITE']) r where hydra_has_permission(?, r) and hydra_sees_project(o.id, ?, r)) as may_follow
+                          from project o where o.org_id = ? offset 0) p on p.id = s.project_id
+                  join company_list_item i on i.id = s.test_id left join quality_test q on q.id = s.report_id left join app_user u on u.id = s.created_by
                   left join lateral (select concat_ws(' — ', nullif(trim(l.article_no), ''), l.designation) as label, coalesce(l.unit, l.unit_raw, '') as unit from bordereau_line l
                                       where l.org_id = s.org_id and l.article_id = s.article_id order by l.created_at desc limit 1) a on true
-                 where s.org_id = ? and (?::uuid is null or s.id = ?) and (? or hydra_sees_project(s.project_id, ?, 'TEST_NOTE'))
+                 where s.org_id = ? and p.may_read %s
                  order by s.day desc, s.created_at desc
-                """, (rs, n) -> {
+                """.formatted(id == null ? "" : "and s.id = '" + id + "'"), (rs, n) -> {
             UUID row = rs.getObject(1, UUID.class);
             Boolean conform = rs.getObject(12, Boolean.class);
             State state = SiteTestLogic.state(rs.getBoolean(17), rs.getObject(18) != null, rs.getString(19) != null, conform);
@@ -171,6 +176,6 @@ public class SiteTestQuery {
             return new Row(row, rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8), rs.getObject(9, LocalDate.class),
                     rs.getString(10), rs.getBigDecimal(11), conform, due, SiteTestLogic.late(state, due, today), rs.getString(14), rs.getString(15), rs.getString(16), values.getOrDefault(row, List.of()), state, rs.getString(20),
                     rs.getObject(18, UUID.class), rs.getString(21), List.of((UUID[]) rs.getArray(24).getArray()), rs.getInt(22), me.getId().equals(rs.getObject(23, UUID.class)), rs.getBoolean(25));
-        }, owner, me.getId(), me.getId(), me.getOrgId(), id, id, owner, me.getId());
+        }, owner, me.getId(), owner, me.getId(), me.getId(), me.getOrgId(), me.getOrgId());
     }
 }

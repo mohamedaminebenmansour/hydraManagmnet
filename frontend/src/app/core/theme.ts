@@ -1,5 +1,5 @@
 import { definePreset } from '@primeuix/themes';
-import Aura from '@primeuix/themes/aura';
+import base from '@primeuix/themes/aura/base';
 
 /**
  * PrimeNG dressed once with the HYDRA tokens (src/styles/_tokens.scss). Only semantic tokens: no component is styled here.
@@ -11,7 +11,7 @@ const BRAND = {
   950: 'var(--hy-brand-950)',
 };
 
-export const HydraPreset = definePreset(Aura, {
+export const HydraPreset = definePreset({ ...base, components: {} }, {
   semantic: {
     primary: BRAND,
     focusRing: { width: '2px', style: 'solid', color: '{primary.600}', offset: '2px' },

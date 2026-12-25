@@ -179,7 +179,7 @@ export class FinanceHubComponent implements OnInit {
       // PENDING = DRAFT + process_instance_id set (running approval workflow).
       // Other DRAFTs (saved but not submitted) are NOT pending — they're just
       // unfinished drafts the user can still edit.
-      this.pending.set(list.filter(m => !!m.processInstanceId));
+      this.pending.set((list ?? []).filter(m => !!m.processInstanceId));
       this.pendingLoading.set(false);
     });
   }

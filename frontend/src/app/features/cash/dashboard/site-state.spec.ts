@@ -3,13 +3,13 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { routes } from '@app/app.routes';
+import { PAGES } from '@app/app.pages';
 import { AuthService } from '@app/core/auth.service';
 import { ProblemCode, SiteProblem, SiteProgress, SiteState } from './dashboard.api';
 import { SiteStateComponent } from './site-state.component';
 import { lookedText, problemLine, progressBars } from './site-state-words';
 
-const paths = routes.flatMap(r => r.children ?? []).map(r => r.path ?? '');
+const paths = PAGES.map(r => r.path ?? '');
 const exists = (to: string) => paths.some(p => new RegExp('^/' + p.replace(/:\w+/g, '[^/]+') + '$').test(to));
 const problem = (code: ProblemCode, o: Partial<SiteProblem> = {}): SiteProblem => ({ code, count: 2, late: 0, since: '2026-12-10', names: [], ...o });
 const NONE: SiteProgress = { start: null, end: null, timePercent: null, daysLate: 0, worksPercent: null, worksAsOf: null, articles: null, started: null, lastWork: null };

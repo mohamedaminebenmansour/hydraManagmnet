@@ -117,6 +117,11 @@ jobs:
       - name: Install
         working-directory: frontend
         run: npm ci
+      # T187 (VI-7): reads the PrimeNG pieces that `npm ci` just installed.
+      - name: Colours of each PrimeNG piece
+        run: |
+          python3 tools/speed/test_speed.py
+          python3 tools/speed/speed.py
       - name: Build
         working-directory: frontend
         run: npm run build
