@@ -21,9 +21,9 @@ public class VoiceSettings {
     /** people: who may be named here. listenerId empty: the listener of the company. */
     public record Site(UUID projectId, String name, UUID listenerId, List<Person> people, boolean mine) {}
 
-    public record Settings(UUID listenerId, int urgentHours, int usualHours, List<Person> people, boolean mine, List<Site> sites) {}
+    public record Settings(UUID listenerId, int urgentHours, int usualHours, int againDays, List<Person> people, boolean mine, List<Site> sites) {}
 
-    public record Company(UUID listenerId, Integer urgentHours, Integer usualHours) {}
+    public record Company(UUID listenerId, Integer urgentHours, Integer usualHours, Integer againDays) {}
 
     private final JdbcTemplate jdbc;
     private final VoiceAccess access;
@@ -45,9 +45,9 @@ public class VoiceSettings {
                 manages(me, rs.getObject(1, UUID.class))), me.getOrgId(), me.getId());
         List<Person> people = jdbc.query("select u.id, coalesce(u.full_name, u.email) from app_user u where u.org_id = ? and u.is_active and (u.is_owner or hydra_has_permission(u.id, 'VOICE_LISTEN')) order by 2",
                 (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId());
-        return jdbc.query("select listener_id, urgent_hours, usual_hours from voice_setting where org_id = ? and project_id is null",
-                        (rs, i) -> new Settings(rs.getObject(1, UUID.class), rs.getInt(2), rs.getInt(3), people, company(me), sites), me.getOrgId())
-                .stream().findFirst().orElseGet(() -> new Settings(null, 4, 24, people, company(me), sites));
+        return jdbc.query("select listener_id, urgent_hours, usual_hours, again_days from voice_setting where org_id = ? and project_id is null",
+                        (rs, i) -> new Settings(rs.getObject(1, UUID.class), rs.getInt(2), rs.getInt(3), rs.getInt(4), people, company(me), sites), me.getOrgId())
+                .stream().findFirst().orElseGet(() -> new Settings(null, 4, 24, 7, people, company(me), sites));
     }
 
     @Transactional
@@ -59,10 +59,13 @@ public class VoiceSettings {
         if (c.listenerId() != null && !access.yes("select exists (select 1 from app_user u where u.id = ? and u.org_id = ? and u.is_active and (u.is_owner or hydra_has_permission(u.id, 'VOICE_LISTEN')))", c.listenerId(), me.getOrgId())) {
             throw cannot();
         }
+        Integer again = c.againDays();
+        if (again != null && (again < 1 || again > 60)) throw new BadRequestException("DAYS", "« Peut-être déjà demandé » regarde de 1 à 60 jours en arrière.");
         jdbc.update("""
-                insert into voice_setting (org_id, listener_id, urgent_hours, usual_hours) values (?, ?, ?, ?)
-                on conflict on constraint uq_voice_setting do update set listener_id = excluded.listener_id, urgent_hours = excluded.urgent_hours, usual_hours = excluded.usual_hours
-                """, me.getOrgId(), c.listenerId(), urgent, usual);
+                insert into voice_setting (org_id, listener_id, urgent_hours, usual_hours, again_days) values (?, ?, ?, ?, coalesce(?, 7))
+                on conflict on constraint uq_voice_setting do update set listener_id = excluded.listener_id, urgent_hours = excluded.urgent_hours, usual_hours = excluded.usual_hours,
+                   again_days = coalesce(?, voice_setting.again_days)
+                """, me.getOrgId(), c.listenerId(), urgent, usual, again, again);
         audit.log("VOICE_SETTING", "voice_setting", me.getOrgId(), "{}");
     }
 

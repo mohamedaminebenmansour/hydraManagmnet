@@ -70,7 +70,7 @@ const server = http.createServer((req, res) => {
       if (!res.headersSent) {
         res.writeHead(502, { 'Content-Type': 'application/json' });
       }
-      res.end(JSON.stringify({ code: 'BACKEND_UNREACHABLE', message: 'Backend indisponible' }));
+      res.end(JSON.stringify({ code: 'BACKEND_UNREACHABLE', message: 'Le serveur ne répond pas. Réessayez dans un instant.' }));
     });
     req.pipe(proxied);
     return;

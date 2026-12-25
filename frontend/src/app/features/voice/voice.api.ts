@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { NewNeed } from '@app/features/need/need.api';
+import { NeedBefore, NewNeed } from '@app/features/need/need.api';
 
 export type VoiceSource = 'SAID' | 'WHATSAPP' | 'CALL';
 export type VoiceKind = 'MATERIAL' | 'MACHINE' | 'PEOPLE' | 'PROBLEM' | 'DANGER';
@@ -10,6 +10,8 @@ export type VoiceState = 'OPEN' | 'ASKED' | 'DONE' | 'ANSWERED' | 'CLOSED';
 export interface VoiceRow {
   id: string; projectId: string; projectName: string; source: VoiceSource; sender: string; partyId: string | null; kind: VoiceKind | null; urgent: boolean; state: VoiceState; late: boolean;
   note: string | null; sound: string | null; sounds: number; photos: number; saidAt: string; saidHow: 'PHONE' | 'FILE' | 'PERSON'; receivedAt: string; addedBy: string; where: string; became: string | null; mine: boolean;
+  /** Somebody else has it in hand. */
+  taken: boolean;
 }
 export interface VoicePage { items: VoiceRow[]; total: number; open: number; late: number }
 /** type: a sound when it begins with « audio/ », « photo », or null for words. */
@@ -18,12 +20,16 @@ export interface VoiceLink { id: string; kind: 'NEED' | 'PROBLEM'; title: string
 /** holder: another person has it in hand. */
 export interface VoiceMay { work: boolean; need: boolean; problem: boolean; reply: boolean; reopen: boolean; holder: string | null }
 export interface VoiceDetail {
-  row: VoiceRow; senderId: string | null; parts: VoicePart[]; links: VoiceLink[]; may: VoiceMay; heardBy: string | null; heardAt: string | null; endedBy: string | null; endedAt: string | null;
+  row: VoiceRow; senderId: string | null; given: { by: string; at: string; word: string | null; mine: boolean } | null; parts: VoicePart[]; links: VoiceLink[]; may: VoiceMay; heardBy: string | null; heardAt: string | null; endedBy: string | null; endedAt: string | null;
 }
 export interface VoiceChoice { id: string; label: string }
-export interface VoiceSender { kind: 'USER' | 'PARTY' | 'NAME'; id: string | null; label: string; projectId: string | null; projects: string[] }
+export interface VoiceSender { kind: 'USER' | 'PARTY' | 'NAME'; id: string | null; label: string; projectId: string | null; projects: string[]; partyId: string | null; party: string | null }
 export interface VoiceStart { sites: VoiceChoice[]; senders: VoiceSender[]; listens: boolean; named: boolean }
 export interface VoiceKnown { id: string; kind: 'NEED' | 'PROBLEM'; title: string; state: string }
+export interface VoiceSame { id: string; title: string; state: string; askedAt: string }
+/** T185: what HYDRA knows of who speaks. */
+export interface VoiceHelp { people: VoicePerson[]; phone: string | null; againDays: number; maybe: VoiceSame[]; asked: NeedBefore[] }
+export interface VoiceWho { senderId: string | null; partyId: string | null; senderName: string | null }
 export interface VoiceOrigin { id: string; sender: string; sound: string | null; saidAt: string }
 export interface NewVoice {
   id: string; projectId: string; source: VoiceSource; senderId: string | null; partyId: string | null; senderName: string | null; saidAt: string | null; saidHow: 'PHONE' | 'FILE' | 'PERSON';
@@ -31,7 +37,7 @@ export interface NewVoice {
 }
 export interface VoicePerson { id: string; name: string }
 export interface VoiceSite { projectId: string; name: string; listenerId: string | null; people: VoicePerson[]; mine: boolean }
-export interface VoiceSettings { listenerId: string | null; urgentHours: number; usualHours: number; people: VoicePerson[]; mine: boolean; sites: VoiceSite[] }
+export interface VoiceSettings { listenerId: string | null; urgentHours: number; usualHours: number; againDays: number; people: VoicePerson[]; mine: boolean; sites: VoiceSite[] }
 
 /** T176 « À écouter »: `/api/voices`. */
 @Injectable({ providedIn: 'root' })
@@ -43,6 +49,9 @@ export class VoiceApi {
   export(params: Record<string, string | string[]>): Observable<Blob> { return this.http.get(`${this.base}/export`, { params, responseType: 'blob' }); }
   start(): Observable<VoiceStart> { return this.http.get<VoiceStart>(`${this.base}/start`); }
   one(id: string): Observable<VoiceDetail> { return this.http.get<VoiceDetail>(`${this.base}/${id}`); }
+  help(id: string): Observable<VoiceHelp> { return this.http.get<VoiceHelp>(`${this.base}/${id}/help`); }
+  phone(id: string, phone: string): Observable<unknown> { return this.http.put(`${this.base}/${id}/phone`, { phone }); }
+  give(id: string, personId: string, word: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/give`, { personId, word }); }
   known(id: string): Observable<VoiceKnown[]> { return this.http.get<VoiceKnown[]>(`${this.base}/${id}/known`); }
   /** The messages a request or a problem comes from. */
   of(target: string): Observable<VoiceOrigin[]> { return this.http.get<VoiceOrigin[]>(`${this.base}/of/${target}`); }
@@ -57,11 +66,11 @@ export class VoiceApi {
   finish(id: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/finish`, {}); }
   close(id: string, text: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/close`, { text }); }
   reopen(id: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/reopen`, {}); }
-  correct(id: string, body: { projectId: string; kind: VoiceKind | null; urgent: boolean }): Observable<unknown> { return this.http.post(`${this.base}/${id}/correct`, body); }
+  correct(id: string, body: { projectId: string; kind: VoiceKind | null; urgent: boolean; who: VoiceWho | null }): Observable<unknown> { return this.http.post(`${this.base}/${id}/correct`, body); }
   say(id: string, act: 'ask' | 'answer' | 'reply', text: string, files: File[]): Observable<unknown> { return this.http.post(`${this.base}/${id}/${act}`, form('words', { text: text || null }, files)); }
 
   settings(): Observable<VoiceSettings> { return this.http.get<VoiceSettings>(`${this.base}/settings`); }
-  setCompany(body: { listenerId: string | null; urgentHours: number; usualHours: number }): Observable<unknown> { return this.http.put(`${this.base}/settings`, body); }
+  setCompany(body: { listenerId: string | null; urgentHours: number; usualHours: number; againDays: number }): Observable<unknown> { return this.http.put(`${this.base}/settings`, body); }
   setSite(projectId: string, listenerId: string | null): Observable<unknown> { return this.http.put(`${this.base}/settings/${projectId}`, { listenerId }); }
 }
 

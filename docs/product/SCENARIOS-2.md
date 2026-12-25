@@ -123,3 +123,45 @@ One year of work: every record of the company copied 250 times. The phone of the
 | A balance of eight figures made the page of the account wider than a telephone; the table hid the amounts there | The balance goes under the name; on a telephone the operations open as cards |
 
 The time of every address is read by `SpeedTest`, not by this story: `docs/modules/platform/vitesse.md`. **Not tried**: a real cheap phone, the real server.
+
+## Road step 24 (T185): ten voices in ten minutes
+Story `frontend/e2e/stories/24-fast-listener.mjs`. Ten messages: five simple, two with two things, one already asked, one that cannot be understood, one private. The first sound to the last word: 14 seconds for the machine, so the page adds almost nothing to the time of listening.
+
+<!-- 24 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Bureau | 1. « et mes 6 tubes ? »: presses « C'est la même » | 1 request; the next message is open | OK |
+| good | Bureau | the next sound does not play alone; the space bar plays it | Écouté par Bureau Un. | OK |
+| good | Bureau | presses what he asked before | thing « Tube DN 200 », quantity « »: it is typed again | OK |
+| good | HYDRA | the same thing was asked before | Déjà demandé par Bureau Un le 25/12/2026 : 6 ML, pas encore servi. | OK |
+| mistake | Bureau | types half of the number | Ce numéro n'est pas complet : 8 chiffres, ou l'indicatif du pays avec +. | OK |
+| good | Bureau | 5. answers on WhatsApp | https://wa.me/21620999111?text=Demain à 7 h, le béton arrive à 8 h | OK |
+| good | Bureau | 6. and 7. one voice, two things: a request and a problem | 3 ML Tube DN 200 ; Autre / Une cabane ; Autre | OK |
+| good | Bureau | 9. cannot understand: asks on WhatsApp, without a number | https://wa.me/?text=Je%20n'ai%20pas%20co | OK |
+| good | Bureau | ten messages, without going back to the list | 14 s for the machine, pictures included; DONE DONE DONE DONE ANSWERED DONE DONE DONE ASKED CLOSED | OK |
+| good | HYDRA | counts what was made | 6 requests, 3 problems | OK |
+| good | Chef de chantier | receives the message that the office gave him, with the word | Confié à vous par Bureau Un, 25/12/2026 20:10 « Tu étais là quand on l'a creusé » | OK |
+| mistake | Bureau | gave it to somebody who is away since this morning | waits for the chef de chantier: 0, for the office: 1 | OK |
+| mistake | Bureau | the wrong subcontractor was chosen: « Corriger » | Le chef (ST-1 Terrassement) | OK |
+| mistake | HYDRA | keeps who was written first | the history shows ST-2, then Le chef | OK |
+| mistake | Bureau | a colleague has the next message in hand | no next message | OK |
+| mistake | Bureau | presses « Confier » twice | 204, 204; written 1 time | OK |
+| mistake | Bureau | makes the request after giving the message away | 409 Chef Projet Un s'occupe de ce message depuis le 25/12 à 20:10. Prenez-le à sa place si c'est nécessaire. | OK |
+| mistake | Chef de projet | gives it to a person who may not listen | 400 Choisissez une autre personne qui écoute les messages de ce chantier. | OK |
+| technical | Bureau | the server stops while the request leaves | « Pas envoyé. Backend indisponible »; what is typed is still there: 5 | OK |
+| technical | Bureau | presses again when the server is back, still signed in | 1 request | OK |
+| good | Chef de chantier | listens to the same person: the number is proposed | 21620999111 | OK |
+| technical | Four wrong people | try the addresses of the number directly | chef d'équipe 403, another chantier 404, another company 404, another company, gives it 404, another chantier, writes the number 404 | OK |
+| technical | HYDRA | the number is looked for in the list, the message, the history and the audit | nowhere | OK |
+<!-- /24 -->
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| Opened from « À faire », « Corriger » proposed no known speaker: the page gave the names before they were read | The panel reads them when they come |
+| « Déjà demandé » was never said to the office when it may not open that request: a second order was possible | It is said without the name (« sur ce chantier ») |
+| On a telephone « Précédent », « Suivant » and the box took a third of the screen | One row; the box is in the page |
+| The server stopped: « Backend indisponible » on the test server | « Le serveur ne répond pas. Réessayez dans un instant. » What was typed stays |
+
+**Not tried**: a real person with a watch (the « Done » of the road step), the real WhatsApp (the address is checked, nothing is sent), a real French keyboard (the keys are read by their place, tested).

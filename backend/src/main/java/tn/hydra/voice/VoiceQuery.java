@@ -31,9 +31,10 @@ import java.util.stream.Collectors;
 @Service
 public class VoiceQuery {
 
-    /** where: one line, where the message is. sound: the first one, to play from the line. became: what it became, in words. mine: I said it or added it. */
+    /** where: one line, where the message is. sound: the first one, to play from the line. became: what it became, in words. mine: I said it or added it.
+     *  taken: somebody else has it in hand. */
     public record Row(UUID id, UUID projectId, String projectName, String source, String sender, UUID partyId, String kind, boolean urgent, String state, boolean late, String note, UUID sound, int sounds,
-                      int photos, Instant saidAt, String saidHow, Instant receivedAt, String addedBy, String where, String became, boolean mine) {}
+                      int photos, Instant saidAt, String saidHow, Instant receivedAt, String addedBy, String where, String became, boolean mine, boolean taken) {}
 
     public record Page(List<Row> items, long total, int page, int size, long open, long late) {}
 
@@ -48,12 +49,15 @@ public class VoiceQuery {
     /** What this person may do now. holder: somebody else has it in hand; take it in his place first. */
     public record May(boolean work, boolean need, boolean problem, boolean reply, boolean reopen, String holder) {}
 
-    public record Detail(Row row, UUID senderId, List<Part> parts, List<Link> links, May may, String heardBy, Instant heardAt, String endedBy, Instant endedAt) {}
+    /** « Confier à… ». */
+    public record Given(String by, Instant at, String word, boolean mine) {}
+
+    public record Detail(Row row, UUID senderId, Given given, List<Part> parts, List<Link> links, May may, String heardBy, Instant heardAt, String endedBy, Instant endedAt) {}
 
     public record Choice(UUID id, String label) {}
 
-    /** kind: USER, PARTY or NAME (id empty). projectId: his last message, or his only chantier. projects: where a subcontractor has a contract. */
-    public record Sender(String kind, UUID id, String label, UUID projectId, List<UUID> projects) {}
+    /** kind: USER, PARTY or NAME (id empty; partyId: the subcontractor he works for). projectId: his last message, or his only chantier. projects: where a subcontractor has a contract. */
+    public record Sender(String kind, UUID id, String label, UUID projectId, List<UUID> projects, UUID partyId, String party) {}
 
     public record Start(List<Choice> sites, List<Sender> senders, boolean listens, boolean named) {}
 
@@ -67,7 +71,7 @@ public class VoiceQuery {
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
     private static final DateTimeFormatter HOUR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final Map<String, String> KIND = Map.of("MATERIAL", "Matériel", "MACHINE", "Engin", "PEOPLE", "Personnes", "PROBLEM", "Problème", "DANGER", "Danger");
-    static final String SENDER = "coalesce(su.full_name, su.email, sp.name, m.sender_name)";
+    static final String SENDER = "hydra_speaker(coalesce(su.full_name, su.email), sp.name, m.sender_name)";
 
     private final JdbcTemplate jdbc;
     private final VoiceAccess access;
@@ -82,10 +86,10 @@ public class VoiceQuery {
     private static final String ROWS = """
             select m.id, m.project_id, p.name as project_name, m.source, %s as sender, m.sender_id, m.party_id, m.kind, m.urgent, m.status, m.late, m.said_at, m.said_how, m.created_at, m.waits_since,
                    m.end_reason, m.added_by, m.heard_at, m.ended_at, coalesce(ab.full_name, ab.email) as added_name, coalesce(hb.full_name, hb.email) as held_name, coalesce(hr.full_name, hr.email) as heard_name,
-                   coalesce(eb.full_name, eb.email) as ended_name, x.note, x.sound, x.sounds, x.photos, l.became, m.held_by, m.org_id
+                   coalesce(eb.full_name, eb.email) as ended_name, coalesce(gb.full_name, gb.email) as given_name, m.given_at, m.given_word, x.note, x.sound, x.sounds, x.photos, l.became, m.held_by, m.org_id
               from site_message_now m join project p on p.id = m.project_id join app_user ab on ab.id = m.added_by
               left join app_user su on su.id = m.sender_id left join party sp on sp.id = m.party_id left join app_user hb on hb.id = m.held_by
-              left join app_user hr on hr.id = m.heard_by left join app_user eb on eb.id = m.ended_by
+              left join app_user hr on hr.id = m.heard_by left join app_user eb on eb.id = m.ended_by left join app_user gb on gb.id = m.given_by
               cross join lateral (select (array_agg(c.words order by c.position) filter (where c.words is not null and c.way = 'IN'))[1] as note,
                                          (array_agg(c.id order by c.position) filter (where c.content_type is not null and c.way = 'IN'))[1] as sound,
                                          count(c.content_type) as sounds, count(c.document_id) as photos from site_message_part c where c.message_id = m.id) x
@@ -160,18 +164,18 @@ public class VoiceQuery {
     private static void and(StringBuilder w, List<Object> args, String sql, Object value) { if (value != null) { w.append(sql); args.add(value); } }
 
     private static Row row(ResultSet rs, AppUser me) throws SQLException {
-        UUID sender = rs.getObject("sender_id", UUID.class);
+        UUID sender = rs.getObject("sender_id", UUID.class), held = rs.getObject("held_by", UUID.class);
         return new Row(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project_name"), rs.getString("source"), rs.getString("sender"), rs.getObject("party_id", UUID.class),
                 rs.getString("kind"), rs.getBoolean("urgent"), rs.getString("status"), rs.getBoolean("late"), rs.getString("note"), rs.getObject("sound", UUID.class), rs.getInt("sounds"), rs.getInt("photos"),
                 instant(rs, "said_at"), rs.getString("said_how"), instant(rs, "created_at"), rs.getString("added_name"), where(rs), rs.getString("became"),
-                me.getId().equals(sender) || me.getId().equals(rs.getObject("added_by", UUID.class)));
+                me.getId().equals(sender) || me.getId().equals(rs.getObject("added_by", UUID.class)), held != null && !held.equals(me.getId()));
     }
 
     /** VM-7: one line for who said it and for who listens. */
     private static String where(ResultSet rs) throws SQLException {
-        String held = rs.getString("held_name"), heard = rs.getString("heard_name"), became = rs.getString("became");
+        String held = rs.getString("held_name"), heard = rs.getString("heard_name"), became = rs.getString("became"), given = rs.getString("given_name");
         return switch (rs.getString("status")) {
-            case "OPEN" -> became != null ? "Commencé par " + held + "." : heard == null ? "Envoyé, pas encore écouté." : "Écouté par " + heard + (held == null || held.equals(heard) ? "." : ", pris par " + held + ".");
+            case "OPEN" -> became != null ? "Commencé par " + held + "." : given != null ? "Confié à " + held + " par " + given + (heard == null ? ", pas encore écouté." : ".") : heard == null ? "Envoyé, pas encore écouté." : "Écouté par " + heard + (held == null || held.equals(heard) ? "." : ", pris par " + held + ".");
             case "ASKED" -> "Une question attend la réponse de " + rs.getString("sender") + ".";
             case "DONE" -> became == null ? "La demande a été retirée." : "Devenu : " + became + ".";
             case "ANSWERED" -> "Répondu par " + rs.getString("ended_name") + ".";
@@ -196,7 +200,8 @@ public class VoiceQuery {
             May may = new May(work, work && access.yes("select hydra_has_permission(?, 'FIELD_CREATE') and hydra_sees_project(?, ?, 'FIELD_CREATE')", me.getId(), row.projectId(), me.getId()),
                     work && access.yes("select hydra_has_permission(?, 'TICKET_WRITE')", me.getId()), "ASKED".equals(row.state()) && (work || me.getId().equals(sender)), !open && listens,
                     open && holder != null && !holder.equals(me.getId()) ? rs.getString("held_name") : null);
-            return new Detail(row, sender, parts, links(me, id), may, rs.getString("heard_name"), instant(rs, "heard_at"), rs.getString("ended_name"), instant(rs, "ended_at"));
+            Instant given = instant(rs, "given_at");
+            return new Detail(row, sender, given == null ? null : new Given(rs.getString("given_name"), given, rs.getString("given_word"), me.getId().equals(holder)), parts, links(me, id), may, rs.getString("heard_name"), instant(rs, "heard_at"), rs.getString("ended_name"), instant(rs, "ended_at"));
         }, me.getOrgId(), me.getId(), id);
     }
 
@@ -254,9 +259,12 @@ public class VoiceQuery {
                  where c.org_id = ? and c.project_id = any (?) and c.archived_at is null group by t.id order by 2
                 """, (rs, i) -> sender("PARTY", rs, last), me.getOrgId(), ids));
         senders.addAll(jdbc.query("""
-                select distinct on (lower(m.sender_name)) m.sender_name, m.project_id from site_message m
-                 where m.org_id = ? and m.project_id = any (?) and m.sender_name is not null and hydra_sees_message(m.id, ?) order by lower(m.sender_name), m.created_at desc limit 200
-                """, (rs, i) -> new Sender("NAME", null, rs.getString(1), rs.getObject(2, UUID.class), List.of()), me.getOrgId(), ids, me.getId()));
+                select distinct on (lower(m.sender_name), m.party_id) m.sender_name, m.project_id, m.party_id, t.name,
+                       (select array_agg(distinct c.project_id) from sub_contract c where c.org_id = m.org_id and c.party_id = m.party_id and c.project_id = any (?) and c.archived_at is null)
+                  from site_message m left join party t on t.id = m.party_id
+                 where m.org_id = ? and m.project_id = any (?) and m.sender_name is not null and hydra_sees_message(m.id, ?) order by lower(m.sender_name), m.party_id, m.created_at desc limit 200
+                """, (rs, i) -> new Sender("NAME", null, rs.getString(1), rs.getObject(2, UUID.class), rs.getArray(5) == null ? List.of() : List.of((UUID[]) rs.getArray(5).getArray()),
+                rs.getObject(3, UUID.class), rs.getString(4)), ids, me.getOrgId(), ids, me.getId()));
         boolean named = access.yes("select exists (select 1 from voice_setting where org_id = ? and listener_id is not null)", me.getOrgId());
         return new Start(sites, senders, access.yes("select hydra_has_permission(?, 'VOICE_LISTEN')", me.getId()), named);
     }
@@ -264,7 +272,7 @@ public class VoiceQuery {
     private static Sender sender(String kind, ResultSet rs, Map<UUID, UUID> last) throws SQLException {
         UUID id = rs.getObject(1, UUID.class);
         List<UUID> projects = List.of((UUID[]) rs.getArray(3).getArray());
-        return new Sender(kind, id, rs.getString(2), last.getOrDefault(id, projects.size() == 1 ? projects.getFirst() : null), projects);
+        return new Sender(kind, id, rs.getString(2), last.getOrDefault(id, projects.size() == 1 ? projects.getFirst() : null), projects, null, null);
     }
 
     /** « Déjà connu »: the requests and the problems of this chantier that are not finished, the last first. */

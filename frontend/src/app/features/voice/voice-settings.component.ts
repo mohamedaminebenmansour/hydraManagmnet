@@ -30,6 +30,7 @@ import { VoiceApi, VoicePerson, VoiceSettings } from './voice.api';
             <hydra-field label="Urgent, en retard après (heures)" for="late-urgent"><input id="late-urgent" class="hy-input" type="number" min="1" max="240" [disabled]="!s.mine" [value]="s.urgentHours" (input)="set({ urgentHours: +$any($event.target).value })" /></hydra-field>
             <hydra-field label="Les autres, après (heures)" for="late-usual"><input id="late-usual" class="hy-input" type="number" min="1" max="240" [disabled]="!s.mine" [value]="s.usualHours" (input)="set({ usualHours: +$any($event.target).value })" /></hydra-field>
           </div>
+          <hydra-field label="« Peut-être déjà demandé » regarde les (jours)" for="again-days"><input id="again-days" class="hy-input" type="number" min="1" max="60" [disabled]="!s.mine" [value]="s.againDays" (input)="set({ againDays: +$any($event.target).value })" /></hydra-field>
           @if (s.sites.length) {
             <h3>Une autre personne pour un chantier</h3>
             @for (c of s.sites; track c.projectId) {
@@ -84,7 +85,7 @@ export class VoiceSettingsComponent {
   protected save(): void {
     const s = this.s();
     if (!s || this.busy()) return;
-    const calls: Observable<unknown>[] = [...(this.company ? [this.api.setCompany({ listenerId: s.listenerId, urgentHours: s.urgentHours, usualHours: s.usualHours })] : []),
+    const calls: Observable<unknown>[] = [...(this.company ? [this.api.setCompany({ listenerId: s.listenerId, urgentHours: s.urgentHours, usualHours: s.usualHours, againDays: s.againDays })] : []),
       ...s.sites.filter(c => this.sites.has(c.projectId)).map(c => this.api.setSite(c.projectId, c.listenerId))];
     this.busy.set(true); this.problem.set('');
     forkJoin(calls).pipe(takeUntilDestroyed(this.gone)).subscribe({

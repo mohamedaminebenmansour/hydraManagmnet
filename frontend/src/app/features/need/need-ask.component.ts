@@ -14,7 +14,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { PictureComponent } from '@app/shared/ui/picture.component';
 import { VoiceRecorderComponent } from '@app/shared/voice-recorder.component';
-import { NeedAnswer, NeedApi, NeedChoice, NeedKind, NeedStart, NewNeed } from './need.api';
+import { NeedAnswer, NeedApi, NeedBefore, NeedChoice, NeedKind, NeedStart, NewNeed } from './need.api';
 import { NEED_KINDS } from './need-words';
 
 const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], teams: [], boxes: [] };
@@ -45,6 +45,10 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
           </hydra-field>
         }
         @if (noSite()) { <p class="hint"><hydra-icon name="info" /> Vous n'êtes sur aucun chantier où vous pouvez écrire. Demandez au bureau de vous ajouter.</p> }
+        @if (before().length && read()) {
+          <div class="before" role="group" aria-label="Déjà demandé par cette personne"><small>Déjà demandé par cette personne</small>
+            @for (b of before(); track b.what) { <button type="button" (click)="same(b)">{{ b.what }}@if (b.quantity) { <small>la dernière fois {{ count(b.quantity) }} {{ b.unit }}</small> }</button> }</div>
+        }
         @if (kind() && site()) {
           @if (kind() === 'MONEY') {
             @if (start().boxes.length) {
@@ -107,7 +111,10 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
     .kinds button { display: grid; justify-items: center; gap: var(--hy-1); padding: var(--hy-3) var(--hy-1); border: 2px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface);
       color: var(--hy-ink); font: 600 var(--hy-text)/1.2 var(--hy-font); cursor: pointer; }
     .kinds button[aria-checked=true] { border-color: var(--hy-brand); background: var(--hy-brand-soft); }
-    .kinds button:focus-visible, summary:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+    .kinds button:focus-visible, .before button:focus-visible, summary:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 1px; }
+    .before { display: flex; flex-wrap: wrap; gap: var(--hy-2); } .before > small { flex: 1 1 100%; }
+    .before button { display: grid; align-content: center; min-height: var(--hy-touch); padding: var(--hy-1) var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r); background: var(--hy-surface); color: var(--hy-ink);
+      font: 600 var(--hy-text)/1.3 var(--hy-font); text-align: left; cursor: pointer; }
     .count { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--hy-2); }
     .said { display: grid; gap: var(--hy-2); margin: 0; padding: var(--hy-3); list-style: none; border-radius: var(--hy-r); background: var(--hy-info-soft); color: var(--hy-info); font-weight: 600; }
     .said .look { color: var(--hy-wait); }
@@ -155,6 +162,8 @@ export class NeedAskComponent {
   protected readonly note = signal('');
   protected readonly box = signal('');
   protected readonly amount = signal<number | null>(null);
+  /** T185: what this person asked before. A press writes the thing, never the quantity. */
+  protected readonly before = signal<NeedBefore[]>([]);
 
   protected readonly asks = computed(() => NEED_KINDS.find(k => k.value === this.kind())?.ask ?? '');
   protected readonly list = computed(() => { const s = this.start(); return this.kind() === 'MATERIAL' ? s.items : this.kind() === 'MACHINE' ? s.machines : this.kind() === 'PEOPLE' ? s.trades : []; });
@@ -173,7 +182,8 @@ export class NeedAskComponent {
     effect(() => { if (this.files().length) untracked(() => this.dirty.set(true)); });
   }
 
-  show(sites: Choice[], site = '', known: { kind?: NeedKind | null; urgent?: boolean; partyId?: string | null } = {}): void {
+  show(sites: Choice[], site = '', known: { kind?: NeedKind | null; urgent?: boolean; partyId?: string | null; before?: NeedBefore[] } = {}): void {
+    this.before.set(known.before ?? []);
     this.id = crypto.randomUUID();
     this.kind.set(known.kind ?? null);
     this.wanted = known.partyId ?? '';
@@ -205,6 +215,15 @@ export class NeedAskComponent {
     this.kind.set(kind);
     this.problem.set('');
   }
+
+  protected same(b: NeedBefore): void {
+    this.clear();
+    this.kind.set(b.kind);
+    const line = this.list().find(c => c.id === (b.itemId ?? b.resourceId));
+    if (line) this.pick({ id: line.id, label: line.label }); else { this.write(b.what); this.unit.set(b.kind === 'MATERIAL' ? b.unit ?? '' : ''); }
+    setTimeout(() => document.getElementById('need-count')?.focus());
+  }
+  protected count(q: number): string { return String(q).replace('.', ','); }
 
   protected pick(o: PickOption | null): void {
     const c = this.list().find(x => x.id === o?.id) ?? null;

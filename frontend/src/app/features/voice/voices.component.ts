@@ -46,7 +46,7 @@ const DOORS: Record<string, VoiceSource> = { 1: 'SAID', whatsapp: 'WHATSAPP', ap
       </section>
     </hydra-page>
     <app-voice-new (sent)="sent($event)" />
-    <app-voice-panel (changed)="load()" />
+    <app-voice-panel [list]="list()" [start]="start()" (changed)="load()" />
     <app-voice-settings (saved)="again()" />
   `,
   styles: `.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }`,
@@ -73,7 +73,7 @@ export class VoicesComponent {
   ];
   protected readonly query = signal<ListQuery>(emptyQuery());
   protected readonly filtered = computed(() => isFiltered(this.query()));
-  private readonly list = signal<VoiceRow[]>([]);
+  protected readonly list = signal<VoiceRow[]>([]);
   protected readonly rows = computed(() => this.list().map(r => ({ ...r, look: voiceState(r), who: (r.kind === 'DANGER' ? 'Danger : ' : r.urgent ? 'Urgent : ' : '') + r.sender, came: whatCame(r),
     line: voiceState(r) === 'OPEN' ? whatCame(r) : r.where,
     about: VOICE_KINDS.find(k => k.value === r.kind)?.label ?? '', said: dayHour(r.saidAt) })) as unknown as Record<string, unknown>[]);
@@ -105,7 +105,7 @@ export class VoicesComponent {
       this.query.set(fromParams(p, KEYS));
       this.load();
       const id = p.get('message'), door = p.get('nouveau'), shared = p.get('partage');
-      if (id) afterNextRender(() => this.panel().show(id, this.start()?.sites), { injector: this.injector });
+      if (id) afterNextRender(() => this.panel().show(id), { injector: this.injector });
       if (door && this.says) { this.asked = { source: DOORS[door] ?? 'SAID', site: p.get('chantier') ?? '' }; this.openAsked(); }
       if (shared === 'perdu') this.msgs.add({ severity: 'warn', summary: 'Partage non reçu', detail: 'Enregistrez la voix dans le téléphone, puis « Ajouter une voix WhatsApp ».', life: 9000 });
       if (id || door || shared) this.go(this.query(), true);
@@ -126,8 +126,8 @@ export class VoicesComponent {
   }
 
   protected add(source: VoiceSource): void { this.asked = { source, site: this.query().f['projectId']?.[0] ?? '' }; this.openAsked(); }
-  protected sent(open: string): void { this.load(); this.again(); if (open) this.panel().show(open, this.start()?.sites); }
-  protected show(r: Record<string, unknown>): void { this.panel().show(String(r['id']), this.start()?.sites, true); }
+  protected sent(open: string): void { this.load(); this.again(); if (open) this.panel().show(open); }
+  protected show(r: Record<string, unknown>): void { this.panel().show(String(r['id']), true); }
   protected go(q: ListQuery, replaceUrl = false): void { void this.router.navigate([], { relativeTo: this.route, queryParams: toParams(q), replaceUrl }); }
   protected clear(): ListQuery { return cleared(this.query()); }
 

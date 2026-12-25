@@ -30,6 +30,7 @@ import java.util.UUID;
  *   GET  /api/voices/of/{target}                                                « Dit par… » beside a request or a problem
  *   POST /api/voices                                                            multipart: message (JSON) + files; FIELD_CREATE or VOICE_LISTEN
  *   POST /{id}/take, /needs, /problems, /join, /finish, /ask, /answer, /close, /reopen, /correct   VOICE_LISTEN
+ *   POST /{id}/give, GET /{id}/help, PUT /{id}/phone                            VOICE_LISTEN (T185): another listener; what is known of who speaks; his number
  *   POST /{id}/reply                                                            who said it, or who listens
  *   GET, PUT /api/voices/settings, PUT /settings/{projectId}                    « Qui écoute ? »
  */
@@ -44,17 +45,21 @@ public class VoiceController {
     public record Words(String text) {}
     public record Listener(UUID listenerId) {}
     public record Target(UUID id) {}
+    public record Gift(UUID personId, String word) {}
+    public record Phone(String phone) {}
 
     private final VoiceIntake intake;
     private final VoiceQuery query;
     private final VoiceDesk desk;
     private final VoiceSettings settings;
+    private final VoiceHelp help;
 
-    public VoiceController(VoiceIntake intake, VoiceQuery query, VoiceDesk desk, VoiceSettings settings) {
+    public VoiceController(VoiceIntake intake, VoiceQuery query, VoiceDesk desk, VoiceSettings settings, VoiceHelp help) {
         this.intake = intake;
         this.query = query;
         this.desk = desk;
         this.settings = settings;
+        this.help = help;
     }
 
     @GetMapping
@@ -128,6 +133,20 @@ public class VoiceController {
     @PreAuthorize(LISTEN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void take(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean instead, Authentication auth) { desk.take(auth, id, instead); }
+
+    @PostMapping("/{id}/give")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void give(@PathVariable UUID id, @RequestBody Gift body, Authentication auth) { desk.give(auth, id, body.personId(), body.word()); }
+
+    @GetMapping("/{id}/help")
+    @PreAuthorize(LISTEN)
+    public VoiceHelp.Help help(@PathVariable UUID id, Authentication auth) { return help.read(auth, id); }
+
+    @PutMapping("/{id}/phone")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void phone(@PathVariable UUID id, @RequestBody Phone body, Authentication auth) { help.phone(auth, id, body.phone()); }
 
     @PostMapping("/{id}/needs")
     @PreAuthorize("hasAuthority('PERM_VOICE_LISTEN') and hasAuthority('PERM_FIELD_CREATE')")

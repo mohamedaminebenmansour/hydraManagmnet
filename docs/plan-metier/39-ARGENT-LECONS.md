@@ -433,6 +433,7 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 **D295 (25/12/2026, T188)**: an address that names a chantier asks for the permission **and this chantier** in one place (`SiteDoor`), for every module. The addresses of the whole company are written one by one with their reason (`company-wide.txt`).
 
 **D296 (25/12/2026, T187)**: speed has limits that CI refuses to pass (`docs/modules/platform/vitesse.md`), and they only go down. **No amount is kept aside to go faster**: a page reads the true lines, and is made faster by asking the database better.
+**D297 (25/12/2026, T185)**: a listener treats messages one after the other, by the keyboard, gives one to a colleague, and sees what this person asked before (`docs/modules/field/ecouter-vite.md`). **HYDRA proposes, it never chooses**: no quantity is filled in, no sound plays alone, WhatsApp is opened and the person presses send. A private number is read only by who listens, and is in no history and no export.
 Before a subcontractor is paid, the page also says how many things given to him still wait for a decision on his account: his due can only go down.
 
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,

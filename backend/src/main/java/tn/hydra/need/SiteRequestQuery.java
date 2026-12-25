@@ -102,7 +102,9 @@ public class SiteRequestQuery {
         if (ask == null || ask.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "Choisissez le chantier.");
         requireSite(me, ask.projectId());
         if (ask.itemId() != null) requireItem(me, ask.itemId());
-        return answers.facts(me, ask).answers();
+        List<SiteRequestAnswers.Answer> said = new ArrayList<>(answers.twins(me, ask));
+        said.addAll(answers.facts(me, ask).answers());
+        return said;
     }
 
     void requireSite(AppUser me, UUID projectId) {

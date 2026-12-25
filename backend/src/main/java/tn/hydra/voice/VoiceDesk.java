@@ -30,8 +30,11 @@ public class VoiceDesk {
     /** id: chosen by the screen, so a double press makes one problem. blocking: the chantier is stopped. */
     public record Problem(UUID id, String category, String title, Boolean blocking) {}
 
-    /** Null: unchanged. */
-    public record Correction(UUID projectId, String kind, Boolean urgent) {}
+    /** Null: unchanged. who: only for a message somebody else added. */
+    public record Correction(UUID projectId, String kind, Boolean urgent, Who who) {}
+
+    /** An account, a subcontractor, a name, or the name of a person of a subcontractor. */
+    public record Who(UUID senderId, UUID partyId, String senderName) {}
 
     private record Message(UUID id, UUID projectId, String status, UUID senderId, UUID heldBy, String holder, Instant heldAt, String kind, boolean urgent, long links) {
         boolean open() { return "OPEN".equals(status) || "ASKED".equals(status); }
@@ -42,14 +45,16 @@ public class VoiceDesk {
     private final JdbcTemplate jdbc;
     private final VoiceAccess access;
     private final VoiceParts parts;
+    private final VoiceIntake intake;
     private final SiteRequestAsk needs;
     private final TicketService tickets;
     private final EventLogService audit;
 
-    public VoiceDesk(JdbcTemplate jdbc, VoiceAccess access, VoiceParts parts, SiteRequestAsk needs, TicketService tickets, EventLogService audit) {
+    public VoiceDesk(JdbcTemplate jdbc, VoiceAccess access, VoiceParts parts, VoiceIntake intake, SiteRequestAsk needs, TicketService tickets, EventLogService audit) {
         this.jdbc = jdbc;
         this.access = access;
         this.parts = parts;
+        this.intake = intake;
         this.needs = needs;
         this.tickets = tickets;
         this.audit = audit;
@@ -63,8 +68,25 @@ public class VoiceDesk {
         if (!m.open()) return;                                         // listening again to a finished message changes nothing
         if (m.heldBy() != null && !m.heldBy().equals(me.getId()) && !instead) throw held(m);
         if (!me.getId().equals(m.heldBy())) audit.log("VOICE_TAKEN", "site_message", id, "{\"instead\":" + (m.heldBy() != null) + "}");
-        jdbc.update("update site_message set held_at = case when held_by = ? then held_at else now() end, held_by = ?, heard_by = coalesce(heard_by, ?), heard_at = coalesce(heard_at, now()) where id = ?",
-                me.getId(), me.getId(), me.getId(), id);
+        jdbc.update("update site_message set held_at = case when held_by = ? then held_at else now() end, held_by = ?, heard_by = coalesce(heard_by, ?), heard_at = coalesce(heard_at, now()),"
+                + " given_by = case when held_by = ? then given_by end, given_at = case when held_by = ? then given_at end, given_word = case when held_by = ? then given_word end where id = ?",
+                me.getId(), me.getId(), me.getId(), me.getId(), me.getId(), me.getId(), id);
+    }
+
+    /** « Confier à… »: to a person who listens on this chantier. The clock of who spoke does not start again. */
+    @Transactional
+    public void give(Authentication auth, UUID id, UUID to, String word) {
+        AppUser me = access.me(auth);
+        Message m = lock(me, id);
+        if (!m.open()) throw ended();
+        if (m.heldBy() != null && m.heldBy().equals(to)) return;                 // pressed twice
+        if (m.heldBy() != null && !m.heldBy().equals(me.getId())) throw held(m);
+        if (to == null || to.equals(me.getId()) || !access.yes("select exists (select 1 from app_user u where u.id = ? and u.org_id = ? and u.is_active and hydra_listens(?, u.id))", to, me.getOrgId(), m.projectId())) {
+            throw new BadRequestException("LISTENER_UNKNOWN", "Choisissez une autre personne qui écoute les messages de ce chantier.");
+        }
+        String said = VoiceParts.words(word, 300);
+        jdbc.update("update site_message set held_by = ?, held_at = now(), given_by = ?, given_at = now(), given_word = ? where id = ?", to, me.getId(), said, id);
+        audit.log("VOICE_GIVEN", "site_message", id, "{\"to\":\"" + to + "\"}");
     }
 
     @Transactional
@@ -172,7 +194,7 @@ public class VoiceDesk {
         AppUser me = access.me(auth);
         Message m = lock(me, id);
         if (m.open()) return;
-        jdbc.update("update site_message set status = 'OPEN', end_reason = null, ended_by = null, ended_at = null, waits_since = now(), held_by = ?, held_at = now() where id = ?", me.getId(), id);
+        jdbc.update("update site_message set status = 'OPEN', end_reason = null, ended_by = null, ended_at = null, waits_since = now(), held_by = ?, held_at = now(), given_by = null, given_at = null, given_word = null where id = ?", me.getId(), id);
         audit.log("VOICE_REOPENED", "site_message", id, "{\"was\":\"" + m.status() + "\"}");
     }
 
@@ -188,6 +210,9 @@ public class VoiceDesk {
         if (!project.equals(m.projectId())) {
             if (m.links() > 0) throw new BusinessRuleException("ALREADY_MADE", "Une demande ou un problème existe déjà sur ce chantier : le message y reste.");
             access.requireSends(me, project);
+        }
+        if (c.who() != null) who(me, m, project, c.who());
+        if (!project.equals(m.projectId())) {
             // A subcontractor without a contract there would be a message nobody can turn into anything.
             if (!access.yes("select exists (select 1 from site_message x where x.id = ? and (x.party_id is null or exists (select 1 from sub_contract s where s.org_id = x.org_id and s.project_id = ? and s.party_id = x.party_id and s.archived_at is null)))",
                     id, project)) throw new BadRequestException("TEAM_UNKNOWN", "Ce sous-traitant n'a pas de contrat sur ce chantier.");
@@ -195,6 +220,15 @@ public class VoiceDesk {
         boolean urgent = (c.urgent() == null ? m.urgent() : c.urgent()) || "DANGER".equals(kind);
         jdbc.update("update site_message set project_id = ?, kind = ?, urgent = ? where id = ?", project, kind, urgent, id);
         audit.log("VOICE_CORRECTED", "site_message", id, "{}");
+    }
+
+    /** The wrong person was chosen when the message was added. */
+    private void who(AppUser me, Message m, UUID project, Who w) {
+        if (access.yes("select source = 'SAID' from site_message where id = ?", m.id())) throw new BusinessRuleException("SAID_ALONE", "Cette personne a parlé elle-même dans HYDRA : son nom ne change pas.");
+        if (m.links() > 0) throw new BusinessRuleException("ALREADY_MADE", "Une demande ou un problème existe déjà : corrigez-le là où il est.");
+        String name = VoiceParts.words(w.senderName(), 120);
+        intake.requireSender(me, project, w.senderId(), w.partyId(), name);
+        jdbc.update("update site_message set sender_id = ?, party_id = ?, sender_name = ? where id = ?", w.senderId(), w.partyId(), name, m.id());
     }
 
     // ── The parts of every act ───────────────────────────────────────────────────────────────────────
@@ -218,13 +252,15 @@ public class VoiceDesk {
 
     /** Open, and in my hand: an act on a free message takes it. */
     private void work(AppUser me, Message m) {
-        if (!m.open()) throw new BusinessRuleException("MESSAGE_ENDED", "Ce message est déjà terminé. « Rouvrir » permet d'en faire autre chose.");
+        if (!m.open()) throw ended();
         if (m.heldBy() == null) {
             jdbc.update("update site_message set held_by = ?, held_at = now(), heard_by = coalesce(heard_by, ?), heard_at = coalesce(heard_at, now()) where id = ?", me.getId(), me.getId(), m.id());
         } else if (!m.heldBy().equals(me.getId())) {
             throw held(m);
         }
     }
+
+    private static BusinessRuleException ended() { return new BusinessRuleException("MESSAGE_ENDED", "Ce message est déjà terminé. « Rouvrir » permet d'en faire autre chose."); }
 
     private static BusinessRuleException held(Message m) {
         return new BusinessRuleException("MESSAGE_HELD", m.holder() + " s'occupe de ce message depuis le " + HOUR.format(m.heldAt()) + ". Prenez-le à sa place si c'est nécessaire.");

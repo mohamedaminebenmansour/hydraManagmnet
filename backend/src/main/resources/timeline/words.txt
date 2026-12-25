@@ -728,6 +728,9 @@ status = État | OPEN:À écouter, ASKED:Question posée, DONE:Traité, ANSWERED
 waits_since = -
 held_by = Pris par | ref:app_user
 held_at = Pris le | time
+given_by = Confié par | ref:app_user
+given_at = Confié le | time
+given_word = Mot pour cette personne
 heard_by = Écouté par | ref:app_user
 heard_at = Écouté le | time
 ended_by = Terminé par | ref:app_user
@@ -745,6 +748,7 @@ project_id = Chantier | ref:project
 listener_id = Personne qui écoute | ref:app_user
 urgent_hours = Heures avant retard, urgent | number
 usual_hours = Heures avant retard | number
+again_days = « Peut-être déjà demandé », jours en arrière | number
 
 [site_team] Équipe (title = name)
 name = Nom

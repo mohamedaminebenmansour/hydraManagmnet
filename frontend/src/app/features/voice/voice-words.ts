@@ -15,7 +15,7 @@ export const VOICE_STATES: Record<VoiceState | 'LATE' | 'HEARD', { label: string
   LATE: { label: 'En retard', tone: 'bad' }, OPEN: { label: 'À écouter', tone: 'wait' }, ASKED: { label: 'Question posée', tone: 'info' },
   HEARD: { label: 'En cours', tone: 'info' }, DONE: { label: 'Fait', tone: 'ok' }, ANSWERED: { label: 'Répondu', tone: 'ok' }, CLOSED: { label: 'Fermé', tone: 'off' },
 };
-export function voiceState(r: Pick<VoiceRow, 'state' | 'late' | 'where'>): VoiceState | 'LATE' | 'HEARD' { return r.late ? 'LATE' : r.state === 'OPEN' && !r.where.startsWith('Envoyé') ? 'HEARD' : r.state; }
+export function voiceState(r: Pick<VoiceRow, 'state' | 'late' | 'where'>): VoiceState | 'LATE' | 'HEARD' { return r.late ? 'LATE' : r.state === 'OPEN' && !r.where.endsWith('pas encore écouté.') ? 'HEARD' : r.state; }
 const LOOK: Record<Tone, [icon: string, color: string, soft: string]> = {
   ok: [ICONS.ok, 'var(--hy-ok)', 'var(--hy-ok-soft)'], wait: [ICONS.voice, 'var(--hy-wait)', 'var(--hy-wait-soft)'], bad: [ICONS.late, 'var(--hy-bad)', 'var(--hy-bad-soft)'],
   info: [ICONS.waiting, 'var(--hy-info)', 'var(--hy-info-soft)'], off: [ICONS.history, 'var(--hy-ink-2)', 'var(--hy-ground)'],

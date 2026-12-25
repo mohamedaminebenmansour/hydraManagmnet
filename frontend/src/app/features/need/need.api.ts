@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type NeedKind = 'MATERIAL' | 'MACHINE' | 'PEOPLE' | 'MONEY' | 'OTHER';
+/** T185: something this person asked before. */
+export interface NeedBefore { kind: NeedKind; what: string; itemId: string | null; resourceId: string | null; quantity: number | null; unit: string | null }
 export type NeedState = 'DECIDE' | 'SERVE' | 'DONE' | 'REFUSED' | 'CANCELLED';
 
 export interface NeedChoice { id: string; label: string; unit: string | null }

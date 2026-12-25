@@ -47,5 +47,10 @@ export class VoiceSoundComponent {
     afterNextRender(() => { if (this.auto()) void this.audio().nativeElement.play()?.catch(() => {}); });
   }
 
+  /** T185: the space bar. */
+  toggle(): void { const a = this.audio().nativeElement; if (a.paused) void a.play()?.catch(() => {}); else a.pause(); }
+  playing(): boolean { return !this.audio().nativeElement.paused; }
+  ended(): boolean { return this.audio().nativeElement.ended; }
+
   protected played(): void { this.audio().nativeElement.playbackRate = this.speed(); this.unread.set(false); this.started.emit(); }
 }

@@ -52,7 +52,7 @@ public class DossierQuery {
     /** The rows of each kind; an entry has the rule of its own list (SiteEntryQuery: the photo of an invoice shows prices). Same columns: id, title, ref, party, project, day, amount, state, seen. */
     private static final Map<Kind, String> ROWS = Map.ofEntries(Map.entry(
             Kind.MESSAGE, """
-                    select x.id, 'Message du chantier' as title, null::text as ref, coalesce(u.full_name, u.email, t.name, x.sender_name) as party, x.project_id, (x.said_at at time zone 'Africa/Tunis')::date as day,
+                    select x.id, 'Message du chantier' as title, null::text as ref, hydra_speaker(coalesce(u.full_name, u.email), t.name, x.sender_name) as party, x.project_id, (x.said_at at time zone 'Africa/Tunis')::date as day,
                            null::numeric as amount, case x.status when 'OPEN' then 'WAIT' when 'ASKED' then 'WAIT' when 'CLOSED' then 'REFUSED' else 'DONE' end as state, hydra_sees_message(x.id, ?) and %8$s as seen
                       from site_message x left join app_user u on u.id = x.sender_id left join party t on t.id = x.party_id"""), Map.entry(
             Kind.NEED, """
@@ -97,7 +97,7 @@ public class DossierQuery {
     /** Who did what: record, word, person, hour, note. One parameter: the ids of every step. */
     private static final String ACTS = """
             select a.id, a.what, coalesce(u.full_name, u.email, a.name), a.at at time zone 'Africa/Tunis', a.note from (
-              select m.id, 'Dit' as what, m.sender_id as who, coalesce(t.name, m.sender_name) as name, least(m.said_at, m.created_at) as at, null as note from site_message m left join party t on t.id = m.party_id
+              select m.id, 'Dit' as what, m.sender_id as who, hydra_speaker(null, t.name, m.sender_name) as name, least(m.said_at, m.created_at) as at, null as note from site_message m left join party t on t.id = m.party_id
               union all select id, 'Ajouté dans HYDRA', added_by, null, created_at, null from site_message where source <> 'SAID'
               union all select id, 'Pris en main', heard_by, null, heard_at, null from site_message where heard_at is not null
               union all select id, 'Terminé', ended_by, null, ended_at, end_reason from site_message where ended_at is not null

@@ -215,6 +215,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |
 | `user_role` | V1 | config, user | cash, field, process, project, role, security, start, ticket |  |
-| `voice_setting` | V166 | voice | — |  |
+| `voice_phone` | V168 | voice | — |  |
+| `voice_setting` | V166 | voice | need |  |
 | `withholding_certificate` | V116 | market, withholding | timeline | ⚠ |
 | `withholding_settlement` | V116 | withholding | cash |  |

@@ -58,7 +58,7 @@ public class VoiceIntake {
         if (m.kind() != null && !KINDS.contains(m.kind())) throw new BadRequestException("KIND_UNKNOWN", "Ce type de message n'existe pas.");
         UUID sender = said ? me.getId() : m.senderId();
         String name = said ? null : VoiceParts.words(m.senderName(), 120);
-        if (!said) requireSender(me, m, name);
+        if (!said) requireSender(me, m.projectId(), m.senderId(), m.partyId(), name);
         String note = VoiceParts.words(m.note(), 2000);
         List<VoiceParts.Piece> pieces = parts.read(files);
         if (pieces.isEmpty() && note == null) {
@@ -79,13 +79,14 @@ public class VoiceIntake {
         return new Kept(m.id(), false);
     }
 
-    private void requireSender(AppUser me, NewMessage m, String name) {
-        int said = (m.senderId() == null ? 0 : 1) + (m.partyId() == null ? 0 : 1) + (name == null ? 0 : 1);
-        if (said != 1 || name != null && name.length() < 2) throw new BadRequestException("SENDER_REQUIRED", "Dites qui a parlé.");
-        if (m.senderId() != null && !access.yes("select exists (select 1 from app_user where id = ? and org_id = ? and is_active)", m.senderId(), me.getOrgId())) {
+    /** One of the three, or the name of a person of a subcontractor. */
+    void requireSender(AppUser me, UUID project, UUID sender, UUID party, String name) {
+        if (sender != null ? party != null || name != null : party == null && name == null) throw new BadRequestException("SENDER_REQUIRED", "Dites qui a parlé.");
+        if (name != null && name.length() < 2) throw new BadRequestException("SENDER_REQUIRED", "Dites qui a parlé.");
+        if (sender != null && !access.yes("select exists (select 1 from app_user where id = ? and org_id = ? and is_active)", sender, me.getOrgId())) {
             throw new BadRequestException("SENDER_UNKNOWN", "Cette personne n'a plus de compte : écrivez son nom.");
         }
-        if (m.partyId() != null && !access.yes("select exists (select 1 from sub_contract where org_id = ? and project_id = ? and party_id = ? and archived_at is null)", me.getOrgId(), m.projectId(), m.partyId())) {
+        if (party != null && !access.yes("select exists (select 1 from sub_contract where org_id = ? and project_id = ? and party_id = ? and archived_at is null)", me.getOrgId(), project, party)) {
             throw new BadRequestException("TEAM_UNKNOWN", "Ce sous-traitant n'a pas de contrat sur ce chantier.");
         }
     }

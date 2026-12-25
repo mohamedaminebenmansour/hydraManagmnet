@@ -13,11 +13,11 @@ import { VoiceDetail, VoiceMay, VoiceRow, VoiceStart } from './voice.api';
 import { localInput, saidIn, voiceLook, voiceState, whatCame } from './voice-words';
 
 const START: VoiceStart = { listens: true, named: false, sites: [{ id: 'p1', label: 'CH-A' }, { id: 'p2', label: 'CH-B' }],
-  senders: [{ kind: 'USER', id: 'u1', label: 'P-1', projectId: 'p2', projects: ['p1', 'p2'] }, { kind: 'PARTY', id: 't1', label: 'ST-A', projectId: null, projects: ['p1'] }] };
+  senders: [{ kind: 'USER', id: 'u1', label: 'P-1', projectId: 'p2', projects: ['p1', 'p2'], partyId: null, party: null }, { kind: 'PARTY', id: 't1', label: 'ST-A', projectId: null, projects: ['p1'], partyId: null, party: null }] };
 const ROW: VoiceRow = { id: 'm1', projectId: 'p1', projectName: 'CH-A', source: 'WHATSAPP', sender: 'P-1', partyId: null, kind: 'MATERIAL', urgent: true, state: 'OPEN', late: false, note: null, sound: 's1', sounds: 1, photos: 0,
-  saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false };
+  saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false, taken: false };
 const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null };
-const detail = (may: Partial<VoiceMay> = {}, row: Partial<VoiceRow> = {}, o: Partial<VoiceDetail> = {}): VoiceDetail => ({ row: { ...ROW, ...row }, senderId: 'u1', links: [], may: { ...MAY, ...may },
+const detail = (may: Partial<VoiceMay> = {}, row: Partial<VoiceRow> = {}, o: Partial<VoiceDetail> = {}): VoiceDetail => ({ row: { ...ROW, ...row }, senderId: 'u1', given: null, links: [], may: { ...MAY, ...may },
   heardBy: null, heardAt: null, endedBy: null, endedAt: null, parts: [{ id: 's1', way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: ROW.receivedAt }], ...o });
 
 describe('« À écouter » (T176)', () => {
@@ -33,7 +33,7 @@ describe('« À écouter » (T176)', () => {
     f.detectChanges();
     return x.componentInstance;
   };
-  const show = (d: VoiceDetail) => { const c = make(VoicePanelComponent); c.show('m1', START.sites); f.detectChanges(); read(d); return c; };
+  const show = (d: VoiceDetail) => { const c = make(VoicePanelComponent); (f as ComponentFixture<VoicePanelComponent>).componentRef.setInput('start', START); c.show('m1'); f.detectChanges(); read(d); return c; };
   const read = (d: VoiceDetail) => { http.expectOne('/api/voices/m1').flush(d); f.detectChanges(); };
   const sent = async (body: FormData) => JSON.parse(await (body.get('message') as Blob).text());
   afterEach(() => f?.destroy());
@@ -119,7 +119,7 @@ describe('« À écouter » (T176)', () => {
 
   it('one press on the line plays it, and playing takes it in hand', async () => {
     const play = spyOn(HTMLMediaElement.prototype, 'play').and.callFake(function (this: HTMLMediaElement) { expect(this.getAttribute('src')).withContext('the address first').toBe('/api/voices/m1/parts/s1'); return Promise.resolve(); });
-    make(VoicePanelComponent).show('m1', START.sites, true);
+    make(VoicePanelComponent).show('m1', true);
     f.detectChanges(); read(detail()); await f.whenStable();
     expect(play).toHaveBeenCalledTimes(1);
     document.querySelector('audio')!.dispatchEvent(new Event('play'));

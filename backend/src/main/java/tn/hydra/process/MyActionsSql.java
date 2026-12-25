@@ -243,7 +243,7 @@ final class MyActionsSql {
                 union all
                 -- T176: a message of the chantier waits for who listens; a question waits for who spoke
                 select vm.id, null::uuid, vm.project_id, vj.name, 'VOICE', vm.id, 'Message du chantier', case vm.status when 'ASKED' then 'Réponse attendue' else 'À écouter' end, 'PENDING', null::text,
-                       vm.waits_since, null::timestamptz, vm.late, coalesce(vu.full_name, vu.email, vt.name, vm.sender_name), null::numeric, 'TODO'
+                       vm.waits_since, null::timestamptz, vm.late, hydra_speaker(coalesce(vu.full_name, vu.email), vt.name, vm.sender_name), null::numeric, 'TODO'
                   from site_message_now vm join project vj on vj.id = vm.project_id left join app_user vu on vu.id = vm.sender_id left join party vt on vt.id = vm.party_id
                   -- T187: whose turn it is, asked once per chantier, never once per message
                   join lateral (select t.project_id, t.held_by from (select distinct s.project_id, s.held_by from site_message s where s.org_id = me.org_id and s.status in ('OPEN', 'ASKED') offset 0) t
