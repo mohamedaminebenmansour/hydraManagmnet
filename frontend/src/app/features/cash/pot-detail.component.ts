@@ -179,7 +179,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
           <header class="pdm-head">
             <h2><i class="pi pi-list"></i> Opérations</h2>
             <div class="pdm-head-right">
-              <span class="pdm-count">{{ operations.rows().length }}{{ operations.more() ? ' premières opérations' : ' opération(s)' }}</span>
+              @if (operations.rows().length || !operations.failed()) { <span class="pdm-count">{{ operations.rows().length }}{{ operations.more() ? ' premières' : operations.rows().length > 1 ? ' opérations' : ' opération' }}</span> }
               <div class="view-toggle">
                 <button aria-label="Tableau" pButton [text]="true" [outlined]="mvViewMode() !== 'table'"
                         icon="pi pi-list" pTooltip="Tableau" tooltipPosition="top"
@@ -321,7 +321,7 @@ export class PotDetailComponent implements OnInit {
   protected readonly operations = new OperationList((size, skip) => this.cashService.listMovements({ potId: this.potId, size, skip }));
 
   // Dual view toggle — defaults to 'table' (Excel mental model for BTP users)
-  mvViewMode = this.viewModeService.forPage('movements', 'table');
+  mvViewMode = this.viewModeService.forPage('movements', matchMedia('(max-width: 600px)').matches ? 'cards' : 'table'); // on a phone the table hides the amounts
 
   // TASK 4 — État de caisse
   statement = signal<StatementLine[]>([]);

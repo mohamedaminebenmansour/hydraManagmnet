@@ -15,5 +15,6 @@ export class CornerComponent implements AfterViewInit {
 
   constructor() { dress(); }
 
-  ngAfterViewInit(): void { this.messages.cornerOpened(); }
+  /** Once this drawing is over: a message said in the middle of it would wait for the next touch of the person to appear. */
+  ngAfterViewInit(): void { setTimeout(() => this.messages.cornerOpened()); }
 }

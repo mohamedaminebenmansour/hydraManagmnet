@@ -86,13 +86,14 @@ export class Person {
   async text() { return (await this.page.locator('body').innerText()).replace(/\u202f|\u00a0/g, ' '); }
 
   /** The same page on a computer and on a phone. */
-  async shot(name, sizes = [1280, 390]) {
+  async shot(name, sizes = [1280, 390], near) {
     const before = this.page.viewportSize();
     for (const w of sizes) {
       await this.page.setViewportSize({ width: w, height: w < 600 ? 844 : 900 });
+      if (near) await this.page.locator(near).first().evaluate(e => e.scrollIntoView({ block: 'center' }));
       await this.page.waitForTimeout(350);
       const wide = await this.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      if (wide > 1) this.errors.push(`${name} ${w}px : page trop large de ${wide} px`);
+      if (wide > 1) this.errors.push(`${name} ${w}px : page trop large de ${wide} px, ${await this.page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right >= document.documentElement.scrollWidth - 2 && ![...function* (p) { while ((p = p.parentElement)) yield p; }(e)].some(p => /auto|scroll|hidden/.test(getComputedStyle(p).overflowX) && p !== document.body)).slice(0, 4).map(e => `${e.tagName}.${e.className}`).join(' ; '))}`);
       await this.page.screenshot({ path: join(OUT, `${name}-${w}.png`) });
     }
     await this.page.setViewportSize(before);

@@ -89,3 +89,37 @@ To play one: start the server (8080) and the built front (3000) on an empty data
 <!-- /27 -->
 
 The 820 addresses themselves are tried by `WrongPersonTest` at each run of the tests, not by this story: `docs/modules/platform/mauvaise-personne.md` has the rules, the eleven faults it found and their corrections.
+
+## Step 26 — Fast on a cheap phone, and kept fast (T187)
+One year of work: every record of the company copied 250 times. The phone of the first lines is slowed down by the browser: slow 4G, a processor 4 times slower.
+<!-- 26 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Anybody | opens the sign-in on a cheap phone with slow 4G | 2.2 s | OK |
+| good | Chef de chantier | opens « Accueil » on a cheap phone with slow 4G | 2.7 s | OK |
+| good | Chef de chantier | opens « À écouter » on a cheap phone with slow 4G | 3.5 s | OK |
+| good | Chef de chantier | opens the requests of the chantier on a cheap phone with slow 4G | 3.3 s | OK |
+| good | Finance | opens the bank account, 502 operations in it | 100 lines in 1.5 s, then « Voir les suivantes » | OK |
+| good | HYDRA | the balance of the account, on its page and added by hand from every operation | 12519880 and 12519880; on the dashboard the same | OK |
+| mistake | Finance | presses « Voir les suivantes » twice | 200 lines | OK |
+| mistake | Somebody else | makes a payment while finance reads the list | 299 lines, then 502 to the end: none twice, none of the 502 missing | OK |
+| mistake | Finance | the network is cut while the next operations come | 100 lines still there, the button too; « Erreur Pas de connexion internet. Vérifiez le réseau, puis réessayez. Erreur Pas de connexion internet. Vérifiez le réseau, puis réessayez. » | OK |
+| mistake | Finance | opens the account while the network is cut | Les opérations n'ont pas pu être lues. | OK |
+| good | Finance | the network is back, presses « Réessayer » | 100 lines | OK |
+| mistake | Chef de chantier | opens the bank account from a link | /, 403 | OK |
+| mistake | Finance | presses « Reprendre » by mistake, then Échap in the question | the payment is still DRAFT, its approval still waits | OK |
+| technical | Gérant | the server fails at the very first question of the page | /login « HYDRA Bonjour Adresse e-mail Mot de passe Se connecter Mot de passe oublié ? » | OK |
+| technical | Chef d'équipe | a message is said before the piece that draws the messages has come | Dire Ajouter une voix WhatsApp Noter un appel Tout En retard À écouter Question posée Fait Répondu Fermé Filtres 0 ligne Exporter Excel Impossible de charger la liste | OK |
+| technical | Gérant | keeps a tab of yesterday open, a new HYDRA was installed (1 old pieces refused) | the page loads itself again: /engins | OK |
+<!-- /26 -->
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| The home page of a chef de chantier waited 70 seconds with one year of work | « Whose turn is it » is asked once per chantier; the questions of rights keep their plan (V167) |
+| The network is cut: the account said « 0 opération » and « Voir les suivantes » disappeared, as if everything was read | « Les opérations n'ont pas pu être lues », « Réessayer »; the lines and the button stay |
+| A message said while the page opens was not drawn before the next touch | The corner gives it when its drawing is over |
+| A balance of eight figures made the page of the account wider than a telephone; the table hid the amounts there | The balance goes under the name; on a telephone the operations open as cards |
+
+The time of every address is read by `SpeedTest`, not by this story: `docs/modules/platform/vitesse.md`. **Not tried**: a real cheap phone, the real server.

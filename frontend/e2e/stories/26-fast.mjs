@@ -13,8 +13,8 @@ const pay = { kind: 'OUT', send: true, amount: 120, date: today(-1), fromPotId: 
 const paid = must(await finance.post('/api/cash/operations', { ...pay, key: id() }), 'paiement').id;
 await approveAll(paid, 'CASH_MOVEMENT', gerant);
 sql(`update cash_movement set status = 'POSTED', posted_by = '${co.people.gerant.id}', posted_at = now() where id = '${paid}' and status <> 'POSTED'`);
-must(await chefEquipe.form('/api/voices', 'voice', { id: id(), projectId: co.siteA, note: 'Il manque des tubes' }, 'file', [voice(2)]), 'message');
-must(await chefChantier.post('/api/site-requests', { id: id(), projectId: co.siteA, kind: 'MATERIAL', what: 'Tube DN 200', quantity: 40, unit: 'ML', neededOn: today(9) }), 'demande');
+must(await gerant.form('/api/voices', 'message', { id: id(), projectId: co.siteA, source: 'WHATSAPP', partyId: co.st1 }, 'files', [voice(2)]), 'message');
+must(await chefChantier.form('/api/site-requests', 'request', { id: id(), projectId: co.siteA, kind: 'MATERIAL', what: 'Tube DN 200', quantity: 40, unit: 'ML', neededOn: today(9) }, 'files'), 'demande');
 sql(readFileSync(new URL('../../../backend/src/test/resources/speed/big-company.sql', import.meta.url), 'utf8'));
 sql(`select * from big_company('${co.org}', 250, 5, 60)`);
 sql(`insert into project_member (project_id, user_id) select p.id, '${co.people.chefChantier.id}' from project p where p.org_id = '${co.org}' on conflict do nothing`);
@@ -37,13 +37,15 @@ for (const [name, path, ready, who] of [['the sign-in', '/login', '#email'], ['�
   t.add('good', who ? 'Chef de chantier' : 'Anybody', `opens ${name} on a cheap phone with slow 4G`, `${(time / 1000).toFixed(1)} s`, time < 4000);
   await page.context().close();
 }
+await chefChantier.go('/');
+await chefChantier.shot('26-00-accueil-sur-un-petit-telephone');
 const spend = await ms(() => finance.go(`/tresorerie/caisses/${co.bank}`));
 const rows = p => p.page.locator('.pd-movements tbody tr, .pd-movements a.mv-row').count();
 await finance.page.locator('.pd-movements').scrollIntoViewIfNeeded();
 t.add('good', 'Finance', `opens the bank account, ${inBank} operations in it`, `${await rows(finance)} lines in ${(spend / 1000).toFixed(1)} s, then « Voir les suivantes »`, await rows(finance) === 100);
-await finance.shot('26-01-les-100-premieres');
+await finance.shot('26-01-les-100-premieres', [1280, 390], '.pdm-head');
 await finance.page.getByRole('button', { name: 'Voir les suivantes' }).scrollIntoViewIfNeeded();
-await finance.shot('26-02-voir-les-suivantes');
+await finance.shot('26-02-voir-les-suivantes', [1280, 390], '.pd-movements hydra-button');
 const balance = (await finance.get(`/api/cash/pots/${co.bank}/balance`)).json;
 const real = Number(sql(`select coalesce(sum(case when to_pot_id = '${co.bank}' then amount else -amount end), 0) from cash_movement where status = 'POSTED' and '${co.bank}' in (from_pot_id, to_pot_id)`));
 const home = (await gerant.get('/api/cash/insight/dashboard')).text;
@@ -60,7 +62,9 @@ must(await finance.post('/api/cash/operations', { ...pay, key: id(), date: today
 await finance.press('Voir les suivantes');
 await finance.quiet();
 const links = await finance.page.locator('.pd-movements tbody tr').allInnerTexts();
-t.add('mistake', 'Somebody else', 'makes a payment while finance reads the list', `${await rows(finance)} lines, none lost: one more reading shows ${inBank + 1}`, await rows(finance) === inBank && links.length > 200);
+const shown = links.length;
+while (await finance.page.getByRole('button', { name: 'Voir les suivantes' }).count()) { await finance.press('Voir les suivantes'); await finance.quiet(); }
+t.add('mistake', 'Somebody else', 'makes a payment while finance reads the list', `${shown} lines, then ${await rows(finance)} to the end: none twice, none of the ${inBank} missing`, shown === 299 && await rows(finance) === inBank);
 await finance.go(`/tresorerie/caisses/${co.bank}`);
 await finance.page.route('**/api/cash/movements?**', r => r.abort('internetdisconnected'));
 await finance.press('Voir les suivantes');
@@ -70,7 +74,7 @@ await finance.page.reload();
 await finance.page.waitForTimeout(1500);
 t.add('mistake', 'Finance', 'opens the account while the network is cut', (await finance.text()).split('\n').find(x => x.includes('pas pu être lues')) ?? 'nothing said', (await finance.text()).includes('pas pu être lues') && !(await finance.text()).includes('Aucune opération'));
 await finance.page.locator('.pd-movements').scrollIntoViewIfNeeded();
-await finance.shot('26-04-reseau-coupe');
+await finance.shot('26-04-reseau-coupe', [1280, 390], '.pd-movements app-load-error');
 await finance.page.unroute('**/api/cash/movements?**');
 await finance.page.locator('.pd-movements').getByRole('button', { name: 'Réessayer' }).click();
 await finance.quiet();
@@ -101,7 +105,7 @@ let blocked = 0;
 await gerant.go('/');
 await gerant.page.route(/\/chunk-[^/]+\.js$/, r => { blocked++; return r.fulfill({ status: 404, body: '' }); });
 await gerant.page.evaluate(() => { history.pushState({}, '', '/engins'); dispatchEvent(new PopStateEvent('popstate', { state: {} })); });
-await gerant.page.waitForTimeout(500);
+await gerant.page.waitForEvent('framenavigated', { timeout: 5000 }).catch(() => {});
 await gerant.page.unroute(/\/chunk-[^/]+\.js$/);
 await gerant.page.waitForTimeout(3000);
 await gerant.quiet();
