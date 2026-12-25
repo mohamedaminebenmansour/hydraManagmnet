@@ -127,8 +127,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `process_step_approval` | V40 | process | check |  |
 | `process_step_document` | V17 | process | — |  |
 | `process_step_instance` | V17 | process, purchase | cash, check, config, period | ⚠ |
-| `process_template` | V17 | process | config, project |  |
-| `process_template_step` | V17 | process | cash, project |  |
+| `process_template` | V17 | cash, process | config, project | ⚠ |
+| `process_template_step` | V17 | cash, process | project | ⚠ |
 | `process_version` | V128 | — | — | orpheline |
 | `process_version_step` | V128 | — | cash, process |  |
 | `project` | V5 | config, project | article, cash, check, common, cost, document, event, field, guard, home, letter, market, opening, organization, period, process, purchase, quality, security, stock, subcontract, tax, ticket, timeline, user, withholding |  |

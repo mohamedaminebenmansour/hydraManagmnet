@@ -98,7 +98,7 @@ describe('Sous-traitants pages (T24)', () => {
     expect(el.textContent).toContain('Nouveau contrat');
   });
 
-  it('the account: « Reste à payer » first, the lines of ST1 in order, « Faire le bon » filled', () => {
+  it('the account: « Reste à payer » first, the lines of ST1 in order, « Demander le paiement » filled', () => {
     setup(ContractComponent, { id: 'c1' });
     const f = TestBed.createComponent(ContractComponent);
     const http = TestBed.inject(HttpTestingController);

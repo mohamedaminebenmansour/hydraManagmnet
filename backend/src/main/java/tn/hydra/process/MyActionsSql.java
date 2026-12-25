@@ -89,7 +89,7 @@ final class MyActionsSql {
                                  and (au.is_active = false
                                       or (au.absent_until is not null and au.absent_until >= current_date))))
                       )
-                      and not (not me.is_owner and pi.created_by = me.id and psi.step_key not in ('DRAFT', 'POST')))
+                      and not (not me.is_owner and pi.created_by = me.id and psi.step_key not in ('DRAFT', 'POST', 'SERVICE')))
                      or (psi.status in ('DONE', 'REJECTED') and psi.completed_by = me.id)
                    )
                 union all

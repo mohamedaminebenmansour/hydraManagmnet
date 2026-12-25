@@ -1,7 +1,7 @@
 <hydra-page [title]="title()" [sub]="sub()">
   @if (data(); as d) {
     <div action class="actions">
-      @if (d.bon) { <hydra-button kind="main" icon="pay" label="Faire le bon" link="/tresorerie/operations/new" [params]="bonParams()" /> }
+      @if (d.bon) { <hydra-button kind="main" icon="pay" label="Demander le paiement" link="/tresorerie/operations/new" [params]="bonParams()" /> }
       @if (d.rights.write) {
         <hydra-button icon="work" [label]="d.draftId ? 'Reprendre le brouillon' : 'Nouvel attachement'" (press)="openAttachment()" />
       }

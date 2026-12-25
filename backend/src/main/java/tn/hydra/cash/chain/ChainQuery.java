@@ -202,7 +202,7 @@ public class ChainQuery {
                   left join lateral (select s.id, s.assignee_role, s.completed_at, case when s.status = 'PENDING' then s.assignee_user_id else s.completed_by end as who
                                        from process_step_instance s
                                       where s.instance_id = i.id and (i.status <> 'RUNNING' or s.status = 'PENDING')
-                                      order by s.step_key in ('DRAFT', 'POST'), s.step_order desc limit 1) v on true
+                                      order by s.step_key in ('DRAFT', 'POST', 'SERVICE'), s.step_order desc limit 1) v on true
                   left join app_user u on u.id = v.who
                  where m.org_id = ? and m.id = any (?) order by m.movement_date desc, m.created_at desc, m.id
                 """, (rs, n) -> new Money(rs.getObject("id", UUID.class), rs.getString("status"), rs.getString("movement_type"), rs.getString("kind"), rs.getString("number"),

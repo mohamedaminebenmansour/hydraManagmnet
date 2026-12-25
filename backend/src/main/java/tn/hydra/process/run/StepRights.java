@@ -14,8 +14,8 @@ import java.util.UUID;
 @Service
 public class StepRights {
 
-    /** F7: steps that prepare or execute a request (not a visa): its author may complete them. The same two keys are in MyActionsSql. */
-    private static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST");
+    /** F7: steps that prepare or execute a request (not a visa): its author may complete them. SERVICE (T156): « le travail est fait », said by the chantier. The same keys are in MyActionsSql, DecisionQuery and ChainQuery. */
+    private static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST", "SERVICE");
 
     private final JdbcTemplate jdbc;
 
@@ -71,6 +71,20 @@ public class StepRights {
     /** F7 (D135): this visa is on the person's own request. Only the gérant may give it, and it is recorded. */
     public boolean ownRequest(AppUser me, UUID requestedBy, String stepKey) {
         return Objects.equals(requestedBy, me.getId()) && !NON_APPROVAL_STEP_KEYS.contains(stepKey);
+    }
+
+    /**
+     * T156 (DP-B): one person may hold two acts of a payment, never all of them. True when this step is the last one, the request is mine and every step before
+     * it was mine. Only where the circuit asks the chantier (SERVICE): « la finance seule » is a choice the company made for small amounts.
+     */
+    public boolean aloneOnPayment(AppUser me, UUID requestedBy, UUID instanceId, int stepOrder) {
+        if (Boolean.TRUE.equals(me.getIsOwner()) || !Objects.equals(requestedBy, me.getId())) return false;
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                select exists (select 1 from process_step_instance s where s.instance_id = i.id and s.step_key = 'SERVICE')
+                       and not exists (select 1 from process_step_instance s where s.instance_id = i.id and s.status = 'DONE' and s.completed_by is distinct from ?)
+                       and not exists (select 1 from process_version_step n where n.version_id = i.version_id and n.step_order > ?)
+                  from process_instance i where i.id = ?
+                """, Boolean.class, me.getId(), stepOrder, instanceId));
     }
 
     /** V74: the role on this chantier, as a member or with a role that covers the whole company (F5). */

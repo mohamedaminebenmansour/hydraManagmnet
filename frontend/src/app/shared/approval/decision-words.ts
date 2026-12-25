@@ -47,6 +47,7 @@ export const ACT: Record<Decision['act'], { button: string; done: string }> = {
   APPROVE: { button: 'Valider', done: 'Validé' },
   SEND: { button: 'Envoyer', done: 'Envoyé au valideur' },
   EXECUTE: { button: 'Exécuter', done: 'Exécuté' },
+  SERVICE: { button: 'Travail fait', done: 'Travail dit fait' },
 };
 
 export const REASONS = ['Papier manquant', 'Montant à revoir', 'Déjà payé'];

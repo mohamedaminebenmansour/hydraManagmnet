@@ -1,7 +1,7 @@
 @if (failed()) { <hydra-error text="Impossible d'ouvrir cette facture." (retry)="load()" /> }
 @if (fac(); as f) {
   <hydra-page [title]="'Facture ' + (f.reference || 'sans numéro')" [sub]="sub()">
-    @if (canPay()) { <hydra-button action kind="main" icon="pay" label="Payer" (press)="paying.set(true)" /> }
+    @if (canPay()) { <hydra-button action kind="main" icon="pay" label="Demander le paiement" (press)="paying.set(true)" /> }
 
     <div class="stack">
       <app-record-chain kind="invoices" [id]="f.id" [version]="f" />

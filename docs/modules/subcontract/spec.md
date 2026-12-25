@@ -22,7 +22,7 @@ discovers the deductions when he is paid, and argues.
 | Chef de projet | Links what was given to the ST (stock exits, machines paid) | Types the attachement of the month, validates it | Reception: frees the guarantee |
 | Conducteur | Types the attachement draft | — | — |
 | Gérant | Reads « Reste à payer » of every ST, sees red lines | Approves the bon made from the account (circuit of the company) | Signs the reception |
-| Finance | — | Opens the account, « Faire le bon », pays | — |
+| Finance | — | Opens the account, « Demander le paiement », pays | — |
 | Sous-traitant | — | Receives the « Relevé » PDF **before** his payment (CS-4) | — |
 
 Time gained (DS-04): the monthly décompte of one ST goes from about one hour (copy the métré, recompute the cumul, look for the deductions) to the time
@@ -83,10 +83,10 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 - **ST7 — HYDRA never deducts alone** (CS-3). The decision of a link starts from the contract (« Déduire », « Offert », « Demander à chaque fois »); « Demander »
   leaves the line **à décider**: shown on the account with its amount, not subtracted, until a person with `SUBCONTRACT_VALIDATE` decides. Default of a new
   contract: « Demander à chaque fois ». A deduction reduces what we pay, never the contract amount (CS-5).
-- **ST8 — The bon is made by the one money form** (cash README §3, T31–T33): « Faire le bon » opens « Nouvelle opération » filled with the subcontractor,
+- **ST8 — The bon is made by the one money form** (cash README §3, T31–T33): « Demander le paiement » opens « Nouvelle opération » filled with the subcontractor,
   the chantier, the amount left and the label « Situation n°k — contrat ». Its circuit, its number and its PDF are those of every payment. Nothing is written
   by this module in the money tables.
-- **ST9 — Reste négatif = paid ahead** (CS-6): « Faire le bon » is closed and the page says the amount paid in advance. Within the cap of ST10 it is an advance the
+- **ST9 — Reste négatif = paid ahead** (CS-6): « Demander le paiement » is closed and the page says the amount paid in advance. Within the cap of ST10 it is an advance the
   contract allows: orange « Avance en cours ». Above the cap: red « Trop payé ». (Choice: a red line for an allowed advance would cry wolf.)
 - **ST10 — Advance cap.** Money paid ahead of the work (`max(0, déjà payé + bons en circuit − dû)`) above `advance_cap_rate` × contract amount (TTC) is said in
   orange on the account and on the list (`49` §7: the advances are the real risk). Default 10 %. Not a block: the gérant decides.
@@ -144,7 +144,7 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
   Chantier, Montant du contrat, Travaux validés, Dû, Payé ou en circuit (bons en attente de visa compris, pour que Dû − Payé = Reste), Reste à payer, État (vert « À jour », bleu « À payer », orange « À décider » / « Avance en cours »,
   rouge « Trop payé » = avance au-dessus du plafond). Filters: chantier, sous-traitant, état; search; pagination; total of the filtered rows; « Exporter Excel ». Action « Nouveau contrat ».
   Phone: the same table folds to rows (the grid does it).
-- **Contract page** (`/sous-traitants/:id`). Head: sous-traitant, chantier, contrat, « Reste à payer » first (DS-06), buttons « Faire le bon », « Relevé PDF »,
+- **Contract page** (`/sous-traitants/:id`). Head: sous-traitant, chantier, contrat, « Reste à payer » first (DS-06), buttons « Demander le paiement », « Relevé PDF »,
   « Nouvel attachement ». Tabs:
   1. **Compte** — the lines of ST1, each with its source; red / orange states; « dont payé d'avance ».
   2. **Travaux** — contract lines: quantity, price, amount, cumul validated, % done; « Modifier le contrat ».
@@ -179,9 +179,9 @@ No balance is stored (CS-1, DB-06): the account is calculated each time from the
 3. Deuxième attachement : 3 000 et 3 500 → cumul 100 000. Une quantité qui dépasse le contrat est signalée, pas refusée.
 4. « Ajouter une déduction » : la sortie de stock du sable (30 voyages), prix proposé = dernier prix de commande, mettre 300 → « À décider » ; « Déduire ».
    Le paiement au loueur d'engins (10 000) → « Déduire ».
-5. Payer l'avance (30 000) et la situation n°1 (25 000) par « Faire le bon ». Le compte dit **21 000 reste à payer**.
+5. Payer l'avance (30 000) et la situation n°1 (25 000) par « Demander le paiement ». Le compte dit **21 000 reste à payer**.
 6. « Relevé PDF » : mêmes chiffres. Le Contrôle Excel donne le même total sur la liste.
-7. Un deuxième ST avec une avance de 30 000 sans travaux : ligne rouge « Trop payé » (avance au-dessus du plafond), pas de bouton « Faire le bon ».
+7. Un deuxième ST avec une avance de 30 000 sans travaux : ligne rouge « Trop payé » (avance au-dessus du plafond), pas de bouton « Demander le paiement ».
 8. (T24b) Travaux → « Avenant » : +1 000 m³ sur le terrassement et une ligne « Regard de vanne » 4 × 500. Le contrat passe de 100 000 à 110 000 ; une
    baisse sous le cumul validé est refusée ; l'avenant n°1 apparaît sous les travaux et dans le relevé PDF.
 9. (T24b) Stock → Sortie depuis le magasin du chantier, « Remis à » ST-1. Le compte de ST-1 dit « 1 sortie de stock remise… pas encore rattachée »,

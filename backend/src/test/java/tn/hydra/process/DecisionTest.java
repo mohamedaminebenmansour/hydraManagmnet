@@ -256,9 +256,10 @@ class DecisionTest {
         return co.openStep(UUID.fromString(JsonPath.read(sent, "$.processInstanceId")));
     }
 
+    /** The range is wide: since T156 a rule compares the total of 30 days to the same person (D138), and these tests always pay the same one. */
     private String model(String key, int from, String... roles) {
         String id = JsonPath.read(ok(co.post(asGerant, MODELS, "{\"key\":\"" + key + "\",\"name\":\"" + key + "\",\"subjectType\":\"CASH_PAYMENT\","
-                + (from > 0 ? "\"conditions\":{\"amount_min\":" + from + ",\"amount_max\":" + (from + 200) + "}," : "") + "\"priority\":" + priority-- + "}")), "$.id");
+                + (from > 0 ? "\"conditions\":{\"amount_min\":" + from + ",\"amount_max\":" + (from + 5000) + "}," : "") + "\"priority\":" + priority-- + "}")), "$.id");
         for (int i = 0; i < roles.length; i++) ok(co.post(asGerant, MODELS + "/" + id + "/steps", newStep(i + 1, "VISA_" + i, roles[i], false)));
         return id;
     }

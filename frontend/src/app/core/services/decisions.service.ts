@@ -24,7 +24,7 @@ export interface Decision {
   since: string | null;
   late: boolean;
   stepName: string;
-  act: 'APPROVE' | 'SEND' | 'EXECUTE';
+  act: 'APPROVE' | 'SEND' | 'EXECUTE' | 'SERVICE';
   paper: DecisionPaper | null;
   hasPaper: boolean;
   looks: LookCode[];

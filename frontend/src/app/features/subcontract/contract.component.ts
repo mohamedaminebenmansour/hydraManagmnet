@@ -40,7 +40,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
 
 /**
  * T24, the page of one subcontract (spec §8): « Reste à payer » first (DS-06), then the account line by line, each line with its documents.
- * Every figure comes from the server (ContractDetail); « Faire le bon » opens the one money form, filled (ST8).
+ * Every figure comes from the server (ContractDetail); « Demander le paiement » opens the one money form, filled (ST8).
  */
 @Component({
   selector: 'app-contract',

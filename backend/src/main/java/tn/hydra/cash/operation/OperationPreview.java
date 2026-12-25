@@ -6,6 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.batch.OpenAdvance;
+import tn.hydra.cash.circuit.PayTotal;
 import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
@@ -16,6 +17,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.process.ApprovalRuleService;
 import tn.hydra.process.RuleMatcher;
+import tn.hydra.process.run.RequestStart;
 import tn.hydra.purchase.tax.PurchaseTaxes;
 import tn.hydra.cash.source.PaymentSources;
 import tn.hydra.user.AppUser;
@@ -79,10 +81,15 @@ public class OperationPreview {
     private final PaymentSources sources;
     private final SubcontractorDue subcontractors;
     private final PaymentWithholding withholdings;
+    private final PayTotal totals;
+    private final RequestStart starts;
 
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, PayChecks checks,
-                            DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors, PaymentWithholding withholdings) {
+                            DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors, PaymentWithholding withholdings,
+                            PayTotal totals, RequestStart starts) {
+        this.totals = totals;
+        this.starts = starts;
         this.withholdings = withholdings;
         this.subcontractors = subcontractors;
         this.sources = sources;
@@ -184,20 +191,27 @@ public class OperationPreview {
                 : a.fromPotId() == null ? null : jdbc.queryForList("select project_id from cash_pot where id = ? and org_id = ? and project_id is not null",
                         UUID.class, a.fromPotId(), me.getOrgId()).stream().findFirst().orElse(null);
         if (project == null) return List.of();      // the form asks for the chantier itself
-        Optional<UUID> rule = rules.findRule(me.getOrgId(), "CASH_PAYMENT",
-                new RuleMatcher.PaymentFacts(project, a.amount(), a.nature(), a.paymentMode()));
+        BigDecimal total = totals.with(me.getOrgId(), project, a.partyId(), a.amount(), a.date() == null ? LocalDate.now() : a.date(), a.replaces());
+        Optional<UUID> rule = rules.findRule(me.getOrgId(), "CASH_PAYMENT", new RuleMatcher.PaymentFacts(project, total, a.nature(), a.paymentMode()));
         if (rule.isEmpty()) {
             return List.of(new Line("BLOCK", "approve", "Aucune règle d'approbation ne s'applique à ce paiement sur ce chantier."));
         }
+        List<Line> out = new ArrayList<>();
         List<String> steps = jdbc.query("""
                 select s.name, (select string_agg(x.name, ', ') from (
                                   select coalesce(u.full_name, u.email) as name from app_user u
                                    where u.org_id = ? and coalesce(u.is_active, true) and hydra_holds_role(?, u.id, upper(s.assignee_role))
-                                   order by 1 limit 2) x) as people
+                                   order by 1 limit 2) x) as people, s.step_key, s.assignee_role
                   from process_template_step s where s.template_id = ? order by s.step_order
-                """, (rs, i) -> rs.getString(1) + (rs.getString(2) == null ? "" : " (" + rs.getString(2) + ")"),
+                """, (rs, i) -> rs.getString(1) + (i == 0 && starts.saidByAsking(me, project, rs.getString(3), rs.getString(4)) ? " (vous, en envoyant)"
+                        : rs.getString(2) == null ? "" : " (" + rs.getString(2) + ")"),
                 me.getOrgId(), project, rule.get());
-        return steps.isEmpty() ? List.of() : List.of(new Line("INFO", "approve", "À approuver par : " + String.join(", puis ", steps) + "."));
+        if (!steps.isEmpty()) out.add(new Line("INFO", "approve", "À approuver par : " + String.join(", puis ", steps) + "."));
+        // DP-E: said only when the other payments of the month changed who approves.
+        if (total.compareTo(a.amount()) != 0 && !rule.equals(rules.findRule(me.getOrgId(), "CASH_PAYMENT", new RuleMatcher.PaymentFacts(project, a.amount(), a.nature(), a.paymentMode())))) {
+            out.add(new Line("INFO", "approve", "Avec les autres paiements à ce tiers sur ce chantier en 30 jours, le total est " + tnd(total) + " TND : c'est ce total qui dit qui valide."));
+        }
+        return out;
     }
 
     private List<Line> alreadyThere(AppUser me, Ask a) {
