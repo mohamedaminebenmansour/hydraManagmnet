@@ -7,7 +7,7 @@
 A company loses money when a bill, a subcontractor's work or an order leaves too early. But each company is strict in its own way. So the **facts** are found by the module, and **what happens** is a setting of the gérant.
 
 ## 2. Rules
-- **CT1 — One list of controls.** 22 controls in six groups: before a bill, before a subcontractor's work is validated, orders and deliveries, before the invoice of a supplier is validated (T124, D253), before a payment is sent, before an entry of the site is accepted (payment and site: T120, D249). The list is in the code (`guard/Control`), the settings are in the company.
+- **CT1 — One list of controls.** 26 controls in six groups: before a bill, before a subcontractor's work is validated, orders and deliveries, before the invoice of a supplier is validated (T124, D253), before a payment is sent, before an entry of the site is accepted (payment and site: T120, D249). The list is in the code (`guard/Control`), the settings are in the company.
 - **CT2 — Four modes, and an amount.** « Ne rien dire », « Prévenir », « Demander un motif », « Bloquer ». « À partir de »: under this amount the control says nothing. Some have one limit more (%, days).
   First day: everything warns; only « celui qui est payé certifie » blocks; « commande sans visa » starts at 1 000 TND. What is almost always a typing mistake asks a reason: a quantity 20 % above the bordereau (bill or site), a cheque number already used on the account.
 - **CT3 — Said before, decided at the action.** The screen shows the points before the button. The server checks again inside the transaction of the action: a block refuses, a missing reason refuses, and nothing is half done.
@@ -25,6 +25,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `SITE_OVER`, `BILL_OVER` | reason, 20 % | cumul far above the bordereau: often one zero too many |
 | `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
 | `DELIVERY_INVOICED` | warn | a delivery is cancelled after its invoice |
+| `SUB_GUARANTEE`, `SUB_WORKERS_PAID` (T166) | warn, never more | before paying a subcontractor: nobody said if there is a guarantee, or if his workers are paid for a situation. The two modes that stop a person do not exist for them |
 | `INVOICE_CLOSED_MONTH` (T124) | warn | the invoice of a supplier is dated in a month closed by the company or by the chantier. Said while it is typed, because a draft keeps its date, and again before « Valider » |
 
 

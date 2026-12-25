@@ -36,8 +36,10 @@ public class PayChecks {
     private final ControlRules rules;
     private final ControlGate gate;
     private final AlertRules alerts;
+    private final SubcontractorPapers papers;
 
-    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts) {
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers) {
+        this.papers = papers;
         this.jdbc = jdbc;
         this.rules = rules;
         this.gate = gate;
@@ -56,6 +58,7 @@ public class PayChecks {
         if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
         if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
         if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
+        out.addAll(papers.found(me, a));
         return out;
     }
 

@@ -162,6 +162,8 @@ A backup restored once for real. An empty company and one filled with invented d
 **Before the code**: the lawyer's answers (`argent-du-sous-traitant.md` §8). Without them: the questions are shown, HYDRA affirms nothing.
 **Never**: names or wages of his workers.
 
+> Built on 25/12/2026, branch `feature/law-papers`, D281, V156. Questions and warnings only; the lawyer's answers are still missing.
+
 ### Step 11 — The advance, repaid little by little (T167)
 **Do**: in the contract: at once (today), a share of each situation, or fixed amounts. « Avance encore ouverte » on the account. AS5, AS6.
 **Done**: the example of `argent-du-sous-traitant.md` §2 gives 7 800 and 13 800, to the millime; an advance larger than the remaining work is said in red before it is paid; T55 (starting position) still true.

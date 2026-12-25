@@ -25,7 +25,7 @@ public class ControlRules {
 
     /** One line of the settings screen. */
     public record Setting(Control code, Control.Group group, String label, String help, Control.Mode mode, BigDecimal fromAmount, String limitLabel, String limitUnit,
-                          BigDecimal limit, boolean changed) {}
+                          BigDecimal limit, boolean changed, boolean warnOnly) {}
 
     /** CT4: somebody went on although a check had something to say. */
     public record Pass(UUID id, Control code, String label, String message, String reason, String by, OffsetDateTime at, String project) {}
@@ -72,13 +72,16 @@ public class ControlRules {
         return Arrays.stream(Control.values()).map(c -> {
             Rule r = rules.get(c);
             boolean changed = r.mode() != c.mode || r.fromAmount().compareTo(c.fromAmount) != 0 || (c.limit != null && r.limit().compareTo(c.limit) != 0);
-            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed);
+            return new Setting(c, c.group, c.label, c.help, r.mode(), r.fromAmount(), c.limitLabel, c.limitUnit, r.limit(), changed, c.warnOnly());
         }).toList();
     }
 
     @Transactional
     public void change(AppUser me, Control c, Control.Mode mode, BigDecimal fromAmount, BigDecimal limit) {
         if (mode == null) throw new BadRequestException("CONTROL_MODE_INVALID", "Choisissez ce que HYDRA fait : rien, prévenir, demander un motif ou bloquer.");
+        if (c.warnOnly() && mode != Control.Mode.OFF && mode != Control.Mode.WARN) {
+            throw new BadRequestException("CONTROL_WARN_ONLY", "« " + c.label + " » : HYDRA prévient ou ne dit rien, il ne bloque jamais.");
+        }
         BigDecimal from = fromAmount == null ? BigDecimal.ZERO : fromAmount;
         if (from.signum() < 0 || from.compareTo(MAX_AMOUNT) >= 0 || from.stripTrailingZeros().scale() > 3) {
             throw new BadRequestException("CONTROL_AMOUNT_INVALID", "Le montant de départ est positif ou nul, avec trois décimales au plus.");

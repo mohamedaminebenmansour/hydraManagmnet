@@ -36,7 +36,7 @@ const SIZE = 10;
               <li class="control">
                 <span class="what"><strong>{{ c.label }}</strong><small>{{ c.help }}</small></span>
                 <label>Que fait HYDRA
-                  <select #m class="hy-input" (change)="save(c, { mode: $any(m.value) })">@for (o of modes; track o.value) { <option [value]="o.value" [selected]="o.value === c.mode">{{ o.label }}</option> }</select></label>
+                  <select #m class="hy-input" (change)="save(c, { mode: $any(m.value) })">@for (o of choices(c); track o.value) { <option [value]="o.value" [selected]="o.value === c.mode">{{ o.label }}</option> }</select></label>
                 <label>À partir de (TND)
                   <input #f class="hy-input num" inputmode="decimal" [value]="text(c.fromAmount)" [disabled]="c.mode === 'OFF'" (change)="save(c, { fromAmount: number(f.value) })" /></label>
                 @if (c.limitLabel) {
@@ -122,7 +122,6 @@ export class ControlsComponent {
   private readonly api = inject(ControlService);
   private readonly msgs = inject(MessageService);
   protected readonly groups = GROUPS;
-  protected readonly modes = MODES;
   protected readonly lists = LISTS;
   protected readonly size = SIZE;
   protected readonly min = Math.min;
@@ -136,6 +135,8 @@ export class ControlsComponent {
   constructor() { this.load(); this.turn(0); }
 
   protected of(group: string): ControlSetting[] { return this.byGroup()[group] ?? []; }
+  /** A question for the company's adviser never stops anybody: only two choices. */
+  protected choices(c: ControlSetting) { return c.warnOnly ? MODES.slice(0, 2) : MODES; }
   protected items(list: ListKind): ListItem[] { const p = this.page(); return (list === 'TEST' ? p?.tests : list === 'CLAUSE' ? p?.clauses : list === 'LOSS_CAUSE' ? p?.lossCauses : list === 'EXTRA_CAUSE' ? p?.extraCauses : p?.brandReasons) ?? []; }
   protected text(v: number): string { return String(v).replace('.', ','); }
   protected number(s: string): number { return Number(s.replace(/\s/g, '').replace(',', '.')); }

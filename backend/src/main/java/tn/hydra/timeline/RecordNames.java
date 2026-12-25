@@ -55,6 +55,7 @@ class RecordNames {
             Map.entry("stock_move", "'Sortie du ' || to_char(t.move_date, 'DD/MM/YYYY')"),
             Map.entry("site_team", "t.name"),
             Map.entry("site_condition", "t.label"),
+            Map.entry("sub_attachment", "'n° ' || t.number"),
             Map.entry("sub_contract_line", "concat_ws(' ', t.code, t.designation)"),
             Map.entry("bordereau_line", "concat_ws(' ', t.article_no, t.designation)"));
 

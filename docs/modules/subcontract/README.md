@@ -35,6 +35,8 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **Who brings what (T165, D280, V155).** `SupplyTerms`, table `sub_supply_term` (company, chantier, contract; frozen at the signature): what an exit of stock proposes. Every new source of a deduction asks `SupplyTerms`, never `supply_rule` alone. Rules QA-1 to QA-7: `qui-apporte-quoi.md`.
 
+**Papers asked before paying (T166, D281, V156).** Guarantee and « ses ouvriers sont payés » per situation: `LawPaperService`; said at the payment by `cash/operation/SubcontractorPapers`; never blocking. Rules PL-1 to PL-5: `papiers-du-sous-traitant.md`.
+
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 

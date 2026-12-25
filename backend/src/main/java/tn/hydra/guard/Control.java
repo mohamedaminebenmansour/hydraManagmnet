@@ -22,6 +22,8 @@ public enum Control {
 
     SUB_INVOICE_GAP(Group.SUB, "Facture différente de la situation", "La facture d'un sous-traitant ne dit pas le montant des situations qu'elle couvre.", Mode.REASON, "Écart accepté", "%", BigDecimal.ONE),
     SUB_NO_INVOICE(Group.SUB, "Payer sans la facture", "Un paiement à un sous-traitant couvre un travail dont la facture n'est pas arrivée.", Mode.WARN),
+    SUB_GUARANTEE(Group.SUB, "Payer sans réponse sur la garantie", "Avant un paiement : personne n'a dit s'il y a une garantie, ou elle est manquante ou finie.", Mode.WARN),
+    SUB_WORKERS_PAID(Group.SUB, "Ses ouvriers sont-ils payés ?", "Avant un paiement : personne n'a dit que ses ouvriers sont payés pour une situation, ou ils ne le sont pas.", Mode.WARN),
 
     ORDER_SUPPLIER(Group.ORDER, "Commande sans fournisseur", "Le bon de commande part sans fournisseur.", Mode.WARN),
     ORDER_PRICE(Group.ORDER, "Ligne sans prix", "Une ligne du bon de commande n'a pas de prix.", Mode.WARN),
@@ -47,6 +49,9 @@ public enum Control {
 
     /** What a company has before it changes anything. */
     public Mode firstDay() { return mode; }
+
+    /** T166 (D281): questions for the company's adviser. HYDRA reminds, it never stops a payment for them, whatever the settings. */
+    public boolean warnOnly() { return this == SUB_GUARANTEE || this == SUB_WORKERS_PAID; }
 
     final Group group;
     final String label;
