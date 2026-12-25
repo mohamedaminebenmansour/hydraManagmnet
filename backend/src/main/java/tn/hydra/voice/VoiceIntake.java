@@ -43,7 +43,14 @@ public class VoiceIntake {
 
     @Transactional
     public Kept receive(Authentication auth, NewMessage m, List<MultipartFile> files) {
-        AppUser me = access.me(auth);
+        List<VoiceParts.Piece> pieces = parts.read(files);
+        Kept kept = keep(auth, access.me(auth), m, pieces, 0, pieces.stream().map(VoiceParts.Piece::sha256).toList());
+        // The id of a message that this person may not hear is not said.
+        return kept.already() && !access.yes("select hydra_sees_message(?, ?)", kept.id(), access.me(auth).getId()) ? new Kept(null, true) : kept;
+    }
+
+    /** coming: how many files a phone sends after it. prints: of every sound, here or coming; one that is empty is a photo. The answer always says the id. */
+    Kept keep(Authentication auth, AppUser me, NewMessage m, List<VoiceParts.Piece> pieces, int coming, List<String> prints) {
         if (m == null || m.id() == null) throw new BadRequestException("ENTRY_ID_REQUIRED", "Le message n'a pas d'identifiant.");
         // One at a time per chantier: the same id or the same sound sent twice at the same moment is one message.
         jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 166))", "site_message:" + m.projectId());
@@ -60,16 +67,15 @@ public class VoiceIntake {
         String name = said ? null : VoiceParts.words(m.senderName(), 120);
         if (!said) requireSender(me, m.projectId(), m.senderId(), m.partyId(), name);
         String note = VoiceParts.words(m.note(), 2000);
-        List<VoiceParts.Piece> pieces = parts.read(files);
-        if (pieces.isEmpty() && note == null) {
+        if (pieces.isEmpty() && coming == 0 && note == null) {
             throw new BadRequestException("MESSAGE_EMPTY", "CALL".equals(m.source()) ? "Écrivez en une ligne ce que la personne a demandé." : "Il manque la voix, une photo ou un mot.");
         }
-        UUID known = known(me, m.projectId(), pieces);
-        if (known != null) return new Kept(access.yes("select hydra_sees_message(?, ?)", known, me.getId()) ? known : null, true);
+        UUID known = prints.size() < pieces.size() + coming ? null : known(me, m.projectId(), prints);
+        if (known != null) return new Kept(known, true);
 
         Instant now = Instant.now(), at = m.saidAt() == null || m.saidAt().isAfter(now) ? now : m.saidAt();
         if (at.isBefore(now.minus(366, ChronoUnit.DAYS))) throw new BadRequestException("SAID_AT", "Cette date est trop ancienne : vérifiez l'année.");
-        String how = said ? "PHONE" : "FILE".equals(m.saidHow()) ? "FILE" : "PERSON";
+        String how = said || coming > 0 && m.saidHow() == null ? "PHONE" : "FILE".equals(m.saidHow()) ? "FILE" : "PERSON";
         boolean urgent = Boolean.TRUE.equals(m.urgent()) || "DANGER".equals(m.kind());
         jdbc.update("""
                 insert into site_message (id, org_id, project_id, source, sender_id, party_id, sender_name, kind, urgent, said_at, said_how, added_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -91,14 +97,16 @@ public class VoiceIntake {
         }
     }
 
-    /** VM-12. A message with something new in it is a new message, even when one of its sounds is known. */
-    private UUID known(AppUser me, UUID project, List<VoiceParts.Piece> pieces) {
+    /** VM-12, DT-6: also when the sound is still on the phone that announced it. A message with something new in it is a new message, even when one of its sounds is known. */
+    private UUID known(AppUser me, UUID project, List<String> prints) {
         UUID first = null;
-        for (VoiceParts.Piece p : pieces) {
-            if (p.sound() == null) return null;
+        for (String print : prints) {
+            if (print == null) return null;
             List<UUID> found = jdbc.queryForList("""
-                    select m.id from site_message_part x join site_message m on m.id = x.message_id where x.org_id = ? and x.sha256 = ? and m.project_id = ? order by m.created_at, m.id limit 1
-                    """, UUID.class, me.getOrgId(), p.sha256(), project);
+                    select m.id from site_message m where m.org_id = ? and m.project_id = ?
+                       and (exists (select 1 from site_message_part x where x.message_id = m.id and x.sha256 = ?) or exists (select 1 from site_message_phone h where h.message_id = m.id and ? = any (h.prints)))
+                     order by m.created_at, m.id limit 1
+                    """, UUID.class, me.getOrgId(), project, print, print);
             if (found.isEmpty()) return null;
             if (first == null) first = found.getFirst();
         }

@@ -12,6 +12,8 @@ export interface VoiceRow {
   note: string | null; sound: string | null; sounds: number; photos: number; saidAt: string; saidHow: 'PHONE' | 'FILE' | 'PERSON'; receivedAt: string; addedBy: string; where: string; became: string | null; mine: boolean;
   /** Somebody else has it in hand. */
   taken: boolean;
+  /** A file is still on the phone that sent the message; the phone had a wrong hour (T183). */
+  coming: boolean; clock: boolean;
 }
 export interface VoicePage { items: VoiceRow[]; total: number; open: number; late: number }
 /** type: a sound when it begins with « audio/ », « photo », or null for words. */

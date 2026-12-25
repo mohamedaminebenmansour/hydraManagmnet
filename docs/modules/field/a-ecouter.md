@@ -45,5 +45,5 @@ How one person treats ten of them quickly (next message, keys, « Confier à… 
 - **To try on a real Android phone**: HYDRA in the « Partager » list of WhatsApp. It needs an https address and « Installer l'application » in Chrome. The receiver was tried here with a simulated share.
 - An iPhone web page cannot receive a share: use the file. An old iPhone may not play a WhatsApp sound: « Télécharger » is there.
 - A sign-in that ends while somebody writes no longer empties the page: the password is asked over it, then the same act is sent once (T182, `AuthService.signedBack`).
-- No network: the page keeps what was said while it is open, and nothing after. The phone app will queue it.
-- Later steps: a WhatsApp number of the company that sends each voice alone, sharing into `hydra_v0`, deleting after a delay, hiding a private message (lawyer first). Calls are never recorded.
+- No network: the page keeps what was said while it is open, and nothing after. The phone app keeps it and sends it later (T183, `dire-telephone.md`).
+- Later steps: a WhatsApp number of the company that sends each voice alone, deleting after a delay, hiding a private message (lawyer first). Calls are never recorded.

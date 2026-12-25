@@ -15,7 +15,7 @@ import { localInput, saidIn, voiceLook, voiceState, whatCame } from './voice-wor
 const START: VoiceStart = { listens: true, named: false, sites: [{ id: 'p1', label: 'CH-A' }, { id: 'p2', label: 'CH-B' }],
   senders: [{ kind: 'USER', id: 'u1', label: 'P-1', projectId: 'p2', projects: ['p1', 'p2'], partyId: null, party: null }, { kind: 'PARTY', id: 't1', label: 'ST-A', projectId: null, projects: ['p1'], partyId: null, party: null }] };
 const ROW: VoiceRow = { id: 'm1', projectId: 'p1', projectName: 'CH-A', source: 'WHATSAPP', sender: 'P-1', partyId: null, kind: 'MATERIAL', urgent: true, state: 'OPEN', late: false, note: null, sound: 's1', sounds: 1, photos: 0,
-  saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false, taken: false };
+  saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false, taken: false, coming: false, clock: false };
 const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null };
 const detail = (may: Partial<VoiceMay> = {}, row: Partial<VoiceRow> = {}, o: Partial<VoiceDetail> = {}): VoiceDetail => ({ row: { ...ROW, ...row }, senderId: 'u1', given: null, links: [], may: { ...MAY, ...may },
   heardBy: null, heardAt: null, endedBy: null, endedAt: null, parts: [{ id: 's1', way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: ROW.receivedAt }], ...o });

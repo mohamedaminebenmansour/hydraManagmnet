@@ -434,6 +434,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D296 (25/12/2026, T187)**: speed has limits that CI refuses to pass (`docs/modules/platform/vitesse.md`), and they only go down. **No amount is kept aside to go faster**: a page reads the true lines, and is made faster by asking the database better.
 **D297 (25/12/2026, T185)**: a listener treats messages one after the other, by the keyboard, gives one to a colleague, and sees what this person asked before (`docs/modules/field/ecouter-vite.md`). **HYDRA proposes, it never chooses**: no quantity is filled in, no sound plays alone, WhatsApp is opened and the person presses send. A private number is read only by who listens, and is in no history and no export.
+
+**D298 (25/12/2026, T183)**: the phone app has « Dire » (`docs/modules/field/dire-telephone.md`). The message arrives before its sound and says so; the print of the sound comes first, so the same voice from two phones is one message; what arrives after the office has finished **opens the message again**, a voice is never put away without being heard. Another app may share **a sound only**, never a photo. The chef sees what his voice became, never an amount.
 Before a subcontractor is paid, the page also says how many things given to him still wait for a decision on his account: his due can only go down.
 
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,

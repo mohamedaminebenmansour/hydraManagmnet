@@ -162,7 +162,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_media` | V76 | field | cash, dossier, mobile |  |
 | `site_message` | V166 | voice | dossier, process, timeline |  |
 | `site_message_link` | V166 | voice | dossier |  |
-| `site_message_part` | V166 | voice | dossier |  |
+| `site_message_part` | V166 | voice | dossier, mobile |  |
+| `site_message_phone` | V169 | voice | mobile |  |
 | `site_problem` | V137 | mobile | — |  |
 | `site_problem_media` | V137 | mobile | — |  |
 | `site_request` | V153 | need | dossier, process, timeline, voice |  |

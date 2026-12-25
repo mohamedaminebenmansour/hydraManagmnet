@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.field.SiteEntryFiles;
+import tn.hydra.voice.VoicePhone;
 
 import java.util.Map;
 import java.util.UUID;
@@ -18,11 +19,13 @@ public class MobileFiles {
     private final JdbcTemplate jdbc;
     private final SiteEntryFiles entries;
     private final MobileProblems problems;
+    private final VoicePhone voices;
 
-    public MobileFiles(JdbcTemplate jdbc, SiteEntryFiles entries, MobileProblems problems) {
+    public MobileFiles(JdbcTemplate jdbc, SiteEntryFiles entries, MobileProblems problems, VoicePhone voices) {
         this.jdbc = jdbc;
         this.entries = entries;
         this.problems = problems;
+        this.voices = voices;
     }
 
     @Transactional
@@ -34,11 +37,16 @@ public class MobileFiles {
                 union all
                 select 'PROBLEM', s.files_expected, (select count(*) from site_problem_media m where m.problem_id = s.id and m.id <> ?)
                   from site_problem s join app_user u on u.id = s.author_id where s.id = ? and u.email = ?
-                """, mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName()).stream().findFirst()
+                union all
+                select 'MESSAGE', h.files_expected, (select count(*) from site_message_part c where c.phone_entry_id = h.id and c.id <> ?)
+                  from site_message_phone h join app_user u on u.id = h.author_id where h.id = ? and u.email = ?
+                """, mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName(), mediaId, entryId, auth.getName()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("ENTRY_NOT_FOUND", "La saisie de ce fichier n'est pas encore arrivée."));
         if (((Number) to.get("others")).intValue() >= ((Number) to.get("files_expected")).intValue()) {
             throw new BusinessRuleException("TOO_MANY_PHOTOS", "Cette saisie a déjà tous ses fichiers.");
         }
+        if ("MESSAGE".equals(to.get("target"))) return voices.receiveFile(auth, entryId, mediaId, f);
+        f.requireM4a();
         return "ENTRY".equals(to.get("target")) ? entries.receive(auth, entryId, mediaId, f.voice(), f)
                 : problems.receiveFile(auth, entryId, mediaId, f.voice(), f);
     }

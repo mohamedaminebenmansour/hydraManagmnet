@@ -8,7 +8,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 ## 2. Where the code is
 | What | Where |
 |---|---|
-| Backend | `backend/src/main/java/tn/hydra/field/`; « J'ai besoin de… » `need/` (T164, `besoin.md`); « À écouter » `voice/` (T176, `a-ecouter.md`; T185, `ecouter-vite.md`) |
+| Backend | `backend/src/main/java/tn/hydra/field/`; « J'ai besoin de… » `need/` (T164, `besoin.md`); « À écouter » `voice/` (T176, `a-ecouter.md`; T185, `ecouter-vite.md`; from the phone T183, `dire-telephone.md`) |
 | Screens | `frontend/src/app/features/field/`, `features/need/`, `features/voice/` |
 | Pages | `/a-ecouter` (T176), `/besoins` (T164), `/terrain`, `/fiches` and `/fiches/:projectId/:day` (T59), `/ma-caisse` (T68, tab of « Accueil » for who holds a box) |
 | API | `/api/field-entries`, `/api/site-days`, `/api/site-teams`, `/api/site-requests`, `/api/voices`, `/api/my-cash-boxes`; from the phone `/api/mobile/entries`, `/api/mobile/media/{id}`, `/api/mobile/money` (`mobile/`) |
@@ -45,6 +45,7 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 9. `docs/modules/field/heures-par-metier.md` — `/heures`, hours by trade and by article (T170), HM1–HM6, D289
 10. `docs/modules/field/engins.md` — `/engins`, breakdowns, mechanic, hired machine against its invoice (T171), EN1–EN9, D290
 11. `docs/modules/field/a-ecouter.md` — `/a-ecouter`, a voice, a WhatsApp file or a call becomes a request or a problem (T176), VO-1 to VO-16, D293
+13. `docs/modules/field/dire-telephone.md` — « Dire » in the phone app, without network: the message before its sound, the same voice twice, the question answered by voice (T183), DT-1 to DT-11, D298
 12. `docs/modules/field/ecouter-vite.md` — ten voices in ten minutes: the next message, keys, « Confier à… », known speakers, WhatsApp answer (T185), EV-1 to EV-11, D297
 
 ## 5. State and next step

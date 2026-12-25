@@ -743,6 +743,22 @@ target_id = -
 kind = Devenu | NEED:Demande du chantier, PROBLEM:Problème
 known = Existait déjà | bool
 
+[site_message_phone] Envoi d'un téléphone (title = kind)
+message_id = -
+kind = Envoi | MESSAGE:Message, AGAIN:Voix déjà reçue, REPLY:Réponse à la question
+phone_id = -
+author_id = Envoyé par | ref:app_user
+captured_at = Dit le | time
+received_at = Reçu le | time
+clock_gap_seconds = Écart de l'heure du téléphone (s) | number
+lat = -
+lng = -
+accuracy_m = -
+position_at = -
+position_mocked = Position fausse | bool
+files_expected = Fichiers annoncés | number
+prints = -
+
 [voice_setting] Qui écoute (title = project_id)
 project_id = Chantier | ref:project
 listener_id = Personne qui écoute | ref:app_user

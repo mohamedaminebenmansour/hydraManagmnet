@@ -1,9 +1,9 @@
 import { VoiceRow } from './voice.api';
 
-type Line = Pick<VoiceRow, 'id' | 'state' | 'taken'>;
+type Line = Pick<VoiceRow, 'id' | 'state' | 'taken' | 'coming' | 'sounds'>;
 
 /** T185 (EV-1): what is still to hear in the list, without what somebody else has in hand. */
-export function toHear(list: Line[], now = ''): string[] { return list.filter(r => r.state === 'OPEN' && !r.taken && r.id !== now).map(r => r.id); }
+export function toHear(list: Line[], now = ''): string[] { return list.filter(r => r.state === 'OPEN' && !r.taken && !(r.coming && !r.sounds) && r.id !== now).map(r => r.id); }
 
 /** The one after this message in the list; after the last one, the first that was passed over. */
 export function nextToHear(list: Line[], now: string): string | null {

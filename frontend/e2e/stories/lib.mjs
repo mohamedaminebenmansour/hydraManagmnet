@@ -4,7 +4,7 @@
  *   HYDRA_URL (http://localhost:3000), PGHOST/PGUSER/PGPASSWORD and PGDATABASE (hydra_live), OUT (folder of the pictures, outside git).
  */
 import { execFileSync } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
@@ -125,6 +125,32 @@ export class Person {
     return n;
   }
 }
+
+/** T183: the phone app (hydra_v0), as the server sees it: the same addresses, the same examples (contract/mobile/examples). Its own screens have their tests there. */
+export class Phone {
+  static async signIn(who) {
+    const p = new Phone();
+    p.who = who;
+    await p.enter();
+    return p;
+  }
+  async enter() { this.token = must(await this.call('POST', '/api/mobile/sign-in', { email: this.who.email, password: SECRET, phoneName: `Téléphone de ${this.who.name}` }), 'phone').token; }
+  async call(method, path, body) {
+    const file = Buffer.isBuffer(body);
+    const go = () => fetch(URL_ + path, { method, headers: { 'Content-Type': file ? 'application/octet-stream' : 'application/json', ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}) }, body: file ? body : body && JSON.stringify(body) });
+    const r = await go().catch(go);          // the server was stopped: the phone tries again
+    const text = await r.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch { /* a sound or nothing */ }
+    return { status: r.status, json, text, code: json?.code ?? '', says: json?.message ?? '' };
+  }
+  /** Written on the phone, nothing is sent: what `EntryDraft.toServer()` makes. */
+  say(site, sounds, more = {}) { return { id: id(), projectId: site, kind: 'MESSAGE', source: 'SAID', capturedAt: new Date().toISOString(), files: sounds.length, prints: sounds.map(s => print(s.buffer)), ...more }; }
+  send(...entries) { return this.call('POST', '/api/mobile/entries', { sentAt: new Date().toISOString(), entries }); }
+  file(entry, sound, media = id(), sha = print(sound.buffer), kind = 'VOICE') { return this.call('PUT', `/api/mobile/media/${media}?entryId=${entry}&kind=${kind}&sha256=${sha}`, sound.buffer); }
+  async mine(entry) { return (await this.call('GET', '/api/mobile/entries')).json.items.find(i => i.id === entry); }
+}
+export const print = b => createHash('sha256').update(b).digest('hex');
 
 export async function approveAll(subject, type, ...people) { for (let turn = 0; turn < 4; turn++) for (const p of people) await p.approve(subject, type); }
 export function must(r, what = '') { if (r.status < 200 || r.status > 299) throw new Error(`${what} ${r.status} ${r.text.slice(0, 300)}`); return r.json ?? r.text; }

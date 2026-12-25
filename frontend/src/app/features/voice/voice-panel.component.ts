@@ -43,7 +43,9 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
         <div class="all" #all tabindex="-1">
           @if (last()) { <hydra-alert tone="ok" title="Plus rien à écouter." [text]="treated() > 1 ? treated() + ' messages traités.' : ''" /> }
           <p class="where"><hydra-status [tone]="look().tone" [label]="look().label" />@if (d.row.kind === 'DANGER') { <hydra-status tone="bad" label="Danger" /> } @else if (d.row.urgent) { <hydra-status tone="bad" label="Urgent" /> }<strong>{{ d.row.where }}</strong></p>
-          <p class="hint">{{ d.row.projectName }} · {{ source() }}, dit le {{ at(d.row.saidAt) }}@if (d.row.saidHow === 'PERSON') { (heure écrite par {{ d.row.addedBy }}) }@if (d.row.source !== 'SAID') { · ajouté par {{ d.row.addedBy }} le {{ at(d.row.receivedAt) }} }</p>
+          <p class="hint">{{ d.row.projectName }} · {{ source() }}, dit le {{ at(d.row.saidAt) }}@if (d.row.saidHow === 'PERSON') { (heure écrite par {{ d.row.addedBy }}) }@else if (d.row.source !== 'SAID' && d.row.saidHow === 'PHONE') { (heure du partage) }@if (d.row.source !== 'SAID') { · ajouté par {{ d.row.addedBy }} le {{ at(d.row.receivedAt) }} }</p>
+          @if (d.row.clock) { <p class="hint"><hydra-icon name="waiting" /> Heure du téléphone à vérifier : son horloge n'était pas à l'heure.</p> }
+          @if (d.row.coming && d.row.sounds > 0) { <p class="hint"><hydra-icon name="waiting" /> Un autre fichier est encore sur le téléphone de {{ d.row.addedBy }}. Il arrivera seul.</p> }
           @if (d.given; as g) { @if (open_(d)) { <p class="gift"><hydra-icon name="person" /><span><strong>{{ g.mine ? 'Confié à vous' : 'Confié' }} par {{ g.by }}</strong>, {{ at(g.at) }}@if (g.word) {<br />« {{ g.word }} »}</span></p> } }
 
           <div class="talk">

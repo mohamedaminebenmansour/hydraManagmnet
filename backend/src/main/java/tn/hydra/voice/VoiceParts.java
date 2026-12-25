@@ -58,15 +58,18 @@ class VoiceParts {
     }
 
     /** way: IN what the site says, ASK a question of the office, ANSWER its answer. */
-    void add(Authentication auth, AppUser me, UUID message, UUID project, String way, String words, List<Piece> pieces) {
+    void add(Authentication auth, AppUser me, UUID message, UUID project, String way, String words, List<Piece> pieces) { add(auth, me, message, project, way, words, pieces, null, null); }
+
+    /** id, sending: of the one file that a phone sends (T183). */
+    void add(Authentication auth, AppUser me, UUID message, UUID project, String way, String words, List<Piece> pieces, UUID id, UUID sending) {
         int next = jdbc.queryForObject("select coalesce(max(position), 0) + 1 from site_message_part where message_id = ?", Integer.class, message);
         if (words != null) {
             jdbc.update("insert into site_message_part (org_id, message_id, position, way, words, created_by) values (?, ?, ?, ?, ?, ?)", me.getOrgId(), message, next++, way, words, me.getId());
         }
         for (Piece p : pieces) {
             UUID document = p.photo() == null ? null : papers.keep(auth, project, "03_EXEC.PHOTOS", "Message du chantier", DocType.PHOTO, p.photo());
-            jdbc.update("insert into site_message_part (org_id, message_id, position, way, content_type, content, sha256, document_id, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                    me.getOrgId(), message, next++, way, p.type(), p.sound(), p.sha256(), document, me.getId());
+            jdbc.update("insert into site_message_part (id, phone_entry_id, org_id, message_id, position, way, content_type, content, sha256, document_id, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    id == null ? UUID.randomUUID() : id, sending, me.getOrgId(), message, next++, way, p.type(), p.sound(), p.sha256(), document, me.getId());
         }
     }
 

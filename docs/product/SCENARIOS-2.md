@@ -165,3 +165,51 @@ Story `frontend/e2e/stories/24-fast-listener.mjs`. Ten messages: five simple, tw
 | The server stopped: « Backend indisponible » on the test server | « Le serveur ne répond pas. Réessayez dans un instant. » What was typed stays |
 
 **Not tried**: a real person with a watch (the « Done » of the road step), the real WhatsApp (the address is checked, nothing is sent), a real French keyboard (the keys are read by their place, tested).
+
+## Step 22 — « Dire » in the phone app, without network (T183)
+<!-- 22 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef d'équipe | opens the app where there is internet | knows PRJ-A Conduite nord and 13 people who may speak there | OK |
+| good | Chef d'équipe | says 20 messages without network; the answer is lost and the phone sends the 20 again | 20 received, 20 already known; 20 messages | OK |
+| good | Bureau | sees them before the sounds | La voix est encore sur le téléphone de Chef Équipe Un. Elle arrivera seule. | OK |
+| good | HYDRA | puts « Danger » before the others | urgent | OK |
+| mistake | Chef d'équipe | each sound leaves twice, the network is bad | 201/200; 20 sounds | OK |
+| good | Chef d'équipe | looks at « Mes envois » | not heard yet | OK |
+| good | Chef d'équipe | hears the question of the office on his phone | heard: true; « Quel diamètre ? » and its sound (200) | OK |
+| good | Chef d'équipe | answers with his voice | created, 201 | OK |
+| good | Chef d'équipe | sees what his voice became, and no amount | 12 ML Tube DN 200; ACCEPTED | OK |
+| good | Chef de chantier | shares a voice of WhatsApp into the app and says who spoke | Le chef (ST-1 Terrassement) | OK |
+| mistake | Three people | share the same voice: two phones, and the office in the web page | 1 message; the web page opens the first one; files 201, 200 | OK |
+| mistake | Bureau | closes the message while the answer is still in the trench | the phone says « Vu au téléphone »; then the voice arrives and the message is open again | OK |
+| mistake | Chef d'équipe | his phone is two hours ahead | « Heure du téléphone à vérifier », and never a day in the future | OK |
+| mistake | Bureau | corrects towards a chantier where this subcontractor has no contract | 400 Ce sous-traitant n'a pas de contrat sur ce chantier. | OK |
+| mistake | Chef de chantier | chose the wrong person and the wrong chantier; the office corrects | 204 : Le chef (ST-3 Béton), PRJ-B Réservoir | OK |
+| mistake | Chef d'équipe | sends nothing | rejected Il manque la voix, une photo ou un mot. | OK |
+| mistake | Chef de chantier | shares a voice and does not say who spoke | rejected Dites qui a parlé. | OK |
+| mistake | Chef d'équipe | has no chantier | rejected Choisissez un chantier. | OK |
+| mistake | Two people of the office | open the same message at the same second | 204 / 409 Bureau Un s'occupe de ce message depuis le 25/12 à 21:05. Prenez-le à sa place si c'est nécessaire. | OK |
+| technical | Chef d'équipe | the server restarts between the message and its sound | 201; Envoyé, pas encore écouté. | OK |
+| technical | Chef d'équipe | a sound too long, a film, an empty file, a damaged file | 400 Un des messages vocaux dépasse 2 Mo. Demandez-le en plusieurs morceaux. / 400 Ce fichier n'est ni une photo JPEG ni un message vocal. / 400 Ce fichier n'est ni une photo JPEG ni un message vocal. / 400 Le fichier est | OK |
+| technical | Chef d'équipe | after these refusals, the good one | 201 | OK |
+| technical | Chef d'équipe | the office stopped his phone; the message stays on it until he signs in again | 401 ; then created | OK |
+| technical | the chief of another chantier | speaks on this chantier, answers, takes an id, adds a sound, hears the question | PROJECT_NOT_FOUND, MESSAGE_NOT_FOUND, ENTRY_ID_USED, 404, 404 | OK |
+| technical | a person of another company | speaks on this chantier, answers, takes an id, adds a sound, hears the question | PROJECT_NOT_FOUND, MESSAGE_NOT_FOUND, ENTRY_ID_USED, 404, 404 | OK |
+| good | HYDRA | at the end: nothing lost, nothing counted twice | 26 messages: 20 of the trench, 1 shared, 5 others; every one has its sound: 0 without | OK |
+| good | The app itself (hydra_v0) | its real outbox keeps 20 voices without network, then sends them to this server | 20 messages more, 0 without sound | OK |
+| good | HYDRA | the history of the message | {"saves":[{"at":"25/12/2026 21:05","userName":"Bureau Un","origin":"Écran","reason":null,"items":[{"action":"Création","target":"Devenu : Demande du c | OK |
+<!-- /22 -->
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| **A voice could be lost**: the person leaves the page while speaking, the sound was recorded and never joined the draft | The sound (and a photo being written) joins the draft even when the page is closed |
+| An id already used by another company got « HYDRA n'a pas pu recevoir cette saisie », and the phone tried again for ever | Refused, with its reason, like any id already used |
+| A voice shared from WhatsApp and left without saying who spoke had no way back on the home page | « Un message partagé attend : dites qui a parlé », on the home page |
+| « Retour » from a shared voice closed the app | It goes to the home page |
+| Two voices shared one after the other kept the first speaker for both | Who spoke is asked again |
+| « Demandes du chantier » and « Saisies de terrain » took up to 15 seconds in a database with old statistics (found by the limit of step 26) | The rights are read once per chantier, whatever the statistics; corrected in the branch of step 24 |
+| The home page went out of a low screen by one pixel with the sixth line | The picture goes beside the word |
+
+**Not tried**: a real Android phone. The app is compiled (Kotlin of the share included) and its real outbox sent 20 voices to this server; the « Partager » list of WhatsApp, the microphone and the sending in the background need a phone.

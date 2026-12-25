@@ -13,7 +13,7 @@ import { VoiceDetail, VoiceHelp, VoiceMay, VoiceRow, VoiceStart } from './voice.
 const START: VoiceStart = { listens: true, named: true, sites: [{ id: 'p1', label: 'CH-A' }, { id: 'p2', label: 'CH-B' }], senders: [
   { kind: 'PARTY', id: 't1', label: 'ST-A', projectId: null, projects: ['p1'], partyId: null, party: null }, { kind: 'NAME', id: null, label: 'Le chef', projectId: 'p1', projects: ['p1'], partyId: 't1', party: 'ST-A' }] };
 const line = (id: string, o: Partial<VoiceRow> = {}): VoiceRow => ({ id, projectId: 'p1', projectName: 'CH-A', source: 'WHATSAPP', sender: 'Le chef (ST-A)', partyId: 't1', kind: null, urgent: false, state: 'OPEN', late: false, note: 'mot ' + id,
-  sound: 's' + id, sounds: 1, photos: 0, saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false, taken: false, ...o });
+  sound: 's' + id, sounds: 1, photos: 0, saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false, taken: false, coming: false, clock: false, ...o });
 const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null }, OVER: VoiceMay = { ...MAY, work: false, need: false, problem: false, reopen: true };
 const detail = (row: VoiceRow, may: VoiceMay = MAY, o: Partial<VoiceDetail> = {}): VoiceDetail => ({ row, senderId: null, given: null, links: [], may, heardBy: null, heardAt: null, endedBy: null, endedAt: null,
   parts: [{ id: row.sound!, way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: row.receivedAt }], ...o });
@@ -47,6 +47,8 @@ describe('Ten voices in ten minutes (T185)', () => {
     expect(toHear(list, '1')).toEqual(['3', '5']);
     expect([nextToHear(list, '1'), nextToHear(list, '3'), nextToHear(list, '5')]).toEqual(['3', '5', '1']);
     expect(nextToHear([line('1'), line('2', { taken: true })], '1')).toBeNull();
+    // The voice is still on a phone without network: there is nothing to hear yet.
+    expect(toHear([line('1', { coming: true, sounds: 0 }), line('2', { coming: true, sounds: 1 })])).toEqual(['2']);
     expect(nextToHear(list, 'gone')).toBe('1');
   });
 

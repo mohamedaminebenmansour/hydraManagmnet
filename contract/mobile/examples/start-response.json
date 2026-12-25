@@ -26,6 +26,26 @@
           "contractId": null,
           "company": null
         }
+      ],
+      "speakers": [
+        {
+          "userId": "00000000-0000-4000-8000-000000000003",
+          "partyId": null,
+          "name": "Conducteur Exemple",
+          "company": null
+        },
+        {
+          "userId": null,
+          "partyId": "00000000-0000-4000-8000-000000000004",
+          "name": "Sous-traitant Exemple",
+          "company": null
+        },
+        {
+          "userId": null,
+          "partyId": "00000000-0000-4000-8000-000000000004",
+          "name": "Le chef",
+          "company": "Sous-traitant Exemple"
+        }
       ]
     }
   ],

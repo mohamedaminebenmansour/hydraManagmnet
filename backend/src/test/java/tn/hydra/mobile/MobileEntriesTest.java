@@ -68,6 +68,7 @@ class MobileEntriesTest {
         co.id("insert into cash_movement (org_id, movement_type, amount, currency, movement_date, to_pot_id, status, label, created_by) values (?, 'IN', 500, 'TND', current_date, ?, 'POSTED', 'Fonds', ?) returning id",
                 co.org, box, co.gerant);
         assertThat(shape(ok(app("GET", "/api/mobile/money", null)))).isEqualTo(shape(example("money-response")));
+        co.member("BUREAU");
         String start = ok(app("GET", START, null));
         assertThat(shape(start)).isEqualTo(shape(example("start-response")));
         assertThat((String) JsonPath.read(start, "$.sites[0].articles[0].id")).isEqualTo(article.toString());
@@ -78,9 +79,19 @@ class MobileEntriesTest {
         assertThat(shape(answer)).isEqualTo(shape(example("entries-response")));
         assertThat(answer).isEqualTo(oneLine(example("entries-response").replace(EXAMPLE, prefix)));
 
+        // T183: the office asks about one message, makes a request of the other and answers it, so that every field is there.
+        byte[] m4a = "\0\0\0\u0018ftypM4A voix".getBytes(StandardCharsets.ISO_8859_1);
+        assertThat(co.phoneFile(token, UUID.randomUUID(), UUID.fromString(prefix + "19"), "VOICE", PhoneFile.print(m4a), m4a).statusCode()).isEqualTo(201);
+        ok(co.post(co.signIn(co.gerant), "/api/voices/" + prefix + "20/needs?finish=false", "{\"id\":\"" + UUID.randomUUID() + "\",\"projectId\":\"" + co.site + "\",\"kind\":\"OTHER\",\"what\":\"Coude\"}"));
+        for (String[] w : new String[][] {{"19", "ASK", "Quel diamètre ?"}, {"20", "ANSWER", "Livré demain à 8 h"}}) {
+            jdbc.update("insert into site_message_part (org_id, message_id, position, way, words, created_by) values (?, ?::uuid, 9, ?, ?, ?)", co.org, prefix + w[0], w[1], w[2], co.gerant);
+        }
+        jdbc.update("update site_message set status = 'ASKED' where id = ?::uuid", prefix + "19");
+        jdbc.update("update site_message set status = 'DONE', ended_at = now(), ended_by = ? where id = ?::uuid", co.gerant, prefix + "20");
+
         String mine = ok(app("GET", ENTRIES, null));
         assertThat(shape(mine)).isEqualTo(shape(example("mine-response")));
-        assertThat((List<String>) JsonPath.read(mine, "$.items[*].kind")).containsExactlyInAnyOrder("WORK", "RECEPTION", "CASH", "PAPER", "PROBLEM", "TEAM", "TEAM", "MONEY");
+        assertThat((List<String>) JsonPath.read(mine, "$.items[*].kind")).containsExactlyInAnyOrder("WORK", "RECEPTION", "CASH", "PAPER", "PROBLEM", "TEAM", "TEAM", "MONEY", "MESSAGE", "MESSAGE");
         assertThat(co.text("select title from ticket where org_id = ? and priority = 'HIGH'", co.org)).isEqualTo("Panne d'engin : La pompe ne démarre plus");
         assertThat(count("site_entry where source = 'mobile' and lat is not null and phone_id is not null and org_id = ?")).isEqualTo(1);
         assertThat(shape(ok(co.phoneSignIn(chef, "")))).isEqualTo(shape(example("sign-in-response")));

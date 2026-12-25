@@ -9,6 +9,7 @@ import tn.hydra.answer.RefuseReason;
 import tn.hydra.ticket.TicketStatus;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
+import tn.hydra.voice.VoiceMine;
 
 import java.math.BigDecimal;
 import java.sql.Array;
@@ -16,7 +17,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -34,19 +37,22 @@ public class MobileMine {
      * files: the ids already received. result: what the office kept (« 38 ML »). article: null while the entry waits, the phone knows the name of articleId.
      * step: of the transfer of a MONEY (DRAFT, IN_TRANSIT, POSTED, VOID). reasonCode: a reason that the phone says in its language, reasonNote what was
      * added to it; reason: both in French, for an older app. reasonVoice: the office spoke, GET /api/mobile/answers/{id}/voice (T141).
+     * message: MESSAGE only (T183), what the office did with it; partyName: who said it when it was shared.
      */
     public record Item(UUID id, String kind, UUID projectId, String state, String stateLabel, Instant capturedAt, Instant decidedAt,
                        String decidedBy, String reason, String result, String note, String partyName, String paperRef, BigDecimal quantity,
                        String uom, BigDecimal amount, UUID articleId, String article, UUID correctsId, List<UUID> files,
-                       String step, String reasonCode, String reasonNote, boolean reasonVoice) {}
+                       String step, String reasonCode, String reasonNote, boolean reasonVoice, VoiceMine.Said message) {}
 
     public record Mine(List<Item> items) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final AnswerVoice voices;
+    private final VoiceMine messages;
 
-    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices) {
+    public MobileMine(JdbcTemplate jdbc, AppUserRepository users, AnswerVoice voices, VoiceMine messages) {
+        this.messages = messages;
         this.voices = voices;
         this.jdbc = jdbc;
         this.users = users;
@@ -55,7 +61,7 @@ public class MobileMine {
     @Transactional(readOnly = true)
     public Mine read(Authentication auth) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
-        return new Mine(jdbc.query("""
+        List<Item> items = new ArrayList<>(jdbc.query("""
                 select e.id, e.kind, e.project_id, e.status as state, null as state_label, e.captured_at, e.decided_at, d.full_name as decided_by, e.refuse_reason as reason,
                        case when e.done_quantity is not null then trim(to_char(e.done_quantity, 'FM999999999990.###'), '.') || ' ' || e.done_uom
                             when e.facture_id is not null then 'Facture ' || (select f.reference from facture f where f.id = e.facture_id)
@@ -90,12 +96,17 @@ public class MobileMine {
                  order by received_at desc, id limit ?
                 """, (rs, i) -> item(rs), me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS,
                 me.getOrgId(), me.getId(), DAYS, me.getOrgId(), me.getId(), DAYS, MAX));
+        messages.read(me, DAYS, MAX).forEach(m -> items.add(new Item(m.id(), "MESSAGE", m.projectId(), m.state(), null, m.saidAt(), m.endedAt(), m.endedBy(), m.said().closed(), null, m.note(), m.speaker(),
+                null, null, null, null, null, null, null, m.files(), null, null, null, false, m.said())));
+        return new Mine(items);
     }
 
-    /** The voice of the office, for the person who sent this entry or asked for this money. */
+    /** The voice of the office, for the person who sent this entry, asked for this money or said this message (id: of the question or of the answer). */
     @Transactional(readOnly = true)
     public AnswerVoice.Sound voice(Authentication auth, UUID id) {
         AppUser me = users.findByEmail(auth.getName()).orElseThrow();
+        Optional<AnswerVoice.Sound> said = messages.sound(me, id);
+        if (said.isPresent()) return said.get();
         boolean mine = !jdbc.queryForList("select 1 from site_entry where id = ? and author_id = ? union all select 1 from money_request where id = ? and asked_by = ?", id, me.getId(), id, me.getId()).isEmpty();
         return voices.read(me.getOrgId(), mine ? id : null);
     }
@@ -108,7 +119,7 @@ public class MobileMine {
                 rs.getString("reason"), rs.getString("result"), rs.getString("note"), rs.getString("party_name"), rs.getString("paper_ref"),
                 rs.getBigDecimal("quantity"), rs.getString("uom"), rs.getBigDecimal("amount"), rs.getObject("article_id", UUID.class),
                 rs.getString("article"), rs.getObject("corrects_id", UUID.class), files == null ? List.of() : List.of((UUID[]) files.getArray()),
-                rs.getString("step"), rs.getString("refuse_code"), RefuseReason.note(rs.getString("refuse_code"), rs.getString("reason")), rs.getBoolean("refuse_voice"));
+                rs.getString("step"), rs.getString("refuse_code"), RefuseReason.note(rs.getString("refuse_code"), rs.getString("reason")), rs.getBoolean("refuse_voice"), null);
     }
 
     private static Instant at(ResultSet rs, String column) throws SQLException {

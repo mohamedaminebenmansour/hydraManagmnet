@@ -31,10 +31,10 @@ import java.util.stream.Collectors;
 @Service
 public class VoiceQuery {
 
-    /** where: one line, where the message is. sound: the first one, to play from the line. became: what it became, in words. mine: I said it or added it.
+    /** coming: a file is still on the phone (T183). clock: the phone had a wrong hour. where: one line, where the message is. sound: the first one, to play from the line. became: what it became, in words. mine: I said it or added it.
      *  taken: somebody else has it in hand. */
     public record Row(UUID id, UUID projectId, String projectName, String source, String sender, UUID partyId, String kind, boolean urgent, String state, boolean late, String note, UUID sound, int sounds,
-                      int photos, Instant saidAt, String saidHow, Instant receivedAt, String addedBy, String where, String became, boolean mine, boolean taken) {}
+                      int photos, Instant saidAt, String saidHow, Instant receivedAt, String addedBy, String where, String became, boolean mine, boolean taken, boolean coming, boolean clock) {}
 
     public record Page(List<Row> items, long total, int page, int size, long open, long late) {}
 
@@ -86,7 +86,7 @@ public class VoiceQuery {
     private static final String ROWS = """
             select m.id, m.project_id, p.name as project_name, m.source, %s as sender, m.sender_id, m.party_id, m.kind, m.urgent, m.status, m.late, m.said_at, m.said_how, m.created_at, m.waits_since,
                    m.end_reason, m.added_by, m.heard_at, m.ended_at, coalesce(ab.full_name, ab.email) as added_name, coalesce(hb.full_name, hb.email) as held_name, coalesce(hr.full_name, hr.email) as heard_name,
-                   coalesce(eb.full_name, eb.email) as ended_name, coalesce(gb.full_name, gb.email) as given_name, m.given_at, m.given_word, x.note, x.sound, x.sounds, x.photos, l.became, m.held_by, m.org_id
+                   coalesce(eb.full_name, eb.email) as ended_name, coalesce(gb.full_name, gb.email) as given_name, m.given_at, m.given_word, x.note, x.sound, x.sounds, x.photos, l.became, m.held_by, m.org_id, coalesce(h.coming, false) as coming, coalesce(h.clock, false) as clock
               from site_message_now m join project p on p.id = m.project_id join app_user ab on ab.id = m.added_by
               left join app_user su on su.id = m.sender_id left join party sp on sp.id = m.party_id left join app_user hb on hb.id = m.held_by
               left join app_user hr on hr.id = m.heard_by left join app_user eb on eb.id = m.ended_by left join app_user gb on gb.id = m.given_by
@@ -96,6 +96,8 @@ public class VoiceQuery {
               left join lateral (select string_agg(case k.kind when 'NEED' then concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) else t.title end, ' ; ' order by k.created_at) filter (where r.status is distinct from 'CANCELLED') as became
                                    from site_message_link k left join site_request r on k.kind = 'NEED' and r.id = k.target_id left join ticket t on k.kind = 'PROBLEM' and t.id = k.target_id
                                   where k.message_id = m.id) l on true
+              left join lateral (select bool_or(h.files_expected > (select count(*) from site_message_part c where c.message_id = h.message_id and (c.phone_entry_id = h.id or c.sha256 = any (h.prints)))) as coming,
+                                        bool_or(h.kind = 'MESSAGE' and abs(h.clock_gap_seconds) > 300) as clock from site_message_phone h where h.message_id = m.id) h on true
              where m.org_id = ? and hydra_sees_message(m.id, ?)
             """.formatted(SENDER);
 
@@ -168,14 +170,14 @@ public class VoiceQuery {
         return new Row(rs.getObject("id", UUID.class), rs.getObject("project_id", UUID.class), rs.getString("project_name"), rs.getString("source"), rs.getString("sender"), rs.getObject("party_id", UUID.class),
                 rs.getString("kind"), rs.getBoolean("urgent"), rs.getString("status"), rs.getBoolean("late"), rs.getString("note"), rs.getObject("sound", UUID.class), rs.getInt("sounds"), rs.getInt("photos"),
                 instant(rs, "said_at"), rs.getString("said_how"), instant(rs, "created_at"), rs.getString("added_name"), where(rs), rs.getString("became"),
-                me.getId().equals(sender) || me.getId().equals(rs.getObject("added_by", UUID.class)), held != null && !held.equals(me.getId()));
+                me.getId().equals(sender) || me.getId().equals(rs.getObject("added_by", UUID.class)), held != null && !held.equals(me.getId()), rs.getBoolean("coming"), rs.getBoolean("clock"));
     }
 
     /** VM-7: one line for who said it and for who listens. */
     private static String where(ResultSet rs) throws SQLException {
         String held = rs.getString("held_name"), heard = rs.getString("heard_name"), became = rs.getString("became"), given = rs.getString("given_name");
         return switch (rs.getString("status")) {
-            case "OPEN" -> became != null ? "Commencé par " + held + "." : given != null ? "Confié à " + held + " par " + given + (heard == null ? ", pas encore écouté." : ".") : heard == null ? "Envoyé, pas encore écouté." : "Écouté par " + heard + (held == null || held.equals(heard) ? "." : ", pris par " + held + ".");
+            case "OPEN" -> rs.getBoolean("coming") && rs.getInt("sounds") == 0 ? "La voix est encore sur le téléphone de " + rs.getString("added_name") + ". Elle arrivera seule." : became != null ? "Commencé par " + held + "." : given != null ? "Confié à " + held + " par " + given + (heard == null ? ", pas encore écouté." : ".") : heard == null ? "Envoyé, pas encore écouté." : "Écouté par " + heard + (held == null || held.equals(heard) ? "." : ", pris par " + held + ".");
             case "ASKED" -> "Une question attend la réponse de " + rs.getString("sender") + ".";
             case "DONE" -> became == null ? "La demande a été retirée." : "Devenu : " + became + ".";
             case "ANSWERED" -> "Répondu par " + rs.getString("ended_name") + ".";
