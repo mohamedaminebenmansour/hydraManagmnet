@@ -207,6 +207,7 @@ Close the month in HYDRA and in the Excel: each difference has a name. Correct w
 **Done**: an invoice of 60 h against 52 h on the sheets says « 8 h à expliquer » before its validation.
 
 ### Step 19 — Three quantities side by side (T158)
+> Built on 25/12/2026, branch `feature/three-quantities`, D291, `docs/modules/project/quantites.md`. 
 **Why**: here a company loses money without seeing it: it pays the subcontractor 1 000 m and bills the client 900.
 **Do**: on the page of an article and as a tab of the chantier, one table: **bordereau · done on site · due to subcontractors · billed to the client**, with the gaps. The figures exist (`SiteWorkQuery`, `AccountQuery`, `MarketQuery`): **read, never stored**.
 **Rules**: a gap has words (« payé au sous-traitant, pas facturé au client : 100 ml »), one press opens the draft décompte or the attachement. Prices only for who has the right.

@@ -74,7 +74,7 @@ public class SiteWorkQuery {
     }
 
     /** « ML », « ml » and « m » are the same; « M³ » and « m3 » too. */
-    static String unit(String u) {
+    public static String unit(String u) {
         String s = u == null ? "" : Normalizer.normalize(u, Normalizer.Form.NFKD).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
         return "ml".equals(s) ? "m" : s;
     }

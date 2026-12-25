@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AskService } from '@app/shared/ui/ask.service';
 import { serverMessage } from '@app/core/services/bank.service';
@@ -65,6 +65,7 @@ export class MarketComponent {
   private readonly api = inject(MarketApi);
   private readonly proofs = inject(ProofsApi);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly msgs = inject(MessageService);
   private readonly asker = inject(AskService);
   private readonly auth = inject(AuthService);
@@ -194,7 +195,7 @@ export class MarketComponent {
   load(): void {
     this.failed.set(false);
     this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: d => { this.data.set(d); this.loadSigned(); },
+      next: d => { this.data.set(d); this.loadSigned(); this.asked(); },
       error: () => { this.data.set(null); this.failed.set(true); },
     });
   }
@@ -204,6 +205,13 @@ export class MarketComponent {
   }
 
   protected show(t: TabKey | undefined): void { if (t) this.tab.set(t); }
+
+  /** T158: « Ouvrir le décompte » of a gap opens the draft once, then the address is the page's own. */
+  private asked(): void {
+    if (this.route.snapshot?.queryParamMap?.get('decompte') !== '1') return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { decompte: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    setTimeout(() => this.openDecompte());
+  }
 
   protected openDecompte(): void { const d = this.data(); if (d?.rights.write) this.decompte().show(d, today(), this.signed()?.papers.find(p => p.decompteId === d.draftId)?.lines); }
 

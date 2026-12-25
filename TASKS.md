@@ -102,7 +102,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T149 | Road step 4: « À payer », one list and one total on every page, « On nous doit » (`docs/modules/cash/a-payer.md`, D275, V150) | claude | done, PR 274 | `feature/to-pay` | T155 |
 | T156 | Road step 3: « Demander le paiement », « service fait », three ready circuits by amount (`docs/modules/cash/demander-un-paiement.md`, D274, V149) | claude | done, PR 273 | `feature/ask-payment` | T155 |
 | T157 | Road step 8: « Mise en route », a company starts in one day (`docs/modules/platform/mise-en-route.md`, D279, V154) | claude | done, PR 278 | `feature/company-start` | T154 |
-| T158 | Road step 19: done on site, due to the subcontractors, billed to the client, side by side | — | todo | — | T155 |
+| T158 | Road step 19: done on site, due to the subcontractors, billed to the client, side by side | account2 | review | `feature/three-quantities` | T155 |
 | T159 | Road step 20: « Le dossier », the whole trace on one page and in one PDF | — | todo | — | T156 |
 | T160 | Road step 16: close the real month, correct the most frequent first | account2 | tool in review; the real month waits for the owner (O6, O9) | `feature/real-month` | T12 |
 | T161 | **Study: all the money of a subcontractor**, workers, machines, requests that climb, three company sizes, automatic / hybrid / manual, the law of 2025 (`docs/modules/subcontract/argent-du-sous-traitant.md`). Rules proposed, no code | account2 | review | `docs/design-plan` | T153 |
@@ -315,6 +315,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road step 19 (account2, 2026-12-25)** — T158, D291, branch `feature/three-quantities`. Bordereau, done, due to the subcontractors and billed side by side; each gap in words, with the button that opens the draft. Left: nothing of the step; the gap is not repeated on the home page on purpose. Next free: T175, D292, V165.
 - **Road step 18 (account2, 2026-12-25)** — T171, D290, V164, branch `feature/machines`. Machines: the year of each one, « En panne » to « Réparé », and the hours of a hired machine against its invoice. Pages `/engins`, card « Engin » on the invoice and the cash payment. Left: the same page in the phone app, maintenance plan, hour meter. Next free: T175, D291, V165.
 - **Road step 17 (account2, 2026-12-25)** — T170, D289, branch `feature/workers-by-trade`. Hours of the sheets added up by trade and by article for one month, ours, lent and the subcontractors' apart. Page `/heures`, back `field/WorkforceQuery`, no table. Left: several chantiers on one page. Next free: T175, D290, V164.
 - **Road step 16 (account2, 2026-12-25)** — T160, D288, V163, branch `feature/real-month`. The totals of the office Excel beside HYDRA on « Valider le mois »; each difference has a name; the most frequent ones are counted. Left: the real month itself (owner: O6, O9, backup), the five timed tasks. Next free: T175, D289, V164.

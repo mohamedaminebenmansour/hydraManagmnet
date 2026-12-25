@@ -116,6 +116,15 @@ public class MarketQuery {
         return new ArticleBill(quantity, amount, opening);
     }
 
+    /** T158: one market of the chantier, its articles, and what the site accepted for them (starting position included). write: may prepare a décompte. */
+    public record Side(Header head, List<Line> lines, Map<String, BigDecimal> site, boolean write) {}
+
+    /** T158 (docs/modules/project/quantites.md): the markets of the chantier this person sees, with the lines of their own page. */
+    public List<Side> sides(AppUser me, UUID projectId) {
+        boolean write = access.has(me, MarketAccess.WRITE) && access.sees(me, projectId, MarketAccess.WRITE);
+        return access.headers(me, MarketAccess.READ).stream().filter(h -> h.projectId().equals(projectId)).map(h -> new Side(h, lines(me, h), site(me, h), write)).toList();
+    }
+
     /** T94: the amount HT of the market, read by the delay and the money to claim. */
     public BigDecimal amountHt(AppUser me, Header h) {
         return lines(me, h).stream().map(Line::amount).reduce(BigDecimal.ZERO, BigDecimal::add);

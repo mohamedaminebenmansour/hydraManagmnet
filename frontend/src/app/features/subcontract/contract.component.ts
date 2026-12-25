@@ -176,7 +176,7 @@ export class ContractComponent {
   load(): void {
     this.failed.set(false);
     this.api.read(this.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: d => { this.data.set(d); this.loadInvoices(); },
+      next: d => { this.data.set(d); this.loadInvoices(); this.asked(); },
       error: () => { this.data.set(null); this.failed.set(true); },
     });
   }
@@ -188,6 +188,13 @@ export class ContractComponent {
 
   protected show(t: TabKey | undefined): void {
     if (t) void this.router.navigate([], { relativeTo: this.route, queryParams: { onglet: t === 'compte' ? null : t }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  /** T158: « Ouvrir l'attachement » of a gap opens the draft once. */
+  private asked(): void {
+    if (this.route.snapshot?.queryParamMap?.get('attachement') !== '1') return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { attachement: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    setTimeout(() => this.openAttachment());
   }
 
   protected openAttachment(r?: Record<string, unknown>): void {

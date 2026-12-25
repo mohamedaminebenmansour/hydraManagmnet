@@ -28,6 +28,7 @@ Chantiers and their team, the price schedule (bordereau) imported from Excel, th
 0b. `identite-article.md` — one identity for the article, who says two names are the same (T87)
 0d. `articles-a-la-main.md` — one article added, removed, priced or stopped by hand (T91)
 0e. `page-article.md` — everything of one article on one page (T115)
+0f. `quantites.md` — bordereau, done, due, billed side by side (T158), TQ1–TQ9, D291
 0c. `dossier-de-depart.md` — what is still missing on a new chantier, for who may complete it (T62)
 1. `docs/BORDEREAU-ANALYSIS.md` — structure and import rules
 2. `docs/plan-metier/40-BORDEREAU-VERS-ESTIMATION-PAR-ARTICLE.md` — later phase

@@ -423,6 +423,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D290 (25/12/2026, T171)**: a machine is said stopped in three answers, the mechanic has one screen without amounts, and « Réparé » counts the days lost. An invoice or a cash payment names the machine; the hours of the renter are read against the sheets before the validation (control `MACHINE_HOURS`, a reason is asked). New ready role `MECHANIC`, rights `MACHINE_READ` and `MACHINE_REPAIR`. `docs/modules/field/engins.md`.
 
+**D291 (25/12/2026, T158)**: four figures of each article on one page, each one read from its own page and never stored. A gap is a sentence with a button. Two lines of one contract on the same article, or another unit, are not compared; two subcontractors on one article are a question, not an accusation. The totals are in money, equal to the pages they come from. `docs/modules/project/quantites.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.
