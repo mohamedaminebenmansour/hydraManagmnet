@@ -86,6 +86,11 @@ public class ContractFacts {
         return read(SQL + " join sub_contract_check k on k.contract_id = f.contract_id and k.signed_at is not null where f.org_id = ? and f.kind = 'PAY' order by f.typed_at, f.id", orgId);
     }
 
+    /** T178: the notice for the material, of these contracts. */
+    Map<UUID, List<Fact>> notices(UUID orgId, UUID[] contracts) {
+        return read(SQL + " where f.org_id = ? and f.kind = 'NOTICE' and f.contract_id = any (?) order by f.typed_at, f.id", orgId, contracts);
+    }
+
     private Map<UUID, List<Fact>> read(String sql, Object... args) {
         Map<UUID, List<Fact>> out = new LinkedHashMap<>();
         jdbc.query(sql, rs -> {

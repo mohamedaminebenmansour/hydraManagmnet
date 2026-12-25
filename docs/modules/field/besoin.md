@@ -29,6 +29,7 @@
 - Tests: `need/SiteRequestTest` (each « Done » line, each rule, sent twice, two people at once, another company, another chantier, the subcontractor), `need.spec.ts`, `size-circuit.spec.ts`, `home.spec.ts`.
 
 ## Not done
+- Since T178 a request for a subcontractor says until which day we may bring it (`docs/modules/subcontract/horloge-du-materiel.md`).
 - The phone app does not send it yet: the page `/besoins` works in the browser of the phone, with a network. Offline needs the app.
 - « Il doit l'apporter lui-même » is said thing by thing since T165 (`docs/modules/subcontract/qui-apporte-quoi.md`).
 - Two things = two requests. Saturdays, Sundays and holidays count in the delays.

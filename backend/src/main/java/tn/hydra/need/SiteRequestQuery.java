@@ -10,6 +10,7 @@ import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.PaperFiles;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.subcontract.MaterialClock;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -36,7 +37,12 @@ public class SiteRequestQuery {
 
     /** state: DECIDE, SERVE, DONE, REFUSED, CANCELLED. where: the line of DM7. explain: a reason is still asked (DM5). amount: money only. */
     public record Row(UUID id, String kind, String what, BigDecimal quantity, String unit, UUID projectId, String projectName, LocalDate neededOn, boolean urgent, String askedBy, Instant askedAt,
-                      String forWhom, String state, String where, Instant since, boolean late, boolean explain, BigDecimal amount) {}
+                      String forWhom, String state, String where, Instant since, boolean late, boolean explain, BigDecimal amount, Clock clock) {
+        Row with(Clock c) { return new Row(id, kind, what, quantity, unit, projectId, projectName, neededOn, urgent, askedBy, askedAt, forWhom, state, where, since, late, explain, amount, c); }
+    }
+
+    /** T178: for a subcontractor, until when we may bring it by his contract. tone: ok, wait, bad (our last day has passed) or off (nothing is counted). */
+    public record Clock(String text, String tone, LocalDate due) {}
 
     public record Page(List<Row> items, long total, int page, int size, long open, long late) {}
 
@@ -68,13 +74,15 @@ public class SiteRequestQuery {
     private final SiteRequestAnswers answers;
     private final PaperFiles papers;
     private final AnswerVoice voices;
+    private final MaterialClock clocks;
 
-    public SiteRequestQuery(JdbcTemplate jdbc, AppUserRepository users, SiteRequestAnswers answers, PaperFiles papers, AnswerVoice voices) {
+    public SiteRequestQuery(JdbcTemplate jdbc, AppUserRepository users, SiteRequestAnswers answers, PaperFiles papers, AnswerVoice voices, MaterialClock clocks) {
         this.jdbc = jdbc;
         this.users = users;
         this.answers = answers;
         this.papers = papers;
         this.voices = voices;
+        this.clocks = clocks;
     }
 
     AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
@@ -186,8 +194,8 @@ public class SiteRequestQuery {
         int p = Math.max(page, 0), s = size <= 0 || size > 200 ? 50 : size;
         List<Object> args = new ArrayList<>();
         String from = where(me, f, args);
-        List<Row> rows = jdbc.query("select * " + from + " order by explain desc, (" + OPEN + ") desc, (" + OPEN + " and late) desc, urgent desc, needed_on nulls last, created_at desc, id limit " + s + " offset " + (long) p * s,
-                (rs, i) -> row(rs), args.toArray());
+        List<Row> rows = clocked(me, jdbc.query("select * " + from + " order by explain desc, (" + OPEN + ") desc, (" + OPEN + " and late) desc, urgent desc, needed_on nulls last, created_at desc, id limit " + s + " offset " + (long) p * s,
+                (rs, i) -> row(rs), args.toArray()));
         return jdbc.queryForObject("select count(*), count(*) filter (where " + OPEN + "), count(*) filter (where " + OPEN + " and late) " + from,
                 (rs, i) -> new Page(rows, rs.getLong(1), p, s, rs.getLong(2), rs.getLong(3)), args.toArray());
     }
@@ -244,7 +252,16 @@ public class SiteRequestQuery {
         boolean open = "DECIDE".equals(state) || "SERVE".equals(state);
         return new Row(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("what"), rs.getBigDecimal("quantity"), rs.getString("unit"), rs.getObject("project_id", UUID.class),
                 rs.getString("project_name"), rs.getObject("needed_on", LocalDate.class), rs.getBoolean("urgent"), rs.getString("asker"), instant(rs, "captured_at"), rs.getString("for_whom"), state,
-                where(rs, state), instant(rs, "since"), open && rs.getBoolean("late"), rs.getBoolean("explain"), rs.getBigDecimal("amount"));
+                where(rs, state), instant(rs, "since"), open && rs.getBoolean("late"), rs.getBoolean("explain"), rs.getBigDecimal("amount"), null);
+    }
+
+    /** T178 (MC10): the same day for everybody who reads the request. */
+    private List<Row> clocked(AppUser me, List<Row> rows) {
+        java.util.Map<UUID, MaterialClock.Wait> waits = clocks.of(me.getOrgId(), rows.stream().filter(r -> r.forWhom() != null).map(Row::id).toList());
+        return waits.isEmpty() ? rows : rows.stream().map(r -> {
+            MaterialClock.Wait w = waits.get(r.id());
+            return w == null ? r : r.with(new Clock(w.says(), switch (w.state()) { case OVERDUE, LATE -> "bad"; case WAITING -> "wait"; case BROUGHT -> "ok"; default -> "off"; }, w.due()));
+        }).toList();
     }
 
     /** DM7: one line. */
@@ -295,7 +312,7 @@ public class SiteRequestQuery {
         args.add(id);
         List<Row> found = jdbc.query("select * from (" + ROWS + ") x where id = ? and kind <> 'MONEY'", (rs, i) -> row(rs), args.toArray());
         if (found.isEmpty()) throw missing();
-        Row row = found.getFirst();
+        Row row = clocked(me, found).getFirst();
         return jdbc.queryForObject("""
                 select r.*, i.name as item_name, i.uom, r.asked_by = ? as mine,
                        (select min(b.article_label) from bordereau_article b where b.org_id = r.org_id and b.project_id = r.project_id and b.article_key = r.article_id::text) as article,

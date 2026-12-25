@@ -126,6 +126,7 @@
 /api/subcontracts/{id}/facts/amendment/{amendment} = sub_amendment
 /api/subcontracts/{id}/facts/days/{days} = sub_day_added
 /api/subcontracts/{id}/facts/{fact} = sub_contract_fact
+/api/subcontracts/{id}/waits/{request} = site_request
 /api/tags/{id} = tag
 /api/tax-rates/{id} = tax_rate
 /api/tickets/{id} = ticket

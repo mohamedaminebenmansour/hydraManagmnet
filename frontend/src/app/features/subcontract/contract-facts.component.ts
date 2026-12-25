@@ -10,6 +10,7 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { moneyText } from '@app/shared/ui/money.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { ContractDaysComponent } from './contract-days.component';
+import { MaterialWaitsComponent } from './material-waits.component';
 import { FactRowComponent } from './fact-row.component';
 import { FactLine, FactPage, FactRequest, FactRow, FactsApi, requestOf, rowOf } from './facts.api';
 
@@ -19,7 +20,7 @@ type Mode = { is: 'COPY' } | { is: 'CORRECT'; line: FactLine } | { is: 'AMEND' }
 /** T177 (docs/modules/subcontract/contrat-faits.md): « Ce que dit le contrat », beside the signed paper. The paper wins: nothing here changes it. */
 @Component({
   selector: 'app-contract-facts',
-  imports: [ButtonComponent, ContractDaysComponent, ControlPointsComponent, DateInputComponent, ErrorComponent, FactRowComponent, FieldComponent, StatusComponent],
+  imports: [ButtonComponent, ContractDaysComponent, ControlPointsComponent, DateInputComponent, ErrorComponent, FactRowComponent, FieldComponent, MaterialWaitsComponent, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h2>Ce que dit le contrat</h2>
@@ -29,7 +30,8 @@ type Mode = { is: 'COPY' } | { is: 'CORRECT'; line: FactLine } | { is: 'AMEND' }
       @else if (!p.scan) { <p><hydra-status tone="wait" label="Papier absent" /> Le contrat est marqué signé, mais son papier n'est pas dans HYDRA. Ajoutez-le plus bas.</p> }
       @for (e of p.early; track e) { <p><hydra-status tone="wait" label="Avant la signature" /> {{ e }}</p> }
 
-      @if (p.signed) { <app-contract-days [contract]="contract()" [page]="p" (changed)="after()" /> }
+      @if (p.signed) { <app-contract-days [contract]="contract()" [page]="p" (changed)="after()" />
+        <app-material-waits [contract]="contract()" [mark]="p" (changed)="after()" /> }
       @if (p.pay) { <p>{{ p.pay }}.</p> }
       @if (p.late; as l) {
         <div class="late" role="group" aria-label="Retard">

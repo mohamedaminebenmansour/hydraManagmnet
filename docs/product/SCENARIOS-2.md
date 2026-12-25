@@ -359,3 +359,47 @@ Played with `frontend/e2e/stories/30-contract-facts.mjs`: three contracts with i
 | After « Enregistrer » the page stayed far below the answers, on another part of the contract | The page goes back to the beginning of the answers |
 
 **Not tried**: a real contract (all figures are invented), a lawyer's reading, three years of contracts on one chantier.
+
+## Step 31 — The clock of material: who waits for whom (T178)
+Played with `frontend/e2e/stories/31-material-clock.mjs`: he spoke 14 days ago, his contract gives 10 days, the office listens today; three contracts with invented figures, on the real server and the real pages.
+<!-- 31 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | HYDRA | the contract is not signed yet: no clock | null | OK |
+| good | Bureau | listens today to a voice said 14 days ago, and makes the request | À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | Magasinier | opens the request: until when we may bring it | À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Magasinier | gives 2 of 3: the thing is not there yet | 204; À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Déjà apporté : 2 sur 3. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Magasinier | gives the last one and presses twice | 204, 204; Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | HYDRA | proposes the days, with the sheets | 4 days, 10 days of a stopped worker; the end: Fin prévue le 29/12/2026, reste 4 jours. | OK |
+| good | Chef de projet | one touch from « À faire » to the days | 4 jours à ajouter à son délai ? 22/12/2026 5 personnes à l'arrêt (attente) 23/12/2026 5 personnes à l'arrêt (attente) 24/12/2026 5 personnes au travail 25/12/2026 il n'est pas sur la feuille 10 journé | OK |
+| mistake | Conducteur | adds the days without the right | 403 Vous n'avez pas cette permission | OK |
+| mistake | Chef de projet | says no without a reason | 400 Écrivez pourquoi, en quelques mots. | OK |
+| mistake | Chef de projet | chooses days when nobody waited | 400 Choisissez des jours entre le 22/12/2026 et le 25/12/2026. | OK |
+| mistake | Chef de projet | opens « Seulement une partie » and closes the page | Fin prévue le 29/12/2026, reste 4 jours. | OK |
+| mistake | Chef de projet and gérante | press « Ajouter 4 jours » at the same second, twice each | 1 decision; Fin prévue le 02/01/2027 (4 jours ajoutés), reste 8 jours. | OK |
+| good | HYDRA | keeps the stopped workers, without an amount | Jours ajoutés, du 22/12/2026 au 25/12/2026, par Gérante Un. 10 journées d'ouvrier à l'arrêt, à payer d'après son contrat : le prix n'est pas écrit, à décider avec lui. | OK |
+| mistake | ST-4 | asks 2 days before, the contract says 10 | À apporter au plus tard le 04/01/2027. Demandé le 25/12/2026. Demandé 2 jours avant, le contrat dit 10 : l'attente jusqu'au 04/01/2027 n'est pas de notre côté. | OK |
+| good | Magasinier | gives it the same day all the same | Apporté le 25/12/2026, au plus tard le 04/01/2027 : à temps. Demandé le 25/12/2026. Demandé 2 jours avant, le contrat dit 10 : l'attente jusqu'au 04/01/2027 n'est pas de notre côté. | OK |
+| good | ST-4 | asks 12 days before | À apporter au plus tard le 06/01/2027. Demandé le 25/12/2026. | OK |
+| good | Magasinier | gives it before the day | Apporté le 25/12/2026, au plus tard le 06/01/2027 : à temps. Demandé le 25/12/2026. | OK |
+| good | HYDRA | a thing that he brings by his contract | Son contrat dit que c'est à lui de l'apporter : ses jours d'attente ne sont pas de notre côté. | OK |
+| good | HYDRA | a contract that says nothing of the notice | Son contrat ne dit pas combien de jours avant il doit demander : aucun jour n'est compté. | OK |
+| good | HYDRA | a request for our own team | null | OK |
+| mistake | Chef de chantier | chose the wrong subcontractor, removes the request and makes it again | ST-4 had 4 lines, now 3; ST-5 has 2 | OK |
+| mistake | Conducteur | asks 2 days of rain, on days we were already late | Fin prévue le 02/01/2027 (4 jours ajoutés), reste 8 jours. | OK |
+| mistake | Magasinier | takes the exit back after the decision | 200; À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Déjà apporté : 2 sur 3. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | Magasinier | gives the right one the same day | Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Chef de projet | said yes, then learns that the team worked elsewhere | Jours refusés, par Chef Projet Un : L'équipe posait ailleurs. Fin prévue le 31/12/2026 (2 jours ajoutés), reste 6 jours. | OK |
+| mistake | Chef de chantier | 3 is typed as 30: 3 given, the storekeeper ends the request with a word | À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Déjà apporté : 3 sur 30. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. → 204; Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours | OK |
+| mistake | Fournisseur | the paper says 40, the truck brings 36 | À apporter au plus tard le 23/12/2026 : 2 jours de retard de notre côté. Déjà apporté : 36 sur 40. Demandé le 13/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | Fournisseur | brings the 4 that were missing | Apporté le 25/12/2026, au plus tard le 23/12/2026 : 2 jours de retard de notre côté. Demandé le 13/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | HYDRA | the same words on the request, the list and the contract | Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Another company, another chantier, storekeeper | try the address directly | 404 Contrat de sous-traitance introuvable. ; 403 Vous n'avez pas cette permission ; 404 Contrat de sous-traitance introuvable. ; 403 Vous n'avez pas cette permission | OK |
+| technical | Gérante | decides for a request that does not exist | 404 Demande introuvable pour ce contrat. | OK |
+| good | HYDRA | the history of the decisions | SUBCONTRACT_WAIT_DECIDED, SUBCONTRACT_DAYS_ASKED, SUBCONTRACT_DAYS_DECIDED, SUBCONTRACT_DAYS_DECIDED | OK |
+| good | HYDRA | no amount was taken by the clock | 0 late amount | OK |
+<!-- /31 -->
+
+The scenarios found no fault in this step. Two limits to know: the day 24/12 had people at work and is still in the four days proposed (the page shows it; a person takes « Seulement une partie »); a request ended by a word is « brought » the day of the word.
+
+**Not tried**: a real contract and a real dispute; a word of a Friday evening (question Y-10); public holidays (the days are calendar days, Y-07).

@@ -38,6 +38,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
         <div class="all">
           <p class="where"><hydra-status [tone]="look(r).tone" [label]="look(r).label" />@if (r.urgent) { <hydra-status tone="bad" label="Urgent" /> }<strong>{{ r.where }}</strong></p>
           <p class="hint">{{ r.projectName }} · demandé par {{ r.askedBy }} le {{ day(r.askedAt) }}@if (r.neededOn) { · pour le {{ date(r.neededOn) }} }@if (r.forWhom) { · pour {{ r.forWhom }} }</p>
+          @if (r.clock; as c) { <p class="clock" [class.bad]="c.tone === 'bad'"><hydra-icon name="late" /> {{ c.text }}</p> }
           @if (d(); as d) {
             @if (d.article) { <p><b>Pour :</b> {{ d.article }}</p> }
             @if (d.item && d.item !== r.what) { <p><b>Matériel :</b> {{ d.item }}</p> }
@@ -110,6 +111,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
     h3, p { margin: 0; }
     h3 { font-size: var(--hy-text); }
     .where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-l); overflow-wrap: anywhere; }
+    .clock { overflow-wrap: anywhere; }
     .hint, small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     audio { width: 100%; }
     .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--hy-2); }

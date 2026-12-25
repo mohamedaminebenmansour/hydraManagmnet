@@ -372,6 +372,7 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-07 | Les délais d'un contrat de sous-traitance se comptent-ils en jours du calendrier ou en jours ouvrés ? (T177) | G, avocat | Jours du calendrier, comme sur le papier étudié | Code (petit : `ContractClock`) |
 | Y-08 | Des paliers de retard : une part de la garantie, ou du contrat ? Que se passe-t-il au-delà du dernier palier ? (T177) | G, avocat | Part de la garantie ; le dernier palier reste | Code (petit) |
 | Y-09 | Peut-on déduire un retard, promettre des ouvriers payés pendant notre retard, ou ne payer qu'après le client ? (T177) | Avocat | HYDRA calcule et prévient ; une personne décide ; aucune règle de droit n'est affirmée | « Contrôles » |
+| Y-10 | Un message reçu le vendredi soir : le délai pour apporter commence-t-il le vendredi ou le jour ouvré suivant ? (T178) | Gérant | Le vendredi : le jour où il a parlé | le contrat du sous-traitant |
 
 ## Z. Déjà répondu ou mis de côté
 

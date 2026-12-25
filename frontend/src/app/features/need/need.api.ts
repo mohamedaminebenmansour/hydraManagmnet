@@ -16,6 +16,8 @@ export interface NeedAnswer { code: string; tone: 'good' | 'look'; text: string 
 export interface NeedRow {
   id: string; kind: NeedKind; what: string; quantity: number | null; unit: string | null; projectId: string; projectName: string; neededOn: string | null; urgent: boolean; askedBy: string; askedAt: string;
   forWhom: string | null; state: NeedState; where: string; since: string | null; late: boolean; explain: boolean; amount: number | null;
+  /** T178: made for a subcontractor, until when we may bring it by his contract. */
+  clock?: { text: string; tone: 'ok' | 'wait' | 'bad' | 'off'; due: string | null } | null;
 }
 export interface NeedPage { items: NeedRow[]; total: number; page: number; size: number; open: number; late: number }
 export interface NeedAct { kind: 'EXIT' | 'TRANSFER' | 'ORDER' | 'DAY' | 'WORD'; quantity: number | null; text: string | null; day: string | null; orderId: string | null; by: string; at: string; live: boolean }

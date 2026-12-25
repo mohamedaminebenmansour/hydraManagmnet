@@ -1208,6 +1208,8 @@ status = Réponse | ASKED:Demandé, ACCEPTED:Accepté, REFUSED:Refusé
 decision = Motif de la réponse
 decided_by = Décidé par | ref:app_user
 decided_at = Décidé le | time
+request_id = -
+idle_people = Journées d'ouvrier à l'arrêt | number
 
 [sub_supply_term] Qui apporte quoi (title = kind)
 project_id = -
