@@ -26,9 +26,9 @@ public class SiteDayQuery {
 
     public record Filter(UUID projectId, LocalDate from, LocalDate to, String q) {}
 
-    /** Hours of the line = quantity × hours. team null = our people or our machine. */
+    /** Hours of the line = quantity × hours. team null = our people or our machine; lentTo: ours, working for this subcontractor (FJ17). */
     public record Line(String kind, UUID resourceId, String name, BigDecimal quantity, BigDecimal hours, String idleReason, UUID articleId, String article,
-                       BigDecimal fuel, UUID contractId, String team) {}
+                       BigDecimal fuel, UUID contractId, String team, UUID lentId, String lentTo) {}
 
     /** A quantity said the same day on the same chantier, with its state in « Saisies de terrain ». */
     public record Work(UUID entryId, String article, BigDecimal quantity, String uom, String status) {}
@@ -76,13 +76,13 @@ public class SiteDayQuery {
     public byte[] export(AppUser me, Filter f) {
         List<Object> args = new ArrayList<>();
         String where = where(me, f, args);
-        List<Object[]> rows = jdbc.query("select d.day, p.name, r.kind, r.name, l.quantity, l.hours, l.quantity * l.hours, l.idle_reason, " + ARTICLE + ", l.fuel_litres, " + TEAM + ", " + SAID + ", a.full_name, d.note, k.name"
+        List<Object[]> rows = jdbc.query("select d.day, p.name, r.kind, r.name, l.quantity, l.hours, l.quantity * l.hours, l.idle_reason, " + ARTICLE + ", l.fuel_litres, " + TEAM + ", " + SAID + ", a.full_name, d.note, k.name, " + LENT
                 + FROM + " join site_day_line l on l.day_id = d.id join site_resource r on r.id = l.resource_id" + where + ORDER + ", l.position limit 20000",
                 (rs, i) -> new Object[] {rs.getDate(1).toLocalDate(), rs.getString(2), "PEOPLE".equals(rs.getString(3)) ? "Personnes" : "Engin", rs.getString(4),
                         rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBigDecimal(7), rs.getString(8) == null ? null : IDLE.get(rs.getString(8)), rs.getString(9),
-                        rs.getBigDecimal(10), rs.getString(11), rs.getString(12), rs.getString(13), rs.getString(14), rs.getString(15)}, args.toArray());
+                        rs.getBigDecimal(10), rs.getString(11), rs.getString(12), rs.getString(13), rs.getString(14), rs.getString(15), rs.getString(16)}, args.toArray());
         return ExcelTable.write("Fiches du jour", new String[] {"Jour", "Chantier", "Type", "Métier ou engin", "Nombre", "Heures chacun", "Total heures",
-                "Arrêt", "Article", "Gasoil (litres)", "Équipe d'un sous-traitant", "Conditions", "Écrite par", "Note", "Équipe"}, rows);
+                "Arrêt", "Article", "Gasoil (litres)", "Équipe d'un sous-traitant", "Conditions", "Écrite par", "Note", "Équipe", "Prêté à"}, rows);
     }
 
     public Sheet sheet(AppUser me, UUID id) {
@@ -90,10 +90,10 @@ public class SiteDayQuery {
         String where = where(me, new Filter(null, null, null, null), args) + " and d.id = ?";
         args.add(id);
         Row day = read(me, where, args).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("DAY_NOT_FOUND", "Fiche introuvable."));
-        List<Line> lines = jdbc.query("select r.kind, r.id, r.name, l.quantity, l.hours, l.idle_reason, l.article_id, " + ARTICLE + ", l.fuel_litres, l.contract_id, " + TEAM + """
+        List<Line> lines = jdbc.query("select r.kind, r.id, r.name, l.quantity, l.hours, l.idle_reason, l.article_id, " + ARTICLE + ", l.fuel_litres, l.contract_id, " + TEAM + ", l.lent_contract_id, " + LENT + """
                   from site_day_line l join site_resource r on r.id = l.resource_id where l.org_id = ? and l.day_id = ? order by l.position
                 """, (rs, i) -> new Line(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBigDecimal(4), rs.getBigDecimal(5), rs.getString(6),
-                rs.getObject(7, UUID.class), rs.getString(8), rs.getBigDecimal(9), rs.getObject(10, UUID.class), rs.getString(11)), me.getOrgId(), id);
+                rs.getObject(7, UUID.class), rs.getString(8), rs.getBigDecimal(9), rs.getObject(10, UUID.class), rs.getString(11), rs.getObject(12, UUID.class), rs.getString(13)), me.getOrgId(), id);
         return new Sheet(day, lines, works(me, day.projectId(), day.day()), conditions.of(me.getOrgId(), id));
     }
 
@@ -150,6 +150,7 @@ public class SiteDayQuery {
             (select concat_ws(' — ', nullif(trim(b.article_no), ''), b.designation) from bordereau_line b join bordereau_version v on v.id = b.version_id
               where b.org_id = l.org_id and b.article_id = l.article_id order by v.status = 'ACTIVE' desc, v.version_no desc limit 1)""" + " ";
     private static final String TEAM = "(select t.name from sub_contract c join party t on t.id = c.party_id where c.id = l.contract_id) ";
+    private static final String LENT = "(select t.name from sub_contract c join party t on t.id = c.party_id where c.id = l.lent_contract_id) ";
     private static final String SAID = "(select string_agg(c.label, ', ' order by c.sort_order) from site_day_condition y join site_condition c on c.id = y.condition_id where y.day_id = d.id)";
     private static final String FROM = """
              from site_day d join project p on p.id = d.project_id join app_user a on a.id = d.created_by left join site_team k on k.id = d.team_id

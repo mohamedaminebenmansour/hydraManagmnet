@@ -151,7 +151,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_condition` | V127 | field | — |  |
 | `site_day` | V126 | field | article, mobile |  |
 | `site_day_condition` | V127 | field | — |  |
-| `site_day_line` | V126 | field | article, mobile |  |
+| `site_day_line` | V126 | field | article, mobile, subcontract |  |
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_entry` | V76 | field | article, cash, mobile, period, process |  |
 | `site_media` | V76 | field | cash, mobile |  |
@@ -160,7 +160,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_request` | V153 | need | process, timeline |  |
 | `site_request_act` | V153 | need | — |  |
 | `site_request_photo` | V153 | need | — |  |
-| `site_resource` | V126 | field | article, mobile, need |  |
+| `site_resource` | V126 | field | article, mobile, need, subcontract |  |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | mobile, timeline |  |
 | `site_team_line` | V151 | field | — |  |

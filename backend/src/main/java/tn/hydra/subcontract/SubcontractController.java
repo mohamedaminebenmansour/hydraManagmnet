@@ -42,6 +42,7 @@ import java.util.UUID;
  *   DELETE /api/subcontracts/attachments/{aid}?version= abandon a draft
  *   GET    /api/subcontracts/{id}/candidates          documents that may be linked (« pour qui ? »)
  *   POST   /api/subcontracts/{id}/charges             link one
+ *   POST   /api/subcontracts/{id}/charges/ready       link all that needs no question (T168)
  *   PUT    /api/subcontracts/charges/{cid}            decide (Déduire, Offert, À décider)
  *   DELETE /api/subcontracts/charges/{cid}?version=   unlink
  */
@@ -224,6 +225,12 @@ public class SubcontractController {
     @PreAuthorize(WRITE)
     public Created link(@PathVariable UUID id, @RequestBody ChargeService.LinkRequest body, Authentication auth) {
         return new Created(charges.link(access.me(auth), id, body));
+    }
+
+    @PostMapping("/{id}/charges/ready")
+    @PreAuthorize(WRITE)
+    public java.util.Map<String, Integer> linkReady(Authentication auth, @PathVariable UUID id) {
+        return java.util.Map.of("linked", charges.linkReady(access.me(auth), id));
     }
 
     @PutMapping("/charges/{cid}")

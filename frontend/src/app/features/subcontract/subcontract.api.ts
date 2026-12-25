@@ -68,9 +68,13 @@ export interface Attachment {
   validatedBy: string | null; validatedAt: string | null; version: number; lines: Qty[];
 }
 
+/** LENT: our machine, our people or our fuel, said on the sheet of the day (T168). */
+export type Source = 'STOCK' | 'PAYMENT' | 'LENT';
 export interface Charge {
-  id: string; source: 'STOCK' | 'PAYMENT'; refId: string; date: string | null; label: string; who: string | null; quantity: number | null; unit: string | null;
+  id: string; source: Source; refId: string; date: string | null; label: string; who: string | null; quantity: number | null; unit: string | null;
   unitPrice: number | null; amount: number; decision: Decision; note: string | null; cancelled: boolean; decidedBy: string | null; version: number;
+  /** What the sheet of the day says today, when it changed since; 0 = no longer there. */
+  sheetNow?: number | null;
 }
 
 /** COVERED: inside the starting position, not counted again; OPENING: the total paid before HYDRA (T55). */
@@ -107,10 +111,12 @@ export interface Detail {
 }
 
 export interface Candidate {
-  source: 'STOCK' | 'PAYMENT'; refId: string; date: string; label: string; who: string | null; quantity: number | null; unit: string | null;
+  source: Source; refId: string; date: string; label: string; who: string | null; quantity: number | null; unit: string | null;
   amount: number | null; price: number | null; priceRule: string | null; mine: boolean;
   /** T165: what the link will write, the words of his contract (null without a table), and whether the contract fixes the price. */
   decision?: Decision; said?: string | null; fixed?: boolean;
+  /** This may already be counted another way: a sentence. */
+  doubt?: string | null;
 }
 
 export interface LineRequest { id: string | null; code: string | null; designation: string; unit: string; quantity: number | null; unitPrice: number | null; articleId?: string | null }
@@ -203,6 +209,8 @@ export class SubcontractApi {
   decide(cid: string, r: { decision: Decision; unitPrice: number | null; note: string | null; version: number }): Observable<void> {
     return this.http.put<void>(`${this.base}/charges/${cid}`, r);
   }
+  /** Links all that needs no question. */
+  linkReady(id: string): Observable<{ linked: number }> { return this.http.post<{ linked: number }>(`${this.base}/${id}/charges/ready`, {}); }
   unlink(cid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/charges/${cid}`, { params: { version } }); }
   advance(id: string): Observable<AdvancePage> { return this.http.get<AdvancePage>(`${this.base}/${id}/advance`); }
   changeAdvance(id: string, r: { way: AdvanceWay; share: number | null; fixed: number | null; reason: string | null; version: number }): Observable<void> {

@@ -59,7 +59,7 @@ public final class Account {
         BigDecimal worksTtc = works.add(vat);
         BigDecimal contractTtc = planned.add(t.pricesHt() ? percent(planned, t.vatRate()).add(money(t.vatLater())) : BigDecimal.ZERO);
         BigDecimal retention = t.received() ? BigDecimal.ZERO.setScale(3) : percent(worksTtc, t.retentionRate());
-        BigDecimal supplied = total(charges, "STOCK", "DEDUCT");
+        BigDecimal supplied = total(charges, "STOCK", "DEDUCT").add(total(charges, "LENT", "DEDUCT"));   // material, and our machines and people lent (QA-8)
         BigDecimal paidForHim = total(charges, "PAYMENT", "DEDUCT");
         BigDecimal due = worksTtc.subtract(retention).subtract(supplied).subtract(paidForHim);
         BigDecimal out = money(paid).add(money(inCircuit));

@@ -173,9 +173,10 @@ public class ContractService {
         Boolean used = jdbc.queryForObject("""
                 select exists (select 1 from sub_attachment where contract_id = ? and status = 'VALIDATED')
                     or exists (select 1 from sub_charge where contract_id = ? and archived_at is null)
-                """, Boolean.class, id, id);
+                    or exists (select 1 from site_day_line where lent_contract_id = ?)
+                """, Boolean.class, id, id, id);
         if (Boolean.TRUE.equals(used)) {
-            throw new BusinessRuleException("SUBCONTRACT_USED", "Ce contrat a un attachement validé ou une déduction : il ne se supprime pas.");
+            throw new BusinessRuleException("SUBCONTRACT_USED", "Ce contrat a un attachement validé, une déduction, ou un engin prêté sur une fiche du jour : il ne se supprime pas.");
         }
         jdbc.update("update sub_attachment set archived_at = now() where contract_id = ? and org_id = ? and archived_at is null", id, me.getOrgId());
         jdbc.update("update sub_contract set archived_at = now(), version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",

@@ -23,7 +23,7 @@ import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
 import { Candidate, Charge, Decision, Detail, InvoiceBoard, SubcontractApi } from './subcontract.api';
-import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText } from './subcontract-words';
+import { DECISIONS, SOURCES, STATES, qtyText, rateText, readNumber, releasedText, SOURCE_ICONS, handedWords, priceMissing } from './subcontract-words';
 import { LawPapersComponent } from './law-papers.component';
 import { SupplyTableComponent } from './supply-table.component';
 import { StartMarkComponent } from '@app/features/depart/start-mark.component';
@@ -80,6 +80,7 @@ export class ContractComponent {
   protected readonly states = STATES;
   protected readonly decisions = DECISIONS;
   protected readonly sources = SOURCES;
+  protected readonly sourceIcons = SOURCE_ICONS;
   protected readonly day = dateText;
   protected readonly qty = qtyText;
   protected readonly abs = Math.abs;
@@ -116,7 +117,7 @@ export class ContractComponent {
     out.push(
       { label: c.receivedOn ? `Retenue de garantie ${releasedText(c.receivedOn, c.releaseBasis, c.releaseRef, dateText)}` : `Retenue de garantie ${rateText(c.retentionRate)}`,
         amount: a.retention, minus: true },
-      { label: 'Fourni par nous', amount: a.supplied, minus: true, tab: 'deductions', note: before(d.opening?.supplied) },
+      { label: 'Fourni ou prêté par nous', amount: a.supplied, minus: true, tab: 'deductions', note: before(d.opening?.supplied) },
       { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions', note: before(d.opening?.paidFor) },
       { label: 'Dû au sous-traitant', amount: a.due, strong: true },
       { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements', note: a.advanceGiven ? `dont ${this.money(a.advanceGiven)} d'avance` : before(d.opening?.paid) },
@@ -233,14 +234,17 @@ export class ContractComponent {
     });
   }
 
-  /** ST14 + ST16: « 1 sortie de stock remise à X et 1 paiement fait pour lui, pas encore rattachés à son compte. » */
-  protected readonly handedText = computed(() => {
-    const d = this.data()!, given = d.handed.filter(c => c.source === 'STOCK').length, paid = d.handed.length - given;
-    const parts = [given ? (given === 1 ? '1 sortie de stock remise' : `${given} sorties de stock remises`) + ` à ${d.contract.partyName}` : '',
-      paid ? (paid === 1 ? '1 paiement fait' : `${paid} paiements faits`) + (given ? ' pour lui' : ` pour ${d.contract.partyName}`) : ''].filter(Boolean);
-    const one = d.handed.length === 1, female = one && given === 1;
-    return `${parts.join(' et ')}, pas encore ${one ? (female ? 'rattachée' : 'rattaché') : (paid ? 'rattachés' : 'rattachées')} à son compte.`;
-  });
+  protected readonly handedText = computed(() => handedWords(this.data()!.handed, this.data()!.contract.partyName));
+  /** QA-9: what one press can link: his contract says it all. The server decides again. */
+  protected readonly ready = computed(() => (this.data()?.handed ?? []).filter(c => !c.doubt && (c.decision === 'DEDUCT' && c.fixed || c.decision === 'OFFERED' && c.source === 'LENT')).length);
+
+  protected attachReady(): void {
+    this.busy.set('ready');
+    this.api.linkReady(this.data()!.contract.id).subscribe({
+      next: r => { this.busy.set(''); this.msgs.add({ severity: 'success', summary: r.linked === 1 ? '1 ligne rattachée' : `${r.linked} lignes rattachées` }); this.load(); },
+      error: e => { this.busy.set(''); this.msgs.add({ severity: 'error', summary: 'Non rattaché', detail: serverMessage(e, 'Réessayez.'), life: 10000 }); },
+    });
+  }
 
   protected openRelease(): void {
     this.release().show(this.data()!, new Date().toLocaleDateString('sv-SE', { timeZone: 'Africa/Tunis' }));
@@ -298,7 +302,7 @@ export class ContractComponent {
   /** ST14: one click links the exit at the price shown; the contract rule then says whether it is deducted (ST7). */
   protected attach(c: Candidate): void {
     const price = c.source === 'PAYMENT' ? null : readNumber(this.handedPrice(c));
-    if (c.source === 'STOCK' && (price == null || price < 0)) {
+    if (priceMissing(c, price)) {
       this.msgs.add({ severity: 'warn', summary: 'Prix manquant', detail: `Indiquez le prix unitaire de « ${c.label} ».` });
       return;
     }
@@ -310,7 +314,7 @@ export class ContractComponent {
   }
 
   protected chargeWhat(c: Charge): string {
-    return c.source === 'STOCK' ? `${qtyText(c.quantity)} ${c.unit ?? ''} × ${moneyText(c.unitPrice)}` : (c.who ?? 'Paiement');
+    return c.source === 'PAYMENT' ? c.who ?? 'Paiement' : `${qtyText(c.quantity)} ${c.unit ?? ''}` + (c.unitPrice == null ? '' : ` × ${moneyText(c.unitPrice)}`);
   }
 
   private params(b: { amount: number; label: string } | null): Record<string, string> | undefined {

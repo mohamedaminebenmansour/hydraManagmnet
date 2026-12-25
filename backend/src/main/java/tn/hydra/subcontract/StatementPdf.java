@@ -184,8 +184,8 @@ final class StatementPdf {
         for (ChargeRow c : rows) {
             t.addCell(text(c.date() == null ? "" : DAY.format(c.date())));
             t.addCell(text(SubcontractWords.source(c.source())));
-            String what = "STOCK".equals(c.source())
-                    ? c.label() + " : " + AttachmentService.qty(c.quantity()) + " " + c.unit() + " × " + Money.number(c.unitPrice())
+            String what = !"PAYMENT".equals(c.source())
+                    ? c.label() + " : " + AttachmentService.qty(c.quantity()) + " " + c.unit() + (c.unitPrice() == null ? "" : " × " + Money.number(c.unitPrice()))
                     : c.label() + (c.who() == null ? "" : " · " + c.who());
             t.addCell(text(what + (c.cancelled() ? " (paiement annulé)" : "")));
             t.addCell(text(c.cancelled() ? "Ne compte pas" : SubcontractWords.decision(c.decision())));

@@ -174,6 +174,7 @@ A backup restored once for real. An empty company and one filled with invented d
 **Do**: on a line of the sheet of the day, « Pour qui ? » (OM3). Hours × price of the contract = a deduction **proposed**, with its day and its author; he sees it the same week. Fuel the same way. A third source beside STOCK and PAYMENT in `sub_charge`.
 **Trap**: `contract_id` of a line means « these are **his** people » (FJ14). « Ours, lent to him » needs its own field, never the same one.
 **Done**: 20 h of excavator at 90 = 1 800 proposed once; contested, it is not deducted.
+> Built on 25/12/2026, branch `feature/lent-to-him`, D284, V159: FJ17 and QA-8 to QA-11. « Contested » by the subcontractor himself comes with step 15; until then a person of the office does not link it, or writes « Offert ».
 
 ### Step 13 — True delivery (T143)
 Specified: `docs/modules/stock/suivi-materiel.md`, `suivi-ecrans.md`, D265. Written on the paper, counted, refused; who signed; straight to a subcontractor; one truck divided.

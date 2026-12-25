@@ -149,17 +149,18 @@
             @if (d.rights.write) { <div class="bar"><hydra-button icon="add" label="Ajouter une déduction" (press)="charge().show(d.contract.id)" /></div> }
             @if (d.handed.length) {
               <h2 class="sub">Pour {{ d.contract.partyName }}, pas encore rattaché</h2>
-              <p class="hint">Sorties de stock remises à son nom et paiements faits pour lui sur ce chantier. Rattachés, ils suivent la règle du contrat :
-                HYDRA ne déduit jamais seul.</p>
+              <p class="hint">Sorties de stock à son nom, engins et équipes prêtés sur les fiches du jour, paiements faits pour lui. Rattachés, ils suivent son contrat : HYDRA ne déduit jamais seul.</p>
+              @if (d.rights.write && ready() > 1) { <div class="bar"><hydra-button icon="add" [label]="'Rattacher les ' + ready() + ' lignes prévues au contrat'" [busy]="busy() === 'ready'" (press)="attachReady()" /></div> }
               <ul class="cards">
                 @for (c of d.handed; track c.refId) {
                   <li class="handed">
                     <div class="head">
                       @if (c.source === 'STOCK') { <hydra-status tone="info" icon="stock" label="Sortie de stock" /> }
+                      @else if (c.source === 'LENT') { <hydra-status tone="info" icon="delivery" label="Prêté, fiche du jour" /> }
                       @else { <hydra-status tone="info" icon="pay" label="Payé pour lui" /> }
                       <span class="date">{{ day(c.date) }}</span>
                     </div>
-                    @if (c.source === 'STOCK') {
+                    @if (c.source !== 'PAYMENT') {
                       <div class="what"><strong>{{ c.label }}</strong> <span>{{ qty(c.quantity) }} {{ c.unit }}</span></div>
                       <div class="foot">
                         <label class="price">
@@ -168,8 +169,10 @@
                                  (input)="typePrice(c, $any($event.target).value)" />
                         </label>
                         <strong class="amount">{{ handedAmount(c) }}</strong>
-                        <small>{{ c.priceRule ?? 'Pas de prix de commande : tapez-le.' }}</small>
+                        <small>{{ c.priceRule ?? (c.source === 'LENT' ? 'Pas de prix dans son contrat.' : 'Pas de prix de commande : tapez-le.') }}</small>
+                        @if (c.source === 'LENT') { <small>Écrit par {{ c.who }}</small> }
                         @if (c.said) { <small>{{ c.said }}</small> }
+                        @if (c.doubt) { <small class="doubt">{{ c.doubt }}</small> }
                         @if (c.decision; as k) { <hydra-status [tone]="decisions[k].tone" [label]="'Sera : ' + decisions[k].label.toLowerCase()" /> }
                         @if (d.rights.write) { <hydra-button icon="add" label="Rattacher" [busy]="busy() === c.refId" (press)="attach(c)" /> }
                       </div>
@@ -194,12 +197,13 @@
               @for (c of d.charges; track c.id) {
                 <li [class.off]="c.cancelled">
                   <div class="head">
-                    <hydra-status [tone]="c.source === 'STOCK' ? 'info' : 'off'" [icon]="c.source === 'STOCK' ? 'stock' : 'pay'" [label]="sources[c.source]" />
+                    <hydra-status [tone]="c.source === 'PAYMENT' ? 'off' : 'info'" [icon]="sourceIcons[c.source]" [label]="sources[c.source]" />
                     @if (c.cancelled) { <hydra-status tone="off" label="Paiement annulé : ne compte pas" /> }
                     @else { <hydra-status [tone]="decisions[c.decision].tone" [label]="decisions[c.decision].label" /> }
                     <span class="date">{{ day(c.date) }}</span>
                   </div>
                   <div class="what"><strong>{{ c.label }}</strong> <span>{{ chargeWhat(c) }}</span></div>
+                  @if (c.sheetNow != null) { <small class="doubt">{{ c.sheetNow ? 'La fiche du jour dit maintenant ' + qty(c.sheetNow) + ' ' + c.unit : 'La fiche du jour ne le dit plus' }}. Retirez la ligne pour la reprendre.</small> }
                   <div class="foot">
                     <strong class="amount">{{ money(c.amount) }}</strong>
                     @if (c.decidedBy) { <small>Décidé par {{ c.decidedBy }}</small> } @else if (c.decision !== 'ASK') { <small>Selon le contrat</small> }

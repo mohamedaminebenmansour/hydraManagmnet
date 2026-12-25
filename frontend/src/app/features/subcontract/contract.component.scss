@@ -35,6 +35,7 @@
 .charges > li, .cards > li { display: grid; gap: var(--hy-2); padding: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r); }
 .charges li.off { background: var(--hy-ground); }
 .cards li.handed { border-color: var(--hy-wait); }
+.doubt { color: var(--hy-wait); font-weight: 600; }
 .sub { margin: var(--hy-2) 0 0; font-size: var(--hy-text-l); }
 p.what { margin: 0; }
 .changes { margin: 0; padding-inline-start: var(--hy-4); color: var(--hy-ink-2); }

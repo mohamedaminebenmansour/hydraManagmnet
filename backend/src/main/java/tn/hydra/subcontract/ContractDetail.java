@@ -187,10 +187,14 @@ public class ContractDetail {
         if (a.toDecideCount() > 0) {
             s.add(a.toDecideCount() + (a.toDecideCount() == 1 ? " déduction à décider : " : " déductions à décider : ") + Money.text(a.toDecide()) + " non déduits.");
         }
-        long given = handed.stream().filter(c -> "STOCK".equals(c.source())).count(), paidFor = handed.size() - given;
+        long given = handed.stream().filter(c -> "STOCK".equals(c.source())).count(), lent = handed.stream().filter(c -> "LENT".equals(c.source())).count(), paidFor = handed.size() - given - lent;
         if (given > 0) {
             s.add(given == 1 ? "1 sortie de stock remise à " + h.partyName() + " n'est pas encore rattachée à son compte."
                     : given + " sorties de stock remises à " + h.partyName() + " ne sont pas encore rattachées à son compte.");
+        }
+        if (lent > 0) {
+            s.add(lent == 1 ? "1 prêt à " + h.partyName() + " (engin, équipe ou carburant) n'est pas encore rattaché à son compte."
+                    : lent + " prêts à " + h.partyName() + " (engins, équipes ou carburant) ne sont pas encore rattachés à son compte.");
         }
         if (paidFor > 0) {
             s.add(paidFor == 1 ? "1 paiement fait pour " + h.partyName() + " n'est pas encore rattaché à son compte."

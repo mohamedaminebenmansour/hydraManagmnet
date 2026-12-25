@@ -58,12 +58,12 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
             }
             <section>
               <h2>Personnes <small>{{ num(f.day.peopleHours) }} h</small></h2>
-              @for (l of of(f, 'PEOPLE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @for (l of of(f, 'PEOPLE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.lentTo) { <em>À nous, prêté à {{ l.lentTo }}</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Personne n'est écrit sur la fiche.</p> }
             </section>
             <section>
               <h2>Engins <small>{{ num(f.day.machineHours) }} h</small></h2>
-              @for (l of of(f, 'MACHINE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
+              @for (l of of(f, 'MACHINE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.lentTo) { <em>À nous, prêté à {{ l.lentTo }}</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Aucun engin ce jour.</p> }
             </section>
             @if (f.conditions?.length) { <section><h2>Conditions</h2><p>{{ said(f.conditions!) }}</p></section> }

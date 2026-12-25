@@ -27,6 +27,8 @@ Click budget (DS-03): 1 to open the sheet from the home page, 2 to send the same
 - **FJ13 — Litres of a machine**, on its line, optional, 5 000 at most. A quantity, not an expense: the fuel is paid by its own invoice. « Reprendre » never copies the litres.
 - **FJ14 — Whose people.** A line is ours, or a subcontractor's with a contract on this chantier. Its hours are counted on the page of the article and shown apart; our cost of an hour never applies to them,
   because the contract pays them. The form shows the name of the subcontractor, never an amount.
+- **FJ17 — Ours, lent to him** (T168, V159). The same choice of a line says it: our machine or our people, working for a subcontractor of this chantier (`lent_contract_id`, never together with `contract_id`).
+  Default: our work. The hours keep our cost. The sheet shows no price. « Reprendre » never copies a loan: it is money, so it is said again each day. What it becomes on his account: `../subcontract/qui-apporte-quoi.md` QA-8 to QA-11.
 - **FJ15 — Conditions of the day**: ground, water, depth, access, weather, by touch, optional. The words are a list of the company (`site_condition`); a retired word stays on the sheets that carry it.
   « Reprendre » copies them except the weather. They explain later why one metre cost more than another; nothing is calculated from them today.
 - **FJ16 — A phone that does not know the conditions erases none** (`conditions` null = leave them).

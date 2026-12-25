@@ -11,8 +11,8 @@ export type DayKind = 'PEOPLE' | 'MACHINE';
 export type Idle = 'BREAKDOWN' | 'WAITING' | 'RAIN';
 
 export interface DayLine { kind: DayKind; resourceId: string; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; article: string | null;
-  /** Litres put in this machine. team: the subcontractor whose people or machine it was, null = ours. */
-  fuel: number | null; contractId: string | null; team: string | null }
+  /** Litres put in this machine. team: the subcontractor whose people or machine it was, null = ours. lentTo: ours, working for this subcontractor (T168). */
+  fuel: number | null; contractId: string | null; team: string | null; lentId?: string | null; lentTo?: string | null }
 export type ConditionFamily = 'GROUND' | 'WATER' | 'DEPTH' | 'ACCESS' | 'WEATHER';
 export interface SiteCondition { id: string; family: ConditionFamily; label: string }
 export interface DayWork { entryId: string; article: string | null; quantity: number | null; uom: string | null; status: 'PENDING' | 'ACCEPTED' | 'REFUSED' }
@@ -38,7 +38,7 @@ export interface DayStory {
 }
 export interface NewDay {
   id: string; projectId: string; day: string; note: string | null; version: number | null;
-  lines: { kind: DayKind; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; fuel: number | null; contractId: string | null }[];
+  lines: { kind: DayKind; name: string; quantity: number; hours: number; idleReason: Idle | null; articleId: string | null; fuel: number | null; contractId: string | null; lentTo?: string | null }[];
   works: { id: string; articleId: string | null; quantity: number; uom: string | null }[];
   conditions: string[];
   teamId?: string | null; whole?: boolean;

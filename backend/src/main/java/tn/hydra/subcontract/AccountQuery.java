@@ -189,6 +189,7 @@ public class AccountQuery {
                                  and not hydra_sub_covered(c.id, m.movement_date, coalesce(m.posted_at, m.created_at))
                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                                  and not exists (select 1 from sub_charge x where x.movement_id = m.id and x.archived_at is null))
+                           + (select count(*) from sub_lent_open s where s.org_id = c.org_id and s.contract_id = c.id)
                   from sub_contract c
                  where c.org_id = ? and c.archived_at is null and (?::uuid is null or c.id = ?)
                 """, rs -> { if (rs.getInt(2) > 0) out.put(rs.getObject(1, UUID.class), rs.getInt(2)); }, me.getOrgId(), contractId, contractId);
@@ -219,22 +220,25 @@ public class AccountQuery {
         }, me.getOrgId(), contractId, contractId);
     }
 
-    /** A linked document (ST6). amount: stock = quantity × price of the link; payment = its amount. cancelled: the payment was cancelled since. */
+    /** A linked document (ST6). amount: stock and lent = quantity × price of the link; payment = its amount. cancelled: the payment was cancelled since.
+     *  sheetNow: what the sheet of the day says today when it is no longer the quantity counted here, 0 = the sheet no longer says it (QA-10). */
     public record ChargeRow(UUID id, String source, UUID refId, LocalDate date, String label, String who, BigDecimal quantity, String unit,
-                            BigDecimal unitPrice, BigDecimal amount, String decision, String note, boolean cancelled, String decidedBy, int version) {}
+                            BigDecimal unitPrice, BigDecimal amount, String decision, String note, boolean cancelled, String decidedBy, int version, BigDecimal sheetNow) {}
 
-    /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version. */
+    /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version, sheet now. */
     static final String CHARGE_SQL = """
-            select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id), coalesce(sm.move_date, m.movement_date),
-                   coalesce(i.name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name),
-                   sm.qty, case when c.source = 'STOCK' then round(sm.qty * c.unit_price, 3) else m.amount end, c.decision, c.note, c.unit_price,
+            select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id, c.lent_ref), coalesce(sm.move_date, m.movement_date, c.lent_day),
+                   coalesce(i.name, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
+                   coalesce(sm.qty, c.quantity), case c.source when 'STOCK' then round(sm.qty * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) else m.amount end, c.decision, c.note, c.unit_price,
                    c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
                                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')),
-                   coalesce(sm.uom, i.uom), coalesce(u.full_name, u.email), c.version
+                   coalesce(sm.uom, i.uom, c.unit), coalesce(u.full_name, u.email), c.version,
+                   case when c.source = 'LENT' and coalesce(sl.quantity, 0) <> c.quantity then coalesce(sl.quantity, 0) end
               from sub_charge c
               left join stock_move sm on sm.id = c.stock_move_id left join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
               left join cash_movement m on m.id = c.movement_id left join party mt on mt.id = m.party_id
-              left join app_user u on u.id = c.decided_by
+              left join app_user u on u.id = c.decided_by left join app_user a on a.id = c.lent_author
+              left join sub_lent sl on c.source = 'LENT' and sl.contract_id = c.contract_id and sl.ref = c.lent_ref
              where c.org_id = ? and c.archived_at is null
             """;
 
@@ -242,7 +246,7 @@ public class AccountQuery {
         return jdbc.query(CHARGE_SQL + " and c.contract_id = ? order by 5, c.created_at", (rs, n) -> new ChargeRow(rs.getObject(1, UUID.class),
                 rs.getString(3), rs.getObject(4, UUID.class), SubcontractAccess.day(rs.getDate(5)), rs.getString(6), rs.getString(7), rs.getBigDecimal(8),
                 rs.getString(14), rs.getBigDecimal(12), rs.getBigDecimal(9), rs.getString(10), rs.getString(11), rs.getBoolean(13), rs.getString(15),
-                rs.getInt(16)), me.getOrgId(), contractId);
+                rs.getInt(16), rs.getBigDecimal(17)), me.getOrgId(), contractId);
     }
 
     /** Same rule as payment_allocation_state (V70): PAID = posted and not cancelled; IN_PROGRESS = draft in a running circuit. */
