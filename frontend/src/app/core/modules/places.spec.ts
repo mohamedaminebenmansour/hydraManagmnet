@@ -16,7 +16,8 @@ const ROLES: Record<string, string> = {
   CHEF_PROJET: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT CASH_SUBMIT STOCK_VIEW STOCK_MOVE COST_READ FIELD_CREATE PURCHASE_READ PURCHASE_WRITE INVOICE_READ EXTRA_WRITE TEST_NOTE',
   CONDUCTEUR: 'PROJECT_READ TICKET_READ CASH_READ CASH_DRAFT STOCK_VIEW STOCK_MOVE COST_READ FIELD_CREATE PURCHASE_READ EXTRA_WRITE TEST_NOTE',
   BUREAU: 'PROJECT_READ TICKET_READ FIELD_CREATE PURCHASE_READ',
-  TEAM_LEAD: 'PROJECT_READ TICKET_READ TICKET_WRITE SITE_DAY_READ FIELD_CREATE PAPER_SEND',
+  TEAM_LEAD: 'PROJECT_READ TICKET_READ TICKET_WRITE SITE_DAY_READ MACHINE_READ FIELD_CREATE PAPER_SEND',
+  MECHANIC: 'PROJECT_READ TICKET_READ TICKET_WRITE MACHINE_READ MACHINE_REPAIR FIELD_CREATE PAPER_SEND',
   CHEF_CHANTIER: 'PROJECT_READ TICKET_READ STOCK_VIEW STOCK_MOVE FIELD_CREATE EXTRA_WRITE TEST_NOTE',
   INGENIEUR: 'PROJECT_READ TICKET_READ FIELD_CREATE EXTRA_WRITE TEST_NOTE',
   QA: 'PROJECT_READ TICKET_READ QUALITY_WRITE TEST_NOTE',
@@ -45,6 +46,7 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
       CONDUCTEUR: 'Accueil, Chantiers, Achats, Stock, Argent',
       BUREAU: 'Accueil, Chantiers, Achats',
       TEAM_LEAD: 'Accueil, Chantiers',
+      MECHANIC: 'Accueil, Chantiers',
       CHEF_CHANTIER: 'Accueil, Chantiers, Stock',
       INGENIEUR: 'Accueil, Chantiers',
       QA: 'Accueil, Chantiers',
@@ -93,7 +95,7 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
     expect(all.pages.filter(p => !p.tab.group || p.tab.more).map(p => p.path)).toEqual([]);
     expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
       'Chaque jour': ['À payer', 'Caisses', 'Banque', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes', 'Vue d\'ensemble'],
-      'Contrôler': ['État des comptes', 'Fin de mois', 'Contrôle Excel', 'Deux preuves', 'Comptages de caisse', 'Écarts de caisse', 'Retenues à la source'],
+      'Contrôler': ['État des comptes', 'Fin de mois', 'Contrôle Excel', 'Deux preuves', 'À regarder', 'Comptages de caisse', 'Écarts de caisse', 'Retenues à la source'],
       'Décider': ['Où va l\'argent', 'Prévision', 'Espace Finance', 'Tiers'],
     });
     for (const perms of Object.values(ROLES).filter(r => r.includes('CASH_READ'))) {
@@ -105,8 +107,8 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
   it('sorts the pages of « Chantiers » in three groups; who sees five or fewer keeps one line (T138)', () => {
     const all = owner.find(p => p.code === 'chantiers')!;
     expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
-      'Chaque jour': ['Liste', 'Demandes', 'Fiches du jour', 'Saisies', 'Signalements'],
-      'Contrôler': ['Coûts', 'Essais du chantier', 'PV d\'essais', 'Arrêts'],
+      'Chaque jour': ['Liste', 'Demandes', 'Fiches du jour', 'Saisies', 'Engins', 'Signalements'],
+      'Contrôler': ['Coûts', 'Heures par métier', 'Essais du chantier', 'PV d\'essais', 'Arrêts'],
       'Client': ['Marchés clients', 'Travaux en plus', 'Courriers', 'À réclamer'],
     });
     expect(groupsOf(all).flatMap(g => g.pages).length).withContext('no page is lost').toBe(all.pages.length);

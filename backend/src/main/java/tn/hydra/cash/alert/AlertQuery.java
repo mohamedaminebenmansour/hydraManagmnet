@@ -167,12 +167,14 @@ public class AlertQuery {
         if (a != null) found.add(new Found(code, a.id(), a.name(), a.holderId(), a.holderName(), a.countFirst() ? null : amount, operations, since.toLocalDate(), upTo));
     }
 
-    /** What each person or company still owes us on its advances, and since when: what came back pays the oldest first. */
+    /** What each person or company still owes us on its advances, and since when: what came back pays the oldest first. A subcontractor repays on his contract (T167, AV6). */
     private void advances(AppUser me, LocalDate before, List<Found> found) {
         if (!Boolean.TRUE.equals(jdbc.queryForObject("select hydra_has_permission(?, 'BANK_READ')", Boolean.class, me.getId()))) return;
         jdbc.query("""
                 with a as (select f.party_id, f.movement_id, f.movement_date, f.branch, f.amount from money_flow f
-                            where f.org_id = ? and f.money_kind = 'ADVANCE' and f.party_id is not null and f.branch in ('IN', 'OUT')),
+                            where f.org_id = ? and f.money_kind = 'ADVANCE' and f.party_id is not null and f.branch in ('IN', 'OUT')
+                              and not exists (select 1 from cash_movement cm join sub_contract sc on sc.org_id = cm.org_id and sc.party_id = cm.party_id
+                                               and sc.project_id = cm.project_id and sc.archived_at is null where cm.id = f.movement_id)),
                      back as (select party_id, coalesce(sum(amount) filter (where branch = 'IN'), 0) as total, sum(case branch when 'OUT' then amount else -amount end) as left_open
                                 from a group by party_id),
                      given as (select party_id, movement_date, sum(amount) over (partition by party_id order by movement_date, movement_id) as so_far from a where branch = 'OUT')

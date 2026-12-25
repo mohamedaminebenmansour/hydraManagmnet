@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import tn.hydra.cash.CashService;
 import tn.hydra.cash.batch.OpenAdvance;
 import tn.hydra.cash.circuit.PayTotal;
+import tn.hydra.cash.circuit.WorkProof;
 import tn.hydra.cash.count.HeldMoney;
 import tn.hydra.cash.count.BalanceVisibility;
 import tn.hydra.cash.count.CashCountRules;
@@ -18,6 +19,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.process.ApprovalRuleService;
 import tn.hydra.process.RuleMatcher;
 import tn.hydra.process.run.RequestStart;
+import tn.hydra.process.run.StepProof;
 import tn.hydra.purchase.tax.PurchaseTaxes;
 import tn.hydra.cash.source.PaymentSources;
 import tn.hydra.user.AppUser;
@@ -83,11 +85,13 @@ public class OperationPreview {
     private final PaymentWithholding withholdings;
     private final PayTotal totals;
     private final RequestStart starts;
+    private final WorkProof proof;
 
     public OperationPreview(HeldMoney held, JdbcTemplate jdbc, AppUserRepository users, CashService cash, BalanceVisibility visibility,
                             CashCountRules counts, LedgerRules ledger, PartyRibRules ribs, ApprovalRuleService rules, PayChecks checks,
                             DeliveryRefs deliveries, OpenAdvance advances, CurrentAccounts currents, PaymentSources sources, SubcontractorDue subcontractors, PaymentWithholding withholdings,
-                            PayTotal totals, RequestStart starts) {
+                            PayTotal totals, RequestStart starts, WorkProof proof) {
+        this.proof = proof;
         this.totals = totals;
         this.starts = starts;
         this.withholdings = withholdings;
@@ -133,7 +137,7 @@ public class OperationPreview {
         boolean mayPost = has(auth, "PERM_CASH_POST");
         if ("OUT".equals(kind)) {
             if (amount) {
-                out.addAll(approval(me, a));
+                out.addAll(approval(me, a, ask.amount()));
                 out.addAll(alreadyThere(me, a));
                 for (ControlGate.Point p : checks.points(me, a)) {
                     if (p.mode() == Control.Mode.REASON) asked.add(p);
@@ -186,17 +190,18 @@ public class OperationPreview {
     }
 
     /** The steps of the rule that will be chosen when the request is sent, each with who may approve it. */
-    private List<Line> approval(AppUser me, Ask a) {
+    private List<Line> approval(AppUser me, Ask a, BigDecimal whole) {
         UUID project = a.projectId() != null ? a.projectId()
                 : a.fromPotId() == null ? null : jdbc.queryForList("select project_id from cash_pot where id = ? and org_id = ? and project_id is not null",
                         UUID.class, a.fromPotId(), me.getOrgId()).stream().findFirst().orElse(null);
         if (project == null) return List.of();      // the form asks for the chantier itself
-        BigDecimal total = totals.with(me.getOrgId(), project, a.partyId(), a.amount(), a.date() == null ? LocalDate.now() : a.date(), a.replaces());
+        BigDecimal total = totals.with(me.getOrgId(), project, a.partyId(), a.nature(), a.amount(), a.date() == null ? LocalDate.now() : a.date(), a.replaces());
         Optional<UUID> rule = rules.findRule(me.getOrgId(), "CASH_PAYMENT", new RuleMatcher.PaymentFacts(project, total, a.nature(), a.paymentMode()));
         if (rule.isEmpty()) {
             return List.of(new Line("BLOCK", "approve", "Aucune règle d'approbation ne s'applique à ce paiement sur ce chantier."));
         }
         List<Line> out = new ArrayList<>();
+        Optional<StepProof.Said> said = proof.of(me.getOrgId(), new WorkProof.Payment(project, a.partyId(), a.factureId(), whole, "ADVANCE".equals(a.moneyKind()), a.replaces()), "SERVICE");
         List<String> steps = jdbc.query("""
                 select s.name, (select string_agg(x.name, ', ') from (
                                   select coalesce(u.full_name, u.email) as name from app_user u
@@ -204,12 +209,15 @@ public class OperationPreview {
                                    order by 1 limit 2) x) as people, s.step_key, s.assignee_role
                   from process_template_step s where s.template_id = ? order by s.step_order
                 """, (rs, i) -> rs.getString(1) + (i == 0 && starts.saidByAsking(me, project, rs.getString(3), rs.getString(4)) ? " (vous, en envoyant)"
+                        : i == 0 && said.isPresent() && "SERVICE".equals(rs.getString(3)) ? " (déjà dit : " + said.get().words() + ")"
                         : rs.getString(2) == null ? "" : " (" + rs.getString(2) + ")"),
                 me.getOrgId(), project, rule.get());
         if (!steps.isEmpty()) out.add(new Line("INFO", "approve", "À approuver par : " + String.join(", puis ", steps) + "."));
         // DP-E: said only when the other payments of the month changed who approves.
         if (total.compareTo(a.amount()) != 0 && !rule.equals(rules.findRule(me.getOrgId(), "CASH_PAYMENT", new RuleMatcher.PaymentFacts(project, a.amount(), a.nature(), a.paymentMode())))) {
-            out.add(new Line("INFO", "approve", "Avec les autres paiements à ce tiers sur ce chantier en 30 jours, le total est " + tnd(total) + " TND : c'est ce total qui dit qui valide."));
+            boolean named = a.partyId() != null;
+            out.add(new Line("INFO", "approve", "Avec les autres paiements " + (named ? "à ce tiers" : "sans nom") + " sur ce chantier en 30 jours, le total est " + tnd(total)
+                    + " TND : c'est ce total qui dit qui valide." + (named ? "" : " Choisissez le tiers pour ne compter que les siens.")));
         }
         return out;
     }

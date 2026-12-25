@@ -107,6 +107,9 @@ public class RecordGate {
             case SITE_REQUEST -> exists("select 1 from site_request t where t.id = ? and t.org_id = ? and hydra_sees_request(t.id, ?)", id, me.getOrgId(), me.getId());
             case SITE_DAY -> days.sheet(me, id) != null;
             case SITE_TEAM -> exists("select 1 from site_team t where t.id = ? and t.org_id = ? and hydra_sees_project(t.project_id, ?, 'SITE_DAY_READ')", id, me.getOrgId(), me.getId());
+            // Its breakdowns are in the history: all of them must be on chantiers this person sees.
+            case MACHINE -> exists("select 1 from site_resource t where t.id = ? and t.org_id = ? and t.kind = 'MACHINE' and not exists (select 1 from machine_breakdown b where b.resource_id = t.id and not hydra_sees_project(b.project_id, ?, 'MACHINE_READ'))",
+                    id, me.getOrgId(), me.getId());
             case BOX -> exists("select 1 from cash_pot t where t.id = ? and t.org_id = ? and hydra_sees_pot(t.id, ?)", id, me.getOrgId(), me.getId());
             case ITEM -> exists("select 1 from stock_item t where t.id = ? and t.org_id = ?", id, me.getOrgId());
             case ITEM_FAMILY -> exists("select 1 from item_family t where t.id = ? and t.org_id = ?", id, me.getOrgId());

@@ -70,14 +70,32 @@ document_id = Bon numérisé | file
 cancelled_at = Annulée le | time
 cancelled_by = Annulée par | ref:app_user
 cancel_reason = Raison de l'annulation
+sent_id = -
+delivered_on = Livrée le | date
+signer = Signée par | US:Nous, SUB:Le sous-traitant
+signer_party_id = Sous-traitant qui a signé | ref:party
+signer_name = Nom de qui a signé
+confirmed_by = Confirmée par | ref:app_user
+confirmed_at = Confirmée le | time
+claimed_by = Réclamée au fournisseur par | ref:app_user
+claimed_at = Réclamée au fournisseur le | time
+claim_note = Réclamation
 
 [bon_livraison_line] Ligne (title = item_id)
 bon_livraison_id = -
 bc_line_id = -
-qty_received = Quantité reçue | number
+qty_received = Quantité acceptée | number
+on_paper = Écrit sur le bon | number
+refused = Quantité refusée | number
+refuse_reason = Pourquoi refusée
 unit_price = Prix unitaire | money | @PURCHASE_READ
 priced_by = Prix saisi par | ref:app_user | @PURCHASE_READ
 priced_at = Prix saisi le | time | @PURCHASE_READ
+
+[bon_livraison_share] Partage (title = location_id)
+line_id = -
+location_id = Allé à | ref:stock_location
+quantity = Quantité | number
 
 [facture] Facture
 bc_id = Commande | ref:purchase_order
@@ -312,6 +330,10 @@ title = Objet
 party_id = Sous-traitant | ref:party
 price_basis = Prix | HT:Hors taxes, TTC:Toutes taxes comprises
 advance_cap_rate = Plafond d'avance | percent
+advance_way = Reprise de l'avance | ONCE:En une fois, SHARE:Une part de chaque situation, FIXED:Le même montant à chaque situation
+advance_share = Part reprise | percent
+advance_fixed = Montant repris à chaque fois | money
+advance_reason = Pourquoi cette reprise
 supply_rule = Ce que nous fournissons | DEDUCT:Déduire de son décompte, OFFERED:Offert (ne pas déduire), ASK:Demander à chaque fois
 received_on = Retenue libérée le | date
 retention_release_basis = Retenue libérée sur | RECEPTION_DEFINITIVE:Réception définitive, CAUTION:Caution
@@ -342,6 +364,7 @@ opening = Situation de départ | bool
 opening_paid = Déjà payé au départ | money
 opening_supplied = Déjà fourni au départ | money
 opening_paid_for = Déjà payé à sa place au départ | money
+opening_advance = Avance pas encore reprise au départ | money
 opening_reason = Raison
 
 [sub_attachment_line] Quantité faite (title = contract_line_id)
@@ -351,7 +374,13 @@ quantity = Quantité | number
 
 [sub_charge] Fourni ou payé à sa place
 contract_id = -
-source = Origine | STOCK:Fourni par nous, PAYMENT:Payé à sa place
+source = Origine | STOCK:Fourni par nous, PAYMENT:Payé à sa place, LENT:Prêté par nous
+lent_ref = -
+lent_day = Prêté le | date
+lent_name = Ce qui est prêté
+lent_author = Écrit par | ref:app_user
+quantity = Quantité | number
+unit = Unité | h:heures, L:litres
 stock_move_id = -
 unit_price = Prix unitaire | money
 decision = Décision | DEDUCT:Déduit, OFFERED:Offert, ASK:À décider
@@ -648,6 +677,7 @@ idle_reason = Arrêt | BREAKDOWN:En panne, WAITING:En attente, RAIN:Pluie
 article_id = Article | ref:project_article
 fuel_litres = Gasoil (litres) | number
 contract_id = Équipe de | ref:sub_contract
+lent_contract_id = Prêté à | ref:sub_contract
 
 [site_request] Demande du chantier (title = what)
 kind = Type | MATERIAL:Matériel, MACHINE:Engin, PEOPLE:Personnes, OTHER:Autre chose
@@ -714,6 +744,22 @@ picture = Image sur le téléphone | changed
 origin = À qui | OWN:À nous, HIRED:En location
 supplier_id = Loué chez | ref:party
 archived_at = Retiré de la liste le | time
+
+[machine_breakdown] Panne (title = what)
+resource_id = Engin | ref:site_resource
+project_id = Chantier | ref:project
+started_on = En panne depuis | date
+what = Ce qui ne va pas
+document_id = Photo | file
+reported_by = Signalé par | ref:app_user
+reported_at = Signalé le | time
+missing = Ce qui manque
+missing_by = Dit par | ref:app_user
+missing_at = Dit le | time
+repaired_on = Réparé le | date
+repair = Ce qui a été fait
+repaired_by = Réparé par | ref:app_user
+repaired_at = Noté le | time
 
 [site_resource_rate] Coût d'une heure
 resource_id = Métier ou engin | ref:site_resource
@@ -783,6 +829,7 @@ prefix = Début du code
 name = Nom
 unit = Unité
 named = Son nom est écrit dans le nom des articles | bool
+to_count = À compter à la livraison | bool
 sort_order = Ordre
 stopped_at = Retirée le | time
 
@@ -835,7 +882,7 @@ scope_type = Voit | ALL:Toute la société, ASSIGNED:Chantiers affectés
 
 [role_permission] Droit (title = permission_id)
 role_id = -
-permission_id = Droit | ITEM_WRITE:Créer et corriger les articles, TEST_NOTE:Noter un essai sur le chantier, EXTRA_WRITE:Noter un travail en plus, AUDIT_VIEW:Voir le rapport d'activité, BANK_READ:Voir les comptes bancaires et la caisse centrale, BANK_RECONCILE:Importer les relevés bancaires et rapprocher les lignes, CASH_DRAFT:Créer et modifier les brouillons, CASH_GAP_DECIDE:Décider des écarts de caisse, CASH_POST:Comptabiliser les opérations, CASH_POT_MANAGE:Gérer les comptes bancaires et les détenteurs de caisse, CASH_READ:Voir les caisses et les opérations de ses chantiers, CASH_SUBMIT:Soumettre pour approbation, CASH_VOID:Annuler les opérations, COST_ASSIGN:Imputer les dépenses à un lot, COST_READ:Voir les coûts par lot, CLIENT_PRICE_READ:Voir les prix du client, CTL_IMPORT:Importer le fichier de caisse, CTL_JUSTIFY:Saisir justificatifs et validations, CTL_READ:Consulter le contrôle de trésorerie, DOCUMENT_APPROVE:Approuver les documents, DOCUMENT_DELETE:Supprimer les documents, DOCUMENT_DOWNLOAD:Télécharger les documents, DOCUMENT_READ:Voir les documents, DOCUMENT_UPLOAD:Ajouter des documents, FIELD_CHECK:Vérifier les saisies de terrain, FIELD_CREATE:Enregistrer une saisie de terrain, FOLDER_GRANT:Attribuer/retirer l'accès à un dossier, FOLDER_MANAGE:Configurer les accès aux dossiers, INVOICE_READ:Voir les factures fournisseurs, INVOICE_WRITE:Saisir et valider les factures fournisseurs, LETTER_READ:Voir le registre des courriers, LETTER_WRITE:Écrire et numéroter un courrier, MARKET_ISSUE:Émettre un décompte au client, MARKET_READ:Voir les marchés clients et leurs décomptes, MARKET_WRITE:Créer un marché client et préparer un décompte, ORG_SETTINGS:Profil de l'entreprise, PAPER_SEND:Déposer un papier, PARTY_ADMIN:Voir les doublons de tiers et les fusionner, PARTY_MANAGE:Gérer les sous-traitants, PERIOD_CLOSE:Clôturer un mois, PERIOD_REOPEN:Rouvrir un mois clôturé, PROCESS_ADMIN:Configurer les circuits d'approbation, PROJECT_ADMIN:Administrer les projets (membres + ACL), PROJECT_ASSIGN:Affecter des utilisateurs aux projets, PROJECT_MANAGE:Gérer les projets, PROJECT_READ:Voir les projets, PROJECT_WRITE:Créer et modifier les projets, PURCHASE_READ:Voir les bons de commande et leurs prix, PURCHASE_WRITE:Créer et valider les bons de commande, QUALITY_WRITE:Enregistrer les essais de qualité, RIB_APPROVE:Valider le RIB d'un fournisseur ou sous-traitant, ROLE_ASSIGN:Attribuer les rôles, ROLE_MANAGE:Créer des rôles, SITE_DAY_READ:Voir les fiches du jour, STOCK_ADMIN:Administrer les articles et emplacements, STOCK_MOVE:Saisir les mouvements de stock, STOCK_VIEW:Voir le stock, STOP_DECLARE:Déclarer un arrêt de chantier, SUBCONTRACT_READ:Voir les sous-traitants et leur compte, SUBCONTRACT_VALIDATE:Valider les attachements et décider des déductions, SUBCONTRACT_WRITE:Créer un contrat de sous-traitance et saisir les attachements, TICKET_ASSIGN:Assigner les tickets, TICKET_READ:Voir les tickets, TICKET_WRITE:Créer et fermer les tickets, USER_CREATE:Ajouter des utilisateurs, USER_DEACTIVATE:Désactiver des utilisateurs, USER_UPDATE:Modifier des utilisateurs
+permission_id = Droit | MACHINE_READ:Voir les engins et dire qu'un engin est en panne, MACHINE_REPAIR:Réparer les engins, STOCK_CONFIRM:Confirmer une livraison signée par un sous-traitant, ITEM_WRITE:Créer et corriger les articles, TEST_NOTE:Noter un essai sur le chantier, EXTRA_WRITE:Noter un travail en plus, AUDIT_VIEW:Voir le rapport d'activité, BANK_READ:Voir les comptes bancaires et la caisse centrale, BANK_RECONCILE:Importer les relevés bancaires et rapprocher les lignes, CASH_DRAFT:Créer et modifier les brouillons, CASH_GAP_DECIDE:Décider des écarts de caisse, CASH_POST:Comptabiliser les opérations, CASH_POT_MANAGE:Gérer les comptes bancaires et les détenteurs de caisse, CASH_READ:Voir les caisses et les opérations de ses chantiers, CASH_SUBMIT:Soumettre pour approbation, CASH_VOID:Annuler les opérations, COST_ASSIGN:Imputer les dépenses à un lot, COST_READ:Voir les coûts par lot, CLIENT_PRICE_READ:Voir les prix du client, CTL_IMPORT:Importer le fichier de caisse, CTL_JUSTIFY:Saisir justificatifs et validations, CTL_READ:Consulter le contrôle de trésorerie, DOCUMENT_APPROVE:Approuver les documents, DOCUMENT_DELETE:Supprimer les documents, DOCUMENT_DOWNLOAD:Télécharger les documents, DOCUMENT_READ:Voir les documents, DOCUMENT_UPLOAD:Ajouter des documents, FIELD_CHECK:Vérifier les saisies de terrain, FIELD_CREATE:Enregistrer une saisie de terrain, FOLDER_GRANT:Attribuer/retirer l'accès à un dossier, FOLDER_MANAGE:Configurer les accès aux dossiers, INVOICE_READ:Voir les factures fournisseurs, INVOICE_WRITE:Saisir et valider les factures fournisseurs, LETTER_READ:Voir le registre des courriers, LETTER_WRITE:Écrire et numéroter un courrier, MARKET_ISSUE:Émettre un décompte au client, MARKET_READ:Voir les marchés clients et leurs décomptes, MARKET_WRITE:Créer un marché client et préparer un décompte, ORG_SETTINGS:Profil de l'entreprise, PAPER_SEND:Déposer un papier, PARTY_ADMIN:Voir les doublons de tiers et les fusionner, PARTY_MANAGE:Gérer les sous-traitants, PERIOD_CLOSE:Clôturer un mois, PERIOD_REOPEN:Rouvrir un mois clôturé, PROCESS_ADMIN:Configurer les circuits d'approbation, PROJECT_ADMIN:Administrer les projets (membres + ACL), PROJECT_ASSIGN:Affecter des utilisateurs aux projets, PROJECT_MANAGE:Gérer les projets, PROJECT_READ:Voir les projets, PROJECT_WRITE:Créer et modifier les projets, PURCHASE_READ:Voir les bons de commande et leurs prix, PURCHASE_WRITE:Créer et valider les bons de commande, QUALITY_WRITE:Enregistrer les essais de qualité, RIB_APPROVE:Valider le RIB d'un fournisseur ou sous-traitant, ROLE_ASSIGN:Attribuer les rôles, ROLE_MANAGE:Créer des rôles, SITE_DAY_READ:Voir les fiches du jour, STOCK_ADMIN:Administrer les articles et emplacements, STOCK_MOVE:Saisir les mouvements de stock, STOCK_VIEW:Voir le stock, STOP_DECLARE:Déclarer un arrêt de chantier, SUBCONTRACT_READ:Voir les sous-traitants et leur compte, SUBCONTRACT_VALIDATE:Valider les attachements et décider des déductions, SUBCONTRACT_WRITE:Créer un contrat de sous-traitance et saisir les attachements, TICKET_ASSIGN:Assigner les tickets, TICKET_READ:Voir les tickets, TICKET_WRITE:Créer et fermer les tickets, USER_CREATE:Ajouter des utilisateurs, USER_DEACTIVATE:Désactiver des utilisateurs, USER_UPDATE:Modifier des utilisateurs
 
 [company_profile] Fiche de l'entreprise
 pays = Pays
@@ -960,7 +1007,7 @@ item = Ligne | RATES:Taux relus avec le comptable, MONEY:Rien à reprendre pour 
 reason = Texte
 
 [control_rule] Contrôle (title = code)
-code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite
+code = Contrôle | TEST_MISSING:Essai manquant, ATTACHMENT_UNSIGNED:Attachement non signé, SIGNED_DIFFERENT:Quantité différente du papier signé, SIGNED_OTHER_NAME:Signé au nom d'une autre entreprise, SUB_NOT_SIGNED:Contrat pas signé, SUB_APPROVAL:Accord de l'acheteur public, SUB_CLAUSES:Clauses absentes, SUB_PAYEE_CERTIFIES:Celui qui est payé certifie, SUB_PRICE_RULE:Prix du sous-traitant, ORDER_SUPPLIER:Commande sans fournisseur, ORDER_PRICE:Ligne sans prix, ORDER_APPROVER:Commande sans visa, ORDER_DUPLICATE:Commande en double, ORDER_OVER_MARKET:Plus que le besoin du chantier, BILL_OVER:Plus que le marché, SUB_INVOICE_GAP:Facture différente de la situation, SUB_NO_INVOICE:Payer sans la facture, SUB_GUARANTEE:Payer sans réponse sur la garantie, SUB_WORKERS_PAID:Ses ouvriers sont-ils payés ?, DELIVERY_INVOICED:Réception annulée après la facture, DELIVERY_TO_CONFIRM:Livraison pas confirmée, INVOICE_CLOSED_MONTH:Facture d'un mois clôturé, PAY_SAME:Paiement qui ressemble à un autre, PAY_CHEQUE:Chèque déjà utilisé, PAY_CASH:Trop d'espèces, SITE_OVER:Plus que le bordereau, SITE_TWICE:Saisie déjà faite, SUB_CONTESTED:Il conteste une ligne, SUB_NOT_ANSWERED:Relevé sans réponse, SUB_MATERIAL_LEFT:Matériel pas expliqué, MACHINE_HOURS:Heures d'engin pas sur les fiches, MACHINE_NOT_NAMED:Engin loué pas nommé
 mode = Ce que fait HYDRA | OFF:Rien, WARN:Prévient, REASON:Demande un motif, BLOCK:Bloque
 from_amount = À partir de | money
 limit_value = Limite | number
@@ -1087,6 +1134,28 @@ until = Valable jusqu'au | date
 document_id = Papier | file
 said_by = Dit par | ref:app_user
 said_at = Dit le | time
+
+[sub_statement_answer] Relevé signé (title = said_on)
+contract_id = -
+said_on = Signé le | date
+works = Travaux TTC | money
+due = Dû | money
+document_id = Relevé signé | file
+
+[sub_dispute] Ligne contestée (title = line_text)
+contract_id = -
+kind = Type | ATTACHMENT:Travaux, CHARGE:Déduction, PAYMENT:Paiement, OTHER:Autre
+attachment_id = Situation | ref:sub_attachment
+charge_id = -
+movement_id = -
+line_text = Ligne
+amount = Montant | money
+reason = Ce qu'il dit
+document_id = Papier | file
+status = État | OPEN:À décider, KEPT:On garde la ligne, CORRECTED:Il a raison
+answer = Notre réponse
+decided_by = Décidé par | ref:app_user
+decided_at = Décidé le | time
 
 [sub_wage_word] Ouvriers payés (title = attachment_id)
 contract_id = -

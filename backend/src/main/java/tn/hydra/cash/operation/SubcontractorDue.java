@@ -29,8 +29,9 @@ class SubcontractorDue {
 
     Optional<Line> before(AppUser me, Ask a) {
         if (a.partyId() == null) return Optional.empty();
+        boolean advance = "ADVANCE".equals(a.moneyKind());
         UUID project = jdbc.queryForObject("select hydra_cash_project(?, ?, null)", UUID.class, a.projectId(), a.fromPotId());
-        return accounts.beforePaying(me, a.partyId(), project, a.replaces()).map(account -> line(account, a.amount()));
+        return accounts.beforePaying(me, a.partyId(), project, a.replaces()).map(account -> advance ? advance(account, a.amount()) : line(account, a.amount()));
     }
 
     static Line line(Account.Lines account, BigDecimal amount) {
@@ -42,6 +43,20 @@ class SubcontractorDue {
         return new Line("WARN", "money", (due.signum() == 0 ? "Rien n'est dû à ce sous-traitant aujourd'hui" : "Seulement " + tnd(due) + " TND sont dus à ce sous-traitant")
                 + " : après ce paiement, il aura " + tnd(advance) + " TND d'avance"
                 + (advance.compareTo(account.advanceCap()) > 0 ? ", plus que l'avance permise par le contrat (" + tnd(account.advanceCap()) + " TND)." : "."));
+    }
+
+    /** T167, AV7: said before it leaves. More than the work that is left can never be repaid by his situations: said first, and in red. */
+    static Line advance(Account.Lines account, BigDecimal amount) {
+        BigDecimal open = account.left().signum() < 0 ? account.left().negate() : account.advanceOpen(), after = open.add(amount);
+        BigDecimal rest = account.contractAmount().subtract(account.worksTtc()).max(BigDecimal.ZERO);
+        if (after.compareTo(rest) > 0) {
+            return new Line("DANGER", "money", "Avance trop grande : il aurait " + tnd(after) + " TND d'avance, et il ne reste que " + tnd(rest)
+                    + " TND de travail à faire. Ses situations ne pourront pas tout rembourser.");
+        }
+        String held = "Avance encore ouverte après ce paiement : " + tnd(after) + " TND";
+        return after.compareTo(account.advanceCap()) > 0
+                ? new Line("WARN", "money", held + ", plus que l'avance permise par le contrat (" + tnd(account.advanceCap()) + " TND).")
+                : new Line("INFO", "money", held + ". Le contrat permet " + tnd(account.advanceCap()) + " TND.");
     }
 
     private static String tnd(BigDecimal amount) {

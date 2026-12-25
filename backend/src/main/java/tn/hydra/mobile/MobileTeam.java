@@ -57,7 +57,7 @@ public class MobileTeam {
             return false;
         }
         List<NewLine> people = e.team() == null ? List.of() : e.team().stream()
-                .map(t -> new NewLine("PEOPLE", t.trade(), t.count(), t.hours(), null, null, null, t.contractId())).toList();
+                .map(t -> new NewLine("PEOPLE", t.trade(), t.count(), t.hours(), null, null, null, t.contractId(), null)).toList();
         if (people.isEmpty()) throw new BadRequestException("TEAM_EMPTY", "Dites qui est présent aujourd'hui.");
 
         Instant captured = e.capturedAt() == null || e.capturedAt().isAfter(Instant.now()) ? Instant.now() : e.capturedAt();
@@ -68,8 +68,8 @@ public class MobileTeam {
             throw new BusinessRuleException("DAY_EXISTS", "La fiche de ce jour est déjà écrite par " + sheet.day().authorName() + ". Voyez ensemble ce qui change.");
         }
         List<NewLine> lines = new ArrayList<>(people.stream().map(p -> withArticle(p, sheet)).toList());
-        if (sheet != null) sheet.lines().stream().filter(l -> !"PEOPLE".equals(l.kind()) || l.idleReason() != null)
-                .map(l -> new NewLine(l.kind(), l.name(), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId())).forEach(lines::add);
+        if (sheet != null) sheet.lines().stream().filter(l -> !"PEOPLE".equals(l.kind()) || l.idleReason() != null || l.lentId() != null)
+                .map(l -> new NewLine(l.kind(), l.name(), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId(), l.lentId())).forEach(lines::add);
         String note = e.note() != null && !e.note().isBlank() ? e.note() : sheet == null ? null : sheet.day().note();
         service.save(auth, new SiteDayService.NewDay(id, e.projectId(), day, note, sheet == null ? null : sheet.day().version(), lines, List.of(), null, null, null), List.of());
         jdbc.update("""
@@ -85,6 +85,6 @@ public class MobileTeam {
         if (sheet == null || p.name() == null) return p;
         List<UUID> articles = sheet.lines().stream().filter(l -> "PEOPLE".equals(l.kind()) && l.idleReason() == null && l.name().equalsIgnoreCase(p.name().trim())
                 && Objects.equals(l.contractId(), p.contractId())).map(SiteDayQuery.Line::articleId).toList();
-        return articles.size() != 1 ? p : new NewLine(p.kind(), p.name(), p.quantity(), p.hours(), null, articles.getFirst(), null, p.contractId());
+        return articles.size() != 1 ? p : new NewLine(p.kind(), p.name(), p.quantity(), p.hours(), null, articles.getFirst(), null, p.contractId(), p.lentTo());
     }
 }

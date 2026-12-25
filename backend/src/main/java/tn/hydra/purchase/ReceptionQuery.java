@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.purchase.delivery.DeliveryTruth;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -29,10 +30,10 @@ import java.util.UUID;
 @Service
 public class ReceptionQuery {
 
-    public record Filter(String q, String status, UUID projectId, LocalDate from, LocalDate to) {}
+    public record Filter(String q, String status, UUID projectId, LocalDate from, LocalDate to, String todo) {}
 
-    /** order: the legal number of the order, else its reference. */
-    public record Row(UUID id, String reference, String order, String supplierName, UUID projectId, String projectName, String locationName, String status, LocalDate receivedAt, long lines) {}
+    /** order: the legal number of the order, else its reference. todo (T143): CONFIRM, GAP, both « CONFIRM,GAP », or empty. */
+    public record Row(UUID id, String reference, String order, String supplierName, UUID projectId, String projectName, String locationName, String status, LocalDate receivedAt, long lines, String todo) {}
 
     public record Page(List<Row> items, long total, int page, int size, Map<String, Long> statuses) {}
 
@@ -42,15 +43,15 @@ public class ReceptionQuery {
     /** The oldest first; total counts them all. */
     public record Waiting(List<Expected> items, long total) {}
 
-    /** One line of a confirmed order: what it asks for and what is still to come. */
-    public record Left(UUID lineId, UUID itemId, String item, String uom, java.math.BigDecimal ordered, java.math.BigDecimal left) {}
+    /** One line of a confirmed order: what it asks for and what is still to come. toCount (MV9): its quantity is typed, never agreed in one press. */
+    public record Left(UUID lineId, UUID itemId, String item, String uom, java.math.BigDecimal ordered, java.math.BigDecimal left, boolean toCount) {}
 
     /** A confirmed order with something still to come; order: its legal number, else its reference. */
     public record ToReceive(UUID id, String order, String supplierName, LocalDate expectedAt) {}
 
     private static final Set<String> STATUSES = Set.of("DRAFT", "POSTED", "CANCELLED");
     private static final int SHOWN = 5;
-    private static final String DAY = "(coalesce(bl.received_at, bl.created_at) at time zone 'Africa/Tunis')::date";
+    private static final String DAY = "coalesce(bl.delivered_on, (coalesce(bl.received_at, bl.created_at) at time zone 'Africa/Tunis')::date)";
     private static final String FROM = """
              from bon_livraison bl join project p on p.id = bl.project_id left join purchase_order po on po.id = bl.bc_id
              left join party s on s.id = bl.supplier_party_id left join stock_location l on l.id = bl.location_id
@@ -70,7 +71,7 @@ public class ReceptionQuery {
         int p = Math.max(page, 0), s = size <= 0 || size > 200 ? 50 : size;
         Map<String, Long> statuses = new LinkedHashMap<>();
         List<Object> all = new ArrayList<>();
-        String open = where(me, new Filter(f.q(), null, f.projectId(), f.from(), f.to()), all);
+        String open = where(me, new Filter(f.q(), null, f.projectId(), f.from(), f.to(), f.todo()), all);
         jdbc.query("select bl.status::text, count(*)" + FROM + open + " group by bl.status", rs -> { statuses.put(rs.getString(1), rs.getLong(2)); }, all.toArray());
         long total = blank(f.status()) ? statuses.values().stream().mapToLong(Long::longValue).sum() : statuses.getOrDefault(f.status(), 0L);
         return new Page(rows(me, f, " limit " + s + " offset " + (long) p * s), total, p, s, statuses);
@@ -79,8 +80,9 @@ public class ReceptionQuery {
     @Transactional(readOnly = true)
     public byte[] export(Authentication auth, Filter f) {
         List<Object[]> lines = rows(me(auth), f, " limit 10000").stream().map(r -> new Object[] {r.receivedAt(), r.reference(), r.order(), r.supplierName(), r.projectName(), r.locationName(),
-                r.lines(), switch (r.status()) { case "DRAFT" -> "Brouillon"; case "POSTED" -> "Réceptionné"; default -> "Annulé"; }}).toList();
-        return ExcelTable.write("Réceptions", new String[] {"Date", "N° du bon", "Commande", "Fournisseur", "Chantier", "Lieu", "Lignes", "État"}, lines);
+                r.lines(), switch (r.status()) { case "DRAFT" -> "Brouillon"; case "POSTED" -> "Réceptionné"; default -> "Annulé"; },
+                r.todo() == null ? null : r.todo().replace("CONFIRM", "À confirmer").replace("GAP", "À réclamer au fournisseur").replace(",", ", ")}).toList();
+        return ExcelTable.write("Réceptions", new String[] {"Date", "N° du bon", "Commande", "Fournisseur", "Chantier", "Lieu", "Lignes", "État", "À faire"}, lines);
     }
 
     /** Orders planned today or before and not fully received (D155), on the chantiers where this person receives. The same ones as the home page. */
@@ -136,23 +138,23 @@ public class ReceptionQuery {
         return jdbc.query("""
                 select l.id, l.item_id, i.name, l.uom, l.qty_ordered,
                        greatest(l.qty_ordered - coalesce((select sum(r.qty_received) from bon_livraison_line r join bon_livraison b on b.id = r.bon_livraison_id
-                                                          where r.bc_line_id = l.id and b.status = 'POSTED'), 0), 0) as remaining
-                from purchase_order_line l join purchase_order po on po.id = l.purchase_order_id join stock_item i on i.id = l.item_id
+                                                          where r.bc_line_id = l.id and b.status = 'POSTED'), 0), 0) as remaining, coalesce(f.to_count, false)
+                from purchase_order_line l join purchase_order po on po.id = l.purchase_order_id join stock_item i on i.id = l.item_id left join item_family f on f.id = i.family_id
                 where po.id = ? and po.org_id = ? and po.status = 'CONFIRMED'""" + visible + " order by l.created_at, l.id",
-                (rs, i) -> new Left(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getBigDecimal(6)), args.toArray());
+                (rs, i) -> new Left(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBoolean(7)), args.toArray());
     }
 
     private List<Row> rows(AppUser me, Filter f, String tail) {
         List<Object> args = new ArrayList<>();
         String where = where(me, f, args);
         return jdbc.query("select bl.id, bl.reference, coalesce(po.number, po.reference) as order_label, s.name as supplier, p.id as project_id, p.name as project, l.name as location, bl.status::text as status, "
-                + DAY + " as day, (select count(*) from bon_livraison_line x where x.bon_livraison_id = bl.id) as lines" + FROM + where + " order by day desc, bl.created_at desc, bl.id" + tail,
+                + DAY + " as day, (select count(*) from bon_livraison_line x where x.bon_livraison_id = bl.id) as lines, nullif(concat_ws(',', case when " + DeliveryTruth.TO_CONFIRM + " then 'CONFIRM' end, case when " + DeliveryTruth.GAP + " then 'GAP' end), '') as todo" + FROM + where + " order by day desc, bl.created_at desc, bl.id" + tail,
                 (rs, i) -> row(rs), args.toArray());
     }
 
     private static Row row(ResultSet rs) throws SQLException {
         return new Row(rs.getObject("id", UUID.class), rs.getString("reference"), rs.getString("order_label"), rs.getString("supplier"), rs.getObject("project_id", UUID.class),
-                rs.getString("project"), rs.getString("location"), rs.getString("status"), rs.getDate("day").toLocalDate(), rs.getLong("lines"));
+                rs.getString("project"), rs.getString("location"), rs.getString("status"), rs.getDate("day").toLocalDate(), rs.getLong("lines"), rs.getString("todo"));
     }
 
     private static String where(AppUser me, Filter f, List<Object> args) {
@@ -167,6 +169,7 @@ public class ReceptionQuery {
             w.append(" and bl.status::text = ?");
             args.add(f.status());
         }
+        if (!blank(f.todo())) w.append(" and ").append(switch (f.todo()) { case "CONFIRM" -> DeliveryTruth.TO_CONFIRM; case "GAP" -> DeliveryTruth.GAP; default -> throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + f.todo()); });
         if (f.projectId() != null) { w.append(" and bl.project_id = ?"); args.add(f.projectId()); }
         if (f.from() != null) { w.append(" and ").append(DAY).append(" >= ?"); args.add(Date.valueOf(f.from())); }
         if (f.to() != null) { w.append(" and ").append(DAY).append(" <= ?"); args.add(Date.valueOf(f.to())); }

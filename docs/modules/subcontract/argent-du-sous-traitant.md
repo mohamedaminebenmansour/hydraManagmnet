@@ -26,7 +26,7 @@
 | − 11 | His work repaired by us | Quality, chef de projet | Photo, notice, cost | **No** |
 | − 12 | Penalty for delay | Chef de projet | Contract, dates | **No** |
 | − 13 | Tax withheld when paying | Finance | Certificate | Waits for the accountant (T24d) |
-| 14 | Advance, then its repayment | Chef de projet | Receipt, contract | Advance yes; **repayment little by little: no** |
+| 14 | Advance, then its repayment | Chef de projet | Receipt, contract | Yes (T167, `avance-reprise.md`) |
 | 15 | Payments | Finance | Bank, receipt | Yes |
 | 16 | His invoice | Office | Photo | **Not joined to the account** (road, step 2) |
 
@@ -41,7 +41,7 @@ Both are correct arithmetic; only the contract says which one is right. HYDRA mu
 - **AS3 — A deduction is told the same day**, not at the end. Sources agree: say it as it happens, with photo and hours, and give the time to answer [1][2]. A surprise at the last payment is a dispute.
 - **AS4 — Three states**: proposed by HYDRA → accepted or contested → decided by the person with the right. A contested line stays visible and is not deducted until decided.
 - **AS5 — Repayment of the advance**: all at once, a share of each situation, or fixed amounts. HYDRA proposes the amount, a person may change it with a reason.
-- **AS6 — Fixed order of the calculation**: works → extra → retention → advance → material, machines, people, fuel → paid for him → penalties → withholding → paid → left. Same order on the screen, the PDF and Excel.
+- **AS6 — Fixed order of the calculation**: works → extra → retention → material, machines, people, fuel → paid for him → penalties → withholding → **due** → paid → advance still open → left (order corrected by D283: an advance is money he holds, not a deduction). Same order on the screen, the PDF and Excel.
 - **AS7 — Penalty never automatic.** HYDRA counts the days and takes away the days stopped by us or by the client; a person decides. Default: off.
 - **AS8 — Before each payment, one page « Relevé »**: he reads it, says yes or contests; the signed photo closes the discussion.
 - **AS9 — Our costs and his work never mix**: his workers' hours have no cost for us (FJ14); our people lent to him have a cost **and**, if the contract says so, a deduction.

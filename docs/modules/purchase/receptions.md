@@ -20,10 +20,18 @@ receptions already made. **The old page was always empty**: it read the answer o
 ## 4. The form « Nouvelle réception » (T127, D254)
 - **RC5** — Only the orders with something still to come are offered (`GET /api/receptions/orders?projectId=`). One chantier, one order, one place: already chosen.
 - **RC6** — The quantity proposed is **what is left**, never the whole order again (`GET /api/receptions/left?orderId=`, both `STOCK_MOVE`, no price). More than what is left is said before it is sent; the server refuses it too.
-- **RC7** — « Recevoir » creates and posts in one press. « Garder en brouillon » is for who must count again. If the second step is refused, the draft stays and the reason is said.
+- **RC7** — « Recevoir » creates and posts in one press and one transaction (`POST /api/receptions`, multipart `delivery` + `paper`). « Garder en brouillon » is for who must count again. The form has its own id: sent twice after a cut, it is one delivery.
 - **RC8** — No order: the form sends to « Photo d'une livraison », the office does the reception. The storekeeper (`STOCK_ADMIN`) opens this form from « Accueil », also without the right to read the orders.
 
-Tests: `ReceptionListTest`, `bl-form.spec.ts`.
+### The true delivery (T143, D285, V160)
+- **RC9** — Each line has three numbers: **on the paper** (`on_paper`), **counted**, **refused** with its reason. `qty_received` stays the quantity **accepted** (counted less refused): the stock, the cap of the order and the comparison with the invoice read it as before. « Compté » left empty means « conforme ». Old deliveries have no `on_paper`: nobody said it, so no gap is claimed.
+- **RC10** — A family can be « à compter à chaque livraison » (`item_family.to_count`, changed in the settings of the families; ticked by default for tubes, valves, meters, lengths of steel). Then the number must be typed; the server refuses `DELIVERY_COUNT`.
+- **RC11** — « Livré où ? »: a store, or straight « Chez ST-A » (a place of type `HOLDER`, made at the first use, never shown as a store). One truck can be divided line by line (`bon_livraison_share`); the rest goes to the place of the delivery. A cancellation gives back every place.
+- **RC12** — Signed by our team, or by the subcontractor alone. In the second case the delivery is « à confirmer » by one of ours (`STOCK_CONFIRM`), who is not the person who typed it when somebody else can do it. Before that, the invoice needs a reason (`DELIVERY_TO_CONFIRM`; a company can also make it block).
+- **RC13** — Paper more than accepted: « à réclamer au fournisseur », on the home page and in the list of who buys, until « C'est réclamé » with what was asked. HYDRA sends nothing by itself.
+- **RC14** — Two dates: the day of the delivery (the stock moves on this day) and the moment it was typed.
+
+Tests: `ReceptionListTest`, `TrueDeliveryTest`, `bl-form.spec.ts`, `bl-detail.spec.ts`.
 
 ## 5. Not in this step
-The page of one reception has the look of the site pages (T131): it says when it cannot be loaded, and asks before a draft is given up. A reception sent again after a cut can leave one unused draft: it changes no stock, abandon it.
+The page of one reception has the look of the site pages (T131): it says when it cannot be loaded, and asks before a draft is given up. More than ordered is still refused: the office changes the order first. The signature drawn on the phone waits: the photo of the signed paper replaces it.

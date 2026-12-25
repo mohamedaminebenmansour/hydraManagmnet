@@ -9,6 +9,7 @@ import { HistoryComponent } from '@app/shared/history/history.component';
 import { EntryMediaComponent } from '@app/shared/entry-media.component';
 import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
+import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 import { FieldDecisionComponent } from './field-decision.component';
 import { FieldEntryDialogComponent } from './field-entry-dialog.component';
@@ -17,7 +18,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
 @Component({
     selector: 'app-field-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [EntryMediaComponent, HistoryComponent, RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent],
+    imports: [EntryMediaComponent, HistoryComponent, RouterLink, ButtonModule, LoadErrorComponent, FieldDecisionComponent, FieldEntryDialogComponent, DossierLinkComponent],
     template: `
     <a class="back" [routerLink]="'/terrain'" [queryParams]="onlyPapers ? {} : { status: 'PENDING' }"><i class="pi pi-arrow-left" aria-hidden="true"></i> {{ onlyPapers ? 'Mes papiers' : 'Saisies à vérifier' }}</a>
     @if (data(); as d) {
@@ -27,6 +28,7 @@ import { FieldEntryDialogComponent } from './field-entry-dialog.component';
         <h1><i class="pi" [class]="kind(e.kind).icon" aria-hidden="true"></i> {{ kind(e.kind).label }}</h1>
         <span class="chip" [style.--c]="k.color" [style.--s]="k.soft"><i class="pi" [class]="k.icon" aria-hidden="true"></i> {{ k.label }}</span>
         <span class="muted">{{ e.projectName }}</span>
+        @if (e.kind === 'PAPER' || e.kind === 'CASH' || e.kind === 'RECEPTION') { <app-dossier-link kind="ENTRY" [id]="e.id" /> }
       </header>
       @if (e.warnings.length) {
         <p class="warn"><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> À regarder : {{ words(e.warnings) }}</p>

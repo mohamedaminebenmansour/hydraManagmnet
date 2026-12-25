@@ -74,6 +74,7 @@ interface PermGroup {
               <span class="sys-tag"><i class="pi pi-lock"></i> Système</span>
             } @else {
               <span class="custom-tag">Personnalisé</span>
+              <p-button label="Dupliquer" icon="pi pi-copy" size="small" [text]="true" (onClick)="openDuplicate()" />
             }
           </div>
         }
@@ -84,7 +85,7 @@ interface PermGroup {
           <div class="sys-banner">
             <div class="sys-banner-text">
               <i class="pi pi-lock"></i>
-              <span>Rôle système — dupliquez-le pour le personnaliser</span>
+              <span>Rôle de HYDRA : copiez-le pour le changer.</span>
             </div>
             <p-button label="Dupliquer" icon="pi pi-copy" size="small" (onClick)="openDuplicate()" />
           </div>

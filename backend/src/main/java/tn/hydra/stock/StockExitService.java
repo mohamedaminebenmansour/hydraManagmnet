@@ -41,15 +41,17 @@ public class StockExitService {
     private final JdbcTemplate jdbc;
     private final StockService stock;
     private final StockExitQuery query;
+    private final HolderPlaces holders;
     private final CompanyLists lists;
     private final PaperFiles papers;
     private final EventLogService audit;
     private final EntityManager em;
 
-    public StockExitService(JdbcTemplate jdbc, StockService stock, StockExitQuery query, CompanyLists lists, PaperFiles papers, EventLogService audit, EntityManager em) {
+    public StockExitService(JdbcTemplate jdbc, StockService stock, StockExitQuery query, HolderPlaces holders, CompanyLists lists, PaperFiles papers, EventLogService audit, EntityManager em) {
         this.jdbc = jdbc;
         this.stock = stock;
         this.query = query;
+        this.holders = holders;
         this.lists = lists;
         this.papers = papers;
         this.audit = audit;
@@ -80,8 +82,13 @@ public class StockExitService {
         jdbc.update("""
                 insert into stock_exit (id, org_id, project_id, location_id, kind, exit_date, article_id, receiver, cause_id, note, created_by) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, e.id(), me.getOrgId(), project, e.locationId(), e.kind(), day, e.articleId(), loss || e.partyId() != null ? null : blank(e.receiver()), e.causeId(), note, me.getId());
-        List<UUID> moves = e.lines().stream().map(l -> stock.postMove(auth, new StockService.PostMoveRequest("OUT", l.quantity(), null, day, e.locationId(), null, l.itemId(), null,
-                loss ? null : e.partyId(), null, note, null, null, null, project)).id()).toList();
+        // EM1: a costly material given to a subcontractor is still ours: it moves into his hands. The rest leaves the stock, as for our own teams.
+        UUID hands = loss || e.partyId() == null || e.lines().stream().noneMatch(l -> followed(l.itemId())) ? null : holders.place(me, project, e.partyId());
+        List<UUID> moves = e.lines().stream().map(l -> {
+            boolean his = hands != null && followed(l.itemId());
+            return stock.postMove(auth, new StockService.PostMoveRequest(his ? "TRANSFER" : "OUT", l.quantity(), null, day, e.locationId(), his ? hands : null, l.itemId(), null,
+                    loss ? null : e.partyId(), null, note, null, null, null, project)).id();
+        }).toList();
         em.flush();
         moves.forEach(m -> jdbc.update("insert into stock_exit_line (move_id, exit_id, org_id) values (?, ?, ?)", m, e.id(), me.getOrgId()));
         for (MultipartFile f : files) {
@@ -89,6 +96,10 @@ public class StockExitService {
             jdbc.update("insert into stock_exit_photo (document_id, exit_id, org_id) values (?, ?, ?)", doc, e.id(), me.getOrgId());
         }
         audit.log("STOCK_EXIT_CREATED", "stock_exit", e.id(), "{\"kind\":\"" + e.kind() + "\",\"lines\":" + moves.size() + "}");
+    }
+
+    private boolean followed(UUID itemId) {
+        return !jdbc.queryForList("select 1 from stock_item i join item_family f on f.id = i.family_id where i.id = ? and f.to_count", itemId).isEmpty();
     }
 
     private static void checkLines(List<NewLine> lines) {

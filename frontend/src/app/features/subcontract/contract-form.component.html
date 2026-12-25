@@ -41,6 +41,9 @@
         <input #c id="sc-cap" class="hy-input num" inputmode="decimal" [value]="cap()" (input)="cap.set(c.value); dirty.set(true)" />
       </hydra-field>
     </div>
+    @if (!detail()) {
+      <app-advance-way [way]="advanceWay()" (wayChange)="advanceWay.set($event); dirty.set(true)" [value]="advanceValue()" (valueChange)="advanceValue.set($event); dirty.set(true)" [tried]="triedNow()" />
+    } @else { <p class="note">La reprise de l'avance se change sur le compte, « Changer la reprise ».</p> }
     <hydra-field label="Ce que vous lui fournissez (sable, engins, gasoil…)" for="sc-rule"
                  help="HYDRA ne déduit jamais seul : « Demander » vous laisse décider ligne par ligne.">
       <select #u id="sc-rule" class="hy-input" (change)="rule.set($any(u.value)); dirty.set(true)">

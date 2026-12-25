@@ -55,9 +55,13 @@ public class ContractDetail {
     private final OpeningQuery openings;
     private final TaxRates rates;
     private final ContractService contracts;
+    private final StatementAnswers answers;
+    private final tn.hydra.stock.holder.HandsQuery hands;
 
     public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
-                          OpeningQuery openings, TaxRates rates, ContractService contracts) {
+                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands) {
+        this.answers = answers;
+        this.hands = hands;
         this.contracts = contracts;
         this.rates = rates;
         this.jdbc = jdbc;
@@ -81,7 +85,7 @@ public class ContractDetail {
         String company = jdbc.queryForObject("""
                 select coalesce(nullif(trim(c.raison_sociale), ''), o.name) from organization o left join company_profile c on c.org_id = o.id where o.id = ?
                 """, String.class, me.getOrgId());
-        return StatementPdf.write(company, d, java.time.LocalDateTime.now(SubcontractAccess.TUNIS));
+        return StatementPdf.write(company, d, answers.page(me, id), hands.of(me.getOrgId(), d.contract().projectId(), d.contract().partyId()), java.time.LocalDateTime.now(SubcontractAccess.TUNIS));
     }
 
     /** What the contract form offers: the chantiers where this person may write a contract, and the subcontractors of the company. */
@@ -177,6 +181,7 @@ public class ContractDetail {
                 + " d'avance, dans le plafond de " + Money.text(a.advanceCap()) + ". Les prochains attachements la couvriront. Pas de nouveau bon.");
         else if (a.left().signum() < 0) s.add(h.partyName() + " a reçu " + Money.text(a.left().negate()) + " de plus que son dû. Pas de nouveau bon.");
         else s.add(h.partyName() + " est payé de tout son dû.");
+        if (a.advanceOpen().signum() > 0) s.add("Avance encore ouverte : " + Money.text(a.advanceOpen()) + ", " + SubcontractWords.way(h.advanceWay(), h.advanceShare(), h.advanceFixed()) + ".");
         int since = opening == null ? validated : validated - 1;
         String count = since + (since == 1 ? " attachement validé" : " attachements validés");
         s.add(validated == 0 ? "Aucun attachement validé : les travaux comptent 0."
@@ -186,10 +191,14 @@ public class ContractDetail {
         if (a.toDecideCount() > 0) {
             s.add(a.toDecideCount() + (a.toDecideCount() == 1 ? " déduction à décider : " : " déductions à décider : ") + Money.text(a.toDecide()) + " non déduits.");
         }
-        long given = handed.stream().filter(c -> "STOCK".equals(c.source())).count(), paidFor = handed.size() - given;
+        long given = handed.stream().filter(c -> "STOCK".equals(c.source())).count(), lent = handed.stream().filter(c -> "LENT".equals(c.source())).count(), paidFor = handed.size() - given - lent;
         if (given > 0) {
             s.add(given == 1 ? "1 sortie de stock remise à " + h.partyName() + " n'est pas encore rattachée à son compte."
                     : given + " sorties de stock remises à " + h.partyName() + " ne sont pas encore rattachées à son compte.");
+        }
+        if (lent > 0) {
+            s.add(lent == 1 ? "1 prêt à " + h.partyName() + " (engin, équipe ou carburant) n'est pas encore rattaché à son compte."
+                    : lent + " prêts à " + h.partyName() + " (engins, équipes ou carburant) ne sont pas encore rattachés à son compte.");
         }
         if (paidFor > 0) {
             s.add(paidFor == 1 ? "1 paiement fait pour " + h.partyName() + " n'est pas encore rattaché à son compte."

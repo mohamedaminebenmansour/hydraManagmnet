@@ -221,7 +221,7 @@ describe('Sous-traitants: avenant and stock given to him (T24b)', () => {
     (Array.from(card.querySelectorAll('button')).find(b => b.textContent!.includes('Rattacher')) as HTMLButtonElement).click();
     expect(http.expectOne('/api/subcontracts/c1/charges').request.body).toEqual({ source: 'PAYMENT', refId: 'p9', unitPrice: null, note: null });
     expect((f.componentInstance as unknown as { handedText: () => string }).handedText())
-      .toBe('1 sortie de stock remise à ST-1 et 1 paiement fait pour lui, pas encore rattachés à son compte.');
+      .toBe('1 sortie de stock et 1 paiement pour ST-1 : pas encore sur son compte.');
   });
 
   it('the retention is released with its reason; a bank guarantee needs its number (ST17)', () => {

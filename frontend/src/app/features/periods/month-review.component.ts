@@ -9,6 +9,7 @@ import { localDay } from '@app/core/models/payable.model';
 import { serverMessage } from '@app/core/services/bank.service';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { MonthCheck, MonthReview, PeriodService } from '@app/core/services/period.service';
+import { MonthCompareComponent } from './month-compare.component';
 import { MonthProofsComponent } from './month-proofs.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 
@@ -38,7 +39,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
 @Component({
     selector: 'app-month-review',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent, MonthProofsComponent],
+    imports: [FormsModule, RouterLink, ButtonModule, LoadErrorComponent, MonthCompareComponent, MonthProofsComponent],
     template: `
     <section class="page">
       <a class="back" [routerLink]="'/clotures'"><i class="pi pi-arrow-left" aria-hidden="true"></i> Clôtures</a>
@@ -89,6 +90,7 @@ export function checkLink(code: string): { path: string; query: Record<string, s
         }
 
         @if (!projectId) {
+          <app-month-compare id="excel" [month]="r.state.month" (saved)="load()" />
           <h2>Dérogations du mois ({{ r.overrideCount }})</h2>
           @if (!r.overrides.length) { <p class="muted">Aucune : chaque contrôle a été respecté.</p> }
           <ul class="ov">

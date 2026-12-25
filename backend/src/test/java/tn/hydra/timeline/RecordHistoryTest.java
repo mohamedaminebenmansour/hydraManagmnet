@@ -171,7 +171,7 @@ class RecordHistoryTest {
         jdbc.update("insert into user_role (user_id, role_id) values (?, ?)", keeper, role);
         String session = co.signIn(keeper);
         assertThat(history(gerant, RecordKind.RECEIPT, delivery)).contains("Prix unitaire", "77,700 TND");
-        assertThat(history(session, RecordKind.RECEIPT, delivery)).contains("Quantité reçue").doesNotContain("Prix unitaire", "77,7");
+        assertThat(history(session, RecordKind.RECEIPT, delivery)).contains("Quantité acceptée").doesNotContain("Prix unitaire", "77,7");
 
         jdbc.update("insert into party_rib (org_id, party_id, rib, status, proposed_by) values (?, ?, '01234567890123456789', 'PROPOSED', ?)", co.org, co.supplier, co.gerant);
         assertThat(history(gerant, RecordKind.PARTY, co.supplier)).contains("01234567890123456789");

@@ -14,7 +14,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { DayConditionsComponent } from './day-conditions.component';
 import { DayRowsComponent } from './day-rows.component';
 import { DayStart, NewDay, SiteDayApi, WHOLE } from './site-day.api';
-import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
+import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, notLent, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
 
 const MAX_FILES = 5;
 /** On this phone: the chantier of the last sheet is proposed first. */
@@ -223,7 +223,7 @@ export class DayFormComponent {
   /** FJ3: people and machines of the last sheet. The person changes only what is different today. */
   protected copy(): void {
     const s = this.start()!, offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
-    this.people.set(rowsOf(s.before!, 'PEOPLE', this.main(), offered, teams));
+    this.people.set(notLent(rowsOf(s.before!, 'PEOPLE', this.main(), offered, teams)));
     this.machines.set(this.lastMachines(s, offered, teams));
     this.conditions.set(copiedConditions(s.before!, new Set((s.conditions ?? []).map(c => c.id))));
     this.dirty.set(true);
@@ -231,7 +231,7 @@ export class DayFormComponent {
 
   /** The machines of the last sheet, without its breakdowns nor its fuel. */
   private lastMachines(s: DayStart, offered: ReadonlySet<string>, teams: ReadonlySet<string>): DraftRow[] {
-    return rowsOf(s.before!, 'MACHINE', this.main(), offered, teams).map(r => ({ ...r, idle: '', fuel: '', hours: num(r.hours) === 0 ? '8' : r.hours }));
+    return notLent(rowsOf(s.before!, 'MACHINE', this.main(), offered, teams)).map(r => ({ ...r, idle: '', fuel: '', hours: num(r.hours) === 0 ? '8' : r.hours }));
   }
 
   protected names(kind: 'PEOPLE' | 'MACHINE'): string[] { return (this.start()?.resources ?? []).filter(r => r.kind === kind).map(r => r.name).concat(kind === 'PEOPLE' ? this.start()?.trades ?? [] : []); }

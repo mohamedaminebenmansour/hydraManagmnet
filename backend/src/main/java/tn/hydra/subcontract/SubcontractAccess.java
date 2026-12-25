@@ -34,12 +34,13 @@ public class SubcontractAccess {
      */
     public record Header(UUID id, String reference, String title, UUID projectId, String projectName, UUID partyId, String partyName,
                          LocalDate signedOn, String priceBasis, BigDecimal vatRate, BigDecimal retentionRate, BigDecimal advanceCapRate,
-                         String supplyRule, LocalDate receivedOn, String note, int version, String releaseBasis, String releaseRef) {}
+                         String supplyRule, LocalDate receivedOn, String note, int version, String releaseBasis, String releaseRef,
+                         String advanceWay, BigDecimal advanceShare, BigDecimal advanceFixed) {}
 
     static final String HEADER_SQL = """
             select c.id, c.reference, c.title, c.project_id, p.name, c.party_id, t.name, c.signed_on, c.price_basis, c.vat_rate, c.retention_rate,
                    c.advance_cap_rate, c.supply_rule, c.received_on, c.note, c.version,
-                   c.retention_release_basis, c.retention_release_ref
+                   c.retention_release_basis, c.retention_release_ref, c.advance_way, c.advance_share, c.advance_fixed
               from sub_contract c join project p on p.id = c.project_id join party t on t.id = c.party_id
              where c.org_id = ? and c.archived_at is null and (? or hydra_sees_project(c.project_id, ?, ?))
             """;
@@ -99,7 +100,7 @@ public class SubcontractAccess {
         return new Header(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5),
                 rs.getObject(6, UUID.class), rs.getString(7), day(rs.getDate(8)), rs.getString(9), rs.getBigDecimal(10), rs.getBigDecimal(11),
                 rs.getBigDecimal(12), rs.getString(13), day(rs.getDate(14)), rs.getString(15), rs.getInt(16),
-                rs.getString(17), rs.getString(18));
+                rs.getString(17), rs.getString(18), rs.getString(19), rs.getBigDecimal(20), rs.getBigDecimal(21));
     }
 
     static LocalDate day(Date d) {

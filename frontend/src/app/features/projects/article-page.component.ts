@@ -10,6 +10,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { ArticleDoc, ArticlePage, ArticlePageApi, docLink, share } from './article-page.api';
+import { ArticleGapsComponent, QuantitiesApi, QuantityRow } from './article-gaps.component';
 import { ArticlePictureComponent } from './article-picture.component';
 import { qtyText } from './article-hand.api';
 
@@ -19,7 +20,7 @@ import { qtyText } from './article-hand.api';
  */
 @Component({
   selector: 'app-article-page',
-  imports: [ArticlePictureComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink],
+  imports: [ArticleGapsComponent, ArticlePictureComponent, ButtonComponent, ErrorComponent, IconComponent, MoneyComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (failed()) { <hydra-page title="Article"><hydra-error text="Impossible de lire cet article." (retry)="load()" /></hydra-page> }
@@ -35,6 +36,7 @@ import { qtyText } from './article-hand.api';
             @if (p.laid; as l) { <div><dt>Fait et accepté</dt><dd>{{ qty(l.quantity) }} <small>{{ p.head.unit }}</small></dd>
               @if (laidShare() != null) { <span class="bar" [class.over]="laidShare()! > 100"><i [style.width.%]="laidShare()! > 100 ? 100 : laidShare()"></i></span><p>{{ laidShare() }} % du prévu</p> }
               @if (l.waiting) { <p class="wait">{{ qty(l.waiting) }} {{ p.head.unit }} à vérifier</p> }</div> }
+            @if (sides(); as s) { @if (s.dueAmount !== null) { <div><dt>Dû aux sous-traitants</dt><dd>{{ s.due === null ? '—' : qty(s.due) }} <small>{{ p.head.unit }}</small></dd><p>{{ money(s.dueAmount) }} TND, prix des contrats</p></div> } }
             @if (p.billed; as b) {
               <div><dt>Facturé au client</dt><dd>{{ qty(b.quantity) }} <small>{{ p.head.unit }}</small></dd>
                 @if (b.amountHt != null) { <p>{{ money(b.amountHt) }} TND HT</p> }
@@ -47,6 +49,7 @@ import { qtyText } from './article-hand.api';
                 <p>{{ money(c.paid) }} déjà payés</p></div>
             }
           </dl>
+          @if (sides()?.gaps?.length) { <section aria-label="Écarts de quantité"><h2>Écarts de quantité</h2><app-article-gaps [gaps]="sides()!.gaps" /></section> }
           @if (p.result && !p.result.billed) { <p class="note"><hydra-icon name="info" /> Rien n'est encore facturé au client sur cet article : le résultat viendra avec le premier décompte.</p> }
           @else if (p.result; as r) {
             <p class="result" [class.bad]="r.margin < 0"><hydra-icon [name]="r.margin < 0 ? 'late' : 'ok'" />
@@ -167,6 +170,9 @@ export class ArticlePageComponent {
   private ids: [string, string] = ['', ''];
   protected readonly page = signal<ArticlePage | null>(null);
   protected readonly failed = signal(false);
+  /** T158: due to the subcontractors, and the gaps. The page stays whole without it. */
+  protected readonly sides = signal<QuantityRow | null>(null);
+  private readonly quantities = inject(QuantitiesApi);
   protected readonly laidShare = computed(() => { const p = this.page(); return p?.laid ? share(p.laid.quantity, p.head.quantity) : null; });
   /** Accepted on site since HYDRA, and not billed: the part billed before HYDRA is not among the quantities of the site. */
   protected readonly toBill = computed(() => { const p = this.page(); return p?.billed && p.laid ? p.laid.quantity + p.billed.opening - p.billed.quantity : 0; });
@@ -181,6 +187,8 @@ export class ArticlePageComponent {
 
   protected load(): void {
     this.failed.set(false);
+    this.sides.set(null);
+    this.quantities.read(...this.ids).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: q => this.sides.set(q.rows[0] ?? null), error: () => this.sides.set(null) });
     this.api.read(...this.ids).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.page.set(p), error: () => { this.page.set(null); this.failed.set(true); } });
   }
 

@@ -35,12 +35,16 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **Who brings what (T165, D280, V155).** `SupplyTerms`, table `sub_supply_term` (company, chantier, contract; frozen at the signature): what an exit of stock proposes. Every new source of a deduction asks `SupplyTerms`, never `supply_rule` alone. Rules QA-1 to QA-7: `qui-apporte-quoi.md`.
 
+**His answer to the statement (T169, D287, V162).** `releve.md`: signed page = yes, a contested deduction waits for a decision.
+
 **Papers asked before paying (T166, D281, V156).** Guarantee and « ses ouvriers sont payés » per situation: `LawPaperService`; said at the payment by `cash/operation/SubcontractorPapers`; never blocking. Rules PL-1 to PL-5: `papiers-du-sous-traitant.md`.
+
+**The advance (T167, D283, V158).** Repaid at once, by a share of each situation or by a fixed amount: `AdvanceService`, one calculation `hydra_sub_advance`, read by `hydra_sub_left`. Every new sum of « left to pay » uses `hydra_sub_left`. Rules AV1 to AV7: `avance-reprise.md`.
 
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 
-**Next: `argent-du-sous-traitant.md`** (T161, study): what is missing in the account (our machines and people, advance repaid little by little, « Relevé »), and the law of 2025; order in `docs/product/ROAD.md`. Also T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), ST portal. The alert « Avance au-dessus du plafond » is built (`SUB_ADVANCE`).
+**Next: `argent-du-sous-traitant.md`** (T161, study): what is missing in the account (our machines and people, « Relevé »), and the law of 2025; order in `docs/product/ROAD.md`. Also T24d: RS on the bon (a debt to the State in the money core first; rate `52` H-15), ST portal. The alert « Avance au-dessus du plafond » is built (`SUB_ADVANCE`).
 T26 (account with the main contractor) and T27 (client décompte) reuse `Account`.
 
 **Quantities of the site (T114, D240).** `SiteWorkQuery`: what was accepted on site for this contract, proposed in the attachement (`PreviewLine.onSite`); `unnamed` = accepted without saying who did it, shown, never proposed. Rules QT2, QT3: `docs/modules/field/feuille-du-jour.md`.

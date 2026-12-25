@@ -81,7 +81,7 @@ public class SiteRequestServe {
         if (r == null) return;
         r = withItem(me, r, g.itemId());
         BigDecimal quantity = quantity(r, g.quantity());
-        UUID to = jdbc.queryForList("select id from stock_location where org_id = ? and project_id = ? and active and type <> 'CENTRAL' order by created_at limit 1", UUID.class, me.getOrgId(), r.projectId())
+        UUID to = jdbc.queryForList("select id from stock_location where org_id = ? and project_id = ? and active and type = 'SITE' order by created_at limit 1", UUID.class, me.getOrgId(), r.projectId())
                 .stream().findFirst().orElseThrow(() -> new BusinessRuleException("NO_SITE_STORE", "Ce chantier n'a pas de dépôt : donnez le matériel directement, ou créez son dépôt dans « Stock »."));
         jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 129))", String.valueOf(g.locationId()));
         UUID move = stock.postMove(auth, new StockService.PostMoveRequest("TRANSFER", quantity, null, LocalDate.now(TUNIS), g.locationId(), to, r.itemId(), null, null, null,

@@ -1,6 +1,8 @@
 # Spec — Where is the material, and who answers for it (T143)
 
-> **Proposed on 24/12/2026, waits for the owner's go. No code before it.** It answers the owner's words of the same day: « the supply go almost all time to chief de chantier or to subcontractor and
+> **M1 built on 25/12/2026 (T143, D285, V160)**: rules of the code in `../purchase/receptions.md` RC9 to RC14. **Left of M1**: surprise count (MV24), signature drawn on the phone, our own teams as holders, « en trop, à décider », one article counted apart from its family. M2 to M4: plan.
+>
+> Proposed on 24/12/2026. It answers the owner's words of the same day: « the supply go almost all time to chief de chantier or to subcontractor and
 > the subcontractor signs the bon de livraison », « the owner told me always make it enter to stock of company then to site », « 2 subcontractors can work on same task », « make the material related to person and to projects ».
 > **Corrected the same day by the study of 26 scenarios** (`suivi-scenarios.md`): MV24 to MV30, MV14, MV15, §4, Q5.
 > The screens and the pieces they need: `suivi-ecrans.md`.

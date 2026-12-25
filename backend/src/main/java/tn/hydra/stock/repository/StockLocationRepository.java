@@ -27,10 +27,10 @@ public interface StockLocationRepository extends JpaRepository<StockLocation, UU
             """)
     Optional<StockLocation> findByIdAndOrgId(@Param("id") UUID id, @Param("orgId") UUID orgId);
 
-    /** All active locations in the org (the owner's view). */
+    /** All active stores in the org (the owner's view). What a subcontractor holds is not a store. */
     @Query("""
             select l from StockLocation l
-            where l.orgId = :orgId and l.active = true
+            where l.orgId = :orgId and l.active = true and l.type <> tn.hydra.stock.domain.StockLocationType.HOLDER
             order by l.type asc, l.name asc
             """)
     List<StockLocation> findActiveByOrgId(@Param("orgId") UUID orgId);

@@ -165,6 +165,8 @@ A backup restored once for real. An empty company and one filled with invented d
 > Built on 25/12/2026, branch `feature/law-papers`, D281, V156. Questions and warnings only; the lawyer's answers are still missing.
 
 ### Step 11 — The advance, repaid little by little (T167)
+> Built on 25/12/2026, branch `feature/advance-repaid`, D283, V158: `docs/modules/subcontract/avance-reprise.md`.
+
 **Do**: in the contract: at once (today), a share of each situation, or fixed amounts. « Avance encore ouverte » on the account. AS5, AS6.
 **Done**: the example of `argent-du-sous-traitant.md` §2 gives 7 800 and 13 800, to the millime; an advance larger than the remaining work is said in red before it is paid; T55 (starting position) still true.
 
@@ -172,38 +174,47 @@ A backup restored once for real. An empty company and one filled with invented d
 **Do**: on a line of the sheet of the day, « Pour qui ? » (OM3). Hours × price of the contract = a deduction **proposed**, with its day and its author; he sees it the same week. Fuel the same way. A third source beside STOCK and PAYMENT in `sub_charge`.
 **Trap**: `contract_id` of a line means « these are **his** people » (FJ14). « Ours, lent to him » needs its own field, never the same one.
 **Done**: 20 h of excavator at 90 = 1 800 proposed once; contested, it is not deducted.
+> Built on 25/12/2026, branch `feature/lent-to-him`, D284, V159: FJ17 and QA-8 to QA-11. « Contested » by the subcontractor himself comes with step 15; until then a person of the office does not link it, or writes « Offert ».
 
 ### Step 13 — True delivery (T143)
 Specified: `docs/modules/stock/suivi-materiel.md`, `suivi-ecrans.md`, D265. Written on the paper, counted, refused; who signed; straight to a subcontractor; one truck divided.
-**The owner's go is still needed**: they said « don't code yet ». The invoice is then compared with the quantity **accepted**.
+The invoice is then compared with the quantity **accepted**.
+> Built on 25/12/2026, branch `feature/true-delivery`, D285, V160: RC9 to RC14 of `docs/modules/purchase/receptions.md`. The owner gave the go for steps 11 to 20 the same day. Left: surprise count, drawn signature, our teams as holders.
 
 ### Step 14 — Material in the hands of the subcontractor (T144)
+> Built on 25/12/2026, branch `feature/in-his-hands`, D286, V161, `docs/modules/stock/entre-ses-mains.md`. Loans between subcontractors and reusable material wait, as said here.
 Specified in the same documents. To keep for this step: give, return, « Entre ses mains » (given − returned − laid), one line in his account before each payment. Lending between subcontractors and reusable material wait.
 **Done**: 600 m given, 540 laid, 40 returned: 20 to explain, shown before his payment. Never deducted alone (ST7).
 
 ### Step 15 — « Relevé »: yes or contested, before each payment (T169)
+> Built on 25/12/2026, branch `feature/releve-answer`, D287, V162, `docs/modules/subcontract/releve.md`.
 **Do**: the PDF that exists, in the order of AS6, with proofs. « D'accord » (photo of the signed page) or « Contesté » per line, with the reason, typed by the chef de projet for him. A contested line waits for a decision (AS4). The three facts « agreed, contested, not answered » are read by the request of payment.
 **Done**: a payment shows whether he agreed; the company chooses *warn* or *reason* when he did not answer.
 
 ### Step 16 — Close the real month (T160)
+> Built on 25/12/2026, branch `feature/real-month`, D288, V163, `docs/modules/period/vrai-mois.md`. The tool is ready; the real month waits for the owner.
 Close the month in HYDRA and in the Excel: each difference has a name. Correct what blocked people, **the most frequent first**. Time the five tasks of `plan-metier/51` F with three people.
 **Done**: a month closed with the same totals; the owner decides with facts: next company, or one more month.
 
 ### Step 17 — Workers by trade: hours and cost per work (T170)
+> Built on 25/12/2026, branch `feature/workers-by-trade`, D289, `docs/modules/field/heures-par-metier.md`. 
 **Do**: hours and cost per trade, per article, per month; our work and lent apart; « 8 poseurs · 64 h · 96 ml ». Output per day against the same work of last month, as a fact, never as a judgment of a person.
 **Rules**: OM1, OM4, AS9; cost only for `COST_READ`. **Done**: the total equals « Coûts » of the chantier.
 
 ### Step 18 — Machines, driver, mechanic (T171)
+> Built on 25/12/2026, branch `feature/machines`, D290, V164, `docs/modules/field/engins.md`. 
 **Do**: OM5 to OM7: a page per machine (hours, driver of the day, litres, breakdowns, cost); « En panne » from the phone → the screen of the mechanic → « Réparé »; hours of the sheets against the renter's invoice.
 **Done**: an invoice of 60 h against 52 h on the sheets says « 8 h à expliquer » before its validation.
 
 ### Step 19 — Three quantities side by side (T158)
+> Built on 25/12/2026, branch `feature/three-quantities`, D291, `docs/modules/project/quantites.md`. 
 **Why**: here a company loses money without seeing it: it pays the subcontractor 1 000 m and bills the client 900.
 **Do**: on the page of an article and as a tab of the chantier, one table: **bordereau · done on site · due to subcontractors · billed to the client**, with the gaps. The figures exist (`SiteWorkQuery`, `AccountQuery`, `MarketQuery`): **read, never stored**.
 **Rules**: a gap has words (« payé au sous-traitant, pas facturé au client : 100 ml »), one press opens the draft décompte or the attachement. Prices only for who has the right.
 **Done**: the total of each column equals the page it comes from, in one test.
 
 ### Step 20 — « Le dossier »: the whole trace on one page (T159)
+> Built on 25/12/2026, branch `feature/whole-file`, D292, `docs/modules/cash/dossier.md`. 
 **Do**: the chain (`cash/chain`, D201) also from a contract, an attachement, a delivery, a site paper and a ticket. Each step: who, when, which paper, how long it waited. A PDF « Dossier de paiement » with its papers, for the accountant or a control.
 A monthly list for the gérant: one person who did two acts, payment without paper, limit changed, entry corrected.
 **Rules**: CH5 (a step without the right is absent), CH6 (reads only). Nothing is erased: a correction is a new entry.

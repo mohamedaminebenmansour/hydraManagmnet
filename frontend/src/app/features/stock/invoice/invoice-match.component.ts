@@ -26,6 +26,8 @@ import { Match, MatchApi, qtyText } from './match.api';
 export class InvoiceMatchComponent {
   readonly invoice = input.required<Facture>();
   readonly mayValidate = input(false);
+  /** Anything that changes the checks of this invoice: read them again. */
+  readonly version = input<unknown>();
   /** T155: other checks answered by the same reason (the situation of a subcontractor). */
   readonly more = input<readonly ControlPoint[]>([]);
   readonly validated = output<Facture>();
@@ -54,7 +56,7 @@ export class InvoiceMatchComponent {
   protected readonly short = computed(() => (this.match()?.needs === 'REASON' || this.pointAsks()) && this.reason().trim().length < 5);
 
   constructor() {
-    effect(() => { this.id(); untracked(() => this.load()); });
+    effect(() => { this.id(); this.version(); untracked(() => this.load()); });
   }
 
   protected load(): void {

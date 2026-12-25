@@ -1,6 +1,8 @@
 import { StatusLook } from '@app/shared/list/grid.component';
+import { moneyText } from '@app/shared/ui/money.component';
+import { IconName } from '@app/shared/ui/icons';
 import { Tone } from '@app/shared/ui/status.component';
-import { AccountState, ContractRequest, Decision, LineRequest } from './subcontract.api';
+import { AccountState, AdvanceWay, Candidate, ContractRequest, Decision, LineRequest, Source } from './subcontract.api';
 
 /** T24: the words of the screens, the same as tn.hydra.subcontract.SubcontractWords (Excel, PDF). Colour + icon + word, always (DS-02). */
 export const STATES: Record<AccountState, { label: string; tone: Tone; look: StatusLook }> = {
@@ -24,7 +26,38 @@ export const SUPPLY_RULES: { value: Decision; label: string }[] = [
   { value: 'OFFERED', label: 'Offert (ne pas déduire)' },
 ];
 
-export const SOURCES: Record<'STOCK' | 'PAYMENT', string> = { STOCK: 'Fourni par nous', PAYMENT: 'Payé à sa place' };
+/** T167: how an advance is repaid. */
+export const ADVANCE_WAYS: { value: AdvanceWay; label: string }[] = [
+  { value: 'ONCE', label: 'En une fois, dès le premier travail' },
+  { value: 'SHARE', label: 'Une part de chaque situation (%)' },
+  { value: 'FIXED', label: 'Un montant fixe par situation' },
+];
+
+/** « reprise 10 % de chaque situation »: the same words as the server. */
+export function advanceText(w: { way: AdvanceWay; share: number | null; fixed: number | null }): string {
+  return w.way === 'SHARE' ? `reprise ${rateText(w.share ?? 0)} de chaque situation` : w.way === 'FIXED' ? `reprise ${moneyText(w.fixed ?? 0)} TND par situation` : 'reprise en une fois';
+}
+
+export function advanceError(way: AdvanceWay, value: number | null): string | null {
+  if (way === 'SHARE' && (value == null || value <= 0 || value > 100)) return 'Écrivez une part entre 0,01 et 100 %.';
+  return way === 'FIXED' && (value == null || value <= 0) ? 'Écrivez le montant repris à chaque situation.' : null;
+}
+
+export const SOURCES: Record<Source, string> = { STOCK: 'Fourni par nous', LENT: 'Prêté par nous', PAYMENT: 'Payé à sa place' };
+export const SOURCE_ICONS: Record<Source, IconName> = { STOCK: 'stock', LENT: 'delivery', PAYMENT: 'pay' };
+
+/** What we give and deduct needs a price; what his contract says we lend free does not (QA-8). */
+export function priceMissing(c: Candidate, price: number | null): boolean {
+  if (c.source === 'PAYMENT') return false;
+  return price == null ? !(c.source === 'LENT' && c.decision === 'OFFERED') : Number.isNaN(price) || price < 0;
+}
+
+/** « 2 sorties de stock, 1 prêt et 1 paiement pour ST-A : pas encore sur son compte. » */
+export function handedWords(all: readonly Candidate[], name: string): string {
+  const say = (s: Source, one: string, many: string) => { const n = all.filter(c => c.source === s).length; return n ? `${n} ${n === 1 ? one : many}` : ''; };
+  const parts = [say('STOCK', 'sortie de stock', 'sorties de stock'), say('LENT', 'prêt', 'prêts'), say('PAYMENT', 'paiement', 'paiements')].filter(Boolean);
+  return `${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0]} pour ${name} : pas encore sur son compte.`;
+}
 
 export function stateLook(s: string): StatusLook {
   return (STATES as Record<string, { look: StatusLook }>)[s]?.look ?? { label: s, icon: 'pi-circle', color: 'var(--hy-ink-2)', soft: 'var(--hy-ground)' };
@@ -57,6 +90,8 @@ export function contractErrors(r: ContractRequest): Record<string, string> {
   if (r.priceBasis === 'HT' && rate(r.vatRate, 30)) e['vatRate'] = 'La TVA est entre 0 et 30 %.';
   if (rate(r.retentionRate, 20)) e['retentionRate'] = 'La retenue de garantie est entre 0 et 20 %.';
   if (rate(r.advanceCapRate, 50)) e['advanceCapRate'] = 'Le plafond d\'avance est entre 0 et 50 %.';
+  const way = r.advanceWay ?? 'ONCE', wrong = advanceError(way, (way === 'SHARE' ? r.advanceShare : r.advanceFixed) ?? null);
+  if (wrong) e['advanceValue'] = wrong;
   // null: an attachement is validated, the lines change by an avenant (ST13).
   if (r.lines) {
     if (!r.lines.length) e['lines'] = 'Ajoutez au moins une ligne de prix.';

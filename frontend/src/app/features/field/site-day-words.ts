@@ -1,7 +1,9 @@
 import { Crew, DayKind, DayLine, DaySheet, IDLES, Idle, NewDay } from './site-day.api';
 
-/** One row being typed. fuel: litres of today. team: the subcontract, '' = ours. article: '' = the article of the day. more: the person asked to say a stop or another article. */
+/** One row being typed. fuel: litres of today. team: the subcontract, '' = ours, LENT + the subcontract = ours, working for him. article: '' = the article of the day. more: the person asked to say a stop or another article. */
 export interface DraftRow { name: string; quantity: string; hours: string; idle: Idle | ''; article: string; fuel?: string; team?: string; more?: boolean }
+/** T168: « à nous, pour lui » in the one choice of a line. */
+export const LENT = 'LENT:';
 export interface DraftWork { id: string; article: string; quantity: string }
 
 const NUM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
@@ -20,7 +22,7 @@ export function newRow(): DraftRow { return { name: '', quantity: '1', hours: '8
 export function rowsOf(sheet: DaySheet, kind: DayKind, main: string, offered: ReadonlySet<string>, teams: ReadonlySet<string> = new Set()): DraftRow[] {
   return sheet.lines.filter(l => l.kind === kind).map(l => ({ name: l.name, quantity: qty(l.quantity), hours: qty(l.hours), idle: l.idleReason ?? '',
     article: l.articleId && l.articleId !== main && offered.has(l.articleId) ? l.articleId : l.articleId ? '' : main ? 'NONE' : '',
-    fuel: l.fuel == null ? '' : qty(l.fuel), team: l.contractId && teams.has(l.contractId) ? l.contractId : '' }));
+    fuel: l.fuel == null ? '' : qty(l.fuel), team: l.contractId && teams.has(l.contractId) ? l.contractId : l.lentId && teams.has(l.lentId) ? LENT + l.lentId : '' }));
 }
 
 /** T162: the team fills the sheet; the person changes only who is missing or extra today. */
@@ -50,8 +52,15 @@ export function rowsProblem(rows: readonly DraftRow[], machine: boolean): string
 export function linesOf(rows: readonly DraftRow[], kind: DayKind, main: string): NewDay['lines'] {
   return rows.filter(r => r.name.trim()).map(r => ({ kind, name: r.name.trim(), quantity: num(r.quantity)!, hours: num(r.hours)!, idleReason: r.idle || null,
     articleId: r.article === 'NONE' ? null : r.article || main || null,
-    fuel: kind === 'MACHINE' ? num(r.fuel ?? '') : null, contractId: r.team || null }));
+    fuel: kind === 'MACHINE' ? num(r.fuel ?? '') : null, ...whose(r.team ?? '') }));
 }
+
+function whose(team: string): { contractId: string | null; lentTo: string | null } {
+  return team.startsWith(LENT) ? { contractId: null, lentTo: team.slice(LENT.length) } : { contractId: team || null, lentTo: null };
+}
+
+/** A loan is money: it is said again each day, never copied from another one (FJ17). */
+export function notLent(rows: readonly DraftRow[]): DraftRow[] { return rows.map(r => r.team?.startsWith(LENT) ? { ...r, team: '' } : r); }
 
 export function hoursOf(rows: readonly DraftRow[]): number {
   return rows.reduce((sum, r) => sum + (num(r.quantity) || 0) * (num(r.hours) || 0), 0);

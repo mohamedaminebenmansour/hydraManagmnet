@@ -29,9 +29,9 @@ import java.util.UUID;
 @Service
 public class OpeningService {
 
-    /** lines: the cumul per contract line. paid, supplied, paidFor: TTC. version: of the position being corrected, null for the first one. */
+    /** advance: the part of paid that is an advance still to repay that day (T167, AV5). lines: the cumul per contract line. paid, supplied, paidFor: TTC. version: of the position being corrected, null for the first one. */
     public record OpeningRequest(LocalDate asOf, Integer number, List<Qty> lines, BigDecimal paid, BigDecimal supplied, BigDecimal paidFor, String note,
-                                 String reason, Integer version) {}
+                                 String reason, Integer version, BigDecimal advance) {}
 
     /** The account as it will be once saved. known: the payments HYDRA already has up to the day (SD4). */
     public record Preview(Account.Lines account, int knownCount, BigDecimal known, List<String> warnings, List<String> errors) {}
@@ -78,6 +78,11 @@ public class OpeningService {
         }
         BigDecimal paid = amount(r.paid(), "Le montant déjà payé", errors), supplied = amount(r.supplied(), "Le montant des fournitures", errors),
                 paidFor = amount(r.paidFor(), "Le montant payé à sa place", errors);
+        BigDecimal advance = amount(r.advance(), "L'avance encore ouverte", errors);
+        if (advance.compareTo(paid) > 0) errors.add("L'avance encore ouverte fait partie du montant déjà payé : elle ne peut pas le dépasser.");
+        if (now != null && !now.editable() && advance.compareTo(now.advance()) != 0) {
+            errors.add("Un attachement existe après la situation de départ : l'avance encore ouverte ne change plus. Corrigez la reprise d'une situation, avec son motif.");
+        }
         if (r.asOf() == null) errors.add("Indiquez le jour de la situation.");
         else if (r.asOf().isAfter(LocalDate.now(SubcontractAccess.TUNIS)) || r.asOf().getYear() < 2000) errors.add("Le jour de la situation ne peut pas être dans le futur.");
         else if (h.signedOn() != null && r.asOf().isBefore(h.signedOn())) errors.add("Le jour de la situation est avant la signature du contrat (" + SubcontractWords.day(h.signedOn()) + ").");
@@ -103,12 +108,22 @@ public class OpeningService {
         List<Account.Charge> charges = new ArrayList<>(linked.stream().map(c -> new Account.Charge(c.source(), c.decision(), c.amount())).toList());
         charges.add(new Account.Charge("STOCK", "DEDUCT", supplied));
         charges.add(new Account.Charge("PAYMENT", "DEDUCT", paidFor));
-        Account.Lines a = Account.of(AccountQuery.terms(h), works, charges, paid.add(posted).subtract(knownSum), circuit);
+        Account.Lines a = Account.of(AccountQuery.terms(h), works, charges, paid.add(posted).subtract(knownSum), circuit, 0,
+                advance(me, h, now, advance));
         if (a.aboveCap()) {
             warnings.add("Il aurait reçu " + ContractDetail.Money.text(a.advancePaid()) + " de plus que son dû. Vérifiez les quantités et le montant payé.");
         }
         if (cumul.values().stream().allMatch(v -> v.signum() == 0) && paid.signum() == 0) errors.add("Saisissez au moins une quantité ou le montant déjà payé.");
         return new Preview(a, known.size(), knownSum, warnings, errors);
+    }
+
+    /** Before any other attachement the whole advance of that day is open; after, it is what the contract calculates. */
+    private Account.Advance advance(AppUser me, Header h, Opening now, BigDecimal asked) {
+        if ("ONCE".equals(h.advanceWay())) return Account.Advance.AT_ONCE;
+        Account.Lines a = query.account(me, h);
+        if (now != null && !now.editable()) return new Account.Advance(a.advanceGiven(), a.advanceOpen());
+        BigDecimal more = asked.subtract(now == null ? BigDecimal.ZERO : now.advance());
+        return new Account.Advance(a.advanceGiven().add(more), a.advanceOpen().add(more).max(BigDecimal.ZERO));
     }
 
     /** SD1, SD6: the first one, or its correction. Everything changes while nothing else is validated; after, only the amounts, with a reason. */
@@ -143,10 +158,10 @@ public class OpeningService {
             }
         });
         jdbc.update("""
-                update sub_attachment set opening = true, opening_paid = ?, opening_supplied = ?, opening_paid_for = ?, opening_reason = ?, status = 'VALIDATED',
+                update sub_attachment set opening = true, opening_paid = ?, opening_supplied = ?, opening_paid_for = ?, opening_reason = ?, opening_advance = ?, status = 'VALIDATED',
                        validated_by = ?, validated_at = now()
                  where id = ?
-                """, Account.money(r.paid()), Account.money(r.supplied()), Account.money(r.paidFor()), reason, me.getId(), id);
+                """, Account.money(r.paid()), Account.money(r.supplied()), Account.money(r.paidFor()), reason, Account.money(r.advance()), me.getId(), id);
         audit.log(now == null ? "SUB_OPENING_RECORDED" : "SUB_OPENING_CORRECTED", "sub_attachment", id, "{\"number\":" + r.number() + "}");
     }
 

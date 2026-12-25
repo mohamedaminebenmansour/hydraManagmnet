@@ -144,7 +144,7 @@ class LawPaperTest extends WebCompany {
     void theWarnings_neverSayWhatTheLawAsks() {
         work(100);
         List<String> said = JsonPath.<List<String>>read(check(100), "$.lines[*].text").stream().filter(t -> t.startsWith("Contrat ")).toList();
-        assertThat(said).hasSize(2);
+        assertThat(said).as("guarantee, workers paid, and no answer to his statement (T169)").hasSize(3);
         assertThat(String.join(" ", said).toLowerCase()).doesNotContain("la loi").doesNotContain("obligatoire").doesNotContain("décret").doesNotContain("20 %").doesNotContain("article");
     }
 

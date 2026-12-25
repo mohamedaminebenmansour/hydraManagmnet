@@ -3,7 +3,7 @@ import { EntryArticle } from '@app/core/models/site-entry.model';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { IDLES } from './site-day.api';
-import { DraftRow, hoursOf, newRow, num, qty } from './site-day-words';
+import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
 
 /** T59: the people or the machines of the sheet. A name already used is proposed by the phone's own list; « 8 h pour tous », then only the exceptions. */
 @Component({
@@ -34,8 +34,9 @@ import { DraftRow, hoursOf, newRow, num, qty } from './site-day-words';
               <label class="fuel"><span>Gasoil mis</span><input class="hy-input" inputmode="decimal" [attr.aria-label]="'Gasoil mis dans ' + (r.name || 'cet engin') + ', en litres'" [value]="r.fuel" (input)="patch(i, { fuel: $any($event.target).value })" /> litres</label>
             }
             @if (teams().length) {
-              <select class="hy-input" [attr.aria-label]="machine() ? 'À qui est cet engin' : 'Équipe de qui'" (change)="patch(i, { team: $any($event.target).value })">
-                <option value="">{{ machine() ? 'Notre engin' : 'Notre équipe' }}</option>
+              <select class="hy-input" aria-label="À qui, et pour qui" (change)="patch(i, { team: $any($event.target).value })">
+                <option value="">{{ machine() ? 'Notre engin, notre travail' : 'Notre équipe, notre travail' }}</option>
+                @for (t of teams(); track t.id) { <option [value]="lent + t.id" [selected]="r.team === lent + t.id">{{ (machine() ? 'Notre engin, prêté à ' : 'Notre équipe, prêtée à ') + t.label }}</option> }
                 @for (t of teams(); track t.id) { <option [value]="t.id" [selected]="r.team === t.id">{{ (machine() ? 'Engin de ' : 'Équipe de ') + t.label }}</option> }
               </select>
             }
@@ -91,13 +92,14 @@ export class DayRowsComponent {
   readonly main = input('');
   readonly rows = model.required<DraftRow[]>();
   protected readonly idles = IDLES;
+  protected readonly lent = LENT;
   protected readonly total = computed(() => qty(hoursOf(this.rows())));
 
   protected none(r: DraftRow): boolean { return num(r.hours) === 0; }
   /** The usual row stays on two lines of a phone; the exception shows its two choices. */
   protected opened(r: DraftRow): boolean { return !!(r.more || r.idle || r.article || r.fuel || r.team) || this.none(r); }
   protected readonly moreWords = computed(() => {
-    const words = [...(this.machine() ? ['gasoil'] : []), 'arrêt', ...(this.teams().length ? ['sous-traitant'] : []), ...(this.articles().length > 1 ? ['autre article'] : [])].join(', ');
+    const words = [...(this.machine() ? ['gasoil'] : []), 'arrêt', ...(this.teams().length ? ['pour un sous-traitant'] : []), ...(this.articles().length > 1 ? ['autre article'] : [])].join(', ');
     return words[0].toUpperCase() + words.slice(1);
   });
   protected add(): void { this.rows.update(all => [...all, newRow()]); }

@@ -23,7 +23,8 @@ export interface ExpectedOrder { id: string; order: string | null; supplierName:
 interface Waiting { items: ExpectedOrder[]; total: number }
 
 const API = '/api/receptions';
-const KEYS = ['status', 'projectId', 'from', 'to'];
+const KEYS = ['status', 'projectId', 'from', 'to', 'todo'];
+const TODO: Record<string, string> = { CONFIRM: 'À confirmer', GAP: 'À réclamer' };
 
 /** « Prévue aujourd'hui », « Prévue le 18/12/2026 » and the late mark. */
 export function expectedLine(o: ExpectedOrder): { title: string; detail: string; late: string } {
@@ -87,13 +88,14 @@ export class ReceptionsComponent {
   protected readonly columns: GridColumn[] = [
     { key: 'receivedAt', label: 'Date', kind: 'date' }, { key: 'reference', label: 'N° du bon', kind: 'mono' }, { key: 'supplierName', label: 'Fournisseur' },
     { key: 'order', label: 'Commande', kind: 'mono' }, { key: 'projectName', label: 'Chantier', sub: 'locationName' }, { key: 'lines', label: 'Lignes', kind: 'num' },
-    { key: 'status', label: 'État', kind: 'status' },
+    { key: 'todo', label: 'À faire' }, { key: 'status', label: 'État', kind: 'status' },
   ];
   protected readonly look = blStatusVisual;
   private readonly sites = signal<{ value: string; label: string }[]>([]);
   protected readonly filters = computed<FilterDef[]>(() => [
     { key: 'status', label: 'État', icon: 'pi-tag', kind: 'select', options: [{ value: 'DRAFT', label: 'Brouillon' }, { value: 'POSTED', label: 'Réceptionné' }, { value: 'CANCELLED', label: 'Annulé' }] },
     { key: 'projectId', label: 'Chantier', icon: 'pi-briefcase', kind: 'select', options: this.sites() },
+    { key: 'todo', label: 'À faire', icon: 'pi-clock', kind: 'select', options: [{ value: 'CONFIRM', label: 'À confirmer par nous' }, { value: 'GAP', label: 'À réclamer au fournisseur' }] },
     { key: 'from', label: 'Du', icon: 'pi-calendar', kind: 'date' }, { key: 'to', label: 'Au', icon: 'pi-calendar', kind: 'date' },
   ]);
   protected readonly canReceive = computed(() => this.auth.can(PERM.STOCK_MOVE));
@@ -127,7 +129,7 @@ export class ReceptionsComponent {
     this.loading.set(true);
     this.error.set(false);
     this.pending = this.http.get<ReceptionPage>(API, { params: toApiParams(this.query()) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: p => { this.rows.set(p.items); this.statuses.set(p.statuses); this.total.set(p.total); this.loading.set(false); },
+      next: p => { this.rows.set(p.items.map(r => ({ ...r, todo: String(r['todo'] ?? '').split(',').map(t => TODO[t]).filter(Boolean).join(', ') || null }))); this.statuses.set(p.statuses); this.total.set(p.total); this.loading.set(false); },
       error: () => { this.rows.set([]); this.total.set(0); this.error.set(true); this.loading.set(false); },
     });
   }

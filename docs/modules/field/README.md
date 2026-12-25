@@ -42,6 +42,8 @@ Deliveries, work done and cash vouchers seen on site, with photos, checked once 
 6. `docs/modules/field/images-telephone.md` — a picture for each trade and article on the phone IM1–IM5, D262
 7. `docs/modules/field/refus.md` — a refusal understood without reading, RF1–RF5, D263
 8. `docs/modules/field/papiers.md` — a paper becomes an invoice, a receipt or a refusal, PA1–PA8, D268
+9. `docs/modules/field/heures-par-metier.md` — `/heures`, hours by trade and by article (T170), HM1–HM6, D289
+10. `docs/modules/field/engins.md` — `/engins`, breakdowns, mechanic, hired machine against its invoice (T171), EN1–EN9, D290
 
 ## 5. State and next step
 Automatic test for accepting a cash voucher. Phone app: the server is ready for steps 0 to 4 (T128 to T130), with pictures and refusals for people who do not read (T140, T141).

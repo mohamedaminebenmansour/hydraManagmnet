@@ -44,6 +44,19 @@ final class SubcontractWords {
     }
 
     static String source(String code) {
-        return "STOCK".equals(code) ? "Fourni par nous" : "Payé à sa place";
+        return switch (code) {
+            case "STOCK" -> "Fourni par nous";
+            case "LENT" -> "Prêté par nous";
+            default -> "Payé à sa place";
+        };
+    }
+
+    /** AS5, as the account and the statement say it: « reprise 10 % de chaque situation ». */
+    static String way(String way, java.math.BigDecimal share, java.math.BigDecimal fixed) {
+        return switch (way) {
+            case "SHARE" -> "reprise " + share.stripTrailingZeros().toPlainString().replace('.', ',') + " % de chaque situation";
+            case "FIXED" -> "reprise " + ContractDetail.Money.text(fixed) + " par situation";
+            default -> "reprise en une fois";
+        };
     }
 }

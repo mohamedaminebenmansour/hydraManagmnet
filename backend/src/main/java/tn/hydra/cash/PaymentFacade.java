@@ -269,10 +269,10 @@ public class PaymentFacade {
         //     start a process — a payment must not exist without an approval flow
         //     (the OUT movement is posted only when the process reaches COMPLETED,
         //     via the existing cash hook in completeStep — unchanged).
-        //     The amount compared is the total to this person on this chantier in 30 days (D138, D274): several small payments are one big one.
+        //     The amount compared is the total to this person (or of the payments without a name) on this chantier in 30 days (D138, D274): several small payments are one big one.
         totals.lock(me.getOrgId(), projectId, movement.partyId());
         RuleMatcher.PaymentFacts facts = new RuleMatcher.PaymentFacts(projectId,
-                totals.with(me.getOrgId(), projectId, movement.partyId(), movement.amount(), movement.movementDate(), movement.id()), movement.nature(), movement.paymentMode());
+                totals.with(me.getOrgId(), projectId, movement.partyId(), movement.nature(), movement.amount(), movement.movementDate(), movement.id()), movement.nature(), movement.paymentMode());
         UUID templateId = approvalRuleService.findRule(me.getOrgId(), "CASH_PAYMENT", facts)
                 .orElseThrow(() -> new tn.hydra.common.BusinessRuleException(
                         "NO_APPROVAL_RULE",

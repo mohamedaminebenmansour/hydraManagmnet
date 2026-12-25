@@ -205,7 +205,7 @@ public class StockService {
      */
     private void assertLocationAccess(Authentication auth, AppUser me, StockLocation loc, String action) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (loc.getType() == StockLocationType.SITE) {
+        if (loc.getType() != StockLocationType.CENTRAL) {
             if (loc.getProjectId() == null || !isProjectMember(me.getId(), loc.getProjectId())) {
                 throw new BusinessRuleException("FORBIDDEN",
                         "Accès refusé à l'emplacement chantier — action: " + action);
@@ -367,7 +367,7 @@ public class StockService {
                 result.addAll(locations.findActiveByOrgId(me.getOrgId()));
                 if (includeInactive) {
                     jdbc.queryForList(
-                            "select id from stock_location where org_id = ? and active = false",
+                            "select id from stock_location where org_id = ? and active = false and type <> 'HOLDER'",
                             UUID.class, me.getOrgId())
                             .forEach(id -> locations.findByIdAndOrgId(id, me.getOrgId()).ifPresent(result::add));
                 }
@@ -501,7 +501,7 @@ public class StockService {
             // Non-owner: only SITE locations of my projects + CENTRAL.
             where.append("""
                      and (l.type = 'CENTRAL'
-                          or (l.type = 'SITE' and hydra_sees_project(l.project_id, ?, 'STOCK_VIEW')))
+                          or hydra_sees_project(l.project_id, ?, 'STOCK_VIEW'))
                      """);
             args.add(me.getId());
         }

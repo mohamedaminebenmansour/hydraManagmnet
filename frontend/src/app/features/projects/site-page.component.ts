@@ -18,6 +18,7 @@ import { StatusComponent } from '@app/shared/ui/status.component';
 import { Tab, TabsComponent } from '@app/shared/ui/tabs.component';
 import { BordereauTabComponent } from './bordereau-tab.component';
 import { OuvragesTabComponent } from './ouvrages-tab.component';
+import { QuantitiesComponent } from './quantities.component';
 import { ProjectRulesTabComponent } from './project-rules-tab.component';
 import { SiteCashComponent } from './site-cash.component';
 import { SiteFoldersComponent } from './site-folders.component';
@@ -27,7 +28,7 @@ import { SiteStartComponent } from './site-start.component';
 import { SiteTeamComponent } from './site-team.component';
 
 /** `onglet` of the address → name of the tab. « equipe » is used by « Qui bloque »: do not rename. */
-const TABS = { tableau: 'Tableau de bord', dossiers: 'Dossiers', ouvrages: 'Ouvrages', bordereau: 'Bordereau', equipe: 'Équipe' } as const;
+const TABS = { tableau: 'Tableau de bord', dossiers: 'Dossiers', ouvrages: 'Ouvrages', bordereau: 'Bordereau', quantites: 'Quantités', equipe: 'Équipe' } as const;
 const MORE = { processus: 'Processus', regles: 'Règles de validation' } as const;
 type TabKey = keyof typeof TABS | keyof typeof MORE;
 
@@ -37,7 +38,7 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
  */
 @Component({
   selector: 'app-site-page',
-  imports: [HistoryComponent, BordereauTabComponent, ButtonComponent, ErrorComponent, IconComponent, OuvragesTabComponent, PageComponent, ProjectRulesTabComponent, SiteCashComponent,
+  imports: [HistoryComponent, BordereauTabComponent, ButtonComponent, ErrorComponent, IconComponent, OuvragesTabComponent, PageComponent, ProjectRulesTabComponent, QuantitiesComponent, SiteCashComponent,
     SiteDashboardComponent, SiteFoldersComponent, SiteFormComponent, SiteProcessesComponent, SiteStartComponent, SiteTeamComponent, StatusComponent, TabsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -59,6 +60,7 @@ type TabKey = keyof typeof TABS | keyof typeof MORE;
               @case ('dossiers') { <app-site-folders [siteId]="one" /> }
               @case ('ouvrages') { <app-ouvrages-tab [projectId]="one" (changed)="load()" /> }
               @case ('bordereau') { <div class="wide"><app-bordereau-tab [projectId]="one" (changed)="load()" /></div> }
+              @case ('quantites') { <app-quantities [projectId]="one" /> }
               @case ('equipe') { <app-site-team [siteId]="one" /> }
               @case ('processus') { <app-site-processes [siteId]="one" /> }
               @case ('regles') { <div class="wide"><app-project-rules-tab [projectId]="one" /></div> }
@@ -103,7 +105,9 @@ export class SitePageComponent {
     const { startDate: from, endDate: to } = this.site() ?? {};
     return from && to ? `${dateText(from)} → ${dateText(to)}` : from ? `Depuis le ${dateText(from)}` : to ? `Jusqu'au ${dateText(to)}` : '';
   });
-  protected readonly tabs = computed(() => this.links(TABS));
+  /** « Quantités » compares works, contracts and bills: without one of these rights there is nothing to compare (TQ2). */
+  private readonly compares = computed(() => [PERM.MARKET_READ, PERM.SUBCONTRACT_READ, PERM.SITE_DAY_READ, PERM.COST_READ].some(p => this.auth.can(p)));
+  protected readonly tabs = computed(() => this.links(TABS).filter(t => t.key !== 'quantites' || this.compares()));
   protected readonly more = computed(() => this.links(MORE));
 
   constructor() {

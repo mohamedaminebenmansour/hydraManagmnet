@@ -9,7 +9,8 @@ import java.util.UUID;
 
 /**
  * What a limit is compared with (D138): this payment, and the others to the same person on the same chantier 30 days before or after it. Ten payments of 900 are
- * one payment of 9 000. The rule of the orders ({@code PurchaseOrderApproval.cumulative}), for the money.
+ * one payment of 9 000. A payment without a name is added to the others without a name, of the same kind of cost: an empty name is not a way round the limit.
+ * The rule of the orders ({@code PurchaseOrderApproval.cumulative}), for the money.
  */
 @Service
 public class PayTotal {
@@ -23,6 +24,11 @@ public class PayTotal {
                  or m.status = 'DRAFT' and exists (select 1 from process_instance i where i.id = m.process_instance_id and i.status = 'RUNNING'))
             """;
 
+    /** The payments of one person; or, asked without a name, those of the same kind of cost. o: the other payment, m: this one. */
+    static final String SAME = """
+            (o.party_id = m.party_id or m.party_id is null and o.party_id is null and o.process_instance_id is not null and o.nature is not distinct from m.nature)
+            """;
+
     private final JdbcTemplate jdbc;
 
     public PayTotal(JdbcTemplate jdbc) {
@@ -30,15 +36,17 @@ public class PayTotal {
     }
 
     /** except: this payment itself, or the one it replaces. */
-    public BigDecimal with(UUID orgId, UUID projectId, UUID partyId, BigDecimal amount, LocalDate day, UUID except) {
-        if (partyId == null || projectId == null || amount == null || day == null) return amount;
-        return amount.add(jdbc.queryForObject("select coalesce(sum(m.amount), 0) from cash_movement m where m.org_id = ? and m.project_id = ? and m.party_id = ?"
-                + " and m.id is distinct from ? and m.movement_date between ?::date - " + DAYS + " and ?::date + " + DAYS + " and " + COUNTS,
-                BigDecimal.class, orgId, projectId, partyId, except, day, day));
+    public BigDecimal with(UUID orgId, UUID projectId, UUID partyId, String nature, BigDecimal amount, LocalDate day, UUID except) {
+        if (projectId == null || amount == null || day == null) return amount;
+        return amount.add(jdbc.queryForObject("select coalesce(sum(o.amount), 0) from cash_movement o, (select ?::uuid as party_id, ?::text as nature) m where o.org_id = ? and o.project_id = ? and " + SAME
+                + " and o.id is distinct from ? and o.movement_date between ?::date - " + DAYS + " and ?::date + " + DAYS + " and " + COUNTS.replace("m.", "o."),
+                BigDecimal.class, partyId, blank(nature), orgId, projectId, except, day, day));
     }
 
     /** Two payments to the same person sent at the same moment wait for each other, so the second one counts the first. Until the end of the transaction. */
     public void lock(UUID orgId, UUID projectId, UUID partyId) {
-        if (partyId != null) jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))::text", "pay-total|" + orgId + "|" + projectId + "|" + partyId);
+        jdbc.queryForList("select pg_advisory_xact_lock(hashtextextended(?, 0))::text", "pay-total|" + orgId + "|" + projectId + "|" + partyId);
     }
+
+    private static String blank(String s) { return s == null || s.isBlank() ? null : s.trim(); }
 }

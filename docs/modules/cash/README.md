@@ -54,6 +54,7 @@ Money of the company: bank accounts and cash boxes, payments, bank statement mat
 0l. `docs/modules/cash/source-du-paiement.md` — the document behind each payment, or a reason, and the monthly share: rules PS1–PS8
 0i. `docs/modules/cash/bon-remplace.md` — a corrected bon names the one it replaces: rules BR1–BR6
 0m. `docs/modules/cash/chaine.md` — the form in a panel, « Où c'est allé », the chain: rules CH1–CH6
+0n. `docs/modules/cash/dossier.md` — « Le dossier », its PDF, « À regarder ce mois » (T159), DO1–DO9, D292
 0n. `docs/modules/cash/tiers.md` — the list « Tiers », what we owe each one, what a client paid us: rules TI1–TI5
 0o. `docs/modules/cash/fournisseur-rapide.md` — a supplier created from an order or an invoice, its roles, its terms, blocked: rules FR1–FR7
 1. `docs/modules/tresorerie.md` — the full spec: rules T1–T33, screens, hand test

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
-import { BonLivraison, blStatusVisual, formatDateTime } from '@app/core/models/stock.model';
+import { BonLivraison, blStatusVisual } from '@app/core/models/stock.model';
 import { PERM } from '@app/core/permissions';
 import { DocumentService, OpenOutcome } from '@app/core/services/document.service';
 import { PurchaseService } from '@app/core/services/purchase.service';
@@ -11,30 +11,28 @@ import { AskService } from '@app/shared/ui/ask.service';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { StatusComponent, Tone } from '@app/shared/ui/status.component';
+import { DeliveryTruthComponent } from './delivery/delivery-truth.component';
 
 /** One delivery: what came in, where, for which order, and the supplier's paper. */
 @Component({
     selector: 'app-bl-detail',
     changeDetection: ChangeDetectionStrategy.OnPush,
-    imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent],
+    imports: [ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, PageComponent, RouterLink, StatusComponent, DeliveryTruthComponent, DossierLinkComponent],
     template: `
     <a class="back" routerLink="/stock/receptions"><hydra-icon name="back" /> Réceptions</a>
     @if (bl(); as b) {
       <hydra-page [title]="b.reference ? 'Livraison ' + b.reference : 'Livraison sans numéro'" [sub]="b.projectName ?? ''">
+        <app-dossier-link action kind="DELIVERY" [id]="b.id" />
         <p class="state"><hydra-status [tone]="tone(b.status)" [label]="label(b.status)" /></p>
         <section class="card">
           <dl>
             <div><dt>Commande</dt><dd>{{ b.bcReference || 'Sans commande' }}</dd></div>
             <div><dt>Lieu</dt><dd>{{ b.locationName || '—' }}</dd></div>
-            <div><dt>Reçu le</dt><dd>{{ fmt(b.receivedAt) }}</dd></div>
           </dl>
-          <h2>Articles reçus</h2>
-          <ul>
-            @for (line of b.lines; track line.id) { <li><span>{{ line.itemName || 'Article sans nom' }}</span><strong>{{ qty(line.qtyReceived) }} {{ line.uom }}</strong></li> }
-            @empty { <li>Aucun article.</li> }
-          </ul>
+          <app-delivery-truth [id]="b.id" [mark]="b" [lines]="b.lines ?? []" (changed)="load()" />
           @if (b.documentId) {
             <h2>Bon de livraison du fournisseur</h2>
             <div class="acts"><hydra-button icon="read" label="Ouvrir" (press)="openProof()" /><hydra-button icon="download" label="Télécharger" (press)="downloadProof()" /></div>
@@ -59,15 +57,12 @@ import { StatusComponent, Tone } from '@app/shared/ui/status.component';
     .back { display: inline-flex; align-items: center; justify-self: start; gap: var(--hy-2); min-height: var(--hy-touch); color: var(--hy-brand); font-weight: 600; text-decoration: none; }
     .state { margin: 0 0 var(--hy-4); }
     .card { display: grid; gap: var(--hy-3); margin-bottom: var(--hy-4); padding: var(--hy-4); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); }
-    dl, ul, h2 { margin: 0; padding: 0; }
+    dl, h2 { margin: 0; padding: 0; }
     dl { display: grid; gap: var(--hy-2); }
-    dl div, li { display: flex; justify-content: space-between; gap: var(--hy-3); }
+    dl div { display: flex; justify-content: space-between; gap: var(--hy-3); }
     dt, .muted { color: var(--hy-ink-2); }
     dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
     h2 { font-size: var(--hy-text-l); }
-    li { padding: var(--hy-2) 0; border-top: 1px solid var(--hy-line); }
-    li span { overflow-wrap: anywhere; }
-    li strong { white-space: nowrap; }
     .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }
     hydra-page > .acts { margin-bottom: var(--hy-4); }
     @media (max-width: 640px) { .acts > * { flex: 1 1 auto; } .first { flex-basis: 100%; } }
@@ -86,9 +81,6 @@ export class BlDetailComponent implements OnInit {
   canMove = computed(() => this.auth.can(PERM.STOCK_MOVE) || !!this.auth.me()?.isOwner);
   tone(status: string): Tone { return status === 'POSTED' ? 'ok' : status === 'CANCELLED' ? 'off' : 'wait'; }
   label = (status: string) => blStatusVisual(status).label;
-  /** What was received, written the French way. */
-  qty = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 3 });
-  fmt = formatDateTime;
   ngOnInit(): void { this.load(); }
   load(): void {
     const id = this.route.snapshot.paramMap.get('id');

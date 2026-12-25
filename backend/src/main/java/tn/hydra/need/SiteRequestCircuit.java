@@ -98,7 +98,7 @@ public class SiteRequestCircuit implements ProcessSubjectHandler {
     private String serve(UUID org, Asked a) {
         if (!"MATERIAL".equals(a.kind())) return "SITE";
         boolean stock = a.itemId() == null || Boolean.TRUE.equals(jdbc.queryForObject(
-                "select exists (select 1 from stock_balance where org_id = ? and item_id = ? and balance_qty > 0)", Boolean.class, org, a.itemId()));
+                "select exists (select 1 from stock_balance b join stock_location l on l.id = b.location_id and l.type <> 'HOLDER' where b.org_id = ? and b.item_id = ? and b.balance_qty > 0)", Boolean.class, org, a.itemId()));
         return stock && anyone(org, a.projectId(), "STORE") ? "STORE" : "BUY";
     }
 

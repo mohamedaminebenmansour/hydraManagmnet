@@ -26,6 +26,7 @@ const newTrait = (): Trait => ({ id: null, label: '', kind: 'CHOICE', before: ''
       <datalist id="fa-units">@for (x of units; track x) { <option [value]="x"></option> }</datalist>
     </div>
     <label class="tick"><input #w type="checkbox" [checked]="named()" (change)="named.set(w.checked)" /> Écrire le nom de la famille au début du nom des articles</label>
+    <label class="tick"><input #tc type="checkbox" [checked]="toCount()" (change)="toCount.set(tc.checked)" /> À compter à chaque livraison (matériel cher, ou qui disparaît)</label>
     <p class="example">Exemple de nom : <strong>{{ example() }}</strong></p>
 
     <h2>Caractéristiques, dans l'ordre du nom</h2>
@@ -117,6 +118,7 @@ export class FamilyFormComponent {
   protected readonly prefix = signal('');
   protected readonly unit = signal('U');
   protected readonly named = signal(true);
+  protected readonly toCount = signal(false);
   protected readonly stopped = signal(false);
   protected readonly traits = signal<Trait[]>([]);
   readonly touched = signal(false);
@@ -141,6 +143,7 @@ export class FamilyFormComponent {
         this.prefix.set(f?.prefix ?? '');
         this.unit.set(f?.unit ?? 'U');
         this.named.set(f?.named ?? true);
+        this.toCount.set(f?.toCount ?? false);
         this.stopped.set(f?.stopped ?? false);
         this.traits.set(f ? structuredClone(f.traits) : [{ ...newTrait(), label: 'DN', kind: 'NUMBER', before: 'DN', required: true, identity: true, mainSize: true }]);
         this.touched.set(false);
@@ -179,7 +182,7 @@ export class FamilyFormComponent {
 
   protected save(): void {
     if (this.busy()) return;
-    const f = this.family(), draft: FamilyDraft = { name: this.name(), prefix: this.prefix(), unit: this.unit(), named: this.named(), order: f?.order ?? null!, stopped: this.stopped(), version: f?.version ?? null,
+    const f = this.family(), draft: FamilyDraft = { name: this.name(), prefix: this.prefix(), unit: this.unit(), named: this.named(), toCount: this.toCount(), order: f?.order ?? null!, stopped: this.stopped(), version: f?.version ?? null,
       traits: this.traits().map(t => ({ ...t, choices: t.choices.filter(c => c.key || c.label.trim()) })) };
     this.busy.set(true);
     this.refused.set('');

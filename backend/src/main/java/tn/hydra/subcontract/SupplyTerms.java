@@ -35,6 +35,8 @@ public class SupplyTerms {
     public record Proposal(Who who, String decision, BigDecimal price, String text) {}
 
     private static final Pattern FUEL = Pattern.compile("^(gas-?oil|gazole|diesel|mazout|essence|carburant|fuel)\\b.*");
+    /** Our driver, by the name of the trade; the other people lent are « Autre ». */
+    private static final Pattern DRIVER = Pattern.compile("^(chauffeur|conducteur|operateur|grutier)\\b.*");
 
     private final JdbcTemplate jdbc;
 
@@ -76,7 +78,25 @@ public class SupplyTerms {
 
     /** The row of the article itself, else the one of its kind. An article is fuel by its name (written rule, FUEL). */
     static Proposal item(Table t, UUID itemId, String name, String unit) {
-        return propose(t, FUEL.matcher(AccountQuery.plain(name).trim()).matches() ? Kind.FUEL : Kind.MATERIAL, itemId, unit);
+        return propose(t, fuel(name) ? Kind.FUEL : Kind.MATERIAL, itemId, unit);
+    }
+
+    static boolean fuel(String name) { return FUEL.matcher(AccountQuery.plain(name).trim()).matches(); }
+
+    /** What the contract says of what the sheet of the day calls lent: hours of a machine, of a driver, of other people, or litres (QA-8). */
+    static Proposal lent(Table t, String kind, String name, String unit) {
+        Kind k = "L".equals(unit) ? Kind.FUEL : "MACHINE".equals(kind) ? Kind.MACHINE : DRIVER.matcher(AccountQuery.plain(name).trim()).matches() ? Kind.DRIVER : Kind.OTHER;
+        return propose(t, k, null, unit);
+    }
+
+    /** « heure » of the contract and « h » of the sheet are one unit. */
+    private static String unit(String u) {
+        String s = u.trim().toLowerCase(java.util.Locale.ROOT);
+        return switch (s) {
+            case "heure", "heures", "hr" -> "h";
+            case "litre", "litres", "lt" -> "l";
+            default -> s;
+        };
     }
 
     private static Proposal propose(Table t, Kind kind, UUID itemId, String unit) {
@@ -88,7 +108,7 @@ public class SupplyTerms {
             case FREE -> new Proposal(Who.FREE, "OFFERED", null, what + " : son contrat dit que nous le donnons, sans déduction.");
             case DEDUCT -> {
                 // A price per litre says nothing of a drum: another unit, and a person writes the price.
-                boolean fits = term.price() != null && (unit == null || term.unit().trim().equalsIgnoreCase(unit.trim()));
+                boolean fits = term.price() != null && (unit == null || unit(term.unit()).equals(unit(unit)));
                 yield new Proposal(Who.DEDUCT, "DEDUCT", fits ? term.price() : null, what + " : son contrat dit que nous le donnons et le déduisons.");
             }
             // Given although he had to bring it: no price was agreed, so nobody may guess that it is deducted.

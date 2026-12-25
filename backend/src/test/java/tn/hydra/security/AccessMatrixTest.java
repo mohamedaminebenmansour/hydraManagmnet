@@ -90,6 +90,7 @@ class AccessMatrixTest {
         expected.put("BUREAU",        "yes no  no  no  no  no  no  yes no ");
         expected.put("CHEF_CHANTIER", "no  no  yes no  no  no  no  no  yes");
         expected.put("TEAM_LEAD",     "no  no  no  no  no  no  no  no  no "); // T162: the sheet of the day, papers, problems
+        expected.put("MECHANIC",      "no  no  no  no  no  no  no  yes no "); // T171: machines on every chantier, no amount
         expected.put("INGENIEUR",     "no  no  no  no  no  no  no  no  yes");
         expected.put("HSE",           "no  no  no  no  no  no  no  no  yes"); // V125: who guards the safety says that the site is stopped
         expected.put("QA",            "no  no  no  no  no  no  no  no  no ");
@@ -123,6 +124,7 @@ class AccessMatrixTest {
         expected.put("BUREAU",        "01 03");
         expected.put("CHEF_CHANTIER", "03 07");
         expected.put("TEAM_LEAD",     "");
+        expected.put("MECHANIC",      "");
         expected.put("INGENIEUR",     "02 03");
         expected.put("HSE",           "07 08");
         expected.put("QA",            "02 04");

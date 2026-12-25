@@ -78,7 +78,7 @@ export function rowText(r: CircuitRow, before: CircuitRow | undefined): string {
             }
           }
         }
-        <p class="hint">Le montant comparé est le total payé au même tiers, sur le même chantier, en 30 jours. Un paiement déjà demandé garde son circuit.</p>
+        <p class="hint">Le montant comparé est le total payé au même tiers, sur le même chantier, en 30 jours. Les paiements sans tiers s'additionnent aussi. Un paiement déjà demandé garde son circuit.</p>
       }
       @if (p.own.length) { <p class="warn">Vos propres circuits passent d'abord : {{ p.own.join(', ') }}. Ils se règlent dans « Modèles ».</p> }
       <div class="acts"><hydra-button kind="main" icon="ok" label="Enregistrer" [busy]="busy()" [disabled]="!changed() || !!problem()" (press)="save()" /></div>

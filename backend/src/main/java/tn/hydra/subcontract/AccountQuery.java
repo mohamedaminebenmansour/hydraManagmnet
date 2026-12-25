@@ -98,11 +98,12 @@ public class AccountQuery {
         }, me.getOrgId());
         Map<UUID, Integer> handed = handed(me, null);
         Map<UUID, BigDecimal> vatLater = rates.vatLater(me.getOrgId(), null);
+        Map<UUID, Account.Advance> advances = advances(me, null, null);
         return heads.stream().map(h -> {
             BigDecimal[] p = paid.getOrDefault(h.id(), new BigDecimal[] {BigDecimal.ZERO, BigDecimal.ZERO});
             BigDecimal before = starts.containsKey(h.id()) ? starts.get(h.id()).paid() : BigDecimal.ZERO;
             Account.Lines a = Account.of(terms(h, vatLater), works(lines.getOrDefault(h.id(), List.of())), charges.getOrDefault(h.id(), List.of()), before.add(p[0]), p[1],
-                    handed.getOrDefault(h.id(), 0));
+                    handed.getOrDefault(h.id(), 0), advances.getOrDefault(h.id(), Account.Advance.AT_ONCE));
             return new Standing(h, a, last.get(h.id()), payers.getOrDefault(h.id(), Set.of()));
         }).toList();
     }
@@ -148,35 +149,46 @@ public class AccountQuery {
     public Optional<Account.Lines> beforePaying(AppUser me, UUID partyId, UUID projectId, UUID replaces) {
         if (partyId == null || projectId == null) return Optional.empty();
         return access.headers(me, SubcontractAccess.READ).stream().filter(h -> h.partyId().equals(partyId) && h.projectId().equals(projectId)).findFirst()
-                .map(h -> account(me, h, payments(me, h).stream().filter(p -> p.id() == null || !p.id().equals(replaces)).toList()));
+                .map(h -> account(me, h, payments(me, h).stream().filter(p -> p.id() == null || !p.id().equals(replaces)).toList(), replaces));
     }
 
     /** The account of one contract (ST1) and its parts. */
     Account.Lines account(AppUser me, Header h) {
-        return account(me, h, payments(me, h));
+        return account(me, h, payments(me, h), null);
     }
 
-    private Account.Lines account(AppUser me, Header h, List<Payment> pays) {
+    private Account.Lines account(AppUser me, Header h, List<Payment> pays, UUID except) {
         Opening start = openings.of(me, h.id());
         List<Account.Charge> charges = new ArrayList<>(start == null ? List.of() : start.charges());
         charges(me, h.id()).stream().filter(c -> !c.cancelled()).forEach(c -> charges.add(new Account.Charge(c.source(), c.decision(), c.amount())));
-        return Account.of(terms(h, rates.vatLater(me.getOrgId(), h.id())), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0));
+        return Account.of(terms(h, rates.vatLater(me.getOrgId(), h.id())), works(lines(me, h.id())), charges, sum(pays, "PAID").add(sum(pays, "OPENING")), sum(pays, "IN_PROGRESS"), handed(me, h.id()).getOrDefault(h.id(), 0),
+                advances(me, h.id(), except).getOrDefault(h.id(), Account.Advance.AT_ONCE));
+    }
+
+    /** AS5: the advance of each contract that is not repaid at once. contractId null: all; except: a payment being written, not counted. */
+    private Map<UUID, Account.Advance> advances(AppUser me, UUID contractId, UUID except) {
+        Map<UUID, Account.Advance> out = new HashMap<>();
+        jdbc.query("""
+                select c.id, v.given, v.open from sub_contract c cross join lateral hydra_sub_advance(c.id, ?) v
+                 where c.org_id = ? and c.archived_at is null and c.advance_way <> 'ONCE' and v.number is null and (?::uuid is null or c.id = ?)
+                """, rs -> { out.put(rs.getObject(1, UUID.class), new Account.Advance(rs.getBigDecimal(2), rs.getBigDecimal(3))); }, except, me.getOrgId(), contractId, contractId);
+        return out;
     }
 
     /** ST14: per contract, the stock exits of its chantier given to its subcontractor and not linked to any contract yet. contractId null: all. */
     Map<UUID, Integer> handed(AppUser me, UUID contractId) {
         Map<UUID, Integer> out = new HashMap<>();
         jdbc.query("""
-                select c.id, (select count(*) from stock_move sm
-                               where sm.org_id = c.org_id and sm.party_id = c.party_id and sm.project_id = c.project_id and sm.move_type in ('OUT', 'DIRECT_USE')
-                                 and not hydra_sub_covered(c.id, sm.move_date, sm.created_at) and not exists (select 1 from stock_move r where r.reverses_id = sm.id)
-                                 and not exists (select 1 from sub_charge x where x.stock_move_id = sm.id and x.archived_at is null))
+                select c.id, (select count(*) from sub_handed g
+                               where g.org_id = c.org_id and g.party_id = c.party_id and g.project_id = c.project_id and not hydra_sub_covered(c.id, g.move_date, g.created_at)
+                                 and not exists (select 1 from sub_charge x where x.stock_move_id = g.move_id and x.archived_at is null))
                            + (select count(*) from cash_movement m
                                where m.org_id = c.org_id and m.for_party_id = c.party_id and m.project_id = c.project_id and m.movement_type = 'OUT'
                                  and m.status = 'POSTED' and m.reverses_id is null
                                  and not hydra_sub_covered(c.id, m.movement_date, coalesce(m.posted_at, m.created_at))
                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')
                                  and not exists (select 1 from sub_charge x where x.movement_id = m.id and x.archived_at is null))
+                           + (select count(*) from sub_lent_open s where s.org_id = c.org_id and s.contract_id = c.id)
                   from sub_contract c
                  where c.org_id = ? and c.archived_at is null and (?::uuid is null or c.id = ?)
                 """, rs -> { if (rs.getInt(2) > 0) out.put(rs.getObject(1, UUID.class), rs.getInt(2)); }, me.getOrgId(), contractId, contractId);
@@ -207,22 +219,25 @@ public class AccountQuery {
         }, me.getOrgId(), contractId, contractId);
     }
 
-    /** A linked document (ST6). amount: stock = quantity × price of the link; payment = its amount. cancelled: the payment was cancelled since. */
+    /** A linked document (ST6). amount: stock and lent = quantity × price of the link; payment = its amount. cancelled: the payment was cancelled since.
+     *  sheetNow: what the sheet of the day says today when it is no longer the quantity counted here, 0 = the sheet no longer says it (QA-10). */
     public record ChargeRow(UUID id, String source, UUID refId, LocalDate date, String label, String who, BigDecimal quantity, String unit,
-                            BigDecimal unitPrice, BigDecimal amount, String decision, String note, boolean cancelled, String decidedBy, int version) {}
+                            BigDecimal unitPrice, BigDecimal amount, String decision, String note, boolean cancelled, String decidedBy, int version, BigDecimal sheetNow) {}
 
-    /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version. */
+    /** Columns: id, contract, source, ref, date, label, who, quantity, amount, decision, note, unit price, cancelled, unit, decided by, version, sheet now. */
     static final String CHARGE_SQL = """
-            select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id), coalesce(sm.move_date, m.movement_date),
-                   coalesce(i.name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name),
-                   sm.qty, case when c.source = 'STOCK' then round(sm.qty * c.unit_price, 3) else m.amount end, c.decision, c.note, c.unit_price,
-                   c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
+            select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id, c.lent_ref), coalesce(sm.move_date, m.movement_date, c.lent_day),
+                   coalesce(i.name || case when hydra_handed_qty(sm.id) < 0 then ' (rendu)' else '' end, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
+                   coalesce(hydra_handed_qty(sm.id), c.quantity), case c.source when 'STOCK' then round(hydra_handed_qty(sm.id) * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) else m.amount end, c.decision, c.note, c.unit_price,
+                   c.source = 'STOCK' and hydra_handed_qty(sm.id) = 0 or c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
                                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')),
-                   coalesce(sm.uom, i.uom), coalesce(u.full_name, u.email), c.version
+                   coalesce(sm.uom, i.uom, c.unit), coalesce(u.full_name, u.email), c.version,
+                   case when c.source = 'LENT' and coalesce(sl.quantity, 0) <> c.quantity then coalesce(sl.quantity, 0) end
               from sub_charge c
               left join stock_move sm on sm.id = c.stock_move_id left join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
               left join cash_movement m on m.id = c.movement_id left join party mt on mt.id = m.party_id
-              left join app_user u on u.id = c.decided_by
+              left join app_user u on u.id = c.decided_by left join app_user a on a.id = c.lent_author
+              left join sub_lent sl on c.source = 'LENT' and sl.contract_id = c.contract_id and sl.ref = c.lent_ref
              where c.org_id = ? and c.archived_at is null
             """;
 
@@ -230,7 +245,7 @@ public class AccountQuery {
         return jdbc.query(CHARGE_SQL + " and c.contract_id = ? order by 5, c.created_at", (rs, n) -> new ChargeRow(rs.getObject(1, UUID.class),
                 rs.getString(3), rs.getObject(4, UUID.class), SubcontractAccess.day(rs.getDate(5)), rs.getString(6), rs.getString(7), rs.getBigDecimal(8),
                 rs.getString(14), rs.getBigDecimal(12), rs.getBigDecimal(9), rs.getString(10), rs.getString(11), rs.getBoolean(13), rs.getString(15),
-                rs.getInt(16)), me.getOrgId(), contractId);
+                rs.getInt(16), rs.getBigDecimal(17)), me.getOrgId(), contractId);
     }
 
     /** Same rule as payment_allocation_state (V70): PAID = posted and not cancelled; IN_PROGRESS = draft in a running circuit. */

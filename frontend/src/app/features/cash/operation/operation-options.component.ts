@@ -41,7 +41,7 @@ import { OperationState } from './operation.state';
       }
       @if (s.kind() === 'OUT') {
         <hydra-field label="Type d'argent" for="op-out-kind" [error]="s.tried() ? s.problems().party : ''"
-                     help="Une avance à justifier n'est pas une dépense : la personne rapporte des tickets ou rend l'argent (« Avances ouvertes »).">
+                     help="Une avance à justifier n'est pas une dépense : la personne rapporte des tickets ou rend l'argent (« Avances ouvertes »). Un sous-traitant qui a un contrat la rembourse par son travail, sur son compte.">
           <select #ok id="op-out-kind" class="hy-input" (change)="s.setMoneyKind(ok.value)">
             <option value="REAL" [selected]="!s.advance()">Paiement</option>
             <option value="ADVANCE" [selected]="s.advance()">Avance à justifier</option>

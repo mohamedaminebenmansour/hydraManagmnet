@@ -21,7 +21,7 @@ class OpeningQuery {
 
     /** paid, supplied, paidFor: TTC, before HYDRA. editable: nothing else is validated, so everything may still change (SD6). */
     public record Opening(UUID id, UUID contractId, LocalDate asOf, int number, BigDecimal paid, BigDecimal supplied, BigDecimal paidFor, String note,
-                          String reason, String recordedBy, OffsetDateTime recordedAt, int version, boolean editable) {
+                          String reason, String recordedBy, OffsetDateTime recordedAt, int version, boolean editable, BigDecimal advance) {
 
         /** Its deductions, as the account reads them (ST1). */
         List<Account.Charge> charges() {
@@ -41,13 +41,13 @@ class OpeningQuery {
         jdbc.query("""
                 select a.id, a.contract_id, a.period_end, a.number, a.opening_paid, a.opening_supplied, a.opening_paid_for, a.note, a.opening_reason,
                        coalesce(u.full_name, u.email), a.validated_at, a.version,
-                       not exists (select 1 from sub_attachment x where x.org_id = a.org_id and x.contract_id = a.contract_id and not x.opening and x.archived_at is null)
+                       not exists (select 1 from sub_attachment x where x.org_id = a.org_id and x.contract_id = a.contract_id and not x.opening and x.archived_at is null), a.opening_advance
                   from sub_attachment a left join app_user u on u.id = a.validated_by
                  where a.org_id = ? and a.opening and a.archived_at is null and (?::uuid is null or a.contract_id = ?)
                 """, rs -> {
             out.put(rs.getObject(2, UUID.class), new Opening(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getDate(3).toLocalDate(), rs.getInt(4),
                     rs.getBigDecimal(5), rs.getBigDecimal(6), rs.getBigDecimal(7), rs.getString(8), rs.getString(9), rs.getString(10),
-                    rs.getObject(11, OffsetDateTime.class), rs.getInt(12), rs.getBoolean(13)));
+                    rs.getObject(11, OffsetDateTime.class), rs.getInt(12), rs.getBoolean(13), rs.getBigDecimal(14)));
         }, me.getOrgId(), contractId, contractId);
         return out;
     }

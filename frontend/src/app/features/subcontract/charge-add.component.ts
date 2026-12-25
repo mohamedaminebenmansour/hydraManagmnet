@@ -8,7 +8,7 @@ import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { Candidate, SubcontractApi } from './subcontract.api';
-import { DECISIONS, SOURCES, qtyText, readNumber } from './subcontract-words';
+import { DECISIONS, SOURCES, SOURCE_ICONS, priceMissing, qtyText, readNumber } from './subcontract-words';
 
 /**
  * « Ajouter une déduction » (spec ST6): « pour qui ? » asked from the account. The stock exits of the chantier (those given to this subcontractor
@@ -22,26 +22,27 @@ import { DECISIONS, SOURCES, qtyText, readNumber } from './subcontract-words';
     <hydra-panel title="Ajouter une déduction" [(open)]="open">
       <p class="hint">Ce que vous lui avez fourni, ou payé pour lui. Selon son contrat, la ligne est déduite, offerte, ou reste à décider : HYDRA ne déduit jamais seul.</p>
       @if (loading()) { <p role="status">Chargement…</p> }
-      @else if (!list().length) { <hydra-empty icon="empty" text="Aucune sortie de stock ni aucun paiement de ce chantier à relier." /> }
+      @else if (!list().length) { <hydra-empty icon="empty" text="Aucune sortie de stock, aucun prêt ni aucun paiement de ce chantier à relier." /> }
       <ul class="list">
         @for (c of list(); track c.refId) {
           <li>
             <div class="head">
-              <hydra-status [tone]="c.source === 'STOCK' ? 'info' : 'off'" [icon]="c.source === 'STOCK' ? 'stock' : 'pay'" [label]="sources[c.source]" />
-              @if (c.mine) { <hydra-status tone="ok" label="Remis à ce sous-traitant" /> }
+              <hydra-status [tone]="c.source === 'PAYMENT' ? 'off' : 'info'" [icon]="icons[c.source]" [label]="sources[c.source]" />
+              @if (c.mine && c.source !== 'LENT') { <hydra-status tone="ok" label="Remis à ce sous-traitant" /> }
               @if (c.said && c.decision; as k) { <hydra-status [tone]="decisions[k].tone" [label]="'Sera : ' + decisions[k].label.toLowerCase()" /> }
               <span class="date">{{ day(c.date) }}</span>
             </div>
             <strong>{{ c.label }}</strong>
-            @if (c.who) { <span class="who">{{ c.who }}</span> }
-            @if (c.source === 'STOCK') {
+            @if (c.who) { <span class="who">{{ c.source === 'LENT' ? 'Écrit par ' + c.who : c.who }}</span> }
+            @if (c.source !== 'PAYMENT') {
               <label class="price">
                 <span>{{ qty(c.quantity) }} {{ c.unit }} × prix unitaire</span>
                 <input class="hy-input num" inputmode="decimal" [value]="prices()[c.refId] ?? ''" placeholder="0,000" [disabled]="!!c.fixed"
                        [attr.aria-label]="'Prix unitaire de ' + c.label" (input)="price(c.refId, $any($event.target).value)" />
               </label>
-              <small class="rule">{{ c.priceRule ?? 'Aucun prix de commande pour cet article : saisissez le prix convenu.' }}</small>
+              <small class="rule">{{ c.priceRule ?? (c.source === 'LENT' ? 'Pas de prix dans son contrat : saisissez le prix convenu.' : 'Aucun prix de commande pour cet article : saisissez le prix convenu.') }}</small>
               @if (c.said) { <small class="rule">{{ c.said }}</small> }
+              @if (c.doubt) { <small class="doubt">{{ c.doubt }}</small> }
             } @else { <span class="amount">{{ money(c.amount) }}</span> }
             <hydra-button icon="add" label="Relier à ce sous-traitant" [busy]="busy() === c.refId" (press)="link(c)" />
           </li>
@@ -56,6 +57,7 @@ import { DECISIONS, SOURCES, qtyText, readNumber } from './subcontract-words';
     .head { display: flex; flex-wrap: wrap; gap: var(--hy-2); align-items: center; }
     .date { margin-inline-start: auto; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     .who, .rule { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .doubt { color: var(--hy-wait); font-size: var(--hy-text-s); font-weight: 600; }
     .price { display: grid; grid-template-columns: 1fr 140px; gap: var(--hy-2); align-items: center; }
     .num { text-align: end; font-variant-numeric: tabular-nums; }
     .amount { font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -67,6 +69,7 @@ export class ChargeAddComponent {
   private readonly api = inject(SubcontractApi);
   private readonly msgs = inject(MessageService);
   protected readonly sources = SOURCES;
+  protected readonly icons = SOURCE_ICONS;
   protected readonly decisions = DECISIONS;
   protected readonly open = signal(false);
   protected readonly loading = signal(false);
@@ -96,8 +99,8 @@ export class ChargeAddComponent {
   protected price(id: string, text: string): void { this.prices.update(p => ({ ...p, [id]: text })); }
 
   protected link(c: Candidate): void {
-    const unitPrice = c.source === 'STOCK' ? readNumber(this.prices()[c.refId] ?? '') : null;
-    if (c.source === 'STOCK' && (unitPrice == null || unitPrice < 0)) {
+    const unitPrice = c.source === 'PAYMENT' ? null : readNumber(this.prices()[c.refId] ?? '');
+    if (priceMissing(c, unitPrice)) {
       this.msgs.add({ severity: 'warn', summary: 'Prix manquant', detail: 'Indiquez le prix unitaire de ce que vous lui avez fourni.' });
       return;
     }

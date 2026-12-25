@@ -21,6 +21,16 @@ export interface Header {
   releaseBasis: ReleaseBasis | null; releaseRef: string | null;
 }
 
+/** T167 (docs/modules/subcontract/avance-reprise.md): at once, a share of each situation, or a fixed amount. */
+export type AdvanceWay = 'ONCE' | 'SHARE' | 'FIXED';
+export interface AdvanceStep {
+  attachmentId: string; number: number; periodEnd: string; proposed: number; said: number | null; reason: string | null; taken: number; open: number;
+}
+export interface AdvancePage {
+  way: { way: AdvanceWay; share: number | null; fixed: number | null }; reason: string | null; given: number; repaid: number; open: number; atEnd: number; steps: AdvanceStep[];
+  askReason: boolean; canChange: boolean; version: number;
+}
+
 export type ReleaseBasis = 'RECEPTION_DEFINITIVE' | 'CAUTION';
 
 /** ST1: the lines of the account, calculated by the server. */
@@ -28,6 +38,8 @@ export interface AccountLines {
   contractAmount: number; works: number; vat: number; worksTtc: number; retention: number; supplied: number; paidForHim: number; due: number;
   paid: number; inCircuit: number; left: number; advancePaid: number; advanceCap: number; aboveCap: boolean; toDecide: number; toDecideCount: number;
   offered: number; handed: number; state: AccountState;
+  /** T167: 0 when the advance is repaid at once; else what he received as an advance, and the part his next situations repay. */
+  advanceGiven?: number; advanceOpen?: number;
 }
 
 export interface ContractLine {
@@ -56,9 +68,13 @@ export interface Attachment {
   validatedBy: string | null; validatedAt: string | null; version: number; lines: Qty[];
 }
 
+/** LENT: our machine, our people or our fuel, said on the sheet of the day (T168). */
+export type Source = 'STOCK' | 'PAYMENT' | 'LENT';
 export interface Charge {
-  id: string; source: 'STOCK' | 'PAYMENT'; refId: string; date: string | null; label: string; who: string | null; quantity: number | null; unit: string | null;
+  id: string; source: Source; refId: string; date: string | null; label: string; who: string | null; quantity: number | null; unit: string | null;
   unitPrice: number | null; amount: number; decision: Decision; note: string | null; cancelled: boolean; decidedBy: string | null; version: number;
+  /** What the sheet of the day says today, when it changed since; 0 = no longer there. */
+  sheetNow?: number | null;
 }
 
 /** COVERED: inside the starting position, not counted again; OPENING: the total paid before HYDRA (T55). */
@@ -67,12 +83,14 @@ export interface Payment { id: string; number: string | null; date: string; labe
 /** T55 (docs/modules/subcontract/situation-de-depart.md): the starting position. editable: everything may still change (SD6). */
 export interface Opening {
   id: string; asOf: string; number: number; paid: number; supplied: number; paidFor: number; note: string | null; reason: string | null;
-  recordedBy: string | null; recordedAt: string; version: number; editable: boolean;
+  recordedBy: string | null; recordedAt: string; version: number; editable: boolean; advance?: number;
 }
 
 export interface OpeningRequest {
   asOf: string | null; number: number | null; lines: Qty[]; paid: number; supplied: number; paidFor: number; note: string | null; reason: string | null;
   version: number | null;
+  /** T167: the part of paid that is an advance still to repay. */
+  advance?: number;
 }
 
 export interface OpeningPreview { account: AccountLines; knownCount: number; known: number; warnings: string[]; errors: string[] }
@@ -93,10 +111,12 @@ export interface Detail {
 }
 
 export interface Candidate {
-  source: 'STOCK' | 'PAYMENT'; refId: string; date: string; label: string; who: string | null; quantity: number | null; unit: string | null;
+  source: Source; refId: string; date: string; label: string; who: string | null; quantity: number | null; unit: string | null;
   amount: number | null; price: number | null; priceRule: string | null; mine: boolean;
   /** T165: what the link will write, the words of his contract (null without a table), and whether the contract fixes the price. */
   decision?: Decision; said?: string | null; fixed?: boolean;
+  /** This may already be counted another way: a sentence. */
+  doubt?: string | null;
 }
 
 export interface LineRequest { id: string | null; code: string | null; designation: string; unit: string; quantity: number | null; unitPrice: number | null; articleId?: string | null }
@@ -106,6 +126,8 @@ export interface ContractRequest {
   retentionRate: number | null; advanceCapRate: number | null; supplyRule: Decision; note: string | null;
   /** null once an attachement is validated: the lines change by an avenant (ST13). */
   lines: LineRequest[] | null; version: number | null;
+  /** T167: said at the creation; later on the account, « Changer la reprise ». */
+  advanceWay?: AdvanceWay; advanceShare?: number | null; advanceFixed?: number | null;
 }
 
 export interface PreviewLine {
@@ -187,7 +209,14 @@ export class SubcontractApi {
   decide(cid: string, r: { decision: Decision; unitPrice: number | null; note: string | null; version: number }): Observable<void> {
     return this.http.put<void>(`${this.base}/charges/${cid}`, r);
   }
+  /** Links all that needs no question. */
+  linkReady(id: string): Observable<{ linked: number }> { return this.http.post<{ linked: number }>(`${this.base}/${id}/charges/ready`, {}); }
   unlink(cid: string, version: number): Observable<void> { return this.http.delete<void>(`${this.base}/charges/${cid}`, { params: { version } }); }
+  advance(id: string): Observable<AdvancePage> { return this.http.get<AdvancePage>(`${this.base}/${id}/advance`); }
+  changeAdvance(id: string, r: { way: AdvanceWay; share: number | null; fixed: number | null; reason: string | null; version: number }): Observable<void> {
+    return this.http.put<void>(`${this.base}/${id}/advance`, r);
+  }
+  sayAdvance(aid: string, r: { amount: number | null; reason: string | null }): Observable<void> { return this.http.put<void>(`${this.base}/attachments/${aid}/advance`, r); }
   proofs(id: string): Observable<Proofs> { return this.http.get<Proofs>(`${this.base}/${id}/proofs`); }
   invoices(id: string): Observable<InvoiceBoard> { return this.http.get<InvoiceBoard>(`${this.base}/${id}/invoices`); }
   saveProofs(id: string, r: ProofsRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/proofs`, r); }

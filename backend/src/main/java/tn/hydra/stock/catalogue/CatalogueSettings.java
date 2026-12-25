@@ -30,7 +30,7 @@ import java.util.UUID;
 public class CatalogueSettings {
 
     /** traits: all of them, in the order wanted; id null = new. A choice with key null is new. */
-    public record Draft(String prefix, String name, String unit, boolean named, Integer order, boolean stopped, Integer version, List<Trait> traits) {}
+    public record Draft(String prefix, String name, String unit, boolean named, Integer order, boolean stopped, Integer version, List<Trait> traits, Boolean toCount) {}
 
     public record Rename(String before, String after) {}
 
@@ -87,8 +87,8 @@ public class CatalogueSettings {
             throw new BusinessRuleException("FAMILY_CLASH", "Rien n'est changé : « " + c.first() + " » et « " + c.second() + " » deviendraient le même article.");
         }
         try {
-            jdbc.update("update item_family set prefix = ?, name = ?, unit = ?, named = ?, sort_order = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
-                    f.prefix(), f.name(), f.unit(), f.named(), f.order(), f.stopped(), me.getId(), id, org);
+            jdbc.update("update item_family set prefix = ?, name = ?, unit = ?, named = ?, sort_order = ?, stopped_at = case when ? then coalesce(stopped_at, now()) end, to_count = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
+                    f.prefix(), f.name(), f.unit(), f.named(), f.order(), f.stopped(), f.toCount(), me.getId(), id, org);
         } catch (DuplicateKeyException e) {
             throw taken();
         }
@@ -154,7 +154,7 @@ public class CatalogueSettings {
         if (!before.isEmpty()) throw new BadRequestException("TRAIT_LEFT_OUT", "« " + before.values().iterator().next().label() + " » manque : une caractéristique se retire, elle ne s'efface pas.");
         if (out.stream().noneMatch(t -> t.identity() && !t.stopped())) throw new BadRequestException("FAMILY_NO_IDENTITY", "Gardez au moins une caractéristique qui fait un autre article.");
         if (out.stream().filter(t -> t.mainSize() && !t.stopped()).count() > 1) throw new BadRequestException("FAMILY_SIZES", "Une seule caractéristique peut être écrite dans le code.");
-        return new Family(old == null ? null : old.id(), prefix, name, unit, d.named(), d.order() == null ? order : d.order(), d.stopped(), old == null ? 0 : old.version(), out);
+        return new Family(old == null ? null : old.id(), prefix, name, unit, d.named(), d.order() == null ? order : d.order(), d.stopped(), old == null ? 0 : old.version(), out, d.toCount() == null ? old != null && old.toCount() : d.toCount());
     }
 
     private static Trait clean(Trait t, Trait was) {

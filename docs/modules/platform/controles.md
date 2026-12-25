@@ -26,6 +26,8 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
 | `DELIVERY_INVOICED` | warn | a delivery is cancelled after its invoice |
 | `SUB_GUARANTEE`, `SUB_WORKERS_PAID` (T166) | warn, never more | before paying a subcontractor: nobody said if there is a guarantee, or if his workers are paid for a situation. The two modes that stop a person do not exist for them |
+| `SUB_MATERIAL_LEFT` (T144) | warn, 2 % | before paying a subcontractor: he received more material than he laid or gave back |
+| `SUB_CONTESTED`, `SUB_NOT_ANSWERED` (T169) | warn | before paying a subcontractor: he contests a line, or did not say yes to the statement of today |
 | `INVOICE_CLOSED_MONTH` (T124) | warn | the invoice of a supplier is dated in a month closed by the company or by the chantier. Said while it is typed, because a draft keeps its date, and again before « Valider » |
 
 

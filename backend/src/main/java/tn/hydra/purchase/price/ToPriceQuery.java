@@ -43,7 +43,7 @@ public class ToPriceQuery {
     /** left_qty: an order without price is invoiced as a whole, so its invoiced quantity covers the first deliveries. */
     private static final String LINES = """
             with delivered as (
-              select d.id, b.id as bl_id, coalesce(b.reference, 'Sans numéro') as bl_ref, b.received_at, (b.received_at at time zone 'Africa/Tunis')::date as day, b.project_id, d.item_id, d.uom, d.unit_price,
+              select d.id, b.id as bl_id, coalesce(b.reference, 'Sans numéro') as bl_ref, b.received_at, coalesce(b.delivered_on, (b.received_at at time zone 'Africa/Tunis')::date) as day, b.project_id, d.item_id, d.uom, d.unit_price,
                      coalesce(b.supplier_party_id, po.supplier_party_id) as supplier_id, coalesce(po.number, po.reference) as doc,
                      case when d.bc_line_id is null then d.qty_received - (select coalesce(sum(x.qty), 0) from facture_line x
                                  join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bl_line_id = d.id)

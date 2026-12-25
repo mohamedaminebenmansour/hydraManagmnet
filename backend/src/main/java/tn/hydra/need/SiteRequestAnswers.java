@@ -61,7 +61,7 @@ public class SiteRequestAnswers {
         String unit = jdbc.queryForObject("select uom from stock_item where id = ? and org_id = ?", String.class, a.itemId(), org);
         List<Place> places = jdbc.query("""
                 select l.name, l.project_id, l.type = 'CENTRAL', l.type = 'CENTRAL' or hydra_sees_project(l.project_id, ?, 'STOCK_VIEW'), b.balance_qty
-                  from stock_balance b join stock_location l on l.id = b.location_id
+                  from stock_balance b join stock_location l on l.id = b.location_id and l.type <> 'HOLDER'
                  where b.org_id = ? and b.item_id = ? and l.active and b.balance_qty > 0 order by l.type <> 'CENTRAL', b.balance_qty desc
                 """, (rs, i) -> new Place(rs.getString(1), rs.getObject(2, UUID.class), rs.getBoolean(3), rs.getBoolean(4), rs.getBigDecimal(5)), me.getId(), org, a.itemId());
         BigDecimal here = sum(places.stream().filter(p -> a.projectId().equals(p.projectId())).toList());
@@ -102,7 +102,10 @@ public class SiteRequestAnswers {
         BigDecimal need = needs.needs(org, a.projectId()).get(a.itemId());
         if (need == null || a.quantity() == null) return;
         BigDecimal used = jdbc.queryForObject("""
-                select coalesce(sum(m.qty), 0) from stock_move m where m.org_id = ? and m.project_id = ? and m.item_id = ? and m.move_type in ('OUT', 'DIRECT_USE')
+                select coalesce(sum(case when m.move_type in ('OUT', 'DIRECT_USE') and f.type <> 'HOLDER' or t.type = 'HOLDER' and f.type is distinct from 'HOLDER' then m.qty
+                                         when m.move_type = 'TRANSFER' and f.type = 'HOLDER' and t.type <> 'HOLDER' then -m.qty else 0 end), 0)
+                  from stock_move m left join stock_location f on f.id = m.from_location_id left join stock_location t on t.id = m.to_location_id
+                 where m.org_id = ? and m.project_id = ? and m.item_id = ?
                    and m.reverses_id is null and not exists (select 1 from stock_move r where r.reverses_id = m.id)
                 """, BigDecimal.class, org, a.projectId(), a.itemId());
         // What the store holds was ordered before: only a new purchase adds to the orders.
