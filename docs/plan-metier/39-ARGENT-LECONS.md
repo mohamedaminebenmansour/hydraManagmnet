@@ -421,6 +421,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D289 (25/12/2026, T170)**: the sheets of the day are added up by trade and by article, for one month. A trade and a number, never a name. What was paid for labour is the figure of « Coûts »; hours × cost of an hour is a calculation beside it, never added. `docs/modules/field/heures-par-metier.md`.
 
+**D290 (25/12/2026, T171)**: a machine is said stopped in three answers, the mechanic has one screen without amounts, and « Réparé » counts the days lost. An invoice or a cash payment names the machine; the hours of the renter are read against the sheets before the validation (control `MACHINE_HOURS`, a reason is asked). New ready role `MECHANIC`, rights `MACHINE_READ` and `MACHINE_REPAIR`. `docs/modules/field/engins.md`.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

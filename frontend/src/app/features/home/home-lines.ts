@@ -63,6 +63,7 @@ export const KINDS: Record<string, Kind> = {
   DELIVERY: { icon: 'delivery', one: 'Livraison attendue', many: 'Livraisons attendues', date: 'Prévue le',
     opens: (l, can) => l.target ? ['/stock/receptions/new', { bcId: l.target }]
       : can(PERM.PURCHASE_READ) ? ['/stock/commandes', { toReceive: 'true' }] : ['/stock/receptions/new'] },
+  MACHINE_DOWN: { icon: 'problem', one: 'Engin en panne', many: 'Engins en panne', date: 'Le plus ancien depuis le', opens: l => l.target ? ['/engins/' + l.target] : ['/engins'] },
   DELIVERY_CONFIRM: { icon: 'delivery', one: 'Livraison à confirmer', many: 'Livraisons à confirmer', date: 'Livrée le',
     detail: () => 'Signée par le sous-traitant seul', opens: l => l.target ? ['/stock/receptions/' + l.target] : ['/stock/receptions', { todo: 'CONFIRM' }] },
   DELIVERY_GAP: { icon: 'delivery', one: 'Livraison incomplète, à réclamer', many: 'Livraisons incomplètes, à réclamer', date: 'Livrée le',

@@ -25,6 +25,7 @@ import { DocumentPickerDialogComponent } from './document-picker-dialog.componen
 import { TAX_GAP } from './invoice/invoice-taxes';
 import { ControlPoint } from '@app/core/services/control.service';
 import { SubQuestion } from './invoice/sub-answer.api';
+import { MachinePaperCardComponent } from '@app/features/machine/machine-paper-card.component';
 import { SubInvoiceCardComponent } from './invoice/sub-invoice-card.component';
 import { InvoiceMatchComponent } from './invoice/invoice-match.component';
 
@@ -39,7 +40,7 @@ const PAYMENTS = {
 @Component({
   selector: 'app-facture-detail',
   imports: [HistoryComponent, DatePipe, RouterLink, RecordChainComponent, BankSeenMarkComponent, ButtonComponent, CostKeyCardComponent, DocumentFileActionsComponent, DocumentPickerDialogComponent, ErrorComponent,
-    InvoiceMatchComponent, MoneyComponent, PageComponent, PayPanelComponent, StatusComponent, SubInvoiceCardComponent],
+    InvoiceMatchComponent, MoneyComponent, PageComponent, MachinePaperCardComponent, PayPanelComponent, StatusComponent, SubInvoiceCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './facture-detail.component.html',
   styleUrl: './facture-detail.component.scss',
@@ -58,6 +59,8 @@ export class FactureDetailComponent {
   protected readonly paying = signal(false);
   private readonly answer = signal<SubQuestion['answer'] | undefined>(undefined);
   /** T155: the checks of the situation it covers, answered with the validation. */
+  /** Counts the changes of « Engin »: the checks before the validation are read again. */
+  protected readonly machines = signal(0);
   protected readonly workPoints = signal<readonly ControlPoint[]>([]);
   protected readonly state = computed(() => STATES[this.fac()?.status ?? 'DRAFT']);
   /** T93: each tax of the paper; an invoice entered before has one TVA, and the rest up to the TTC. */

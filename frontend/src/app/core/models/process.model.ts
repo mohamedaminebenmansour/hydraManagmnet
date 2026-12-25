@@ -470,6 +470,7 @@ export const ROLE_LABEL: Record<string, string> = {
   OWNER: 'Gérant',
   ACHAT: 'Achats',
   TEAM_LEAD: 'Chef d\'équipe',
+  MECHANIC: 'Mécanicien',
   CHEF_CHANTIER: 'Chef de chantier',
   CHEF_PROJET: 'Chef de projet',
   CONDUCTEUR: 'Conducteur de travaux',

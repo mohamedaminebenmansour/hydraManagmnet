@@ -67,6 +67,7 @@ balance, company total). `STOCK_VIEW` and `STOCK_MOVE` then mean stock only.
 | Bureau | all | read | no | no | no | no | − invoices, − cash, − stock |
 | Chef de chantier | theirs | to receive, **no price** | no | write | own box | no | − invoices, − prices |
 | Chef d'équipe (V151) | theirs | no | no | no | own box | no | new: sheet of the day, entries, papers, problems; **no price**, no document folder |
+| Mécanicien (V164) | all | no | no | no | no | no | new: machines and breakdowns, papers, needs, problems; **no price** |
 | Ingénieur, HSE, contrôle documentaire | theirs | no | no | no | no | no | − orders, − invoices, − stock |
 | QA | theirs | no | no | no | no | no | same, − cash |
 | Sous-traitant | shared documents | no | no | no | no | no | — |
@@ -96,6 +97,7 @@ Every job can work (V125, V126, T110 to T113, T59). Proof: `JobRightsTest`, `Sit
 - `ITEM_WRITE` (T136, D259): creates, corrects and imports articles. Gérant, achat, and each role made by a company that had `STOCK_ADMIN`.
 - `PAPER_SEND` (V147, T148, D268): hands in the photo of a paper and reads what it became, never an amount. Each role that has `FIELD_CREATE`, and direction, QA, HSE, document control; not the outside accountant nor the subcontractor. An invoice paper is decided with `INVOICE_WRITE`, a delivery paper with `STOCK_MOVE`. Proof: `PaperToInvoiceTest`.
 - `QUALITY_WRITE`: tests of quality, page `/essais`. Gérant, QA. `SITE_DAY_READ`: sheets of the day. Who has `FIELD_CREATE` or `FIELD_CHECK`, and direction, QA, HSE.
+- `MACHINE_READ`: machines and « En panne »; who has `SITE_DAY_READ`, and the mechanic. `MACHINE_REPAIR`: gérant, conducteur, chef de chantier, mécanicien (T171).
 - `TICKET_WRITE` for chef de chantier, QA, HSE; `TICKET_READ` and `STOP_DECLARE` for HSE; `CTL_READ` for finance.
 - Two more default roles: **Magasinier** (`MAGASIN`: stock and its places, chooses the articles without creating them (T136), deliveries, problems; no price, no money) and **Métreur** (`METREUR`: bordereau with prices, décompte and attachement in
   draft, check of the entries; never issues a bill, no cash, no bank).

@@ -65,7 +65,12 @@ export function siteTiles(can: (perm: string) => boolean): { first: Act; others:
   return acts[0] === ACT.day ? { first: ACT.day, others: [ticket, ...acts.slice(1)] } : { first: ticket, others: acts };
 }
 
+/** T171: a machine stops: said from the phone, the mechanic reads it. */
+const MACHINE: Act = { label: 'Engin en panne', short: 'Engin en panne', icon: 'problem', picture: 'digger', link: '/engins', params: { panne: '1' }, perm: PERM.MACHINE_READ };
+const MACHINES: Act = { label: 'Engins à réparer', short: 'Engins', icon: 'work', picture: 'digger', link: '/engins', perm: PERM.MACHINE_REPAIR };
+
 const LESS_OFTEN: Act[] = [
+  MACHINE,
   { label: 'Arrêt de chantier', short: 'Arrêt', icon: 'waiting', picture: 'clock', link: '/arrets', params: { nouveau: '1' }, perm: PERM.STOP_DECLARE },
   { label: 'Travail en plus', short: 'Travail en plus', icon: 'add', picture: 'labour', link: '/travaux-en-plus', params: { nouveau: '1' }, perm: PERM.EXTRA_WRITE },
   { label: 'Essai du chantier', short: 'Essai', icon: 'test', picture: 'count', link: '/essais-chantier', params: { nouveau: '1' }, perm: PERM.TEST_NOTE },
@@ -108,6 +113,9 @@ const TILES = 4;
  * T162: who writes the day of a team and nothing of the office, the store or the checks (the ready role « Chef d'équipe »): the day, a paper,
  * a problem, and « J'ai besoin de » (T164), which took the place of the ticket: the ticket is under them.
  */
+/** T171: the ready role « Mécanicien »: repairs, and neither the days, the store nor the office. */
+const repairs = (can: (perm: string) => boolean) => can(PERM.MACHINE_REPAIR) && ![PERM.SITE_DAY_READ, PERM.STOCK_MOVE, PERM.PURCHASE_READ, PERM.CASH_READ].some(can);
+
 const leadsTeam = (can: (perm: string) => boolean) => can(PERM.FIELD_CREATE) && can(PERM.SITE_DAY_READ) && can(PERM.PAPER_SEND)
   && ![PERM.STOCK_MOVE, PERM.FIELD_CHECK, PERM.PURCHASE_READ, PERM.CASH_READ].some(can);
 
@@ -116,6 +124,7 @@ const leadsTeam = (can: (perm: string) => boolean) => can(PERM.FIELD_CREATE) && 
  * press away under them, so nothing that was there is lost. Who works on site keeps the order of T127.
  */
 export function homeTiles(can: (perm: string) => boolean, owner = false): { tiles: Act[]; rest: Act[] } {
+  if (!owner && repairs(can)) return { tiles: [MACHINES, NEED, PAPER, ACT.problem].filter(a => can(a.perm)), rest: [CASH_TICKET, MY_NEEDS, MY_PAPERS].filter(a => can(a.perm)) };
   if (!owner && leadsTeam(can)) return { tiles: [{ ...ACT.day, label: 'La journée', short: 'La journée' }, PAPER, ACT.problem, NEED].filter(a => can(a.perm)), rest: [CASH_TICKET, MY_NEEDS, MY_PAPERS, ...rareActs(can)].filter(a => can(a.perm)) };
   const site = siteTiles(can), acts = actsFor(can);
   const onlyPapers = !owner && can(PERM.PAPER_SEND) && !can(PERM.FIELD_CREATE);

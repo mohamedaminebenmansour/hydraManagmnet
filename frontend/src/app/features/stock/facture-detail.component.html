@@ -62,7 +62,9 @@
 
       <app-sub-invoice-card [invoice]="f" (changed)="classed($event)" />
 
-      <app-invoice-match [invoice]="f" [more]="workPoints()" [mayValidate]="mayWrite" (validated)="validated($event)" />
+      @if (f.status !== 'CANCELLED') { <app-machine-paper-card kind="FACTURE" [docId]="f.id" [day]="f.invoiceDate" [version]="f" (changed)="machines.set(machines() + 1)" /> }
+
+      <app-invoice-match [invoice]="f" [version]="machines()" [more]="workPoints()" [mayValidate]="mayWrite" (validated)="validated($event)" />
 
       @if (f.status !== 'CANCELLED') { <app-cost-key-card kind="FACTURE" [docId]="f.id" /> }
 

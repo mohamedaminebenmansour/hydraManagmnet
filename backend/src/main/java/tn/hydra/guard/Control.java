@@ -40,6 +40,9 @@ public enum Control {
 
     DELIVERY_TO_CONFIRM(Group.INVOICE, "Livraison pas confirmée", "La facture paie une livraison que seul le sous-traitant a signée : personne de chez vous ne l'a confirmée.", Mode.REASON),
 
+    MACHINE_HOURS(Group.INVOICE, "Heures d'engin pas sur les fiches", "La facture d'un engin loué compte plus d'heures que les fiches du jour.", Mode.REASON, "Écart accepté", "h", BigDecimal.ZERO),
+    MACHINE_NOT_NAMED(Group.INVOICE, "Engin loué pas nommé", "Le fournisseur vous loue un engin et la facture ne dit pas lequel, ni combien d'heures.", Mode.WARN),
+
     PAY_SAME(Group.PAY, "Paiement qui ressemble à un autre", "Même bénéficiaire et même montant, à quelques jours près.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("7")),
     PAY_CHEQUE(Group.PAY, "Chèque déjà utilisé", "Un autre paiement du même compte porte déjà ce numéro de chèque, pour une autre personne ou un autre jour.", Mode.REASON),
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),

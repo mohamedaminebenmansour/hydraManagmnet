@@ -12,6 +12,8 @@ export const FIELD_MANIFEST: ModuleManifest = {
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Fiches du jour', order: 2 } },
     { label: 'Heures par métier', icon: 'pi-clock', path: '/heures', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 67,
       tab: { place: 'chantiers', group: 'Contrôler', label: 'Heures par métier', order: 4.05 } },
+    { label: 'Engins', icon: 'pi-truck', path: '/engins', perm: PERM.MACHINE_READ, color: 'var(--hy-brand)', order: 68,
+      tab: { place: 'chantiers', group: 'Chaque jour', label: 'Engins', order: 2.7 } },
     { label: 'Demandes', icon: 'pi-inbox', path: '/besoins', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 64,
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Demandes', order: 1.5 } },
     { label: 'Ma caisse', icon: 'pi-wallet', path: '/ma-caisse', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 12, boxHolderOnly: true,

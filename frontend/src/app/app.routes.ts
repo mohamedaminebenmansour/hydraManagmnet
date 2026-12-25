@@ -181,6 +181,11 @@ export const routes: Routes = [
       { path: 'terrain/:id', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.PAPER_SEND)],
         loadComponent: () => import('./features/field/field-detail.component').then(m => m.FieldDetailComponent) },
       // T59: the sheet of the day, and one day of one chantier.
+      // T171: the machines, their breakdowns, one machine.
+      { path: 'engins', canActivate: [permGuard(PERM.MACHINE_READ)],
+        loadComponent: () => import('./features/machine/machines.component').then(m => m.MachinesComponent) },
+      { path: 'engins/:id', canActivate: [permGuard(PERM.MACHINE_READ)],
+        loadComponent: () => import('./features/machine/machine.component').then(m => m.MachineComponent) },
       { path: 'heures', canActivate: [permGuard(PERM.SITE_DAY_READ)],
         loadComponent: () => import('./features/field/workforce.component').then(m => m.WorkforceComponent) },
       { path: 'fiches', canActivate: [permGuard(PERM.SITE_DAY_READ)],

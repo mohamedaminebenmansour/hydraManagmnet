@@ -202,6 +202,7 @@ Close the month in HYDRA and in the Excel: each difference has a name. Correct w
 **Rules**: OM1, OM4, AS9; cost only for `COST_READ`. **Done**: the total equals « Coûts » of the chantier.
 
 ### Step 18 — Machines, driver, mechanic (T171)
+> Built on 25/12/2026, branch `feature/machines`, D290, V164, `docs/modules/field/engins.md`. 
 **Do**: OM5 to OM7: a page per machine (hours, driver of the day, litres, breakdowns, cost); « En panne » from the phone → the screen of the mechanic → « Réparé »; hours of the sheets against the renter's invoice.
 **Done**: an invoice of 60 h against 52 h on the sheets says « 8 h à expliquer » before its validation.
 

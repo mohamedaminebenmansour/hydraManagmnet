@@ -1,5 +1,6 @@
 package tn.hydra.home;
 
+import tn.hydra.machine.MachineQuery;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -70,12 +71,13 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "PHONE_SILENT", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_ATTACHMENT", "SUB_CONTESTED", "SUB_DECIDE", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "MACHINE_DOWN", "PHONE_SILENT", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
     private final ToPriceQuery toPrice;
     private final DeliveryHome arrived;
+    private final MachineQuery machines;
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final MyActionsService actions;
@@ -103,11 +105,12 @@ public class HomeQuery {
     private final PhoneSilence phones;
     private final CompanyStartService companyStart;
 
-    public HomeQuery(ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
+    public HomeQuery(MachineQuery machines, ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
                      BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart) {
         this.companyStart = companyStart;
+        this.machines = machines;
         this.arrived = arrived;
         this.phones = phones;
         this.starts = starts;
@@ -172,6 +175,10 @@ public class HomeQuery {
         }
         if (can(auth, LetterQuery.READ) && can(auth, LetterQuery.WRITE)) {
             for (LetterHome.Todo t : letters.todo(me)) add(lines, t.code(), t.count(), t.late(), t.oldest(), text(t.target()));           // T95
+        }
+        if (can(auth, "MACHINE_REPAIR")) {
+            MachineQuery.Todo t = machines.todo(me);
+            add(lines, "MACHINE_DOWN", t.count(), 0, t.oldest(), text(t.target()));                              // T171
         }
         if (can(auth, "TEST_NOTE")) {
             for (SiteTestHome.Todo t : siteTests.todo(me)) add(lines, t.code(), t.count(), t.late(), t.oldest(), text(t.target()));     // T123

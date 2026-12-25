@@ -6,6 +6,7 @@ import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.guard.ControlGate.Point;
+import tn.hydra.machine.MachinePapers;
 import tn.hydra.purchase.delivery.DeliveryTruth;
 import tn.hydra.user.AppUser;
 
@@ -28,11 +29,13 @@ public class InvoiceMonth {
     private record Paper(UUID project, LocalDate day, BigDecimal ttc) {}
 
     private final DeliveryTruth deliveries;
+    private final MachinePapers machines;
 
     private final JdbcTemplate jdbc;
     private final ControlGate gate;
 
-    InvoiceMonth(JdbcTemplate jdbc, ControlGate gate, DeliveryTruth deliveries) {
+    InvoiceMonth(JdbcTemplate jdbc, ControlGate gate, DeliveryTruth deliveries, MachinePapers machines) {
+        this.machines = machines;
         this.deliveries = deliveries;
         this.jdbc = jdbc;
         this.gate = gate;
@@ -50,11 +53,12 @@ public class InvoiceMonth {
         if (p != null) gate.pass(me, "facture", factureId, p.project(), all(me, factureId, p), reason);
     }
 
-    /** T143: and the delivery it pays, when only the subcontractor signed it. */
+    /** T143: and the delivery it pays, when only the subcontractor signed it. T171: and the hours of a hired machine. */
     private List<Found> all(AppUser me, UUID factureId, Paper p) {
         if (p == null) return List.of();
         List<Found> out = new ArrayList<>(found(me, p));
         out.addAll(deliveries.notConfirmed(me, factureId, p.ttc()));
+        out.addAll(machines.found(me, factureId));
         return out;
     }
 
