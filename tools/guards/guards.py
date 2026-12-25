@@ -35,7 +35,7 @@ SIGN_BUTTON = re.compile(r"""<(button|p-button)\b((?:"[^"]*"|'[^']*'|[^>"'])*)>(
 NAMED = re.compile(r"aria-?label|(?:^|[\s\[])label\]?\s*=", re.I)
 
 LAST_FREE = {"primeng": 21, "primeicons": 7, "@primeuix/themes": 2}
-TOAST_HOME = "frontend/src/app/app.component.html"
+TOAST_HOME = "frontend/src/app/shared/ui/corner.component.ts"
 
 
 def git(*args, ok=(0,)):

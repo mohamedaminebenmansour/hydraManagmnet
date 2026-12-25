@@ -160,7 +160,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_entry` | V76 | field | article, cash, dossier, mobile, period, process |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
-| `site_message` | V166 | voice | dossier, timeline |  |
+| `site_message` | V166 | voice | dossier, process, timeline |  |
 | `site_message_link` | V166 | voice | dossier |  |
 | `site_message_part` | V166 | voice | dossier |  |
 | `site_problem` | V137 | mobile | — |  |
