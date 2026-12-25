@@ -12,11 +12,14 @@
 		root * /srv
 		@asset {
 			path_regexp \.(js|css)$
+			not path /share-worker.js
 			file
 		}
 		header @asset Cache-Control "public, max-age=31536000, immutable"
 		@page not path_regexp \.[^/]+$
 		header @page Cache-Control "no-cache, no-store, must-revalidate"
+		# The receiver of « Partager » has no number in its name: it must be read again.
+		header /share-worker.js Cache-Control "no-cache"
 		header /index.html Cache-Control "no-cache, no-store, must-revalidate"
 		# An address of the application opens the application; a missing file is « not found ».
 		@app {

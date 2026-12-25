@@ -199,6 +199,9 @@ export const routes: Routes = [
       // T164: « J'ai besoin de… »
       { path: 'besoins', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.FIELD_CHECK, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE, PERM.SITE_DAY_READ)],
         loadComponent: () => import('./features/need/needs.component').then(m => m.NeedsComponent) },
+      // T176: what the site says, by voice or by phone.
+      { path: 'a-ecouter', canActivate: [permGuard(PERM.FIELD_CREATE, PERM.VOICE_LISTEN, PERM.STOCK_MOVE, PERM.PURCHASE_WRITE)],
+        loadComponent: () => import('./features/voice/voices.component').then(m => m.VoicesComponent) },
       // T68: the boxes this person holds, and nothing about another one.
       { path: 'ma-caisse', canActivate: [permGuard(PERM.FIELD_CREATE)],
         loadComponent: () => import('./features/field/my-box.component').then(m => m.MyBoxComponent) },

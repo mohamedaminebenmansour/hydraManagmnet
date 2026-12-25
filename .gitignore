@@ -51,3 +51,6 @@ tools/controle/*.json
 data.json
 # Test fixtures stay tracked
 !backend/src/test/resources/**
+
+# Private studies: real names, real papers, real amounts. Never in GitHub.
+private/

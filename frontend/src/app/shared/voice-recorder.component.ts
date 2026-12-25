@@ -65,7 +65,8 @@ export class VoiceRecorderComponent {
     this.clock = setInterval(() => { this.left.update(s => (s ?? 1) - 1); if (!this.left()) this.stop(); }, 1000);
   }
 
-  protected stop(): void { if (this.recorder?.state === 'recording') this.recorder.stop(); }
+  /** Also for a form whose « Envoyer » ends the recording: `recorded` follows. */
+  stop(): void { if (this.recorder?.state === 'recording') this.recorder.stop(); }
 
   protected clear(): void { this.sound.set(''); this.recorded.emit(null); }
 

@@ -14,7 +14,7 @@ describe('Tiles of who works on site (T127)', () => {
 
   it('the four big buttons, by right; what does not fit is under them, never lost (T138)', () => {
     const seen = (perms: string, owner = false) => { const t = homeTiles(p => owner || has(perms)(p), owner); return [t.tiles.map(a => a.short), t.rest.map(a => a.short)]; };
-    expect(seen(SITE + ' SITE_DAY_READ STOP_DECLARE')).toEqual([['Fiche du jour', 'Bon de caisse', 'Problème', 'Sortie'], ['J\'ai besoin de…', 'Réception', 'Arrêt']]);
+    expect(seen(SITE + ' SITE_DAY_READ STOP_DECLARE')).toEqual([['Fiche du jour', 'Bon de caisse', 'Problème', 'Sortie'], ['Dire', 'J\'ai besoin de…', 'Réception', 'Arrêt']]);
     expect(seen('', true)).withContext('the gérant').toEqual([['Décider', 'Argent', 'Chantiers', 'Blocages'], ['Opération', 'Commande', 'Facture', 'Réception', 'Déposer un papier']]);
     expect(seen('CASH_READ BANK_READ CASH_DRAFT BANK_RECONCILE INVOICE_WRITE TICKET_WRITE')).withContext('finance').toEqual([['Payer', 'Encaisser', 'Facture', 'Banque'], ['Papiers', 'Problème']]);
     expect(seen('PURCHASE_WRITE MARKET_READ COST_READ STOCK_MOVE')).withContext('project manager').toEqual([['Commande', 'Décomptes', 'Coûts', 'Réception'], []]);

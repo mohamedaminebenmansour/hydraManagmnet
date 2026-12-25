@@ -1,3 +1,4 @@
+import { sharedWaiting } from '@app/core/shared-files';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -99,6 +100,9 @@ export class LoginComponent {
   /** U3: ?reset=ok → « Mot de passe modifié. Connectez-vous. » */
   protected readonly resetOk = new URLSearchParams(window.location.search).get('reset') === 'ok';
 
+  /** T176: a voice shared from WhatsApp before the sign-in is not lost: its page opens first. */
+  private enter(): void { void sharedWaiting().catch(() => false).then(waits => this.router.navigate([waits ? '/a-ecouter' : '/'])); }
+
   submit(): void {
     if (this.loading()) return;
     if (!this.email().trim() || !this.password()) {
@@ -109,7 +113,7 @@ export class LoginComponent {
     this.error.set('');
     this.auth.login(this.email().trim(), this.password()).subscribe({
       next: r => {
-        if (!codeNeeded(r)) { this.router.navigate(['/']); return; }
+        if (!codeNeeded(r)) { this.enter(); return; }
         this.deviceDays.set(r.deviceDays);
         this.code.set('');
         this.loading.set(false);
@@ -131,7 +135,7 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set('');
     this.auth.sendCode(this.code().trim(), this.remember()).subscribe({
-      next: () => this.router.navigate(['/']),
+      next: () => this.enter(),
       error: err => {
         this.loading.set(false);
         this.code.set('');

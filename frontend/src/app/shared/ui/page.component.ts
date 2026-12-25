@@ -20,7 +20,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-3); margin-bottom: var(--hy-4); }
     h1 { margin: 0; font-size: var(--hy-title); line-height: 1.15; letter-spacing: -.01em; }
     p { margin: var(--hy-1) 0 0; color: var(--hy-ink-2); }
-    .action { margin-left: auto; }
+    .action { display: flex; flex-wrap: wrap; gap: var(--hy-2); margin-left: auto; }
     .action:empty { display: none; }
   `,
 })

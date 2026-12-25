@@ -98,12 +98,19 @@ public abstract class ServerTest {
 
     /** A form with one JSON part and photos. type: the content type said for the files. */
     protected HttpResponse<String> form(String session, String path, String name, String json, String fileName, String type, int files) {
+        return form(session, path, name, json, fileName, java.util.Collections.nCopies(files, new Sent("p.png", type, PHOTO)));
+    }
+
+    /** A file as a browser sends it: its name and its type are only what the sender says. */
+    public record Sent(String name, String type, byte[] content) {}
+
+    protected HttpResponse<String> form(String session, String path, String name, String json, String fileName, List<Sent> files) {
         String b = "b" + UUID.randomUUID();
         List<byte[]> parts = new java.util.ArrayList<>();
         if (json != null) parts.add(("--" + b + "\r\nContent-Disposition: form-data; name=\"" + name + "\"\r\nContent-Type: application/json\r\n\r\n" + json + "\r\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        for (int i = 0; i < files; i++) {
-            parts.add(("--" + b + "\r\nContent-Disposition: form-data; name=\"" + fileName + "\"; filename=\"p" + i + ".png\"\r\nContent-Type: " + type + "\r\n\r\n").getBytes());
-            parts.add(PHOTO);
+        for (Sent f : files) {
+            parts.add(("--" + b + "\r\nContent-Disposition: form-data; name=\"" + fileName + "\"; filename=\"" + f.name() + "\"\r\nContent-Type: " + f.type() + "\r\n\r\n").getBytes());
+            parts.add(f.content());
             parts.add("\r\n".getBytes());
         }
         parts.add(("--" + b + "--\r\n").getBytes());

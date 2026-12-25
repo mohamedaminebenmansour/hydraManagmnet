@@ -31,6 +31,7 @@ public enum RecordKind {
     LETTER(Set.of("LETTER_READ"), "let_letter", "let_file"),
     SITE_ENTRY(Set.of("FIELD_CREATE", "FIELD_CHECK", "PAPER_SEND"), "site_entry", "site_media"),
     SITE_REQUEST(Set.of("FIELD_CREATE", "FIELD_CHECK", "STOCK_MOVE", "PURCHASE_WRITE", "SITE_DAY_READ"), "site_request", "site_request_act"),
+    SITE_MESSAGE(Set.of("FIELD_CREATE", "VOICE_LISTEN", "STOCK_MOVE", "PURCHASE_WRITE"), "site_message", "site_message_link"),
     SITE_DAY(Set.of("SITE_DAY_READ"), "site_day", "site_day_line", "site_day_condition"),
     MACHINE(Set.of("MACHINE_READ"), "site_resource", "machine_breakdown"),
     SITE_TEAM(Set.of("SITE_DAY_READ"), "site_team", "site_team_line"),
@@ -39,7 +40,7 @@ public enum RecordKind {
     USER(Set.of("USER_CREATE", "USER_UPDATE"), "app_user", "user_role"),
     ROLE(Set.of("ROLE_MANAGE"), "role", "role_permission"),
     /** The company has one row per table and no id: its tables are read whole. */
-    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value", "mkt_delay_setting", "mkt_stop_cause", "mkt_claim_setting", "mkt_interest_rate", "extra_work_setting", "site_test_setting", "site_test_rule", "site_test_measure", "second_step_setting", "let_setting", "let_model", "control_rule", "company_start_mark", "company_list_item", "number_format", "site_resource", "site_resource_rate", "site_condition", "folder_access_default");
+    COMPANY(Set.of("ORG_SETTINGS"), "company_profile", "notice_setting", "notice_reader", "payment_mode_def", "payment_voucher_setting", "tax_rate", "purchase_tax", "purchase_tax_value", "mkt_delay_setting", "mkt_stop_cause", "mkt_claim_setting", "mkt_interest_rate", "extra_work_setting", "site_test_setting", "site_test_rule", "site_test_measure", "second_step_setting", "let_setting", "let_model", "control_rule", "company_start_mark", "company_list_item", "number_format", "site_resource", "site_resource_rate", "site_condition", "folder_access_default", "voice_setting");
 
     /** A table read through the lines of another one. */
     record Deep(String table, String middle) { }

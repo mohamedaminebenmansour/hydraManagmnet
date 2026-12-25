@@ -219,6 +219,7 @@ V162 his_answer (T169, D287: `sub_statement_answer`, `sub_dispute`; `hydra_sub_d
 V163 month_compare (T160, D288: `month_compare`; back `period/MonthCompare`; front `periods/month-compare`; test `MonthCompareTest`)
 V164 machines (T171, D290: `machine_breakdown`, `machine_paper`, role `MECHANIC`, `MACHINE_READ`, `MACHINE_REPAIR`; back `machine/`; front `features/machine/`; routes `/engins`, `/engins/:id`; test `MachineTest`)
 V165 the view `stock_balance_org` reads with the rights of the person again (a view written again with `create or replace` must repeat `with (security_invoker = true)`; test `TenantIsolationTest`)
+V166 site_message (T176, D293: `voice_setting`, `site_message`, `site_message_part`, `site_message_link`, view `site_message_now`, `hydra_listens`, `hydra_message_turn`, `hydra_sees_message`, right `VOICE_LISTEN`; back `voice/`, `/api/voices`; front `features/voice/`, `/a-ecouter`, `core/shared-files.ts`, `public/share-worker.js`, `public/manifest.webmanifest`; spec `docs/modules/field/a-ecouter.md`; test `voice/SiteMessageTest`)
 T158 quantities (D291, no migration: back `article/QuantitiesQuery`, `article/QuantityGaps`, `subcontract/DueQuantities`, `GET /api/projects/{id}/quantities`; front `projects/quantities.component`, `article-gaps.component`, tab `?onglet=quantites`; test `QuantitiesTest`)
 T159 dossier (D292, no migration: back `dossier/` (`DossierLinks`, `DossierQuery`, `DossierPdf`, `MonthToSee`), `/api/dossiers`; front `features/dossier/`, `/dossier/:kind/:id`, `/a-regarder`, button `shared/chain/dossier-link.component`; test `DossierTest`)
 T131 (no migration): page of one signalement in `features/tickets/{ticket-detail,ticket-photos,ticket-resolve}.component.ts`, page of one delivery `features/stock/bl-detail.component.ts`; `AskService` `min`, `written`.
@@ -327,6 +328,7 @@ Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
 - `core/DESIGN-PLAN.md` — **design plan** (T172, approved D266; wins over the other design documents): five levels, 56 menu pages become 32, rules DP-01 to DP-32 with their check, words, what is configurable, order; model `core/maquette/plan-design.html`
 - `core/MONEY-PLAN.md` — **money plan** (T173, approved D267): five books, one door for papers, one list of what is due, the part of each role; model `core/maquette/plan-argent.html`
 - `docs/product/ROAD.md`: the twenty steps to real use (T153, D269): order, two lanes, what finished means, how any AI continues.
+- `docs/product/voice-and-contracts-2026-12/README.md`: what the real papers teach on the voice, the material and the contracts (T175, study, not approved): « À écouter », facts of a contract, clock of material, models.
 - `docs/modules/subcontract/argent-du-sous-traitant.md`: all the money of a subcontractor, workers, machines, requests that climb, company sizes, the law (T161, study).
 - `core/CHECKS.md` — which checks GitHub runs, when, and what to do when `main` is red
 - `modules/purchase/devis.md` — supplier quotes, comparison, draft order (T134): step 1 built (T135)

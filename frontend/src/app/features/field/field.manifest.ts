@@ -16,6 +16,8 @@ export const FIELD_MANIFEST: ModuleManifest = {
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Engins', order: 2.7 } },
     { label: 'Demandes', icon: 'pi-inbox', path: '/besoins', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 64,
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Demandes', order: 1.5 } },
+    { label: 'Messages du chantier', icon: 'pi-microphone', path: '/a-ecouter', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 63,
+      tab: { place: 'chantiers', group: 'Chaque jour', label: 'À écouter', order: 1.4 } },
     { label: 'Ma caisse', icon: 'pi-wallet', path: '/ma-caisse', perm: PERM.FIELD_CREATE, color: 'var(--hy-brand)', order: 12, boxHolderOnly: true,
       tab: { place: 'accueil', label: 'Ma caisse', order: 1.5 } },
   ]

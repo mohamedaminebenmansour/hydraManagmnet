@@ -52,6 +52,8 @@ export const KINDS: Record<string, Kind> = {
   SITE_ENTRY: { icon: 'photo', one: 'Saisie de terrain à vérifier', many: 'Saisies de terrain à vérifier' },
   SITE_REQUEST: { icon: 'approve', one: 'Demande du chantier à décider', many: 'Demandes du chantier à décider' },
   SITE_NEED: { icon: 'stock', one: 'Demande du chantier à servir', many: 'Demandes du chantier à servir' },
+  VOICE: { icon: 'voice', one: 'Message du chantier à écouter', many: 'Messages du chantier à écouter' },
+  VOICE_REPLY: { icon: 'voice', one: 'Question du bureau sur votre message', many: 'Questions du bureau sur vos messages' },
   NEED_WHY: { icon: 'info', one: 'Demande urgente à expliquer', many: 'Demandes urgentes à expliquer' },
   TICKET: { icon: 'problem', one: 'Signalement à valider', many: 'Signalements à valider' },
   INVOICE_LATE: { icon: 'pay', one: 'Facture en retard de paiement', many: 'Factures en retard de paiement',
