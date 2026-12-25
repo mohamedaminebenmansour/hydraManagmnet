@@ -25,10 +25,11 @@ public class ChargeService {
 
     /**
      * A document that may be linked. mine: a stock exit given to this subcontractor (shown first). price: the proposed unit price of a stock exit,
-     * priceRule: where it comes from (« Dernier prix de commande BC-… »), null when there is none to propose.
+     * priceRule: where it comes from (« Dernier prix de commande BC-… »), null when there is none to propose. decision: what the link will write; said: why, in the words of
+     * his contract, null when it has no table (T165); fixed: the price is the one of his contract.
      */
     public record Candidate(String source, UUID refId, LocalDate date, String label, String who, BigDecimal quantity, String unit,
-                            BigDecimal amount, BigDecimal price, String priceRule, boolean mine) {}
+                            BigDecimal amount, BigDecimal price, String priceRule, boolean mine, String decision, String said, boolean fixed) {}
 
     public record LinkRequest(String source, UUID refId, BigDecimal unitPrice, String note) {}
 
@@ -39,8 +40,10 @@ public class ChargeService {
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
     private final EventLogService audit;
+    private final SupplyTerms terms;
 
-    public ChargeService(JdbcTemplate jdbc, SubcontractAccess access, EventLogService audit) {
+    public ChargeService(JdbcTemplate jdbc, SubcontractAccess access, EventLogService audit, SupplyTerms terms) {
+        this.terms = terms;
         this.jdbc = jdbc;
         this.access = access;
         this.audit = audit;
@@ -76,7 +79,7 @@ public class ChargeService {
                  order by m.for_party_id = ? desc nulls last, m.movement_date desc, m.created_at desc limit 200
                 """, (rs, n) -> new Candidate("PAYMENT", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(),
                 rs.getString(3) + (rs.getString(6) == null ? "" : " (" + rs.getString(6) + ")"), rs.getString(4), null, null,
-                rs.getBigDecimal(5), null, null, rs.getBoolean(7)), h.partyId(), me.getOrgId(), h.projectId(), h.partyId(), onlyMine, h.partyId(), h.id(), h.partyId());
+                rs.getBigDecimal(5), null, null, rs.getBoolean(7), h.supplyRule(), null, false), h.partyId(), me.getOrgId(), h.projectId(), h.partyId(), onlyMine, h.partyId(), h.id(), h.partyId());
     }
 
     /**
@@ -84,8 +87,9 @@ public class ChargeService {
      * onlyMine: only those given to him (« Remis à ce sous-traitant, pas encore rattaché »); the caller has checked the right.
      */
     List<Candidate> stock(AppUser me, Header h, boolean onlyMine) {
+        SupplyTerms.Table table = terms.of(me.getOrgId(), h.id(), h.projectId());
         return jdbc.query("""
-                select sm.id, sm.move_date, i.name, t.name, sm.qty, sm.uom, sm.party_id = ?, lp.unit_price, coalesce(lp.number, lp.reference)
+                select sm.id, sm.move_date, i.name, t.name, sm.qty, sm.uom, sm.party_id = ?, lp.unit_price, coalesce(lp.number, lp.reference), i.id
                   from stock_move sm join stock_item i on i.id = sm.item_id left join party t on t.id = sm.party_id
                   left join lateral (select l.unit_price, po.number, po.reference from purchase_order_line l join purchase_order po on po.id = l.purchase_order_id
                                       where l.org_id = sm.org_id and l.item_id = sm.item_id and l.unit_price is not null and po.status <> 'DRAFT'
@@ -96,11 +100,14 @@ public class ChargeService {
                    and not exists (select 1 from sub_charge c where c.stock_move_id = sm.id and c.archived_at is null)
                  order by sm.party_id = ? desc nulls last, sm.move_date desc, sm.created_at desc limit 200
                 """, (rs, n) -> {
-            BigDecimal price = rs.getBigDecimal(8);
+            SupplyTerms.Proposal said = table == null ? null : SupplyTerms.item(table, rs.getObject(10, UUID.class), rs.getString(3), rs.getString(6));
+            boolean fixed = said != null && said.price() != null;
+            BigDecimal price = fixed ? said.price() : rs.getBigDecimal(8);
             String bc = rs.getString(9);
             return new Candidate("STOCK", rs.getObject(1, UUID.class), rs.getDate(2).toLocalDate(), rs.getString(3), rs.getString(4), rs.getBigDecimal(5),
                     rs.getString(6), price == null ? null : Account.money(rs.getBigDecimal(5).multiply(price)), price,
-                    price == null ? null : "Dernier prix de commande" + (bc == null ? "" : " " + bc), rs.getBoolean(7));
+                    fixed ? "Prix de son contrat" : price == null ? null : "Dernier prix de commande" + (bc == null ? "" : " " + bc), rs.getBoolean(7),
+                    said == null ? h.supplyRule() : said.decision(), said == null ? null : said.text(), fixed);
         }, h.partyId(), me.getOrgId(), h.projectId(), onlyMine, h.partyId(), h.id(), h.partyId());
     }
 
@@ -113,8 +120,11 @@ public class ChargeService {
         note(r.note());
         boolean stock = "STOCK".equals(r.source());
         if (stock) price(r.unitPrice());
-        if (candidates(me, contractId).stream().noneMatch(c -> c.source().equals(r.source()) && c.refId().equals(r.refId()))) {
-            throw new BusinessRuleException("SUB_CHARGE_TAKEN", "Ce document est déjà relié à un sous-traitant, ou n'est pas de ce chantier. Rechargez la liste.");
+        Candidate found = candidates(me, contractId).stream().filter(c -> c.source().equals(r.source()) && c.refId().equals(r.refId())).findFirst().orElseThrow(() ->
+                new BusinessRuleException("SUB_CHARGE_TAKEN", "Ce document est déjà relié à un sous-traitant, ou n'est pas de ce chantier. Rechargez la liste."));
+        // The price was agreed once, in the contract: another one is a decision with its reason, not an entry (T165, QA-4).
+        if (found.fixed() && found.price().compareTo(r.unitPrice()) != 0) {
+            throw new BusinessRuleException("SUB_CHARGE_PRICE_FIXED", "Son contrat fixe ce prix à " + SubcontractWords.amount(found.price()) + " TND. Rechargez la page.");
         }
         UUID id;
         try {
@@ -122,18 +132,18 @@ public class ChargeService {
                     insert into sub_charge (org_id, contract_id, source, stock_move_id, movement_id, unit_price, decision, note, created_by)
                     values (?, ?, ?, ?, ?, ?, ?, ?, ?) returning id
                     """, UUID.class, me.getOrgId(), contractId, r.source(), stock ? r.refId() : null, stock ? null : r.refId(),
-                    stock ? r.unitPrice() : null, h.supplyRule(), ContractService.note(r.note()), me.getId());
+                    stock ? r.unitPrice() : null, found.decision(), ContractService.note(r.note()), me.getId());
         } catch (DuplicateKeyException e) {
             throw new BusinessRuleException("SUB_CHARGE_TAKEN", "Ce document est déjà relié à un sous-traitant. Rechargez la liste.");
         }
-        audit.log("SUB_CHARGE_LINKED", "sub_charge", id, "{\"decision\":\"" + h.supplyRule() + "\"}");
+        audit.log("SUB_CHARGE_LINKED", "sub_charge", id, "{\"decision\":\"" + found.decision() + "\"}");
         return id;
     }
 
     /** ST7: Déduire, Offert, or back to « À décider ». The price of a stock exit may be corrected at the same time. */
     @Transactional
     public void decide(AppUser me, UUID id, DecideRequest r) {
-        access.headerOf(me, "sub_charge", id, SubcontractAccess.VALIDATE);
+        Header h = access.headerOf(me, "sub_charge", id, SubcontractAccess.VALIDATE);
         if (r == null || !List.of("DEDUCT", "OFFERED", "ASK").contains(String.valueOf(r.decision()))) {
             throw new BadRequestException("SUB_CHARGE_DECISION_INVALID", "Choisissez « Déduire », « Offert » ou « À décider ».");
         }
@@ -143,11 +153,24 @@ public class ChargeService {
         BigDecimal price = r.unitPrice();
         if ("STOCK".equals(row.get("source"))) price(price == null ? (BigDecimal) row.get("unit_price") : price);
         else price = null;
+        if ("STOCK".equals(row.get("source"))) against(me, h, id, r, price);
         jdbc.update("""
                 update sub_charge set decision = ?, unit_price = coalesce(?, unit_price), note = ?, decided_by = ?, decided_at = now(), version = version + 1
                  where id = ? and org_id = ?
                 """, r.decision(), price, ContractService.note(r.note()), "ASK".equals(r.decision()) ? null : me.getId(), id, me.getOrgId());
         audit.log("SUB_CHARGE_DECIDED", "sub_charge", id, "{\"decision\":\"" + r.decision() + "\"}");
+    }
+
+    /** QA-4: a person may decide against the contract, and says why. */
+    private void against(AppUser me, Header h, UUID id, DecideRequest r, BigDecimal price) {
+        SupplyTerms.Table table = terms.of(me.getOrgId(), h.id(), h.projectId());
+        if (table == null || "ASK".equals(r.decision())) return;
+        SupplyTerms.Proposal said = jdbc.queryForObject("select i.id, i.name, m.uom from sub_charge c join stock_move m on m.id = c.stock_move_id join stock_item i on i.id = m.item_id where c.id = ?",
+                (rs, n) -> SupplyTerms.item(table, rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), id);
+        boolean same = "ASK".equals(said.decision()) || said.decision().equals(r.decision()) && (said.price() == null || "OFFERED".equals(r.decision()) || said.price().compareTo(price) == 0);
+        if (!same && (r.note() == null || r.note().trim().length() < 3)) {
+            throw new BusinessRuleException("SUB_CHARGE_REASON", said.text() + " Dites pourquoi vous décidez autrement.");
+        }
     }
 
     @Transactional

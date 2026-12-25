@@ -138,7 +138,7 @@ public class SiteRequestCircuit implements ProcessSubjectHandler {
 
     private SiteRequestAnswers.Facts facts(Asked a) {
         AppUser asker = users.findById(a.askedBy()).orElseThrow();
-        return answers.facts(asker, new SiteRequestAnswers.Ask(a.projectId(), a.itemId(), a.quantity(), a.partyId()));
+        return answers.facts(asker, new SiteRequestAnswers.Ask(a.projectId(), a.itemId(), a.quantity(), a.partyId(), a.kind()));
     }
 
     private Asked asked(UUID id, UUID org) {

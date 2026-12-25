@@ -163,11 +163,13 @@
                       <div class="foot">
                         <label class="price">
                           <span>Prix unitaire</span>
-                          <input class="hy-input num" inputmode="decimal" placeholder="Prix" [value]="handedPrice(c)" [disabled]="!d.rights.write"
+                          <input class="hy-input num" inputmode="decimal" placeholder="Prix" [value]="handedPrice(c)" [disabled]="!d.rights.write || !!c.fixed"
                                  (input)="typePrice(c, $any($event.target).value)" />
                         </label>
                         <strong class="amount">{{ handedAmount(c) }}</strong>
                         <small>{{ c.priceRule ?? 'Pas de prix de commande : tapez-le.' }}</small>
+                        @if (c.said) { <small>{{ c.said }}</small> }
+                        @if (c.decision; as k) { <hydra-status [tone]="decisions[k].tone" [label]="'Sera : ' + decisions[k].label.toLowerCase()" /> }
                         @if (d.rights.write) { <hydra-button icon="add" label="Rattacher" [busy]="busy() === c.refId" (press)="attach(c)" /> }
                       </div>
                     } @else {
@@ -211,7 +213,8 @@
             </ul>
           </section>
         }
-        @case ('contrat') { <section aria-label="Contrat"><app-contract-proofs [contract]="d.contract.id" [mark]="d" (changed)="load()" /></section> }
+        @case ('contrat') { <section aria-label="Contrat"><app-contract-proofs [contract]="d.contract.id" [mark]="d" (changed)="load()" />
+          <app-supply-table [contract]="d.contract.id" [project]="d.contract.projectId" [mark]="d.signed" (changed)="load()" /></section> }
         @case ('paiements') {
           <section aria-label="Paiements">
             <p class="hint">Les paiements à {{ d.contract.partyName }} sur {{ d.contract.projectName }}, payés ou en attente de visa. Un paiement contre-passé ne compte pas.

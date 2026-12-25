@@ -20,6 +20,8 @@ export interface ExitRow {
 }
 export interface ExitPage { items: ExitRow[]; total: number; page: number; size: number; losses: number }
 
+export interface ExitSaid { itemId: string; who: 'HE' | 'FREE' | 'DEDUCT' | 'ASK'; text: string }
+
 @Injectable({ providedIn: 'root' })
 export class StockExitApi {
   private readonly http = inject(HttpClient);
@@ -31,6 +33,8 @@ export class StockExitApi {
   start(locationId: string, projectId: string | null): Observable<ExitStart> {
     return this.http.get<ExitStart>(`${this.base}/start`, { params: projectId ? { locationId, projectId } : { locationId } });
   }
+  /** T165: what the contract of this subcontractor says of these articles; no amount. Empty without a table. */
+  said(projectId: string, partyId: string, items: string[]): Observable<ExitSaid[]> { return this.http.get<ExitSaid[]>('/api/subcontracts/supply/said', { params: { projectId, partyId, items } }); }
   photo(documentId: string): string { return `${this.base}/photos/${documentId}`; }
   cancel(moveId: string, reason: string): Observable<unknown> { return this.http.post(`/api/stock/moves/${moveId}/reverse`, { reason }); }
 

@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import tn.hydra.purchase.ItemNeeds;
 import tn.hydra.purchase.price.KnownPriceQuery;
+import tn.hydra.subcontract.SupplyTerms;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -24,7 +25,7 @@ public class SiteRequestAnswers {
     /** good: the answer is there; look: somebody must look at it. code: HERE, ELSEWHERE, COMING, OVER_NEED, NEED_LEFT, CONTRACT. */
     public record Answer(String code, String tone, String text) {}
 
-    public record Ask(UUID projectId, UUID itemId, BigDecimal quantity, UUID partyId) {}
+    public record Ask(UUID projectId, UUID itemId, BigDecimal quantity, UUID partyId, String kind) {}
 
     /** here, elsewhere: in the unit of the item. doubts: what sends the request one level higher. value: null without a known price. */
     record Facts(String unit, BigDecimal here, BigDecimal elsewhere, List<Answer> answers, List<String> doubts, BigDecimal value) {
@@ -40,8 +41,10 @@ public class SiteRequestAnswers {
     private final JdbcTemplate jdbc;
     private final ItemNeeds needs;
     private final KnownPriceQuery prices;
+    private final SupplyTerms terms;
 
-    public SiteRequestAnswers(JdbcTemplate jdbc, ItemNeeds needs, KnownPriceQuery prices) {
+    public SiteRequestAnswers(JdbcTemplate jdbc, ItemNeeds needs, KnownPriceQuery prices, SupplyTerms terms) {
+        this.terms = terms;
         this.jdbc = jdbc;
         this.needs = needs;
         this.prices = prices;
@@ -51,7 +54,7 @@ public class SiteRequestAnswers {
         List<Answer> said = new ArrayList<>();
         List<String> doubts = new ArrayList<>();
         if (a.itemId() == null) {
-            contract(me, a, said);
+            contract(me, a, said, doubts);
             return new Facts(null, BigDecimal.ZERO, BigDecimal.ZERO, said, doubts, null);
         }
         UUID org = me.getOrgId();
@@ -75,7 +78,7 @@ public class SiteRequestAnswers {
         if (hidden.signum() > 0) said.add(new Answer("ELSEWHERE", "good", "Dans un autre dépôt de l'entreprise : " + number(hidden) + " " + unit + "."));
         coming(org, a, unit, said, doubts);
         need(org, a, unit, here, said, doubts);
-        contract(me, a, said);
+        contract(me, a, said, doubts);
         BigDecimal price = prices.last(org, a.itemId(), unit).orElse(null);
         BigDecimal value = price == null || wanted == null ? null : price.multiply(wanted).setScale(3, RoundingMode.HALF_UP);
         return new Facts(unit, here, elsewhere, said, doubts, value);
@@ -114,9 +117,16 @@ public class SiteRequestAnswers {
         doubts.add(text);
     }
 
-    /** For a subcontractor: what his contract says of what we supply (ST7). Several contracts that differ: nobody chooses for them. */
-    private void contract(AppUser me, Ask a, List<Answer> said) {
+    /** For a subcontractor: what his contract says of this thing (T165); without a table, its one rule for what we supply (ST7). Several contracts that differ: nobody chooses for them. */
+    private void contract(AppUser me, Ask a, List<Answer> said, List<String> doubts) {
         if (a.partyId() == null) return;
+        SupplyTerms.Proposal p = terms.said(me.getOrgId(), a.projectId(), a.partyId(), a.itemId(), "MACHINE".equals(a.kind()) ? SupplyTerms.Kind.MACHINE : null);
+        if (p != null) {
+            boolean his = p.who() == SupplyTerms.Who.HE;
+            said.add(new Answer("CONTRACT", his || p.who() == SupplyTerms.Who.ASK ? "look" : "good", p.text()));
+            if (his) doubts.add(p.text());
+            return;
+        }
         List<String> rules = jdbc.queryForList("select distinct supply_rule from sub_contract where org_id = ? and project_id = ? and party_id = ? and archived_at is null",
                 String.class, me.getOrgId(), a.projectId(), a.partyId());
         String rule = rules.size() == 1 ? rules.getFirst() : "ASK";

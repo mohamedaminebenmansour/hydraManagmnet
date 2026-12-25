@@ -294,7 +294,7 @@ public class SiteRequestQuery {
             return new Detail(row, rs.getString("note"), rs.getString("article"), item, rs.getString("item_name"), left, buy ? rs.getObject("draft_id", UUID.class) : null, rs.getString("end_reason"),
                     rs.getString("explanation"), instant(rs, "explain_before"), jdbc.queryForList("select document_id from site_request_photo where request_id = ? order by document_id", UUID.class, id),
                     rs.getBoolean("has_voice"), acts(id, buy),
-                    open && material && (helps || mine) ? answers.facts(me, new SiteRequestAnswers.Ask(row.projectId(), item, left, rs.getObject("party_id", UUID.class))).answers() : List.of(),
+                    open && material && (helps || mine) ? answers.facts(me, new SiteRequestAnswers.Ask(row.projectId(), item, left, rs.getObject("party_id", UUID.class), "MATERIAL")).answers() : List.of(),
                     may.give() ? stores(me, row.projectId(), item) : List.of(), may, visa);
         }, me.getId(), me.getId(), me.getId(), me.getId(), id, me.getOrgId());
     }

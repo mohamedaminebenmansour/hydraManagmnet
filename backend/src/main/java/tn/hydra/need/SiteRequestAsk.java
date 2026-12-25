@@ -105,7 +105,7 @@ public class SiteRequestAsk {
             jdbc.update("insert into site_request_photo (document_id, request_id, org_id) values (?, ?, ?)", doc, r.id(), me.getOrgId());
         }
         voices.keep(me, r.id(), new Refusal(null, null, r.voice()));
-        SiteRequestAnswers.Facts facts = answers.facts(me, new SiteRequestAnswers.Ask(r.projectId(), "MATERIAL".equals(r.kind()) ? r.itemId() : null, quantity, r.partyId()));
+        SiteRequestAnswers.Facts facts = answers.facts(me, new SiteRequestAnswers.Ask(r.projectId(), "MATERIAL".equals(r.kind()) ? r.itemId() : null, quantity, r.partyId(), r.kind()));
         circuit.start(auth, me, r.id(), facts, urgent);
     }
 

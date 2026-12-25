@@ -8,7 +8,7 @@ import { moneyText } from '@app/shared/ui/money.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { Candidate, SubcontractApi } from './subcontract.api';
-import { SOURCES, qtyText, readNumber } from './subcontract-words';
+import { DECISIONS, SOURCES, qtyText, readNumber } from './subcontract-words';
 
 /**
  * « Ajouter une déduction » (spec ST6): « pour qui ? » asked from the account. The stock exits of the chantier (those given to this subcontractor
@@ -29,6 +29,7 @@ import { SOURCES, qtyText, readNumber } from './subcontract-words';
             <div class="head">
               <hydra-status [tone]="c.source === 'STOCK' ? 'info' : 'off'" [icon]="c.source === 'STOCK' ? 'stock' : 'pay'" [label]="sources[c.source]" />
               @if (c.mine) { <hydra-status tone="ok" label="Remis à ce sous-traitant" /> }
+              @if (c.said && c.decision; as k) { <hydra-status [tone]="decisions[k].tone" [label]="'Sera : ' + decisions[k].label.toLowerCase()" /> }
               <span class="date">{{ day(c.date) }}</span>
             </div>
             <strong>{{ c.label }}</strong>
@@ -36,10 +37,11 @@ import { SOURCES, qtyText, readNumber } from './subcontract-words';
             @if (c.source === 'STOCK') {
               <label class="price">
                 <span>{{ qty(c.quantity) }} {{ c.unit }} × prix unitaire</span>
-                <input class="hy-input num" inputmode="decimal" [value]="prices()[c.refId] ?? ''" placeholder="0,000"
+                <input class="hy-input num" inputmode="decimal" [value]="prices()[c.refId] ?? ''" placeholder="0,000" [disabled]="!!c.fixed"
                        [attr.aria-label]="'Prix unitaire de ' + c.label" (input)="price(c.refId, $any($event.target).value)" />
               </label>
               <small class="rule">{{ c.priceRule ?? 'Aucun prix de commande pour cet article : saisissez le prix convenu.' }}</small>
+              @if (c.said) { <small class="rule">{{ c.said }}</small> }
             } @else { <span class="amount">{{ money(c.amount) }}</span> }
             <hydra-button icon="add" label="Relier à ce sous-traitant" [busy]="busy() === c.refId" (press)="link(c)" />
           </li>
@@ -65,6 +67,7 @@ export class ChargeAddComponent {
   private readonly api = inject(SubcontractApi);
   private readonly msgs = inject(MessageService);
   protected readonly sources = SOURCES;
+  protected readonly decisions = DECISIONS;
   protected readonly open = signal(false);
   protected readonly loading = signal(false);
   protected readonly list = signal<Candidate[]>([]);

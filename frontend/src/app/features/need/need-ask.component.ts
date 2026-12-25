@@ -162,7 +162,7 @@ export class NeedAskComponent {
   constructor() {
     this.look.pipe(debounceTime(300), switchMap(() => {
       const itemId = this.kind() === 'MATERIAL' ? this.chosen()?.id ?? null : null, partyId = this.team() || null;
-      return !this.site() || (!itemId && !partyId) ? of([]) : this.api.answers({ projectId: this.site(), itemId, quantity: amountOf(this.quantity()) || null, partyId }).pipe(catchError(() => of([])));
+      return !this.site() || (!itemId && !partyId) ? of([]) : this.api.answers({ projectId: this.site(), itemId, quantity: amountOf(this.quantity()) || null, partyId, ...(this.kind() === 'MACHINE' ? { kind: 'MACHINE' as const } : {}) }).pipe(catchError(() => of([])));
     }), takeUntilDestroyed()).subscribe(a => this.answers.set(a));
     effect(() => { if (this.files().length) untracked(() => this.dirty.set(true)); });
   }

@@ -39,7 +39,7 @@ export class NeedApi {
   list(params: Record<string, string | string[]>): Observable<NeedPage> { return this.http.get<NeedPage>(this.base, { params }); }
   export(params: Record<string, string | string[]>): Observable<Blob> { return this.http.get(`${this.base}/export`, { params, responseType: 'blob' }); }
   start(projectId: string): Observable<NeedStart> { return this.http.get<NeedStart>(`${this.base}/start`, { params: { projectId } }); }
-  answers(ask: { projectId: string; itemId: string | null; quantity: number | null; partyId: string | null }): Observable<NeedAnswer[]> { return this.http.post<NeedAnswer[]>(`${this.base}/answers`, ask); }
+  answers(ask: { projectId: string; itemId: string | null; quantity: number | null; partyId: string | null; kind?: NeedKind }): Observable<NeedAnswer[]> { return this.http.post<NeedAnswer[]>(`${this.base}/answers`, ask); }
   one(id: string): Observable<NeedDetail> { return this.http.get<NeedDetail>(`${this.base}/${id}`); }
   promised(projectId: string, day: string): Observable<NeedPromise[]> { return this.http.get<NeedPromise[]>(`${this.base}/promised`, { params: { projectId, day } }); }
 

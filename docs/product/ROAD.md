@@ -155,6 +155,8 @@ A backup restored once for real. An empty company and one filled with invented d
 **Do**: in the contract, one small table: material, machine, driver, fuel, lodging, other → *he brings it · given free · given and deducted, at this price*. Four ready models (`plan-metier/27` §3.2), frozen at the signature.
 **Rules**: AS1, AS2, VA5. **Done**: an exit of stock proposes the right decision by itself; a contract without the table behaves as today.
 
+> Built on 25/12/2026, branch `feature/contract-supply`, D280, V155. Machines and drivers are priced here and counted in step 12.
+
 ### Step 10 — The papers of the law, asked before paying (T166)
 **Do**: on the contract: guarantee (yes, no, not needed; amount, end date), agreement of the public buyer (exists), « ses ouvriers sont payés » said for each situation with its paper. New lines in « Contrôles », mode *warn* by default.
 **Before the code**: the lawyer's answers (`argent-du-sous-traitant.md` §8). Without them: the questions are shown, HYDRA affirms nothing.

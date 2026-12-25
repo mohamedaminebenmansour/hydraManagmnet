@@ -30,5 +30,5 @@
 
 ## Not done
 - The phone app does not send it yet: the page `/besoins` works in the browser of the phone, with a network. Offline needs the app.
-- « Il doit l'apporter lui-même » follows today the one rule of the contract; who brings what, thing by thing, is T165.
+- « Il doit l'apporter lui-même » is said thing by thing since T165 (`docs/modules/subcontract/qui-apporte-quoi.md`).
 - Two things = two requests. Saturdays, Sundays and holidays count in the delays.
