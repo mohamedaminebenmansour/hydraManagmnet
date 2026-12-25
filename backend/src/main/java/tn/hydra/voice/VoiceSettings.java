@@ -21,7 +21,7 @@ public class VoiceSettings {
     /** people: who may be named here. listenerId empty: the listener of the company. */
     public record Site(UUID projectId, String name, UUID listenerId, List<Person> people, boolean mine) {}
 
-    public record Settings(UUID listenerId, int urgentHours, int usualHours, int againDays, List<Person> people, boolean mine, List<Site> sites) {}
+    public record Settings(UUID listenerId, int urgentHours, int usualHours, int againDays, List<Person> people, boolean mine, boolean gerant, List<Site> sites) {}
 
     public record Company(UUID listenerId, Integer urgentHours, Integer usualHours, Integer againDays) {}
 
@@ -46,8 +46,8 @@ public class VoiceSettings {
         List<Person> people = jdbc.query("select u.id, coalesce(u.full_name, u.email) from app_user u where u.org_id = ? and u.is_active and (u.is_owner or hydra_has_permission(u.id, 'VOICE_LISTEN')) order by 2",
                 (rs, i) -> new Person(rs.getObject(1, UUID.class), rs.getString(2)), me.getOrgId());
         return jdbc.query("select listener_id, urgent_hours, usual_hours, again_days from voice_setting where org_id = ? and project_id is null",
-                        (rs, i) -> new Settings(rs.getObject(1, UUID.class), rs.getInt(2), rs.getInt(3), rs.getInt(4), people, company(me), sites), me.getOrgId())
-                .stream().findFirst().orElseGet(() -> new Settings(null, 4, 24, 7, people, company(me), sites));
+                        (rs, i) -> new Settings(rs.getObject(1, UUID.class), rs.getInt(2), rs.getInt(3), rs.getInt(4), people, company(me), Boolean.TRUE.equals(me.getIsOwner()), sites), me.getOrgId())
+                .stream().findFirst().orElseGet(() -> new Settings(null, 4, 24, 7, people, company(me), Boolean.TRUE.equals(me.getIsOwner()), sites));
     }
 
     @Transactional

@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tn.hydra.answer.AnswerVoice;
+import tn.hydra.answer.SoundStore;
 import tn.hydra.user.AppUser;
 
 /** T183 (DT-9): what became of what I said, or shared from this phone. Never an amount. */
@@ -35,8 +36,12 @@ public class VoiceMine {
     public record Row(UUID id, UUID projectId, String state, Instant saidAt, Instant endedAt, String endedBy, String note, String speaker, List<UUID> files, Said said) {}
 
     private final JdbcTemplate jdbc;
+    private final SoundStore store;
 
-    public VoiceMine(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public VoiceMine(JdbcTemplate jdbc, SoundStore store) {
+        this.jdbc = jdbc;
+        this.store = store;
+    }
 
     private static final String MINE = "m.org_id = ? and (m.sender_id = ? or exists (select 1 from site_message_phone h where h.message_id = m.id and h.author_id = ?))";
 
@@ -66,7 +71,7 @@ public class VoiceMine {
     /** The last thing the office said this way: its words and its sound were kept at the same moment. */
     private static String last(String way) {
         return """
-                select c.created_at as at, max(c.words) as words, (array_agg(c.id order by c.position) filter (where c.content is not null))[1] as voice
+                select c.created_at as at, max(c.words) as words, (array_agg(c.id order by c.position) filter (where c.playable))[1] as voice
                   from site_message_part c where c.message_id = m.id and c.way = '%s' group by c.created_at order by c.created_at desc limit 1""".formatted(way);
     }
 
@@ -87,8 +92,8 @@ public class VoiceMine {
     /** The question or the answer of the office, for who said the message. */
     @Transactional(readOnly = true)
     public Optional<AnswerVoice.Sound> sound(AppUser me, UUID part) {
-        return jdbc.query("select c.content_type, c.content from site_message_part c join site_message m on m.id = c.message_id where c.id = ? and c.way in ('ASK', 'ANSWER') and c.content is not null and " + MINE,
-                (rs, i) -> new AnswerVoice.Sound(rs.getString(1), rs.getBytes(2)), part, me.getOrgId(), me.getId(), me.getId()).stream().findFirst();
+        return jdbc.query("select c.content_type, c.content, c.storage_key, c.sha256 from site_message_part c join site_message m on m.id = c.message_id where c.id = ? and c.way in ('ASK', 'ANSWER') and c.playable and " + MINE,
+                (rs, i) -> new AnswerVoice.Sound(rs.getString(1), store.read(rs.getBytes(2), rs.getString(3), rs.getString(4))), part, me.getOrgId(), me.getId(), me.getId()).stream().findFirst();
     }
 
     private static Instant at(ResultSet rs, String column) throws SQLException { Timestamp t = rs.getTimestamp(column); return t == null ? null : t.toInstant(); }

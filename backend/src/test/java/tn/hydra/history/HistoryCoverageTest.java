@@ -31,7 +31,7 @@ class HistoryCoverageTest {
     private static final Set<String> EXCLUDED = Set.of(
             "change_log", "event_log", "domain_event", "flyway_schema_history",
             "spring_session", "spring_session_attributes", "password_token",
-            "ctl_account", "ctl_line", "ctl_st_account", "ctl_st_line", "ctl_recap", "answer_voice", "site_message_part", "voice_phone", "push_device");
+            "ctl_account", "ctl_line", "ctl_st_account", "ctl_st_line", "ctl_recap", "answer_voice", "site_message_part", "sound_heard", "voice_phone", "push_device");
 
     @Value("${spring.datasource.url}") private String url;
     @Value("${spring.datasource.username}") private String user;

@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.answer.SoundStore;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.PaperFiles;
@@ -40,14 +41,17 @@ public class VoiceQuery {
 
     public record Filter(UUID projectId, UUID who, String source, String kind, Boolean urgent, String state, String view, LocalDate from, LocalDate to, String q) {}
 
-    /** way: IN, ASK, ANSWER. type: a sound when it begins with audio/, a photo when it is « photo », empty for words. */
-    public record Part(UUID id, String way, String words, String type, String by, Instant at) {}
+    /** T186. erased: the sound does not exist any more; by is empty when the delay of the company deleted it. */
+    public record Hidden(String by, Instant at, String why, boolean erased) {}
+
+    /** way: IN, ASK, ANSWER. type: a sound when it begins with audio/, a photo when it is « photo », empty for words. hidden: the line stays, nobody hears it. */
+    public record Part(UUID id, String way, String words, String type, String by, Instant at, Hidden hidden) {}
 
     /** kind: NEED or PROBLEM. state: the code of the request; the word of the problem. */
     public record Link(UUID id, String kind, String title, String state, boolean known, boolean opens) {}
 
     /** What this person may do now. holder: somebody else has it in hand; take it in his place first. */
-    public record May(boolean work, boolean need, boolean problem, boolean reply, boolean reopen, String holder) {}
+    public record May(boolean work, boolean need, boolean problem, boolean reply, boolean reopen, String holder, boolean listens, boolean gerant) {}
 
     /** « Confier à… ». */
     public record Given(String by, Instant at, String word, boolean mine) {}
@@ -76,11 +80,13 @@ public class VoiceQuery {
     private final JdbcTemplate jdbc;
     private final VoiceAccess access;
     private final PaperFiles papers;
+    private final SoundStore store;
 
-    public VoiceQuery(JdbcTemplate jdbc, VoiceAccess access, PaperFiles papers) {
+    public VoiceQuery(JdbcTemplate jdbc, VoiceAccess access, PaperFiles papers, SoundStore store) {
         this.jdbc = jdbc;
         this.access = access;
         this.papers = papers;
+        this.store = store;
     }
 
     private static final String ROWS = """
@@ -91,7 +97,7 @@ public class VoiceQuery {
               left join app_user su on su.id = m.sender_id left join party sp on sp.id = m.party_id left join app_user hb on hb.id = m.held_by
               left join app_user hr on hr.id = m.heard_by left join app_user eb on eb.id = m.ended_by left join app_user gb on gb.id = m.given_by
               cross join lateral (select (array_agg(c.words order by c.position) filter (where c.words is not null and c.way = 'IN'))[1] as note,
-                                         (array_agg(c.id order by c.position) filter (where c.content_type is not null and c.way = 'IN'))[1] as sound,
+                                         (array_agg(c.id order by c.position) filter (where c.playable and c.way = 'IN'))[1] as sound,
                                          count(c.content_type) as sounds, count(c.document_id) as photos from site_message_part c where c.message_id = m.id) x
               left join lateral (select string_agg(case k.kind when 'NEED' then concat_ws(' ', trim(to_char(r.quantity, 'FM999999990.999'), '.'), r.unit, r.what) else t.title end, ' ; ' order by k.created_at) filter (where r.status is distinct from 'CANCELLED') as became
                                    from site_message_link k left join site_request r on k.kind = 'NEED' and r.id = k.target_id left join ticket t on k.kind = 'PROBLEM' and t.id = k.target_id
@@ -192,16 +198,18 @@ public class VoiceQuery {
         AppUser me = access.me(auth);
         access.requireSeen(me, id);
         List<Part> parts = jdbc.query("""
-                select c.id, c.way, c.words, coalesce(c.content_type, case when c.document_id is not null then 'photo' end) as type, coalesce(u.full_name, u.email) as by, c.created_at
-                  from site_message_part c join app_user u on u.id = c.created_by where c.message_id = ? order by c.position
-                """, (rs, i) -> new Part(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), instant(rs, "created_at")), id);
+                select c.id, c.way, c.words, coalesce(c.content_type, case when c.document_id is not null then 'photo' end) as type, coalesce(u.full_name, u.email) as by, c.created_at,
+                       coalesce(h.full_name, h.email) as hidden_name, coalesce(c.erased_at, c.hidden_at) as hidden_on, c.hidden_why, c.erased_at is not null as erased
+                  from site_message_part c join app_user u on u.id = c.created_by left join app_user h on h.id = coalesce(c.erased_by, c.hidden_by) where c.message_id = ? order by c.position
+                """, (rs, i) -> new Part(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), instant(rs, "created_at"),
+                instant(rs, "hidden_on") == null ? null : new Hidden(rs.getString("hidden_name"), instant(rs, "hidden_on"), rs.getString("hidden_why"), rs.getBoolean("erased"))), id);
         return jdbc.queryForObject("select * from (" + ROWS + ") x where id = ?", (rs, i) -> {
             Row row = row(rs, me);
             boolean open = "OPEN".equals(row.state()) || "ASKED".equals(row.state()), listens = access.listens(me, row.projectId()), work = open && listens;
             UUID holder = rs.getObject("held_by", UUID.class), sender = rs.getObject("sender_id", UUID.class);
             May may = new May(work, work && access.yes("select hydra_has_permission(?, 'FIELD_CREATE') and hydra_sees_project(?, ?, 'FIELD_CREATE')", me.getId(), row.projectId(), me.getId()),
                     work && access.yes("select hydra_has_permission(?, 'TICKET_WRITE')", me.getId()), "ASKED".equals(row.state()) && (work || me.getId().equals(sender)), !open && listens,
-                    open && holder != null && !holder.equals(me.getId()) ? rs.getString("held_name") : null);
+                    open && holder != null && !holder.equals(me.getId()) ? rs.getString("held_name") : null, listens, Boolean.TRUE.equals(me.getIsOwner()));
             Instant given = instant(rs, "given_at");
             return new Detail(row, sender, given == null ? null : new Given(rs.getString("given_name"), given, rs.getString("given_word"), me.getId().equals(holder)), parts, links(me, id), may, rs.getString("heard_name"), instant(rs, "heard_at"), rs.getString("ended_name"), instant(rs, "ended_at"));
         }, me.getOrgId(), me.getId(), id);
@@ -222,9 +230,9 @@ public class VoiceQuery {
     public Sound sound(Authentication auth, UUID id, UUID part) {
         AppUser me = access.me(auth);
         access.requireSeen(me, id);
-        return jdbc.query("select content_type, content, document_id from site_message_part where id = ? and message_id = ? and org_id = ? and words is null", (rs, i) -> {
+        return jdbc.query("select content_type, content, document_id, storage_key, sha256 from site_message_part where id = ? and message_id = ? and org_id = ? and (playable or document_id is not null)", (rs, i) -> {
             UUID document = rs.getObject(3, UUID.class);
-            return new Sound(rs.getString(1), rs.getBytes(2), document == null ? null : papers.open(me.getOrgId(), document));
+            return new Sound(rs.getString(1), document != null ? null : store.read(rs.getBytes(2), rs.getString(4), rs.getString(5)), document == null ? null : papers.open(me.getOrgId(), document));
         }, part, id, me.getOrgId()).stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("VOICE_NOT_FOUND", "Message vocal introuvable."));
     }
 
@@ -233,7 +241,7 @@ public class VoiceQuery {
     public List<Origin> origins(Authentication auth, UUID target) {
         AppUser me = access.me(auth);
         return jdbc.query("select m.id, " + SENDER + """
-                , (select c.id from site_message_part c where c.message_id = m.id and c.way = 'IN' and c.content_type is not null order by c.position limit 1), m.said_at
+                , (select c.id from site_message_part c where c.message_id = m.id and c.way = 'IN' and c.playable order by c.position limit 1), m.said_at
                   from site_message_link l join site_message m on m.id = l.message_id left join app_user su on su.id = m.sender_id left join party sp on sp.id = m.party_id
                  where l.org_id = ? and l.target_id = ? and hydra_sees_message(m.id, ?) order by m.said_at
                 """, (rs, i) -> new Origin(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getTimestamp(4).toInstant()), me.getOrgId(), target, me.getId());

@@ -120,6 +120,16 @@ public abstract class ServerTest {
         return send(request(session, path, "multipart/form-data; boundary=" + b).POST(HttpRequest.BodyPublishers.ofByteArrays(parts)));
     }
 
+    /** Signs in as the phone app does: its token. */
+    protected String phoneOf(UUID who) { return JsonPath.read(ok(app(null, "POST", "/api/mobile/sign-in", "{\"email\":\"" + who + "@hydra.test\",\"password\":\"" + secret + "\"}")), "$.token"); }
+
+    /** A call of the phone app: a token, no cookie. */
+    protected HttpResponse<String> app(String token, String method, String path, String body) {
+        HttpRequest.Builder r = HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json");
+        if (token != null) r.header("Authorization", "Bearer " + token);
+        return send(r.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
+    }
+
     /** One call of {@link Addresses}. session null: nobody is signed in. */
     protected HttpResponse<String> call(String session, Addresses.Call c) {
         String who = session == null ? "nobody=1" : session;

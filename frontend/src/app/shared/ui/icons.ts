@@ -21,7 +21,7 @@ export const ICONS = {
   // checks: each one its own sign, `count` is only for counting money (T138)
   test: 'pi-gauge', start: 'pi-flag', price: 'pi-tag', team: 'pi-users', market: 'pi-file-edit', sort: 'pi-tags', compare: 'pi-equals', claim: 'pi-comments',
   // who may do what
-  rights: 'pi-shield', read: 'pi-eye', manage: 'pi-briefcase', upload: 'pi-upload',
+  rights: 'pi-shield', private: 'pi-lock', read: 'pi-eye', manage: 'pi-briefcase', upload: 'pi-upload',
 } as const;
 
 export type IconName = keyof typeof ICONS;

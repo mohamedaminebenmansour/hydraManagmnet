@@ -144,7 +144,7 @@ public class DossierQuery {
             where p.id = any (?) order by p.id, p.doc, p.n) z order by z.id, z.n
             """;
 
-    private static final String SOUNDS = "select message_id, id from site_message_part where sha256 is not null and message_id = any (?) order by position";
+    private static final String SOUNDS = "select message_id, id from site_message_part where playable and message_id = any (?) order by position";
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;

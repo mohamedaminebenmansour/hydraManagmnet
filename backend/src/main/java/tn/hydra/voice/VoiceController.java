@@ -53,13 +53,15 @@ public class VoiceController {
     private final VoiceDesk desk;
     private final VoiceSettings settings;
     private final VoiceHelp help;
+    private final VoicePrivate secret;
 
-    public VoiceController(VoiceIntake intake, VoiceQuery query, VoiceDesk desk, VoiceSettings settings, VoiceHelp help) {
+    public VoiceController(VoiceIntake intake, VoiceQuery query, VoiceDesk desk, VoiceSettings settings, VoiceHelp help, VoicePrivate secret) {
         this.intake = intake;
         this.query = query;
         this.desk = desk;
         this.settings = settings;
         this.help = help;
+        this.secret = secret;
     }
 
     @GetMapping
@@ -111,6 +113,15 @@ public class VoiceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void site(@PathVariable UUID projectId, @RequestBody Listener body, Authentication auth) { settings.site(auth, projectId, body.listenerId()); }
 
+    /** T186: after how many months the sounds are deleted; months: what another delay would do. */
+    @GetMapping("/keep")
+    @PreAuthorize(LISTEN)
+    public VoicePrivate.Keep keep(@RequestParam(required = false) Integer months, Authentication auth) { return secret.keep(auth, months); }
+
+    @PutMapping("/keep")
+    @PreAuthorize(LISTEN)
+    public VoicePrivate.Keep setKeep(@RequestBody VoicePrivate.Months body, Authentication auth) { return secret.setKeep(auth, body.months()); }
+
     @GetMapping("/{id}")
     @PreAuthorize(READ)
     public VoiceQuery.Detail one(@PathVariable UUID id, Authentication auth) { return query.detail(auth, id); }
@@ -125,9 +136,29 @@ public class VoiceController {
     public ResponseEntity<Object> part(@PathVariable UUID id, @PathVariable UUID part, Authentication auth) {
         VoiceQuery.Sound s = query.sound(auth, id, part);
         boolean photo = s.photo() != null;
+        if (!photo) secret.heard(auth, id);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo ? s.photo().contentType() : s.contentType())).cacheControl(CacheControl.noStore())
                 .header("Content-Disposition", "inline").header("X-Content-Type-Options", "nosniff").body(photo ? s.photo().resource() : s.content());
     }
+
+    @PostMapping("/{id}/parts/{part}/hide")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void hide(@PathVariable UUID id, @PathVariable UUID part, @RequestBody Words body, Authentication auth) { secret.hide(auth, id, part, body.text()); }
+
+    @PostMapping("/{id}/parts/{part}/show")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void show(@PathVariable UUID id, @PathVariable UUID part, Authentication auth) { secret.show(auth, id, part); }
+
+    @PostMapping("/{id}/parts/{part}/erase")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void erase(@PathVariable UUID id, @PathVariable UUID part, Authentication auth) { secret.erase(auth, id, part); }
+
+    @GetMapping("/{id}/heard")
+    @PreAuthorize(LISTEN)
+    public List<VoicePrivate.Heard> heard(@PathVariable UUID id, Authentication auth) { return secret.heardBy(auth, id); }
 
     @PostMapping("/{id}/take")
     @PreAuthorize(LISTEN)

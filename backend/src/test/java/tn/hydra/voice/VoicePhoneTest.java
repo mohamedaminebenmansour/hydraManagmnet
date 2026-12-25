@@ -194,8 +194,6 @@ class VoicePhoneTest extends WebCompany {
         return who;
     }
 
-    private String phoneOf(UUID who) { return text(ok(app(null, "POST", "/api/mobile/sign-in", "{\"email\":\"" + who + "@hydra.test\",\"password\":\"" + secret + "\"}")), "$.token"); }
-
     private UUID send(String mark) {
         UUID m = UUID.randomUUID();
         created(app(phone, "POST", ENTRIES, batch(said(m, voice(mark), ""))));
@@ -230,12 +228,6 @@ class VoicePhoneTest extends WebCompany {
 
     private static String print(byte[] b) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(b)); } catch (Exception e) { throw new IllegalStateException(e); }
-    }
-
-    private HttpResponse<String> app(String token, String method, String path, String body) {
-        HttpRequest.Builder r = HttpRequest.newBuilder(uri(path)).header("Content-Type", "application/json");
-        if (token != null) r.header("Authorization", "Bearer " + token);
-        return send(r.method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
     }
 
     private HttpResponse<String> file(String token, UUID id, UUID entry, String kind, byte[] content) {

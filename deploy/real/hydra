@@ -120,6 +120,10 @@ rebuild() { # <backup id>
   say "4/5 compare every file with the fingerprint written in the database"
   sql -q -At -c "select checksum_sha256 || '  ' || storage_key from document_revision
       where storage_key is not null and checksum_sha256 is not null" > "$target/work/files.sha256"
+  # The sounds (T186). A backup made before them has no such column: they are inside its database.
+  if [ "$(sql -q -At -c "select count(*) from information_schema.columns where table_name = 'site_message_part' and column_name = 'storage_key'")" = 1 ]; then
+    sql -q -At -c "select sha256 || '  ' || storage_key from site_message_part where storage_key is not null and erased_at is null" >> "$target/work/files.sha256"
+  fi
   if [ -s "$target/work/files.sha256" ]; then
     (cd "$target/files" && sha256sum --quiet --strict -c "$target/work/files.sha256") || die "a file is missing or different"
   fi

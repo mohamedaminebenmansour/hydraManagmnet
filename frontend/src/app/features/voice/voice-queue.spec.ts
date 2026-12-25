@@ -14,9 +14,9 @@ const START: VoiceStart = { listens: true, named: true, sites: [{ id: 'p1', labe
   { kind: 'PARTY', id: 't1', label: 'ST-A', projectId: null, projects: ['p1'], partyId: null, party: null }, { kind: 'NAME', id: null, label: 'Le chef', projectId: 'p1', projects: ['p1'], partyId: 't1', party: 'ST-A' }] };
 const line = (id: string, o: Partial<VoiceRow> = {}): VoiceRow => ({ id, projectId: 'p1', projectName: 'CH-A', source: 'WHATSAPP', sender: 'Le chef (ST-A)', partyId: 't1', kind: null, urgent: false, state: 'OPEN', late: false, note: 'mot ' + id,
   sound: 's' + id, sounds: 1, photos: 0, saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false, taken: false, coming: false, clock: false, ...o });
-const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null }, OVER: VoiceMay = { ...MAY, work: false, need: false, problem: false, reopen: true };
+const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null, listens: true, gerant: false }, OVER: VoiceMay = { ...MAY, work: false, need: false, problem: false, reopen: true };
 const detail = (row: VoiceRow, may: VoiceMay = MAY, o: Partial<VoiceDetail> = {}): VoiceDetail => ({ row, senderId: null, given: null, links: [], may, heardBy: null, heardAt: null, endedBy: null, endedAt: null,
-  parts: [{ id: row.sound!, way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: row.receivedAt }], ...o });
+  parts: [{ id: row.sound!, way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: row.receivedAt, hidden: null }], ...o });
 const HELP: VoiceHelp = { people: [{ id: 'u2', name: 'P-3' }], phone: '21620123456', againDays: 7, maybe: [{ id: 'r1', title: '6 u Coude DN 110', state: 'SERVE', askedAt: '2026-01-19T08:00:00Z' }],
   asked: [{ kind: 'MATERIAL', what: 'Coude DN 110', itemId: 'i1', resourceId: null, quantity: 6, unit: 'u' }] };
 

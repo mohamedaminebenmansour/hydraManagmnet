@@ -17,6 +17,8 @@ import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
+import { VoiceHeardComponent } from './voice-heard.component';
+import { VoicePrivateComponent } from './voice-private.component';
 import { VoiceSayComponent } from './voice-say.component';
 import { VoiceSoundComponent } from './voice-sound.component';
 import { VoiceApi, VoiceDetail, VoiceHelp, VoiceKind, VoiceKnown, VoiceLink, VoicePart, VoiceRow, VoiceSame, VoiceSender, VoiceStart } from './voice.api';
@@ -34,7 +36,7 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
 @Component({
   selector: 'app-voice-panel',
   host: { '(document:keydown)': 'key($event)' },
-  imports: [AlertComponent, ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, NeedAskComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceSayComponent, VoiceSoundComponent],
+  imports: [AlertComponent, ButtonComponent, ErrorComponent, HistoryComponent, IconComponent, NeedAskComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceHeardComponent, VoicePrivateComponent, VoiceSayComponent, VoiceSoundComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="sender()" [(open)]="open" [dirty]="doing() === 'problem' && title().length > 0">
@@ -54,7 +56,10 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
                 @if (d.parts.length > 1) { <small>{{ ways[p.way] }}{{ p.way === 'IN' ? '' : ' de ' + p.by }}, {{ at(p.at) }}</small> }
                 @if (p.words) { <p class="words">{{ p.words }}</p> }
                 @else if (p.type === 'photo') { <a [href]="file(p)" target="_blank" rel="noopener"><img [src]="file(p)" alt="Photo du message" loading="lazy" /></a> }
-                @else { <app-voice-sound #said [message]="d.row.id" [part]="p.id" [auto]="p.id === auto()" (started)="heard()" /> }
+                @else {
+                  @if (!p.hidden) { <app-voice-sound #said [message]="d.row.id" [part]="p.id" [auto]="p.id === auto()" (started)="heard()" /> }
+                  <app-voice-private [message]="d.row.id" [part]="p" [listens]="d.may.listens" [gerant]="d.may.gerant" (changed)="load()" />
+                }
               </div>
             }
           </div>
@@ -141,6 +146,7 @@ const PARTS: Record<VoicePart['way'], string> = { IN: 'Dit', ASK: 'Question', AN
           @if (d.may.reopen) { <div class="back"><p class="hint">Terminé trop tôt, ou demande retirée ?</p><hydra-button kind="quiet" icon="redo" label="Rouvrir" [busy]="busy()" (press)="run('Message rouvert', api.reopen(d.row.id))" /></div> }
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
           @if (left().length) { <label class="box chain"><input type="checkbox" [checked]="chain()" (change)="chained($any($event.target).checked)" /> Ouvrir le message suivant tout seul</label> }
+          @if (d.may.gerant && d.row.sounds) { <app-voice-heard [message]="d.row.id" /> }
           <hydra-history kind="SITE_MESSAGE" [id]="d.row.id" [mark]="d" />
         </div>
       } @else { <p role="status">Chargement…</p> }

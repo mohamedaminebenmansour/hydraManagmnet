@@ -260,3 +260,47 @@ The service of notices is a false one: it opens each letter with the key of the 
 | The question of the phone app (« Être prévenu quand le bureau répond ? ») pushed the buttons of the home page out of a small phone, then hid a refusal on « Mes envois » | Asked on « Mes envois », only while the last entry waits for an answer |
 
 **Not tried**: the real services (Google, Mozilla, Microsoft, Apple), a real phone (screen off, « ne pas déranger », a brand that stops the background work), an iPhone.
+
+## Step 25 — The sounds in files, « Message privé », how long (T186)
+Played with `frontend/e2e/stories/25-private-sounds.mjs`: the real server and a database that begins before T186, on a storage that does not last; the server is stopped in the middle of the move. The backup is played by `deploy/real/test/prove-restore.sh`, with Docker, on this machine: a voice is said, a damaged voice is seen, the server is lost, the voice is heard again on another one: « ALL PROVED ».
+<!-- 25 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| technical | HYDRA | has a storage that does not last | 3 voices kept in the: database, database, database | OK |
+| technical | HYDRA | moves the old sounds to files; the server is stopped in the middle and started again | all in files 30 s after the start; the same bytes: true, true, true | OK |
+| mistake | Bureau | adds a voice of before a second time, after the move | known: true, the same message: true | OK |
+| good | HYDRA | receives a new voice | kept as a file, on the disk | OK |
+| good | Bureau | hears family words: « Message privé », « C'est privé »: two presses | Message privé, masqué par Bureau Un, 25/12/2026 22:17. Personne ne peut l'écouter. « C'est privé » | OK |
+| good | Bureau, gérante, chef de projet | try the address of the hidden sound | 404 Message vocal introuvable. ; 404 Message vocal introuvable. ; 404 Message vocal introuvable. | OK |
+| good | Bureau | opens the request made from it: « Dit par… » | « Dit par Le chef (ST-1 Terrassement) le 25/12/2026 22:17 », 0 sound to play | OK |
+| good | Gérante | opens the dossier of this request | the step is there, the sound is not | OK |
+| mistake | Bureau | adds the hidden voice again | known: true; still hidden: 404 | OK |
+| mistake | Bureau | hid it by mistake and wants it back | 409 Seul le gérant peut faire cela. | OK |
+| mistake | Gérante | puts it back | heard again: true | OK |
+| mistake | Bureau and Bureau 2 | hide the same sound at the same second, one presses twice | 204, 204, 204; 2 lines in the history for two acts | OK |
+| mistake | Bureau | gives no reason | 400 Dites pourquoi ce son est masqué. | OK |
+| mistake | Gérante; bureau | deletes a sound that is not hidden; deletes without being the gérante | 409 Masquez d'abord ce son avec « Message privé », puis supprimez-le. ; 409 Seul le gérant peut faire cela. | OK |
+| mistake | Gérante | presses « Supprimer pour toujours », then « Annuler » | the sound is file | OK |
+| good | Gérante | deletes it for ever | deleted at once; two hours later (moved by hand) its file leaves the disk in 43 s; the line and the request stay | OK |
+| mistake | Gérante | wants a deleted sound back | 409 Ce son a été supprimé. Il ne revient pas. | OK |
+| good | Gérante | presses « Qui a écouté ? » | Bureau Un: one line each, although some heard it several times | OK |
+| mistake | Bureau | sent the wrong question by voice, and hides it | the phone app: 200 before, 404 after; the question still waits: « Une question attend la réponse de Chef Équipe Un. » | OK |
+| technical | Another company; a chef d'équipe; the chef of another chantier; the office; the chef de projet | hide a sound; hide; hear; read who heard; choose a delay | 404, 403, 404, 409, 409 | OK |
+| mistake | Gérante | types 1 month for 12 and saves | before saving: « 2 sons sont assez anciens aujourd'hui, sur 9. Un son supprimé ne revie… »; saved 1 from 2027-01-01; a minute later nothing is deleted: file, file | OK |
+| mistake | Gérante | corrects it to 12; tries 0 and 500 | kept: 12; 400 Un délai va de 1 à 120 mois. Laissez vide pour ne jamais supprimer. ; 400 Un délai va de 1 à 120 mois. Laissez vide pour ne jamais supprimer. | OK |
+| good | HYDRA | seven days later (moved by hand): deletes the sounds finished more than 12 months ago | the old one deleted after 49 s; the young one: file; its request is open: file; contested: file; never finished: file | OK |
+| technical | Somebody | changed the file on the server | never played: 409 Ce son ne peut pas être lu : son fichier est perdu ou abîmé sur le serveur. Prévenez le gérant, la sauvegarde l'a peut-être encore. | OK |
+| technical | HYDRA | the file comes back from the backup | heard again: true | OK |
+| technical | The disk | refuses to write while a voice arrives | the voice is received: 200, kept in the database; the disk works again: a file after 52 s, the same bytes: true | OK |
+<!-- /25 -->
+
+**Faults found while building, all corrected, story played from the start on the last build**
+
+| Fault | Correction |
+|---|---|
+| A sound deleted between the copy of the database and the copy of the files would make the proof of the backup fail | The sound is refused at once; its file leaves the disk two hours later |
+| « Cet appareil ne lit pas ce son » was said for a file damaged on the server | The page asks the server why, and says its words |
+| The page asked for each sound when it opened: « who heard » would name people who heard nothing | The sound is asked only when it is played; the length is shown from then |
+| A storage that does not last, or a full disk, would lose the voice | The voice stays in the database and moves when the storage works |
+
+**Not tried**: a storage of another company (S3), a disk of a real server, 2 GB of old sounds. The two delays (seven days, two hours) were moved by hand.

@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `answer_voice` | V142 | answer | field, mobile, need |  |
+| `answer_voice` | V142 | answer, voice | field, mobile, need | ⚠ |
 | `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, tax, ticket, timeline, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
@@ -113,7 +113,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
-| `organization` | V1 | config | cash, dossier, letter, market, organization, purchase, subcontract, tax, user, withholding |  |
+| `organization` | V1 | config | cash, dossier, letter, market, organization, purchase, subcontract, tax, user, voice, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
@@ -180,6 +180,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_test_rule` | V135 | quality | — |  |
 | `site_test_setting` | V135 | quality | — |  |
 | `site_test_value` | V135 | quality | — |  |
+| `sound_heard` | V172 | voice | — |  |
 | `spring_session` | V60 | security | — |  |
 | `spring_session_attributes` | V60 | — | — | orpheline |
 | `starting_check` | V130 | opening | — |  |

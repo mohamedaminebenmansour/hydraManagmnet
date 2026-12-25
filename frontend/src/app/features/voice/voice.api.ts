@@ -17,10 +17,15 @@ export interface VoiceRow {
 }
 export interface VoicePage { items: VoiceRow[]; total: number; open: number; late: number }
 /** type: a sound when it begins with « audio/ », « photo », or null for words. */
-export interface VoicePart { id: string; way: 'IN' | 'ASK' | 'ANSWER'; words: string | null; type: string | null; by: string; at: string }
+export interface VoicePart { id: string; way: 'IN' | 'ASK' | 'ANSWER'; words: string | null; type: string | null; by: string; at: string; hidden: VoiceHidden | null }
+/** T186: nobody hears it; the line stays. by: null when the delay of the company deleted it. */
+export interface VoiceHidden { by: string | null; at: string; why: string | null; erased: boolean }
+export interface VoiceHeard { name: string; day: string; firstAt: string }
+/** months null: never. old: the sounds that « asked » months would delete today. */
+export interface VoiceKeep { months: number | null; from: string | null; sounds: number; asked: number | null; old: number }
 export interface VoiceLink { id: string; kind: 'NEED' | 'PROBLEM'; title: string; state: string; known: boolean; opens: boolean }
 /** holder: another person has it in hand. */
-export interface VoiceMay { work: boolean; need: boolean; problem: boolean; reply: boolean; reopen: boolean; holder: string | null }
+export interface VoiceMay { work: boolean; need: boolean; problem: boolean; reply: boolean; reopen: boolean; holder: string | null; listens: boolean; gerant: boolean }
 export interface VoiceDetail {
   row: VoiceRow; senderId: string | null; given: { by: string; at: string; word: string | null; mine: boolean } | null; parts: VoicePart[]; links: VoiceLink[]; may: VoiceMay; heardBy: string | null; heardAt: string | null; endedBy: string | null; endedAt: string | null;
 }
@@ -39,7 +44,7 @@ export interface NewVoice {
 }
 export interface VoicePerson { id: string; name: string }
 export interface VoiceSite { projectId: string; name: string; listenerId: string | null; people: VoicePerson[]; mine: boolean }
-export interface VoiceSettings { listenerId: string | null; urgentHours: number; usualHours: number; againDays: number; people: VoicePerson[]; mine: boolean; sites: VoiceSite[] }
+export interface VoiceSettings { listenerId: string | null; urgentHours: number; usualHours: number; againDays: number; people: VoicePerson[]; mine: boolean; gerant: boolean; sites: VoiceSite[] }
 
 /** T176 « À écouter »: `/api/voices`. */
 @Injectable({ providedIn: 'root' })
@@ -70,6 +75,13 @@ export class VoiceApi {
   reopen(id: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/reopen`, {}); }
   correct(id: string, body: { projectId: string; kind: VoiceKind | null; urgent: boolean; who: VoiceWho | null }): Observable<unknown> { return this.http.post(`${this.base}/${id}/correct`, body); }
   say(id: string, act: 'ask' | 'answer' | 'reply', text: string, files: File[]): Observable<unknown> { return this.http.post(`${this.base}/${id}/${act}`, form('words', { text: text || null }, files)); }
+
+  hide(id: string, part: string, text: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/parts/${part}/hide`, { text }); }
+  show(id: string, part: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/parts/${part}/show`, {}); }
+  erase(id: string, part: string): Observable<unknown> { return this.http.post(`${this.base}/${id}/parts/${part}/erase`, {}); }
+  heard(id: string): Observable<VoiceHeard[]> { return this.http.get<VoiceHeard[]>(`${this.base}/${id}/heard`); }
+  keep(months?: number): Observable<VoiceKeep> { return this.http.get<VoiceKeep>(`${this.base}/keep`, { params: months === undefined ? {} : { months } }); }
+  setKeep(months: number | null): Observable<VoiceKeep> { return this.http.put<VoiceKeep>(`${this.base}/keep`, { months }); }
 
   settings(): Observable<VoiceSettings> { return this.http.get<VoiceSettings>(`${this.base}/settings`); }
   setCompany(body: { listenerId: string | null; urgentHours: number; usualHours: number; againDays: number }): Observable<unknown> { return this.http.put(`${this.base}/settings`, body); }

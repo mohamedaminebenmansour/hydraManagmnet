@@ -16,9 +16,9 @@ const START: VoiceStart = { listens: true, named: false, sites: [{ id: 'p1', lab
   senders: [{ kind: 'USER', id: 'u1', label: 'P-1', projectId: 'p2', projects: ['p1', 'p2'], partyId: null, party: null }, { kind: 'PARTY', id: 't1', label: 'ST-A', projectId: null, projects: ['p1'], partyId: null, party: null }] };
 const ROW: VoiceRow = { id: 'm1', projectId: 'p1', projectName: 'CH-A', source: 'WHATSAPP', sender: 'P-1', partyId: null, kind: 'MATERIAL', urgent: true, state: 'OPEN', late: false, note: null, sound: 's1', sounds: 1, photos: 0,
   saidAt: '2026-01-20T13:32:00Z', saidHow: 'FILE', receivedAt: '2026-01-20T14:00:00Z', addedBy: 'P-2', where: 'Envoyé, pas encore écouté.', became: null, mine: false, taken: false, coming: false, clock: false };
-const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null };
+const MAY: VoiceMay = { work: true, need: true, problem: true, reply: false, reopen: false, holder: null, listens: true, gerant: false };
 const detail = (may: Partial<VoiceMay> = {}, row: Partial<VoiceRow> = {}, o: Partial<VoiceDetail> = {}): VoiceDetail => ({ row: { ...ROW, ...row }, senderId: 'u1', given: null, links: [], may: { ...MAY, ...may },
-  heardBy: null, heardAt: null, endedBy: null, endedAt: null, parts: [{ id: 's1', way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: ROW.receivedAt }], ...o });
+  heardBy: null, heardAt: null, endedBy: null, endedAt: null, parts: [{ id: 's1', way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: ROW.receivedAt, hidden: null }], ...o });
 
 describe('« À écouter » (T176)', () => {
   let f: ComponentFixture<unknown>, http: HttpTestingController;
@@ -54,6 +54,36 @@ describe('« À écouter » (T176)', () => {
     read(detail());
     expect(button('Rouvrir')).toBeUndefined();
     expect(button('Créer une demande')).toBeDefined();
+  });
+
+  it('« Message privé »: two presses, and the line stays without the sound (T186)', () => {
+    show(detail());
+    expect(document.querySelector('audio')!.getAttribute('preload')).withContext('who heard is written when it is played, never when the page opens').toBe('none');
+    press('Message privé');
+    press('C\'est privé');
+    const r = http.expectOne('/api/voices/m1/parts/s1/hide');
+    expect(r.request.body).toEqual({ text: 'C\'est privé' });
+    r.flush(null);
+    const hidden = { by: 'P-3', at: ROW.receivedAt, why: 'C\'est privé', erased: false }, part = { id: 's1', way: 'IN' as const, words: null, type: 'audio/ogg', by: 'P-2', at: ROW.receivedAt };
+    read(detail({}, {}, { parts: [{ ...part, hidden }] }));
+    expect(document.querySelector('audio')).toBeNull();
+    expect(text()).toContain('Message privé, masqué par P-3');
+    expect(button('Remettre')).withContext('the gérant only').toBeUndefined();
+  });
+
+  it('a damaged file is said in the words of the server, not as a fault of the phone (T186)', () => {
+    show(detail());
+    document.querySelector('audio')!.dispatchEvent(new Event('error'));
+    http.expectOne('/api/voices/m1/parts/s1').flush({ code: 'SOUND_UNREADABLE', message: 'Son fichier est perdu.' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    expect(text()).toContain('Son fichier est perdu.');
+  });
+
+  it('a sound deleted by the delay says so, and offers nothing (T186)', () => {
+    show(detail({ gerant: true }, {}, { parts: [{ id: 's1', way: 'IN', words: null, type: 'audio/ogg', by: 'P-2', at: ROW.receivedAt, hidden: { by: null, at: ROW.receivedAt, why: null, erased: true } }] }));
+    expect(text()).toContain('Son supprimé par le délai de l\'entreprise');
+    expect([button('Remettre'), button('Supprimer pour toujours'), button('Message privé')]).toEqual([undefined, undefined, undefined]);
+    expect(button('Qui a écouté ?')).toBeDefined();
   });
 
   it('says in one line what came', () => {

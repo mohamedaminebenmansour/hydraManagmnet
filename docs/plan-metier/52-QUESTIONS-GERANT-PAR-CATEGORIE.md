@@ -367,6 +367,8 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-02 | Un numéro de chèque déjà utilisé : prévenir, demander un motif ou bloquer ? | G, F | Demander un motif | « Contrôles » |
 | Y-03 | Qui peut annuler une réception : le magasinier seul, ou avec le bureau ? | G | Celui qui reçoit, avec un motif | Rôles, « Saisir un mouvement de stock » |
 | Y-04 | Une facture fournisseur datée d'un mois clôturé doit-elle être signalée ? | G, F | Oui : prévenir, pendant la saisie et avant la validation (D253) | « Contrôles » |
+| Y-05 | Après combien de mois une voix du chantier peut-elle, ou doit-elle, être supprimée ? Une voix à l'origine d'un paiement doit-elle rester aussi longtemps que la facture ? (T186) | G, avocat, comptable | Jamais supprimée tant que rien n'est choisi | « À écouter », « Qui écoute ? » |
+| Y-06 | La personne qui a parlé doit-elle être prévenue quand sa voix est masquée ou supprimée ? (T186) | G, avocat | Non : elle voit la ligne sur son message | Code (petit) |
 
 ## Z. Déjà répondu ou mis de côté
 

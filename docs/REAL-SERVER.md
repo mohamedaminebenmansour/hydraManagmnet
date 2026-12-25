@@ -19,8 +19,8 @@ Everything goes through **one command, `hydra`**. Real data waits for the gate o
 
 Proved with invented data by `deploy/real/test/prove-restore.sh`, which GitHub runs again when `deploy/` or a migration changes:
 
-- an empty server receives everything back: every table has the same rows and contents, every file is identical, HYDRA starts, a stored photo opens;
-- a damaged photo is seen by the proof; a restore refuses to write over data;
+- an empty server receives everything back: every table has the same rows and contents, every file is identical, HYDRA starts, a stored photo and a stored voice open;
+- a damaged photo, or a damaged voice, is seen by the proof; a restore refuses to write over data;
 - the backup cannot be read without its password;
 - the alert: well, no recent backup, HYDRA stopped;
 - the memory setting is really read by Java.

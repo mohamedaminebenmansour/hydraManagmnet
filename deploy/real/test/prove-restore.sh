@@ -82,9 +82,11 @@ ROLES=$(compose exec -T db psql -U postgres -d hydra -Atc "select distinct usena
 [ "$ROLES" = "hydra_app postgres" ] || fail "roles connected: $ROLES"
 echo "    the application works with its own limited role"
 
-step "Somebody works: a photo is stored"
+step "Somebody works: a photo and a voice are stored"
 head -c 300000 /dev/urandom > "$T/photo.png"
-python3 "$HERE/photo.py" put "$T/photo.png" "$T/address"
+{ printf OggS; head -c 199996 /dev/urandom; } > "$T/voice.ogg"
+python3 "$HERE/photo.py" put "$T/photo.png" "$T/voice.ogg" "$T/address"
+[ "$(find "$T/a/files" -path '*/voix/*' -type f -size 200000c | wc -l)" = 1 ] || fail "the voice is not a file"
 
 step "The alert: a problem without a backup, well after it, a problem when HYDRA stops"
 echo 0 > "$T/a/state/last-backup"
@@ -107,13 +109,16 @@ step "The proof, beside the server that works"
 [ ! -e "$T/a/proof" ] || fail "the proof left its copy"
 "$HYDRA" status
 
-step "A damaged photo must be seen by the proof"
-photo=$(find "$T/a/files" -type f -size 300000c | head -1)
-[ -n "$photo" ] || fail "photo not found on the disk"
-echo damage >> "$photo"
-"$HYDRA" backup > /dev/null
-refused "$HYDRA" proof
-cp "$T/photo.png" "$photo"
+step "A damaged photo, then a damaged voice, must be seen by the proof"
+for damaged in "300000 photo.png" "200000 voice.ogg"; do
+  read -r size original <<< "$damaged"
+  file=$(find "$T/a/files" -type f -size "${size}c" | head -1)
+  [ -n "$file" ] || fail "$original not found on the disk"
+  echo damage >> "$file"
+  "$HYDRA" backup > /dev/null
+  refused "$HYDRA" proof
+  cp "$T/$original" "$file"
+done
 "$HYDRA" backup | tail -1
 
 step "Server A is lost. Server B, empty, gets everything back"
@@ -121,7 +126,7 @@ refused "$HYDRA" restore
 compose down > /dev/null 2>&1
 export HYDRA_ENV_FILE=$T/b.env
 HYDRA_VERSION="test" "$HYDRA" restore
-python3 "$HERE/photo.py" get "$T/photo.png" "$T/address"
+python3 "$HERE/photo.py" get "$T/photo.png" "$T/voice.ogg" "$T/address"
 "$HYDRA" backup | tail -1
 
 printf '\nALL PROVED\n'
