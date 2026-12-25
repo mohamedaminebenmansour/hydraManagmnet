@@ -19,6 +19,8 @@ import tn.hydra.common.JsonText;
 import tn.hydra.security.PasswordPolicy;
 import tn.hydra.security.SessionRules;
 import tn.hydra.mail.MailService;
+import tn.hydra.notice.push.PushController;
+import tn.hydra.notice.push.PushService;
 
 import java.time.Instant;
 import java.util.Map;
@@ -36,10 +38,12 @@ public class AuthController {
     private final PasswordPolicy passwordPolicy;
     private final MailService mailService;
     private final SignIn signIn;
+    private final PushService push;
 
     public AuthController(AuthenticationManager authManager, EventLogService audit,
                           tn.hydra.user.UserService userService, LoginRateLimiter rateLimiter,
-                          PasswordPolicy passwordPolicy, MailService mailService, SignIn signIn) {
+                          PasswordPolicy passwordPolicy, MailService mailService, SignIn signIn, PushService push) {
+        this.push = push;
         this.authManager = authManager;
         this.audit = audit;
         this.userService = userService;
@@ -138,10 +142,11 @@ public class AuthController {
 
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(HttpServletRequest request) {
+    public ResponseEntity<?> logout(HttpServletRequest request, Authentication auth) {
         audit.log("LOGOUT", null, null, null);
-        SecurityContextHolder.clearContext();
         HttpSession session = request.getSession(false);
+        if (session != null) push.signedOut(auth, (UUID) session.getAttribute(PushController.SESSION));     // T184: signed out, told nothing more
+        SecurityContextHolder.clearContext();
         if (session != null) session.invalidate();
         return ResponseEntity.ok().build();
     }

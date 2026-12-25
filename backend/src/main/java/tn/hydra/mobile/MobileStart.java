@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.auth.phone.PhoneService;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.field.WorkPictures;
+import tn.hydra.notice.push.PushService;
 import tn.hydra.ticket.TicketType;
 import tn.hydra.user.AppUser;
 import tn.hydra.voice.VoiceQuery;
@@ -30,8 +31,8 @@ import java.util.UUID;
 @RestController
 public class MobileStart {
 
-    /** trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
-    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting) {}
+    /** news: when the phone may say « le bureau a répondu » by itself, null = the company wants none (T184). trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
+    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting, PushService.SiteHours news) {}
 
     /** speakers: who may have said a voice of WhatsApp shared from this phone (T183).
      *  team: the people of the last sheet of the day, « comme hier »; for who leads a team, the last sheet of this team. */
@@ -67,12 +68,14 @@ public class MobileStart {
         private final SiteEntryQuery entries;
         private final PhoneService phones;
         private final VoiceQuery voices;
+        private final PushService notices;
 
-        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices) {
+        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices) {
             this.jdbc = jdbc;
             this.entries = entries;
             this.phones = phones;
             this.voices = voices;
+            this.notices = notices;
         }
 
         @Transactional(readOnly = true)
@@ -90,7 +93,7 @@ public class MobileStart {
                 return new Look(rs.getString(1), or(rs.getString(2), rule.picture()), or(rs.getString(3), rule.ar()), or(rs.getString(4), rule.en()));
             }, me.getOrgId());
             List<Kind> problems = TicketType.PROBLEME.categories().entrySet().stream().map(c -> new Kind(c.getKey(), c.getValue())).toList();
-            return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()));
+            return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()), notices.siteHours(me));
         }
 
         private static Speaker speaker(VoiceQuery.Sender s) {

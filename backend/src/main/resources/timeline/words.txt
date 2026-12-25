@@ -974,6 +974,10 @@ company_size = Qui décide des commandes, taille | PETITE:Petite, MOYENNE:Moyenn
 daily_on = E-mail du matin | bool
 daily_at = Heure | clock
 monday_on = Récap du lundi | bool
+push_on = Notifications sur les appareils | bool
+push_from = Notifications à partir de | clock
+push_to = Notifications jusqu'à | clock
+push_sunday = Notifications le dimanche | bool
 
 [notice_reader] Lecteur du récap du lundi (title = user_id)
 user_id = Personne | ref:app_user

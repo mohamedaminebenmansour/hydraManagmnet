@@ -213,3 +213,20 @@ Story `frontend/e2e/stories/24-fast-listener.mjs`. Ten messages: five simple, tw
 | The home page went out of a low screen by one pixel with the sixth line | The picture goes beside the word |
 
 **Not tried**: a real Android phone. The app is compiled (Kotlin of the share included) and its real outbox sent 20 voices to this server; the « Partager » list of WhatsApp, the microphone and the sending in the background need a phone.
+
+## Step 23 — A notice when something waits (T184)
+<!-- 23 -->
+<!-- /23 -->
+
+The service of notices is a false one: it opens each letter with the key of the browser, as Chrome does, then the real `share-worker.js` shows it.
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| A person was told of his own payment, still a draft in his name | What he started himself is never news for him |
+| A phone removed from another device took its yes back by itself at the next visit | It stays silent until he says yes on it again |
+| « Votre société a arrêté les notifications » stood beside the green « Activé ici » | « En pause » |
+| The question of the phone app (« Être prévenu quand le bureau répond ? ») pushed the buttons of the home page out of a small phone, then hid a refusal on « Mes envois » | Asked on « Mes envois », only while the last entry waits for an answer |
+
+**Not tried**: the real services (Google, Mozilla, Microsoft, Apple), a real phone (screen off, « ne pas déranger », a brand that stops the background work), an iPhone.

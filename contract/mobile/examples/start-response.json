@@ -78,5 +78,10 @@
     "voiceSeconds": 60,
     "photosOnWifi": false,
     "reminderHour": 18
+  },
+  "news": {
+    "from": "07:00",
+    "to": "19:00",
+    "sunday": false
   }
 }

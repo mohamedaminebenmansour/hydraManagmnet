@@ -46,6 +46,7 @@ services:
       FLYWAY_USER: postgres
       FLYWAY_PASSWORD: ${HYDRA_DB_OWNER_PASSWORD:?}
       HYDRA_SECRET_KEY: ${HYDRA_SECRET_KEY:?} # closes the secrets of the sign-in in two steps (T121)
+      HYDRA_PUSH_KEY: ${HYDRA_PUSH_KEY:-} # signs the notices on the devices (T184); empty: none leaves
       OWNER_EMAIL: ${OWNER_EMAIL:?}
       OWNER_PASSWORD: ${OWNER_PASSWORD:?}
       HYDRA_APP_URL: ${HYDRA_URL:?}

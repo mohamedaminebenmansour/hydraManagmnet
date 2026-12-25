@@ -3,6 +3,7 @@ package tn.hydra.process;
 import tn.hydra.user.AppUser;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The one definition of « what waits, and for whom ». The bell, « Mes actions » and the home page read it for one person (D155);
@@ -35,6 +36,14 @@ final class MyActionsSql {
         return """
                 with me as (select u.id, u.org_id, u.is_owner, false as all_visas, false as sees_all
                               from app_user u where u.org_id = ? and u.is_active)""" + ITEMS;
+    }
+
+    /** The same as {@link #each}, for these persons only: the notices look every 20 seconds (T184). */
+    static String some(UUID org, UUID[] people, List<Object> args) {
+        args.addAll(List.of(org, people));
+        return """
+                with me as (select u.id, u.org_id, u.is_owner, false as all_visas, false as sees_all
+                              from app_user u where u.org_id = ? and u.is_active and u.id = any(?))""" + ITEMS;
     }
 
     private static final String ITEMS = """

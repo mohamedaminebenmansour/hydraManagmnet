@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
+import { resumePush } from '@app/core/push-start';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
 import { buildPlaces, groupsOf, locate } from '@app/core/modules/places';
 import { navAt, navOf, worksOnSite } from '@app/core/modules/site-menu';
@@ -109,6 +110,8 @@ export class ShellComponent implements OnInit {
     inject(DestroyRef).onDestroy(() => { this.operation.ready.set(false); this.operation.asked.set(null); });
     effect(() => { if (this.operation.saved()) untracked(() => this.again()); });
     effect(() => { if (this.myActions.changed()) untracked(() => this.loadTaskCount()); });
+    const injector = inject(Injector);
+    effect(() => void resumePush(injector, this.auth.me()?.id));                  // T184
     // Once the current user is known to be the owner, ask the backend (no banner for others).
     effect(() => {
       if (this.storageChecked || !this.auth.me()?.isOwner) return;

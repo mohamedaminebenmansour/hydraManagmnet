@@ -151,7 +151,7 @@ cmd_proof() {
   [ "$free" -gt $((need * 2 + 1000000000)) ] || die "not enough disk space for a proof"
   mkdir -p "$REAL/proof"; chmod 700 "$REAL/proof"
   # A copy must send no e-mail, and nobody opens it from outside.
-  export HYDRA_DATA=$REAL/proof HYDRA_MAIL_HOST='' HYDRA_API_MEMORY=2g
+  export HYDRA_DATA=$REAL/proof HYDRA_MAIL_HOST='' HYDRA_PUSH_KEY='' HYDRA_API_MEMORY=2g
   if [ "$keep" = --keep ]; then
     export HYDRA_URL=http://localhost:${HYDRA_PROOF_PORT:-8088} HYDRA_SITE_ADDRESS=:80
     export HYDRA_HTTP_BIND=127.0.0.1:${HYDRA_PROOF_PORT:-8088} HYDRA_HTTPS_BIND=127.0.0.1:0

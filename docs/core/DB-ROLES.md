@@ -12,7 +12,7 @@ Until the owner runs the SQL below and changes `DB_USER`, both sets are the same
 ## Rule: who may use the system JdbcTemplate
 **Only bootstrap, migrations and cross-tenant system jobs may use the system JdbcTemplate.**
 Today: `BootstrapRunner`, and `NoticeJob` (T81), which only lists the companies that turned the morning e-mail on (`notice_setting`): no
-company is known when the clock looks. It then works inside each company with the normal connection. Any new user of `@Qualifier("system") JdbcTemplate` must be added to
+company is known when the clock looks; and `PushJob` (T184), which only lists the companies where somebody said yes to notices (`push_device`), for the same reason. Both then work inside each company with the normal connection. Any new user of `@Qualifier("system") JdbcTemplate` must be added to
 this list in the same pull request, with the reason. Everything else uses the normal `JdbcTemplate`
 / repositories, which carry the tenant.
 

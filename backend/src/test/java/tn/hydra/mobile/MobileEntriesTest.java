@@ -72,6 +72,9 @@ class MobileEntriesTest {
         String start = ok(app("GET", START, null));
         assertThat(shape(start)).isEqualTo(shape(example("start-response")));
         assertThat((String) JsonPath.read(start, "$.sites[0].articles[0].id")).isEqualTo(article.toString());
+        assertThat((String) JsonPath.read(start, "$.news.from")).as("T184: the hours of the company").isEqualTo("07:00");
+        jdbc.update("insert into notice_setting (org_id, push_on) values (?, false)", co.org);
+        assertThat((Object) JsonPath.read(ok(app("GET", START, null)), "$.news")).as("the company wants no notification").isNull();
         assertThat(start).as("no price on site").doesNotContain("rice");
 
         String prefix = UUID.randomUUID().toString().substring(0, 34);

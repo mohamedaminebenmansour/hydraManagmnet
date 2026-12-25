@@ -70,6 +70,7 @@
 /api/my-cash-boxes/{id} = cash_pot
 /api/my-cash-boxes/{id}/counts/{countId} = cash_count
 /api/my-cash-boxes/{id}/gaps/{gapId} = cash_gap
+/api/notices/push/devices/{id} = push_device
 /api/parties/{id} = party
 /api/party-ribs/{ribId} = party_rib
 /api/phones/{id} = mobile_phone
