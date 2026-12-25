@@ -42,9 +42,11 @@ public class RequestStart {
     private final DocumentOwner documentOwner;
     private final StepOpener opener;
     private final RequestEnd end;
+    private final List<StepProof> proofs;
 
     public RequestStart(JdbcTemplate jdbc, EventLogService audit, ApprovalRuleService approvalRuleService, ProcessAccess processAccess,
-                        StepAssignee stepAssignee, StepRights stepRights, CashService cash, DocumentOwner documentOwner, StepOpener opener, RequestEnd end) {
+                        StepAssignee stepAssignee, StepRights stepRights, CashService cash, DocumentOwner documentOwner, StepOpener opener, RequestEnd end, List<StepProof> proofs) {
+        this.proofs = proofs;
         this.opener = opener;
         this.end = end;
         this.cash = cash;
@@ -184,13 +186,16 @@ public class RequestStart {
         }
 
         // (7) Open the first step (the next ones are created by completeStep).
-        //     T156: a chef de projet who asks has already said that the work is there; the step is written as done, and the next one opens.
+        //     T156: a chef de projet who asks has already said that the work is there; T174: so has a validated attachement or a delivery. The step is written as done, and the next one opens.
         boolean waits = true;
         if (!allSteps.isEmpty()) {
             Map<String, Object> first = allSteps.get(0);
-            boolean said = allSteps.size() > 1 && saidByAsking(me, projectId, (String) first.get("step_key"), (String) first.get("assignee_role"));
-            if (said) said(instanceId, first, me.getId());
-            waits = opener.open(instanceId, said ? ((Number) first.get("step_order")).intValue() : 0, me.getId());
+            String key = (String) first.get("step_key");
+            StepProof.Said said = allSteps.size() < 2 ? null
+                    : saidByAsking(me, projectId, key, (String) first.get("assignee_role")) ? new StepProof.Said(me.getId(), "Dit en demandant le paiement")
+                    : proofs.stream().flatMap(p -> p.said(orgId, subjectType, subjectId, key).stream()).findFirst().orElse(null);
+            if (said != null) said(instanceId, first, said);
+            waits = opener.open(instanceId, said != null ? ((Number) first.get("step_order")).intValue() : 0, me.getId());
         }
 
         // (9) Audit
@@ -213,14 +218,14 @@ public class RequestStart {
         return "SERVICE".equals(stepKey) && stepRights.holdsRole(projectId, me.getId(), role);
     }
 
-    private void said(UUID instanceId, Map<String, Object> step, UUID by) {
+    private void said(UUID instanceId, Map<String, Object> step, StepProof.Said said) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 insert into process_step_instance (id, instance_id, step_order, step_key, name, status, assignee_role, assignee_user_id, requires_attachment,
                                                    started_at, created_at, completed_at, completed_by, comment)
-                values (?, ?, ?, ?, ?, 'DONE', ?, ?, ?, now(), now(), now(), ?, 'Dit en demandant le paiement')
-                """, id, instanceId, step.get("step_order"), step.get("step_key"), step.get("name"), step.get("assignee_role"), by,
-                Boolean.TRUE.equals(step.get("requires_attachment")), by);
+                values (?, ?, ?, ?, ?, 'DONE', ?, ?, ?, now(), now(), now(), ?, ?)
+                """, id, instanceId, step.get("step_order"), step.get("step_key"), step.get("name"), step.get("assignee_role"), said.by(),
+                Boolean.TRUE.equals(step.get("requires_attachment")), said.by(), said.words());
         audit.log("STEP_COMPLETED", "process_step_instance", id,
                 "{\"instanceId\":\"" + instanceId + "\",\"stepKey\":\"" + jsonEscape((String) step.get("step_key")) + "\",\"stepOrder\":" + step.get("step_order") + "}");
     }

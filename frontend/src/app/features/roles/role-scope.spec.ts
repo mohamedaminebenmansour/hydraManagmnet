@@ -34,8 +34,8 @@ describe('The chantiers a role opens (T154)', () => {
     expect(text(f)).toContain('Chantiers affectés');
     press('Voir ces rôles');
     f.detectChanges();
-    expect(f.nativeElement.querySelectorAll('tbody tr').length).toBe(1);
-    expect(f.nativeElement.querySelector('tbody').textContent).toContain('Suivi');
+    expect(f.nativeElement.querySelectorAll('hydra-list-row').length).toBe(1);
+    expect(f.nativeElement.querySelector('hydra-list-row').textContent).toContain('Suivi');
   });
 
   it('creates a role limited to its chantiers, unless another choice is made', async () => {

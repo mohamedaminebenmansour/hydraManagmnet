@@ -10,8 +10,9 @@
 | DP-B2 | One person may hold two acts, never all of them: who asked and said the work is done cannot pay too. The gérant may, and it is recorded | `StepRights.aloneOnPayment` |
 | DP-C | Three circuits, one press in « Réglages », « Entreprise », « Paiements ». « Équilibrée » is proposed. The limits can be changed | `cash/circuit/PayCircuit` |
 | DP-D | Before saving: « Sur 8 paiements des 30 derniers jours, 6 auraient demandé le gérant ». Nothing is written | `POST /api/cash/pay-circuit/effect` |
-| DP-E | The amount compared is the total to the same person, on the same chantier, over 30 days (D138): paid, or waiting for a yes. Refused, withdrawn and reversed payments do not count. The form says it when this total changes who approves | `PayTotal` |
+| DP-E | The amount compared is the total to the same person, on the same chantier, over 30 days (D138): paid, or waiting for a yes. Refused, withdrawn and reversed payments do not count. Payments without a named person are added together too, by kind of cost (T174). The form says it when this total changes who approves | `PayTotal` |
 | DP-F | A running request keeps its circuit (D244). A refusal comes back to who asked, with the reason | `process/run/` |
+| DP-N | « Le travail est fait » is not asked twice (T174): a validated attachement whose work still covers the payment, or a delivery received and invoiced without a difference, says it, with the name of who signed. An advance is always asked; « Stricte » always asks the chantier | `WorkProof`, `StepProof` |
 
 | Circuit | Finance alone | Chantier, then finance | The gérant too |
 |---|---|---|---|
@@ -31,7 +32,5 @@
 - Back: `cash/circuit/` (`PayCircuit` pure, `PayCircuits`, `PayTotal`), `/api/cash/pay-circuit`. Right: `PROCESS_ADMIN` (the gérant).
 - Front: `features/entreprise/pay-circuit.component.ts`; the act `SERVICE` in « À faire » (« Travail fait »).
 - Touches: choosing a circuit, 2. Asking from an invoice, 2 when nothing changes. Saying the work is done, 1.
-- Tests: `PayCircuitTest` (13), `pay-circuit.spec.ts` (3).
-
-## Not done
-A delivery already received, or an attachement already validated, could say « le travail est fait » by itself. Left for road step 6, which looks at all the circuits.
+- Tests: `PayCircuitTest` (14), `pay-circuit.spec.ts` (3).
+- `WorkProofTest` (3): DP-N.

@@ -15,3 +15,5 @@ export const SCOPE_CHOICES: ChoiceOption[] = [
   { value: 'ASSIGNED', label: SCOPE_WORDS.ASSIGNED, icon: 'site' },
   { value: 'ALL', label: SCOPE_WORDS.ALL, icon: 'manage' },
 ];
+
+export interface RoleRow { id: string; code: string; label: string; isSystem: boolean; permissions: string[]; userCount: number; scope: RoleScope }

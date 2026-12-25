@@ -135,6 +135,20 @@ class PayCircuitTest extends WebCompany {
         assertThat(rolesOf(ask(chef, supplier, 900))).containsExactly("FINANCE");
     }
 
+    /** A payment may leave without a name (wages of a day, small costs). Ten of them are not ten payments of nobody: they are added too, by kind of cost. */
+    @Test
+    void smallPaymentsWithoutAName_areAddedToo() {
+        choose("EQUILIBREE", null, null);
+        assertThat(rolesOf(ask(chef, null, 900))).containsExactly("FINANCE");
+        assertThat(ok(preview(chef, null, 900))).contains("sans nom").contains("le total est 1 800,000 TND");
+        assertThat(rolesOf(ask(chef, null, 900))).containsExactly("CHEF_PROJET", "FINANCE");
+        assertThat(rolesOf(ask(chef, party("SUPPLIER", "F-1"), 900))).containsExactly("FINANCE");
+        String e = ok(post(gerant, PATH + "/effect", "{\"model\":\"EQUILIBREE\"}"));
+        assertThat(num(e, "$.siteAndFinance").intValue()).isEqualTo(1);                  // said before saving, with the same total
+        String transport = body(null, 900).replace("\"label\"", "\"nature\":\"TRANSPORT\",\"label\"");
+        assertThat(rolesOf(text(ok(post(chef, "/api/cash/operations", transport)), "$.id"))).containsExactly("FINANCE");            // another kind of cost
+    }
+
     /** A request withdrawn or refused does not count any more. */
     @Test
     void whatWasWithdrawn_isNotCounted() {
@@ -213,14 +227,14 @@ class PayCircuitTest extends WebCompany {
 
     private String body(UUID who, double amount) {
         return "{\"key\":\"" + UUID.randomUUID() + "\",\"kind\":\"OUT\",\"send\":true,\"amount\":" + String.format(java.util.Locale.ROOT, "%.3f", amount) + ",\"date\":\"" + today
-                + "\",\"fromPotId\":\"" + bank + "\",\"projectId\":\"" + site + "\",\"partyId\":\"" + who + "\",\"label\":\"Tuyaux\",\"paymentMode\":\"VIREMENT\",\"paymentRef\":\"V-"
+                + "\",\"fromPotId\":\"" + bank + "\",\"projectId\":\"" + site + "\",\"partyId\":" + (who == null ? null : "\"" + who + "\"") + ",\"label\":\"Tuyaux\",\"paymentMode\":\"VIREMENT\",\"paymentRef\":\"V-"
                 + UUID.randomUUID() + "\",\"noInvoiceReason\":\"Facture à venir\"}";
     }
 
     private String ask(String session, UUID who, double amount) { return text(ok(post(session, "/api/cash/operations", body(who, amount))), "$.id"); }
 
     private HttpResponse<String> preview(String session, UUID who, double amount) { return get(session, "/api/cash/operations/check?kind=OUT&amount=" + amount + "&date=" + today
-            + "&fromPotId=" + bank + "&projectId=" + site + "&partyId=" + who + "&paymentMode=VIREMENT"); }
+            + "&fromPotId=" + bank + "&projectId=" + site + (who == null ? "" : "&partyId=" + who) + "&paymentMode=VIREMENT"); }
 
     /** A new supplier each time, so that no other payment is added. */
     private List<String> roles(double amount) { return rolesOf(ask(chef, party("SUPPLIER", "F-" + UUID.randomUUID()), amount)); }
