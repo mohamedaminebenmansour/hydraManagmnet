@@ -178,7 +178,8 @@ A backup restored once for real. An empty company and one filled with invented d
 
 ### Step 13 — True delivery (T143)
 Specified: `docs/modules/stock/suivi-materiel.md`, `suivi-ecrans.md`, D265. Written on the paper, counted, refused; who signed; straight to a subcontractor; one truck divided.
-**The owner's go is still needed**: they said « don't code yet ». The invoice is then compared with the quantity **accepted**.
+The invoice is then compared with the quantity **accepted**.
+> Built on 25/12/2026, branch `feature/true-delivery`, D285, V160: RC9 to RC14 of `docs/modules/purchase/receptions.md`. The owner gave the go for steps 11 to 20 the same day. Left: surprise count, drawn signature, our teams as holders.
 
 ### Step 14 — Material in the hands of the subcontractor (T144)
 Specified in the same documents. To keep for this step: give, return, « Entre ses mains » (given − returned − laid), one line in his account before each payment. Lending between subcontractors and reusable material wait.

@@ -325,7 +325,7 @@ public class SiteRequestQuery {
     private List<Store> stores(AppUser me, UUID projectId, UUID item) {
         return jdbc.query("""
                 select l.id, l.name, l.project_id, coalesce((select b.balance_qty from stock_balance b where b.location_id = l.id and b.item_id = ?), 0) as q
-                  from stock_location l where l.org_id = ? and l.active and (l.type = 'CENTRAL' or hydra_sees_project(l.project_id, ?, 'STOCK_MOVE'))
+                  from stock_location l where l.org_id = ? and l.active and l.type <> 'HOLDER' and (l.type = 'CENTRAL' or hydra_sees_project(l.project_id, ?, 'STOCK_MOVE'))
                  order by l.project_id is not distinct from ? desc, l.type = 'CENTRAL' desc, l.name
                 """, (rs, i) -> new Store(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class), rs.getBigDecimal(4)), item, me.getOrgId(), me.getId(), projectId)
                 .stream().filter(s -> item == null || s.quantity().signum() > 0 || projectId.equals(s.projectId())).toList();

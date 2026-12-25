@@ -17,6 +17,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_statement` | V67 | cash | opening, period, start |  |
 | `bon_livraison` | V33 | field, purchase | article, cash, mobile, need | ⚠ |
 | `bon_livraison_line` | V33 | purchase | article, field, need, stock |  |
+| `bon_livraison_share` | V160 | purchase | — |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
 | `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
@@ -70,7 +71,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | stock | imports |  |
 | `item_code_counter` | V145 | stock | — |  |
-| `item_family` | V145 | stock | timeline |  |
+| `item_family` | V145 | stock | purchase, timeline |  |
 | `item_need` | V121 | purchase | article, stock |  |
 | `item_old_code` | V145 | stock | — |  |
 | `item_trait` | V145 | stock | — |  |
@@ -177,7 +178,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit_line` | V129 | stock | article, need |  |
 | `stock_exit_photo` | V129 | stock | — |  |
 | `stock_item` | V30 | stock | article, field, imports, need, purchase, subcontract, timeline |  |
-| `stock_location` | V30 | — | field, need, purchase, stock |  |
+| `stock_location` | V30 | stock | field, need, purchase |  |
 | `stock_move` | V30 | — | article, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_advance_word` | V158 | subcontract | — |  |

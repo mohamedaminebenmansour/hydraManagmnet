@@ -35,6 +35,8 @@ public enum Control {
 
     INVOICE_CLOSED_MONTH(Group.INVOICE, "Facture d'un mois clôturé", "La facture d'un fournisseur porte la date d'un mois déjà clôturé, pour l'entreprise ou pour le chantier.", Mode.WARN),
 
+    DELIVERY_TO_CONFIRM(Group.INVOICE, "Livraison pas confirmée", "La facture paie une livraison que seul le sous-traitant a signée : personne de chez vous ne l'a confirmée.", Mode.REASON),
+
     PAY_SAME(Group.PAY, "Paiement qui ressemble à un autre", "Même bénéficiaire et même montant, à quelques jours près.", Mode.WARN, "Chercher sur", "jours", new BigDecimal("7")),
     PAY_CHEQUE(Group.PAY, "Chèque déjà utilisé", "Un autre paiement du même compte porte déjà ce numéro de chèque, pour une autre personne ou un autre jour.", Mode.REASON),
     PAY_CASH(Group.PAY, "Trop d'espèces", "Le total payé en espèces sur une facture atteint la limite de votre entreprise.", Mode.WARN),

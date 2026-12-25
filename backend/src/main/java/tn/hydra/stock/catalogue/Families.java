@@ -43,14 +43,14 @@ public class Families {
                     rs.getString("before_text"), rs.getString("after_text"), json.readValue(rs.getString("choices"), new TypeReference<List<Choice>>() {}), rs.getBoolean("required"),
                     rs.getBoolean("identity"), rs.getBoolean("main_size"), rs.getBoolean("in_name"), rs.getTimestamp("stopped_at") != null));
         }, org);
-        return jdbc.query("select id, prefix, name, unit, named, sort_order, stopped_at is not null, version from item_family where org_id = ? order by sort_order, name", (rs, n) -> new Family(
+        return jdbc.query("select id, prefix, name, unit, named, sort_order, stopped_at is not null, version, to_count from item_family where org_id = ? order by sort_order, name", (rs, n) -> new Family(
                 rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5), rs.getInt(6), rs.getBoolean(7), rs.getInt(8),
-                traits.getOrDefault(rs.getObject(1, UUID.class), List.of())), org);
+                traits.getOrDefault(rs.getObject(1, UUID.class), List.of()), rs.getBoolean(9)), org);
     }
 
     UUID insert(UUID org, UUID by, Family f) {
-        UUID id = jdbc.queryForObject("insert into item_family (org_id, prefix, name, unit, named, sort_order, created_by) values (?, ?, ?, ?, ?, ?, ?) returning id", UUID.class,
-                org, f.prefix(), f.name(), f.unit(), f.named(), f.order(), by);
+        UUID id = jdbc.queryForObject("insert into item_family (org_id, prefix, name, unit, named, sort_order, created_by, to_count) values (?, ?, ?, ?, ?, ?, ?, ?) returning id", UUID.class,
+                org, f.prefix(), f.name(), f.unit(), f.named(), f.order(), by, f.toCount());
         int order = 10;
         for (Trait t : f.traits()) {
             insert(org, by, id, t, order);

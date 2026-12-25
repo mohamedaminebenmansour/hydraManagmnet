@@ -14,7 +14,7 @@ public enum RecordKind {
     TICKET(Set.of("TICKET_READ"), "ticket", "ticket_attachment"),
     DOCUMENT(Set.of("DOCUMENT_READ"), "document", "document_revision"),
     ORDER(Set.of("PURCHASE_READ"), "purchase_order", "purchase_order_line"),
-    RECEIPT(Set.of("STOCK_VIEW"), "bon_livraison", "bon_livraison_line"),
+    RECEIPT(Set.of("STOCK_VIEW"), "bon_livraison", "bon_livraison_line", "bon_livraison_share < bon_livraison_line"),
     INVOICE(Set.of("INVOICE_READ"), "facture", "facture_line", "facture_tax"),
     OPERATION(Set.of("CASH_READ"), "cash_movement", "cash_movement_document", "payment_allocation", "payment_voucher", "cost_key", "payment_withholding", "withholding_settlement"),
     CERTIFICATE(Set.of("BANK_READ"), "withholding_certificate"),

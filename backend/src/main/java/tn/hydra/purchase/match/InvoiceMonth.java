@@ -6,11 +6,13 @@ import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.guard.ControlGate.Point;
+import tn.hydra.purchase.delivery.DeliveryTruth;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,10 +27,13 @@ public class InvoiceMonth {
 
     private record Paper(UUID project, LocalDate day, BigDecimal ttc) {}
 
+    private final DeliveryTruth deliveries;
+
     private final JdbcTemplate jdbc;
     private final ControlGate gate;
 
-    InvoiceMonth(JdbcTemplate jdbc, ControlGate gate) {
+    InvoiceMonth(JdbcTemplate jdbc, ControlGate gate, DeliveryTruth deliveries) {
+        this.deliveries = deliveries;
         this.jdbc = jdbc;
         this.gate = gate;
     }
@@ -37,12 +42,20 @@ public class InvoiceMonth {
     List<Point> typed(AppUser me, UUID project, LocalDate day, BigDecimal ttc) { return gate.points(me.getOrgId(), found(me, new Paper(project, day, ttc))); }
 
     /** Only a draft: a validated invoice already said it. */
-    List<Point> before(AppUser me, UUID factureId) { return gate.points(me.getOrgId(), found(me, draft(me, factureId))); }
+    List<Point> before(AppUser me, UUID factureId) { return gate.points(me.getOrgId(), all(me, factureId, draft(me, factureId))); }
 
     /** Inside the validation: refused, a reason needed, or recorded. */
     void pass(AppUser me, UUID factureId, String reason) {
         Paper p = draft(me, factureId);
-        if (p != null) gate.pass(me, "facture", factureId, p.project(), found(me, p), reason);
+        if (p != null) gate.pass(me, "facture", factureId, p.project(), all(me, factureId, p), reason);
+    }
+
+    /** T143: and the delivery it pays, when only the subcontractor signed it. */
+    private List<Found> all(AppUser me, UUID factureId, Paper p) {
+        if (p == null) return List.of();
+        List<Found> out = new ArrayList<>(found(me, p));
+        out.addAll(deliveries.notConfirmed(me, factureId, p.ttc()));
+        return out;
     }
 
     private Paper draft(AppUser me, UUID factureId) {

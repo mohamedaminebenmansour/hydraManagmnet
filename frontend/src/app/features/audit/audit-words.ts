@@ -99,6 +99,7 @@ export const ACTIONS: Record<string, string> = {
   STOCK_BC_CLOSED: 'Commande soldée', STOCK_BC_CANCELLED: 'Commande annulée', STOCK_BC_DOCUMENT_LINKED: 'Document lié à la commande',
   STOCK_BL_CREATED: 'Réception créée', STOCK_BL_LINE_ADDED: 'Ligne de réception ajoutée', STOCK_BL_LINE_UPDATED: 'Ligne de réception modifiée',
   STOCK_BL_LINE_REMOVED: 'Ligne de réception supprimée', STOCK_BL_POSTED: 'Réception validée', STOCK_BL_CANCELLED: 'Réception annulée',
+  STOCK_BL_CONFIRMED: 'Livraison confirmée', STOCK_BL_CLAIMED: 'Manque réclamé au fournisseur',
   STOCK_BL_DOCUMENT_LINKED: 'Document lié à la réception', PURCHASE_DELIVERY_PRICED: 'Livraison valorisée',
   STOCK_FACTURE_CREATED: 'Facture créée', STOCK_FACTURE_UPDATED: 'Facture modifiée', STOCK_FACTURE_LINE_UPDATED: 'Ligne de facture modifiée',
   STOCK_FACTURE_LINE_REMOVED: 'Ligne de facture supprimée', STOCK_FACTURE_VALIDATED: 'Facture validée', STOCK_FACTURE_GAP_ACCEPTED: 'Écart de facture accepté',
@@ -145,6 +146,7 @@ export const ACTIONS: Record<string, string> = {
   SUBCONTRACT_CREATED: 'Contrat de sous-traitance créé', SUBCONTRACT_CHANGED: 'Contrat de sous-traitance modifié', SUBCONTRACT_AMENDED: 'Avenant ajouté',
   SUBCONTRACT_RECEIVED: 'Travaux du sous-traitant réceptionnés', SUBCONTRACT_RECEPTION_UNDONE: 'Réception du sous-traitant annulée', SUBCONTRACT_ARCHIVED: 'Contrat de sous-traitance archivé',
   SUB_ATTACHMENT_OPENED: 'Attachement ouvert', SUB_ATTACHMENT_CHANGED: 'Attachement modifié', SUB_ATTACHMENT_VALIDATED: 'Attachement validé', SUB_ATTACHMENT_ABANDONED: 'Attachement abandonné',
+  SUB_ADVANCE_WAY: 'Reprise de l\'avance changée', SUB_ADVANCE_STEP: 'Avance reprise sur une situation',
   SUB_CHARGE_DECIDED: 'Charge du sous-traitant décidée', SUB_CHARGE_LINKED: 'Charge liée au sous-traitant',
   SUB_CHARGE_UNLINKED: 'Charge retirée du sous-traitant', SUB_INVOICE_ANSWERED: 'Facture du sous-traitant rattachée',
   // contrôles avant une action (docs/modules/platform/controles.md)

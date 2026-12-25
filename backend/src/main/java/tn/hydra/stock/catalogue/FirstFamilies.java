@@ -6,12 +6,16 @@ import tn.hydra.stock.catalogue.Family.Trait;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The families of the first day (catalogue.md §3), copied to the company the first time it opens its catalogue; afterwards only the company changes them.
  * One trait a line: label | before | after | kind (n, t, or the choices separated by « ; ») | r required, i makes another article, m main size, s said only (not in the name).
  */
 final class FirstFamilies {
+
+    /** MV9: costly, or easily stolen: their quantity is typed at each delivery. */
+    private static final Set<String> TO_COUNT = Set.of("TPE", "TFO", "TPV", "RVA", "VPA", "CPT", "LIM", "ACI");
 
     private FirstFamilies() {}
 
@@ -58,6 +62,6 @@ final class FirstFamilies {
             if (kind == Kind.CHOICE) for (String c : p[3].split(";")) choices.add(new Choice("c" + (choices.size() + 1), c, false));
             out.add(new Trait(null, p[0], kind, p[1], p[2], choices, p[4].contains("r"), p[4].contains("i"), p[4].contains("m"), !p[4].contains("s"), false));
         }
-        all.add(new Family(null, prefix, name, unit, named, (all.size() + 1) * 10, false, 0, out));
+        all.add(new Family(null, prefix, name, unit, named, (all.size() + 1) * 10, false, 0, out, TO_COUNT.contains(prefix)));
     }
 }

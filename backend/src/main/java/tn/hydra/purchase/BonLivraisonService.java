@@ -11,6 +11,7 @@ import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.purchase.delivery.DeliveryMoves;
 import tn.hydra.purchase.domain.BonLivraison;
 import tn.hydra.purchase.domain.BonLivraisonLine;
 import tn.hydra.purchase.domain.BonLivraisonStatus;
@@ -20,7 +21,6 @@ import tn.hydra.purchase.repository.BonLivraisonLineRepository;
 import tn.hydra.purchase.repository.BonLivraisonRepository;
 import tn.hydra.purchase.repository.PurchaseOrderLineRepository;
 import tn.hydra.purchase.repository.PurchaseOrderRepository;
-import tn.hydra.stock.StockService;
 import tn.hydra.stock.domain.StockItem;
 import tn.hydra.stock.domain.StockLocation;
 import tn.hydra.stock.domain.StockLocationType;
@@ -64,7 +64,7 @@ public class BonLivraisonService {
     private final PurchaseOrderLineRepository poLines;
     private final StockItemRepository items;
     private final StockLocationRepository locations;
-    private final StockService stockService;
+    private final DeliveryMoves deliveryMoves;
 
     private final DomainEventService domainEvents;
 
@@ -72,7 +72,7 @@ public class BonLivraisonService {
                                 BonLivraisonRepository bls, BonLivraisonLineRepository blLines,
                                 PurchaseOrderRepository pos, PurchaseOrderLineRepository poLines,
                                 StockItemRepository items, StockLocationRepository locations,
-                                StockService stockService,
+                                DeliveryMoves deliveryMoves,
             DomainEventService domainEvents) {
         this.domainEvents = domainEvents;
         this.jdbc = jdbc;
@@ -84,7 +84,7 @@ public class BonLivraisonService {
         this.poLines = poLines;
         this.items = items;
         this.locations = locations;
-        this.stockService = stockService;
+        this.deliveryMoves = deliveryMoves;
     }
 
     // ══════════════════════════════════════════════════════════════
@@ -372,9 +372,7 @@ public class BonLivraisonService {
      *   - each line's bcLineId (if set) belongs to the BC + hard cap not exceeded
      *   - location exists + caller has access
      *
-     * Then for each line calls StockService.postMove(IN, qty, uom, itemId,
-     * toLocationId, documentId, bcLineId, blLineId). postMove is
-     * @Transactional(REQUIRED) so it joins this transaction.
+     * Then {@link DeliveryMoves} writes the moves; postMove is @Transactional(REQUIRED) so it joins this transaction.
      */
     @Transactional
     public BlResponse post(Authentication auth, UUID blId) {
@@ -437,29 +435,7 @@ public class BonLivraisonService {
 
         DeliveryRules.refuseDuplicate(jdbc, me.getOrgId(), bl.getId(), true);   // a draft written before, or without its lines
 
-        // ── FIRE N STOCK IN MOVES (single transaction — any failure rolls back ALL) ──
-        List<StockService.MoveResponse> createdMoves = new ArrayList<>();
-        for (BonLivraisonLine line : lines) {
-            StockService.PostMoveRequest moveReq = new StockService.PostMoveRequest(
-                    "IN",                                   // moveType
-                    line.getQtyReceived(),                  // qty
-                    line.getUom(),                          // uom
-                    null,                                   // moveDate (server now)
-                    null,                                   // fromLocationId (IN has none)
-                    bl.getLocationId(),                     // toLocationId (where goods arrive)
-                    line.getItemId(),                       // itemId
-                    bl.getDocumentId(),                     // documentId (BL PDF, if any)
-                    bl.getSupplierPartyId(),                // partyId (supplier)
-                    null,                                   // cashMovementId
-                    "BL " + (bl.getReference() != null ? bl.getReference() : bl.getId()),
-                    line.getBcLineId(),                     // bcLineId (lineage)
-                    line.getId(),                           // blLineId (lineage)
-                    null, null                              // metadata (reserved), projectId (the site store has its own)
-            );
-            // postMove is @Transactional(REQUIRED) → joins THIS transaction
-            StockService.MoveResponse mv = stockService.postMove(auth, moveReq);
-            createdMoves.add(mv);
-        }
+        int createdMoves = deliveryMoves.enter(auth, bl, lines);      // one IN per line and per place, in this transaction (T143)
 
         // ── ALL MOVES SUCCEEDED → flip BL to POSTED ──
         Instant now = Instant.now();
@@ -472,7 +448,7 @@ public class BonLivraisonService {
         audit.log("STOCK_BL_POSTED", "bon_livraison", bl.getId(),
                 "{\"bcId\":" + (bl.getBcId() == null ? "null" : "\"" + bl.getBcId() + "\"")
                 + ",\"lineCount\":" + lines.size()
-                + ",\"movesCreated\":" + createdMoves.size()
+                + ",\"movesCreated\":" + createdMoves
                 + ",\"locationId\":\"" + bl.getLocationId() + "\""
                 + "}");
 
@@ -552,7 +528,7 @@ public class BonLivraisonService {
 
     private void assertLocationAccess(AppUser me, StockLocation loc, String action) {
         if (Boolean.TRUE.equals(me.getIsOwner())) return;
-        if (loc.getType() == StockLocationType.SITE) {
+        if (loc.getType() != StockLocationType.CENTRAL) {
             if (loc.getProjectId() == null || !isProjectMember(me.getId(), loc.getProjectId())) {
                 throw new BusinessRuleException("FORBIDDEN",
                         "Accès refusé à l'emplacement chantier — action: " + action);

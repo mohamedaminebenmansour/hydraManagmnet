@@ -27,6 +27,7 @@ import tn.hydra.subcontract.SubcontractHome;
 import tn.hydra.cash.payable.PayableQuery;
 import tn.hydra.purchase.FactureQuery;
 import tn.hydra.purchase.PurchaseOrderListService;
+import tn.hydra.purchase.delivery.DeliveryHome;
 import tn.hydra.purchase.price.ToPriceQuery;
 import tn.hydra.ticket.TicketService;
 import tn.hydra.user.AppUser;
@@ -69,11 +70,12 @@ public class HomeQuery {
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
             "CASH_TRANSIT", "CASH_COUNT", "BOX_LEFT", "CASH_SIGN", "CASH_TO_FIX", "ORDER_TO_FIX", "NEED_WHY", "INVOICE_LATE", "INVOICE_WEEK", "BANK",
-            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "SUB_ATTACHMENT", "SUB_DECIDE", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "PHONE_SILENT", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
+            "BANK_LINE", "BANK_REVIEW", "DELIVERY", "DELIVERY_CONFIRM", "DELIVERY_GAP", "SUB_ATTACHMENT", "SUB_DECIDE", "SUB_INVOICE", "CONTRACT_DELAY", "STOP_TODO", "MONEY_TO_CLAIM", "EXTRA_PRICE", "LETTER_ANSWER", "LETTER_CHASE", "MARKET_CHECK", "CHECK_GAP", "START_CHECK", "SITE_ENTRY", "PHONE_SILENT", "SITE_TEST_CHECK", "SITE_TEST_BACK", "SITE_TEST_RESULT", "TICKET_FREE", "MY_TICKETS", "TICKET", "INVOICE_DRAFT", "MONTH", "VOUCHER");
 
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
 
     private final ToPriceQuery toPrice;
+    private final DeliveryHome arrived;
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final MyActionsService actions;
@@ -101,11 +103,12 @@ public class HomeQuery {
     private final PhoneSilence phones;
     private final CompanyStartService companyStart;
 
-    public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
+    public HomeQuery(ToPriceQuery toPrice, DeliveryHome arrived, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
                      BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart) {
         this.companyStart = companyStart;
+        this.arrived = arrived;
         this.phones = phones;
         this.starts = starts;
         this.blockers = blockers;
@@ -143,6 +146,7 @@ public class HomeQuery {
         BigDecimal toPay = can(auth, "CASH_SUBMIT") ? payable(me, lines) : null;
         if (can(auth, "BANK_RECONCILE")) bankLines(auth, lines);
         if (can(auth, "STOCK_MOVE")) deliveries(auth, me, lines);
+        for (DeliveryHome.Todo t : arrived.todo(me, can(auth, "STOCK_CONFIRM"), can(auth, "PURCHASE_WRITE"))) add(lines, t.code(), t.count(), 0, t.oldest(), text(t.target()));   // T143
         if (can(auth, "INVOICE_READ") && can(auth, "INVOICE_WRITE")) drafts(me, lines);
         if (can(auth, "PURCHASE_READ") && can(auth, "PURCHASE_WRITE")) withoutPrice(me, lines);
         if (can(auth, "COST_ASSIGN") && can(auth, "COST_READ")) {                    // T60: an expense without a lot makes each margin wrong

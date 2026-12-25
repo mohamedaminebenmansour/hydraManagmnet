@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** A family of articles and its characteristics, as the company set them (docs/modules/stock/catalogue.md §3). */
-public record Family(UUID id, String prefix, String name, String unit, boolean named, int order, boolean stopped, int version, List<Trait> traits) {
+public record Family(UUID id, String prefix, String name, String unit, boolean named, int order, boolean stopped, int version, List<Trait> traits, boolean toCount) {
 
     public enum Kind { NUMBER, CHOICE, TEXT }
 

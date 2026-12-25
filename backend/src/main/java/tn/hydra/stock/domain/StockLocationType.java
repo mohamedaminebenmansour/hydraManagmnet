@@ -15,5 +15,7 @@ package tn.hydra.stock.domain;
  */
 public enum StockLocationType {
     CENTRAL,
-    SITE
+    SITE,
+    /** T143: what a subcontractor has in his hands on one chantier. Made by {@link tn.hydra.stock.HolderPlaces}, never by hand. */
+    HOLDER
 }

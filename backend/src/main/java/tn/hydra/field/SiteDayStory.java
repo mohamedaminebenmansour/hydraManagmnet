@@ -62,7 +62,7 @@ public class SiteDayStory {
                        (select string_agg(i.name || ' ' || trim(to_char(l.qty_received, 'FM999999990.999'), '.') || ' ' || l.uom, ', ' order by i.name)
                           from bon_livraison_line l join stock_item i on i.id = l.item_id where l.bon_livraison_id = b.id)
                   from bon_livraison b left join party t on t.id = b.supplier_party_id
-                 where b.org_id = ? and b.project_id = ? and b.status = 'POSTED' and (b.received_at at time zone 'Africa/Tunis')::date = ? order by b.created_at
+                 where b.org_id = ? and b.project_id = ? and b.status = 'POSTED' and coalesce(b.delivered_on, (b.received_at at time zone 'Africa/Tunis')::date) = ? order by b.created_at
                 """, (rs, i) -> new Delivery(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4)), me.getOrgId(), projectId, d);
         List<Stop> stops = jdbc.query("""
                 select s.id, c.label, s.started_on, s.ended_on, s.place from mkt_stop s join mkt_stop_cause c on c.id = s.cause_id

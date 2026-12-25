@@ -97,6 +97,6 @@ class ItemIdentityTest {
 
     private static Family withIds(Family f) {
         return new Family(UUID.randomUUID(), f.prefix(), f.name(), f.unit(), f.named(), f.order(), f.stopped(), 0, f.traits().stream().map(t -> new Trait(UUID.randomUUID(), t.label(), t.kind(),
-                t.before(), t.after(), t.choices(), t.required(), t.identity(), t.mainSize(), t.inName(), t.stopped())).toList());
+                t.before(), t.after(), t.choices(), t.required(), t.identity(), t.mainSize(), t.inName(), t.stopped())).toList(), f.toCount());
     }
 }

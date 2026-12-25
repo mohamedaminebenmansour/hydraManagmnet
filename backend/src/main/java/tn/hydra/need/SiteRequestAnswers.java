@@ -61,7 +61,7 @@ public class SiteRequestAnswers {
         String unit = jdbc.queryForObject("select uom from stock_item where id = ? and org_id = ?", String.class, a.itemId(), org);
         List<Place> places = jdbc.query("""
                 select l.name, l.project_id, l.type = 'CENTRAL', l.type = 'CENTRAL' or hydra_sees_project(l.project_id, ?, 'STOCK_VIEW'), b.balance_qty
-                  from stock_balance b join stock_location l on l.id = b.location_id
+                  from stock_balance b join stock_location l on l.id = b.location_id and l.type <> 'HOLDER'
                  where b.org_id = ? and b.item_id = ? and l.active and b.balance_qty > 0 order by l.type <> 'CENTRAL', b.balance_qty desc
                 """, (rs, i) -> new Place(rs.getString(1), rs.getObject(2, UUID.class), rs.getBoolean(3), rs.getBoolean(4), rs.getBigDecimal(5)), me.getId(), org, a.itemId());
         BigDecimal here = sum(places.stream().filter(p -> a.projectId().equals(p.projectId())).toList());

@@ -194,7 +194,7 @@ public class SiteEntryQuery {
             return new Options(parties, guess, List.of(), List.of(), List.of(), pots, List.of(), List.of());
         }
         List<Choice> locations = jdbc.query("""
-                select id, name from stock_location where org_id = ? and active and (project_id = ? or type = 'CENTRAL')
+                select id, name from stock_location where org_id = ? and active and type <> 'HOLDER' and (project_id = ? or type = 'CENTRAL')
                  order by type = 'CENTRAL', name
                 """, CHOICE, org, project);
         List<Item> items = jdbc.query(

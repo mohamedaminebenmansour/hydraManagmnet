@@ -63,7 +63,7 @@ public class StockExitQuery {
     public Places places(AppUser me) {
         List<Choice> sites = jdbc.query("select p.id, p.name from project p where p.org_id = ? and hydra_sees_project(p.id, ?, 'STOCK_MOVE') order by p.name", StockExitQuery::choice, me.getOrgId(), me.getId());
         List<Place> places = jdbc.query("""
-                select l.id, l.name, l.project_id from stock_location l where l.org_id = ? and l.active and (l.type = 'CENTRAL' or hydra_sees_project(l.project_id, ?, 'STOCK_MOVE'))
+                select l.id, l.name, l.project_id from stock_location l where l.org_id = ? and l.active and l.type <> 'HOLDER' and (l.type = 'CENTRAL' or hydra_sees_project(l.project_id, ?, 'STOCK_MOVE'))
                  order by l.type = 'CENTRAL', l.name
                 """, (rs, i) -> new Place(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class)), me.getOrgId(), me.getId());
         return new Places(sites.isEmpty() ? List.of() : places, sites);

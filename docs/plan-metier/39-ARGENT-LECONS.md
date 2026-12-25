@@ -411,6 +411,8 @@ and 30 days for the answer are settings; (e) a claim writes no money. `docs/modu
 
 **D284 (25/12/2026, T168)**: what we lend to a subcontractor is said once, on the sheet of the day, and proposed on his account at the price of his contract. What an hour costs us is never the price he pays. The deduction keeps its own hours: a sheet changed later is said, and changes no money by itself.
 
+**D285 (25/12/2026, T143)**: a delivery has three numbers: on the paper, counted, refused. Only what is accepted enters the stock and is owed to the supplier; the gap is claimed by who buys. Material can go straight to a subcontractor: it is then in his hands and still ours. If he signed alone, one of ours confirms, or the invoice needs a reason.
+
 **D254 (24/12/2026, owner's yes to small fixes before the trial, recommended option taken, T127)**: on the phone of the site, the act done most is first and wide, everything else stays one press away; every form of the site has the same panel, photo button,
 save button over the whole width and sentences in French; a form says what is missing when it is pressed, instead of a grey button. « Recevoir » is one press and proposes what is left of the order. In the browser nothing is promised without network: the application of the
 phone will do it. `docs/modules/purchase/receptions.md` RC5 to RC8, `docs/modules/field/README.md`.

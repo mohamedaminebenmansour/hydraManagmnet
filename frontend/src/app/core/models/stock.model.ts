@@ -13,7 +13,8 @@ import { InvoiceTax } from '@app/core/services/purchase-tax.service';
 // ── Backend value types (mirror StockMoveType / StockLocationType enums) ──
 
 export type StockMoveType = 'IN' | 'OUT' | 'TRANSFER' | 'ADJUST' | 'DIRECT_USE';
-export type StockLocationType = 'CENTRAL' | 'SITE';
+/** HOLDER (T143): what a subcontractor has in his hands on one chantier; never chosen as a store. */
+export type StockLocationType = 'CENTRAL' | 'SITE' | 'HOLDER';
 export type StockDocKind = 'BL' | 'BC' | 'FACTURE' | 'AUTRE';
 
 // ── Domain entities (defensive mirrors of the backend records) ─────────────
@@ -196,6 +197,7 @@ export interface LocationTypeVisual {
 
 export const STOCK_LOCATION_TYPE_VISUAL: Record<StockLocationType, LocationTypeVisual> = {
   CENTRAL: { icon: 'pi-building',   color: '#b45309', soft: '#fffbeb', label: 'Dépôt central' },
+  HOLDER:  { icon: 'pi-user', color: '#b45309', soft: '#fffbeb', label: 'Chez un sous-traitant' },
   SITE:    { icon: 'pi-briefcase', color: '#0d9488', soft: '#f0fdfa', label: 'Chantier' },
 };
 
