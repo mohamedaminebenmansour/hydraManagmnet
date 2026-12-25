@@ -119,6 +119,11 @@ public class StepApproval {
                             + "\",\"approver\":\"" + me.getId() + "\",\"ownRequest\":true}");
         }
 
+        if (stepRights.aloneOnPayment(me, (UUID) step.get("requested_by"), instanceId, ((Number) step.get("step_order")).intValue())) {
+            throw new BusinessRuleException("ALONE_ON_PAYMENT",
+                    "Vous avez demandé ce paiement et dit que le travail est fait : une autre personne de la finance, ou le gérant, doit le payer.");
+        }
+
         // ── TASK 1: Attachment guard ──────────────────────────────────
         // The step requires a proof document. The proof may be:
         //   (a) a document linked on this step via process_step_document

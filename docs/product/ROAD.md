@@ -100,6 +100,7 @@ Step 3 uses the present engine (`process/`) and does not change it; step 6 chang
 **For the accountant**: H-15, K-22 (withholding); what paper replaces the invoice when there is none. Without the answer HYDRA says « retenue non calculée », it invents no rate.
 
 ### Step 3 — « Demander le paiement », checked on site, visa by amount (T156)
+> Built on 25/12/2026, branch `feature/ask-payment`, D274, V149.
 **Why**: the owner's words: the request comes from the chef de projet or who is concerned, then the people of the payment, then the gérant according to the amount.
 **Rules** in `docs/modules/cash/demander-un-paiement.md`:
 - DP-A: one button « Demander le paiement » on an invoice, a subcontractor's account and « À payer ». Amount, person, chantier and paper are already there. It opens the one money form (never a second one).

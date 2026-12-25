@@ -58,6 +58,7 @@ public class PaymentFacade {
     private final DomainEventService domainEvents;
     private final tn.hydra.cash.rib.PartyRibRules ribs;
     private final VoucherService vouchers;
+    private final tn.hydra.cash.circuit.PayTotal totals;
 
     public PaymentFacade(CashService cashService,
                          ProcessService processService,
@@ -67,7 +68,9 @@ public class PaymentFacade {
                          PurchaseOrderService purchaseOrders,
             DomainEventService domainEvents,
                          tn.hydra.cash.rib.PartyRibRules ribs,
-                         VoucherService vouchers) {
+                         VoucherService vouchers,
+                         tn.hydra.cash.circuit.PayTotal totals) {
+        this.totals = totals;
         this.vouchers = vouchers;
         this.ribs = ribs;
         this.domainEvents = domainEvents;
@@ -266,8 +269,10 @@ public class PaymentFacade {
         //     start a process — a payment must not exist without an approval flow
         //     (the OUT movement is posted only when the process reaches COMPLETED,
         //     via the existing cash hook in completeStep — unchanged).
-        RuleMatcher.PaymentFacts facts = new RuleMatcher.PaymentFacts(
-                projectId, movement.amount(), movement.nature(), movement.paymentMode());
+        //     The amount compared is the total to this person on this chantier in 30 days (D138, D274): several small payments are one big one.
+        totals.lock(me.getOrgId(), projectId, movement.partyId());
+        RuleMatcher.PaymentFacts facts = new RuleMatcher.PaymentFacts(projectId,
+                totals.with(me.getOrgId(), projectId, movement.partyId(), movement.amount(), movement.movementDate(), movement.id()), movement.nature(), movement.paymentMode());
         UUID templateId = approvalRuleService.findRule(me.getOrgId(), "CASH_PAYMENT", facts)
                 .orElseThrow(() -> new tn.hydra.common.BusinessRuleException(
                         "NO_APPROVAL_RULE",

@@ -178,33 +178,16 @@ public class RequestStart {
             }
         }
 
-        // (7) Insert first PENDING step_instance (only the first step is created
-        //     at start; subsequent steps are created by completeStep).
+        // (7) Open the first step (the next ones are created by completeStep).
+        //     T156: a chef de projet who asks has already said that the work is there; the step is written as done, and the next one opens.
         if (!allSteps.isEmpty()) {
             Map<String, Object> first = allSteps.get(0);
-            int stepOrder = ((Number) first.get("step_order")).intValue();
-            String stepKey = (String) first.get("step_key");
-            String stepName = (String) first.get("name");
-            String assigneeRole = (String) first.get("assignee_role");
-            boolean requiresAttachment = Boolean.TRUE.equals(first.get("requires_attachment"));
-
-            // Resolve assignee — null is OK; any user with role may still act
-            UUID assigneeUserId = stepAssignee.resolveAssigneeByRole(projectId, assigneeRole);
-
-            jdbc.update(
-                    """
-                    insert into process_step_instance
-                      (id, instance_id, step_order, step_key, name,
-                       status, assignee_role, assignee_user_id, requires_attachment,
-                       started_at, created_at)
-                    values (?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, now(), now())
-                    """,
-                    UUID.randomUUID(), instanceId, stepOrder, stepKey, stepName,
-                    assigneeRole, assigneeUserId, requiresAttachment);
-
-            audit.log("STEP_STARTED", "process_step_instance", instanceId,
-                    "{\"instanceId\":\"" + instanceId + "\",\"stepKey\":\"" + jsonEscape(stepKey) +
-                    "\",\"stepOrder\":" + stepOrder + "}");
+            boolean said = allSteps.size() > 1 && saidByAsking(me, projectId, (String) first.get("step_key"), (String) first.get("assignee_role"));
+            if (said) {
+                open(instanceId, projectId, first, me.getId());
+                jdbc.update("update process_instance set current_step_order = ? where id = ?", allSteps.get(1).get("step_order"), instanceId);
+            }
+            open(instanceId, projectId, allSteps.get(said ? 1 : 0), null);
         }
 
         // (9) Audit
@@ -217,6 +200,28 @@ public class RequestStart {
         // Return warnings so the caller can surface them (soft guardrail).
         return new StartProcessResponse(instanceId, "RUNNING", projectId,
                 templateKey, subjectType, subjectId, warnings);
+    }
+
+    /** « Le travail est fait » is said by asking, when who asks holds that role on the chantier. */
+    public boolean saidByAsking(AppUser me, UUID projectId, String stepKey, String role) {
+        return "SERVICE".equals(stepKey) && stepRights.holdsRole(projectId, me.getId(), role);
+    }
+
+    /** doneBy: the step is already done by this person; null: it waits. */
+    private void open(UUID instanceId, UUID projectId, Map<String, Object> step, UUID doneBy) {
+        String role = (String) step.get("assignee_role");
+        String key = (String) step.get("step_key");
+        UUID id = UUID.randomUUID();
+        // The assignee may be null: any user with the role may still act.
+        jdbc.update("""
+                insert into process_step_instance (id, instance_id, step_order, step_key, name, status, assignee_role, assignee_user_id, requires_attachment,
+                                                   started_at, created_at, completed_at, completed_by, comment)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now(), case when ? then now() end, ?, ?)
+                """, id, instanceId, step.get("step_order"), key, step.get("name"), doneBy == null ? "PENDING" : "DONE", role,
+                doneBy != null ? doneBy : stepAssignee.resolveAssigneeByRole(projectId, role), Boolean.TRUE.equals(step.get("requires_attachment")),
+                doneBy != null, doneBy, doneBy == null ? null : "Dit en demandant le paiement");
+        audit.log(doneBy == null ? "STEP_STARTED" : "STEP_COMPLETED", "process_step_instance", doneBy == null ? instanceId : id,
+                "{\"instanceId\":\"" + instanceId + "\",\"stepKey\":\"" + jsonEscape(key) + "\",\"stepOrder\":" + step.get("step_order") + "}");
     }
 
     @Transactional

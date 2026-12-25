@@ -151,12 +151,12 @@ class ApprovalLifeTest {
         assertThat(JsonPath.<String>read(edited, "$.steps[1].name")).isEqualTo("Contrôle final");
         assertThat(JsonPath.<Integer>read(edited, "$.steps[1].dueDays")).isEqualTo(2);
 
-        // 5 000 TND takes this model; 2 000 TND keeps the common one.
-        UUID instance = co.instanceOf(co.sendPayment(asAuthor, "5000"));
-        assertThat(co.text("select template_id::text from process_instance where id = ?", instance)).isEqualTo(JsonPath.<String>read(model, "$.id"));
+        // 2 000 TND keeps the common one; 5 000 TND takes this model. In this order: the total of 30 days to the same person counts since T156 (D138).
         UUID small = co.instanceOf(co.sendPayment(asAuthor, "2000"));
         assertThat(co.text("select t.key from process_instance i join process_template t on t.id = i.template_id where i.id = ?", small))
                 .isEqualTo("PAYMENT_APPROVAL");
+        UUID instance = co.instanceOf(co.sendPayment(asAuthor, "5000"));
+        assertThat(co.text("select template_id::text from process_instance where id = ?", instance)).isEqualTo(JsonPath.<String>read(model, "$.id"));
 
         refused(co.put(asGerant, path, "{\"active\":false}"), 409, "RUNNING_INSTANCES_EXIST");
         refused(co.delete(asGerant, path + "/steps/" + first), 409, "RUNNING_INSTANCES_EXIST");

@@ -65,7 +65,7 @@ export const ACTIONS: Record<string, string> = {
   STEP_PARTIAL_APPROVAL: "Un des visas de l'étape donné", STEP_COMPLETED_BY_SUBSTITUTE: 'Étape validée par le remplaçant', STEP_OWNER_OVERRIDE: 'Étape validée par le gérant à la place',
   // argent
   CASH_POT_CREATED: 'Caisse créée', CASH_BANK_POT_CREATED: 'Compte bancaire créé', CASH_CURRENT_CREATED: 'Compte courant créé', CASH_POT_HOLDER_SET: 'Responsable de caisse désigné', CASH_BOX_SETTINGS: 'Réglages de la caisse modifiés',
-  CASH_SETTINGS_CHANGED: 'Réglages de la trésorerie modifiés', PAYMENT_SETTINGS_SAVED: 'Réglages des paiements modifiés',
+  CASH_SETTINGS_CHANGED: 'Réglages de la trésorerie modifiés', PAY_CIRCUIT_CHOSEN: 'Choix de qui valide les paiements', PAYMENT_SETTINGS_SAVED: 'Réglages des paiements modifiés',
   CASH_MOVEMENT_CREATED: 'Opération créée', CASH_MOVEMENT_SUBMITTED: 'Opération envoyée au visa', CASH_MOVEMENT_POSTED: 'Opération comptabilisée',
   CASH_MOVEMENT_WITHDRAWN: 'Demande reprise par son auteur', CASH_MOVEMENT_REJECTED: 'Opération refusée', CASH_MOVEMENT_REVERSED: 'Opération contre-passée', CASH_MOVEMENT_VOIDED: 'Opération annulée',
   CASH_VOID_REQUESTED: 'Annulation demandée', CASH_DRAFT_CANCELLED: 'Brouillon annulé', CASH_TRANSIT_CONFIRMED: 'Argent reçu confirmé',

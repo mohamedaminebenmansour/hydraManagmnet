@@ -2,7 +2,7 @@
 
 **What it does.** One account per sous-traitant and chantier: the contract (priced lines), the attachements (quantities of each
 period, cumul calculated), what we gave him (stock, payments to others) and what he was paid. It says the reste à payer and opens
-the money form filled (« Faire le bon »). Relevé PDF with the same numbers. Decisions D163 (T24), D165 (T24b: avenant, « Remis à », home lines) and D166 (T24c: « Pour qui ? » on a payment, retention released by réception
+the money form filled (« Demander le paiement »). Relevé PDF with the same numbers. Decisions D163 (T24), D165 (T24b: avenant, « Remis à », home lines) and D166 (T24c: « Pour qui ? » on a payment, retention released by réception
 définitive or bank guarantee).
 
 A contract already running starts with its « situation de départ » (T55, D190).

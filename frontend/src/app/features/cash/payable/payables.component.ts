@@ -28,7 +28,7 @@ const DUE_OPTIONS = ['LATE', 'WEEK', 'LATER', 'NONE'].map(value => ({ value, lab
       <header class="head">
         <div>
           <h1><i class="pi pi-money-bill" aria-hidden="true"></i> À payer</h1>
-          <p>Factures fournisseurs validées qui ne sont pas encore entièrement payées. Cliquez sur une ligne pour payer.</p>
+          <p>Factures fournisseurs validées qui ne sont pas encore entièrement payées. Cliquez sur une ligne pour demander le paiement.</p>
         </div>
       </header>
       <nav class="tabs" aria-label="Paiements fournisseurs">
