@@ -64,6 +64,8 @@ export const ACTIONS: Record<string, string> = {
   PROCESS_STARTED: 'Circuit démarré', PROCESS_COMPLETED: 'Circuit terminé', PROCESS_REJECTED: 'Circuit refusé', PROCESS_CANCELLED: 'Circuit annulé',
   PROCESS_STEP_REASSIGNED: 'Étape confiée à une autre personne', STEP_STARTED: 'Étape commencée', STEP_COMPLETED: 'Étape validée', STEP_REJECTED: 'Étape refusée',
   STEP_PARTIAL_APPROVAL: "Un des visas de l'étape donné", STEP_COMPLETED_BY_SUBSTITUTE: 'Étape validée par le remplaçant', STEP_OWNER_OVERRIDE: 'Étape validée par le gérant à la place',
+  STEP_PASSED_OVER: 'Niveau passé : personne, ou la personne qui demande', STEP_REMINDED: 'Rappel : une étape sans réponse', STEP_TO_REPLACEMENT: 'Étape confiée au remplaçant, sans réponse', STEP_CLIMBED: 'Étape montée au-dessus, sans réponse',
+  SIZE_CIRCUIT_CHOSEN: 'Choix de qui décide des commandes',
   // argent
   CASH_POT_CREATED: 'Caisse créée', CASH_BANK_POT_CREATED: 'Compte bancaire créé', CASH_CURRENT_CREATED: 'Compte courant créé', CASH_POT_HOLDER_SET: 'Responsable de caisse désigné', CASH_BOX_SETTINGS: 'Réglages de la caisse modifiés',
   CASH_SETTINGS_CHANGED: 'Réglages de la trésorerie modifiés', PAY_CIRCUIT_CHOSEN: 'Choix de qui valide les paiements', PAYMENT_SETTINGS_SAVED: 'Réglages des paiements modifiés',

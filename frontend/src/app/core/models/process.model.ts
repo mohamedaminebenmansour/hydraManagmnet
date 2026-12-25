@@ -58,6 +58,8 @@ export interface TimelineStep {
   assigneeName?: string;
   requiresAttachment?: boolean;
   comment?: string;
+  /** Why this step was opened, passed over or ended the request (T163). */
+  note?: string;
   startedAt?: string;
   completedAt?: string;
   documentIds?: string[];
@@ -108,7 +110,7 @@ export const STATUS_INFO: Record<string, { icon: string; label: string; colorCla
   REJECTED:  { icon: 'pi-times-circle',   label: 'Refus\u00e9',       colorClass: 'proc-text-rejected' },
   RUNNING:   { icon: 'pi-play',           label: 'En cours',     colorClass: 'proc-text-running' },
   CANCELLED: { icon: 'pi-ban',            label: 'Annul\u00e9',       colorClass: 'proc-text-muted' },
-  SKIPPED:   { icon: 'pi-minus-circle',   label: 'Ignor\u00e9',       colorClass: 'proc-text-muted' },
+  SKIPPED:   { icon: 'pi-minus-circle',   label: 'Pass\u00e9',        colorClass: 'proc-text-muted' },
 };
 
 /** Dot color class for a step status (timeline dots). */
@@ -136,6 +138,7 @@ export function mapProcessStep(raw: any): TimelineStep {
     assigneeName: String(raw?.assigneeName ?? raw?.assignee_name ?? raw?.assigneeUserEmail ?? raw?.assignee ?? ''),
     requiresAttachment: Boolean(raw?.requiresAttachment ?? raw?.requires_attachment ?? false),
     comment: String(raw?.comment ?? raw?.comment_text ?? ''),
+    note: raw?.note ?? '',
     startedAt: String(raw?.startedAt ?? raw?.started_at ?? ''),
     completedAt: String(raw?.completedAt ?? raw?.completed_at ?? ''),
   };

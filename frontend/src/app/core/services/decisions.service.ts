@@ -32,6 +32,8 @@ export interface Decision {
   bulk: boolean;
   /** The gérant sees every step: this one belongs to this person (a name) or this role (a code). Null: mine. */
   insteadOf?: string | null;
+  /** Why it reached this person: above a limit, a doubt, nobody at the level below, no answer (T163). */
+  note?: string | null;
 }
 
 export interface DecisionPage { items: Decision[]; total: number; late: number; others?: number; page: number; size: number }

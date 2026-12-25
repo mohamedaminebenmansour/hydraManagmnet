@@ -25,6 +25,7 @@ import { ACT, REASONS, fileLink, nameOf, rulesOf, sinceText } from './decision-w
     <div class="text">
       <p class="top"><strong>{{ name() }}</strong> <strong class="sum">{{ amount() }}</strong></p>
       <p class="soft">{{ detail() }}</p>
+      @if (d.note) { <p>{{ d.note }}</p> }
       <p class="rules">
         @if (d.late) { <hydra-status tone="bad" label="En retard" /> }
         @for (r of rules(); track r.text) { <hydra-status [tone]="r.tone" [label]="r.text" [icon]="r.tone === 'wait' ? 'late' : undefined" /> }

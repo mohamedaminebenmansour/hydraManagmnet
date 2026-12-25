@@ -1,5 +1,8 @@
 package tn.hydra.process;
 
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -17,4 +20,10 @@ public interface ProcessSubjectHandler {
 
     /** A step was refused; {@code reason} is the refusal comment (required by the engine). */
     void onRejected(UUID subjectId, UUID orgId, UUID rejectedBy, String reason);
+
+    /** T163: the amount compared with « décide jusqu'à ». Null: this document has none, so nobody decides by a limit. */
+    default BigDecimal decidedAmount(UUID subjectId, UUID orgId) { return null; }
+
+    /** T163: what somebody must look at, in words. One doubt, and the request goes to the next level. */
+    default List<String> doubts(UUID subjectId, UUID orgId, OffsetDateTime since) { return List.of(); }
 }

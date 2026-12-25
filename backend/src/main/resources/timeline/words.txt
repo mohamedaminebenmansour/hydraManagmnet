@@ -834,6 +834,7 @@ cash_ticket_cap = Plafond d'un ticket de caisse | money
 pay_circuit = Qui valide un paiement | SOUPLE:Souple, EQUILIBREE:Équilibrée, STRICTE:Stricte
 pay_finance_upto = La finance paie seule jusqu'à | money
 pay_owner_above = Le gérant décide au-dessus de | money
+company_size = Qui décide des commandes, taille | PETITE:Petite, MOYENNE:Moyenne, STRUCTUREE:Structurée
 
 [notice_setting] E-mails automatiques
 daily_on = E-mail du matin | bool

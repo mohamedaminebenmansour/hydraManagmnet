@@ -17,6 +17,7 @@ import { FolderDefaultsComponent } from './folder-defaults.component';
 import { GroupementPanelComponent } from './groupement-panel.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
 import { PayCircuitComponent } from './pay-circuit.component';
+import { SizeCircuitComponent } from './size-circuit.component';
 import { SecondStepRuleComponent } from './second-step-rule.component';
 import { TaxRatesComponent } from './tax-rates.component';
 import { normalizeMf, validateMf, formatMf,
@@ -27,7 +28,7 @@ import { normalizeMf, validateMf, formatMf,
     selector: 'app-entreprise',
     imports: [
         HistoryComponent, FormsModule, ButtonModule, InputTextModule, SelectModule, TooltipModule,
-        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, PayCircuitComponent, SecondStepRuleComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
+        LoadErrorComponent, GroupementPanelComponent, NoticeSettingsComponent, PayCircuitComponent, SizeCircuitComponent, SecondStepRuleComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
     <div class="page">
@@ -128,6 +129,7 @@ import { normalizeMf, validateMf, formatMf,
           <button class="tab" [class.active]="tab() === 'taux'" (click)="tab.set('taux')">Taux</button>
           <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails</button>
           <button class="tab" [class.active]="tab() === 'controles'" (click)="tab.set('controles')">Contrôles</button>
+          @if (mayPay) { <button class="tab" [class.active]="tab() === 'commandes'" (click)="tab.set('commandes')">Commandes</button> }
           @if (mayPay) { <button class="tab" [class.active]="tab() === 'paiements'" (click)="tab.set('paiements')">Paiements</button> }
           <button class="tab" [class.active]="tab() === 'dossiers'" (click)="tab.set('dossiers')">Dossiers</button>
           <button class="tab" [class.active]="tab() === 'connexion'" (click)="tab.set('connexion')">Connexion</button>
@@ -135,6 +137,7 @@ import { normalizeMf, validateMf, formatMf,
 
         @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
         @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
+        @if (tab() === 'commandes' && mayPay) { <div class="tab-content"><app-size-circuit /></div> }
         @if (tab() === 'paiements' && mayPay) { <div class="tab-content"><app-pay-circuit /></div> }
         @if (tab() === 'dossiers') { <div class="tab-content"><app-folder-defaults /></div> }
         @if (tab() === 'emails') { <div class="tab-content"><app-notice-settings /></div> }

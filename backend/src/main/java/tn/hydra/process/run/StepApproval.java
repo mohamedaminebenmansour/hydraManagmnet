@@ -12,7 +12,7 @@ import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.process.ProcessService.CompleteStepRequest;
 import tn.hydra.process.ProcessService.StepResult;
-import tn.hydra.process.ProcessSubjectHandler;
+import tn.hydra.process.chain.StepOpener;
 import tn.hydra.process.template.ProcessAccess;
 import tn.hydra.user.AppUser;
 
@@ -33,24 +33,21 @@ public class StepApproval {
 
     private final JdbcTemplate jdbc;
     private final EventLogService audit;
-    private final tn.hydra.cash.CashService cashService;
     private final DomainEventService domainEvents;
     private final ProcessAccess processAccess;
-    private final StepAssignee stepAssignee;
     private final StepRights stepRights;
-    private final DocumentOwner documentOwner;
+    private final StepOpener opener;
+    private final RequestEnd end;
 
-    public StepApproval(JdbcTemplate jdbc, EventLogService audit, tn.hydra.cash.CashService cashService,
-                        DomainEventService domainEvents, ProcessAccess processAccess, StepAssignee stepAssignee, StepRights stepRights,
-                        DocumentOwner documentOwner) {
+    public StepApproval(JdbcTemplate jdbc, EventLogService audit, DomainEventService domainEvents, ProcessAccess processAccess, StepRights stepRights,
+                        StepOpener opener, RequestEnd end) {
         this.jdbc = jdbc;
         this.audit = audit;
-        this.cashService = cashService;
         this.domainEvents = domainEvents;
         this.processAccess = processAccess;
-        this.stepAssignee = stepAssignee;
         this.stepRights = stepRights;
-        this.documentOwner = documentOwner;
+        this.opener = opener;
+        this.end = end;
     }
 
     @Transactional
@@ -65,7 +62,7 @@ public class StepApproval {
                 select psi.id, psi.instance_id, psi.status, psi.step_order,
                        psi.step_key, psi.assignee_user_id, psi.assignee_role,
                        psi.requires_attachment,
-                       pi.version_id, pi.project_id, pi.status as instance_status,
+                       pi.project_id, pi.status as instance_status,
                        pi.subject_type, pi.subject_id, pi.org_id, pi.created_by as requested_by,
                        coalesce(pts.approval_mode, 'ANY') as approval_mode
                 from process_step_instance psi
@@ -273,21 +270,6 @@ public class StepApproval {
             }
         }
 
-        UUID versionId = (UUID) step.get("version_id");
-        int currentOrder = ((Number) step.get("step_order")).intValue();
-        String currentKey = (String) step.get("step_key");
-
-        // The next step of the circuit this request started with (CV1), whatever the settings say today.
-        List<Map<String, Object>> nextSteps = jdbc.queryForList(
-                """
-                select step_order, step_key, name, assignee_role, requires_attachment
-                from process_version_step
-                where version_id = ? and step_order > ?
-                order by step_order asc
-                limit 1
-                """,
-                versionId, currentOrder);
-
         // ── TASK 3: Enriched audit — stepKey, comment, subjectType, subjectId,
         // hasAttachment, assessedAmount (cash subjects only). Lets the movement
         // timeline answer "who approved, with which document, on what amount".
@@ -324,62 +306,9 @@ public class StepApproval {
             }
         }
 
-        if (!nextSteps.isEmpty()) {
-            Map<String, Object> next = nextSteps.get(0);
-            int nextOrder = ((Number) next.get("step_order")).intValue();
-            String nextKey = (String) next.get("step_key");
-            String nextName = (String) next.get("name");
-            String nextRole = (String) next.get("assignee_role");
-            boolean nextRequiresAttachment = Boolean.TRUE.equals(next.get("requires_attachment"));
-
-            UUID nextAssignee = stepAssignee.resolveAssigneeByRole(projectId, nextRole);
-
-            UUID newStepId = UUID.randomUUID();
-            jdbc.update(
-                    """
-                    insert into process_step_instance
-                      (id, instance_id, step_order, step_key, name,
-                       status, assignee_role, assignee_user_id, requires_attachment,
-                       started_at, created_at)
-                    values (?, ?, ?, ?, ?, 'PENDING', ?, ?, ?, now(), now())
-                    """,
-                    newStepId, instanceId, nextOrder, nextKey, nextName,
-                    nextRole, nextAssignee, nextRequiresAttachment);
-
-            jdbc.update(
-                    "update process_instance set current_step_order = ?, updated_at = now() where id = ?",
-                    nextOrder, instanceId);
-
-            audit.log("STEP_STARTED", "process_step_instance", newStepId,
-                    "{\"instanceId\":\"" + instanceId +
-                    "\",\"stepKey\":\"" + jsonEscape(nextKey) +
-                    "\",\"stepOrder\":" + nextOrder + "}");
-        } else {
-            // Last step completed → process COMPLETED
-            jdbc.update(
-                    "update process_instance set status = 'COMPLETED', updated_at = now() where id = ?",
-                    instanceId);
-
-            audit.log("PROCESS_COMPLETED", "process_instance", instanceId,
-                    "{\"completedBy\":\"" + me.getId() + "\"}");
-
-            // subjectType / subjectId / orgId already declared above (TASK 1/3 hoist)
-            if ("CASH_MOVEMENT".equals(subjectType) && subjectId != null) {
-                cashService.onProcessCompletedPostMovement(subjectId, me.getId());
-            }
-            if ("TICKET".equals(subjectType) && subjectId != null && orgId != null) {
-                jdbc.update(
-                        "update ticket set status = 'APPROVED', updated_at = now() where id = ? and org_id = ?",
-                        subjectId, orgId);
-                audit.log("TICKET_APPROVED_BY_PROCESS", "ticket", subjectId,
-                        "{\"instanceId\":\"" + instanceId + "\",\"approvedBy\":\"" + me.getId() + "\"}");
-            }
-            // F7: other documents (BC…) — their module decides what « approved » means.
-            ProcessSubjectHandler handler = documentOwner.subjectHandler(subjectType);
-            if (handler != null && subjectId != null && orgId != null) {
-                handler.onApproved(subjectId, orgId, me.getId());
-            }
-        }
+        // The next step of the circuit this request started with (CV1, T163), or the end when nobody else has to decide.
+        boolean waits = opener.afterVisa(instanceId, stepInstanceId, ((Number) step.get("step_order")).intValue(), Boolean.TRUE.equals(me.getIsOwner()), me.getId());
+        if (!waits) end.accepted(instanceId, subjectType, subjectId, orgId, me.getId());
 
         // Domain event: the step is DONE (an ALL-mode approval still waiting for others returned above).
         domainEvents.publish(orgId != null ? orgId : me.getOrgId(), EventType.PROCESS_STEP_COMPLETED,

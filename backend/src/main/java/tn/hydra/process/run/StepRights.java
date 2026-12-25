@@ -15,7 +15,7 @@ import java.util.UUID;
 public class StepRights {
 
     /** F7: steps that prepare or execute a request (not a visa): its author may complete them. SERVICE (T156): « le travail est fait », said by the chantier. The same keys are in MyActionsSql, DecisionQuery and ChainQuery. */
-    private static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = java.util.Set.of("DRAFT", "POST", "SERVICE");
+    private static final java.util.Set<String> NON_APPROVAL_STEP_KEYS = tn.hydra.process.chain.ApprovalChain.NOT_A_VISA;
 
     private final JdbcTemplate jdbc;
 

@@ -12,6 +12,9 @@ import tn.hydra.process.RuleMatcher;
 import tn.hydra.purchase.domain.PurchaseOrder;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -73,18 +76,37 @@ public class PurchaseOrderApproval implements ProcessSubjectHandler {
      * after this BC's date (so a back-dated BC counts too, `47` M4) that are waiting for a visa, confirmed or closed. A BC without supplier counts alone.
      */
     public BigDecimal cumulative(PurchaseOrder po) {
-        BigDecimal own = amount(po.getOrgId(), po.getId());
-        if (po.getSupplierPartyId() == null) return own;
+        return cumulative(po.getOrgId(), po.getId(), po.getProjectId(), po.getSupplierPartyId(), po.getOrderedAt());
+    }
+
+    private BigDecimal cumulative(UUID org, UUID id, UUID project, UUID supplier, LocalDate orderedAt) {
+        BigDecimal own = amount(org, id);
+        if (supplier == null) return own;
         BigDecimal others = jdbc.queryForObject("""
                 select coalesce(sum(l.qty_ordered * coalesce(l.unit_price, 0)), 0)
                   from purchase_order p join purchase_order_line l on l.purchase_order_id = p.id
                  where p.org_id = ? and p.project_id = ? and p.supplier_party_id = ? and p.id <> ?
                    and p.status in ('PENDING_APPROVAL', 'CONFIRMED', 'CLOSED')
                    and p.ordered_at between ?::date - ? and ?::date + ?
-                """, BigDecimal.class, po.getOrgId(), po.getProjectId(), po.getSupplierPartyId(), po.getId(),
-                po.getOrderedAt(), CUMUL_DAYS, po.getOrderedAt(), CUMUL_DAYS);
+                """, BigDecimal.class, org, project, supplier, id, orderedAt, CUMUL_DAYS, orderedAt, CUMUL_DAYS);
         return others == null ? own : own.add(others);
     }
+
+    /** T163: the level that decides is chosen with the same total as the circuit itself. */
+    @Override
+    public BigDecimal decidedAmount(UUID subjectId, UUID orgId) {
+        return jdbc.query("select project_id, supplier_party_id, ordered_at from purchase_order where id = ? and org_id = ?",
+                (rs, i) -> cumulative(orgId, subjectId, rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, LocalDate.class)), subjectId, orgId)
+                .stream().findFirst().orElse(null);
+    }
+
+    /** What the checks said at the confirmation, accepted with a warning or a reason. */
+    @Override
+    public List<String> doubts(UUID subjectId, UUID orgId, OffsetDateTime since) {
+        return jdbc.queryForList("select distinct message from control_pass where org_id = ? and subject_type = 'purchase_order' and subject_id = ? and passed_at >= ? order by message",
+                String.class, orgId, subjectId, since);
+    }
+
 
     /**
      * `47` C: two BCs of the same supplier and chantier confirmed at the same moment wait for each other, so the

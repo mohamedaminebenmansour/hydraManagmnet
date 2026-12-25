@@ -127,6 +127,7 @@ Specified in the money plan: MP-05, MP-06, §6. Invoices and subcontractors firs
 **Rules**: OM1, OM2. **Done**: two chefs d'équipe on two chantiers never see each other's; the day is written in under two minutes on a phone.
 
 ### Step 6 — A circuit that fits each company (T163)
+> Built on 25/12/2026, branch `feature/circuit-by-size`, D277, V152. For orders; payments have theirs since step 3, the requests of the site come with step 7.
 **Why**: a company of 3 and a company of 60 do not have the same levels.
 **Do**, in the one engine: a level nobody holds is passed over and written (DM2); « stops at the first who may decide » (DM1); per kind, the way *automatic · hybrid · manual* (VA1 to VA6); reminder → replacement → level above (DM6).
 **Screens**: three cards *Petite · Moyenne · Structurée*, then « Personnaliser »; a drawing of the chain with the real names; « Essayer » with an invented request.

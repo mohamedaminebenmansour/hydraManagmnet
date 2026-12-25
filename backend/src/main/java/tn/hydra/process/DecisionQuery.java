@@ -43,17 +43,17 @@ public class DecisionQuery {
     /**
      * act: APPROVE a visa, SEND a request that is prepared, or EXECUTE a payment already approved. looks: what to check first (codes of
      * {@link PaymentLooks}, and OWN, VISAS, LIMIT). canApprove: false when the step wants a paper that is not there. bulk: may be approved with others.
-     * insteadOf: the gérant sees every step; this one belongs to somebody else (their name, else the code of the role). Null: mine.
+     * note: why it reached this person (T163). insteadOf: the gérant sees every step; this one belongs to somebody else (their name, else the code of the role). Null: mine.
      */
     public record Decision(UUID stepInstanceId, UUID instanceId, String subjectType, UUID subjectId, String who, BigDecimal amount, String what,
                            String invoice, String source, String projectName, String askedBy, Instant since, boolean late, String stepName, String act,
-                           Paper paper, boolean hasPaper, List<String> looks, boolean canApprove, boolean bulk, String insteadOf) {}
+                           Paper paper, boolean hasPaper, List<String> looks, boolean canApprove, boolean bulk, String insteadOf, String note) {}
 
     /** Mine first, then the steps of others; others: how many of the total are not mine. */
     public record DecisionPage(List<Decision> items, long total, long late, long others, int page, int size) {}
 
     private record Row(UUID step, UUID instance, String type, UUID subject, String who, BigDecimal amount, String what, String projectName, String askedBy,
-                       UUID askedById, Instant since, boolean late, String stepName, String stepKey, boolean paperWanted, boolean paperOnStep, int visas, String insteadOf) {}
+                       UUID askedById, Instant since, boolean late, String stepName, String stepKey, boolean paperWanted, boolean paperOnStep, int visas, String insteadOf, String note) {}
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -100,7 +100,7 @@ public class DecisionQuery {
                        (select count(*) from process_version_step t where t.version_id = i.version_id and t.step_key not in ('DRAFT', 'POST', 'SERVICE')) as visas,
                        case when not ? or s.assignee_user_id = ? or s.assignee_user_id is null
                                  and (s.assignee_role = 'OWNER' or hydra_holds_role(w.project_id, ?, s.assignee_role)) then null
-                            else coalesce(au.full_name, au.email, s.assignee_role) end as instead_of
+                            else coalesce(au.full_name, au.email, s.assignee_role) end as instead_of, s.note
                   from mine w
                   join process_step_instance s on s.id = w.step_instance_id
                   join process_instance i on i.id = w.instance_id
@@ -116,7 +116,7 @@ public class DecisionQuery {
             return new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString("who"),
                     rs.getBigDecimal("subject_amount"), rs.getString("what"), rs.getString("project_name"), rs.getString("asked_by"),
                     rs.getObject("created_by", UUID.class), since == null ? null : since.toInstant(), rs.getBoolean("late"), rs.getString("step_name"),
-                    rs.getString("step_key"), rs.getBoolean("requires_attachment"), rs.getBoolean("on_step"), rs.getInt("visas"), rs.getString("instead_of"));
+                    rs.getString("step_key"), rs.getBoolean("requires_attachment"), rs.getBoolean("on_step"), rs.getInt("visas"), rs.getString("instead_of"), rs.getString("note"));
         }, args.toArray()).stream().filter(kept).toList();
 
         Map<UUID, PaymentLooks.Look> payments = looks.of(me, rows.stream().filter(r -> "CASH_MOVEMENT".equals(r.type())).map(Row::subject).toList());
@@ -143,7 +143,7 @@ public class DecisionQuery {
                 look == null ? null : look.source(), r.projectName(), r.askedBy(), r.since(), r.late(), r.stepName(), act,
                 proof == null ? null : papers.get(proof), proof != null, List.copyOf(check), can,
                 // DL4: only a payment, only a visa, nothing to check. An order has its lines to read first.
-                payment && look != null && "APPROVE".equals(act) && can && check.isEmpty() && r.insteadOf() == null, r.insteadOf());
+                payment && look != null && "APPROVE".equals(act) && can && check.isEmpty() && r.insteadOf() == null, r.insteadOf(), r.note());
     }
 
     /** The last version of each paper, only those this person may download. One question per folder, not per paper. */
