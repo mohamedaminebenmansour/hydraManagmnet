@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD.md` (twenty steps, T153).** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 25/12/2026: task **T182**, decision **D294** (D293 is T176), migration **V167**. The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 25/12/2026: task **T197** (T182 to T195 are the steps of `ROAD-2.md`), decision **D294** (D293 is T176), migration **V167**. The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -119,11 +119,25 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T174 | The ten road steps read again and played in the real app; what was wrong corrected (D282, V157) | account2 | done, PR 282 | `fix/ten-steps-review` | T166 |
 | T175 | Study: what the real papers teach on the voice, the material and the contracts (`docs/product/voice-and-contracts-2026-12/README.md`). Documents only | account2 | review | `docs/real-papers-voice-contracts` | — |
 | T176 | « À écouter »: « Dire », a WhatsApp file or share, « Noter un appel »; one person listens and makes the request or the problem (`docs/modules/field/a-ecouter.md`, D293) | account2 | review | `feature/voice-inbox` | T175 |
-| T177 | Facts of a subcontract beside its signed paper: start, days, late, notice, days to pay (page 4 §3) | — | todo, waits for the owner's yes | — | T175 |
-| T178 | Clock of material: message → days of notice → who waits for whom (page 4 §6) | — | todo | — | T176, T177 |
-| T179 | Contract models and clauses, PDF in French and Arabic (page 4 §4, §5) | — | todo | — | T177; lawyer before real use |
+| T177 | **Road step 30.** Facts of a subcontract beside its signed paper: start, days, late, notice, days to pay (page 4 §3) | — | todo | — | T175 |
+| T178 | **Road step 31.** Clock of material: message → days of notice → who waits for whom (page 4 §6) | — | todo | — | T176, T177 |
+| T179 | **Road step 33.** Contract models and clauses, PDF in French and Arabic (page 4 §4, §5) | — | todo | — | T177; lawyer before real use |
 | T180 | Personal link of a subcontractor: speak, see the answer | — | todo | — | T176, three who want it |
 | T181 | Trial of speech reading outside HYDRA (page 3 §5) | — | blocked: D160, consent | — | T176 |
+| T182 | **Road step 21.** One full day played with the voice on `main`, every fault corrected (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T183 | **Road step 22.** « Dire » and the WhatsApp share in the phone app, without network (server and `hydra_v0`) (`docs/product/ROAD-2.md`) | — | todo | — | T182, one Android phone |
+| T184 | **Road step 23.** « Prévenu tout de suite »: a notice on the phone, without name nor amount (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T185 | **Road step 24.** Fast listener: next message, « Confier à… », known speakers, likely twin (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T186 | **Road step 25.** Sounds in the file storage, delay of keeping, « Message privé » (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T187 | **Road step 26.** Speed: first download and lists, with a budget that CI refuses to pass (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T188 | **Road step 27.** Every address, view and table tried by the wrong person (with T80) (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T189 | **Road step 28.** Trial kit: « L'essai », « Un souci ? », one sheet per role (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T190 | **Road step 29.** Kept empty: faults of the first week of the trial (`docs/product/ROAD-2.md`) | — | todo | — | the trial |
+| T191 | **Road step 32.** « Relancer »: letters to client, supplier, subcontractor, with the proof (`docs/product/ROAD-2.md`) | — | todo | — | T176 |
+| T193 | **Road step 35.** Kept empty: faults of the month of the trial (`docs/product/ROAD-2.md`) | — | todo | — | the trial |
+| T194 | **Road step 40.** The second company (`docs/product/ROAD-2.md`) | — | todo | — | the trial |
+| T195 | **Road step 36.** The WhatsApp number of the company brings the voices alone (`docs/product/ROAD-2.md`) | — | todo | — | the trial, the lawyer, a number |
+| T196 | Review by every expert and the next twenty steps (`docs/product/ROAD-2.md`). Documents only | account2 | review | `docs/road-2` | T176 |
 | T42 | **Gates G0 (contract) and G7 (month close)** as ready workflow templates (`53` §6, `20` §9) | — | todo | — | T38 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -322,7 +336,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
-- **« À écouter » (account2, 2026-12-25)** — T176, D293, V166, branch `feature/voice-inbox`, cut from `docs/real-papers-voice-contracts`: one merge brings both. After the merge everybody signs in again once; then « Qui écoute ? » names one person. Left: try « Partager » of WhatsApp on a real Android phone (https, HYDRA installed); a message cannot be handed to a chosen person; the drawings `say.svg` and `danger.svg` are not in `hydra_v0` yet. Next free: T182, D294, V167.
+- **The next twenty steps (account2, 2026-12-25)** — T196, branch `docs/road-2`, cut from `feature/voice-inbox`, documents only. HYDRA lacks one real month, not modules: three steps are kept empty for what the trial finds. Block A (21 to 28) may start as soon as the owner gives the prompt of §8. T192 is not used. Next free: T197, D294, V167.
+- **« À écouter » (account2, 2026-12-25)** — T176, D293, V166, branch `feature/voice-inbox`, cut from `docs/real-papers-voice-contracts`: one merge brings both. After the merge everybody signs in again once; then « Qui écoute ? » names one person. Left: try « Partager » of WhatsApp on a real Android phone (https, HYDRA installed); a message cannot be handed to a chosen person; the drawings `say.svg` and `danger.svg` are not in `hydra_v0` yet. Next free: see above.
 - **Voice and contracts, a study (account2, 2026-12-25)** — T175, branch `docs/real-papers-voice-contracts`, documents only. Found: a real subcontract counts days from a message about material, and HYDRA keeps no start, days, penalty or notice of a subcontract. Proposed: « À écouter » first, then the facts of the contract, the clock, the models. Waits for the owner: yes or no to the order, five questions, lawyer. `private/` is now ignored by git: real names go there only.
 - **Road step 20 (account2, 2026-12-25)** — T159, D292, branch `feature/whole-file`. « Le dossier »: the whole trace of a payment on one page and in one PDF with its papers, from any record; « À regarder ce mois » for the gérant. Left: the client's money received has no dossier; the PDF is not signed or sealed (lawyer first). CI of PR 282 found one fault: V161 wrote `stock_balance_org` again without its protection between companies; V165 puts it back. Next free: T175, D293, V166.
 - **Road step 19 (account2, 2026-12-25)** — T158, D291, branch `feature/three-quantities`. Bordereau, done, due to the subcontractors and billed side by side; each gap in words, with the button that opens the draft. Left: nothing of the step; the gap is not repeated on the home page on purpose. Next free: T175, D292, V165.
