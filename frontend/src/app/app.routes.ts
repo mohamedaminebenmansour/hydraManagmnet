@@ -59,6 +59,8 @@ export const routes: Routes = [
         loadComponent: () => import('./features/periods/month-review.component').then(m => m.MonthReviewComponent) },
       { path: 'clotures', canActivate: [permGuard(PERM.PERIOD_CLOSE)],
         loadComponent: () => import('./features/periods/periods.component').then(m => m.PeriodsComponent) },
+      { path: 'mise-en-route', canActivate: [permGuard(PERM.ORG_SETTINGS)],
+        loadComponent: () => import('./features/start/start.component').then(m => m.StartComponent) },
       { path: 'entreprise', canActivate: [permGuard(PERM.ORG_SETTINGS)],
         loadComponent: () => import('./features/entreprise/entreprise.component').then(m => m.EntrepriseComponent) },
       { path: 'audit', canActivate: [permGuard(PERM.AUDIT_VIEW)],

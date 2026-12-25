@@ -50,6 +50,8 @@ export interface Home {
   othersWatch?: number;
   /** Absent for who holds no box and has no ticket to follow. */
   tickets?: HomeTickets | null;
+  /** « Mise en route » (T157), for who holds the settings, until its lines are answered. */
+  start?: { done: number; total: number } | null;
 }
 
 @Injectable({ providedIn: 'root' })

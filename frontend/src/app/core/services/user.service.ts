@@ -2,7 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, catchError, of } from 'rxjs';
 import { seen } from '@app/core/edition';
+import { ROLE_OPTIONS, roleVisual } from '@app/shared/hydra-design';
 import { HeldItem, UserCreate, UserDto, UserOptionDto, UserUpdate, RoleAssign, UserActivity, UserSummary } from '@app/core/models/user.model';
+
+export interface RoleOption { code: string; label: string; icon: string; color: string; soft: string }
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -16,6 +19,12 @@ export class UserService {
   /** GET /api/users/options — lightweight list for pickers. */
   options(): Observable<UserOptionDto[]> {
     return this.http.get<UserOptionDto[]>('/api/users/options');
+  }
+
+  /** Every role a person can be given, the ones of the company too; the list written in the screens forgot the storekeeper and the chef d'équipe (T157). */
+  roleOptions(): Observable<RoleOption[]> {
+    return this.http.get<{ code: string; label: string }[]>('/api/roles').pipe(
+      map(all => all.map(r => ({ ...roleVisual(r.code), code: r.code, label: r.label }))), catchError(() => of(ROLE_OPTIONS)));
   }
 
   /** GET /api/users/summary */

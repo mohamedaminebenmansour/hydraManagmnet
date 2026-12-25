@@ -33,6 +33,7 @@ export const ACTIONS: Record<string, string> = {
   OUVRAGE_CREATED: 'Ouvrage créé', OUVRAGE_UPDATED: 'Ouvrage modifié', OUVRAGE_DELETED: 'Ouvrage supprimé',
   BORDEREAU_IMPORTED: 'Bordereau importé', BORDEREAU_VERSION_CREATED: 'Version du bordereau créée', BORDEREAU_VERSION_ACTIVATED: 'Version du bordereau activée',
   LIST_IMPORTED: 'Liste Excel importée',
+  BANK_OPENING_TAKEN: 'Solde de départ d\'un compte repris', COMPANY_SIZE_STARTED: 'Mise en route : taille de l\'entreprise choisie', COMPANY_START_MARKED: 'Mise en route : ligne répondue', COMPANY_START_UNMARKED: 'Mise en route : ligne remise',
   SITE_START_SKIPPED: 'Dossier de départ : ligne pas nécessaire', SITE_START_RESTORED: 'Dossier de départ : ligne remise',
   BORDEREAU_ARTICLES_ANSWERED: 'Articles du bordereau confirmés',
   BORDEREAU_ARTICLES_ADDED: 'Articles ajoutés à la main',

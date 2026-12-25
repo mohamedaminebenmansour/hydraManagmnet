@@ -22,6 +22,7 @@ import tn.hydra.market.MarketQuery;
 import tn.hydra.market.claim.ClaimHome;
 import tn.hydra.market.delay.DelayHome;
 import tn.hydra.quality.site.SiteTestHome;
+import tn.hydra.start.CompanyStartService;
 import tn.hydra.subcontract.SubcontractHome;
 import tn.hydra.cash.payable.PayableQuery;
 import tn.hydra.purchase.FactureQuery;
@@ -61,8 +62,9 @@ public class HomeQuery {
     /** money, alerts (T29): absent without CASH_READ; sites: given instead of it, to who may open chantiers. */
     /** othersWatch: for the gérant, how many money alerts another person repairs (T29 shows him the red ones only). */
     /** tickets (T56): my cash tickets and the boxes I hold; absent for who has neither. */
+    /** start (T157): « Mise en route », for who holds the settings, until the six lines are answered. */
     public record Home(List<Line> lines, HomeMoneyQuery.Money money, List<Site> sites, List<AlertQuery.HomeAlert> alerts, int othersWatch,
-                       MyTicketsQuery.Mine tickets) {}
+                       MyTicketsQuery.Mine tickets, CompanyStartService.Progress start) {}
 
     /** What matters first among lines equally late: decide, money I hold, redo, pay, bank, receive, check, the rest. */
     static final List<String> ORDER = List.of("CASH_MOVEMENT", "PURCHASE_ORDER", "SITE_REQUEST", "SITE_NEED", "BANK_APPROVAL", "MONEY_CHECK", "MONEY_REQUEST", "PARTY_RIB", "CASH_GAP",
@@ -97,11 +99,13 @@ public class HomeQuery {
     private final MyTicketsQuery myCash;
     private final StartingBalanceQuery starts;
     private final PhoneSilence phones;
+    private final CompanyStartService companyStart;
 
     public HomeQuery(ToPriceQuery toPrice, JdbcTemplate jdbc, AppUserRepository users, MyActionsService actions, FactureQuery invoices, PayableQuery owed, BankLineQuery bank,
                      PurchaseOrderListService orders, TicketService tickets, VoucherQuery vouchers, PeriodCloseService periods,
                      HomeMoneyQuery money, AlertQuery alerts, SubcontractHome subcontracts, MarketQuery markets, DelayHome delays, LetterHome letters, ClaimHome claims, SiteTestHome siteTests, CheckQuery checks, HeldMoney held,
-                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones) {
+                     BlockersQuery blockers, CostQuery costs, MyTicketsQuery myCash, StartingBalanceQuery starts, PhoneSilence phones, CompanyStartService companyStart) {
+        this.companyStart = companyStart;
         this.phones = phones;
         this.starts = starts;
         this.blockers = blockers;
@@ -188,7 +192,7 @@ public class HomeQuery {
         return new Home(lines, readsMoney ? money.read(auth, me, toPay, toPay == null ? null : owed.due(me, "CASH_SUBMIT", null).left()) : null,
                 !readsMoney && can(auth, "PROJECT_READ") ? sites(me) : null,
                 watch == null ? null : watch.alerts(), watch == null ? 0 : watch.others(),
-                can(auth, "FIELD_CREATE") ? myCash.read(auth, me).orElse(null) : null);
+                can(auth, "FIELD_CREATE") ? myCash.read(auth, me).orElse(null) : null, can(auth, "ORG_SETTINGS") ? companyStart.progress(me) : null);
     }
 
     /** The lines of « Mes actions ». Who explains the bank gets one line for all its lines, not a second one for the old ones. */

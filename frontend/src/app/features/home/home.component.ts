@@ -33,6 +33,9 @@ const FIRST = 5;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="À faire aujourd'hui" [sub]="day">
+      @if (home()?.start; as s) {
+        <div class="card start"><hydra-list-row icon="start" title="Mise en route" [detail]="s.done + ' sur ' + s.total + ' : ce qui manque pour bien démarrer.'" link="/mise-en-route" /></div>
+      }
       @if (acts.tiles.length) { <app-home-shortcuts [tiles]="acts.tiles" [rest]="acts.rest" /> }
       <div class="cols">
         <section class="todo" aria-label="À faire" [attr.aria-busy]="loading()">
@@ -72,6 +75,7 @@ const FIRST = 5;
     </hydra-page>
   `,
   styles: `
+    .start { margin-bottom: var(--hy-4); }
     app-home-shortcuts { margin-bottom: var(--hy-5); }
     .cols { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--hy-4); }
     .todo, .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }

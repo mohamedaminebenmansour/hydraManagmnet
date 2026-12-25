@@ -8,7 +8,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { DrawerModule } from 'primeng/drawer';
 import { MessageService } from 'primeng/api';
 import { changedByOther } from '@app/core/edition';
-import { UserService } from '@app/core/services/user.service';
+import { RoleOption, UserService } from '@app/core/services/user.service';
 import { AccountService } from '@app/core/services/account.service';
 import { UserDto, UserActivity } from '@app/core/models/user.model';
 import { LeaveDialogComponent } from './leave-dialog.component';
@@ -82,7 +82,7 @@ import { userStatusVisual } from './user-status';
           @if (tab() === 'roles') {
             <div class="fields">
               <div class="role-list">
-                @for (r of roleOptions; track r.code) {
+                @for (r of roleOptions(); track r.code) {
                   <label class="role-item" [style.--rc-color]="r.color" [style.--rc-soft]="r.soft">
                     <input type="checkbox" [checked]="editRoles.has(r.code)" (change)="toggleRole(r.code)" />
                     <i class="pi {{ r.icon }}"></i>
@@ -246,7 +246,7 @@ export class UserPanelComponent {
   /** The person whose account is being closed. */
   leaving = signal<UserDto | null>(null);
 
-  roleOptions = ROLE_OPTIONS;
+  roleOptions = signal<RoleOption[]>(ROLE_OPTIONS);
 
   @Output() userChanged = new EventEmitter<UserDto>();
   @Output() tempPasswordShown = new EventEmitter<{ name: string; pw: string }>();
@@ -269,6 +269,7 @@ export class UserPanelComponent {
     this.fill(u);
     this.visible.set(true);
     this.tab.set('profil');
+    this.userService.roleOptions().subscribe(all => this.roleOptions.set(all));
     // The list may be an hour old: the form shows the account as it is now.
     this.userService.get(u.id).subscribe({ next: now => { if (this.user() === u && this.editFullName === u.fullName) this.fill(now); }, error: () => undefined });
   }

@@ -23,7 +23,7 @@ Working on a module? Open **its `README.md` only**, then the documents it names.
 | [`organization`](organization/README.md) | Entreprise et groupements | `/entreprise` |
 | [`period`](period/README.md) | Clôtures, Valider le mois | `/clotures`, `/clotures/:month` |
 | [`user`](user/README.md) | Utilisateurs, rôles, connexion | `/users`, `/roles`, `/mon-compte` |
-| [`platform`](platform/README.md) | Socle technique | `/`, `/audit`, `/evenements` |
+| [`platform`](platform/README.md) | Socle technique | `/`, `/audit`, `/evenements`, `/mise-en-route` |
 
 ## What is in a folder
 - `README.md` — start page: what it does, where the code is, rules not to break, what to read, next step.

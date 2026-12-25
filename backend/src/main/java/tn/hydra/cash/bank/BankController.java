@@ -37,6 +37,7 @@ import java.util.UUID;
  *   POST /api/bank/lines/{id}/match-group        one line for several operations (D154)
  *   POST /api/bank/lines/{id}/match | unmatch | create-movement | drop-proposal
  *   GET  /api/bank/deliveries                    another payment or invoice of the same delivery note (BL9)
+ *   POST /api/bank/accounts/{potId}/opening      the balance before the first statement enters HYDRA, once (T157)
  *   POST /api/bank/lines/{id}/reviewed           « Vu » on a movement created from the bank (PERIOD_CLOSE, D141)
  */
 @RestController
@@ -53,9 +54,12 @@ public class BankController {
     private final BankTwinFinder twins;
     private final BankUnseenQuery unseen;
     private final DeliveryRefs deliveries;
+    private final BankOpeningService openings;
 
     public BankController(BankImportService imports, BankReconcileService reconcile, BankLineQuery query,
-                          BankMatcher matcher, BankGroupFinder groups, BankUnseenQuery unseen, DeliveryRefs deliveries, BankTwinFinder twins) {
+                          BankMatcher matcher, BankGroupFinder groups, BankUnseenQuery unseen, DeliveryRefs deliveries, BankTwinFinder twins,
+                          BankOpeningService openings) {
+        this.openings = openings;
         this.twins = twins;
         this.deliveries = deliveries;
         this.groups = groups;
@@ -88,6 +92,11 @@ public class BankController {
         return imports.importFile(auth, potId, bytes(file), file.getOriginalFilename(),
                 new BankImportService.ImportRequest(profile, openingBalance, forceReason));
     }
+
+    /** T157: the same right as the starting balance of a box, a decision on money that no statement line shows. */
+    @PostMapping("/accounts/{potId}/opening")
+    @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE') and hasAuthority('PERM_CASH_GAP_DECIDE')")
+    public BankOpeningService.Opening takeOpening(@PathVariable UUID potId, Authentication auth) { return openings.take(imports.me(auth), potId); }
 
     @GetMapping("/accounts")
     @PreAuthorize("hasAuthority('PERM_BANK_RECONCILE')")

@@ -68,8 +68,8 @@ class SiteStartQuery {
         }, project, org);
     }
 
-    /** The circuits of this chantier: those switched on for it, or all the active ones when nothing was chosen (the rule of RolesNeeded). */
-    /** Only the circuits that would wait: since T163 a level nobody holds is passed over in a circuit with a way, and its last visa is never empty. */
+    /** The circuits of this chantier: those switched on for it, or all the active ones when nothing was chosen (the rule of RolesNeeded).
+     *  Only the circuits that would wait: since T163 a level nobody holds is passed over in a circuit with a way, and its last visa is never empty. */
     private State visas(UUID org, UUID project) {
         List<String> roles = jdbc.queryForList("""
                 select distinct coalesce((select r.label from role r where r.code = s.assignee_role and (r.org_id is null or r.org_id = ?) order by r.org_id nulls last limit 1), s.assignee_role)
