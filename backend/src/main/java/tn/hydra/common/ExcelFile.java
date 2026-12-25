@@ -6,6 +6,7 @@ import tn.hydra.exception.BadRequestException;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -29,6 +30,13 @@ public final class ExcelFile {
         } catch (IOException | RuntimeException e) {
             throw new BadRequestException("FILE_UNREADABLE", "Ce fichier Excel ne peut pas être lu. Enregistrez-le en .xlsx ou en CSV et réessayez.");
         }
+    }
+
+    /** The same file, once its size is known. */
+    public static InputStream checked(InputStream file) throws IOException {
+        byte[] data = file.readAllBytes();
+        check(data);
+        return new ByteArrayInputStream(data);
     }
 
     public static void check(byte[] data) {

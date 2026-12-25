@@ -84,17 +84,13 @@ public class ControleExcelReader {
     public ControleImportFile.ImportFile read(InputStream xlsx, String sourceName,
                                               LocalDate today, LocalDateTime now) {
         if (names.missing()) {
-            throw new BusinessRuleException("IMPORT_NAMES", "Le fichier privé des noms (feuilles, projets, "
-                    + "sous-traitants) n'est pas installé sur le serveur. Voir docs/controle/NOMS-PRIVES.md.");
+            throw new BusinessRuleException("IMPORT_NAMES", "Le fichier privé des noms (feuilles, projets, sous-traitants) n'est pas installé sur le serveur. Voir docs/controle/NOMS-PRIVES.md.");
         }
         XSSFWorkbook wb;
         try {
-            byte[] data = xlsx.readAllBytes();
-            tn.hydra.common.ExcelFile.check(data);
-            wb = new XSSFWorkbook(new java.io.ByteArrayInputStream(data));
-        } catch (tn.hydra.exception.BadRequestException e) {
-            throw e;
+            wb = new XSSFWorkbook(ExcelFile.checked(xlsx));
         } catch (Exception e) {
+            if (e instanceof tn.hydra.exception.BadRequestException tooBig) throw tooBig;
             throw new BusinessRuleException("IMPORT_FORMAT", "Le fichier Excel ne peut pas être lu.");
         }
         try (wb) {
