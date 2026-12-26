@@ -6,7 +6,7 @@
 Every balance typed at the start carries the mark « Solde de départ non vérifié ». A person removes the marks one by one. Click budget (DS-03): 1 from the home page to the list, 3 for one balance (open, write the paper, « Les montants sont justes »).
 
 ## 2. Rules
-- **SV1 — The mark is the default.** No row in `starting_check` means « non vérifié ». It shows on the contract, the market, the box or bank, and in one line on the dashboard and « Vue d'ensemble » for all the balances the person sees.
+- **SV1 — The mark is the default.** No row in `starting_check` means « non vérifié ». It shows on the contract, the market, the box or bank, and in one line on the dashboard and « Caisses » for all the balances the person sees.
 - **SV2 — Four kinds**: start of a subcontractor's contract, start of a client market, opening gap of a box, balance typed at the first bank statement (a statement that gives its own balance is a proof: it is not in the list).
 - **SV3 — Another person.** Who typed the balance may not verify it, except the owner of the company, who may be alone. The right is the one that already decides on this balance: `SUBCONTRACT_VALIDATE`, `MARKET_ISSUE`,
   `CASH_GAP_DECIDE`, `BANK_RECONCILE`, on the chantiers the person sees.
