@@ -23,6 +23,7 @@ Nothing is deleted in this step. Two tabs of « Entreprise », for the gérant o
 | PA8 | One download at a time in a company. The same request sent twice is one request |
 | PA9 | The history says who took the data, when, how many lines and files. All the owners see the list of the downloads |
 | PA10 | A text too long for an Excel cell (32 767 signs) goes whole into `textes/`, and the cell says where. A list too long for a sheet goes on in the next one |
+| PA11 | A voice marked « Message privé » stays out: nobody hears it before the gérant puts it back (SK1 of `../field/sons-gardes.md`). LISEZ-MOI.txt says how many there are. Found and corrected in the review of 26/12/2026 |
 
 ## Rules: the support
 | Rule | What HYDRA does |

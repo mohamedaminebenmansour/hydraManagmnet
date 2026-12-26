@@ -7,7 +7,7 @@ Write each problem in « Un souci sur cette page ? », at the bottom of the page
 ## Before
 | | |
 |---|---|
-| 1 | Say yes, and the pull requests are opened. Merge them **in this order**: `chore/everything-together`, `feature/invented-month`, `fix/invented-month-faults`, `feature/what-is-missing-before`, `feature/remind-by-letter`, `feature/contract-models`, `feature/given-against-laid`, `feature/margin-per-price`, `feature/leave-and-support`, `chore/the-proof`. Wait for the green mark of GitHub each time. |
+| 1 | Say yes, and the pull requests are opened. Merge them **in this order**: `chore/everything-together`, `feature/invented-month`, `fix/invented-month-faults`, `feature/what-is-missing-before`, `feature/remind-by-letter`, `feature/contract-models`, `feature/given-against-laid`, `feature/margin-per-price`, `feature/leave-and-support`, `chore/the-proof`, then the correction of the review `fix/private-voice-in-download`. Wait for the green mark of GitHub each time. |
 | 2 | Before the first one, make a backup of the test database. Nothing is deleted by these steps, but a backup costs two minutes. |
 
 ## With your hands
@@ -24,7 +24,7 @@ Write each problem in « Un souci sur cette page ? », at the bottom of the page
 | 9 | « Coûts », « Marge par prix » | Take one chantier you know by heart. Look at the three worst prices | You agree with them. If not, open the line: the cost has no article, or the wrong one |
 | 10 | « Clôtures », last month | Read what is missing, type the totals of your Excel | The same total. If one differs, write to me the name of the line, not the amount |
 | 11 | « Entreprise », « Mes données » | Download everything, open two lists in Excel on your computer | Accents, dates and amounts are right. Then **put this file in a safe place**: it holds everything |
-| 12 | « Entreprise », « Support » | Open for 1 hour, read the code by phone to a colleague at home | They read, they cannot write. After the hour they are out |
+| 12 | « Entreprise », « Support » | Open for 2 hours (the shortest), read the code by phone to a colleague at home, then press « Fermer » | They read, they cannot write. Once closed, their next page says that it is ended |
 
 ## With other people
 | # | Who | What |

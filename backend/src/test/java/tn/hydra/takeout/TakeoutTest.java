@@ -127,6 +127,24 @@ class TakeoutTest extends WebCompany {
         assertThat(jdbc.queryForList("select action from event_log where org_id = ?", String.class, org)).contains("DATA_TAKEOUT_ASKED", "DATA_TAKEN_OUT");
     }
 
+    /** SK1 of docs/modules/field/sons-gardes.md: nobody hears a private message, the gérant neither, before he puts it back. The download is one more door. */
+    @Test
+    void aPrivateVoice_staysOut_andTheReadMeSaysIt() throws Exception {
+        String gerant = signIn(gerantId), voices = "/api/voices";
+        byte[] family = ("OggS" + "family".repeat(20)).getBytes(StandardCharsets.UTF_8), work = ("OggS" + "work".repeat(20)).getBytes(StandardCharsets.UTF_8);
+        String hidden = null;
+        for (byte[] sound : List.of(family, work)) {
+            String m = text(ok(form(gerant, voices, "message", "{\"id\":\"" + UUID.randomUUID() + "\",\"projectId\":\"" + site + "\",\"source\":\"WHATSAPP\",\"senderName\":\"Personne A\"}",
+                    "files", List.of(new Sent("PTT.opus", "audio/ogg", sound)))), "$.id");
+            if (hidden == null) hidden = voices + "/" + m + "/parts/" + id("select id from site_message_part where message_id = ?::uuid and sha256 is not null", m);
+        }
+        ok(post(gerant, hidden + "/hide", "{\"text\":\"Il parle de sa famille\"}"));
+
+        Map<String, byte[]> zip = open(take(gerant));
+        assertThat(zip.values()).noneMatch(b -> java.util.Arrays.equals(b, family)).anyMatch(b -> java.util.Arrays.equals(b, work));
+        assertThat(new String(zip.get("LISEZ-MOI.txt"), StandardCharsets.UTF_8)).contains("MESSAGES PRIVÉS : 1").doesNotContain("FICHIERS ABSENTS");
+    }
+
     @Test
     void onlyTheGerant_withThePassword_andForTenMinutes() throws Exception {
         String gerant = signIn(gerantId), finance = signIn(user("FINANCE", false)), almost = signIn(user("OWNER", false));     // every right, but not the gérant

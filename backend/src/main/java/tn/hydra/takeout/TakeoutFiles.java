@@ -21,7 +21,7 @@ class TakeoutFiles {
               from document_revision r join document d on d.id = r.document_id left join doc_folder f on f.id = d.folder_id left join project p on p.id = f.project_id where d.org_id = :org
              union all
             select s.id, 'Message vocal', 'sons', coalesce('Message du ' || to_char(s.created_at at time zone 'Africa/Tunis', 'DD/MM/YYYY HH24:MI'), ''), 'message', s.storage_key, 'site_message_part'
-              from site_message_part s where s.org_id = :org and s.erased_at is null and (s.storage_key is not null or s.content is not null)
+              from site_message_part s where s.org_id = :org and s.erased_at is null and s.hidden_at is null and (s.storage_key is not null or s.content is not null)
              union all
             select a.id, 'Réponse de vive voix', 'sons', 'Réponse du ' || to_char(a.created_at at time zone 'Africa/Tunis', 'DD/MM/YYYY HH24:MI'), 'reponse', null, 'answer_voice'
               from answer_voice a where a.org_id = :org and a.content is not null
@@ -36,6 +36,9 @@ class TakeoutFiles {
         this.jdbc = jdbc;
         this.storage = storage;
     }
+
+    /** « Message privé » (SK1, sons-gardes.md): nobody hears it, the gérant neither, before he puts it back. So it stays out, and LISEZ-MOI.txt says how many. */
+    int hidden(UUID org) { return jdbc.queryForObject("select count(*) from site_message_part where org_id = ? and hidden_at is not null and erased_at is null", Integer.class, org); }
 
     int count(UUID org) { return jdbc.queryForObject("select count(*) from (" + of(org) + ") f", Integer.class); }
 

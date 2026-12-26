@@ -171,6 +171,8 @@ public class TakeoutService {
             t.append("\r\nFICHIERS ABSENTS : ").append(missing.size()).append(". HYDRA connaît leur nom, mais le stockage ne les a plus.\r\n");
             missing.forEach(m -> t.append("  ").append(m).append("\r\n"));
         }
+        int hidden = files.hidden(me.getOrgId());
+        if (hidden > 0) t.append("\r\nMESSAGES PRIVÉS : ").append(hidden).append(". Ces sons ne sont pas dans ce dossier. Pour en prendre un, remettez-le d'abord dans « À écouter ».\r\n");
         return t.append("\r\nCe qui n'est pas dans ce dossier, exprès : les mots de passe, les codes, les clés des téléphones et des navigateurs,\r\n")
                 .append("et les listes du logiciel qui sont les mêmes pour toutes les entreprises.\r\nRien n'a été effacé dans HYDRA.\r\n").toString();
     }
