@@ -23,7 +23,7 @@ export function checkLink(code: string, month = '', target: string | null = null
     case 'BANK_UNEXPLAINED': return { path: '/tresorerie/a-expliquer', query: {}, label: 'Expliquer les lignes' };
     case 'NOT_AT_BANK': return { path: '/tresorerie/non-vues', query: {}, label: 'Voir les opérations' };
     case 'NO_INVOICE': return { path: '/tresorerie/a-payer/sans-facture', query: {}, label: 'Lier les factures' };
-    case 'TRANSIT_OPEN': case 'DRAFT_LEFT': return { path: '/tresorerie', query: {}, label: 'Voir les opérations' };
+    case 'TRANSIT_OPEN': case 'DRAFT_LEFT': return { path: '/tresorerie/caisses', query: {}, label: 'Voir les caisses' };
     case 'NO_RIB': return { path: '/tresorerie/parties', query: {}, label: 'Voir les tiers' };
     case 'FIELD_TODO': return { path: '/terrain', query: { status: 'PENDING' }, label: 'Vérifier les saisies' };
     case 'COST_TODO': return { path: '/couts/depenses', query: { place: 'TODO' }, label: 'Imputer les dépenses' };
@@ -153,7 +153,7 @@ export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForc
     .muted { color: var(--hy-ink-2); margin: 0; }
     .box { margin: 0; border: 1px solid; border-radius: var(--hy-r); padding: 10px 14px; display: flex; flex-wrap: wrap; gap: var(--hy-2); justify-content: space-between; }
     .box i { margin-inline-end: 4px; }
-    .box a { font-weight: 600; color: inherit; }
+    .box a { font-weight: 600; color: var(--hy-brand-strong); }
     .ok { border-color: var(--hy-ok); background: var(--hy-ok-soft); color: var(--hy-ok); justify-content: flex-start; align-items: center; }
     .bad { border-color: var(--hy-bad); background: var(--hy-bad-soft); color: var(--hy-bad); }
     .warn { border-color: var(--hy-wait); background: var(--hy-wait-soft); color: var(--hy-wait); }

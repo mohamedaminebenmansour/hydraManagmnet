@@ -66,7 +66,7 @@ const LAST_PROJECT = 'hydra.costs.lastProject';
             se classent par nature. Les lots apparaissent dès qu'un bordereau est activé.</p>
         }
         @if (s.unpricedOrders > 0) {
-          <p class="note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ s.unpricedOrders }} bon(s) de commande sans prix :
+          <p class="note"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ s.unpricedOrders }} {{ s.unpricedOrders > 1 ? 'bons' : 'bon' }} de commande sans prix :
             l'engagé est plus bas que la réalité.</p>
         }
         <div class="wrap" [class.busy]="loading()">

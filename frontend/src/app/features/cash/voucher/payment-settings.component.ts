@@ -46,7 +46,7 @@ const print = (s: PaySettings) => JSON.stringify({ ...s, footer: s.footer || nul
           <details class="mode" [class.off]="!m.active" [open]="!m.id">
             <summary>
               <strong>{{ m.label || 'Nouveau mode' }}</strong>
-              <span class="muted">{{ proofLabel(m) }} · {{ m.fields.length }} champ(s)</span>
+              <span class="muted">{{ proofLabel(m) }} · {{ m.fields.length }} {{ m.fields.length > 1 ? 'champs' : 'champ' }}</span>
               @if (!m.active) { <span class="tag">Masqué</span> }
             </summary>
             <div class="grid">

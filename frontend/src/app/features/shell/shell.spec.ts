@@ -46,7 +46,7 @@ describe('ShellComponent', () => {
     await open(['PROJECT_READ', 'CASH_READ', 'CASH_SUBMIT'], '/tresorerie/a-payer');
     expect(all('app-side-nav .place span')).toEqual(['Accueil', 'Chantiers', 'Argent']);
     expect(all('app-side-nav .on')).toEqual(['Argent']);
-    expect(all('hydra-tabs .line a')).toEqual(['À payer', 'Caisses', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes', 'Vue d\'ensemble']);
+    expect(all('hydra-tabs .line a')).toEqual(['À payer', 'Caisses', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes']);
     expect(all('hydra-tabs .on')).toEqual(['À payer']);
     expect(all('hydra-tab-groups a')).toEqual(['Chaque jour', 'Contrôler', 'Décider']);
     expect(all('hydra-tab-groups .on')).toEqual(['Chaque jour']);
@@ -170,7 +170,7 @@ describe('ShellComponent', () => {
     expect(all('app-page-finder .on')[0]).toContain('(Trésorerie)');
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
     await tick();
-    expect(TestBed.inject(Router).url).toBe('/tresorerie');
+    expect(TestBed.inject(Router).url).toBe('/tresorerie/caisses');
     expect(one<HTMLDialogElement>('app-page-finder dialog').open).toBeFalse();
   });
 });

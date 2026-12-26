@@ -94,9 +94,9 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
     const all = owner.find(p => p.code === 'argent')!;
     expect(all.pages.filter(p => !p.tab.group || p.tab.more).map(p => p.path)).toEqual([]);
     expect(Object.fromEntries(groupsOf(all).map(g => [g.label, g.pages.map(p => p.tab.label)]))).toEqual({
-      'Chaque jour': ['À payer', 'Caisses', 'Banque', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes', 'Vue d\'ensemble'],
+      'Chaque jour': ['À payer', 'Caisses', 'Banque', 'Bons pour paiement', 'Relevés de caisse', 'Avances ouvertes'],
       'Contrôler': ['État des comptes', 'Fin de mois', 'Contrôle Excel', 'Deux preuves', 'À regarder', 'Comptages de caisse', 'Écarts de caisse', 'Retenues à la source'],
-      'Décider': ['Où va l\'argent', 'Prévision', 'Espace Finance', 'Tiers'],
+      'Décider': ['Où va l\'argent', 'Prévision', 'Tiers'],
     });
     for (const perms of Object.values(ROLES).filter(r => r.includes('CASH_READ'))) {
       expect(groupsOf(argent(perms)).flatMap(g => g.pages).length).toBe(argent(perms).pages.length);
@@ -121,8 +121,8 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
   it('knows the place of an address, also for a fiche', () => {
     const at = (url: string) => { const f = locate(owner, url); return f && `${f.place.label} / ${f.page.tab.label}${f.exact ? '' : ' / fiche'}`; };
     expect(at('/')).toBe('Accueil / Aujourd\'hui');
-    expect(at('/tresorerie?page=2')).toBe('Argent / Vue d\'ensemble');
-    expect(at('/tresorerie/operations/12')).toBe('Argent / Vue d\'ensemble / fiche');
+    expect(at('/tresorerie?page=2')).toBe('Argent / Caisses');
+    expect(at('/tresorerie/operations/12')).toBe('Argent / Caisses / fiche');
     expect(at('/tresorerie/caisses/12')).toBe('Argent / Caisses / fiche');
     expect(at('/stock/receptions/4')).toBe('Achats / Réceptions / fiche');
     expect(at('/tresorerie/a-payer/sans-facture')).toBe('Argent / À payer');   // a tab inside the page: those of the place stay
@@ -134,8 +134,8 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
 
   it('finds a page by its new name, its old name, without accents', () => {
     const find = (q: string) => searchPages(owner, q).map(f => f.path);
-    expect(find('trésorerie')[0]).toBe('/tresorerie');
-    expect(find('TRESORERIE')[0]).toBe('/tresorerie');
+    expect(find('trésorerie')[0]).toBe('/tresorerie/caisses');
+    expect(find('TRESORERIE')[0]).toBe('/tresorerie/caisses');
     expect(find('materiel')).toEqual(['/stock']);
     expect(find('expliquer')).toEqual(['/tresorerie/a-expliquer']);
     expect(find('mes actions')).toEqual(['/mes-actions']);

@@ -5,10 +5,7 @@
  *
  *  Routes → Screens → APIs
  *
- *  /tresorerie                     CashHubComponent
- *      GET  /api/cash/pots         (loadPots into shared cache)
- *      GET  /api/parties           (loadParties into shared cache)
- *      POST /api/cash/pots/ensure-company   (calm no-op if exists)
+ *  /tresorerie, /tresorerie/finance   open /tresorerie/caisses (T223, one page of balances)
  *
  *  /tresorerie/caisses             PotListComponent
  *      GET  /api/cash/pots

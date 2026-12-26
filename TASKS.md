@@ -164,7 +164,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T220 | **Road 3, step 7.** Settings of the company in four groups (`docs/product/ROAD-3.md`) | claude | review | `feature/settings-four-groups` | T219 |
 | T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | review | `feature/one-window` | T220 |
 | T222 | **Road 3, step 9.** Every list complete: Excel and pages (`docs/product/ROAD-3.md`) | claude | review | `feature/complete-lists` | T221 |
-| T223 | **Road 3, step 10.** One page of balances, last design faults (`docs/product/ROAD-3.md`) | claude | todo | — | T222 |
+| T223 | **Road 3, step 10.** One page of balances, last design faults (`docs/product/ROAD-3.md`) | claude | review | `feature/one-money-page` | T222 |
 | T224 | **Road 3, step 11.** The touch pointage in the phone app (`docs/product/ROAD-3.md`) | — | todo | — | T223 |
 | T225 | **Road 3, step 12.** Advances given to a person beside the days worked, never a pay (`docs/product/ROAD-3.md`) | — | todo | — | T224 |
 | T226 | **Road 3, step 13.** Import people and the first month from an Excel (`docs/product/ROAD-3.md`) | — | todo | — | T225 |
@@ -374,6 +374,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 3 (claude, 26/12/2026): T214 to T233, asked by the owner: « study the design, pointage and all details, twenty new steps, make the first ten ».** Each branch is cut from the one before, after T213.
+- **T223: branch `feature/one-money-page`.** One page of balances: « Caisses » took « Vue d'ensemble » and « Espace Finance »; the last design faults seen are corrected (FAULTS-SEEN.md is empty).
 - **T222: branch `feature/complete-lists`.** Journal, Emplacements, Registre and Utilisateurs: pages, total and Excel written by the server; `listState` for every list page; « Coûts par lot » as cards on a phone.
 - **T221: branch `feature/one-window`.** One style file (`styles/_windows.scss`): the 28 PrimeNG windows look and close like `hydra-panel`, with the word « Fermer », and take the whole screen on a phone.
 - **T220: branch `feature/settings-four-groups`.** « Entreprise »: four groups beside the setting, a list on a phone; the addresses « ?onglet= » still open; the paper only with identity, address, bank, logo. Two recorded stories open the setting by its address.

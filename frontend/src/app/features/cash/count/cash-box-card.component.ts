@@ -47,7 +47,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
           }
           @if (b.openGaps > 0) {
             <a [routerLink]="'/tresorerie/ecarts'" [queryParams]="{ state: 'OPEN', potId: b.potId }">
-              <i class="pi pi-hourglass" aria-hidden="true"></i> {{ b.openGaps }} écart(s) à décider</a>
+              <i class="pi pi-hourglass" aria-hidden="true"></i> {{ b.openGaps }} {{ b.openGaps === 1 ? 'écart' : 'écarts' }} à décider</a>
           }
         </div>
         @if (!b.holderName) {

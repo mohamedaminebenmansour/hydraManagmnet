@@ -30,7 +30,6 @@ import { MyBoxCardComponent } from './my-box-card.component';
   styles: `
     app-my-box-card + app-my-box-card { margin-top: var(--hy-4); }
     p { color: var(--hy-ink-2); }
-    @media (max-width: 860px) { hydra-button[action] { width: 100%; min-height: var(--hy-touch-site); } }
   `,
 })
 export class MyBoxComponent {

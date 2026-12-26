@@ -32,6 +32,8 @@ public class MonthChecks {
 
     /** level: BLOCK (the gérant may go on with a reason), REASON (who closes writes one, T42) or WARN. code also tells the screen where to fix it, and target the one record when there is only one. */
     public record Check(String code, String level, String message, long count, UUID target) {
+        public Check { message = tn.hydra.common.Plural.say(message); }
+
         Check(String code, String level, String message, long count) { this(code, level, message, count, null); }
     }
 
@@ -75,8 +77,8 @@ public class MonthChecks {
                    and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)
                 """, orgId, month, next, projectId, projectId);
         if (transit > 0) {
-            out.add(block("TRANSIT_OPEN", transit + " envoi(s) d'argent de " + PeriodCloseService.monthLabel(month)
-                    + " ne sont pas encore reçus. Confirmez la réception ou annulez l'envoi avant de clôturer.", transit));
+            out.add(block("TRANSIT_OPEN", "Envois d'argent de " + PeriodCloseService.monthLabel(month)
+                    + " pas encore reçus : " + transit + ". Confirmez la réception ou annulez l'envoi avant de clôturer.", transit));
         }
         // V1.4 (D144): gaps to decide and boxes to count.
         for (CashCountRules.Problem p : counts.beforeClosing(orgId, month, projectId)) {
@@ -92,7 +94,7 @@ public class MonthChecks {
             long n = bank == null ? 0 : (Long) bank[0];
             if (n > 0) {
                 out.add(block("BANK_UNEXPLAINED", n + " ligne(s) bancaire(s) de " + PeriodCloseService.monthLabel(month)
-                        + " restent à expliquer (total " + tnd((BigDecimal) bank[1]) + " TND). Rapprochez-les avant de clôturer.", n));
+                        + " à expliquer (total " + tnd((BigDecimal) bank[1]) + " TND). Rapprochez avant de clôturer.", n));
             }
         }
         if (projectId == null) proofs(out, me, month, true);
@@ -156,7 +158,7 @@ public class MonthChecks {
         UUID orgId = me.getOrgId();
         List<Check> out = new ArrayList<>();
         LocalDate next = month.plusMonths(1);
-        money(out, "DRAFT_LEFT", " opération(s) en brouillon dans ce mois : elles ne pourront plus être validées à cette date", """
+        money(out, "DRAFT_LEFT", " opération(s) en brouillon dans ce mois : après la clôture, plus de validation à cette date", """
                 select count(*), coalesce(sum(m.amount), 0) from cash_movement m
                  where m.org_id = ? and m.movement_date >= ? and m.movement_date < ? and m.status = 'DRAFT'
                    and (?::uuid is null or hydra_cash_project(m.project_id, m.from_pot_id, m.to_pot_id) = ?::uuid)

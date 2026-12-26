@@ -36,7 +36,7 @@ const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '',
           @if (wrong()) { <p class="bad" role="alert">{{ wrong() }}</p> }
           <hydra-button kind="main" icon="ok" label="Enregistrer les règles" [disabled]="!!wrong()" [busy]="busy()" (press)="save()" />
         }
-        <h3>Modèles de courrier</h3>
+        <details [open]="!!editing()"><summary>Modèles de courrier ({{ models().length }})</summary>
         <ul>
           @for (m of models(); track m.id) { <li [class.off]="!m.active"><span><strong>{{ m.label }}</strong><small>{{ m.active ? m.subject : 'Plus proposé' }}</small></span><hydra-button icon="sign" label="Modifier" (press)="pick(m)" /></li> }
         </ul>
@@ -53,14 +53,20 @@ const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '',
           <div class="acts"><hydra-button icon="ok" [label]="editing() ? 'Enregistrer le modèle' : 'Ajouter le modèle'" [disabled]="!modelOk()" [busy]="busy()" (press)="saveModel()" />
             @if (editing()) { <hydra-button label="Retour" (press)="pick(null)" /> }</div>
         </section>
+        </details>
       </div>
     </hydra-panel>
   `,
   styles: `
     .form { display: grid; gap: var(--hy-4); }
     .form > hydra-button { justify-self: start; }
-    h3, p, ul { margin: 0; }
-    h3 { font-size: var(--hy-text); }
+    p, ul { margin: 0; }
+    details { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); }
+    summary { display: flex; align-items: center; min-height: var(--hy-touch); padding: 0 var(--hy-3); font-weight: 600; cursor: pointer; }
+    summary::before { content: '+'; width: 1.4em; color: var(--hy-brand); font-size: var(--hy-text-l); }
+    details[open] > summary::before { content: '−'; }
+    summary:focus-visible { outline: 3px solid var(--hy-focus); }
+    details ul { padding: 0 var(--hy-3); }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-4) var(--hy-3); align-items: start; }
     .num { text-align: end; }
     .bad { color: var(--hy-bad); }
@@ -68,7 +74,7 @@ const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '',
     li { display: flex; justify-content: space-between; align-items: center; gap: var(--hy-3); padding: var(--hy-2) 0; border-bottom: 1px solid var(--hy-line); }
     li.off { opacity: .6; }
     small { display: block; color: var(--hy-ink-2); font-size: var(--hy-text-s); }
-    .model { display: grid; gap: var(--hy-3); padding: var(--hy-3); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); }
+    .model { display: grid; gap: var(--hy-3); padding: var(--hy-3); }
     .tick { display: flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); }
     .tick input { width: 20px; height: 20px; margin: 0; }
     .acts { display: flex; flex-wrap: wrap; gap: var(--hy-2); }

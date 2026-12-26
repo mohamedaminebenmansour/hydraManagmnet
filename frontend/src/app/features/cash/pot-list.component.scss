@@ -66,3 +66,12 @@
 
 .pc-arrow { color: var(--hy-ink-2); font-size: var(--hy-text-l); }
 
+
+
+.total {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--hy-1) var(--hy-4);
+  margin: var(--hy-3) 0; color: var(--hy-ink-2);
+  strong { font-size: var(--hy-title); color: var(--hy-ink); font-variant-numeric: tabular-nums; }
+}
+.no-central { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hy-2); margin: 0 0 var(--hy-3); }
+app-waiting-payments { margin-top: var(--hy-5); }

@@ -17,7 +17,7 @@ import { StatusComponent } from './status.component';
     <ng-template #content>
       @if (icon(); as i) { <span class="ic"><hydra-icon [name]="i" /></span> }
       <span class="text">
-        <span class="words"><strong>{{ title() }}</strong>@if (detail()) { <em>{{ detail() }}</em> }</span>
+        <span class="words"><strong><bdi>{{ title() }}</bdi></strong>@if (detail()) { <em>{{ detail() }}</em> }</span>
         @if (late()) { <hydra-status tone="bad" [label]="late()" /> }
       </span>
       @if (count() != null) { <span class="n">{{ count() }}</span> }

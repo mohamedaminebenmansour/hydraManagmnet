@@ -66,4 +66,4 @@ main { flex: 1; min-width: 0; padding: var(--hy-5); outline: 0; }
   main { padding: var(--hy-4) var(--hy-3) calc(72px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { aside { transition: none; } }
-@media print { aside, header, .bottom, .groups, .tabs, .trouble { display: none; } }
+@media print { .skip, .storage-banner, aside, header, .bottom, .groups, .tabs, .trouble { display: none; } }

@@ -121,7 +121,7 @@ export interface StatusLook { label: string; icon: string; color: string; soft: 
                     @case ('money') { <td class="num" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ money(r[c.key]) }}</td> }
                     @case ('num') { <td class="num" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ r[c.key] ?? 0 }}</td> }
                     @case ('mono') { <td class="mono" [class]="card()[c.key] ?? 'rest'" [attr.data-label]="c.label">{{ r[c.key] || '—' }}</td> }
-                    @default { <td [class]="card()[c.key] ?? 'rest'" [class.two]="c.sub" [attr.data-label]="c.label"><span>{{ r[c.key] || '—' }}@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
+                    @default { <td [class]="card()[c.key] ?? 'rest'" [class.two]="c.sub" [attr.data-label]="c.label"><span><bdi>{{ r[c.key] || '—' }}</bdi>@if (c.sub && r[c.sub]) { <small>{{ r[c.sub] }}</small> }</span></td> }
                   }
                 }
                 @if (columns().length > cardSize()) {

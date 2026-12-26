@@ -1,5 +1,5 @@
 import { balanceText, mapBalance, mapStatementLine, potDirection } from '@app/core/models/cash.model';
-import { totalText } from './cash-hub.component';
+import { totalText } from './total-text';
 import { loginError } from '@app/features/login/login.component';
 import { factureMissing } from '@app/features/stock/facture-form.component';
 import { moneyCell } from '@app/shared/list/grid.component';
