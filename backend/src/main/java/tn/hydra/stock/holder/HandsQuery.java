@@ -32,10 +32,10 @@ public class HandsQuery {
 
     /**
      * laid, toExplain: null when nobody wrote how much one unit of the work needs (EM5): then nothing is compared. laidUntil: the last validated situation.
-     * state: UNKNOWN, LEFT (above the tolerance), SMALL (under it), OVER (more laid than received), OK.
+     * tolerance: % of what was given, of the family when it has one (ownTolerance), otherwise of the company (T41 GL2). state: UNKNOWN, LEFT (above the tolerance), SMALL (under it), OVER (more laid than received), OK.
      */
     public record Row(UUID holderId, UUID partyId, String party, UUID projectId, String project, UUID itemId, String item, String unit, BigDecimal received, BigDecimal returned,
-                      BigDecimal explained, BigDecimal laid, LocalDate laidUntil, BigDecimal toExplain, String state) {}
+                      BigDecimal explained, BigDecimal laid, LocalDate laidUntil, BigDecimal toExplain, String state, BigDecimal tolerance, boolean ownTolerance) {}
 
     public record Page(List<Row> items, long total, int page, int size) {}
 
@@ -49,7 +49,7 @@ public class HandsQuery {
 
     /** toConfirm: a delivery that he signed alone and nobody of ours confirmed. canReturn, canExplain: the rights of the person who looks. */
     public record One(UUID id, UUID partyId, String party, UUID projectId, String project, List<Row> rows, List<Act> acts, List<Store> stores, int toConfirm, boolean canReturn, boolean canExplain,
-                      boolean canWriteNeed) {}
+                      boolean canWriteNeed, List<HandsWorks.Detail> details, BigDecimal tolerance) {}
 
     /** On his account: the lines that need a look, and how many have no need written. holderId null: he never had anything. */
     public record Summary(UUID holderId, List<Row> open, int unknown, int materials) {}
@@ -58,23 +58,25 @@ public class HandsQuery {
     private final AppUserRepository users;
     private final ControlRules rules;
     private final PaperFiles papers;
+    private final HandsWorks works;
 
-    public HandsQuery(JdbcTemplate jdbc, AppUserRepository users, ControlRules rules, PaperFiles papers) {
+    public HandsQuery(JdbcTemplate jdbc, AppUserRepository users, ControlRules rules, PaperFiles papers, HandsWorks works) {
         this.jdbc = jdbc;
         this.users = users;
         this.rules = rules;
         this.papers = papers;
+        this.works = works;
     }
 
     AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
 
-    private static final String STATE = "case when h.to_explain is null then 'UNKNOWN' when h.to_explain > h.received * ? / 100 then 'LEFT' when h.to_explain > 0 then 'SMALL' when h.to_explain < 0 then 'OVER' else 'OK' end";
+    private static final String STATE = "case when h.to_explain is null then 'UNKNOWN' when h.to_explain > h.received * coalesce(f.tolerance_pct, c.pct) / 100 then 'LEFT' when h.to_explain > 0 then 'SMALL' when h.to_explain < 0 then 'OVER' else 'OK' end";
     private static final String ROWS = "select h.location_id, h.party_id, t.name as party, h.project_id, p.name as project, h.item_id, i.name as item, i.uom, h.received, h.returned, h.explained, h.laid, h.laid_until, h.to_explain, "
-            + STATE + " as state from sub_hands h join party t on t.id = h.party_id join project p on p.id = h.project_id join stock_item i on i.id = h.item_id";
+            + STATE + " as state, coalesce(f.tolerance_pct, c.pct), f.tolerance_pct is not null from sub_hands h cross join (select ?::numeric as pct) c join party t on t.id = h.party_id join project p on p.id = h.project_id join stock_item i on i.id = h.item_id left join item_family f on f.id = i.family_id";
     private static final String WORST_FIRST = " order by array_position(array['LEFT', 'OVER', 'UNKNOWN', 'SMALL', 'OK'], x.state), x.party, x.project, x.item";
     private static final RowMapper<Row> ROW = (rs, n) -> new Row(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5),
             rs.getObject(6, UUID.class), rs.getString(7), rs.getString(8), rs.getBigDecimal(9), rs.getBigDecimal(10), rs.getBigDecimal(11), rs.getBigDecimal(12), rs.getObject(13, LocalDate.class),
-            rs.getBigDecimal(14), rs.getString(15));
+            rs.getBigDecimal(14), rs.getString(15), rs.getBigDecimal(16), rs.getBoolean(17));
 
     public Page list(Authentication auth, Filter f, int page, int size) {
         AppUser me = me(auth);
@@ -89,8 +91,8 @@ public class HandsQuery {
         List<Object> args = new ArrayList<>();
         String from = found(me(auth), f, args);
         List<Object[]> rows = jdbc.query("select x.* " + from + WORST_FIRST + " limit 20000", ROW, args.toArray()).stream().map(r -> new Object[] {r.party(), r.project(), r.item(), r.unit(), r.received(),
-                r.returned(), r.explained(), r.laid(), r.laidUntil(), r.toExplain(), word(r.state())}).toList();
-        return ExcelTable.write("Chez qui", new String[] {"Sous-traitant", "Chantier", "Matériel", "Unité", "Reçu", "Rendu", "Expliqué", "Posé", "Posé jusqu'au", "À expliquer", "État"}, rows);
+                r.returned(), r.explained(), r.laid(), r.laidUntil(), r.toExplain(), r.tolerance(), word(r.state())}).toList();
+        return ExcelTable.write("Chez qui", new String[] {"Sous-traitant", "Chantier", "Matériel", "Unité", "Reçu", "Rendu", "Expliqué", "Posé", "Posé jusqu'au", "À expliquer", "Toléré (%)", "État"}, rows);
     }
 
     private String found(AppUser me, Filter f, List<Object> args) {
@@ -109,7 +111,9 @@ public class HandsQuery {
     public One one(Authentication auth, UUID holderId) {
         AppUser me = me(auth);
         Head h = head(me, holderId, "STOCK_VIEW");
-        List<Row> rows = jdbc.query(ROWS + " where h.org_id = ? and h.location_id = ? order by i.name", ROW, tolerance(me.getOrgId()), me.getOrgId(), holderId);
+        // Every account of the chantier: the difference of one may be in the hands of another (T41 GL4).
+        List<Row> all = jdbc.query(ROWS + " where h.org_id = ? and h.project_id = ? order by i.name", ROW, tolerance(me.getOrgId()), me.getOrgId(), h.project());
+        List<Row> rows = all.stream().filter(r -> r.holderId().equals(holderId)).toList();
         List<Act> acts = jdbc.query("""
                 select m.id, m.move_date, coalesce(a.kind, case when m.to_location_id = ? then 'GIVEN' when m.move_type = 'TRANSFER' then 'RETURN' else 'LOSS' end), i.id, i.name, m.qty, m.uom,
                        case when m.to_location_id = ? then coalesce(f.name, 'Livré directement') else t.name end, coalesce(a.reason, case when a.id is null then m.note end),
@@ -128,7 +132,8 @@ public class HandsQuery {
                 select count(*) from bon_livraison b where b.org_id = ? and b.project_id = ? and b.status = 'POSTED' and b.signer = 'SUB' and b.confirmed_at is null and b.signer_party_id = ?
                 """, Integer.class, me.getOrgId(), h.project(), h.party());
         return new One(holderId, h.party(), h.partyName(), h.project(), h.projectName(), rows, acts, stores, waits, gives,
-                can(auth, "PERM_STOCK_CONFIRM") && sees(me, h.project(), "STOCK_CONFIRM"), can(auth, "PERM_PURCHASE_WRITE") && sees(me, h.project(), "PURCHASE_WRITE"));
+                can(auth, "PERM_STOCK_CONFIRM") && sees(me, h.project(), "STOCK_CONFIRM"), can(auth, "PERM_PURCHASE_WRITE") && sees(me, h.project(), "PURCHASE_WRITE"),
+                works.of(me.getOrgId(), h.project(), h.party(), rows, all), tolerance(me.getOrgId()));
     }
 
     public DownloadFile paper(Authentication auth, UUID holderId, UUID documentId) {

@@ -55,16 +55,16 @@ describe('À payer (T149)', () => {
     expect([page.invoice(), page.work(), page.from()?.link]).toEqual(['f1', null, '/stock/factures/f1']);
   });
 
-  it('« On nous doit »: what is late first, its reason, the total; a click opens « À recevoir » of the market', async () => {
+  it('« On nous doit »: what is late first, its reason, the total; a click on a late décompte opens it, where « Relancer » is', async () => {
     const { el, flush, harness } = await start(['MARKET_READ'], '/tresorerie/a-payer/on-nous-doit');
     expect(tabs(el)).toEqual(['On nous doit']);
-    flush('/api/markets/owed', { items: [{ id: 'x', marketId: 'm1', kind: 'BILL', label: 'Décompte n°3', who: 'CLIENT-1 · PRJ-A', date: '2026-11-02', state: 'LATE', amount: 90000.5, why: 'Date donnée passée' }],
+    flush('/api/markets/owed', { items: [{ id: 'm1:BILL:d3', marketId: 'm1', kind: 'BILL', label: 'Décompte n°3', who: 'CLIENT-1 · PRJ-A', date: '2026-11-02', state: 'LATE', amount: 90000.5, why: 'Date donnée passée' }],
       total: 1, totalAmount: 90000.5, page: 0, size: 50 });
     const text = flat(el.textContent);
     for (const w of ['Date passée', 'Décompte n°3', 'CLIENT-1 · PRJ-A', 'Date donnée passée', '90 000,500']) expect(text).toContain(w);
     (el.querySelector('tbody tr') as HTMLElement).click();
     await harness.fixture.whenStable();
     const { Router } = await import('@angular/router');
-    expect(TestBed.inject(Router).url).toBe('/marches/m1?onglet=attendu');
+    expect(TestBed.inject(Router).url).toBe('/marches/m1?onglet=decomptes&voir=d3');
   });
 });

@@ -12,7 +12,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { ItemNeedsComponent } from '../order/item-needs.component';
 import { HandsActComponent } from './hands-act.component';
-import { ACT_WORDS, HANDS_LOOK, Hands, HandsAct, HandsApi, HandsRow, handsSentence } from './hands.api';
+import { ACT_WORDS, HANDS_LOOK, Hands, HandsAct, HandsApi, HandsDetail, HandsRow, handsSentence, lendSentence, toLaySentence } from './hands.api';
 
 /** T144 (EM5): the account of one subcontractor in quantities. Received − returned − laid − explained = to explain. */
 @Component({
@@ -38,6 +38,25 @@ import { ACT_WORDS, HANDS_LOOK, Hands, HandsAct, HandsApi, HandsRow, handsSenten
               <div class="sum"><dt>À expliquer</dt><dd [class.look]="(r.toExplain ?? 0) !== 0">{{ r.toExplain === null ? '?' : qty(r.toExplain) }} {{ r.unit }}</dd></div>
             </dl>
             <p>{{ say(r) }}</p>
+            @if (detail(r); as d) {
+              @if (rest(r, d); as t) { <p [class.look]="d.tooMuch || !d.toLay">{{ t }}</p> }
+              @for (l of d.lends; track l.holderId) {
+                <p class="look">{{ lend(r, l) }} <a [routerLink]="['/stock/chez-qui', l.holderId]">Voir {{ l.party }}</a>
+                  <small>Si c'est un prêt : « Reprendre » chez celui qui en a trop, puis une « Sortie » pour l'autre. Rien ne s'écrit seul.</small></p>
+              }
+              @if (d.works.length) {
+                <details><summary>D'où vient « Posé » ({{ d.works.length }} {{ d.works.length > 1 ? 'lignes' : 'ligne' }})</summary>
+                  <ul>
+                    @for (w of d.works; track $index) {
+                      <li><span class="what">{{ w.article }}<small>Contrat {{ w.contract }} · {{ qty(w.quantity) }} {{ w.unit }} validés sur {{ qty(w.contracted) }} · {{ qty(w.perUnit) }} {{ r.unit }} pour 1 {{ w.unit }}</small></span>
+                        <strong>{{ qty(w.laid) }} {{ r.unit }}</strong></li>
+                    }
+                    <li class="total"><span class="what">Posé</span><strong>{{ qty(r.laid ?? 0) }} {{ r.unit }}</strong></li>
+                  </ul>
+                </details>
+              }
+              @if (r.tolerance !== undefined && r.toExplain !== null) { <small>Écart accepté : {{ qty(r.tolerance) }} % de ce qu'il a reçu ({{ r.ownTolerance ? 'chiffre de cette famille d\\'articles' : 'chiffre de l\\'entreprise' }}).</small> }
+            }
             <div class="acts">
               @if (p.canReturn && r.received > r.returned + r.explained) { <hydra-button icon="redo" label="Reprendre" (press)="form().show(r, true)" /> }
               @if (p.canExplain && (r.toExplain === null || r.toExplain > 0)) { <hydra-button icon="sign" label="Expliquer" (press)="form().show(r, false)" /> }
@@ -83,7 +102,10 @@ import { ACT_WORDS, HANDS_LOOK, Hands, HandsAct, HandsApi, HandsRow, handsSenten
     ul { padding: 0; list-style: none; }
     li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-4); padding: var(--hy-3) 0; border-top: 1px solid var(--hy-line); }
     .what { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
-    small { display: block; }
+    small { display: block; font-weight: 500; }
+    summary { min-height: var(--hy-touch); align-content: center; color: var(--hy-brand); font-weight: 600; cursor: pointer; }
+    li strong { font-variant-numeric: tabular-nums; }
+    .total { font-weight: 700; }
     .gone strong { text-decoration: line-through; }
     a { color: var(--hy-brand); font-weight: 600; }
     .note { display: flex; gap: var(--hy-2); margin-bottom: var(--hy-4); color: var(--hy-wait); font-weight: 600; }
@@ -93,7 +115,7 @@ export class HandsComponent {
   private readonly api = inject(HandsApi);
   private readonly msgs = inject(MessageService);
   private readonly gone = inject(DestroyRef);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
+  private id = '';
   protected readonly form = viewChild.required(HandsActComponent);
   protected readonly page = signal<Hands | null>(null);
   protected readonly failed = signal(false);
@@ -104,9 +126,13 @@ export class HandsComponent {
   protected readonly qty = qty;
   protected readonly day = dateText;
   protected readonly say: (r: HandsRow) => string = handsSentence;
+  protected readonly rest = toLaySentence;
+  protected readonly lend = lendSentence;
+  protected readonly detail = (r: HandsRow): HandsDetail | undefined => this.page()?.details?.find(d => d.itemId === r.itemId);
   protected readonly paper = (document: string) => this.api.paper(this.id, document);
 
-  constructor() { this.load(); }
+  /** The link of a loan opens another account on the same page. */
+  constructor() { inject(ActivatedRoute).paramMap.pipe(takeUntilDestroyed()).subscribe(p => { this.id = p.get('id')!; this.page.set(null); this.load(); }); }
 
   protected load(): void {
     this.failed.set(false);

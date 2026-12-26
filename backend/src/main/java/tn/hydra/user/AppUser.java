@@ -15,6 +15,8 @@ public class AppUser {
     @Column(name = "full_name") private String fullName;
     @Column(name = "is_owner") private Boolean isOwner;
     @Column(name = "is_active") private Boolean isActive;
+    /** T201: the one of the support, never active. Nobody edits it here. */
+    @Column(name = "is_support", insertable = false, updatable = false) private Boolean support;
     @Column(name = "must_change_password") private Boolean mustChangePassword;
     @Column(name = "absent_until") private LocalDate absentUntil;
     @Column(name = "phone") private String phone;
@@ -31,6 +33,7 @@ public class AppUser {
     public String getFullName() { return fullName; }   public void setFullName(String v) { fullName = v; }
     public Boolean getIsOwner() { return isOwner; }    public void setIsOwner(Boolean v) { isOwner = v; }
     public Boolean getIsActive() { return isActive; }  public void setIsActive(Boolean v) { isActive = v; }
+    public boolean isSupport() { return Boolean.TRUE.equals(support); }
     public Boolean getMustChangePassword() { return mustChangePassword; } public void setMustChangePassword(Boolean v) { mustChangePassword = v; }
     public LocalDate getAbsentUntil() { return absentUntil; }   public void setAbsentUntil(LocalDate v) { absentUntil = v; }
     public String getPhone() { return phone; }         public void setPhone(String v) { phone = v; }

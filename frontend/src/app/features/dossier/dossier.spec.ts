@@ -26,7 +26,7 @@ describe('« Le dossier » (T159)', () => {
     expect(waitText(step({ state: 'REFUSED' }))).toBe('Refusé ou annulé');
     expect(afterText(step({ after: 2 }))).toBe("2 jours après l'étape d'avant");
     expect(hourText('2026-12-01T08:05:11')).toBe('01/12/2026 à 08:05');
-    for (const k of ['PAYMENT', 'INVOICE', 'ORDER', 'DELIVERY', 'CONTRACT', 'ATTACHMENT', 'ENTRY', 'NEED', 'MESSAGE'] as DossierKind[]) expect(dossierKind(dossierLink(k, 'x').split('/')[2])).toBe(k);
+    for (const k of ['PAYMENT', 'INVOICE', 'ORDER', 'DELIVERY', 'CONTRACT', 'ATTACHMENT', 'ENTRY', 'NEED', 'MESSAGE', 'LETTER'] as DossierKind[]) expect(dossierKind(dossierLink(k, 'x').split('/')[2])).toBe(k);
   });
 
   it('shows the photo of the paper itself, and says when there is none', async () => {

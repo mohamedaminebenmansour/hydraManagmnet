@@ -139,7 +139,8 @@ class MarketTest {
         assertThat(JsonPath.<List<String>>read(page, "$.checks[*].code")).containsExactly("MARKET_ARTICLE", "SITE", "SITE_NONE");
         assertThat(num(page, "$.site['" + keys.get(0) + "']")).isEqualByComparingTo("300");
         String preview = ok(post(owner, API + "/" + id + "/decomptes/preview", qty(keys, "50", "0")));
-        assertThat(JsonPath.<List<String>>read(preview, "$.warnings")).hasSize(1).first().asString().contains("450 ML décomptés au client, 300 acceptés");
+        assertThat(JsonPath.<List<String>>read(preview, "$.points[?(@.code == 'BILL_ABOVE_SITE')].text")).singleElement().asString().contains("450 ML au client, 300 acceptés");   // T200: a reason is asked, and it is said once
+        assertThat(JsonPath.<List<String>>read(preview, "$.warnings")).isEmpty();
         assertThat(JsonPath.<Integer>read(ok(get(owner, API)), "$.rows[0].toCheck")).isEqualTo(2);
         assertThat(JsonPath.<List<String>>read(ok(get(owner, "/api/home")), "$.lines[?(@.code == 'MARKET_CHECK')].target")).containsExactly(id);
         String finance = signIn(user("FINANCE", false));

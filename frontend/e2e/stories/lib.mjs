@@ -26,7 +26,7 @@ export const today = (plus = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 
 
 /** A company with two chantiers, three subcontractors, one supplier, a bank, and one person per role. */
 export function company(name = 'SOC-A Travaux') {
-  sql('create extension if not exists pgcrypto');
+  if (sql("select count(*) from pg_extension where extname = 'pgcrypto'") === '0') try { sql('create extension if not exists pgcrypto'); } catch { /* another story makes it at the same moment */ }
   const hash = sql(`select crypt('${SECRET}', gen_salt('bf', 10))`), tag = randomUUID().slice(0, 8);
   const org = sql(`insert into organization (name) values ('${name}') returning id`).split('\n')[0];
   const people = {};

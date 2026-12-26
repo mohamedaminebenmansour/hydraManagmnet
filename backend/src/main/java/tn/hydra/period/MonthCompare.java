@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
+import tn.hydra.cash.ledger.ReversedPair;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.user.AppUser;
@@ -82,14 +83,14 @@ public class MonthCompare {
 
     private static int open(List<Line> lines) { return (int) lines.stream().filter(l -> "OPEN".equals(l.state())).count(); }
 
-    /** Boxes and accounts read the view of every balance; a chantier counts what was paid for it, an operation and its cancellation both left out. */
+    /** Boxes and accounts read the view of every balance; a chantier counts what was paid for it. An operation and its cancellation are both left out, everywhere (F1). */
     private List<Line> lines(UUID org, LocalDate month) {
         LocalDate next = month.plusMonths(1);
-        return jdbc.query("""
-                with pot as (
+        return jdbc.query("with undone as " + ReversedPair.OF_ONE_MONTH + """
+                , pot as (
                   select p.id, p.name, p.type,
-                         coalesce(sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount > 0), 0) as money_in,
-                         coalesce(-sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount < 0), 0) as money_out,
+                         coalesce(sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount > 0 and l.movement_id not in (select * from undone)), 0) as money_in,
+                         coalesce(-sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount < 0 and l.movement_id not in (select * from undone)), 0) as money_out,
                          coalesce(sum(l.signed_amount), 0) as money_end
                     from cash_pot p left join cash_pot_leg l on l.pot_id = p.id and l.movement_date < ?
                    where p.org_id = ? group by p.id, p.name, p.type, p.active
@@ -119,7 +120,7 @@ public class MonthCompare {
             // VM3: the name was given to another difference: it must be read again.
             String state = excel == null ? "EMPTY" : gap.signum() == 0 ? "SAME" : cause != null && then.compareTo(hydra) == 0 ? "NAMED" : "OPEN";
             return new Line(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(3), hydra, excel, gap, cause, state);
-        }, month, month, next, org, month, month, month, next, org, month, org, month);
+        }, org, month, month, next, org, month, month, month, next, org, month, org, month);
     }
 
     @Transactional

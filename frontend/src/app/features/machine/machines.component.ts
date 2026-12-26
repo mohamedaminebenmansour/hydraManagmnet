@@ -20,6 +20,7 @@ import { MachineApi, MachinePage, days, owner } from './machine.api';
   template: `
     <hydra-page title="Engins" [sub]="sub()">
       <hydra-button action kind="main" icon="problem" label="Engin en panne" [disabled]="!page()" (press)="panel().down()" />
+      <hydra-button action icon="fuel" label="Gasoil" (press)="fuel()" />
       @if (failed()) { <hydra-error text="Impossible de lire les engins." (retry)="load()" /> }
       @else if (page(); as p) {
         @if (stopped().length) {
@@ -120,5 +121,6 @@ export class MachinesComponent {
     });
   }
 
+  protected fuel(): void { this.router.navigate(['/engins/gasoil']); }
   protected ask(): void { this.router.navigate(['/besoins'], { queryParams: { nouveau: 1 } }); }
 }

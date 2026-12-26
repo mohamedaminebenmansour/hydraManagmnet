@@ -29,7 +29,7 @@ import { OperationState } from './operation.state';
       </hydra-field>
 
       @if (s.kind() === 'OUT') {
-        <app-payment-mode-fields [preferred]="s.usualMode()" [reference]="s.paymentRef()" [resetKey]="s.invoice()?.id" (changed)="s.pay.set($event)" />
+        <app-payment-mode-fields [preferred]="s.firstMode()" [reference]="s.paymentRef()" [resetKey]="s.invoice()?.id" (changed)="s.pay.set($event)" />
         @if (s.tried() && s.problems().mode; as p) { <p class="bad"><hydra-icon name="late" /> {{ p }}</p> }
       }
       @if (s.kind() === 'IN') {

@@ -11,7 +11,7 @@ export interface Breakdown {
 }
 export interface MachineRow {
   id: string; name: string; origin: 'OWN' | 'HIRED' | null; supplier: string | null; site: string | null; lastDay: string | null; hours: number; down: Breakdown | null;
-  noted: string | null; notedSite: string | null;
+  noted: string | null; notedSite: string | null; litresPerHour?: number | null;
 }
 export interface MachinePage { machines: MachineRow[]; sites: Site[]; mayRepair: boolean }
 export interface MachineDay { day: string; projectId: string; site: string; hours: number | null; idle: string | null; litres: number | null; drivers: string | null; lentTo: string | null }

@@ -13,7 +13,7 @@ declare
     'item_family','item_trait','incompatible_role_pair','toxic_pair_override','money_alert_setting','money_alert_snooze','number_format','payment_mode_def',
     'process_template','process_template_step','process_version','process_version_step','doc_folder_template','folder_access','folder_access_default','purchase_tax','purchase_tax_value',
     'second_step','second_step_code','site_condition','site_test_measure','site_test_rule','starting_check','sub_advance_word','sub_wage_word','tag','tax_rate','tax_rate_use','tax_calendar_item',
-    'withholding_settlement','bank_import_profile','article_test_need','let_model','mkt_interest_rate','mkt_stop_cause','role','role_permission','cash_count','cash_gap'];
+    'withholding_settlement','bank_import_profile','article_test_need','let_model','sub_model','sub_model_version','sub_text_setting','mkt_interest_rate','mkt_stop_cause','role','role_permission','cash_count','cash_gap'];
   per_site text[] := array['project','ouvrage','bordereau_version','bordereau_line','project_member','project_role_assignee','project_article','project_start_skip','doc_folder','party','party_rib',
     'sub_contract','sub_contract_line','sub_contract_clause','sub_contract_check','sub_amendment','sub_amendment_line','sub_supply_term','sub_guarantee','mkt_market','mkt_caution','mkt_contract_card',
     'mkt_receipt_place','mkt_service_order','mkt_signed','mkt_signed_line','mkt_expected_date','mkt_retention_back','groupement','groupement_member','site_team','site_team_line','site_resource',
@@ -54,6 +54,7 @@ begin
         when c.type = 'uuid' then format('pg_temp.of(r.%I, k)', c.name)
         when c.type = 'text' and c.single and not c.chosen and c.name !~ '(type|kind|status|currency)$' then format('r.%I || ''-'' || k', c.name)
         when c.type in ('integer', 'bigint') and c.single and times <> work then format('r.%I', c.name)
+        when c.name = 'month' and times = work then 'r.month - (k % 12) * interval ''1 month'''
         when c.type in ('date', 'timestamp with time zone') and times = work then format('r.%I - (k %% 360) * interval ''1 day''', c.name)
         else format('r.%I', c.name) end);
     end loop;

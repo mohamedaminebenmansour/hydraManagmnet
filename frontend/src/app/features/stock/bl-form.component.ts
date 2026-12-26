@@ -63,7 +63,6 @@ import { DeliveryStart, NewShare, ReceptionApi } from './reception.api';
                 @for (l of places(); track l.id) { <option [value]="l.id" [selected]="l.id === place()">{{ l.label }}</option> }
               </select>
             </hydra-field>
-            @if (noStore()) { <p class="wait"><hydra-icon name="late" /> Ce chantier n'a pas encore de dépôt. On le crée dans « Emplacements ».</p> }
             @if (others().length) {
               <div class="also">
                 @for (p of also(); track p.id) { <hydra-button kind="quiet" icon="close" [label]="'Ne plus partager avec ' + p.label" (press)="unshare(p.id)" /> }
@@ -141,7 +140,6 @@ export class BlFormComponent {
   protected readonly notes = signal('');
   protected readonly lines = signal<TypedLine[]>([]);
   protected readonly start = signal<DeliveryStart>({ places: [], holders: [] });
-  protected readonly noStore = signal(false);
   protected readonly alsoIds = signal<string[]>([]);
   protected readonly sharing = signal(false);
   protected readonly signer = signal('US');
@@ -158,7 +156,7 @@ export class BlFormComponent {
   protected readonly left = computed(() => this.lines().some(l => l.left > 0));
   protected readonly holders = computed(() => this.start().holders);
   /** The stores first, then « Chez » each subcontractor: `h:` marks a person, not a store. */
-  protected readonly places = computed(() => [...this.start().places.map(p => ({ id: p.id, label: p.name + (p.central ? ' (central)' : '') })),
+  protected readonly places = computed(() => [...this.start().places.map(p => ({ id: p.id ?? NEW, label: p.name + (p.central ? ' (central)' : '') })),
     ...this.holders().map(h => ({ id: 'h:' + h.id, label: 'Chez ' + h.name }))]);
   protected readonly also = computed(() => this.places().filter(p => this.alsoIds().includes(p.id) && p.id !== this.place()));
   protected readonly others = computed(() => this.places().filter(p => p.id !== this.place() && !this.alsoIds().includes(p.id)));
@@ -182,7 +180,6 @@ export class BlFormComponent {
     this.orders.set([]);
     this.pickOrder('');
     this.start.set({ places: [], holders: [] });
-    this.noStore.set(false);
     this.alsoIds.set([]);
     this.signer.set('US');
     this.hisId.set('');
@@ -190,9 +187,8 @@ export class BlFormComponent {
       next: s => {
         if (this.site() !== id) return;
         this.start.set(s);
-        this.noStore.set(!s.places.length);
         const mine = s.places.filter(p => !p.central);
-        if (mine.length === 1) this.place.set(mine[0].id);                    // one store: chosen, and can still be changed
+        if (mine.length === 1) this.place.set(mine[0].id ?? NEW);             // one store: chosen, and can still be changed
         if (s.holders.length === 1) this.hisId.set(s.holders[0].id);
       },
       error: () => this.problem.set('Impossible de lire les dépôts. Choisissez de nouveau le chantier.'),
@@ -266,4 +262,7 @@ export class BlFormComponent {
   }
 }
 
-const where = (id: string): Pick<NewShare, 'locationId' | 'partyId'> => id.startsWith('h:') ? { locationId: null, partyId: id.slice(2) } : { locationId: id, partyId: null };
+/** The store this delivery will make (T200): the server receives no place. */
+const NEW = 'new';
+
+const where = (id: string): Pick<NewShare, 'locationId' | 'partyId'> => id === NEW ? { locationId: null, partyId: null } : id.startsWith('h:') ? { locationId: null, partyId: id.slice(2) } : { locationId: id, partyId: null };

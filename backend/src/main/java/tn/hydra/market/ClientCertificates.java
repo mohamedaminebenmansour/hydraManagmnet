@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /** T102 (docs/modules/cash/retenue-a-la-source.md RS12): the certificates the clients owe us for the tax they kept. The amounts are those of the décomptes, never typed twice. */
 @Service
@@ -58,9 +59,10 @@ public class ClientCertificates {
         List<Row> rows = new ArrayList<>();
         Map<UUID, List<Certificate>> papers = papers(me);
         boolean mayWrite = false;
+        Predicate<Header> may = bills.mayEach(me, MarketAccess.WRITE);
         for (Header h : access.headers(me, MarketAccess.READ)) {
             rows.addAll(rows(me, h, papers));
-            mayWrite = mayWrite || bills.may(me, h, MarketAccess.WRITE);
+            mayWrite = mayWrite || may.test(h);
         }
         BigDecimal missing = rows.stream().filter(r -> "TO_CLAIM".equals(r.state()) || "GAP".equals(r.state()))
                 .map(r -> r.tax().add(r.vat()).subtract(r.receivedTax()).subtract(r.receivedVat()).max(BigDecimal.ZERO)).reduce(BigDecimal.ZERO, BigDecimal::add);

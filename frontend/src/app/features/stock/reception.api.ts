@@ -8,7 +8,7 @@ export interface LeftLine { lineId: string; itemId: string; item: string; uom: s
 export interface ToReceive { id: string; order: string | null; supplierName: string | null; expectedAt: string | null }
 
 /** T143: a store of the chantier or the depot; a holder is a subcontractor with a contract there. */
-export interface DeliveryStart { places: { id: string; name: string; central: boolean }[]; holders: { id: string; name: string }[] }
+export interface DeliveryStart { places: { id: string | null; name: string; central: boolean }[]; holders: { id: string; name: string }[] }
 export interface NewShare { locationId: string | null; partyId: string | null; quantity: number }
 export interface NewDeliveryLine { bcLineId: string; itemId: string; uom: string; onPaper: number; counted: number | null; refused: number; reason: string | null; shares: NewShare[] }
 export interface NewDelivery {

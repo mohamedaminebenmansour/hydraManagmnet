@@ -98,7 +98,7 @@
             @if (shown(); as s) {
               <h2 class="sub">{{ s.opening ? 'Situation de départ, décompte' : 'Décompte' }} n°{{ s.number }} au {{ day(s.periodEnd) }}</h2>
               @if (signed(); as g) { @if (!s.opening) { <app-signed-paper [decompte]="s" [lines]="d.lines" [page]="g" [today]="today" (changed)="loadSigned()" /> } }
-              @if (bill(); as b) { <app-bill-life [bill]="b" [canSay]="!!d.life?.rights?.steps" [today]="today" (saved)="load()" /> }
+              @if (bill(); as b) { <app-bill-life [bill]="b" [canSay]="!!d.life?.rights?.steps" [today]="today" (saved)="load()" /> <app-remind kind="CLIENT_BILL" [id]="b.id!" [version]="b" /> }
               <table class="account calc" aria-label="Calcul du décompte">
                 <tbody>
                   @for (f of shownLines(); track f.letter) {

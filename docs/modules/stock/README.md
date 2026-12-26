@@ -4,7 +4,7 @@
 
 ## 1. What it does
 Articles, stock locations, moves (in, out, transfer), quantities.
-Where the material is and who answers for it (T143 built, rules in `../purchase/receptions.md` RC9 to RC14; T144 « Chez qui ? » built, `entre-ses-mains.md`; T145, T41 are plans): `suivi-materiel.md`, its screens `suivi-ecrans.md`, why `suivi-scenarios.md`.
+Where the material is and who answers for it (T143 built, rules in `../purchase/receptions.md` RC9 to RC14; T144 « Chez qui ? » built, `entre-ses-mains.md`; T41 « Posé » opened, tolerance per family, and the fuel, `donne-et-pose.md`; T145, T41 are plans): `suivi-materiel.md`, its screens `suivi-ecrans.md`, why `suivi-scenarios.md`.
 
 ## 2. Where the code is
 | What | Where |
@@ -45,3 +45,5 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 | `move-form.component.ts` | 721 |
 | `stock-moves.component.ts` | 513 |
 | `stock-list.component.ts` | 471 |
+
+**The store of a chantier (T200, D305).** `SitePlaces`: a chantier without a store gets « Dépôt <chantier> » with its first delivery, its first « Envoyer au chantier » or its first delivery typed from a photo. Nobody is stopped, nobody chooses.

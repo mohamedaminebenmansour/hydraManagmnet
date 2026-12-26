@@ -69,6 +69,12 @@ describe('« Saisies de terrain » (V1.8)', () => {
     expect(http.expectOne('/api/field-entries/e1/accept').request.body).toEqual({ paper: { factureId: 'f1' } });
   });
 
+  it('a new chantier has no store: the one this delivery makes is chosen (T200)', () => {
+    const { f } = decide({ paperKind: 'DELIVERY' }, { locations: [{ id: null, label: 'Dépôt du chantier' }, { id: 'd0', label: 'Magasin' }] });
+    f.componentInstance.lines.set([{ bcLineId: null, itemId: 'i1', uom: 'ML', quantity: 3, left: null }]);
+    expect(f.componentInstance.body()?.reception?.locationId).toBeNull();
+  });
+
   it('a delivery paper is received with the form of a delivery; the wrong kind goes to somebody else (T148)', () => {
     const { f, http, press } = decide({ paperKind: 'DELIVERY' }, { locations: [{ id: 'l1', label: 'Dépôt' }] });
     expect(f.nativeElement.textContent).toContain('Lieu de réception');

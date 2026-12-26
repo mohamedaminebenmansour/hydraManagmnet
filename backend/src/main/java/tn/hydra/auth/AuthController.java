@@ -61,12 +61,13 @@ public class AuthController {
                              Instant lastLoginAt, Instant passwordChangedAt,
                              Set<String> permissions,
                              boolean holdsCashBox,
-                             boolean mustSetSecondStep) {
+                             boolean mustSetSecondStep,
+                             tn.hydra.auth.support.SupportVisit support) {
 
         /** Old 6-arg shape kept for the LoginRateLimitDbTest which constructs MeResponse directly. */
         public MeResponse(UUID id, String email, String fullName, boolean isOwner,
                           boolean mustChangePassword, Set<String> permissions) {
-            this(id, email, fullName, isOwner, mustChangePassword, null, null, null, null, permissions, false, false);
+            this(id, email, fullName, isOwner, mustChangePassword, null, null, null, null, permissions, false, false, null);
         }
     }
 

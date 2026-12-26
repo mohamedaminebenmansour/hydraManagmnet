@@ -125,6 +125,12 @@ class SignedContractTest extends ServerTest {
         assertThat(codes()).doesNotContain("SUB_PRICE_RULE");
         ok(put(owner, API + contract, body("TTC", "23.81", "\"" + lines.getFirst() + "\"", "1")));
         assertThat(codes()).contains("SUB_PRICE_RULE");
+        // T39: said before the signature. After it, a price changes only by an avenant.
+        rule(Control.SUB_PRICE_RULE, "BLOCK", "0", "0");
+        assertThat(sign(owner).body()).contains("CONTROL_BLOCKED").contains("Prix plus haut que celui du client");
+        rule(Control.SUB_PRICE_RULE, "WARN", "0", "0");
+        ok(sign(owner));
+        assertThat(jdbc.queryForObject("select count(*) from control_pass where subject_id = ? and code = 'SUB_PRICE_RULE'", Integer.class, UUID.fromString(contract.toString()))).isEqualTo(1);
     }
 
     @Test

@@ -7,9 +7,9 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { LetterApi, LetterRules, Model } from './letter.api';
 import { PLACES, tunisToday, typedDays } from './letter-words';
 
-interface Typed { prefix: string; inPrefix: string; numberStyle: LetterRules['numberStyle']; stampDays: string; answerDays: string; signatory: string; next: string }
-interface ModelTyped { label: string; subject: string; body: string; answerDays: string; active: boolean }
-const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '', active: true };
+interface Typed { prefix: string; inPrefix: string; numberStyle: LetterRules['numberStyle']; stampDays: string; answerDays: string; signatory: string; next: string; remindDays: string; silentDays: string; remindLang: LetterRules['remindLang'] }
+interface ModelTyped { label: string; subject: string; body: string; answerDays: string; active: boolean; subjectAr: string; bodyAr: string }
+const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '', active: true, subjectAr: '', bodyAr: '' };
 
 /** T95 (LR6, LR9): how the numbers are written, the delays, the signatory and the model texts. All of it belongs to the company. */
 @Component({
@@ -29,6 +29,9 @@ const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '',
             <hydra-field label="Jours pour rapporter le cachet" for="lr-stamp"><input #t id="lr-stamp" class="hy-input num" inputmode="numeric" [value]="r.stampDays" (input)="set({ stampDays: t.value })" /></hydra-field>
             <hydra-field label="Jours habituels pour une réponse" for="lr-answer"><input #a id="lr-answer" class="hy-input num" inputmode="numeric" [value]="r.answerDays" (input)="set({ answerDays: a.value })" /></hydra-field>
             <hydra-field label="Signataire" for="lr-sign"><input #g id="lr-sign" class="hy-input" maxlength="120" [value]="r.signatory" (input)="set({ signatory: g.value })" /></hydra-field>
+            <hydra-field label="Jours entre deux relances" for="lr-remind" help="Après « envoyée », HYDRA propose la suivante ce nombre de jours plus tard."><input #rd id="lr-remind" class="hy-input num" inputmode="numeric" [value]="r.remindDays" (input)="set({ remindDays: rd.value })" /></hydra-field>
+            <hydra-field label="Jours sans travail d'un sous-traitant" for="lr-silent" help="Après ce délai, HYDRA propose de le relancer."><input #sd id="lr-silent" class="hy-input num" inputmode="numeric" [value]="r.silentDays" (input)="set({ silentDays: sd.value })" /></hydra-field>
+            <hydra-field label="Langue proposée d'abord" for="lr-lang" help="Pour « Relancer ». Elle change pour chaque lettre."><select #rl id="lr-lang" class="hy-input" (change)="set({ remindLang: $any(rl.value) })"><option value="FR" [selected]="r.remindLang === 'FR'">Français</option><option value="AR" [selected]="r.remindLang === 'AR'">Arabe</option></select></hydra-field>
           </div>
           @if (wrong()) { <p class="bad" role="alert">{{ wrong() }}</p> }
           <hydra-button kind="main" icon="ok" label="Enregistrer les règles" [disabled]="!!wrong()" [busy]="busy()" (press)="save()" />
@@ -41,6 +44,10 @@ const NO_MODEL: ModelTyped = { label: '', subject: '', body: '', answerDays: '',
           <hydra-field [label]="editing() ? 'Nom du modèle' : 'Nouveau modèle'" for="lr-label"><input #l id="lr-label" class="hy-input" maxlength="80" [value]="model().label" (input)="put({ label: l.value })" /></hydra-field>
           <hydra-field label="Objet" for="lr-subject"><input #o id="lr-subject" class="hy-input" maxlength="300" [value]="model().subject" (input)="put({ subject: o.value })" /></hydra-field>
           <hydra-field label="Texte" for="lr-body" [help]="'Mots que HYDRA remplace : ' + places"><textarea #b id="lr-body" class="hy-input" rows="10" maxlength="8000" [value]="model().body" (input)="put({ body: b.value })"></textarea></hydra-field>
+          @if (model().bodyAr) {
+            <hydra-field label="Objet en arabe" for="lr-subject-ar"><input #oa id="lr-subject-ar" class="hy-input" dir="rtl" lang="ar" maxlength="300" [value]="model().subjectAr" (input)="put({ subjectAr: oa.value })" /></hydra-field>
+            <hydra-field label="Texte en arabe" for="lr-body-ar" help="Les mots entre { } sont les mêmes qu'en français."><textarea #ba id="lr-body-ar" class="hy-input" dir="rtl" lang="ar" rows="10" maxlength="8000" [value]="model().bodyAr" (input)="put({ bodyAr: ba.value })"></textarea></hydra-field>
+          }
           <hydra-field label="Jours pour la réponse" for="lr-days" [optional]="true"><input #d id="lr-days" class="hy-input num" inputmode="numeric" [value]="model().answerDays" (input)="put({ answerDays: d.value })" /></hydra-field>
           @if (editing()) { <label class="tick"><input type="checkbox" [checked]="model().active" (change)="put({ active: !model().active })" /> Proposé dans la liste</label> }
           <div class="acts"><hydra-button icon="ok" [label]="editing() ? 'Enregistrer le modèle' : 'Ajouter le modèle'" [disabled]="!modelOk()" [busy]="busy()" (press)="saveModel()" />
@@ -88,7 +95,7 @@ export class LetterRulesComponent {
     const r = this.rules();
     if (!r) return '';
     if (![r.prefix, r.inPrefix].every(p => /^[A-Z0-9]{1,8}$/.test(p))) return 'Un préfixe a de 1 à 8 lettres ou chiffres.';
-    if (this.number(r.stampDays) === null || this.number(r.answerDays) === null) return 'Un délai est un nombre de jours entre 0 et 365.';
+    if (this.number(r.stampDays) === null || this.number(r.answerDays) === null || !this.number(r.remindDays) || !this.number(r.silentDays)) return 'Un délai est un nombre de jours entre 0 et 365, au moins 1 pour les relances.';
     if (!/^[1-9]\d{0,4}$/.test(r.next.trim())) return 'Le prochain numéro est un nombre.';
     return r.signatory.trim().length < 2 ? 'Indiquez qui signe.' : '';
   });
@@ -103,7 +110,8 @@ export class LetterRulesComponent {
         if (!all) return;
         const s = o.settings;
         this.version = s.version;
-        this.rules.set({ prefix: s.prefix, inPrefix: s.inPrefix, numberStyle: s.numberStyle, stampDays: String(s.stampDays), answerDays: String(s.answerDays), signatory: s.signatory, next: String(s.next) });
+        this.rules.set({ prefix: s.prefix, inPrefix: s.inPrefix, numberStyle: s.numberStyle, stampDays: String(s.stampDays), answerDays: String(s.answerDays), signatory: s.signatory, next: String(s.next),
+          remindDays: String(s.remindDays), silentDays: String(s.silentDays), remindLang: s.remindLang });
         this.dirty.set(false);
         this.open.set(true);
       },
@@ -115,7 +123,7 @@ export class LetterRulesComponent {
   protected put(p: Partial<ModelTyped>): void { this.model.update(m => ({ ...m, ...p })); this.dirty.set(true); }
   protected pick(m: Model | null): void {
     this.editing.set(m?.id ?? null);
-    this.model.set(m ? { label: m.label, subject: m.subject, body: m.body, answerDays: m.answerDays == null ? '' : String(m.answerDays), active: m.active } : NO_MODEL);
+    this.model.set(m ? { label: m.label, subject: m.subject, body: m.body, answerDays: m.answerDays == null ? '' : String(m.answerDays), active: m.active, subjectAr: m.subjectAr ?? '', bodyAr: m.bodyAr ?? '' } : NO_MODEL);
   }
 
   protected save(): void {
@@ -123,7 +131,7 @@ export class LetterRulesComponent {
     if (!r || this.wrong() || this.busy()) return;
     this.busy.set(true);
     this.api.saveRules({ prefix: r.prefix, inPrefix: r.inPrefix, numberStyle: r.numberStyle, stampDays: this.number(r.stampDays)!, answerDays: this.number(r.answerDays)!, signatory: r.signatory.trim(),
-      next: Number(r.next), example: '', version: this.version }).subscribe({
+      next: Number(r.next), example: '', version: this.version, remindDays: this.number(r.remindDays)!, silentDays: this.number(r.silentDays)!, remindLang: r.remindLang }).subscribe({
       next: () => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: 'Règles enregistrées' }); this.saved.emit(); },
       error: e => this.fail(e),
     });
@@ -132,7 +140,7 @@ export class LetterRulesComponent {
   protected saveModel(): void {
     const m = this.model();
     this.busy.set(true);
-    this.api.saveModel(this.editing(), { label: m.label.trim(), subject: m.subject.trim(), body: m.body.trim(), answerDays: typedDays(m.answerDays), active: m.active }).subscribe({
+    this.api.saveModel(this.editing(), { label: m.label.trim(), subject: m.subject.trim(), body: m.body.trim(), answerDays: typedDays(m.answerDays), active: m.active, subjectAr: m.subjectAr.trim() || null, bodyAr: m.bodyAr.trim() || null }).subscribe({
       next: () => { this.busy.set(false); this.dirty.set(false); this.pick(null); this.msgs.add({ severity: 'success', summary: 'Modèle enregistré' }); this.load(false); this.saved.emit(); },
       error: e => this.fail(e),
     });

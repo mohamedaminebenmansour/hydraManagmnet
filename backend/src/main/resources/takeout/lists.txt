@@ -1,0 +1,261 @@
+# T201 (docs/modules/platform/partir-et-support.md PA2): every table of the database, and where the gérant finds it when the company takes its data away.
+#
+#   [workbook], then: table = sheet (31 characters at most) | column > parent table     (the parent: only for a table without org_id)
+#   table = sheet | shared                                                    (HYDRA's own records, without a company, are taken too)
+#   table = - | why it is not taken
+#   table.column = - | why this column is not taken
+#
+# TakeoutListsTest compares this file with the database: a new table breaks the build until somebody says where it goes.
+
+[1 Entreprise et personnes]
+organization = Entreprise
+company_profile = Fiche de l'entreprise
+app_user = Personnes
+role = Rôles | shared
+user_role = Rôles des personnes | user_id > app_user
+role_permission = Droits des rôles | role_id > role
+toxic_pair_override = Rôles gardés ensemble
+groupement = Groupements
+groupement_member = Membres des groupements
+party = Tiers
+party_rib = RIB des tiers
+company_list_item = Listes de l'entreprise
+known_device = Appareils reconnus
+mobile_phone = Téléphones de l'application
+voice_phone = Numéros WhatsApp connus
+support_access = Accès du support
+support_view = Pages lues par le support
+data_takeout = Données emportées
+
+[2 Chantiers et prix]
+project = Chantiers
+project_member = Équipe des chantiers | project_id > project
+project_role_assignee = Rôles par chantier | project_id > project
+project_article = Articles
+bordereau_version = Versions du bordereau
+bordereau_line = Lignes du bordereau
+ouvrage = Ouvrages
+project_start_skip = Dossier de départ, passé
+company_start_mark = Départ de l'entreprise
+item_need = Besoins par article
+article_test_need = Essais demandés par article
+document = Documents
+document_revision = Versions des documents | document_id > document
+doc_folder = Dossiers | project_id > project
+folder_access = Droits des dossiers | folder_id > doc_folder
+folder_access_default = Droits des dossiers, départ
+doc_folder_template = Modèle des dossiers | shared
+tag = Étiquettes
+document_tag = Étiquettes des documents | document_id > document
+ticket = Tickets
+ticket_comment = Réponses aux tickets
+ticket_attachment = Pièces des tickets
+
+[3 Achats et stock]
+stock_item = Articles du catalogue
+item_family = Familles
+item_trait = Caractères des familles
+item_alias = Autres noms des articles
+item_old_code = Anciens codes
+item_code_counter = Compteurs des codes
+supplier_item_name = Noms chez les fournisseurs
+price_request = Demandes de prix
+price_request_line = Lignes demandes de prix
+supplier_quote = Offres des fournisseurs
+supplier_quote_line = Lignes des offres
+purchase_order = Bons de commande
+purchase_order_line = Lignes des commandes
+bon_livraison = Livraisons
+bon_livraison_line = Lignes des livraisons
+bon_livraison_share = Partage des livraisons
+facture = Factures reçues
+facture_line = Lignes des factures
+facture_tax = Taxes des factures
+facture_situation = Situations sur factures
+stock_location = Lieux de stock
+stock_move = Mouvements de stock
+stock_move_document = Pièces des mouvements
+stock_exit = Sorties de stock
+stock_exit_line = Lignes des sorties
+stock_exit_photo = Photos des sorties
+holder_act = Matériel confié
+fuel_word = Écarts de gasoil
+
+[4 Argent]
+cash_pot = Caisses et banques
+cash_movement = Opérations
+cash_movement_document = Pièces des opérations | movement_id > cash_movement
+payment_allocation = Factures payées
+payment_withholding = Retenues à la source
+withholding_certificate = Attestations de retenue
+withholding_settlement = Retenues versées
+payment_voucher = Ordres de paiement
+payment_voucher_setting = Réglage ordres de paiement
+payment_reason = Motifs de paiement
+payment_mode_def = Modes de paiement
+money_request = Demandes d'argent
+cash_batch = Relevés de caisse
+cash_batch_line = Lignes relevés de caisse
+cash_batch_document = Pièces relevés de caisse
+cash_count = Comptages de caisse
+cash_gap = Écarts de caisse
+starting_check = Soldes de départ vérifiés
+bank_statement = Relevés bancaires
+bank_line = Lignes bancaires
+bank_line_part = Partage lignes bancaires
+bank_import_profile = Formats des relevés
+cost_key = Imputations
+cash_forecast_item = Prévisions
+tax_calendar_item = Calendrier des taxes
+tax_rate = Taux
+tax_rate_use = Taux utilisés
+purchase_tax = Taxes sur achats
+purchase_tax_value = Valeurs taxes sur achats
+period_close = Mois validés
+month_compare = Mois comparés
+check_month = Mois contrôlés
+check_setting = Réglages des contrôles
+check_decision = Décisions sur contrôles
+money_alert_setting = Alertes d'argent
+money_alert_snooze = Alertes repoussées
+
+[5 Sous-traitants]
+sub_contract = Contrats
+sub_contract_line = Lignes des contrats
+sub_contract_clause = Clauses
+sub_contract_check = Papiers des contrats
+sub_contract_fact = Ce que dit le contrat
+sub_contract_text = Textes des contrats
+sub_model = Modèles de contrats
+sub_model_version = Versions des modèles
+sub_text_setting = Réglage des textes
+sub_amendment = Avenants
+sub_amendment_line = Lignes des avenants
+sub_attachment = Attachements
+sub_attachment_line = Lignes des attachements
+sub_charge = Déductions
+sub_supply_term = Fournitures
+sub_guarantee = Garanties
+sub_dispute = Désaccords
+sub_statement_answer = Réponses aux comptes
+sub_advance_word = Mots sur les avances
+sub_wage_word = Mots sur les salaires
+sub_day_added = Jours ajoutés
+
+[6 Clients]
+mkt_market = Marchés
+mkt_contract_card = Fiches des marchés
+mkt_decompte = Décomptes
+mkt_decompte_line = Lignes des décomptes
+mkt_bill_step = Étapes des décomptes
+mkt_signed = Attachements signés
+mkt_signed_line = Lignes attachements signés
+mkt_expected_date = Dates attendues
+mkt_receipt_place = Encaissements placés
+mkt_retention_back = Retenues rendues
+mkt_caution = Cautions
+mkt_service_order = Ordres de service
+mkt_stop = Arrêts
+mkt_stop_cause = Causes des arrêts
+mkt_stop_file = Pièces des arrêts
+mkt_claim = Argent à réclamer
+mkt_claim_setting = Réglage argent à réclamer
+mkt_delay_setting = Réglage des délais
+mkt_interest_rate = Taux d'intérêt
+extra_work = Travaux en plus
+extra_work_file = Pièces travaux en plus
+extra_work_setting = Réglage travaux en plus
+let_letter = Courriers
+let_file = Pièces des courriers
+let_model = Modèles de courriers
+let_setting = Réglage des courriers
+
+[7 Terrain]
+site_day = Fiches du jour
+site_day_line = Lignes des fiches
+site_day_condition = Conditions des fiches
+site_day_phone = Fiches du téléphone
+site_condition = Conditions du chantier
+site_entry = Envois du terrain
+site_media = Photos et pièces du terrain
+site_message = Messages
+site_message_part = Sons et textes
+site_message_link = Suites des messages
+site_message_phone = Messages du téléphone
+answer_voice = Réponses de vive voix
+sound_heard = Sons écoutés
+voice_setting = Réglage des sons
+site_request = Demandes du chantier
+site_request_act = Suites des demandes
+site_request_photo = Photos des demandes
+site_problem = Problèmes
+site_problem_media = Photos des problèmes
+site_resource = Métiers et engins
+site_resource_rate = Coûts horaires
+site_team = Équipes
+site_team_line = Lignes des équipes
+machine_breakdown = Pannes
+machine_paper = Papiers des engins
+quality_test = Essais demandés
+site_test = Essais
+site_test_value = Valeurs des essais
+site_test_file = Pièces des essais
+site_test_measure = Mesures des essais
+site_test_rule = Règles des essais
+site_test_setting = Réglage des essais
+mobile_setting = Réglage de l'application
+
+[8 Circuits et réglages]
+process_template = Circuits | shared
+process_template_step = Étapes des circuits | template_id > process_template
+process_version = Versions des circuits
+process_version_step = Étapes des versions
+project_process_template = Circuits par chantier | project_id > project
+process_instance = Validations
+process_step_instance = Étapes des validations | instance_id > process_instance
+process_step_approval = Accords donnés
+process_step_document = Pièces des validations | step_instance_id > process_step_instance
+control_rule = Contrôles
+control_pass = Contrôles passés
+number_format = Formats des numéros
+doc_number_series = Compteurs des numéros
+notice_setting = Réglage des e-mails
+notice_reader = Lecteurs des e-mails
+notice_refusal = E-mails refusés
+notice_sent = E-mails envoyés
+second_step_setting = Réglage de la connexion
+trial_setting = Réglage de l'essai
+trouble = Soucis signalés
+
+[9 Contrôle de la caisse Excel]
+ctl_import = Fichiers importés
+ctl_line = Lignes de caisse
+ctl_account = Comptes
+ctl_recap = Récapitulatif
+ctl_st_account = Comptes sous-traitants
+ctl_st_line = Lignes sous-traitants
+ctl_justification = Justifications
+ctl_validation = Validations
+ctl_article_alias = Noms des articles
+
+[10 Historique]
+event_log = Actions
+change_log = Changements
+
+# Not taken, on purpose.
+app_user.password_hash = - | a secret
+known_device.token_hash = - | a secret
+mobile_phone.token_hash = - | a secret
+support_access.code_hash = - | a secret
+second_step = - | the secrets of the codes of the phones
+second_step_code = - | the emergency codes
+password_token = - | the links « mot de passe oublié »
+phone_code = - | the codes that connect a phone
+push_device = - | the addresses of the browsers, useless elsewhere
+spring_session = - | who is signed in now
+spring_session_attributes = - | who is signed in now
+cash_operation_key = - | protects against a double click, no information
+domain_event = - | internal messages of HYDRA, each one is also in the history
+flyway_schema_history = - | the versions of the software
+permission = - | the list of the rights of the software, the same everywhere
+incompatible_role_pair = - | a list of the software, the same everywhere

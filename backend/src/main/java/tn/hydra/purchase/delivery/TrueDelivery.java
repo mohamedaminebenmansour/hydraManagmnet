@@ -21,6 +21,7 @@ import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.purchase.BonLivraisonService;
 import tn.hydra.stock.HolderPlaces;
+import tn.hydra.stock.SitePlaces;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -51,10 +52,12 @@ public class TrueDelivery {
     private final AppUserRepository users;
     private final BonLivraisonService receipts;
     private final HolderPlaces holders;
+    private final SitePlaces stores;
     private final PaperFiles papers;
     private final EntityManager em;
 
-    public TrueDelivery(JdbcTemplate jdbc, AppUserRepository users, BonLivraisonService receipts, HolderPlaces holders, PaperFiles papers, EntityManager em) {
+    public TrueDelivery(JdbcTemplate jdbc, AppUserRepository users, BonLivraisonService receipts, HolderPlaces holders, SitePlaces stores, PaperFiles papers, EntityManager em) {
+        this.stores = stores;
         this.jdbc = jdbc;
         this.users = users;
         this.receipts = receipts;
@@ -150,7 +153,7 @@ public class TrueDelivery {
 
     private UUID place(AppUser me, UUID project, UUID location, UUID party) {
         if (party != null) return holders.place(me, project, party);
-        if (location == null) throw new BadRequestException("LOCATION_REQUIRED", "Dites où le matériel est allé.");
+        if (location == null) return stores.only(me, project);
         return jdbc.queryForList("select id from stock_location where id = ? and org_id = ? and active and (type = 'CENTRAL' or project_id = ?)", UUID.class, location, me.getOrgId(), project)
                 .stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("LOCATION_NOT_FOUND", "Dépôt introuvable sur ce chantier."));
     }

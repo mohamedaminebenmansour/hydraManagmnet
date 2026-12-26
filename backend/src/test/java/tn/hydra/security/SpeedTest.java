@@ -37,6 +37,9 @@ class SpeedTest extends WebCompany {
     private static final int REFERENCE = 300;
     /** They read every module, or write a whole list in a file. */
     private static final List<String> OF_THE_WHOLE_COMPANY = List.of("/api/home", "/api/notices/example", "/api/cash/insight/dashboard", "/export", ".pdf");
+    /** T201: every list and every file of the company in one download, asked once by the gérant. It arrives while it is made, so nobody waits before an empty page. */
+    private static final String EVERYTHING = "GET /api/company/takeout/{id}/file";
+    private static final int TAKE_ALL = 8000;
     /**
      * Longer than a page, with the reason: the 13 weeks are drawn in one picture; the page of the signalements asks the paged search; the movements are asked part by part;
      * the catalogue of 1,500 articles, their stock, the bank-like statement of one account and the certificates are filtered on the screen without asking again.
@@ -73,7 +76,7 @@ class SpeedTest extends WebCompany {
         all.sort(Comparator.comparingLong(Read::ms).reversed());
         all.stream().limit(80).forEach(r -> System.out.println(">> " + r.ms() + " ms " + r.address() + " " + r.who() + " " + r.kb() + " kB"));
         Map<String, Integer> tooLong = new TreeMap<>();
-        all.stream().filter(r -> r.kb() > LETTERS && !r.address().endsWith("/export") && !LONG.contains(r.address())).forEach(r -> tooLong.put(r.address(), r.kb()));
+        all.stream().filter(r -> r.kb() > LETTERS && !r.address().endsWith("/export") && !r.address().equals(EVERYTHING) && !LONG.contains(r.address())).forEach(r -> tooLong.put(r.address(), r.kb()));
         assertThat(all.stream().filter(r -> r.ms() > limit(r.address())).toList()).as("too slow with a large company: read `explain analyze`, docs/modules/platform/vitesse.md").isEmpty();
         assertThat(tooLong).as("a list without pages: it grows with the company").isEmpty();
     }
@@ -92,7 +95,7 @@ class SpeedTest extends WebCompany {
         System.out.println(">> 0 ms: this computer needs " + best + " ms for " + REFERENCE);
     }
 
-    private long limit(String address) { return Math.round(computer * (OF_THE_WHOLE_COMPANY.stream().anyMatch(address::contains) ? WHOLE_COMPANY : LIST)); }
+    private long limit(String address) { return Math.round(computer * (address.equals(EVERYTHING) ? TAKE_ALL : OF_THE_WHOLE_COMPANY.stream().anyMatch(address::contains) ? WHOLE_COMPANY : LIST)); }
 
     /** Read again when it was slow: the first reading also pays what the server prepares once. */
     private Read read(String who, String address, String session, String path) {

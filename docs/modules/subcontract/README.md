@@ -41,9 +41,13 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **The advance (T167, D283, V158).** Repaid at once, by a share of each situation or by a fixed amount: `AdvanceService`, one calculation `hydra_sub_advance`, read by `hydra_sub_left`. Every new sum of « left to pay » uses `hydra_sub_left`. Rules AV1 to AV7: `avance-reprise.md`.
 
+**The text of the contract (T179, D308, V178).** `modele-de-contrat.md`: models of the company in French and Arabic (`ContractModels`), filled by `ContractPlaces` (pure), kept word for word (`ContractTextService`), printed by `ContractPdf`. « Projet » until the signed scan.
+
 **What the contract says (T177, D301, V173).** `contrat-faits.md`: facts typed beside the signed paper, read by a second person when they move money. `SubDues` is the only calculation of the day he is paid: every new reader of « when » uses it. Days that do not count: `sub_day_added`.
 
 **Who waits for whom (T178, D302, V174).** `horloge-du-materiel.md`: the day he spoke + the notice of his contract = the last day to bring it. `MaterialClock` is the only calculation: the request, the contract and « À faire » read it. Days are proposed with the sheets, a person adds them.
+
+**What is missing before he works (T42, D306).** `docs/modules/period/ce-qui-manque.md`: `ContractReady` reads the contract, the answers, the papers and who brings what; the panel above the tabs, « Accueil » and the first attachement use it.
 
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
@@ -52,3 +56,5 @@ Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 T26 (account with the main contractor) and T27 (client décompte) reuse `Account`.
 
 **Quantities of the site (T114, D240).** `SiteWorkQuery`: what was accepted on site for this contract, proposed in the attachement (`PreviewLine.onSite`); `unnamed` = accepted without saying who did it, shown, never proposed. Rules QT2, QT3: `docs/modules/field/feuille-du-jour.md`.
+
+**Far above the contract or the site (T200, D305).** `SUB_OVER`, `SUB_ABOVE_SITE`: more than 20 % above asks a reason (`AttachmentService.tooMuch`). What a control asks is not said a second time as a warning (`ControlGate.withoutSaid`).

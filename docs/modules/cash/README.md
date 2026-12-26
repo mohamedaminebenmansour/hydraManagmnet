@@ -77,3 +77,5 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 | `movement-detail.component.ts` | 715 |
 | `PartyService.java` | 476 |
 | `pot-detail.component.ts` | 426 |
+
+**A payment that was reversed (T200, D305).** `cash/ledger/ReversedPair`: reversed in the same month and never seen by the bank, it is neither « entrée » nor « sortie », and no bank line is linked to it alone. `ClientDue`: money of a client that is more or less than he owes is said before it is written, never stopped.

@@ -839,7 +839,7 @@ public class PurchaseOrderService {
         Boolean closed = jdbc.queryForObject("select hydra_month_closed(?, ?, ?)", Boolean.class, orgId, projectId, day);
         if (Boolean.TRUE.equals(closed)) {
             throw new BusinessRuleException("PERIOD_CLOSED", "Le mois de "
-                    + tn.hydra.period.PeriodCloseService.monthLabel(day)
+                    + tn.hydra.common.DayWords.month(day)
                     + " est clôturé : choisissez une date dans un mois ouvert.");
         }
     }

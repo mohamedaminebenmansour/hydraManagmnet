@@ -21,6 +21,8 @@ export interface Me {
   mustSetSecondStep?: boolean;
   /** T68: « Ma caisse » is in the menu of this person only. */
   holdsCashBox?: boolean;
+  /** T201: this is the support, reading until this hour. */
+  support?: { until: string; role: string } | null;
 }
 
 /** T121: the password is good, the code of the phone is awaited. deviceDays 0: this device cannot be known. */
@@ -71,15 +73,22 @@ export class AuthService {
     return document.cookie.includes('XSRF-TOKEN=') ? send() : this.check().pipe(switchMap(send));
   }
 
+  /** T201: the support, with the code of the gérant. The cookie must be there before; « me » would answer 401 and open « Se connecter ». */
+  supportSignIn(code: string, name: string): Observable<Me> {
+    const send = () => this.http.post<Me>('/api/support/sign-in', { code, name }).pipe(tap(me => this.meSignal.set(me)));
+    return document.cookie.includes('XSRF-TOKEN=') ? send() : this.http.get('/api/auth/mail-status').pipe(switchMap(send));
+  }
+
   /** The second step: the code of the phone, or one of the paper. */
   sendCode(code: string, remember: boolean): Observable<Me> {
     return this.http.post<Me>('/api/auth/login/code', { code, remember }).pipe(tap(me => this.meSignal.set(me)));
   }
 
   logout(): void {
+    const support = !!this.meSignal()?.support;
     void silence();                                  // T184: signed out, this device is told nothing more
     this.http.post('/api/auth/logout', {}).subscribe({
-      complete: () => { this.meSignal.set(null); this.router.navigate(['/login']); }
+      complete: () => { this.meSignal.set(null); this.router.navigate([support ? '/support' : '/login']); }
     });
   }
 }

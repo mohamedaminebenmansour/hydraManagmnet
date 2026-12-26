@@ -3,6 +3,7 @@ package tn.hydra.letter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.TextFill;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.market.claim.ClaimQuery;
 import tn.hydra.market.claim.ClaimService;
@@ -98,7 +99,7 @@ public class LetterDraft {
         }
         boolean reply = answered != null;
         return new Draft(m.id(), chosen, reply ? answered.partyId() : c == null ? null : c.partyId(), reply ? answered.partyName() : c == null ? null : c.name(),
-                reply ? answered.partyAddress() : c == null ? null : c.address(), LetterFill.fill(m.subject(), v), LetterFill.fill(m.body(), v), m.answerDays(), a.stopId(), a.orderId(), a.replyToId(), a.claimId(), warning);
+                reply ? answered.partyAddress() : c == null ? null : c.address(), TextFill.fill(m.subject(), v), TextFill.fill(m.body(), v), m.answerDays(), a.stopId(), a.orderId(), a.replyToId(), a.claimId(), warning);
     }
 
     private static String number(BigDecimal v) {

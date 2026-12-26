@@ -31,7 +31,7 @@ public class LetterQuery {
     /** link: what the letter is about (a stop, a service order), in words. replies: the numbers of the letters that answer it. */
     public record Row(UUID id, UUID projectId, String projectName, String direction, String number, LocalDate datedOn, UUID partyId, String partyName, String partyAddress, String subject, String body,
                       String theirRef, String channel, LocalDate receivedOn, Integer answerDays, UUID replyToId, String replyTo, String replies, UUID stopId, UUID orderId, UUID claimId, String link, String closeNote,
-                      State state, boolean proven, LocalDate due, boolean late, List<LetterFile> files, String by, String cancelReason, int version, boolean canWrite) {}
+                      State state, boolean proven, LocalDate due, boolean late, List<LetterFile> files, String by, String cancelReason, int version, boolean canWrite, String lang, LocalDate sentOn, String aboutKind, UUID aboutId, UUID aboutMarketId) {}
 
     public record Filter(List<String> project, List<String> state, List<String> direction, String q) {}
 
@@ -99,7 +99,14 @@ public class LetterQuery {
         return files.open(me.getOrgId(), doc.stream().findFirst().orElseThrow(() -> new ResourceNotFoundException("FILE_NOT_FOUND", "Fichier introuvable.")));
     }
 
-    private List<Row> read(AppUser me, UUID id) {
+    private List<Row> read(AppUser me, UUID id) { return read(me, id, owner(me)); }
+
+    /** T191 (RL10): a reminder, for the person who follows the thing it is about: RemindService asked that right. Null: not a reminder. */
+    @Transactional(readOnly = true)
+    public Row reminder(AppUser me, UUID id) { return read(me, id, true).stream().filter(r -> r.aboutKind() != null).findFirst().orElse(null); }
+
+    /** all: every chantier of the company; the right was asked before. */
+    private List<Row> read(AppUser me, UUID id, boolean all) {
         int stampDays = settings.of(me.getOrgId()).stampDays();
         LocalDate today = LetterWords.today();
         Map<UUID, List<LetterFile>> papers = new HashMap<>();
@@ -114,9 +121,12 @@ public class LetterQuery {
                           where b.reply_to_id = l.id and b.number is not null and b.cancelled_at is null),
                        l.stop_id, l.order_id, coalesce('Arrêt du ' || to_char(s.started_on, 'DD/MM/YYYY') || ' : ' || c.label,
                           'Ordre de service ' || coalesce('n°' || o.number || ' ', '') || 'du ' || to_char(o.dated_on, 'DD/MM/YYYY'),
+                          case l.about_kind when 'CLIENT_BILL' then 'Relance : décompte n° ' || (select e.number from mkt_decompte e where e.id = l.about_id)
+                             when 'SUPPLIER_ORDER' then 'Relance : commande ' || (select coalesce(e.number, e.reference, '') from purchase_order e where e.id = l.about_id)
+                             when 'SUB_CONTRACT' then 'Relance : contrat ' || (select coalesce(e.reference, '') from sub_contract e where e.id = l.about_id) end,
                           case q.kind when 'ADVANCE' then 'Avance' when 'PRICE_UPDATE' then 'Actualisation des prix' when 'LATE_INTEREST' then 'Intérêts de retard' when 'INDEMNITY' then 'Indemnité d''arrêt' when 'EXTRA_WORK' then 'Travaux en plus' end),
                        l.close_note, l.closed_on is not null, l.issued_at is not null, coalesce(u.full_name, u.email), l.cancel_reason, l.version,
-                       p.may_write, l.claim_id
+                       p.may_write, l.claim_id, l.lang, l.sent_on, l.about_kind, l.about_id, (select e.market_id from mkt_decompte e where l.about_kind = 'CLIENT_BILL' and e.id = l.about_id)
                   from let_letter l
                   -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
                   join (with once as materialized (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'LETTER_READ') as may_read, ? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(r.id, ?, 'LETTER_WRITE')) as may_write
@@ -133,11 +143,12 @@ public class LetterQuery {
             Integer answerDays = rs.getObject(15, Integer.class);
             String replies = rs.getString(18);
             LetterRules.Read r = LetterRules.read(new LetterRules.Facts(out, rs.getBoolean(24), dated, mine.stream().anyMatch(f -> "STAMPED".equals(f.kind())), received, answerDays, replies != null,
-                    dead || rs.getBoolean(23)), stampDays, today);
+                    dead || rs.getBoolean(23)), new LetterRules.Reminder(rs.getString(32) != null, rs.getObject(31, LocalDate.class)), stampDays, today);
             return new Row(letter, rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5), dated, rs.getObject(7, UUID.class), rs.getString(8), rs.getString(9), rs.getString(10),
                     rs.getString(11), rs.getString(12), rs.getString(13), received, answerDays, rs.getObject(16, UUID.class), rs.getString(17), replies, rs.getObject(19, UUID.class), rs.getObject(20, UUID.class), rs.getObject(29, UUID.class),
-                    rs.getString(21), rs.getString(22), r.state(), r.proven(), r.due(), r.late(), mine, rs.getString(25), rs.getString(26), rs.getInt(27), rs.getBoolean(28));
-        }, owner(me), me.getId(), owner(me), me.getId(), me.getId(), me.getOrgId(), me.getOrgId());
+                    rs.getString(21), rs.getString(22), r.state(), r.proven(), r.due(), r.late(), mine, rs.getString(25), rs.getString(26), rs.getInt(27), rs.getBoolean(28),
+                    rs.getString(30), rs.getObject(31, LocalDate.class), rs.getString(32), rs.getObject(33, UUID.class), rs.getObject(34, UUID.class));
+        }, all, me.getId(), all, me.getId(), me.getId(), me.getOrgId(), me.getOrgId());
     }
 
     static boolean owner(AppUser me) {

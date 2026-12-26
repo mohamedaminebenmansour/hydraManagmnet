@@ -17,7 +17,7 @@ import java.util.UUID;
 public class LetterSettings {
 
     /** next: the number the next letter of this year takes. A company that already keeps a register on paper types its own; it can only go up. */
-    public record Settings(String prefix, String inPrefix, String numberStyle, int stampDays, int answerDays, String signatory, int next, String example, int version) {}
+    public record Settings(String prefix, String inPrefix, String numberStyle, int stampDays, int answerDays, String signatory, int next, String example, Integer remindDays, Integer silentDays, String remindLang, int version) {}
 
     private static final String OUT = "LTO", IN = "LTI";
 
@@ -33,10 +33,10 @@ public class LetterSettings {
 
     public Settings of(UUID org) {
         int year = LetterWords.today().getYear(), next = last(org, year) + 1;
-        return jdbc.query("select prefix, in_prefix, number_style, stamp_days, answer_days, signatory, version from let_setting where org_id = ?",
-                (rs, n) -> new Settings(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getInt(5), rs.getString(6), next, LetterRules.number(rs.getString(3), rs.getString(1), year, next),
+        return jdbc.query("select prefix, in_prefix, number_style, stamp_days, answer_days, signatory, version, remind_days, silent_days, remind_lang from let_setting where org_id = ?",
+                (rs, n) -> new Settings(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4), rs.getInt(5), rs.getString(6), next, LetterRules.number(rs.getString(3), rs.getString(1), year, next), rs.getInt(8), rs.getInt(9), rs.getString(10),
                         rs.getInt(7)), org).stream().findFirst()
-                .orElseGet(() -> new Settings("COU", "ARR", "PREFIX_YEAR", 3, 15, "Le Gérant", next, LetterRules.number("PREFIX_YEAR", "COU", year, next), 0));
+                .orElseGet(() -> new Settings("COU", "ARR", "PREFIX_YEAR", 3, 15, "Le Gérant", next, LetterRules.number("PREFIX_YEAR", "COU", year, next), 7, 7, "FR", 0));
     }
 
     private int last(UUID org, int year) {
@@ -58,12 +58,17 @@ public class LetterSettings {
         if (!List.of("PREFIX_YEAR", "NUMBER_YEAR").contains(String.valueOf(s.numberStyle()))) throw new BadRequestException("LETTER_STYLE", "Choisissez comment le numéro s'écrit.");
         LetterService.days(s.stampDays());
         LetterService.days(s.answerDays());
+        Settings now = of(me.getOrgId());                                      // a field the page does not know yet keeps its value
+        int remind = s.remindDays() == null ? now.remindDays() : s.remindDays(), silent = s.silentDays() == null ? now.silentDays() : s.silentDays();
+        if (remind < 1 || remind > 90 || silent < 1 || silent > 90) throw new BadRequestException("LETTER_REMIND_DAYS", "Pour les relances, un délai est un nombre de jours entre 1 et 90.");
+        String lang = s.remindLang() == null ? now.remindLang() : s.remindLang();
+        if (!List.of("FR", "AR").contains(lang)) throw new BadRequestException("REMIND_LANG", "Choisissez français ou arabe.");
         String signatory = LetterService.need(s.signatory(), 2, 120, "Le signataire");
         jdbc.update("insert into let_setting (org_id) values (?) on conflict (org_id) do nothing", me.getOrgId());
         if (jdbc.update("""
-                update let_setting set prefix = ?, in_prefix = ?, number_style = ?, stamp_days = ?, answer_days = ?, signatory = ?, version = version + 1, updated_by = ?, updated_at = now()
+                update let_setting set prefix = ?, in_prefix = ?, number_style = ?, stamp_days = ?, answer_days = ?, signatory = ?, remind_days = ?, silent_days = ?, remind_lang = ?, version = version + 1, updated_by = ?, updated_at = now()
                  where org_id = ? and version = ?
-                """, s.prefix(), s.inPrefix(), s.numberStyle(), s.stampDays(), s.answerDays(), signatory, me.getId(), me.getOrgId(), s.version()) == 0) {
+                """, s.prefix(), s.inPrefix(), s.numberStyle(), s.stampDays(), s.answerDays(), signatory, remind, silent, lang, me.getId(), me.getOrgId(), s.version()) == 0) {
             throw new BusinessRuleException("LETTER_SETTINGS_CHANGED", "Une autre personne vient de changer ces règles. Rechargez la page, puis recommencez.");
         }
         int year = LetterWords.today().getYear(), last = last(me.getOrgId(), year);

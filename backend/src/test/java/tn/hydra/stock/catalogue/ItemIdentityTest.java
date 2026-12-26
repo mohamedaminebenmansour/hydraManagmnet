@@ -19,7 +19,7 @@ class ItemIdentityTest {
 
     @Test
     void theFamiliesOfTheFirstDay_areSound() {
-        assertThat(FAMILIES).hasSize(25).extracting(Family::prefix).doesNotHaveDuplicates();
+        assertThat(FAMILIES).hasSize(26).extracting(Family::prefix).doesNotHaveDuplicates();
         Set<String> names = new HashSet<>();
         for (Family f : FAMILIES) {
             assertThat(names.add(f.name().toLowerCase())).as(f.name()).isTrue();
@@ -97,6 +97,6 @@ class ItemIdentityTest {
 
     private static Family withIds(Family f) {
         return new Family(UUID.randomUUID(), f.prefix(), f.name(), f.unit(), f.named(), f.order(), f.stopped(), 0, f.traits().stream().map(t -> new Trait(UUID.randomUUID(), t.label(), t.kind(),
-                t.before(), t.after(), t.choices(), t.required(), t.identity(), t.mainSize(), t.inName(), t.stopped())).toList(), f.toCount());
+                t.before(), t.after(), t.choices(), t.required(), t.identity(), t.mainSize(), t.inName(), t.stopped())).toList(), f.toCount(), f.tolerance(), f.fuel());
     }
 }

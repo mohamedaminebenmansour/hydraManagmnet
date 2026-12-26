@@ -56,3 +56,7 @@ Open questions: `docs/plan-metier/52` J-01, J-02, J-05, K-02, K-03 (rates of the
 **Next.** Client quantities against subcontractor attachements, T35 (invoices issued), profit per
 chantier on the dashboards (T30 waits for this module).
 - Works done under a main contractor (T26, D177): **spec only**, `titulaire.md`. Nothing is built; K-15 and K-16 first.
+
+**Margin per price (T39, D310)**: `marge-par-prix.md`, page `/couts/marge`.
+
+**Far above the site (T200, D305).** `BILL_ABOVE_SITE`: a décompte more than 20 % above what the site accepted asks a reason (`BillingProofs.aboveSite`).

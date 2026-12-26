@@ -16,6 +16,8 @@ Page « Chez qui ? » (`/stock/chez-qui`), one account per subcontractor and cha
 | **EM8** Money | Nothing is deducted alone (ST7). A return is proposed on his account at the price it was counted with, as a negative line. « À sa charge » is proposed as « à décider » |
 | **EM9** Words | Orange, never red: a gap is a question |
 
+**Since T41** (`donne-et-pose.md`): « Posé » opens the lines that make it, a tolerance per family, what is left to lay, « un prêt entre eux ? ».
+
 **Who sees**: `STOCK_VIEW` on the chantier; the line on the account: `SUBCONTRACT_READ`. No price on these pages.
 
-**Left**: loans between two subcontractors, reusable material and its state, « en route » with a printed bon de sortie, a tolerance per family, a count before each payment (M3). Exits given before V161 are not in his account of quantities; they stay on his account of money.
+**Left**: loans between two subcontractors, reusable material and its state, « en route » with a printed bon de sortie, a count before each payment (M3). Exits given before V161 are not in his account of quantities; they stay on his account of money.

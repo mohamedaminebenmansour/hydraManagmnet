@@ -29,19 +29,19 @@ class MonthCompareTest extends WebCompany {
         assertThat(num(page(), "$.typed")).isEqualByComparingTo("0");
         assertThat(line("POT_END", "hydra")).isEqualTo(700.0);
         assertThat(line("SITE_OUT", "hydra")).as("paid for the chantier").isEqualTo(300.0);
-        assertThat(review()).as("nothing typed, nothing said").doesNotContain("EXCEL_GAP");
+        assertThat(review()).as("nothing typed, nothing said").doesNotContain("MONTH_EXCEL");
 
         ok(save("POT_IN", bank, "1000", null));
         ok(save("POT_OUT", bank, "350", null));
         assertThat(state("POT_IN")).isEqualTo("SAME");
         assertThat(state("POT_OUT")).isEqualTo("OPEN");
         assertThat(line("POT_OUT", "gap")).isEqualTo(50.0);
-        assertThat(review()).contains("EXCEL_GAP");
+        assertThat(review()).contains("MONTH_EXCEL");
 
         ok(save("POT_OUT", bank, "350", "Oublié dans HYDRA"));
         assertThat(state("POT_OUT")).isEqualTo("NAMED");
         assertThat(text(page(), "$.causes[0].cause")).isEqualTo("Oublié dans HYDRA");
-        assertThat(review()).doesNotContain("EXCEL_GAP");
+        assertThat(review()).doesNotContain("MONTH_EXCEL");
 
         move("OUT", 20, bank, null);
         assertThat(state("POT_OUT")).as("the name was for another difference").isEqualTo("OPEN");

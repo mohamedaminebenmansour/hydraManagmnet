@@ -30,6 +30,17 @@ describe('« Nouvelle réception » (T127, T143)', () => {
     expect(c['lines']().map((l: any) => l.paper)).toEqual(['40', '']);
   });
 
+  it('a new chantier has no store: the one this delivery makes is chosen, nothing more to press (T200)', async () => {
+    c['pickSite']('p2');
+    http.expectOne(r => r.url === '/api/receptions/start').flush({ places: [{ id: null, name: 'Dépôt du chantier (créé avec cette livraison)', central: false }, { id: 'd0', name: 'Magasin', central: true }], holders: [] });
+    http.expectOne(r => r.url === '/api/receptions/orders').flush([{ id: 'o1', order: 'BC-1', supplierName: 'FOUR-1', expectedAt: null }]);
+    http.expectOne(r => r.url === '/api/receptions/left').flush([{ lineId: 'l1', itemId: 'i1', item: 'Tube', uom: 'ML', ordered: 100, left: 40 }]);
+    expect(c['place']()).toBe('new');
+    c['save']('post');
+    const d = await sent(http.expectOne('/api/receptions'));
+    expect([d.locationId, d.partyId]).toEqual([null, null]);
+  });
+
   const change = (i: number, p: object) => c['change'](i, { ...c['lines']()[i], ...p });
   const sent = async (req: any) => JSON.parse(await (req.request.body.get('delivery') as Blob).text());
 

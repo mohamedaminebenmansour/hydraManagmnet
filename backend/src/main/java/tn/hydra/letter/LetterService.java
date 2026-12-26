@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.common.TextFill;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
@@ -109,7 +110,7 @@ public class LetterService {
     public void issue(AppUser me, UUID id, Integer version) {
         LetterQuery.Row l = follow(me, id);
         if (l.state() != State.DRAFT) throw numbered(l);
-        String hole = LetterFill.hole(l.subject() + "\n" + l.body());
+        String hole = TextFill.hole(l.subject() + "\n" + l.body());
         if (hole != null) throw new BusinessRuleException("LETTER_HOLE", "Il reste un vide dans le texte : " + hole + ". Complétez-le avant de numéroter.");
         if (l.body() == null || l.body().isBlank()) throw new BusinessRuleException("LETTER_NO_BODY", "Écrivez le texte avant de numéroter.");
         if (l.stopId() != null) stopSteps.proof(me, stops.one(me, l.stopId()));
@@ -128,8 +129,8 @@ public class LetterService {
         if (on.isBefore(l.datedOn())) throw new BadRequestException("LETTER_STAMP_BEFORE", "Le courrier est daté du " + LetterWords.day(l.datedOn()) + " : il n'a pas pu être reçu avant.");
         boolean first = !l.proven();
         if ((scan == null || scan.isEmpty()) && l.files().stream().noneMatch(f -> "STAMPED".equals(f.kind()))) throw new BadRequestException("FILE_REQUIRED", "Joignez la copie avec le cachet, ou l'accusé de réception.");
-        saved(jdbc.update("update let_letter set received_on = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ? and cancelled_at is null",
-                on, me.getId(), id, me.getOrgId(), r.version()));
+        saved(jdbc.update("update let_letter set received_on = ?, sent_on = case when about_kind is null then sent_on else coalesce(sent_on, ?) end, sent_by = case when about_kind is null then sent_by else coalesce(sent_by, ?) end, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ? and version = ? and cancelled_at is null",
+                on, on, me.getId(), me.getId(), id, me.getOrgId(), r.version()));
         UUID doc = scan == null || scan.isEmpty() ? null : file(auth, me, id, l.projectId(), "STAMPED", l.number() + " " + l.subject(), scan);
         if (first && doc != null && l.stopId() != null) stopSteps.askedByLetter(me, l.stopId(), on, l.number(), doc);
         if (first && l.orderId() != null) orders.reservedByLetter(me, l.orderId(), on);

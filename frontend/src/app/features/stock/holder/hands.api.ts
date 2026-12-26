@@ -12,7 +12,13 @@ export type ActKind = 'RETURN' | 'OFFCUT' | 'LOSS' | 'OWED';
 export interface HandsRow {
   holderId: string; partyId: string; party: string; projectId: string; project: string; itemId: string; item: string; unit: string;
   received: number; returned: number; explained: number; laid: number | null; laidUntil: string | null; toExplain: number | null; state: HandsState;
+  /** In % of what he received; ownTolerance: written for the family, otherwise the company's. */
+  tolerance?: number; ownTolerance?: boolean;
 }
+/** T41: one line of his contract, quantity validated × perUnit = laid. */
+export interface HandsWork { contractId: string; contract: string; article: string; unit: string; contracted: number; quantity: number; perUnit: number; laid: number; until: string | null }
+/** toLay: what the rest of his contract needs. tooMuch: what he holds above it. lends: who has the opposite gap on this chantier. */
+export interface HandsDetail { itemId: string; works: HandsWork[]; toLay: number | null; tooMuch: number | null; lends: { holderId: string; party: string; quantity: number }[] }
 export interface HandsPage { items: HandsRow[]; total: number; page: number; size: number }
 export interface HandsAct {
   moveId: string; day: string; kind: ActKind | 'GIVEN'; itemId: string; item: string; quantity: number; unit: string; place: string | null; reason: string | null; author: string; typedAt: string;
@@ -20,7 +26,7 @@ export interface HandsAct {
 }
 export interface Hands {
   id: string; partyId: string; party: string; projectId: string; project: string; rows: HandsRow[]; acts: HandsAct[]; stores: { id: string; name: string }[]; toConfirm: number;
-  canReturn: boolean; canExplain: boolean; canWriteNeed: boolean;
+  canReturn: boolean; canExplain: boolean; canWriteNeed: boolean; details?: HandsDetail[];
 }
 export interface HandsSummary { holderId: string | null; open: HandsRow[]; unknown: number; materials: number }
 export interface NewAct { id: string; itemId: string; kind: ActKind; quantity: number; day: string; toLocationId: string | null; reason: string | null }
@@ -44,6 +50,21 @@ export function handsSentence(r: HandsRow): string {
   if (r.toExplain > 0) return `${qty(r.toExplain)} ${u} ni posés, ni rendus : encore chez lui, en chutes, ou perdus.${until}`;
   if (r.toExplain < 0) return `Il a posé ${qty(-r.toExplain)} ${u} de plus que ce qu'il a reçu ici : une livraison manque, ou le besoin écrit est trop grand.${until}`;
   return `Tout est posé, rendu ou expliqué.${until}`;
+}
+
+/** T41 (GL3): what he holds, read against what is left to lay. Empty when it cannot be compared. */
+export function toLaySentence(r: HandsRow, d: HandsDetail): string {
+  if (d.toLay == null) return '';
+  const u = r.unit, held = Math.max(r.toExplain ?? 0, 0);
+  if (!d.toLay) return held ? `Il n'a plus rien à poser ici : ces ${qty(held)} ${u} sont à reprendre ou à expliquer.` : '';
+  const rest = `Il lui reste ${qty(d.toLay)} ${u} à poser sur son contrat.`;
+  if (d.tooMuch) return `${rest} Il a donc ${qty(d.tooMuch)} ${u} de trop, à reprendre.`;
+  return held ? `${rest} Ce qu'il a peut encore servir${d.toLay > held ? `, et il lui en faudra ${qty(d.toLay - held)} de plus` : ''}.` : `${rest} Il n'a plus rien d'avance.`;
+}
+
+/** T41 (GL4): a question on both accounts, never a statement. */
+export function lendSentence(r: HandsRow, l: { party: string; quantity: number }): string {
+  return (r.toExplain ?? 0) > 0 ? `${l.party} a posé ${qty(l.quantity)} ${r.unit} de plus que reçu, sur ce chantier. Un prêt entre eux ?` : `${l.party} a ${qty(l.quantity)} ${r.unit} à expliquer, sur ce chantier. Un prêt entre eux ?`;
 }
 
 @Injectable({ providedIn: 'root' })

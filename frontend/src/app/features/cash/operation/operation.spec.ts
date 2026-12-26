@@ -61,6 +61,18 @@ describe('T21: one form for all money', () => {
   const main = () => f.nativeElement.querySelector('button.main') as HTMLButtonElement;
   const click = (b: HTMLElement) => { b.click(); f.detectChanges(); };
 
+  it('from the bank a transfer is proposed first, from a box cash (T200)', fakeAsync(() => {
+    open({}, PREPARED);
+    const s = f.componentInstance['s'];
+    expect(s.firstMode()).toBe('VIREMENT');
+    s.from.set('x1');
+    expect(s.firstMode()).toBe('ESPECE');
+    s.usualMode.set('CHEQUE');
+    expect(s.firstMode()).toBe('CHEQUE');
+    s.usualMode.set(null);
+    flush();
+  }));
+
   it('a check of the company asks why before the payment leaves (D249)', fakeAsync(() => {
     points = [{ code: 'PAY_CHEQUE', mode: 'REASON', label: 'Chèque déjà utilisé', text: 'Le chèque n° 12 de ce compte est déjà utilisé.' }];
     open({ factureId: 'f1' }, OF_INVOICE);

@@ -27,11 +27,13 @@ export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     map(e => e instanceof HttpResponse ? withEdition(e) : e),
     catchError(err => {
-      if (err.status === 401 && !req.url.startsWith('/api/auth/')) {
+      // T201: the hour of the support came: no password brings it back.
+      if (err.status === 401 && err?.error?.code === 'SUPPORT_ENDED') { location.assign('/support?fini=1'); return throwError(() => said(err)); }
+      if (err.status === 401 && !req.url.startsWith('/api/auth/') && !req.url.startsWith('/api/support/')) {
         const auth = services.get(AuthService);
         if (auth.me()) return auth.signedBack().pipe(switchMap(ok => ok ? next(again(req)).pipe(map(e => e instanceof HttpResponse ? withEdition(e) : e)) : throwError(() => new HttpErrorResponse({ error: { code: 'SIGN_IN_ENDED', message: SIGN_IN_ENDED }, status: 401, url: err.url ?? undefined }))));
       }
-      if (err.status === 401) router.navigate(['/login']);
+      if (err.status === 401 && !req.url.startsWith('/api/support/')) router.navigate(['/login']);
       // U3: 403 PASSWORD_CHANGE_REQUIRED → redirect to /premiere-connexion
       if (err.status === 403 && err?.error?.code === 'PASSWORD_CHANGE_REQUIRED') {
         router.navigate(['/premiere-connexion']);

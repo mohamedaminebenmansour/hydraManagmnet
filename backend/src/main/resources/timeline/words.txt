@@ -595,7 +595,7 @@ party_address = Adresse
 subject = Objet
 body = Texte
 their_ref = Leur référence
-channel = Moyen | HAND:Remis en main propre, POST:Poste avec accusé, EMAIL:E-mail, TUNEPS:TUNEPS
+channel = Moyen | HAND:Remis en main propre, POST:Poste avec accusé, EMAIL:E-mail, TUNEPS:TUNEPS, WHATSAPP:WhatsApp
 received_on = Reçu ou tamponné le | date
 answer_days = Jours pour la réponse | number
 reply_to_id = Répond à | ref:let_letter
@@ -603,6 +603,11 @@ model_id = Modèle | ref:let_model
 stop_id = Arrêt de chantier | ref:mkt_stop
 order_id = Ordre de service | ref:mkt_service_order
 claim_id = Réclamation | ref:mkt_claim
+about_kind = Relance pour | CLIENT_BILL:Décompte, SUPPLIER_ORDER:Commande, SUB_CONTRACT:Sous-traitant
+about_id = -
+lang = Langue | FR:Français, AR:Arabe
+sent_on = Dite envoyée le | date
+sent_by = Dit par | ref:app_user
 issued_at = Numéroté le | time
 issued_by = Numéroté par | ref:app_user
 closed_on = Terminé le | date
@@ -613,7 +618,7 @@ cancel_reason = Raison de l'annulation
 
 [let_file] Fichier du courrier (title = kind)
 letter_id = -
-kind = Type | STAMPED:Avec cachet, SCAN:Courrier reçu, ANNEX:Annexe
+kind = Type | STAMPED:Avec cachet, SCAN:Courrier reçu, ANNEX:Annexe, SENT:La lettre envoyée
 removed_at = Retiré le | time
 removed_by = Retiré par | ref:app_user
 
@@ -624,14 +629,49 @@ number_style = Écriture du numéro | PREFIX_YEAR:COU-2026-0021, NUMBER_YEAR:021
 stamp_days = Jours pour rapporter le cachet | number
 answer_days = Jours pour la réponse | number
 signatory = Signataire
+remind_days = Jours entre deux relances | number
+silent_days = Jours sans travail d'un sous-traitant | number
+remind_lang = Langue proposée pour une relance | FR:Français, AR:Arabe
 
 [let_model] Modèle de courrier (title = label)
 code = -
 label = Nom
 subject = Objet
 body = Texte
+subject_ar = Objet en arabe
+body_ar = Texte en arabe
 answer_days = Jours pour la réponse | number
 sort_order = -
+
+[sub_model] Modèle de contrat (title = label)
+code = -
+label = Nom
+active = Proposé | bool
+
+[sub_model_version] Texte du modèle de contrat (title = number)
+model_id = -
+title = Titre
+body = Texte français | changed
+title_ar = Titre arabe
+body_ar = Texte arabe | changed
+lawyer_on = Lu par l'avocat le | date
+lawyer_by = Noté par | ref:app_user
+
+[sub_contract_text] Texte du contrat (title = number)
+contract_id = -
+version_id = -
+lang = Langue | FR:Français, AR:Arabe, BOTH:Les deux
+counts = Texte qui compte | FR:Le français, AR:L'arabe
+title = Titre
+body = Texte français | changed
+title_ar = Titre arabe
+body_ar = Texte arabe | changed
+extra = Ce qui a été ajouté
+prices = Prix | changed
+
+[sub_text_setting] Langue des contrats
+lang = Langue proposée d'abord | FR:Français, AR:Arabe, BOTH:Les deux
+counts = Texte qui compte | FR:Le français, AR:L'arabe
 
 [site_entry] Saisie de terrain
 kind = Type | RECEPTION:Réception, WORK:Travaux faits, CASH:Ticket de caisse, PAPER:Papier à classer
@@ -800,6 +840,7 @@ name_en = Nom en anglais
 picture = Image sur le téléphone | changed
 origin = À qui | OWN:À nous, HIRED:En location
 supplier_id = Loué chez | ref:party
+litres_per_hour = Litres par heure | number
 archived_at = Retiré de la liste le | time
 
 [machine_breakdown] Panne (title = what)
@@ -887,6 +928,8 @@ name = Nom
 unit = Unité
 named = Son nom est écrit dans le nom des articles | bool
 to_count = À compter à la livraison | bool
+tolerance_pct = Chutes acceptées chez un sous-traitant | percent
+fuel = Carburant des engins | bool
 sort_order = Ordre
 stopped_at = Retirée le | time
 
@@ -925,6 +968,7 @@ job_title = Fonction
 last_login_at = -
 password_changed_at = -
 first_login_at = -
+is_support = -
 
 [user_role] Rôle (title = role_id)
 user_id = -
@@ -1331,3 +1375,25 @@ decided_min = Saisies lues à temps, au moins (%) | number
 refused_max = Saisies refusées, au plus (%) | number
 arabic_by = Texte arabe relu, dit par | ref:app_user
 arabic_at = Texte arabe relu le | time
+
+[data_takeout] Données emportées
+asked_by = Demandé par | ref:app_user
+asked_at = Demandé le | time
+taken_at = Parti en entier le | time
+lists = Listes | number
+lines = Lignes | number
+files = Fichiers | number
+missing = Fichiers absents | number
+bytes = Taille (octets) | number
+
+[support_access] Accès du support
+reason = Pourquoi
+role_id = Voit ce que voit | ref:role
+code_hash = -
+opened_by = Ouvert par | ref:app_user
+opened_at = Ouvert le | time
+ends_at = Fin prévue | time
+closed_at = Fermé le | time
+closed_by = Fermé par | ref:app_user
+entered_at = Entré le | time
+entered_by = Nom de la personne

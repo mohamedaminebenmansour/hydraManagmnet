@@ -1,6 +1,7 @@
 package tn.hydra.letter;
 
 import org.junit.jupiter.api.Test;
+import tn.hydra.common.TextFill;
 import tn.hydra.letter.LetterRules.Facts;
 import tn.hydra.letter.LetterRules.State;
 
@@ -48,9 +49,9 @@ class LetterRulesTest {
 
     @Test
     void whatIsNotKnown_staysVisible() {
-        String t = LetterFill.fill("Marché {Marché}, lieu {lieu}, {mesure}fin", Map.of("marché", "M-1", "mesure", ""));
+        String t = TextFill.fill("Marché {Marché}, lieu {lieu}, {mesure}fin", Map.of("marché", "M-1", "mesure", ""));
         assertThat(t).isEqualTo("Marché M-1, lieu [à compléter : lieu], fin");
-        assertThat(LetterFill.hole(t)).isEqualTo("[à compléter : lieu]");
-        assertThat(LetterFill.hole("Marché M-1")).isNull();
+        assertThat(TextFill.hole(t)).isEqualTo("[à compléter : lieu]");
+        assertThat(TextFill.hole("Marché M-1")).isNull();
     }
 }

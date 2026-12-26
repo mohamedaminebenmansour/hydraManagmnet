@@ -11,9 +11,10 @@ import { STATES, holes, letterNext, stateOf, typedDays } from './letter-words';
 
 const letter = (o: Partial<Letter> = {}): Letter => ({ id: 'l1', projectId: 'p', projectName: 'PRJ-A', direction: 'OUT', number: 'COU-2026-0001', datedOn: '2026-12-01', partyId: null, partyName: 'MO-A', partyAddress: null,
   subject: 'Demande d\'arrêt', body: 'Texte', theirRef: null, channel: 'HAND', receivedOn: null, answerDays: 10, replyToId: null, replyTo: null, replies: null, stopId: null, orderId: null, claimId: null, link: null, closeNote: null,
-  state: 'TO_PROVE', proven: false, due: '2026-12-04', late: false, files: [], by: 'Bureau', cancelReason: null, version: 1, canWrite: true, ...o });
-const options: LetterOptions = { projects: [{ id: 'p', label: 'PRJ-A' }], models: [{ id: 'm1', code: 'STOP', label: 'Demande d\'arrêt', subject: 's', body: 'b', answerDays: 10, active: true }],
-  settings: { prefix: 'COU', inPrefix: 'ARR', numberStyle: 'PREFIX_YEAR', stampDays: 3, answerDays: 15, signatory: 'Le Gérant', next: 1, example: 'COU-2026-0001', version: 0 } };
+  state: 'TO_PROVE', proven: false, due: '2026-12-04', late: false, files: [], by: 'Bureau', cancelReason: null, version: 1, canWrite: true,
+  lang: 'FR', sentOn: null, aboutKind: null, aboutId: null, aboutMarketId: null, ...o });
+const options: LetterOptions = { projects: [{ id: 'p', label: 'PRJ-A' }], models: [{ id: 'm1', code: 'STOP', label: 'Demande d\'arrêt', subject: 's', body: 'b', answerDays: 10, active: true, subjectAr: null, bodyAr: null }],
+  settings: { prefix: 'COU', inPrefix: 'ARR', numberStyle: 'PREFIX_YEAR', stampDays: 3, answerDays: 15, signatory: 'Le Gérant', next: 1, example: 'COU-2026-0001', version: 0, remindDays: 7, silentDays: 7, remindLang: 'FR' } };
 const flat = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
 
 describe('Courriers: words (T95)', () => {

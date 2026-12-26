@@ -12,7 +12,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,6 +34,9 @@ public class ClientMargin {
     /** margin is null without COST_READ on this chantier, or before the first décompte issued in HYDRA. */
     public record Client(Position position, Margin margin) {}
 
+    /** T39: a part of the cost of the margin, not rounded. key: the article, null when nobody said it. */
+    public record Spent(String place, String lot, String key, String label, boolean subcontract, BigDecimal cost) {}
+
     private final JdbcTemplate jdbc;
     private final MarketPosition markets;
 
@@ -46,22 +51,42 @@ public class ClientMargin {
         Map<UUID, Client> out = new LinkedHashMap<>();
         if (!CompanyDashboardQuery.can(auth, "MARKET_READ")) return out;
         boolean costs = CompanyDashboardQuery.can(auth, "COST_READ");
-        markets.byProject(me).forEach((project, p) -> out.put(project, new Client(p, costs && p.decomptes() > 0 ? margin(me, p) : null)));
+        Map<UUID, Position> positions = markets.byProject(me);
+        Map<UUID, Map<LocalDate, BigDecimal>> spent = costs && positions.values().stream().anyMatch(p -> p.decomptes() > 0) ? costs(me) : Map.of();
+        positions.forEach((project, p) -> out.put(project, new Client(p, costs && p.decomptes() > 0 ? margin(me, p, spent.getOrDefault(project, Map.of())) : null)));
         return out;
     }
 
-    private Margin margin(AppUser me, Position p) {
+    /** VI-6: every cost of the company by chantier and by day, read once: each chantier has its own last day. Exact, never rounded here. */
+    private Map<UUID, Map<LocalDate, BigDecimal>> costs(AppUser me) {
+        Map<UUID, Map<LocalDate, BigDecimal>> out = new HashMap<>();
+        jdbc.query("select project_id, doc_date, sum(cost) from cost_part where org_id = ? and project_id is not null and doc_date is not null and cost is not null group by 1, 2",
+                rs -> { out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new HashMap<>()).put(rs.getObject(2, LocalDate.class), rs.getBigDecimal(3)); }, me.getOrgId());
+        return out;
+    }
+
+    private Margin margin(AppUser me, Position p, Map<LocalDate, BigDecimal> costs) {
         boolean owner = Boolean.TRUE.equals(me.getIsOwner());
         if (!owner && !Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, 'COST_READ')", Boolean.class, p.projectId(), me.getId()))) {
             return null;
         }
+        BigDecimal works = p.openedHt() == null ? p.worksHt() : p.worksHt().subtract(p.openedHt()), before = BigDecimal.ZERO, after = BigDecimal.ZERO;
+        for (Map.Entry<LocalDate, BigDecimal> day : costs.entrySet()) {
+            if (p.openedOn() != null && !day.getKey().isAfter(p.openedOn())) continue;
+            if (day.getKey().isAfter(p.asOf())) after = after.add(day.getValue());
+            else before = before.add(day.getValue());
+        }
+        return of(works, before, after, p.asOf(), p.openedOn() == null ? null : p.openedOn().plusDays(1));
+    }
+
+    /** T39: the costs of margin(), the same days, cut by what they were bought for. */
+    List<Spent> spent(AppUser me, Position p) {
         Date day = Date.valueOf(p.asOf()), start = p.openedOn() == null ? null : Date.valueOf(p.openedOn());
-        BigDecimal works = p.openedHt() == null ? p.worksHt() : p.worksHt().subtract(p.openedHt());
-        return jdbc.queryForObject("""
-                select coalesce(sum(cost) filter (where doc_date <= ?), 0), coalesce(sum(cost) filter (where doc_date > ?), 0)
-                  from cost_part where org_id = ? and project_id = ? and (?::date is null or doc_date > ?::date)
-                """, (rs, i) -> of(works, rs.getBigDecimal(1), rs.getBigDecimal(2), p.asOf(),
-                p.openedOn() == null ? null : p.openedOn().plusDays(1)), day, day, me.getOrgId(), p.projectId(), start, start);
+        return jdbc.query("""
+                select place, lot, article_key, min(article_label), kind = 'SUBCONTRACT', sum(cost)
+                  from cost_part where org_id = ? and project_id = ? and doc_date <= ? and (?::date is null or doc_date > ?::date) and cost <> 0
+                 group by 1, 2, 3, 5 order by 1, 2, 3, 5
+                """, (rs, i) -> new Spent(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5), rs.getBigDecimal(6)), me.getOrgId(), p.projectId(), day, start, start);
     }
 
     /** The amount of the market typed on the chantier; without it, the total HT of the client's contract (T125). Null when nobody wrote either. */

@@ -10,6 +10,7 @@ import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.FileStorage;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.stock.SitePlaces;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -87,8 +88,10 @@ public class SiteEntryQuery {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final FileStorage storage;
+    private final SitePlaces stores;
 
-    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage) {
+    public SiteEntryQuery(JdbcTemplate jdbc, AppUserRepository users, FileStorage storage, SitePlaces stores) {
+        this.stores = stores;
         this.jdbc = jdbc;
         this.users = users;
         this.storage = storage;
@@ -193,10 +196,12 @@ public class SiteEntryQuery {
                     """, CHOICE, org, project);
             return new Options(parties, guess, List.of(), List.of(), List.of(), pots, List.of(), List.of());
         }
-        List<Choice> locations = jdbc.query("""
+        List<Choice> locations = new ArrayList<>();
+        if (stores.none(me, project)) locations.add(new Choice(null, SitePlaces.NEW));
+        locations.addAll(jdbc.query("""
                 select id, name from stock_location where org_id = ? and active and type <> 'HOLDER' and (project_id = ? or type = 'CENTRAL')
                  order by type = 'CENTRAL', name
-                """, CHOICE, org, project);
+                """, CHOICE, org, project));
         List<Item> items = jdbc.query(
                 "select id, concat_ws(' — ', nullif(code, ''), name), uom from stock_item where org_id = ? and active order by name",
                 (rs, i) -> new Item(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), org);

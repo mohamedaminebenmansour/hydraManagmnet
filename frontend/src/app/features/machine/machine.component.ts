@@ -132,7 +132,7 @@ export class MachineComponent {
 
   protected go(year: number): void { this.router.navigate([], { queryParams: { annee: year }, replaceUrl: true }); }
   protected link(p: MachineExpense): string[] { return p.kind === 'FACTURE' ? ['/stock/factures', p.id] : ['/tresorerie/operations', p.id]; }
-  protected perHour(o: MachineYear): string { return o.litres && o.machine.hours ? `${qty(Math.round(o.litres / o.machine.hours * 10) / 10)} L par heure` : 'pas de litres par heure'; }
+  protected perHour(o: MachineYear): string { return o.litres && o.machine.hours ? `${qty(Math.round(o.litres / o.machine.hours * 10) / 10)} L par heure${o.machine.litresPerHour ? ', on attend ' + qty(o.machine.litresPerHour) : ''}` : 'pas de litres par heure'; }
 
   protected dayText(d: MachineDay): string {
     return [d.idle ? 'Arrêté : ' + (IDLES.find(i => i.value === d.idle)?.label ?? d.idle).toLowerCase() : d.drivers ? 'Conducteur noté : ' + d.drivers.toLowerCase() : 'Conducteur pas noté', d.litres ? qty(d.litres) + ' L mis' : '',

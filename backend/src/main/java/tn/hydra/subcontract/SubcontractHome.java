@@ -20,8 +20,10 @@ public class SubcontractHome {
 
     private final JdbcTemplate jdbc;
     private final MaterialClock clock;
+    private final ContractReady ready;
 
-    public SubcontractHome(JdbcTemplate jdbc, MaterialClock clock) {
+    public SubcontractHome(JdbcTemplate jdbc, MaterialClock clock, ContractReady ready) {
+        this.ready = ready;
         this.jdbc = jdbc;
         this.clock = clock;
     }
@@ -85,7 +87,10 @@ public class SubcontractHome {
                 """, rs -> { asked.add(rs.getObject(1, UUID.class)); since.add(rs.getDate(2).toLocalDate()); }, me.getOrgId(), owner, me.getId());
         for (MaterialClock.Wait w : clock.toDecide(me.getOrgId(), me.getId(), owner)) { asked.add(w.contractId()); since.add(w.first()); }
         Todo days = new Todo("SUB_DAYS", asked.size(), since.stream().min(LocalDate::compareTo).orElse(null), asked.stream().distinct().count() == 1 ? asked.getFirst() : null);
-        return java.util.stream.Stream.of(drafts, contested, decide, days, invoices).filter(t -> t.count() > 0).toList();
+        // T42 (MB5): he starts soon or works already, and something is missing.
+        List<ContractReady.Soon> soon = ready.soon(me, owner);
+        Todo starts = new Todo("SUB_START", soon.size(), soon.isEmpty() ? null : soon.getFirst().day(), soon.size() == 1 ? soon.getFirst().contractId() : null);
+        return java.util.stream.Stream.of(starts, drafts, contested, decide, days, invoices).filter(t -> t.count() > 0).toList();
     }
 
     private static Todo todo(String code, long count, java.sql.Date oldest, String target) {

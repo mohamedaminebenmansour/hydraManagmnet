@@ -18,6 +18,8 @@ Pages `/engins` and `/engins/:id` (« Chantiers », group « Chaque jour »). Co
 `MACHINE_NOT_NAMED` (a warning): the supplier hires us a machine and the invoice names none.
 After the validation of an invoice, its hours do not change: cancel the invoice, then write it again.
 
+**The fuel (T41)**: page « Gasoil », litres against hours, `docs/modules/stock/donne-et-pose.md`.
+
 ## Rights
 | Right | First day |
 |---|---|
