@@ -2,7 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { CrewMonthComponent } from './crew-month.component';
 import { CrewWeeksComponent } from './crew-weeks.component';
@@ -116,5 +117,19 @@ describe('Le mois de chacun et la semaine vérifiée (T217, T218)', () => {
     f.detectChanges();
     expect(el.textContent).toContain('Vérifiée');
     expect(el.querySelector('button')).toBeNull();
+  });
+
+  it('the names arrive even when the month was read first', () => {
+    TestBed.configureTestingModule({ imports: [CrewMonthComponent], providers: [provideZoneChangeDetection(), provideHttpClient(), provideHttpClientTesting(), provideRouter([]), MessageService,
+      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ vue: 'personnes' })) } }] });
+    const f = TestBed.createComponent(CrewMonthComponent), http = TestBed.inject(HttpTestingController);
+    f.detectChanges();
+    http.expectOne(r => r.url === '/api/crew/month').flush(MONTH);
+    f.detectChanges();
+    const names = http.expectOne(r => r.url === '/api/crew/month/people');
+    expect(names.cancelled).toBeFalse();
+    names.flush({ on: true, items: [person], total: 1, page: 0, size: 50, days: 1.5, absences: 1, hours: 12 });
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Sami Deux');
   });
 });

@@ -60,7 +60,7 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
               @if (!x.on) { <hydra-empty icon="team" text="HYDRA compte par métier, sans les noms. Avec les noms, vous voyez les jours de chacun." />
                 <div><hydra-button kind="main" icon="team" label="Voir « Nos gens »" (press)="names.set(true)" /></div> }
               @else if (!x.total) { <hydra-empty icon="team" text="Personne ce mois. Les noms viennent des fiches du jour." /> }
-              @else { <p class="say"><strong>{{ x.total }} personne{{ x.total > 1 ? 's' : '' }}</strong>, {{ num(x.days) }} journée{{ x.days > 1 ? 's' : '' }}, {{ num(x.hours) }} h.@if (x.absences) { <span>{{ x.absences }} absence{{ x.absences > 1 ? 's' : '' }}.</span> }</p>
+              @else { <p class="say"><span><strong>{{ x.total }} personne{{ x.total > 1 ? 's' : '' }}</strong> : {{ num(x.days) }} journée{{ x.days > 1 ? 's' : '' }}, {{ num(x.hours) }} h{{ x.absences ? ', ' + x.absences + ' absence' + (x.absences > 1 ? 's' : '') : '' }}.</span></p>
                 <app-crew-persons [page]="x" [days]="p.days" (go)="go({ page: $event ? '' + $event : null })" /> }
             } @else { <p role="status">Chargement…</p> }
           } @else {
@@ -167,8 +167,9 @@ export class CrewMonthComponent {
     this.request?.unsubscribe();
     this.failed.set(false);
     const fail = () => { this.page.set(null); this.failed.set(true); };
-    this.request = this.api.month(this.params()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.page.set(p), error: fail });
-    if (this.view()) this.request.add(this.api.persons({ ...this.params(), page: this.leaf }).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.persons.set(p), error: fail }));
+    const both = this.request = new Subscription();   // a container of its own: the end of one read must not cancel the other
+    both.add(this.api.month(this.params()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.page.set(p), error: fail }));
+    if (this.view()) both.add(this.api.persons({ ...this.params(), page: this.leaf }).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.persons.set(p), error: fail }));
   }
 
   protected excel(): void {

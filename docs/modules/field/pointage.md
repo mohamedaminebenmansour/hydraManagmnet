@@ -30,3 +30,12 @@ On a phone the month is a list of days, the newest first: 31 columns cannot be r
 **Tables** (V182): `crew_setting`, `site_worker`, `site_worker_name`, `site_day_worker`, and `site_day_line.named`.
 **Not here**: overtime, wages, a clock, a position. HYDRA counts, it does not pay (D313).
 **Code**: `field/crew/CrewNames` (list), `CrewSheet` (one sheet); front `crew-names` (panel), `crew-people` (in the form). Tests: `CrewNamesTest`, `crew.spec.ts`.
+
+## The month of each person, the week that is checked (T217, T218)
+| Rule | |
+|---|---|
+| **PT-14** Counted, not paid | « Par personne »: 1, ½ or A for each day, then days, absences and hours. No overtime, no wage: the rules differ from one source to another, and the gérant decides. A named half day counts for a half on both pages, so both say the same total |
+| **PT-15** To sign | « Imprimer » adds a place to sign beside each person. Excel has it too |
+| **PT-16** « C'est juste » | Who holds `FIELD_CHECK` on the chantier checks a week in one press, from the Saturday. It closes nothing: a sheet written or changed after it is said with its day, and the week can be checked again |
+
+**Table** (V183): `crew_week_check`. **Code**: `CrewPersons`, `CrewWeeks`; front `crew-persons`, `crew-weeks`. Test: `CrewWeekTest`.

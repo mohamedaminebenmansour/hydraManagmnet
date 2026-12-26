@@ -14,7 +14,7 @@ import { dayLetter, dayNumber, isSunday, markSay, markText, personSay } from './
       <caption class="sr">Présence de chaque personne, jour par jour</caption>
       <thead><tr><th scope="col" class="who">Nom</th>
         @for (d of days(); track d.day) { <th scope="col" [class.sun]="sunday(d.day)"><small>{{ letter(d.day) }}</small>{{ number(d.day) }}</th> }
-        <th scope="col" class="end">Journées</th><th scope="col" class="end">Absences</th><th scope="col" class="end">Heures</th><th scope="col" class="sign">Signature</th></tr></thead>
+        <th scope="col" class="end">Jours</th><th scope="col" class="end">Absent</th><th scope="col" class="end">Heures</th><th scope="col" class="sign">Signature</th></tr></thead>
       <tbody>
         @for (p of page().items; track p.id) {
           <tr><th scope="row" class="who">{{ p.name }}<small>{{ p.trade }}</small></th>

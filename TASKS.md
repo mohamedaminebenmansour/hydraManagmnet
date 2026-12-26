@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 26/12/2026: task **T234** (T198 to T233 are taken), decision **D314**, migration **V182**, question **Y-16** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 26/12/2026: task **T234** (T198 to T233 are taken), decision **D314**, migration **V184**, question **Y-16** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -158,8 +158,8 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T214 | **Road 3, step 1.** « Pointage » of the month: trades × days, days without a sheet (`docs/product/ROAD-3.md`) | claude | review | `feature/pointage-month` | T213 |
 | T215 | **Road 3, step 2.** « Nos gens »: names of our own employees, off by default, erased for good (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-names` | T214 |
 | T216 | **Road 3, step 3.** Pointage by touch on the sheet: all present, absent, half a day (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-names` | T215 |
-| T217 | **Road 3, step 4.** The month of each person, and a paper to sign (`docs/product/ROAD-3.md`) | claude | todo | — | T216 |
-| T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | todo | — | T217 |
+| T217 | **Road 3, step 4.** The month of each person, and a paper to sign (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-week` | T216 |
+| T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-week` | T217 |
 | T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | todo | — | T218 |
 | T220 | **Road 3, step 7.** Settings of the company in four groups (`docs/product/ROAD-3.md`) | claude | todo | — | T219 |
 | T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | todo | — | T220 |
@@ -374,6 +374,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 3 (claude, 26/12/2026): T214 to T233, asked by the owner: « study the design, pointage and all details, twenty new steps, make the first ten ».** Each branch is cut from the one before, after T213.
+- **T218: branch `feature/crew-week`.** Built with T217: « C'est juste » checks a week in one press; what changed after is said. V183.
+- **T217: branch `feature/crew-week`.** « Pointage » → « Par personne »: days, halves, absences, hours; Excel, and a paper to sign. Never wages nor overtime.
 - **T216: branch `feature/crew-names`.** Built with T215, one branch, because they share V182: present, half a day or absent by touch on the sheet of the day; the names make the numbers by trade; one day per person.
 - **T215: branch `feature/crew-names`.** « Nos gens »: off until the gérant switches names on; a name and a trade only; « Effacer le nom » is for good. V182. The demo has five invented people.
 - **T214: branch `feature/pointage-month`.** `/pointage`: trades × days from the sheets of the day, days without a sheet in view, Excel, print; a list of days on a phone. No migration, no new right. The test of the places has one more page.

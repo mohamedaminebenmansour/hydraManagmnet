@@ -41,6 +41,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `control_rule` | V119 | guard | dossier |  |
 | `cost_key` | V75 | cost | cash |  |
 | `crew_setting` | V182 | field | — |  |
+| `crew_week_check` | V183 | field | — |  |
 | `ctl_account` | V55 | controle | — |  |
 | `ctl_article_alias` | V56 | controle | — |  |
 | `ctl_import` | V55 | controle | — |  |
