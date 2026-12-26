@@ -14,6 +14,7 @@
 | 7 | [Style guide to press](../../core/maquette/guide-de-style.html), [our screens beside others](../../core/maquette/face-a-face/index.html) | The look to approve (seven decisions, T107), and why it feels uneven today |
 | 8 | [6-DIRECTION.md](6-DIRECTION.md) | **The look chosen by the owner on 26/12/2026**: calm, dense for money tables; exact values, phone, test with three people, order of the pages |
 | 9 | [7-DESIGN-DETAILS.md](7-DESIGN-DETAILS.md) | Every detail and when to use it: margins, layouts, menus, cards, dashboards, alerts, pop-ups, notices, icons; office and site app; what is wrong today, counted |
+| 10 | [8-VIDEOS.md](8-VIDEOS.md) | Four videos the owner likes: cards, menus, notices, movement; what to take, what to leave |
 
 ## In short
 
