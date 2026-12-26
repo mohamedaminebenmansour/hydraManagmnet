@@ -52,6 +52,7 @@ final class NoticeWords {
             word("MY_TICKETS", "Signalement à traiter", "Signalements à traiter"),
             word("INVOICE_DRAFT", "Facture saisie, à valider", "Factures saisies, à valider"),
             word("TO_PRICE", "Livraison sans prix, à valoriser", "Livraisons sans prix, à valoriser"),
+            word("SUB_START", "Sous-traitant : il manque des choses pour commencer", "Sous-traitants : il manque des choses pour commencer"),
             word("SUB_ATTACHMENT", "Attachement de sous-traitant à valider", "Attachements de sous-traitants à valider"),
             word("SUB_CONTESTED", "Sous-traitant : ligne contestée à décider", "Sous-traitants : lignes contestées à décider"),
             word("SUB_DECIDE", "Sous-traitant : déduction à décider", "Sous-traitants : déductions à décider"),

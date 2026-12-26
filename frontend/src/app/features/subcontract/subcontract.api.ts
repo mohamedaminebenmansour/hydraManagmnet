@@ -160,6 +160,9 @@ export interface InvoiceBoard {
   toReceive: number; toReceiveAmount: number; unsaid: InvoicePaper[]; waiting: InvoicePaper[]; mayAnswer: boolean;
 }
 
+/** T42. sentence: the day he starts, in words. */
+export interface ReadyPage { sentence: string | null; started: boolean; over: boolean; missing: { code: string; text: string; doing: string }[] }
+
 @Injectable({ providedIn: 'root' })
 export class SubcontractApi {
   private readonly http = inject(HttpClient);
@@ -217,6 +220,8 @@ export class SubcontractApi {
     return this.http.put<void>(`${this.base}/${id}/advance`, r);
   }
   sayAdvance(aid: string, r: { amount: number | null; reason: string | null }): Observable<void> { return this.http.put<void>(`${this.base}/attachments/${aid}/advance`, r); }
+  /** T42: what is missing before he works. */
+  ready(id: string): Observable<ReadyPage> { return this.http.get<ReadyPage>(`${this.base}/${id}/proofs/ready`); }
   proofs(id: string): Observable<Proofs> { return this.http.get<Proofs>(`${this.base}/${id}/proofs`); }
   invoices(id: string): Observable<InvoiceBoard> { return this.http.get<InvoiceBoard>(`${this.base}/${id}/invoices`); }
   saveProofs(id: string, r: ProofsRequest): Observable<void> { return this.http.put<void>(`${this.base}/${id}/proofs`, r); }

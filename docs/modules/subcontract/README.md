@@ -45,6 +45,8 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **Who waits for whom (T178, D302, V174).** `horloge-du-materiel.md`: the day he spoke + the notice of his contract = the last day to bring it. `MaterialClock` is the only calculation: the request, the contract and « À faire » read it. Days are proposed with the sheets, a person adds them.
 
+**What is missing before he works (T42, D306).** `docs/modules/period/ce-qui-manque.md`: `ContractReady` reads the contract, the answers, the papers and who brings what; the panel above the tabs, « Accueil » and the first attachement use it.
+
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 

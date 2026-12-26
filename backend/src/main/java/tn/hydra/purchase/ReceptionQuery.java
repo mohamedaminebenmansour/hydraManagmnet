@@ -169,7 +169,7 @@ public class ReceptionQuery {
             w.append(" and bl.status::text = ?");
             args.add(f.status());
         }
-        if (!blank(f.todo())) w.append(" and ").append(switch (f.todo()) { case "CONFIRM" -> DeliveryTruth.TO_CONFIRM; case "GAP" -> DeliveryTruth.GAP; default -> throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + f.todo()); });
+        if (!blank(f.todo())) w.append(" and ").append(switch (f.todo()) { case "CONFIRM" -> DeliveryTruth.TO_CONFIRM; case "GAP" -> DeliveryTruth.GAP; case "INVOICE" -> DeliveryTruth.TO_INVOICE; default -> throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + f.todo()); });
         if (f.projectId() != null) { w.append(" and bl.project_id = ?"); args.add(f.projectId()); }
         if (f.from() != null) { w.append(" and ").append(DAY).append(" >= ?"); args.add(Date.valueOf(f.from())); }
         if (f.to() != null) { w.append(" and ").append(DAY).append(" <= ?"); args.add(Date.valueOf(f.to())); }

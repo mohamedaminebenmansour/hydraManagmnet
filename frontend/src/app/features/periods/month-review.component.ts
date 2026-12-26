@@ -14,7 +14,7 @@ import { MonthProofsComponent } from './month-proofs.component';
 import { LoadErrorComponent } from '@app/shared/load-error.component';
 
 /** Where to fix a check, or null. Pure: tested in month-review.spec.ts. */
-export function checkLink(code: string): { path: string; query: Record<string, string>; label: string } | null {
+export function checkLink(code: string, month = '', target: string | null = null): { path: string; query: Record<string, string>; label: string } | null {
   switch (code) {
     case 'GAP_OPEN': return { path: '/tresorerie/ecarts', query: { state: 'OPEN' }, label: 'Voir les écarts' };
     case 'BOX_NOT_COUNTED': return { path: '/tresorerie/caisses', query: {}, label: 'Voir les caisses' };
@@ -27,9 +27,24 @@ export function checkLink(code: string): { path: string; query: Record<string, s
     case 'FIELD_TODO': return { path: '/terrain', query: { status: 'PENDING' }, label: 'Vérifier les saisies' };
     case 'COST_TODO': return { path: '/couts/depenses', query: { place: 'TODO' }, label: 'Imputer les dépenses' };
     case 'PROOFS_OPEN': case 'PROOFS_BLOCK': return { path: '/deux-preuves', query: { status: 'GAP', period: 'ALL' }, label: 'Voir les écarts' };
+    case 'MONTH_DELIVERY': return target ? { path: '/stock/receptions/' + target, query: {}, label: 'Voir la livraison' }
+      : { path: '/stock/receptions', query: { todo: 'INVOICE', from: month + '-01', to: lastDay(month) }, label: 'Voir les livraisons' };
+    case 'MONTH_ATTACHMENT': return target ? { path: '/sous-traitants/' + target, query: { onglet: 'attachements' }, label: 'Voir l\'attachement' } : { path: '/sous-traitants', query: {}, label: 'Voir les sous-traitants' };
+    case 'MONTH_MESSAGE': return { path: '/a-ecouter', query: target ? { message: target } : { state: 'WAITING', from: month + '-01', to: lastDay(month) }, label: target ? 'Voir le message' : 'Voir les messages' };
     case 'PREVIOUS_OPEN': case 'PREVIOUS_BLOCKED': return { path: '/clotures', query: {}, label: 'Voir les mois' };
     default: return null;
   }
+}
+
+/** « 2026-02 » → « 2026-02-28 ». */
+function lastDay(month: string): string {
+  const [y, m] = month.split('-').map(Number);
+  return `${month}-${new Date(Date.UTC(y, m, 0)).getUTCDate()}`;
+}
+
+/** The person writes a reason: something blocks (gérant alone), or a control of the company asks one (T42). */
+export function asksReason(r: Pick<MonthReview, 'blocks' | 'warnings' | 'canForce'>): boolean {
+  return r.blocks.length ? r.canForce : r.warnings.some(w => w.level === 'REASON');
 }
 
 /**
@@ -58,7 +73,13 @@ export function checkLink(code: string): { path: string; query: Record<string, s
           <p class="box ok"><i class="pi pi-lock" aria-hidden="true"></i> Fermé par la clôture de {{ r.state.closedWith }}.</p>
         }
 
-        <h2>Contrôles</h2>
+        @if (r.missing; as m) {
+          <h2>Ce qui manquait à la clôture ({{ m.lines.length }})</h2>
+          @if (m.reason) { <p class="muted">Clôturé quand même : « {{ m.reason }} »</p> }
+          <ul class="ov">@for (l of m.lines; track $index) { <li>{{ l }}</li> }</ul>
+        }
+
+        <h2>{{ r.state.closed ? 'Ce qui manque encore' : 'Contrôles' }}</h2>
         @if (!r.blocks.length) {
           <p class="box ok"><i class="pi pi-check-circle" aria-hidden="true"></i> Rien ne bloque ce mois.</p>
         }
@@ -67,8 +88,9 @@ export function checkLink(code: string): { path: string; query: Record<string, s
             @if (link(c); as l) { <a [routerLink]="l.path" [queryParams]="l.query">{{ l.label }}</a> }</div>
         }
         @for (c of r.warnings; track c.code) {
-          <div class="box warn"><span><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> <strong>À regarder</strong> : {{ c.message }}</span>
-            @if (link(c); as l) { <a [routerLink]="l.path" [queryParams]="l.query">{{ l.label }}</a> }</div>
+          <div class="box warn"><span><i class="pi pi-exclamation-triangle" aria-hidden="true"></i> <strong>{{ c.level === 'REASON' ? 'Motif demandé' : 'À regarder' }}</strong> : {{ c.message }}</span>
+            @if (c.code === 'MONTH_EXCEL') { <a [routerLink]="[]" queryParamsHandling="preserve" fragment="excel" (click)="toExcel()">Nommer les écarts</a> }
+            @else if (link(c); as l) { <a [routerLink]="l.path" [queryParams]="l.query">{{ l.label }}</a> }</div>
         }
 
         @if (r.proofs?.length) { <app-month-proofs [rows]="r.proofs!" /> }
@@ -104,17 +126,17 @@ export function checkLink(code: string): { path: string; query: Record<string, s
 
         @if (!r.state.closed && !r.state.closedWith && started(r)) {
           <div class="close">
-            @if (r.blocks.length && r.canForce) {
-              <label for="mr-why">Clôturer quand même : motif (obligatoire, enregistré dans les dérogations)</label>
+            @if (asks(r)) {
+              <label for="mr-why">{{ r.blocks.length ? 'Clôturer quand même : motif (obligatoire, enregistré dans les dérogations)' : 'Votre entreprise demande un motif (gardé avec la liste ci-dessus)' }}</label>
               <textarea id="mr-why" rows="2" [ngModel]="reason()" (ngModelChange)="reason.set($event)" maxlength="500"></textarea>
             }
             @if (r.blocks.length && !r.canForce) {
               <p class="muted">Réglez les points bloquants. Seul le gérant peut clôturer malgré eux.</p>
             }
             <p class="muted">Après la clôture, plus rien ne change jusqu'à la fin de ce mois, mois d'avant compris. Une erreur se corrige par « Contre-passer » dans un mois ouvert.</p>
-            <button pButton [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer le mois'" icon="pi pi-lock"
+            <button pButton [label]="r.blocks.length ? 'Clôturer quand même' : 'Valider et clôturer ' + r.state.label" icon="pi pi-lock"
                     [severity]="r.blocks.length ? 'warn' : 'success'" [loading]="busy()"
-                    [disabled]="r.blocks.length > 0 && (!r.canForce || !reason().trim())" (click)="close(r)"></button>
+                    [disabled]="r.blocks.length > 0 && !r.canForce || asks(r) && reason().trim().length < 3" (click)="close(r)"></button>
           </div>
         }
       } @else if (error()) {
@@ -164,7 +186,9 @@ export class MonthReviewComponent {
   reason = signal('');
   fmt = (a: number) => formatAmount(a);
   date = (d: string | null) => formatDate(d ?? '');
-  link = (c: MonthCheck) => checkLink(c.code);
+  link = (c: MonthCheck) => checkLink(c.code, this.month, c.target);
+  asks = asksReason;
+  toExcel(): void { document.getElementById('excel')?.scrollIntoView({ behavior: 'smooth' }); }
 
   constructor() {
     this.month = this.route.snapshot.paramMap.get('month') ?? '';
@@ -187,7 +211,7 @@ export class MonthReviewComponent {
 
   close(r: MonthReview): void {
     this.busy.set(true);
-    this.periods.close(this.month, this.projectId, r.blocks.length ? this.reason().trim() : null)
+    this.periods.close(this.month, this.projectId, this.asks(r) ? this.reason().trim() : null)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: () => {
           this.busy.set(false);

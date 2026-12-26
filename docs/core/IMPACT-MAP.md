@@ -15,7 +15,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bank_line` | V67 | cash | opening, period, process |  |
 | `bank_line_part` | V79 | cash | process |  |
 | `bank_statement` | V67 | cash | opening, period, start |  |
-| `bon_livraison` | V33 | field, purchase | article, cash, dossier, mobile, need, stock, subcontract, trial | ⚠ |
+| `bon_livraison` | V33 | field, purchase | article, cash, dossier, mobile, need, period, stock, subcontract, trial | ⚠ |
 | `bon_livraison_line` | V33 | purchase | article, field, need, stock, subcontract |  |
 | `bon_livraison_share` | V160 | purchase | — |  |
 | `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
@@ -161,7 +161,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_phone` | V138 | mobile | — |  |
 | `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process, trial |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
-| `site_message` | V166 | voice | dossier, notice, process, subcontract, timeline, trial |  |
+| `site_message` | V166 | voice | dossier, notice, period, process, subcontract, timeline, trial |  |
 | `site_message_link` | V166 | voice | dossier, subcontract |  |
 | `site_message_part` | V166 | voice | dossier, mobile, notice |  |
 | `site_message_phone` | V169 | voice | mobile, notice |  |
@@ -194,10 +194,10 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
 | `sub_amendment_line` | V89 | subcontract | article |  |
-| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, project, start, tax |  |
+| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
-| `sub_contract` | V87 | subcontract | article, cash, dossier, field, machine, market, mobile, need, opening, project, start, stock, tax, voice |  |
+| `sub_contract` | V87 | subcontract | article, cash, dossier, field, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |

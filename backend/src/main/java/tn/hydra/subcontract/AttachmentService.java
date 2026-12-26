@@ -63,9 +63,11 @@ public class AttachmentService {
     private final ContractProofs proofs;
     private final ControlGate gate;
     private final ControlRules rules;
+    private final ContractReady ready;
 
     public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit, ContractProofs proofs, ControlGate gate,
-                             SiteWorkQuery site, ControlRules rules) {
+                             SiteWorkQuery site, ControlRules rules, ContractReady ready) {
+        this.ready = ready;
         this.rules = rules;
         this.site = site;
         this.proofs = proofs;
@@ -123,6 +125,7 @@ public class AttachmentService {
     private List<Found> found(AppUser me, Header h, List<PreviewLine> lines, BigDecimal amount, Set<UUID> certifiers) {
         List<Found> out = new ArrayList<>(tooMuch(me, lines));
         out.addAll(proofs.of(me, h, amount, certifiers));
+        out.addAll(ready.atFirstWork(me, h, amount));
         return out;
     }
 

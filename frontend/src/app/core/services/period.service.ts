@@ -18,7 +18,7 @@ export interface MonthState {
 }
 
 /** V1.6: one control of the month. */
-export interface MonthCheck { code: string; level: 'BLOCK' | 'WARN'; message: string; count: number }
+export interface MonthCheck { code: string; level: 'BLOCK' | 'REASON' | 'WARN'; message: string; count: number; target?: string | null }
 
 /** T38 S3: one control of « Deux preuves » the day the month was closed. */
 export interface MonthProof { code: string; question: string; lines: number; open: number; accepted: number; gap: number }
@@ -32,6 +32,8 @@ export interface MonthReview {
   overrides: { at: string; person: string | null; kind: string; subject: string | null; amount: number | null; reason: string | null }[];
   overrideCount: number;
   proofs?: MonthProof[];
+  /** T42: the list of the day the month was closed, and why it was closed anyway. */
+  missing?: { lines: string[]; reason: string | null } | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -53,7 +55,7 @@ export class PeriodService {
     return this.http.get('/api/periods/review/export', { params: projectId ? { month, projectId } : { month }, responseType: 'blob' });
   }
 
-  /** forceReason: only the gérant may close with money in transit or unexplained bank lines (logged). */
+  /** forceReason: only the gérant may close with money in transit or unexplained bank lines (logged); a control of the company may ask one too (T42). */
   close(month: string, projectId: string | null, forceReason: string | null = null): Observable<MonthState> {
     return this.http.post<MonthState>('/api/periods/close', forceReason ? { month, projectId, forceReason } : { month, projectId });
   }

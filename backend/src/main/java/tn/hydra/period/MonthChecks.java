@@ -6,6 +6,10 @@ import tn.hydra.cash.bank.BankLineQuery;
 import tn.hydra.cash.bank.BankUnseenQuery;
 import tn.hydra.cash.count.CashCountRules;
 import tn.hydra.check.CheckMonth;
+import tn.hydra.guard.Control;
+import tn.hydra.guard.ControlGate.Found;
+import tn.hydra.guard.ControlRules;
+import tn.hydra.purchase.delivery.DeliveryTruth;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -14,6 +18,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -24,15 +29,19 @@ import java.util.stream.Collectors;
 @Component
 public class MonthChecks {
 
-    /** level: BLOCK (the gérant may go on with a reason) or WARN. code also tells the screen where to fix it. */
-    public record Check(String code, String level, String message, long count) {}
+    /** level: BLOCK (the gérant may go on with a reason), REASON (who closes writes one, T42) or WARN. code also tells the screen where to fix it, and target the one record when there is only one. */
+    public record Check(String code, String level, String message, long count, UUID target) {
+        Check(String code, String level, String message, long count) { this(code, level, message, count, null); }
+    }
 
     private final JdbcTemplate jdbc;
     private final CashCountRules counts;
     private final CheckMonth proofs;
     private final MonthCompare compare;
+    private final ControlRules rules;
 
-    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts, CheckMonth proofs, MonthCompare compare) {
+    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts, CheckMonth proofs, MonthCompare compare, ControlRules rules) {
+        this.rules = rules;
         this.compare = compare;
         this.proofs = proofs;
         this.jdbc = jdbc;
@@ -84,12 +93,53 @@ public class MonthChecks {
             }
         }
         if (projectId == null) proofs(out, me, month, true);
+        for (Soft f : soft(me, month, projectId)) if (f.mode() == Control.Mode.BLOCK) out.add(f.check());
         // D154: last, so the checks a person can solve come first.
         if (!next.isBefore(LocalDate.now().plusDays(1))) {
             out.add(block("MONTH_NOT_OVER", "Le mois de " + PeriodCloseService.monthLabel(month) + " n'est pas terminé. "
                     + "Clôturez-le à partir du " + String.format("%te/%<tm/%<tY", next) + ".", 1));
         }
         return out;
+    }
+
+    /** T42 (MB7, MB8): one of the lines whose weight the company chooses. */
+    record Soft(Found found, Control.Mode mode, long count, UUID target) {
+        Check check() { return new Check(found.control().name(), mode.name(), found.text(), count, target); }
+    }
+
+    /** T42 (docs/modules/period/ce-qui-manque.md MB7): what is not there yet for this month, with what the company does about it. Nothing is stored: it is read each time. */
+    List<Soft> soft(AppUser me, LocalDate month, UUID projectId) {
+        UUID orgId = me.getOrgId();
+        LocalDate next = month.plusMonths(1);
+        Map<Control, ControlRules.Rule> rules = this.rules.of(orgId);
+        List<Soft> out = new ArrayList<>();
+        soft(out, rules, Control.MONTH_DELIVERY, "livraison sans facture validée", "livraisons sans facture validée", """
+                select count(*), case when count(*) = 1 then min(bl.id::text) end from bon_livraison bl
+                 where bl.org_id = ? and coalesce(bl.delivered_on, (bl.received_at at time zone 'Africa/Tunis')::date) >= ? and coalesce(bl.delivered_on, (bl.received_at at time zone 'Africa/Tunis')::date) < ?
+                   and (?::uuid is null or bl.project_id = ?::uuid) and\s""" + DeliveryTruth.TO_INVOICE, orgId, month, next, projectId, projectId);
+        soft(out, rules, Control.MONTH_ATTACHMENT, "attachement de sous-traitant pas validé", "attachements de sous-traitants pas validés", """
+                select count(*), case when count(distinct c.id) = 1 then min(c.id::text) end from sub_attachment a join sub_contract c on c.id = a.contract_id and c.archived_at is null
+                 where a.org_id = ? and a.period_end >= ? and a.period_end < ? and a.status = 'DRAFT' and a.archived_at is null and (?::uuid is null or c.project_id = ?::uuid)
+                """, orgId, month, next, projectId, projectId);
+        soft(out, rules, Control.MONTH_MESSAGE, "message du chantier pas terminé", "messages du chantier pas terminés", """
+                select count(*), case when count(*) = 1 then min(s.id::text) end from site_message s
+                 where s.org_id = ? and (s.said_at at time zone 'Africa/Tunis')::date >= ? and (s.said_at at time zone 'Africa/Tunis')::date < ? and s.ended_at is null and (?::uuid is null or s.project_id = ?::uuid)
+                """, orgId, month, next, projectId, projectId);
+        int unnamed = projectId != null ? 0 : compare.open(orgId, month);       // T160: only for a company that types the totals of its Excel
+        Control.Mode excel = rules.get(Control.MONTH_EXCEL).mode();
+        if (unnamed > 0 && excel != Control.Mode.OFF) {
+            out.add(new Soft(new Found(Control.MONTH_EXCEL, null, unnamed + (unnamed > 1 ? " écarts avec votre Excel n'ont pas de nom." : " écart avec votre Excel n'a pas de nom.")), excel, unnamed, null));
+        }
+        return out;
+    }
+
+    private void soft(List<Soft> out, Map<Control, ControlRules.Rule> rules, Control control, String one, String many, String sql, Object... args) {
+        Control.Mode mode = rules.get(control).mode();
+        if (mode == Control.Mode.OFF) return;
+        jdbc.query(sql, rs -> {
+            long n = rs.getLong(1);
+            if (n > 0) out.add(new Soft(new Found(control, null, n + " " + (n == 1 ? one : many) + " ce mois."), mode, n, rs.getString(2) == null ? null : UUID.fromString(rs.getString(2))));
+        }, args);
     }
 
     /** Never blocks: a small company closes its month with these, knowing it. */
@@ -156,9 +206,8 @@ public class MonthChecks {
                         + String.join(", ", banks) + ".", banks.size()));
             }
             proofs(out, me, month, false);
-            int unnamed = compare.open(orgId, month);                          // T160: only for a company that types the totals of its Excel
-            if (unnamed > 0) out.add(new Check("EXCEL_GAP", "WARN", unnamed + (unnamed > 1 ? " écarts avec votre Excel n'ont pas de nom." : " écart avec votre Excel n'a pas de nom."), unnamed));
         }
+        for (Soft f : soft(me, month, projectId)) if (f.mode() != Control.Mode.BLOCK) out.add(f.check());
         List<LocalDate> older = stillOpenBefore(orgId, month, projectId);
         if (!older.isEmpty()) {
             boolean one = older.size() == 1;

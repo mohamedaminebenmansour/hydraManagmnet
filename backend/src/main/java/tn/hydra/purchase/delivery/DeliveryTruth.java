@@ -46,6 +46,14 @@ public class DeliveryTruth {
 
     /** Two states read by the list, the home page and this page. bl: bon_livraison. GAP: the paper says more than what was accepted, and nobody asked the supplier. */
     public static final String GAP = "bl.status = 'POSTED' and bl.claimed_at is null and exists (select 1 from bon_livraison_line g where g.bon_livraison_id = bl.id and g.on_paper > g.qty_received)";
+    /** T42 (MB7): something of this delivery is on no validated invoice. An order is invoiced as a whole, so what is invoiced covers its first deliveries. */
+    public static final String TO_INVOICE = """
+            bl.status = 'POSTED' and exists (select 1 from bon_livraison_line g where g.bon_livraison_id = bl.id and g.qty_received > 0
+              and case when g.bc_line_id is null then g.qty_received > (select coalesce(sum(x.qty), 0) from facture_line x join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bl_line_id = g.id)
+                  else (select sum(o.qty_received) from bon_livraison_line o join bon_livraison b on b.id = o.bon_livraison_id and b.status = 'POSTED'
+                         where o.bc_line_id = g.bc_line_id and (b.received_at, o.id) <= (bl.received_at, g.id))
+                     > (select coalesce(sum(x.qty), 0) from facture_line x join facture f on f.id = x.facture_id and f.status = 'VALIDATED' where x.bc_line_id = g.bc_line_id) end)
+             and not exists (select 1 from facture f where f.bl_id = bl.id and f.status = 'VALIDATED')""";
     public static final String TO_CONFIRM = "bl.status = 'POSTED' and bl.signer = 'SUB' and bl.confirmed_at is null";
 
     private final JdbcTemplate jdbc;

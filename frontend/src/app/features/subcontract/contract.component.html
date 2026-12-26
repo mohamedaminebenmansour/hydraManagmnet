@@ -28,6 +28,8 @@
         </div>
       </section>
 
+      <app-contract-ready [contract]="d.contract.id" [version]="mark()" (fix)="goFix($event)" />
+
       <div class="tabs" role="tablist" aria-label="Parties du compte">
         @for (t of tabs(); track t.key) {
           <button type="button" role="tab" [attr.aria-selected]="tab() === t.key" [class.on]="tab() === t.key" (click)="show(t.key)">{{ t.label }}</button>
@@ -222,10 +224,10 @@
             </ul>
           </section>
         }
-        @case ('contrat') { <section aria-label="Contrat"><app-contract-facts [contract]="d.contract.id" [mark]="d" (changed)="load()" />
-          <app-contract-proofs [contract]="d.contract.id" [mark]="d" (changed)="load()" />
-          <app-law-papers [contract]="d.contract.id" [mark]="d" />
-          <app-supply-table [contract]="d.contract.id" [project]="d.contract.projectId" [mark]="d.signed" (changed)="load()" /></section> }
+        @case ('contrat') { <section aria-label="Contrat"><app-contract-facts id="ct-facts" [contract]="d.contract.id" [mark]="d" (changed)="load()" />
+          <app-contract-proofs id="ct-signed" [contract]="d.contract.id" [mark]="d" (changed)="load()" />
+          <app-law-papers id="ct-guarantee" [contract]="d.contract.id" [mark]="d" (changed)="again()" />
+          <app-supply-table id="ct-supply" [contract]="d.contract.id" [project]="d.contract.projectId" [mark]="d.signed" (changed)="load()" /></section> }
         @case ('paiements') {
           <section aria-label="Paiements">
             <p class="hint">Les paiements à {{ d.contract.partyName }} sur {{ d.contract.projectName }}, payés ou en attente de visa. Un paiement contre-passé ne compte pas.

@@ -573,3 +573,32 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 **Totals beside `analyse.py`**: 19 figures, all equal to the millime since T200 (17 of 19 in T199: the money in and out of the bank was 480,000 TND too much, fault F1). The table is the month played again after T200; the first play had 59 lines and 5 marked `fault`.
 
 **Faults found**: F1 to F8 in `INVENTED-MONTH.md`, corrected in T200. **Not tried**: a real phone; the design faults are in `design-study-2026-12/FAULTS-SEEN.md`.
+
+## What is missing, before (T42)
+
+`frontend/e2e/stories/42-what-is-missing.mjs`: gérante, chef de projet, finance, chef de chantier; pictures at 1280 and 390 px.
+
+<!-- 42 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef de projet | opens the contract of ST-1 before the work | 5 things: Le contrat porte la date du 16/11/2026, mais personne ne l'a marqué signé. Personne n'a dit si l'acheteur public doit accepter ST-1 Terrassement. Personne n'a recopié ce que dit le contrat. Personne n'a dit qui | OK |
+| good | Chef de projet | nobody said when he starts: is « Accueil » quiet? | no line | OK |
+| good | Chef de projet | the contract says that he starts in 5 days | « Accueil » : 1 contract, 2026-12-31 | OK |
+| good | Chef de projet | one press on the line of « Accueil » | Il commence le jeudi 31 décembre, dans 5 jours. | OK |
+| good | Chef de projet | presses « Répondre » beside the guarantee | the part « Garantie » is on the screen | OK |
+| good | Chef de projet | answers that no guarantee is needed | 4 things left, the guarantee left alone | OK |
+| good | Chef de chantier | is he asked something more? | contract page 403, « Accueil » no line | OK |
+| mistake | Gérante | validates the first attachement although the contract was never signed (the company asks a reason) | 409 Premier attachement, et il manque encore : 12 réponses du contrat manquent : prix, délai, jours qui ne comptent pas, s'il est en retard et 8 de plus. Personne n'a dit qui apporte quoi : matériel, engins, gasoil. Écri | OK |
+| good | Gérante | writes why | 200; kept: Le contrat signé arrive lundi | OK |
+| good | Chef de projet | the next morning, « Accueil » | quiet: it was said at the attachement | OK |
+| mistake | Gérante | opens « Valider le mois »: a delivery has no invoice, a message is not finished, the Excel says 49 000 | MONTH_DELIVERY, MONTH_MESSAGE, MONTH_EXCEL | OK |
+| good | Gérante | one press on « Voir la livraison » | /stock/receptions/… | OK |
+| good | Gérante | sets « Livraison sans facture » to « Demander un motif » | the four lines of the month are among the controls | OK |
+| good | Finance | looks at the month | 403 | OK |
+| mistake | Gérante | wants to close without writing anything | the button waits for the reason | OK |
+| mistake | Gérante | the same, by the server | 409 CONTROL_REASON_NEEDED | OK |
+| mistake | Gérante | closes from two tabs at the same second | closed 1 time | OK |
+| good | Gérante | opens the closed month | « La facture arrive lundi » : 1 livraison sans facture validée ce mois. 1 message du chantier pas terminé ce mois. 1 écart avec votre Excel n'a pas de nom. Un mois plus ancien est encore ouvert : octobre 2026. Clôturer n | OK |
+<!-- /42 -->
+
+**Faults seen in the pictures and corrected**: a title printed as code on « Valider le mois »; « signé le… » beside « pas marqué signé » (the sentence now says both); a short date on « Accueil » (now « jeudi 31 décembre, dans 5 jours »).
