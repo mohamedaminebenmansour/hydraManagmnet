@@ -840,6 +840,7 @@ name_en = Nom en anglais
 picture = Image sur le téléphone | changed
 origin = À qui | OWN:À nous, HIRED:En location
 supplier_id = Loué chez | ref:party
+litres_per_hour = Litres par heure | number
 archived_at = Retiré de la liste le | time
 
 [machine_breakdown] Panne (title = what)
@@ -927,6 +928,8 @@ name = Nom
 unit = Unité
 named = Son nom est écrit dans le nom des articles | bool
 to_count = À compter à la livraison | bool
+tolerance_pct = Chutes acceptées chez un sous-traitant | percent
+fuel = Carburant des engins | bool
 sort_order = Ordre
 stopped_at = Retirée le | time
 

@@ -27,7 +27,7 @@ public class MachineQuery {
                             boolean seen, boolean mayRepair) {}
 
     /** noted: the last sheet says « panne » and nobody declared it (EN3). hours: this year, on the chantiers this person sees. */
-    public record Row(UUID id, String name, String origin, String supplier, String site, LocalDate lastDay, BigDecimal hours, Breakdown down, LocalDate noted, UUID notedSite) {}
+    public record Row(UUID id, String name, String origin, String supplier, String site, LocalDate lastDay, BigDecimal hours, Breakdown down, LocalDate noted, UUID notedSite, BigDecimal litresPerHour) {}
 
     public record Page(List<Row> machines, List<Site> sites, boolean mayRepair) {}
 
@@ -51,7 +51,7 @@ public class MachineQuery {
             select r.id, r.name, r.origin, s.name, last.site, last.day, last.idle, last.project_id,
                    coalesce((select sum(l.quantity * l.hours) from site_day_line l join site_day d on d.id = l.day_id
                               where l.org_id = r.org_id and l.resource_id = r.id and d.day >= ? and d.day <= ? and hydra_sees_project(d.project_id, ?, 'MACHINE_READ')), 0) as hours,
-                   (select max(b.repaired_on) from machine_breakdown b where b.resource_id = r.id) as repaired
+                   (select max(b.repaired_on) from machine_breakdown b where b.resource_id = r.id) as repaired, r.litres_per_hour
               from site_resource r left join party s on s.id = r.supplier_id
               left join lateral (select p.name as site, d.day, l.idle_reason as idle, d.project_id from site_day_line l join site_day d on d.id = l.day_id join project p on p.id = d.project_id
                                   where l.org_id = r.org_id and l.resource_id = r.id and hydra_sees_project(d.project_id, ?, 'MACHINE_READ') order by d.day desc, d.id, l.position limit 1) last on true
@@ -75,8 +75,12 @@ public class MachineQuery {
         List<Row> rows = rows(me, null, today.withDayOfYear(1), today, open);
         // The oldest stop first, then what the sheets say, then the others by name.
         List<Row> sorted = rows.stream().sorted((a, b) -> rank(a) != rank(b) ? rank(a) - rank(b) : rank(a) == 0 ? a.down().from().compareTo(b.down().from()) : 0).toList();
-        return new Page(sorted, sites(me), Boolean.TRUE.equals(jdbc.queryForObject("""
-                select exists (select 1 from project p where p.org_id = ? and hydra_sees_project(p.id, ?, 'MACHINE_REPAIR'))""", Boolean.class, me.getOrgId(), me.getId())));
+        return new Page(sorted, sites(me), mayRepair(me));
+    }
+
+    /** On one chantier at least. */
+    private boolean mayRepair(AppUser me) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("select exists (select 1 from project p where p.org_id = ? and hydra_sees_project(p.id, ?, 'MACHINE_REPAIR'))", Boolean.class, me.getOrgId(), me.getId()));
     }
 
     private static int rank(Row r) { return r.down() != null ? 0 : r.noted() != null ? 1 : 2; }
@@ -131,7 +135,7 @@ public class MachineQuery {
             Breakdown down = open.stream().filter(h -> h.machine().equals(machine)).map(Held::b).findFirst().orElse(null);
             LocalDate day = rs.getObject(6, LocalDate.class), repaired = rs.getObject(10, LocalDate.class);
             boolean noted = down == null && "BREAKDOWN".equals(rs.getString(7)) && (repaired == null || day.isAfter(repaired));
-            return new Row(machine, rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), day, rs.getBigDecimal(9), down, noted ? day : null, noted ? rs.getObject(8, UUID.class) : null);
+            return new Row(machine, rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), day, rs.getBigDecimal(9), down, noted ? day : null, noted ? rs.getObject(8, UUID.class) : null, rs.getBigDecimal(11));
         }, Date.valueOf(first), Date.valueOf(last), me.getId(), me.getId(), me.getOrgId(), id != null, id, id);
     }
 

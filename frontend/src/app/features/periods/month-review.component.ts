@@ -31,6 +31,7 @@ export function checkLink(code: string, month = '', target: string | null = null
       : { path: '/stock/receptions', query: { todo: 'INVOICE', from: month + '-01', to: lastDay(month) }, label: 'Voir les livraisons' };
     case 'MONTH_ATTACHMENT': return target ? { path: '/sous-traitants/' + target, query: { onglet: 'attachements' }, label: 'Voir l\'attachement' } : { path: '/sous-traitants', query: {}, label: 'Voir les sous-traitants' };
     case 'MONTH_MESSAGE': return { path: '/a-ecouter', query: target ? { message: target } : { state: 'WAITING', from: month + '-01', to: lastDay(month) }, label: target ? 'Voir le message' : 'Voir les messages' };
+    case 'FUEL_GAP': return { path: '/engins/gasoil', query: { mois: month }, label: 'Expliquer les litres' };
     case 'PREVIOUS_OPEN': case 'PREVIOUS_BLOCKED': return { path: '/clotures', query: {}, label: 'Voir les mois' };
     default: return null;
   }

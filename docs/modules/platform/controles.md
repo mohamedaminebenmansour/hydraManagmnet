@@ -7,7 +7,7 @@
 A company loses money when a bill, a subcontractor's work or an order leaves too early. But each company is strict in its own way. So the **facts** are found by the module, and **what happens** is a setting of the gérant.
 
 ## 2. Rules
-- **CT1 — One list of controls.** 46 controls in seven groups: before a bill, before a subcontractor's work is validated, orders and deliveries, before the invoice of a supplier is validated (T124, D253), before a payment is sent, before an entry of the site is accepted (payment and site: T120, D249), before the month closes (T42, D306). The list is in the code (`guard/Control`), the settings are in the company.
+- **CT1 — One list of controls.** 47 controls in seven groups: before a bill, before a subcontractor's work is validated, orders and deliveries, before the invoice of a supplier is validated (T124, D253), before a payment is sent, before an entry of the site is accepted (payment and site: T120, D249), before the month closes (T42, D306; T41, D309). The list is in the code (`guard/Control`), the settings are in the company.
 - **CT2 — Four modes, and an amount.** « Ne rien dire », « Prévenir », « Demander un motif », « Bloquer ». « À partir de »: under this amount the control says nothing. Some have one limit more (%, days).
   First day: everything warns; only « celui qui est payé certifie » blocks; « commande sans visa » starts at 1 000 TND. What is almost always a typing mistake asks a reason: a quantity 20 % above the bordereau (bill or site), a cheque number already used on the account.
 - **CT3 — Said before, decided at the action.** The screen shows the points before the button. The server checks again inside the transaction of the action: a block refuses, a missing reason refuses, and nothing is half done.
@@ -31,6 +31,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `MONTH_DELIVERY` (T42) | warn | closing the month: a delivery of the month has no validated invoice |
 | `MONTH_ATTACHMENT` (T42) | warn | closing the month: an attachement that ends in the month is a draft |
 | `MONTH_MESSAGE` (T42) | warn | closing the month: a message said in the month is not finished |
+| `FUEL_GAP` (T41) | warn, 20 % | closing the month: a machine took more litres than its hours ask, or litres left the store and are on no sheet |
 | `MONTH_EXCEL` (T42) | warn | closing the month: a difference with the Excel has no name |
 | `SITE_TWICE` | warn | the same work or the same ticket the same day on the same chantier |
 | `DELIVERY_INVOICED` | warn | a delivery is cancelled after its invoice |

@@ -661,3 +661,30 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 <!-- /179 -->
 
 **Faults found and corrected, each with its test**: on the Arabic page « 14 280,000 » was cut by its space and could be read 280,000 14: the figure now stays in one piece; the columns of the Arabic price table had the widths of the French one, so the amount was cut on two lines; an article whose first paragraph left the text lost its title; « cinquante mille dinars » had one letter too many in Arabic.
+
+## Given against laid, and the fuel (T41)
+
+`frontend/e2e/stories/41-given-against-laid.mjs`: magasinier, conducteur, chef de chantier, finance, gérante; pictures at 1280 and 390 px.
+
+<!-- 41 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Magasinier | opens « Posé » of ST-1: 600 given, 540 laid | 60 to explain in the list and on the page; the lines add up to 540 | OK |
+| good | Magasinier | reads whether ST-1 can still use them | Il lui reste 460 ML à poser sur son contrat. Ce qu'il a peut encore servir, et il lui en faudra 400 de plus. | OK |
+| mistake | Magasinier | ST-1 lent 50 m to ST-2 and nobody wrote it | Pose a posé 50 ML de plus que reçu, sur ce chantier. Un prêt entre eux ? | OK |
+| good | Magasinier | follows the link | the account of ST-2 asks the same question from the other side | OK |
+| mistake | Gérante | writes 120 % of offcuts for the pipes | 400 Chutes acceptées : un nombre de 0 à 100, avec deux décimales au plus. Laissez vide pour le chiffre de l'entreprise. | OK |
+| good | Gérante | writes 10 %: 60 of 600 is accepted | state SMALL, « chiffre de cette famille »: true | OK |
+| good | Conducteur | opens « Gasoil » of last month | 320 L à expliquer, sur 2 lignes. | OK |
+| good | Conducteur | looks at the truck without litres and at the new compactor | NO_LITRES, NO_REF: nobody is suspected | OK |
+| good | Conducteur | 600 L left the store, 380 L are on the sheets | 220 L to explain; the total of litres stays 380 | OK |
+| good | Gérante | opens « Valider le mois » | Gasoil : 320 L à expliquer sur 2 lignes ce mois. | OK |
+| good | Conducteur | presses « Terrain dur », then saves: 3 presses | TOLD: « Terrain dur » | OK |
+| mistake | Chef de chantier | explains the same line at the same moment, on an old page | 409 Conducteur Un vient de l'expliquer : « Terrain dur ». Rechargez la page. | OK |
+| mistake | Magasinier | explains the litres he gave himself | 403 | OK |
+| mistake | Chef de chantier | sends a forgotten sheet: 200 L for 5 h | the question comes back: 240 L, LEFT | OK |
+| good | Conducteur | types −3, is refused, then writes the figure of the machine: 20 L an hour | SAID, expected 500, OK | OK |
+| good | Finance | asks for the page | sees it: her right covers the machines | OK |
+<!-- /41 -->
+
+**Fault found and corrected**: the button « Enregistrer l'explication » was in the middle of the panel and not at its foot, so a long panel hid it on a phone; a machine without written litres showed « 0 L » as if somebody had said zero.

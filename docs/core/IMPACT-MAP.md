@@ -66,13 +66,14 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `facture_tax` | V114 | purchase | withholding |  |
 | `folder_access` | V15 | security | — |  |
 | `folder_access_default` | V131 | security | — |  |
+| `fuel_word` | V179 | machine | — |  |
 | `groupement` | V54 | organization | config, market |  |
 | `groupement_member` | V54 | organization | — |  |
 | `holder_act` | V161 | stock | — |  |
 | `incompatible_role_pair` | V1 | — | security |  |
 | `item_alias` | V30 | stock | imports |  |
 | `item_code_counter` | V145 | stock | — |  |
-| `item_family` | V145 | stock | purchase, timeline |  |
+| `item_family` | V145 | stock | machine, purchase, timeline |  |
 | `item_need` | V121 | purchase | article, stock |  |
 | `item_old_code` | V145 | stock | — |  |
 | `item_trait` | V145 | stock | — |  |
@@ -170,7 +171,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_request` | V153 | need | dossier, notice, process, subcontract, timeline, trial, voice |  |
 | `site_request_act` | V153 | need | dossier, subcontract, trial |  |
 | `site_request_photo` | V153 | need | dossier |  |
-| `site_resource` | V126 | field | article, machine, mobile, need, subcontract, timeline |  |
+| `site_resource` | V126 | field, machine | article, mobile, need, subcontract, timeline | ⚠ |
 | `site_resource_rate` | V126 | field | — |  |
 | `site_team` | V151 | field | mobile, timeline |  |
 | `site_team_line` | V151 | field | — |  |
@@ -187,21 +188,21 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_exit` | V129 | stock | article |  |
 | `stock_exit_line` | V129 | stock | article, need |  |
 | `stock_exit_photo` | V129 | stock | — |  |
-| `stock_item` | V30 | stock | article, field, imports, letter, need, purchase, subcontract, timeline |  |
+| `stock_item` | V30 | stock | article, field, imports, letter, machine, need, purchase, subcontract, timeline |  |
 | `stock_location` | V30 | stock | field, need, purchase, subcontract |  |
-| `stock_move` | V30 | — | article, need, purchase, stock, subcontract |  |
+| `stock_move` | V30 | — | article, machine, need, purchase, stock, subcontract |  |
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
-| `sub_amendment_line` | V89 | subcontract | article |  |
-| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, tax |  |
-| `sub_attachment_line` | V87 | subcontract | article, tax |  |
+| `sub_amendment_line` | V89 | subcontract | article, stock |  |
+| `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, stock, tax |  |
+| `sub_attachment_line` | V87 | subcontract | article, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
 | `sub_contract` | V87 | subcontract | article, cash, dossier, field, letter, machine, market, mobile, need, opening, period, project, start, stock, tax, voice |  |
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |
-| `sub_contract_line` | V87 | subcontract | article, field, tax |  |
+| `sub_contract_line` | V87 | subcontract | article, field, stock, tax |  |
 | `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |

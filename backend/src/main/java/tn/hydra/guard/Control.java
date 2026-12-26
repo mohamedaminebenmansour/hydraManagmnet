@@ -64,7 +64,8 @@ public enum Control {
     MONTH_DELIVERY(Group.MONTH, "Livraison sans facture", "Une livraison du mois n'a pas de facture validée.", Mode.WARN),
     MONTH_ATTACHMENT(Group.MONTH, "Attachement pas validé", "L'attachement d'un sous-traitant, qui finit dans le mois, est encore en brouillon.", Mode.WARN),
     MONTH_MESSAGE(Group.MONTH, "Message pas fini", "Un message du chantier dit dans le mois n'est pas encore terminé.", Mode.WARN),
-    MONTH_EXCEL(Group.MONTH, "Écart avec votre Excel", "Un écart entre HYDRA et votre Excel n'a pas de nom.", Mode.WARN);
+    MONTH_EXCEL(Group.MONTH, "Écart avec votre Excel", "Un écart entre HYDRA et votre Excel n'a pas de nom.", Mode.WARN),
+    FUEL_GAP(Group.MONTH, "Gasoil à expliquer", "Un engin a reçu plus de litres que ses heures n'en demandent, ou des litres sortis du dépôt ne sont sur aucune fiche.", Mode.WARN, "Écart accepté", "%", new BigDecimal("20"));
 
     public enum Group { BILL, SUB, ORDER, INVOICE, PAY, SITE, MONTH }
 

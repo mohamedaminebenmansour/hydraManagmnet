@@ -177,6 +177,8 @@ export const PAGES: Routes = [
   // T171: the machines, their breakdowns, one machine.
   { path: 'engins', canActivate: [permGuard(PERM.MACHINE_READ)],
     loadComponent: () => import('./features/machine/machines.component').then(m => m.MachinesComponent) },
+  { path: 'engins/gasoil', canActivate: [permGuard(PERM.MACHINE_READ)],
+    loadComponent: () => import('./features/machine/fuel.component').then(m => m.FuelComponent) },
   { path: 'engins/:id', canActivate: [permGuard(PERM.MACHINE_READ)],
     loadComponent: () => import('./features/machine/machine.component').then(m => m.MachineComponent) },
   { path: 'heures', canActivate: [permGuard(PERM.SITE_DAY_READ)],

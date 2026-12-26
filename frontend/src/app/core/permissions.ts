@@ -213,7 +213,7 @@ export const PERM_SENTENCES: Record<string, string> = {
   INVOICE_WRITE: 'Peut saisir et valider les factures fournisseurs',
   STOCK_VIEW: 'Peut voir le stock',
   STOCK_MOVE: 'Peut saisir les mouvements de stock',
-  STOCK_CONFIRM: 'Peut confirmer une livraison que le sous-traitant a signée seul',
+  STOCK_CONFIRM: 'Peut confirmer une livraison que le sous-traitant a signée seul, et expliquer un écart de matériel ou de gasoil',
   STOCK_ADMIN: 'Peut administrer les emplacements et ajouter un autre nom à un article',
   ITEM_WRITE: 'Peut créer et corriger les articles, et importer leur liste',
   ORG_SETTINGS: 'Peut modifier le profil de l\'entreprise et les groupements',

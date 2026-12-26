@@ -9,6 +9,7 @@ import tn.hydra.check.CheckMonth;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.guard.ControlRules;
+import tn.hydra.machine.FuelQuery;
 import tn.hydra.purchase.delivery.DeliveryTruth;
 import tn.hydra.user.AppUser;
 
@@ -39,8 +40,10 @@ public class MonthChecks {
     private final CheckMonth proofs;
     private final MonthCompare compare;
     private final ControlRules rules;
+    private final FuelQuery fuel;
 
-    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts, CheckMonth proofs, MonthCompare compare, ControlRules rules) {
+    public MonthChecks(JdbcTemplate jdbc, CashCountRules counts, CheckMonth proofs, MonthCompare compare, ControlRules rules, FuelQuery fuel) {
+        this.fuel = fuel;
         this.rules = rules;
         this.compare = compare;
         this.proofs = proofs;
@@ -129,6 +132,12 @@ public class MonthChecks {
         Control.Mode excel = rules.get(Control.MONTH_EXCEL).mode();
         if (unnamed > 0 && excel != Control.Mode.OFF) {
             out.add(new Soft(new Found(Control.MONTH_EXCEL, null, unnamed + (unnamed > 1 ? " écarts avec votre Excel n'ont pas de nom." : " écart avec votre Excel n'a pas de nom.")), excel, unnamed, null));
+        }
+        Control.Mode litres = rules.get(Control.FUEL_GAP).mode();
+        if (litres != Control.Mode.OFF) {                                       // T41 (donne-et-pose.md GL9)
+            FuelQuery.Open open = fuel.open(orgId, month, projectId);
+            if (open.lines() > 0) out.add(new Soft(new Found(Control.FUEL_GAP, null, "Gasoil : " + open.litres().stripTrailingZeros().toPlainString().replace('.', ',') + " L à expliquer sur "
+                    + open.lines() + (open.lines() > 1 ? " lignes" : " ligne") + " ce mois."), litres, open.lines(), null));
         }
         return out;
     }
