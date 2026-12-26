@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import { NavItem } from '@app/core/modules/site-menu';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 /** The places, « Réglages » at the bottom. On a phone the same list is the drawer opened by « Menu ».
  * `narrow`: on a computer only, the word goes under its icon; no place ever loses its word (T67). */
 @Component({
   selector: 'app-side-nav',
-  imports: [RouterLink, IconComponent],
+  imports: [ArabicComponent, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.narrow]': 'narrow()' },
   template: `
@@ -15,13 +16,13 @@ import { IconComponent } from '@app/shared/ui/icon.component';
     <nav aria-label="Menu principal">
       @for (p of work(); track p.code) {
         <a class="place" [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path" [queryParams]="p.params">
-          <hydra-icon [name]="p.icon" /><span>{{ p.label }}</span>
+          <hydra-icon [name]="p.icon" /><span>{{ p.label }}<hydra-ar [of]="p.label" /></span>
           @if (p.code === 'accueil' && todo() > 0) { <b [attr.aria-label]="todo() + ' à faire'">{{ todo() }}</b> }
         </a>
       }
       @for (p of settings(); track p.code) {
         <a class="place end" [class.on]="p.code === current()" [attr.aria-current]="p.code === current() ? 'true' : null" [routerLink]="p.path" [queryParams]="p.params">
-          <hydra-icon [name]="p.icon" /><span>{{ p.label }}</span>
+          <hydra-icon [name]="p.icon" /><span>{{ p.label }}<hydra-ar [of]="p.label" /></span>
         </a>
       }
     </nav>

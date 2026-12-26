@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { compressImage } from '@app/shared/image-compress';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 interface Shown { file: File; url: string }
 
@@ -11,14 +12,14 @@ interface Shown { file: File; url: string }
  */
 @Component({
   selector: 'hydra-photos',
-  imports: [IconComponent],
+  imports: [ArabicComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h3>{{ label() }} <small>{{ files().length ? files().length + ' sur ' + max() : hint() }}</small></h3>
+    <h3>{{ label() }} <small>{{ files().length ? files().length + ' sur ' + max() : hint() }}</small><hydra-ar [of]="label()" /></h3>
     @if (files().length < max()) {
       <div class="pick">
-        <label class="camera"><input type="file" accept="image/*" capture="environment" (change)="pick($event)" /><hydra-icon name="photo" /> Prendre une photo</label>
-        <label><input type="file" [accept]="pdf() ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/*'" multiple (change)="pick($event)" /><hydra-icon name="upload" /> Choisir</label>
+        <label class="camera"><input type="file" accept="image/*" capture="environment" (change)="pick($event)" /><hydra-icon name="photo" /> <span>Prendre une photo<hydra-ar [of]="'Prendre une photo'" /></span></label>
+        <label><input type="file" [accept]="pdf() ? 'image/jpeg,image/png,image/webp,application/pdf' : 'image/*'" multiple (change)="pick($event)" /><hydra-icon name="upload" /> <span>Choisir<hydra-ar [of]="'Choisir'" /></span></label>
       </div>
     }
     @if (preparing()) { <p role="status"><hydra-icon name="busy" /> Préparation de la photo…</p> }

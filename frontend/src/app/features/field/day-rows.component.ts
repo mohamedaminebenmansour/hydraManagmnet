@@ -4,16 +4,17 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { IDLES } from './site-day.api';
 import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 /** T59: the people or the machines of the sheet. A name already used is proposed by the phone's own list; « 8 h pour tous », then only the exceptions. */
 @Component({
   selector: 'app-day-rows',
-  imports: [ButtonComponent, IconComponent],
+  imports: [ArabicComponent, ButtonComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section>
       <header>
-        <h3>{{ machine() ? 'Engins' : named() ? 'Autres personnes, sans nom' : 'Personnes' }} @if (rows().length) { <small>{{ total() }} h</small> }</h3>
+        <h3>{{ title() }} @if (rows().length) { <small>{{ total() }} h</small> }<hydra-ar [of]="title()" /></h3>
         @if (rows().length > 1) { <hydra-button kind="quiet" label="8 h pour tous" (press)="all8()" /> }
       </header>
       <datalist [id]="id() + '-names'">@for (n of names(); track n) { <option [value]="n"></option> }</datalist>
@@ -30,14 +31,14 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
           <button type="button" class="drop" [attr.aria-label]="'Retirer ' + (r.name || 'la ligne')" (click)="drop(i)"><hydra-icon name="close" /></button>
           @if (machine() && r.name) {
             <div class="touch" role="group" [attr.aria-label]="r.name + ' aujourd\\'hui'">
-              <button type="button" [attr.aria-pressed]="!r.idle && !none(r)" (click)="state(i, '')">A travaillé</button>
-              @for (x of idles; track x.value) { <button type="button" [attr.aria-pressed]="r.idle === x.value" (click)="state(i, x.value)">{{ x.value === 'RAIN' ? 'Arrêt pluie' : x.label }}</button> }
+              <button type="button" [attr.aria-pressed]="!r.idle && !none(r)" (click)="state(i, '')">A travaillé<hydra-ar [of]="'A travaillé'" /></button>
+              @for (x of idles; track x.value) { <button type="button" [attr.aria-pressed]="r.idle === x.value" (click)="state(i, x.value)">{{ idle(x) }}<hydra-ar [of]="idle(x)" /></button> }
             </div>
           }
           @if (!opened(r)) { <button type="button" class="more" (click)="patch(i, { more: true })">{{ moreWords() }}</button> }
           @else {
             @if (machine()) {
-              <label class="fuel"><span>Gasoil mis</span><input class="hy-input" inputmode="decimal" [attr.aria-label]="'Gasoil mis dans ' + (r.name || 'cet engin') + ', en litres'" [value]="r.fuel" (input)="patch(i, { fuel: $any($event.target).value })" /> litres</label>
+              <label class="fuel"><span>Gasoil mis<hydra-ar [of]="'Gasoil mis'" /></span><input class="hy-input" inputmode="decimal" [attr.aria-label]="'Gasoil mis dans ' + (r.name || 'cet engin') + ', en litres'" [value]="r.fuel" (input)="patch(i, { fuel: $any($event.target).value })" /> litres</label>
             }
             @if (teams().length) {
               <select class="hy-input" aria-label="À qui, et pour qui" (change)="patch(i, { team: $any($event.target).value })">
@@ -104,6 +105,8 @@ export class DayRowsComponent {
   readonly machine = input(false);
   /** T216: our people have their own list above; here are those without a name, the subcontractors, and the stops. */
   readonly named = input(false);
+  protected readonly title = computed(() => this.machine() ? 'Engins' : this.named() ? 'Autres personnes, sans nom' : 'Personnes');
+  protected readonly idle = (x: (typeof IDLES)[number]) => x.value === 'RAIN' ? 'Arrêt pluie' : x.label;
   readonly names = input<readonly string[]>([]);
   readonly articles = input<readonly EntryArticle[]>([]);
   /** The subcontractors of the chantier. */

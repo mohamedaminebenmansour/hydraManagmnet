@@ -27,6 +27,7 @@ import { PanelComponent } from '@app/shared/ui/panel.component';
 import { StatusComponent } from '@app/shared/ui/status.component';
 import { TabGroupsComponent } from '@app/shared/ui/tab-groups.component';
 import { TabsComponent } from '@app/shared/ui/tabs.component';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 /**
  * « Modèles »: every shared component in each of its states, with invented data (FV-08). Address /modeles.
@@ -34,7 +35,7 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
  */
 @Component({
   selector: 'app-modeles',
-  imports: [AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
+  imports: [ArabicComponent, AlertComponent, BarComponent, LoadingComponent, PeekComponent, PhotosComponent, ButtonComponent, ChoiceComponent, ControlPointsComponent, DateInputComponent, EmptyComponent, ErrorComponent, FieldComponent, FileInputComponent, IconComponent, ListRowComponent,
     MoneyComponent, MoneyInputComponent, NextComponent, PageComponent, PanelComponent, PickComponent, StatusComponent, TabGroupsComponent, TabsComponent, TreeGridComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -83,6 +84,10 @@ import { TabsComponent } from '@app/shared/ui/tabs.component';
         <hydra-status tone="ok" label="Validé" /><hydra-status tone="wait" label="Chez le gérant" />
         <hydra-status tone="bad" label="En retard de 3 j" /><hydra-status tone="info" label="Reste à payer" /><hydra-status tone="off" label="Archivé" />
       </div>
+
+      <h2>Mots en arabe</h2>
+      <p>Sous le mot français, quand la personne l'a demandé dans son menu, en haut à droite.</p>
+      <div class="line"><span>Fiche du jour<hydra-ar of="Fiche du jour" /></span><hydra-button label="Enregistrer" /></div>
 
       <h2>Montants</h2>
       <div class="line">

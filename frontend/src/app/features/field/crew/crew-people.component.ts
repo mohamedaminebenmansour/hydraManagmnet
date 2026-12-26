@@ -3,15 +3,16 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { DraftWorker, MARKS, crewSay, marked } from './crew-words';
 import { CrewMark } from './crew.api';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 /** T216 « Nos gens » on the sheet of the day (PT-10): everybody is proposed present; one touch says who is absent or came half a day. */
 @Component({
   selector: 'app-crew-people',
-  imports: [ButtonComponent, IconComponent],
+  imports: [ArabicComponent, ButtonComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-labelledby="crew-title">
-      <header><h3 id="crew-title">Nos gens @if (workers().length) { <small aria-live="polite">{{ say() }}</small> }</h3>
+      <header><h3 id="crew-title">Nos gens @if (workers().length) { <small aria-live="polite">{{ say() }}</small> }<hydra-ar [of]="'Nos gens'" /></h3>
         @if (workers().length) { <hydra-button kind="quiet" icon="ok" label="Tous présents" [disabled]="!someAway()" (press)="all()" /> }</header>
       <ul>
         @for (w of workers(); track w.name; let i = $index) {
@@ -19,7 +20,7 @@ import { CrewMark } from './crew.api';
             <span class="who"><strong>{{ w.name }}</strong><small>{{ w.trade }}@if (w.mark !== 'ABSENT' && !w.more) { · <button type="button" (click)="patch(i, { more: true })" [attr.aria-label]="'Changer les heures de ' + w.name">{{ w.hours }} h</button> }</small></span>
             <span class="marks" role="radiogroup" [attr.aria-label]="w.name">
               @for (m of marks; track m.value) {
-                <button type="button" role="radio" [attr.aria-checked]="w.mark === m.value" [class]="m.value" [class.on]="w.mark === m.value" (click)="mark(i, m.value)">{{ m.label }}</button>
+                <button type="button" role="radio" [attr.aria-checked]="w.mark === m.value" [class]="m.value" [class.on]="w.mark === m.value" (click)="mark(i, m.value)">{{ m.label }}<hydra-ar [of]="m.label" /></button>
               }
             </span>
             @if (w.more && w.mark !== 'ABSENT') {

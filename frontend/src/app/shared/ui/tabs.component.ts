@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IconComponent } from './icon.component';
+import { ArabicComponent } from './arabic.component';
 
 export interface Tab {
   label: string;
@@ -13,14 +14,14 @@ export interface Tab {
 /** Pages of one place. The rare ones wait under « Plus ». Links, so the address, « retour » and a new tab work. */
 @Component({
   selector: 'hydra-tabs',
-  imports: [RouterLink, IconComponent],
+  imports: [ArabicComponent, RouterLink, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(window:resize)': 'edges()', '(document:click)': 'closeOutside($event)', '(keydown.escape)': 'close(true)' },
   template: `
     <nav [attr.aria-label]="label()">
       <div class="line" [class.right]="right()" (scroll)="edges()">
         @for (t of tabs(); track t.key ?? t.link) {
-          <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null">{{ t.label }}</a>
+          <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null"><span>{{ t.label }}<hydra-ar [of]="t.label" /></span></a>
         }
       </div>
       @if (more().length) {
@@ -29,7 +30,7 @@ export interface Tab {
           <div class="list">
             @for (t of more(); track t.key ?? t.link) {
               <a [routerLink]="t.link" [queryParams]="t.params" [class.on]="(t.key ?? t.link) === current()" [attr.aria-current]="(t.key ?? t.link) === current() ? 'page' : null"
-                 (click)="close()">{{ t.label }}</a>
+                 (click)="close()"><span>{{ t.label }}<hydra-ar [of]="t.label" /></span></a>
             }
           </div>
         </details>

@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { MenuEntry } from '@app/core/modules/menu';
 import { initials } from '@app/shared/hydra-design';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { ArabicService } from '@app/core/arabic.service';
 
 /** The person's name, top right: own account, the pages that are not a place of work, sign out. */
 @Component({
@@ -20,6 +21,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
         }
         <a routerLink="/fiche-de-role/moi" (click)="close()"><hydra-icon name="document" />Ma fiche</a>
         <button type="button" (click)="close(); trouble.emit()"><hydra-icon name="info" />Un souci ?</button>
+        <button type="button" [attr.aria-pressed]="arabic.on()" (click)="arabic.change(!arabic.on())"><hydra-icon [name]="arabic.on() ? 'ok' : 'read'" /><span>Mots en arabe <bdi lang="ar">العربية</bdi></span></button>
         <button type="button" (click)="signOut.emit()"><hydra-icon name="signOut" />Se déconnecter</button>
       </div>
     </details>
@@ -46,6 +48,8 @@ export class AccountMenuComponent {
   readonly pages = input<MenuEntry[]>([]);
   readonly signOut = output<void>();
   readonly trouble = output<void>();
+  /** T230: for this device; the menu stays open, so the change is seen at once. */
+  protected readonly arabic = inject(ArabicService);
   protected readonly letters = computed(() => initials(this.name()));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

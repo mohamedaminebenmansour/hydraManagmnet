@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, effect, inj
 import { AlertComponent } from './alert.component';
 import { ButtonComponent } from './button.component';
 import { Messages, SaidError } from './messages.service';
+import { ArabicComponent } from './arabic.component';
 
 /**
  * Side panel, or a small window in the middle (`kind="window"`, with its own « Annuler » in `foot`): the list stays behind, with its filters. Closes with Échap, « Fermer » or a click beside it.
@@ -13,7 +14,7 @@ import { Messages, SaidError } from './messages.service';
  */
 @Component({
   selector: 'hydra-panel',
-  imports: [AlertComponent, ButtonComponent],
+  imports: [ArabicComponent, AlertComponent, ButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog #box [class.window]="kind() === 'window'" [class.sheet]="kind() === 'sheet'" [attr.aria-label]="title()" (cancel)="$event.preventDefault(); ask()"
@@ -21,7 +22,7 @@ import { Messages, SaidError } from './messages.service';
       @if (open()) {
         <div class="inside">
           <header>
-            <h2>{{ title() }}</h2>
+            <h2>{{ title() }}<hydra-ar [of]="title()" /></h2>
             @if (kind() !== 'window') { <hydra-button label="Fermer" icon="close" (press)="ask()" /> }
           </header>
           @if (asking()) {

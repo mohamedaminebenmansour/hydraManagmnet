@@ -171,7 +171,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T227 | **Road 3, step 14.** Machines by touch, picture of the counter (`docs/product/ROAD-3.md`) | claude | review | `feature/machines-touch` | T226 |
 | T228 | **Road 3, step 15.** Planned against present: teams of tomorrow (`docs/product/ROAD-3.md`) | claude | review | `feature/site-week` | T227 |
 | T229 | **Road 3, step 16.** One page to print per chantier for the weekly meeting (`docs/product/ROAD-3.md`) | claude | review | `feature/site-meeting` | T228 |
-| T230 | **Road 3, step 17.** Arabic words on the pages of the site (`docs/product/ROAD-3.md`) | — | todo | — | T229 |
+| T230 | **Road 3, step 17.** Arabic words on the pages of the site (`docs/product/ROAD-3.md`) | claude | review | `feature/arabic-words` | T229 |
 | T231 | **Road 3, step 18.** Three people, five timed tasks (`docs/product/ROAD-3.md`) | — | todo | — | T230 |
 | T232 | **Road 3, step 19.** One real month beside the Excel (`docs/product/ROAD-3.md`) | — | todo | — | T231 |
 | T233 | **Road 3, step 20.** What it saved, and the price tested with three companies (`docs/product/ROAD-3.md`) | — | todo | — | T232 |
@@ -382,6 +382,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 4 (claude, 26/12/2026): T228, T234, T235, T229, T227, T226, T236, T237, T238, T230, asked by the owner: « twenty new steps, make the first ten ».** Plan `docs/product/ROAD-4.md`. Each branch is cut from the one before, after T223.
+- **T230: branch `feature/arabic-words`.** « Mots en arabe »: the Arabic word under the French one on the pages of the site, one press in the menu of the person, off by default (docs/core/arabe.md, D319). The words must be read by a person who reads Arabic
 - **T238: branch `feature/papers-that-end`.** « Papiers à renouveler »: papers that end, one list, a line in « À faire » 30 days before (docs/modules/letter/papiers.md, D318, V188)
 - **T237: branch `feature/material-agreements`.** « Agréments »: material shown to the client and the answer, said before the order (docs/modules/purchase/agrements.md, D317, V187)
 - **T236: branch `feature/site-closing`.** « Fin de chantier » on the market: eight steps, the money each holds, dates said once (docs/modules/market/fin-de-chantier.md, D316, V186)

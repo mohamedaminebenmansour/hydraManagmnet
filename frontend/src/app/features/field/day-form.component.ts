@@ -17,6 +17,7 @@ import { DayConditionsComponent } from './day-conditions.component';
 import { DayRowsComponent } from './day-rows.component';
 import { DayStart, NewDay, SiteDayApi, WHOLE } from './site-day.api';
 import { DraftRow, DraftWork, copiedConditions, linesOf, crewRows, mainArticle, notLent, num, qty, rowsOf, rowsProblem, todayInTunis } from './site-day-words';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 const MAX_FILES = 5;
 /** On this phone: the chantier of the last sheet is proposed first. */
@@ -29,7 +30,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
  */
 @Component({
   selector: 'app-day-form',
-  imports: [ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
+  imports: [ArabicComponent, ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Fiche du jour" [(open)]="open" [dirty]="dirty() && !said()">
@@ -85,7 +86,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
               <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="machines" (rowsChange)="dirty.set(true)" />
               @if (s.articles.length) {
                 <section>
-                  <h3>Quantité faite</h3>
+                  <h3>Quantité faite<hydra-ar [of]="'Quantité faite'" /></h3>
                   @for (w of s.today?.works ?? []; track w.entryId) {
                     <p class="hint">Déjà envoyé : {{ w.article ?? 'Hors bordereau' }}, {{ num(w.quantity) }} {{ w.uom }}</p>
                   }

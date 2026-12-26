@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ArabicComponent } from './arabic.component';
 
 /**
  * Frame of a page: title, one sentence, one main action, then the content.
@@ -7,10 +8,11 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
  */
 @Component({
   selector: 'hydra-page',
+  imports: [ArabicComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header>
-      <div><h1>{{ title() }}</h1>@if (sub()) { <p>{{ sub() }}</p> }</div>
+      <div><h1>{{ title() }}<hydra-ar [of]="title()" /></h1>@if (sub()) { <p>{{ sub() }}</p> }</div>
       <div class="action"><ng-content select="[action]" /></div>
     </header>
     <ng-content />

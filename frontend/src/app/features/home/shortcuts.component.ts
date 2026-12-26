@@ -3,22 +3,23 @@ import { RouterLink } from '@angular/router';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PictureComponent } from '@app/shared/ui/picture.component';
 import { Act } from './home-acts';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 /** T138: up to four big buttons, a drawing and a word, the same on every screen; `rest` in small under them. The first one is what this person does most.
  * T203: on a phone, more than four small ones are too many to read: three, then « Plus » opens the others. */
 @Component({
   selector: 'app-home-shortcuts',
-  imports: [RouterLink, IconComponent, PictureComponent],
+  imports: [ArabicComponent, RouterLink, IconComponent, PictureComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="tiles" aria-label="Raccourcis">
       @for (a of tiles(); track a.label) {
-        <a [routerLink]="a.link" [queryParams]="a.params" [attr.aria-label]="a.label"><hydra-picture [name]="a.picture" /><span>{{ a.short }}</span></a>
+        <a [routerLink]="a.link" [queryParams]="a.params" [attr.aria-label]="a.label"><hydra-picture [name]="a.picture" /><span>{{ a.short }}<hydra-ar [of]="a.short" /></span></a>
       }
     </nav>
     @if (rest().length) {
       <nav class="rest" aria-label="Moins souvent" [class.folded]="folded()">
-        @for (a of rest(); track a.label) { <a [routerLink]="a.link" [queryParams]="a.params"><hydra-icon [name]="a.icon" /><span>{{ a.label }}</span></a> }
+        @for (a of rest(); track a.label) { <a [routerLink]="a.link" [queryParams]="a.params"><hydra-icon [name]="a.icon" /><span>{{ a.label }}<hydra-ar [of]="a.label" /></span></a> }
         @if (folded()) { <button type="button" (click)="all.set(true)"><hydra-icon name="more" /><span>Plus ({{ rest().length - 3 }})</span></button> }
       </nav>
     }

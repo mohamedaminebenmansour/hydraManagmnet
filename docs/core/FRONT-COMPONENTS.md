@@ -23,6 +23,7 @@ All are standalone, `OnPush`, with `input()` / `output()`. States to show on the
 | `hydra-loading` (T138) | The shape of what is coming, after 300 ms, so the page does not jump | `lines` | « Chargement… » alone |
 | `hydra-picture` (T138) | The drawing of a daily act, the same as in the phone app (`frontend/public/pictures/`): one drawing, one meaning, always with its word. Small signs stay `hydra-icon` | `name` | — |
 | `hydra-status` | Colour + icon + word | `tone` (ok, wait, bad, info, off), `label` | Local tags |
+| `hydra-ar` | The Arabic word under a French one, only when the person asked for it (`docs/core/arabe.md`) | `of` (the French word) | A second label written by hand |
 | `hydra-money` | `12 345,678`, red with sign if negative, « — » if unknown (never 0) | `value`, `signed`, `unit` | Local pipes |
 | `hydra-list-row` | Icon, title, detail, late mark, number, arrow (home, folders, settings) | `icon`, `title`, `detail`, `late`, `count`, `link`, `params` | Tiles and cards |
 | `hydra-empty`, `hydra-error` | What happened, what to do, one button | `text`, `action` | `empty-state`, `load-error` |

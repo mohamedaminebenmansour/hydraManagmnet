@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IconComponent } from '@app/shared/ui/icon.component';
+import { ArabicComponent } from '@app/shared/ui/arabic.component';
 
 /**
  * Frame of one field: label above, the control, then the error or the help. `origin` says why HYDRA filled it.
@@ -7,10 +8,10 @@ import { IconComponent } from '@app/shared/ui/icon.component';
  */
 @Component({
   selector: 'hydra-field',
-  imports: [IconComponent],
+  imports: [ArabicComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <label [attr.for]="for()">{{ label() }}@if (optional()) { <span>facultatif</span> }</label>
+    <label [attr.for]="for()">{{ label() }}@if (optional()) { <span>facultatif</span> }<hydra-ar [of]="label()" /></label>
     <ng-content />
     @if (error()) {
       <p class="bad" [id]="for() + '-error'"><hydra-icon name="late" /> {{ error() }}</p>
