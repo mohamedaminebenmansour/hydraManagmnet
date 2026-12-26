@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { SelectModule } from 'primeng/select';
 import { Subscription } from 'rxjs';
 import { triggerBrowserDownload } from '@app/core/services/document.service';
 import { ProjectService } from '@app/core/services/project.service';
 import { nearDay } from '@app/shared/day-words';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { PickComponent } from '@app/shared/forms/pick.component';
 import { FilterBarComponent, FilterDef } from '@app/shared/list/filter-bar.component';
 import { GridColumn, GridComponent, StatusLook, moneyCell } from '@app/shared/list/grid.component';
 import { ListQuery, cleared, emptyQuery, fromParams, isFiltered, toApiParams, toParams } from '@app/shared/list/list-query';
@@ -17,12 +17,12 @@ import { PRICE_LOOK, PriceMarginApi, PricePage, PriceRow, PriceState } from './p
 /** T39 « Marge par prix »: on which price do we lose money? A line opens the page of the article, or the expenses that have no article. */
 @Component({
   selector: 'app-price-margin',
-  imports: [FilterBarComponent, FormsModule, GridComponent, PageComponent, RouterLink, SelectModule],
+  imports: [FieldComponent, FilterBarComponent, GridComponent, PageComponent, PickComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Marge par prix" sub="Sur quel prix perdons-nous de l'argent ?">
       <section class="stack">
-        <p-select [options]="projects()" optionLabel="name" optionValue="id" [ngModel]="project()" (ngModelChange)="choose($event)" ariaLabel="Chantier" placeholder="Choisir un chantier" [filter]="true" />
+        <hydra-field label="Chantier" for="pm-site"><hydra-pick inputId="pm-site" [options]="sites()" [chosen]="site()" [clearable]="false" placeholder="Choisir un chantier" (picked)="$event && choose($event.id)" /></hydra-field>
         @if (page(); as p) {
           @if (!p.market) {
             <p class="sum">Ce chantier n'a pas de marché client : il n'y a pas encore de prix de vente à comparer. <a routerLink="/marches">Voir les marchés clients</a></p>
@@ -89,6 +89,8 @@ export class PriceMarginComponent {
     { key: 'price', label: 'Prix client', kind: 'money', card: this.counted() ? undefined : 'amount' }, { key: 'theirs', label: 'Prix sous-traitant', kind: 'num' },
   ]);
   protected readonly projects = signal<{ id: string; name: string }[]>([]);
+  protected readonly sites = computed(() => this.projects().map(p => ({ id: p.id, label: p.name })));
+  protected readonly site = computed(() => this.projects().find(p => p.id === this.project())?.name ?? '');
   protected readonly project = signal<string | null>(null);
   protected readonly query = signal<ListQuery>(emptyQuery());
   protected readonly page = signal<PricePage | null>(null);
