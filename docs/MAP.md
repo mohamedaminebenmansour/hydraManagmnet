@@ -280,7 +280,7 @@ Key behaviours to remember:
 - A role's substitute acts when the main person is inactive or absent (`absent_until >= today`).
 
 Tests: `backend/src/test/java/tn/hydra/<package>/`. Test DB: `hydra_test` on
-127.0.0.1:5432 (see `backend/src/test/resources/application.properties`). On a PC, and why a class may run zero tests: `docs/core/TESTS-ON-A-PC.md`.
+127.0.0.1:5432 (see `backend/src/test/resources/application.properties`). On a PC, and why a class may run zero tests: `docs/core/TESTS-ON-A-PC.md`. After a large merge: `docs/core/EVERYTHING-TOGETHER.md` (T198).
 
 ## Frontend — `frontend/src/app/`
 

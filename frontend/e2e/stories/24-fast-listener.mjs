@@ -186,7 +186,7 @@ await page.locator('.before button').first().click();
 await page.locator('#need-count').fill('5');
 const before = count(`site_request where org_id = '${co.org}'`);
 if (process.env.RESTART) {
-  execSync('pkill -f "hydra-live[.]jar" || true');
+  execSync(process.env.STOP ?? 'pkill -f "hydra-live[.]jar" || true');          // STOP: a command that stops this server only
   await page.getByRole('button', { name: 'Créer la demande' }).last().click();
   await bureau.see(/Pas envoyé/);
   await bureau.shot('24-09-serveur-arrete', [1280, 390], '.bad');
