@@ -43,7 +43,7 @@ Files over 400 lines (18/12/2026). Do not make them longer: put new logic in a n
 |---|---|
 | `StockService.java` | 1131 |
 | `move-form.component.ts` | 721 |
-| `stock-moves.component.ts` | 513 |
-| `stock-list.component.ts` | 471 |
+
+**« En stock » and « Mouvements » (T209).** `stock/list/StockListQuery`, `GET /api/stock/lists/stock`, `/moves` and their `/export` (STOCK_VIEW): the server filters, pages and writes Excel, on the central store and the stores of the chantiers the person sees. No sum of quantities (metres and pieces do not add up): the page says how many articles and stores. A row opens a panel: receive, take out, move; for a move, its papers and « Annuler ce mouvement » (an opposite move, once). Test `StockListTest`.
 
 **The store of a chantier (T200, D305).** `SitePlaces`: a chantier without a store gets « Dépôt <chantier> » with its first delivery, its first « Envoyer au chantier » or its first delivery typed from a photo. Nobody is stopped, nobody chooses.
