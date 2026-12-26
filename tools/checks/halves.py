@@ -4,7 +4,7 @@
 
 A class goes to its part by a print of its name, so nobody keeps a list and a new class is always in one part, once.
 The classes are taken in the order of their print, one for each part in turn: the parts have the same number.
-Abstract classes are left out, as Maven does.
+Abstract classes and helpers without a test are left out, as Maven does.
 """
 import hashlib
 import re
@@ -17,7 +17,10 @@ NAME = re.compile(r"^(Test.*|.*(Test|Tests|TestCase))\.java$")   # the names Mav
 
 
 def is_played(path):
-    return bool(NAME.match(path.name)) and not re.search(r"^\s*(public\s+)?abstract\s+class\s", path.read_text(encoding="utf-8"), re.M)
+    if not NAME.match(path.name):
+        return False
+    text = path.read_text(encoding="utf-8")
+    return bool(re.search(r"@(Test|ParameterizedTest|RepeatedTest|TestFactory)\b", text)) and not re.search(r"^\s*(public\s+)?abstract\s+class\s", text, re.M)
 
 
 def classes():
