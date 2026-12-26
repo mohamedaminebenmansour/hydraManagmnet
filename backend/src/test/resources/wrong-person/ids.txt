@@ -27,6 +27,7 @@
 /api/claims/{id} = mkt_claim
 /api/company-start/marks/{item} = 'BANK'
 /api/company/groupements/{id} = groupement
+/api/contract-models/{id} = sub_model
 /api/controle/justifications/{lineKey} = 'VOISIN'
 /api/controle/validations/{key} = 'VOISIN'
 /api/controls/lists/{list} = 'CLAUSE'
@@ -127,6 +128,7 @@
 /api/subcontracts/{id}/facts/amendment/{amendment} = sub_amendment
 /api/subcontracts/{id}/facts/days/{days} = sub_day_added
 /api/subcontracts/{id}/facts/{fact} = sub_contract_fact
+/api/subcontracts/{id}/text/{text} = sub_contract_text
 /api/subcontracts/{id}/waits/{request} = site_request
 /api/tags/{id} = tag
 /api/tax-rates/{id} = tax_rate

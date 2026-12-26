@@ -635,3 +635,29 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 <!-- /191 -->
 
 **Faults found and corrected, each with its test**: a décompte deposited and not accepted was « paiement attendu », which was false: the letter now waits for « votre réponse »; the warning « il a peut-être travaillé » could never appear, because an entry not yet checked names no contract.
+
+## Contract models in French and Arabic (T179)
+
+`frontend/e2e/stories/179-contract-models.mjs`: gérante, chef de projet, finance, magasinier; pictures at 1280 and 390 px, the PDF in French, in both languages and after the signature read as pictures.
+
+<!-- 179 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « Modèles de contrat » for the first time | 4 texts, 4 say « À faire lire par votre avocat » | OK |
+| good | Chef de projet | opens the tab « Contrat » of ST-1: with which text? | 18 answers are missing, each with the place to answer | OK |
+| mistake | Chef de projet | makes it at once, with its blanks | a PDF of 44 Ko; the blanks are read « à compléter » in the paper | OK |
+| mistake | Gérante, Chef de projet | she refuses texts with blanks; the chef tries again | 409 18 choses ne sont pas écrites dans le contrat : matricule société, adresse société, matricule sous-traitant, adresse sou… | OK |
+| good | Chef de projet | answers the questions, comes back | the page says that the text is old; missing now: nothing | OK |
+| good | Chef de projet | makes it again in both languages, with one special condition | 2 texts, the last: Fait le samedi 26 décembre par Chef Projet Un, avec « Pose, avec notre matériel », version 1. a PDF of 61 Ko | OK |
+| good | Finance | compares the paper with the contract page | paper 14280.000 TND TTC, page 14280.000 TND TTC | OK |
+| mistake | Gérante | writes a word that HYDRA does not know | HYDRA ne connaît pas : {prix du jour}. | OK |
+| good | Gérante | adds an article: version 2, « Un nombre est écrit : 10 % » | the 2 texts already made are the same, letter for letter | OK |
+| good | Gérante | says that the lawyer read version 2 | 3 texts still say « à faire lire » | OK |
+| mistake | Chef de projet, Gérante | make a text at the same second | 200 and 409: Une autre personne vient de faire le texte n° 3. Rechargez la page. | OK |
+| mistake | Magasinier | asks for the text and its prices | 403 | OK |
+| good | Finance | reads the text; may finance make one? | reads: 200; makes: 403 | OK |
+| mistake | Gérante | marks it signed without the scan | « Projet » stays on every page, and the page asks for the scan | OK |
+| good | Chef de projet | the scan is there; he tries to make another text | « Copie », a PDF of 44 Ko; another text: 409 Ce contrat est signé : son texte ne change plus. Un changement est un avenant. | OK |
+<!-- /179 -->
+
+**Faults found and corrected, each with its test**: on the Arabic page « 14 280,000 » was cut by its space and could be read 280,000 14: the figure now stays in one piece; the columns of the Arabic price table had the widths of the French one, so the amount was cut on two lines; an article whose first paragraph left the text lost its title; « cinquante mille dinars » had one letter too many in Arabic.

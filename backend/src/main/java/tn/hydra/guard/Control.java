@@ -19,6 +19,7 @@ public enum Control {
     SUB_ABOVE_SITE(Group.SUB, "Plus que le chantier", "Le travail d'un sous-traitant dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
     SUB_NOT_READY(Group.SUB, "Commence sans tout avoir", "Avant son premier attachement : le contrat signé scanné, ses réponses, qui apporte quoi, ou sa garantie manquent.", Mode.WARN, "Prévenir avant le début", "jours",
             new BigDecimal("7")),
+    SUB_TEXT_HOLES(Group.SUB, "Contrat fait avec des blancs", "Le texte d'un contrat est fait alors que des réponses manquent encore : elles restent « à compléter ».", Mode.WARN),
     SUB_NOT_SIGNED(Group.SUB, "Contrat pas signé", "Le travail d'un sous-traitant est validé avant son contrat signé.", Mode.WARN),
     SUB_APPROVAL(Group.SUB, "Accord de l'acheteur public", "L'acheteur public n'a pas encore accepté ce sous-traitant, ou personne n'a dit s'il le faut.", Mode.WARN),
     SUB_CLAUSES(Group.SUB, "Clauses absentes", "Une clause de votre liste n'est pas dans le contrat.", Mode.WARN),

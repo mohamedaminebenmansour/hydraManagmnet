@@ -7,7 +7,7 @@
 A company loses money when a bill, a subcontractor's work or an order leaves too early. But each company is strict in its own way. So the **facts** are found by the module, and **what happens** is a setting of the gérant.
 
 ## 2. Rules
-- **CT1 — One list of controls.** 45 controls in seven groups: before a bill, before a subcontractor's work is validated, orders and deliveries, before the invoice of a supplier is validated (T124, D253), before a payment is sent, before an entry of the site is accepted (payment and site: T120, D249), before the month closes (T42, D306). The list is in the code (`guard/Control`), the settings are in the company.
+- **CT1 — One list of controls.** 46 controls in seven groups: before a bill, before a subcontractor's work is validated, orders and deliveries, before the invoice of a supplier is validated (T124, D253), before a payment is sent, before an entry of the site is accepted (payment and site: T120, D249), before the month closes (T42, D306). The list is in the code (`guard/Control`), the settings are in the company.
 - **CT2 — Four modes, and an amount.** « Ne rien dire », « Prévenir », « Demander un motif », « Bloquer ». « À partir de »: under this amount the control says nothing. Some have one limit more (%, days).
   First day: everything warns; only « celui qui est payé certifie » blocks; « commande sans visa » starts at 1 000 TND. What is almost always a typing mistake asks a reason: a quantity 20 % above the bordereau (bill or site), a cheque number already used on the account.
 - **CT3 — Said before, decided at the action.** The screen shows the points before the button. The server checks again inside the transaction of the action: a block refuses, a missing reason refuses, and nothing is half done.
@@ -27,6 +27,7 @@ A company loses money when a bill, a subcontractor's work or an order leaves too
 | `SUB_OVER` (T200) | reason, 20 % | an attachement: the cumul of a line is far above the quantity of the contract |
 | `SUB_ABOVE_SITE` (T200) | reason, 20 % | an attachement: far above what the site accepted for this article (work whose author nobody named counts too) |
 | `SUB_NOT_READY` (T42) | warn, 7 days | his first attachement, or his start is near: the contract, the answers, who brings what or the guarantee are missing |
+| `SUB_TEXT_HOLES` (T179) | warn | the text of a contract is made while answers are missing: they stay « à compléter » in the paper |
 | `MONTH_DELIVERY` (T42) | warn | closing the month: a delivery of the month has no validated invoice |
 | `MONTH_ATTACHMENT` (T42) | warn | closing the month: an attachement that ends in the month is a draft |
 | `MONTH_MESSAGE` (T42) | warn | closing the month: a message said in the month is not finished |

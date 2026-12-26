@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import tn.hydra.common.TextFill;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.document.domain.DocType;
@@ -109,7 +110,7 @@ public class LetterService {
     public void issue(AppUser me, UUID id, Integer version) {
         LetterQuery.Row l = follow(me, id);
         if (l.state() != State.DRAFT) throw numbered(l);
-        String hole = LetterFill.hole(l.subject() + "\n" + l.body());
+        String hole = TextFill.hole(l.subject() + "\n" + l.body());
         if (hole != null) throw new BusinessRuleException("LETTER_HOLE", "Il reste un vide dans le texte : " + hole + ". Complétez-le avant de numéroter.");
         if (l.body() == null || l.body().isBlank()) throw new BusinessRuleException("LETTER_NO_BODY", "Écrivez le texte avant de numéroter.");
         if (l.stopId() != null) stopSteps.proof(me, stops.one(me, l.stopId()));

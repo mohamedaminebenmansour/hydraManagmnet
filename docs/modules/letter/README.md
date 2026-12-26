@@ -6,7 +6,7 @@ stamp, which wait for an answer, and which we must answer. Decision D233 (T95). 
 **Page.** `/courriers` (tab « Courriers » of « Chantiers »). `?courrier=<id>` opens one; `?modele=STOP&arret=<id>` or `?modele=RESERVES&ordre=<id>` prepares one from another page.
 
 **Code.**
-- Back `backend/src/main/java/tn/hydra/letter/`: `LetterRules` (pure: state, dates, writing of the number), `LetterFill` (pure: the words between braces), `LetterModels` (model texts), `LetterDraft` (a letter ready to read again),
+- Back `backend/src/main/java/tn/hydra/letter/`: `LetterRules` (pure: state, dates, writing of the number), `TextFill` (pure: the words between braces), `LetterModels` (model texts), `LetterDraft` (a letter ready to read again),
   `LetterService` (every change), `LetterQuery` (register, Excel), `LetterSettings`, `LetterPdf`, `LetterHome`, `LetterController` (`/api/letters`).
 - Tables (V123): `let_setting`, `let_model`, `let_letter`, `let_file`. Trigger `hydra_letter_guard`: the text and the number of a numbered letter never change.
 - « Relancer »: `RemindFacts` (what is late, read from `market/LateBills`, `subcontract/LateWorks` and the orders), `RemindService`, `RemindRules` (pure), `RemindHome` (« Accueil »), `RemindController` (`/api/reminders`); front `remind.component.ts`,

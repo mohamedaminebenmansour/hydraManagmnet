@@ -11,3 +11,4 @@ The design is chosen later, in another session (owner, 26/12/2026). Here is only
 | T199 | Tabs of a page | The last tab is cut in the middle of a word, nothing says that there are others on the right | 390 |
 | T191 | « Courriers », the list | A subject in Arabic is written from left to right: its last words come first | 1280, 390 |
 | T191 | « Courriers », « Règles » | The panel is long: the models are under eleven fields, a phone must scroll a lot | 390 |
+| T179 | A contract, tab « Contrat » | The tab is very long: answers, text, signature, buyer, clauses, prices, guarantee, material, one under the other | 1280, 390 |

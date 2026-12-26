@@ -40,6 +40,7 @@ class RecordNames {
             Map.entry("mkt_stop_cause", "t.label"),
             Map.entry("let_letter", "coalesce(t.number, t.subject)"),
             Map.entry("let_model", "t.label"),
+            Map.entry("sub_model", "t.label"),
             Map.entry("mkt_service_order", "'OS ' || coalesce('n°' || t.number || ' ', '') || 'du ' || to_char(t.dated_on, 'DD/MM/YYYY')"),
             Map.entry("mkt_claim", "case t.kind when 'ADVANCE' then 'Avance' when 'PRICE_UPDATE' then 'Actualisation des prix' when 'LATE_INTEREST' then 'Intérêts de retard' when 'EXTRA_WORK' then 'Travaux en plus' else 'Indemnité d''arrêt' end"),
             Map.entry("extra_work", "t.what"),

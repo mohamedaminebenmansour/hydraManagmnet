@@ -643,6 +643,36 @@ body_ar = Texte en arabe
 answer_days = Jours pour la réponse | number
 sort_order = -
 
+[sub_model] Modèle de contrat (title = label)
+code = -
+label = Nom
+active = Proposé | bool
+
+[sub_model_version] Texte du modèle de contrat (title = number)
+model_id = -
+title = Titre
+body = Texte français | changed
+title_ar = Titre arabe
+body_ar = Texte arabe | changed
+lawyer_on = Lu par l'avocat le | date
+lawyer_by = Noté par | ref:app_user
+
+[sub_contract_text] Texte du contrat (title = number)
+contract_id = -
+version_id = -
+lang = Langue | FR:Français, AR:Arabe, BOTH:Les deux
+counts = Texte qui compte | FR:Le français, AR:L'arabe
+title = Titre
+body = Texte français | changed
+title_ar = Titre arabe
+body_ar = Texte arabe | changed
+extra = Ce qui a été ajouté
+prices = Prix | changed
+
+[sub_text_setting] Langue des contrats
+lang = Langue proposée d'abord | FR:Français, AR:Arabe, BOTH:Les deux
+counts = Texte qui compte | FR:Le français, AR:L'arabe
+
 [site_entry] Saisie de terrain
 kind = Type | RECEPTION:Réception, WORK:Travaux faits, CASH:Ticket de caisse, PAPER:Papier à classer
 paper_kind = Papier | INVOICE:Facture, DELIVERY:Bon de livraison, OTHER:Autre papier

@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.hydra.common.TextFill;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.common.DayWords;
@@ -89,7 +90,7 @@ public class RemindService {
         String past = before.stream().filter(b -> b.sent() != null).map(b -> LetterWords.day(b.sent()) + " (" + b.number() + ")").collect(java.util.stream.Collectors.joining(arabic ? " و" : " et le "));
         v.put("rappel", past.isEmpty() ? "" : arabic ? "\n\nسبق أن راسلناكم في هذا الموضوع يوم " + past + "." : "\n\nNous vous avons déjà écrit à ce sujet le " + past + ".");
         boolean own = arabic && m.subjectAr() != null && m.bodyAr() != null;
-        return new Text(LetterFill.fill(own ? m.subjectAr() : m.subject(), v), LetterFill.fill(own ? m.bodyAr() : m.body(), v));
+        return new Text(TextFill.fill(own ? m.subjectAr() : m.subject(), v), TextFill.fill(own ? m.bodyAr() : m.body(), v));
     }
 
     private static String says(Stored x, LocalDate today) {
@@ -124,7 +125,7 @@ public class RemindService {
         Late l = facts.one(me, r.kind(), r.aboutId());
         if (l == null) throw new BusinessRuleException("REMIND_NOT_LATE", "Il n'y a plus de retard ici : rien à relancer. Rechargez la page.");
         if (!"FR".equals(r.lang()) && !"AR".equals(r.lang())) throw new BadRequestException("REMIND_LANG", "Choisissez français ou arabe.");
-        String subject = LetterService.need(r.subject(), 2, 300, "L'objet"), body = LetterService.need(r.body(), 2, 8000, "Le texte"), hole = LetterFill.hole(subject + "\n" + body);
+        String subject = LetterService.need(r.subject(), 2, 300, "L'objet"), body = LetterService.need(r.body(), 2, 8000, "Le texte"), hole = TextFill.hole(subject + "\n" + body);
         if (hole != null) throw new BusinessRuleException("LETTER_HOLE", "Il reste un vide dans le texte : " + hole + ". Complétez-le avant de faire la lettre.");
         LocalDate today = LetterWords.today();
         jdbc.update("""

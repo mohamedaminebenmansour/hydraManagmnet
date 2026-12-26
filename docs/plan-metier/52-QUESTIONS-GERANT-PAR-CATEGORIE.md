@@ -375,6 +375,7 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-10 | Un message reçu le vendredi soir : le délai pour apporter commence-t-il le vendredi ou le jour ouvré suivant ? (T178) | Gérant | Le vendredi : le jour où il a parlé | le contrat du sous-traitant |
 | Y-11 | Une saisie refusée que personne ne renvoie jamais : la voix du refus est-elle gardée sans fin, ou supprimée après le délai ? (T197) | Gérant, avocat | Gardée : la saisie est encore « À corriger » | la protection des données |
 | Y-12 | Une relance envoyée par e-mail ou WhatsApp est-elle une preuve face à un client, un fournisseur ou un juge ? Faut-il aussi un envoi recommandé, et quand ? (T191) | Avocat | HYDRA garde la lettre, qui a dit l'avoir envoyée, quand et comment ; la copie avec cachet reste possible | la force des relances |
+| Y-13 | Lire les quatre textes de départ des contrats de sous-traitance, en français et en arabe : que manque-t-il, qu'est-ce qui est faux ? Quand le contrat est dans les deux langues, laquelle compte ? (T179) | Avocat | « à faire lire par votre avocat » reste sur chaque page ; le français compte, un réglage | les textes, et la langue qui compte |
 
 ## Z. Déjà répondu ou mis de côté
 
