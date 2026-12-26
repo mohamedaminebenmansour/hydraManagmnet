@@ -32,7 +32,8 @@ public class MonthChecks {
 
     /** level: BLOCK (the gérant may go on with a reason), REASON (who closes writes one, T42) or WARN. code also tells the screen where to fix it, and target the one record when there is only one. */
     public record Check(String code, String level, String message, long count, UUID target) {
-        public Check { message = tn.hydra.common.Plural.say(message); }
+        /** The sentence of « Deux preuves » keeps the words its test asks. */
+        public Check { message = code.startsWith("PROOFS_") ? message : tn.hydra.common.Plural.say(message); }
 
         Check(String code, String level, String message, long count) { this(code, level, message, count, null); }
     }
