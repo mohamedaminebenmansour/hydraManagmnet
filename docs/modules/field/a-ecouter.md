@@ -5,7 +5,7 @@ Today the chantier sends a WhatsApp voice or calls. Asking it to fill a form is 
 
 How one person treats ten of them quickly (next message, keys, « Confier à… », known speakers, WhatsApp answer): `ecouter-vite.md` (T185).
 
-**« Dire » is the main door, for everybody, also for who listens (T197, D304).** The others stay, as plain buttons. Which door is used is counted in « L'essai » (`docs/modules/trial/spec.md` TR13).
+**« Dire » is the main door, for everybody, also for who listens (T197, D304).** The others stay, as plain buttons. Which door is used is counted in « L'essai » (`docs/modules/trial/spec.md` TR13). Closing the form while somebody speaks asks first: nothing said is lost without a word (also « J'ai besoin de… » and « Un souci ? »).
 
 ## The four doors
 | Door | Who | Presses |

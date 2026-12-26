@@ -460,3 +460,43 @@ The scenarios found no fault in this step. Two limits to know: the day 24/12 had
 After step 28, on a new empty database, each story was played from the start with the code of all ten steps together: 21, 22, 23, 24, 25, 26, 27, 28, 30 and 31. Step 25 needs a server started with `HYDRA_STORAGE_PERSISTENT=false`; started otherwise, its first line fails and says nothing of the product.
 
 Result: 283 lines, 0 fault. The server tests (1,605) and the front tests (692) were run on the same code.
+
+## Voice first (T197)
+
+`FILES=<folder of the server> HYDRA_V0=<folder of the phone app> node e2e/stories/197-voice-first.mjs`, about six minutes: the story waits for the three tries of a storage that is broken. The day of an end is moved by hand in the database, as if months had passed.
+The two lines « pages of the app » are the tests of the phone app with its real pages and database; its camera, microphone and network are false there. No real phone was used.
+
+<!-- 197 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « L'essai » before anybody spoke | Avec « Dire » 0 Par WhatsApp 0 Appels notés 0 | OK |
+| good | Bureau, who listens | opens « À écouter »: « Dire » is the main button, the two others stay plain | Dire, Ajouter une voix WhatsApp, Noter un appel, Qui écoute ? | OK |
+| mistake | Chef d'équipe | closes the form while he speaks (web, 390 px) | « Fermer sans enregistrer ? » : nothing is lost without a word | OK |
+| mistake | Chef d'équipe | « Dire », speaks, « Envoyer » pressed twice: three touches | 1 message | OK |
+| mistake | Chef d'équipe | spoke in a trench three hours ago; the network comes back, « Envoyer » leaves twice at the same second | created and duplicate; 1 message, 1 sound | OK |
+| good | Chef d'équipe | looks at « Mes envois »: Envoyé, Écouté par, the question, what it became | heard false; heard by Bureau Un; « Quel diamètre ? »; 12 ML Tube DN 200 | OK |
+| good | Chef d'équipe | answers the question of the office with his voice | the office reads: OPEN, 3 sounds in one message | OK |
+| good | Gérante | opens « L'essai » again: how many by each door | Avec « Dire » 2 Par WhatsApp 1 Appels notés 1 | OK |
+| good | HYDRA | the count holds three numbers: no person, no limit, no mark | {"said":2,"whatsapp":1,"calls":1} | OK |
+| good | Gérante | types 12 months: the number counts also the voices of the soucis and of the refusals | 2 sons sont assez anciens aujourd'hui, sur 11. Un son supprimé ne revient pas. La suppression commencera sept jours après l'enregistrement. Le délai compte depuis la fin du message, de la demande, du souci, ou depuis le | OK |
+| mistake | Gérante | the delay passes and a souci of 20 months is still open | kept, heard: 200; the one closed 14 months ago: deleted (59 s); closed today: kept | OK |
+| good | HYDRA | the voices of three old refusals | « Déjà envoyé », finished: deleted; sent again and not decided: kept; never corrected: kept | OK |
+| good | Gérante; chef d'équipe | open the souci and the refusal whose sound was deleted | « Son supprimé », 0 play button; the phone says it too: true; by the address: 409 Ce son a été supprimé, après le délai choisi par l'entreprise. Il ne revient pas. ; 409 Ce son a été supprimé, après le délai choisi par l | OK |
+| technical | A colleague; another company; another chantier | hear a souci; open the message; count « L'essai »; read the breakdown of the gérant | 404, 404, 404, 404, 404, 409 | OK |
+| technical | The same, with the phone app | speak on this chantier, answer the question of another | PROJECT_NOT_FOUND, PROJECT_NOT_FOUND, MESSAGE_NOT_FOUND, MESSAGE_NOT_FOUND | OK |
+| good | The app itself (hydra_v0) | its real outbox keeps 20 voices without network, then sends them to this server | 20 messages more | OK |
+| good | Chef d'équipe (pages of the app) | opens, speaks, sends without network: 3 touches | as expected | OK |
+| mistake | Chef d'équipe (pages of the app) | closes the app while he speaks | what he said is kept, and is there when he comes back | OK |
+| good | Chef de chantier (pages of the app) | « Partager » is off; a shared voice already waited | as expected | OK |
+| technical | The disk of SOC-B | refuses the sounds | told before the third time: false; after 222 s: 3 tries, one minute later still 3; next in 24 hours | OK |
+| good | Bureau of SOC-B | plays this voice during the breakdown | 200, the same bytes: true | OK |
+| good | Gérante of SOC-B | « À faire » tells her once; one press opens the explanation, « J'ai compris » | the line is gone; the setting still says it: 1 voice | OK |
+| technical | The disk of SOC-B | works again; the next day (moved by hand) | in a file after 44 s; voices that wait: 0 | OK |
+<!-- /197 -->
+
+**Faults found and corrected**
+- Before the correction, the delay deleted the voice of a souci still open, and of a refusal still discussed (`VoiceStillNeededTest` failed on 5 of 6 with the old code). The number shown before choosing did not count these voices.
+- Web, « Dire »: closing the form while speaking closed it at once. The voice was lost without a word, and the microphone stayed open. HYDRA now asks « Fermer sans enregistrer ? », and closing stops the microphone. The same in « J'ai besoin de… » and « Un souci ? ».
+- « À faire » opened a page that does not exist for the sounds that cannot move. It now opens « Qui écoute ? ».
+
+**Not tried**: a real phone, its real « Partager » list (the built manifest was read in both positions of the switch) and a real microphone; a real storage that breaks for days (one try a day was moved by hand); Windows itself (a file with Windows line endings was compared on Linux).

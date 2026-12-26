@@ -17,7 +17,7 @@ import { frontVersion, plainAddress } from './trial-words';
   imports: [ButtonComponent, FieldComponent, IconComponent, PanelComponent, StatusComponent, VoiceRecorderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel title="Un souci dans HYDRA ?" kind="sheet" [(open)]="open" [dirty]="dirty()">
+    <hydra-panel title="Un souci dans HYDRA ?" kind="sheet" [(open)]="open" [dirty]="dirty() || recording()">
       <div class="form">
         <hydra-field label="Qu'est-ce qui ne va pas ?" for="trouble-words"><textarea id="trouble-words" class="hy-input" rows="3" maxlength="1000" placeholder="Un mot suffit" [value]="words()" (input)="words.set($any($event.target).value)"></textarea></hydra-field>
         @if (open()) { <app-voice-recorder (recorded)="voice.set($event)" (recording)="recording.set($event)" /> }

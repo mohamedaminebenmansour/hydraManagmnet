@@ -26,7 +26,7 @@ import { Messages, SaidError } from './messages.service';
           </header>
           @if (asking()) {
             <div class="ask" role="alert">
-              <span>Fermer sans enregistrer ? Ce que vous avez écrit sera perdu.</span>
+              <span>Fermer sans enregistrer ? Ce que vous avez écrit ou dit sera perdu.</span>
               <hydra-button label="Continuer à écrire" (press)="asking.set(false)" />
               <hydra-button label="Fermer sans enregistrer" kind="danger" (press)="open.set(false)" />
             </div>

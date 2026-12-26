@@ -28,7 +28,7 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
   imports: [ButtonComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, PanelComponent, PhotosComponent, PickComponent, PictureComponent, VoiceRecorderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel [title]="through() ? 'Créer la demande' : 'J\\'ai besoin de…'" [(open)]="open" [dirty]="dirty()">
+    <hydra-panel [title]="through() ? 'Créer la demande' : 'J\\'ai besoin de…'" [(open)]="open" [dirty]="dirty() || recording()">
       <div class="form" (input)="dirty.set(true)">
         <ng-content />
         <div class="kinds" role="radiogroup" aria-label="De quoi avez-vous besoin ?">
@@ -77,7 +77,7 @@ const NOTHING: NeedStart = { items: [], machines: [], trades: [], articles: [], 
                 @for (a of answers(); track a.text) { <li [class.look]="a.tone === 'look'"><hydra-icon [name]="a.tone === 'look' ? 'late' : 'info'" /> {{ a.text }}</li> }
               </ul>
             }
-            @if (!through()) {
+            @if (open() && !through()) {
               <hydra-photos label="Photo" hint="si c'est plus simple" [(files)]="files" />
               <app-voice-recorder (recorded)="voice.set($event); dirty.set(true)" (recording)="recording.set($event)" />
             }
@@ -192,7 +192,7 @@ export class NeedAskComponent {
     this.clear();
     this.files.set([]); this.voice.set(null); this.urgent.set(!!known.urgent); this.day.set(''); this.article.set(null); this.team.set(''); this.note.set('');
     this.problem.set('');
-    this.dirty.set(false);
+    this.dirty.set(false); this.recording.set(false);
     this.site.set('');
     this.toSite(sites.some(s => s.id === site) ? site : sites.length === 1 ? sites[0].id : '');
     this.open.set(true);

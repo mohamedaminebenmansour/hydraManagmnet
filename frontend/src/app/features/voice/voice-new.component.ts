@@ -25,9 +25,9 @@ const NOTHING: VoiceStart = { sites: [], senders: [], listens: false, named: tru
   imports: [ButtonComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent, PickComponent, PictureComponent, VoiceRecorderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel [title]="title()" [(open)]="open" [dirty]="dirty()">
+    <hydra-panel [title]="title()" [(open)]="open" [dirty]="dirty() || recording()">
       <div class="form" (input)="dirty.set(true)">
-        @if (source() === 'SAID') {
+        @if (open() && source() === 'SAID') {
           <app-voice-recorder (recorded)="spoken($event)" (recording)="recording.set($event)" />
           <hydra-photos label="Photo" hint="si elle aide" [(files)]="photos" />
         }
@@ -144,7 +144,7 @@ export class VoiceNewComponent {
 
   show(source: VoiceSource, start: VoiceStart, site = '', shared: { files: File[]; text: string } = { files: [], text: '' }): void {
     this.id = crypto.randomUUID();
-    this.ending = false;
+    this.ending = false; this.recording.set(false);
     this.source.set(source);
     this.start.set(start); this.read.set(true);
     this.voice.set(null); this.photos.set([]); this.files.set([]); this.who.set(null); this.urgent.set(false); this.kind.set(null);

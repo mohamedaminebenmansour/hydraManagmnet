@@ -2,6 +2,7 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
@@ -10,6 +11,8 @@ import { TrialComponent } from '@app/features/trial/trial.component';
 import { TroublesComponent } from '@app/features/trial/troubles.component';
 import { VoiceKeepComponent } from './voice-keep.component';
 import { VoiceOriginComponent } from './voice-origin.component';
+import { VoiceNewComponent } from './voice-new.component';
+import { VoiceRecorderComponent } from '@app/shared/voice-recorder.component';
 import { VoicesComponent } from './voices.component';
 
 describe('« Dire » is the main door (T197)', () => {
@@ -33,6 +36,20 @@ describe('« Dire » is the main door (T197)', () => {
       expect([!!button('Ajouter une voix WhatsApp'), !!button('Noter un appel')]).toEqual([true, true]);
     });
   }
+
+  it('closing while somebody speaks asks first, and a new form begins without the old recording', () => {
+    const x = make(VoiceNewComponent), start = { sites: [{ id: 'p1', label: 'PRJ-A' }], senders: [], listens: false, named: true };
+    x.componentInstance.show('SAID', start); f.detectChanges();
+    const recorder = () => x.debugElement.query(By.directive(VoiceRecorderComponent));
+    recorder().componentInstance.recording.emit(true); f.detectChanges();
+    button('Fermer')!.click(); f.detectChanges();
+    expect(text()).toContain('Ce que vous avez écrit ou dit sera perdu');
+    button('Fermer sans enregistrer')!.click(); f.detectChanges();
+    expect(recorder()).withContext('the microphone stops with the form').toBeNull();
+    x.componentInstance.show('SAID', start); f.detectChanges();
+    button('Fermer')!.click(); f.detectChanges();
+    expect(page().querySelector('dialog[open]')).withContext('nothing said: it closes at once').toBeNull();
+  });
 
   it('sounds that cannot go to a file: said once, nothing is lost, « J\'ai compris »', () => {
     make(VoiceKeepComponent); f.detectChanges();
