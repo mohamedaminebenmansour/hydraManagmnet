@@ -181,6 +181,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/machine/fuel.component').then(m => m.FuelComponent) },
   { path: 'engins/:id', canActivate: [permGuard(PERM.MACHINE_READ)],
     loadComponent: () => import('./features/machine/machine.component').then(m => m.MachineComponent) },
+  { path: 'pointage', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+    loadComponent: () => import('./features/field/crew/crew-month.component').then(m => m.CrewMonthComponent) },
   { path: 'heures', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/workforce.component').then(m => m.WorkforceComponent) },
   { path: 'fiches', canActivate: [permGuard(PERM.SITE_DAY_READ)],

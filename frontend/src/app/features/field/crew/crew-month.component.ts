@@ -1,0 +1,146 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { Subscription } from 'rxjs';
+import { AuthService } from '@app/core/auth.service';
+import { PERM } from '@app/core/permissions';
+import { triggerBrowserDownload } from '@app/core/services/document.service';
+import { FieldComponent } from '@app/shared/forms/field.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { EmptyComponent } from '@app/shared/ui/empty.component';
+import { ErrorComponent } from '@app/shared/ui/error.component';
+import { IconComponent } from '@app/shared/ui/icon.component';
+import { PageComponent } from '@app/shared/ui/page.component';
+import { qty, todayInTunis } from '../site-day-words';
+import { monthName, monthPlus } from '../workforce.component';
+import { CrewGridComponent } from './crew-grid.component';
+import { CrewApi, CrewMonth } from './crew.api';
+import { daySay, dayShort, people, phoneDays } from './crew-words';
+
+/** T214 « Pointage » (PT-1 to PT-4): who worked, day by day, on one chantier. Read from the sheets of the day; a day without a sheet is in view and opens in one press. */
+@Component({
+  selector: 'app-crew-month',
+  imports: [ButtonComponent, CrewGridComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <hydra-page title="Pointage" sub="Qui était là, jour par jour. Lu dans les fiches du jour : rien à recopier.">
+      <ng-container ngProjectAs="[action]">
+        <hydra-button icon="document" label="Imprimer" [disabled]="!page()?.rows?.length" (press)="print()" />
+        <hydra-button icon="export" label="Exporter Excel" [busy]="exporting()" [disabled]="!page()?.rows?.length" (press)="excel()" />
+      </ng-container>
+      <div class="pick">
+        @if (page()?.sites?.length) {
+          <hydra-field label="Chantier" for="cm-site"><select #s id="cm-site" class="hy-input" (change)="go({ chantier: s.value })">
+            @for (x of page()!.sites; track x.id) { <option [value]="x.id" [selected]="x.id === page()!.projectId">{{ x.name }}</option> }</select></hydra-field>
+          <hydra-field label="Qui" for="cm-who"><select #w id="cm-who" class="hy-input" (change)="go({ qui: w.value || null })">
+            <option value="">Tout le monde</option><option value="OURS" [selected]="who() === 'OURS'">Nos équipes</option><option value="TEAM" [selected]="who() === 'TEAM'">Sous-traitants</option></select></hydra-field>
+          <hydra-field label="Chercher" for="cm-q"><input #q id="cm-q" class="hy-input" type="search" placeholder="Métier, sous-traitant…" [value]="asked()" (change)="go({ q: q.value.trim() || null })" /></hydra-field>
+        }
+        <div class="month" role="group" aria-label="Mois">
+          <hydra-button icon="back" label="Avant" (press)="go({ mois: plus(-1) })" /><strong aria-live="polite">{{ name(month()) }}</strong>
+          <hydra-button icon="open" label="Après" [disabled]="month() >= now" (press)="go({ mois: plus(1) })" />
+        </div>
+      </div>
+      @if (failed()) { <hydra-error text="Impossible de lire le pointage." (retry)="load()" /> }
+      @else if (page(); as p) {
+        @if (!p.sites.length) { <hydra-empty icon="team" text="Aucune fiche du jour. Le pointage se remplit tout seul dès la première fiche." />
+          @if (canWrite()) { <div><hydra-button kind="main" icon="add" label="Écrire la première fiche" link="/fiches" /></div> } }
+        @else {
+          <p class="say"><strong>{{ num(p.personDays) }} journée{{ p.personDays > 1 ? 's' : '' }}</strong> de travail, {{ num(p.hours) }} h.
+            @if (p.missing) { <span class="wait"><hydra-icon name="late" /> {{ p.missing }} jour{{ p.missing > 1 ? 's' : '' }} sans fiche.</span> } @else { <span class="ok"><hydra-icon name="ok" /> Aucun jour oublié.</span> }</p>
+          @if (p.rows.length) { <app-crew-grid class="wide" [page]="p" (pick)="openDay($event)" /> } @else { <p class="wide none">Personne dans ce que vous cherchez.</p> }
+          <ul class="days">
+            @for (d of days(); track d.day) {
+              <li [class.miss]="d.missing"><a [routerLink]="d.sheets ? ['/fiches', p.projectId, d.day] : ['/fiches']" [queryParams]="d.sheets ? {} : { nouveau: 1, jour: d.day, chantier: p.projectId }">
+                <b>{{ short(d.day) }}</b>
+                <span>@if (d.sheets) { <strong>{{ people(d.people) }}</strong><small>{{ say(d.day) }}</small> } @else if (d.missing) { <strong>Pas de fiche</strong><small>Touchez pour l'écrire</small> }
+                  @else { <strong>Aujourd'hui</strong><small>Pas encore de fiche</small> }</span><hydra-icon name="open" /></a></li>
+            }
+          </ul>
+        }
+      } @else { <p role="status">Chargement…</p> }
+    </hydra-page>
+  `,
+  styles: `
+    .pick { display: flex; flex-wrap: wrap; gap: var(--hy-3) var(--hy-4); align-items: end; margin-bottom: var(--hy-4); }
+    .pick hydra-field { flex: 0 1 220px; }
+    .pick select, .pick input { width: 100%; }
+    .month { display: flex; gap: var(--hy-2); align-items: center; }
+    .month strong { min-width: 9em; text-align: center; }
+    .say { display: flex; flex-wrap: wrap; gap: var(--hy-1) var(--hy-2); margin: 0 0 var(--hy-3); }
+    .wait, .ok { display: inline-flex; align-items: center; gap: var(--hy-1); font-weight: 600; }
+    .wait { color: var(--hy-wait); }
+    .ok { color: var(--hy-ok); }
+    .days { display: none; margin: 0; padding: 0; list-style: none; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
+    .days li + li { border-top: 1px solid var(--hy-line); }
+    .days a { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) auto; gap: var(--hy-3); align-items: center; min-height: var(--hy-touch); padding: var(--hy-3); color: inherit; text-decoration: none; }
+    .days span { display: grid; overflow-wrap: anywhere; }
+    small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
+    .miss { background: var(--hy-wait-soft); }
+    .miss strong { color: var(--hy-wait); }
+    @media (max-width: 900px) { .wide { display: none; } .days { display: block; } .pick hydra-field { flex: 1 1 100%; } .month { width: 100%; justify-content: space-between; } .month strong { min-width: 0; } }
+    @media print { .pick { display: none; } .wide { display: block; } .days { display: none; } }
+  `,
+})
+export class CrewMonthComponent {
+  private readonly api = inject(CrewApi);
+  private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly msgs = inject(MessageService);
+  private readonly gone = inject(DestroyRef);
+  private request: Subscription | null = null;
+  protected readonly now = todayInTunis().slice(0, 7);
+  protected readonly month = signal(this.now);
+  protected readonly site = signal('');
+  protected readonly who = signal('');
+  protected readonly asked = signal('');
+  protected readonly page = signal<CrewMonth | null>(null);
+  protected readonly failed = signal(false);
+  protected readonly exporting = signal(false);
+  protected readonly days = computed(() => phoneDays(this.page()?.days ?? []));
+  protected readonly canWrite = computed(() => this.auth.can(PERM.FIELD_CREATE));
+  protected readonly num = qty;
+  protected readonly name = monthName;
+  protected readonly short = dayShort;
+  protected readonly people = people;
+
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(p => {
+      const m = p.get('mois') ?? '';
+      this.month.set(/^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : this.now);
+      this.site.set(p.get('chantier') ?? '');
+      this.who.set(p.get('qui') ?? '');
+      this.asked.set(p.get('q') ?? '');
+      this.load();
+    });
+  }
+
+  protected say(day: string): string { return daySay(this.page()?.rows ?? [], day); }
+  protected plus(n: number): string { return monthPlus(this.month(), n); }
+  protected go(queryParams: Record<string, string | null>): void { void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge' }); }
+  protected openDay(d: { day: string; sheets: number }): void {
+    const project = this.page()!.projectId!;
+    void (d.sheets ? this.router.navigate(['/fiches', project, d.day]) : this.router.navigate(['/fiches'], { queryParams: { nouveau: 1, jour: d.day, chantier: project } }));
+  }
+  protected print(): void { window.print(); }
+
+  private params(): Record<string, string> {
+    return { month: this.month(), ...(this.site() ? { projectId: this.site() } : {}), ...(this.who() ? { who: this.who() } : {}), ...(this.asked() ? { q: this.asked() } : {}) };
+  }
+
+  protected load(): void {
+    this.request?.unsubscribe();
+    this.failed.set(false);
+    this.request = this.api.month(this.params()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.page.set(p), error: () => { this.page.set(null); this.failed.set(true); } });
+  }
+
+  protected excel(): void {
+    this.exporting.set(true);
+    this.api.export(this.params()).pipe(takeUntilDestroyed(this.gone)).subscribe({
+      next: blob => { const url = URL.createObjectURL(blob); triggerBrowserDownload(url, `pointage-${this.month()}.xlsx`); setTimeout(() => URL.revokeObjectURL(url), 10_000); this.exporting.set(false); },
+      error: () => { this.exporting.set(false); this.msgs.add({ severity: 'error', summary: 'Téléchargement impossible', detail: 'Réessayez dans un instant.' }); },
+    });
+  }
+}

@@ -10,6 +10,8 @@ export const FIELD_MANIFEST: ModuleManifest = {
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Saisies', order: 2.5, opensOn: { perm: PERM.FIELD_CHECK, params: { status: 'PENDING' } } } },
     { label: 'Fiches du jour', icon: 'pi-calendar', path: '/fiches', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 66,
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Fiches du jour', order: 2 } },
+    { label: 'Pointage', icon: 'pi-users', path: '/pointage', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 66.5,
+      tab: { place: 'chantiers', group: 'Chaque jour', label: 'Pointage', order: 2.1 } },
     { label: 'Heures par métier', icon: 'pi-clock', path: '/heures', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 67,
       tab: { place: 'chantiers', group: 'Contrôler', label: 'Heures par métier', order: 4.05 } },
     { label: 'Engins', icon: 'pi-truck', path: '/engins', perm: PERM.MACHINE_READ, color: 'var(--hy-brand)', order: 68,

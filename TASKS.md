@@ -6,7 +6,7 @@ Update this file **in the same branch** as the work. Newest handoff note first.
 
 **Current phase (24/12/2026): the building before the trial is finished** (T106 step 1, T108 to T123 are merged, PR #233 to #243). Now: check that all works together, then real data.
 **Next**, in this order: 1. the full story played on `main` (T125, `docs/core/FULL-STORY.md`); 2. the owner protects the real data (O6, O9, O12); 3. the trial site and the accountant's answers (O13 U-01, `52` K-19 to K-24); 4. one finished month beside the Excel, never in GitHub; 5. one real month (T12). No new module before the month.
-**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 26/12/2026: task **T214** (T198 to T213 are taken), decision **D313**, migration **V182**, question **Y-16** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
+**The order of work: `docs/product/ROAD-2.md` (steps 21 to 40, T196; the prompt for an account is its §8). Steps 1 to 20 are `ROAD.md`, merged.** **Read first: `docs/product/planning-2026-12-22/12-STATE-2026-12-23.md`** (what was merged, what was checked, the order, the rules for two accounts). Next free on 26/12/2026: task **T234** (T198 to T233 are taken), decision **D314**, migration **V182**, question **Y-16** (then the last handoff note says it). The road steps 1 to 20 are merged (PR 282). Older notes: (V146 is T146, PR 266; V147 is T148) (never V113, V117, V118; V141 to V143 are T140 to T142; V139 and V140 were reserved by account2: once V141 is merged they need a new number, Flyway refuses an older one), (D268 is T148), next task **T174** (T146 and T147 are PR 266 and 267) (T148 to T152 are kept for the money plan).
 The order is a proposal of account2, **not approved**. Steps and gates: documents 9 and 11 of the same folder.
 
 ## Road (what we build, and when; the detail is in each task)
@@ -155,6 +155,26 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T211 | **Ready to try, step 8.** T22 for « Réglages » | claude | review | `feature/settings-pages` | T210 |
 | T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | review | `chore/split-big-screens` | T211 |
 | T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | review | `feature/ready-to-try` | T212 |
+| T214 | **Road 3, step 1.** « Pointage » of the month: trades × days, days without a sheet (`docs/product/ROAD-3.md`) | claude | review | `feature/pointage-month` | T213 |
+| T215 | **Road 3, step 2.** « Nos gens »: names of our own employees, off by default, erased for good (`docs/product/ROAD-3.md`) | claude | todo | — | T214 |
+| T216 | **Road 3, step 3.** Pointage by touch on the sheet: all present, absent, half a day (`docs/product/ROAD-3.md`) | claude | todo | — | T215 |
+| T217 | **Road 3, step 4.** The month of each person, and a paper to sign (`docs/product/ROAD-3.md`) | claude | todo | — | T216 |
+| T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | todo | — | T217 |
+| T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | todo | — | T218 |
+| T220 | **Road 3, step 7.** Settings of the company in four groups (`docs/product/ROAD-3.md`) | claude | todo | — | T219 |
+| T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | todo | — | T220 |
+| T222 | **Road 3, step 9.** Every list complete: Excel and pages (`docs/product/ROAD-3.md`) | claude | todo | — | T221 |
+| T223 | **Road 3, step 10.** One page of balances, last design faults (`docs/product/ROAD-3.md`) | claude | todo | — | T222 |
+| T224 | **Road 3, step 11.** The touch pointage in the phone app (`docs/product/ROAD-3.md`) | — | todo | — | T223 |
+| T225 | **Road 3, step 12.** Advances given to a person beside the days worked, never a pay (`docs/product/ROAD-3.md`) | — | todo | — | T224 |
+| T226 | **Road 3, step 13.** Import people and the first month from an Excel (`docs/product/ROAD-3.md`) | — | todo | — | T225 |
+| T227 | **Road 3, step 14.** Machines by touch, picture of the counter (`docs/product/ROAD-3.md`) | — | todo | — | T226 |
+| T228 | **Road 3, step 15.** Planned against present: teams of tomorrow (`docs/product/ROAD-3.md`) | — | todo | — | T227 |
+| T229 | **Road 3, step 16.** One page to print per chantier for the weekly meeting (`docs/product/ROAD-3.md`) | — | todo | — | T228 |
+| T230 | **Road 3, step 17.** Arabic words on the pages of the site (`docs/product/ROAD-3.md`) | — | todo | — | T229 |
+| T231 | **Road 3, step 18.** Three people, five timed tasks (`docs/product/ROAD-3.md`) | — | todo | — | T230 |
+| T232 | **Road 3, step 19.** One real month beside the Excel (`docs/product/ROAD-3.md`) | — | todo | — | T231 |
+| T233 | **Road 3, step 20.** What it saved, and the price tested with three companies (`docs/product/ROAD-3.md`) | — | todo | — | T232 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
 | T67 | **Design study, step 1**: menu that can be narrowed, « Bon de caisse » button on site, right main button for finance, header number (`docs/product/design-study-2026-12/README.md`). Front only. Left: the five pages of the site manager | account2 | done (PR #191) | `feature/design-step-1` | T56, T58, T60 |
@@ -353,6 +373,8 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 
 ## Handoff notes
 
+- **Road 3 (claude, 26/12/2026): T214 to T233, asked by the owner: « study the design, pointage and all details, twenty new steps, make the first ten ».** Each branch is cut from the one before, after T213.
+- **T214: branch `feature/pointage-month`.** `/pointage`: trades × days from the sheets of the day, days without a sheet in view, Excel, print; a list of days on a phone. No migration, no new right. The test of the places has one more page.
 - **Ready to try (claude, 26/12/2026): T203 to T213, asked by the owner: « fix all problems, then the next ten steps ». No new module, no new right.** Each branch is cut from the one before: merge in the order of the numbers.
 - **T213: branch `feature/ready-to-try`.** Everything together again, on a new database: the robot (12 people), and the recorded stories. Design trial (T51): one line of `_tokens.scss` for the colour, three for the corners; twelve pages followed. `docs/product/TRY-BY-HAND.md`: a first look of 15 minutes.
 - **T212: branch `chore/split-big-screens`.** The biggest screens are split (T50). « Entreprise » (768 lines) is five parts: `company-preview`, `company-form`, `company-logo`, `groupements` and the page (251). For twelve others the look is in its own `.html` and `.scss` file, unchanged; no screen passes 425 lines of code. `users.component.scss` was used by nothing and is replaced by the real styles. Left: `core/models` of money, stock and processes (650 to 680 lines), `process.service` (535).
