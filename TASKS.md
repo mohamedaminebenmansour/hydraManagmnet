@@ -147,7 +147,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T203 | **Faults seen on the screens of 26/12**: « Nouveau signalement » hidden behind the bar of the phone, « Signalements » on the shared list with its Excel, twelve buttons on the site home, last column of « Marchés clients » cut | claude | review | `fix/phone-and-demo` | — |
 | T204 | **Ready to try, step 1.** The screen robot refuses a hidden button and a cut table | claude | review | `feature/robot-sees-more` | T203 |
 | T205 | **Ready to try, step 2.** The robot plays the real roles | claude | review | `feature/robot-real-roles` | T204 |
-| T206 | **Ready to try, step 3.** The demo company is complete (contract, attachement, sheet of the day…) | claude | todo | — | T205 |
+| T206 | **Ready to try, step 3.** The demo company is complete (contract, attachement, sheet of the day…) | claude | review | `feature/demo-complete` | T205 |
 | T207 | **Ready to try, step 4.** A company shows only the pages it needs | claude | todo | — | T206 |
 | T208 | **Ready to try, step 5.** T22 for « Argent » | claude | todo | — | T207 |
 | T209 | **Ready to try, step 6.** T22 for « Achats » and « Stock » | claude | todo | — | T208 |
@@ -354,6 +354,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Ready to try (claude, 26/12/2026): T203 to T213, asked by the owner: « fix all problems, then the next ten steps ». No new module, no new right.** Each branch is cut from the one before: merge in the order of the numbers.
+- **T206: branch `feature/demo-complete`.** « HYDRA Démo » has orders, a delivery, a store, an exit, a quote, a subcontract with two attachements, a team, three sheets of the day, a broken machine, two needs and a work in plus (`DemoStockScenario`, `DemoTerrainScenario`), each act by the person of that role with their own rights.
 - **T205: branch `feature/robot-real-roles`.** « HYDRA Démo » has one person for each real role (`DemoRolesScenario`, `docs/DEMO.md`) and the robot signs in as all twelve. Found and corrected: on « Prévision », on a phone, the label of the lowest week took the touch of the weeks beside it.
 - **T204: branch `feature/robot-sees-more`.** « Écrans » refuses a button hidden under something else (both sizes) and a table whose last column must be pushed (computer). Tests only.
 - **T203 (26/12/2026), faults of the screens: branch `fix/phone-and-demo`, cut from `main`.** « Signalements » uses `hydra-filter-bar` and `hydra-grid`: buttons « À moi, En retard, Sans responsable, À vérifier » with the number of the lines they open (same words of SQL, `TicketFilter`), late first, finished last, `GET /api/tickets/search/export`. Site home on a phone: four big buttons, three small ones, « Plus ». Tables of 7 columns and more are tighter (`hydra-grid`, `.dense`). No migration, no decision. Next free: T214, D312, V181, Y-16.

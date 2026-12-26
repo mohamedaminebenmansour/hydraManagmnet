@@ -117,7 +117,7 @@ Log in as any demo user (password = `HYDRA_DEMO_PASSWORD`) and walk through:
 
 ## What is NOT in the demo
 
-- No stock. Money, bordereau and client market only with `HYDRA_DEMO_MONEY=true` (below).
+- Money, bordereau, client market, stock and the days of the chantier: only with `HYDRA_DEMO_MONEY=true` (below).
   The old `DemoDataRunner` (off by default, `HYDRA_DEMO_LEGACY=true`) crashes
   in `seedCashTransferMovements`: do not use it.
 - No binary files committed: the JPEG and the PDF are generated in code at
@@ -166,6 +166,8 @@ company with money can no longer be removed (the older demo tests remove theirs)
 | Cash count | Site box counted 2 530,000 for 2 550,000 expected: a gap of 20,000 | Comptages, Écarts de caisse |
 | Client market (T40, `DemoMarcheScenario`) | DEMO-01: bordereau of 5 articles, 1 200 000,000 HT; market AO-DEMO-01 with CRDA Démo; décomptes n°1 (125 600,000 HT) and n°2 (111 200,000 HT) issued; 3 site entries accepted. Two checks speak on purpose: 14 regards for 12 in the market, 1 900 ml of pipe billed for 1 700 laid | Marchés clients, Accueil |
 | Chantiers (T30) | DEMO-01 gets a market of 1 200 000,000 (its advance is 10 %); a second chantier « Démo — Station de pompage » (market 380 000,000, `finance.demo` manager) pays its sous-traitant 26 000,000 (−6 days) before any receipt: « payé plus qu'encaissé » above the 20 000 limit | Tableau de bord, État des comptes |
+| Purchases and stock (T206, `DemoStockScenario`, played by `achat.demo` and `magasin.demo`) | Three articles; one order of 16 220,000 HT to Tuyaux et Raccords Démo with its number and its visas, received in part (400 ml of tube on 600, 40 elbows); one draft order of cement; one price request with one quote; 120 ml taken for the work, 280 ml left | Commandes, Réceptions, Stock, Sorties, Demandes de prix |
+| Days of the chantier (T206, `DemoTerrainScenario`, played by `chantier.demo`, `metreur.demo`, `finance.demo`) | Contract ST-DEMO-01 with Terrassement Démo SARL (105 000,000 HT), attachement n°1 validated (26 950,000 HT) and n°2 to validate; « Équipe de pose » and three sheets of the day; the tractopelle broken since yesterday; 30 bags of cement and two masons asked; one work in plus with its photo | Sous-traitants, Fiches du jour, Engins, Demandes du chantier, Travaux en plus |
 | Prévision (T31) | Typed lines: « Décompte provisoire n°2 » 95 000,000 in 24 days (DEMO-01), salaries 22 000,000 every month on the 28th, leasing 3 800,000 on the 5th, a guarantee of 40 000,000 in 60 days; tax calendar left on the proposed dates (amounts « à saisir ») | Prévision, Tableau de bord, Récap du lundi |
 
 Balances after the seed: main account 132 450,500, works account 12 000,000,
