@@ -15,8 +15,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.common.ExcelTable;
-import tn.hydra.user.AppUser;
-import tn.hydra.user.AppUserRepository;
 
 import java.util.UUID;
 
@@ -27,46 +25,40 @@ import java.util.UUID;
 public class MaterialApprovalController {
 
     private final MaterialApprovals approvals;
-    private final AppUserRepository users;
 
-    public MaterialApprovalController(MaterialApprovals approvals, AppUserRepository users) {
+    public MaterialApprovalController(MaterialApprovals approvals) {
         this.approvals = approvals;
-        this.users = users;
     }
 
     @GetMapping
     public MaterialApprovals.Page page(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String q,
                                        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size, Authentication auth) {
-        return approvals.page(me(auth), new MaterialApprovals.Filter(projectId, state, q), page, size);
+        return approvals.page(approvals.me(auth), new MaterialApprovals.Filter(projectId, state, q), page, size);
     }
 
     @GetMapping("/export")
     public ResponseEntity<byte[]> export(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String state, @RequestParam(required = false) String q, Authentication auth) {
-        return ExcelTable.file("agrements.xlsx", approvals.excel(me(auth), new MaterialApprovals.Filter(projectId, state, q)));
+        return ExcelTable.file("agrements.xlsx", approvals.excel(approvals.me(auth), new MaterialApprovals.Filter(projectId, state, q)));
     }
 
     @PostMapping
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void add(@RequestBody MaterialApprovals.NewLine body, Authentication auth) {
-        approvals.add(me(auth), body);
+        approvals.add(approvals.me(auth), body);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void change(@PathVariable UUID id, @RequestBody MaterialApprovals.Change body, Authentication auth) {
-        approvals.change(me(auth), id, body);
+        approvals.change(approvals.me(auth), id, body);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('PERM_PURCHASE_WRITE')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void remove(@PathVariable UUID id, @RequestParam int version, Authentication auth) {
-        approvals.remove(me(auth), id, version);
-    }
-
-    private AppUser me(Authentication auth) {
-        return users.findByEmail(auth.getName()).orElseThrow(() -> new IllegalStateException("Unknown user"));
+        approvals.remove(approvals.me(auth), id, version);
     }
 }
