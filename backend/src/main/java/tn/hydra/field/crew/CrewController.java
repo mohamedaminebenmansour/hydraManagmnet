@@ -106,6 +106,12 @@ public class CrewController {
         names.add(people.me(auth), body);
     }
 
+    @PostMapping("/people/many")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    public CrewNames.Result many(@RequestBody CrewNames.Many body, Authentication auth) {
+        return names.many(people.me(auth), body);
+    }
+
     @PutMapping("/people/{id}")
     @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
     @ResponseStatus(HttpStatus.NO_CONTENT)

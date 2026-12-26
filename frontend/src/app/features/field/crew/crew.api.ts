@@ -21,6 +21,7 @@ export interface CrewPersonRow { id: string; name: string; trade: string; marks:
 export interface CrewPersons { on: boolean; items: CrewPersonRow[]; total: number; page: number; size: number; days: number; absences: number; hours: number }
 export interface CrewWeek { from: string; to: string; sheets: number; missing: number; checkedBy: string | null; checkedAt: string | null; changed: string[]; mayCheck: boolean }
 
+export interface CrewImport { added: number; known: number; wrong: { line: number; name: string; why: string }[] }
 export interface CrewYesterdaySite { projectId: string; name: string; written: boolean; people: number; hours: number; article: string | null; quantity: number | null; uom: string | null; others: number }
 export interface CrewYesterday { day: string; total: number; missing: number; sites: CrewYesterdaySite[] }
 
@@ -39,5 +40,7 @@ export class CrewApi {
   savePerson(id: string | null, body: { name: string; trade: string; archived: boolean; version: number | null }): Observable<void> {
     return id ? this.http.put<void>(`/api/crew/people/${id}`, body) : this.http.post<void>('/api/crew/people', body);
   }
+  /** T226: save false = only say what would happen. */
+  many(lines: { name: string; trade: string }[], save: boolean): Observable<CrewImport> { return this.http.post<CrewImport>('/api/crew/people/many', { lines, save }); }
   erase(id: string): Observable<void> { return this.http.post<void>(`/api/crew/people/${id}/erase`, {}); }
 }

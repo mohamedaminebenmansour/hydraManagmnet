@@ -167,7 +167,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T223 | **Road 3, step 10.** One page of balances, last design faults (`docs/product/ROAD-3.md`) | claude | review | `feature/one-money-page` | T222 |
 | T224 | **Road 3, step 11.** The touch pointage in the phone app (`docs/product/ROAD-3.md`) | — | todo | — | T223 |
 | T225 | **Road 3, step 12.** Advances given to a person beside the days worked, never a pay (`docs/product/ROAD-3.md`) | — | todo | — | T224 |
-| T226 | **Road 3, step 13.** Import people and the first month from an Excel (`docs/product/ROAD-3.md`) | — | todo | — | T225 |
+| T226 | **Road 3, step 13.** Import people and the first month from an Excel (`docs/product/ROAD-3.md`) | claude | review | `feature/people-import` | T225 |
 | T227 | **Road 3, step 14.** Machines by touch, picture of the counter (`docs/product/ROAD-3.md`) | claude | review | `feature/machines-touch` | T226 |
 | T228 | **Road 3, step 15.** Planned against present: teams of tomorrow (`docs/product/ROAD-3.md`) | claude | review | `feature/site-week` | T227 |
 | T229 | **Road 3, step 16.** One page to print per chantier for the weekly meeting (`docs/product/ROAD-3.md`) | claude | review | `feature/site-meeting` | T228 |
@@ -382,6 +382,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 4 (claude, 26/12/2026): T228, T234, T235, T229, T227, T226, T236, T237, T238, T230, asked by the owner: « twenty new steps, make the first ten ».** Plan `docs/product/ROAD-4.md`. Each branch is cut from the one before, after T223.
+- **T226: branch `feature/people-import`.** A list of people pasted from Excel in « Nos gens » (PT-18). The first month is not imported: a day worked is written on its sheet only.
 - **T227: branch `feature/machines-touch`.** Machines by touch on the sheet of the day (FJ18). Also corrected: « Réparé » was shown to a chef that the server refuses.
 - **T229: branch `feature/site-meeting`.** « Réunion de chantier »: page `/reunion`, V185, D315.
 - **T228, T234, T235: branch `feature/site-week`.** « La semaine »: page `/semaine`, V184, D314. Also corrected: the button « C'est juste » (T218) was shown to a chef that the server refuses.

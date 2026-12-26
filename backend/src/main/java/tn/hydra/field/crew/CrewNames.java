@@ -110,6 +110,39 @@ public class CrewNames {
         audit.log("CREW_PERSON_ADDED", "site_worker", named(me, name, trade(me, name, p.trade())), "{}");
     }
 
+    /** T226: a list from the company's Excel, two columns. save false: only say what would happen. The page sends no other column. */
+    public record Many(List<NewPerson> lines, boolean save) {}
+
+    public record Wrong(int line, String name, String why) {}
+
+    public record Result(int added, int known, List<Wrong> wrong) {}
+
+    /** PT-18: a line that is wrong stops only itself; a name already there is left as it is, its trade too. */
+    @Transactional
+    public Result many(AppUser me, Many body) {
+        requireWrite(me);
+        List<NewPerson> lines = body == null || body.lines() == null ? List.of() : body.lines();
+        if (lines.isEmpty() || lines.size() > 500) throw new BadRequestException("PEOPLE_LIST", "Collez entre 1 et 500 lignes à la fois.");
+        java.util.Set<String> here = new java.util.HashSet<>(jdbc.queryForList("select lower(name) from site_worker_name where org_id = ?", String.class, me.getOrgId()));
+        List<Wrong> wrong = new ArrayList<>();
+        int added = 0, known = 0;
+        for (int i = 0; i < lines.size(); i++) {
+            NewPerson p = lines.get(i);
+            try {
+                String name = clean(p.name()), t = p.trade() == null ? "" : p.trade().trim().replaceAll("\\s+", " ");
+                if (t.length() < 2 || t.length() > 60) throw new BadRequestException("LINE_NAME", "Il manque son métier.");
+                if (t.chars().filter(Character::isDigit).count() >= 5) throw new BadRequestException("LINE_NAME", "Le métier est un mot, pas un numéro.");
+                if (!here.add(name.toLowerCase(Locale.ROOT))) { known++; continue; }
+                if (body.save()) named(me, name, trade(me, name, t));
+                added++;
+            } catch (BadRequestException e) {
+                wrong.add(new Wrong(i + 1, p.name() == null ? "" : p.name().length() > 60 ? p.name().substring(0, 60) : p.name(), e.getMessage()));
+            }
+        }
+        if (body.save() && added > 0) audit.log("CREW_PEOPLE_IMPORTED", "crew_setting", me.getOrgId(), "{\"people\":" + added + "}");
+        return new Result(added, known, wrong);
+    }
+
     @Transactional
     public void update(AppUser me, UUID id, NewPerson p) {
         requireWrite(me);

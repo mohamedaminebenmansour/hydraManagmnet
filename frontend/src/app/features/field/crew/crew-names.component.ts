@@ -9,12 +9,13 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { CrewImportComponent } from './crew-import.component';
 import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
 
 /** T215 « Nos gens » (PT-5 to PT-9, D313): the names of our own employees. Off until the gérant switches it on; a name and a trade, nothing else. */
 @Component({
   selector: 'app-crew-names',
-  imports: [ButtonComponent, DatePipe, ErrorComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, CrewImportComponent, DatePipe, ErrorComponent, FieldComponent, IconComponent, PanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Nos gens" [(open)]="open" [dirty]="!!edited()">
@@ -61,7 +62,7 @@ import { CrewApi, CrewPeople, CrewPerson } from './crew.api';
                   }
                 </div>
               </form>
-            } @else if (p.canWrite) { <div><hydra-button icon="add" label="Ajouter une personne" (press)="edit(null)" /></div> }
+            } @else if (p.canWrite) { <div class="acts"><hydra-button icon="add" label="Ajouter une personne" (press)="edit(null)" /></div><app-crew-import (done)="load(); changed.emit()" /> }
             @if (p.canSwitch && !edited()) { <div class="off"><hydra-button kind="quiet" label="Ne plus utiliser les noms" (press)="stop()" /></div> }
           }
           @if (error()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ error() }}</p> }

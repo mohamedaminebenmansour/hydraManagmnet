@@ -96,6 +96,7 @@ A SITE_CONDITION_ADDED = Condition de chantier ajoutée
 A SITE_CONDITION_ARCHIVED = Condition de chantier retirée
 A CREW_NAMES_ON = Noms des employés activés
 A CREW_NAMES_OFF = Noms des employés cachés
+A CREW_PEOPLE_IMPORTED = Nos gens : liste importée
 A CREW_PERSON_ADDED = Employé ajouté
 A CREW_PERSON_CHANGED = Employé modifié
 A CREW_NAME_ERASED = Nom d'employé effacé

@@ -51,7 +51,7 @@ export const ACTIONS: Record<string, string> = {
   SUPPORT_OPENED: 'Accès du support ouvert', SUPPORT_ENTERED: 'Support entré', SUPPORT_CLOSED: 'Accès du support fermé', SUPPORT_CLOSED_ALONE: 'Accès du support fermé tout seul, à l’heure',
   FUEL_EXPLAINED: 'Écart de gasoil expliqué', MACHINE_BURNS: 'Litres par heure d’un engin écrits',
   SITE_RESOURCE_ADDED: 'Métier ou engin ajouté', SITE_CONDITION_ADDED: 'Condition de chantier ajoutée', SITE_CONDITION_ARCHIVED: 'Condition de chantier retirée',
-  CREW_NAMES_ON: 'Noms des employés activés', CREW_NAMES_OFF: 'Noms des employés cachés', CREW_PERSON_ADDED: 'Employé ajouté', CREW_PERSON_CHANGED: 'Employé modifié', CREW_NAME_ERASED: 'Nom d\'employé effacé',
+  CREW_NAMES_ON: 'Noms des employés activés', CREW_NAMES_OFF: 'Noms des employés cachés', CREW_PEOPLE_IMPORTED: 'Nos gens : liste importée', CREW_PERSON_ADDED: 'Employé ajouté', CREW_PERSON_CHANGED: 'Employé modifié', CREW_NAME_ERASED: 'Nom d\'employé effacé',
   SITE_TEAM_CREATED: 'Équipe de chantier créée', SITE_TEAM_CHANGED: 'Équipe de chantier changée', SITE_TEAM_ARCHIVED: 'Équipe de chantier retirée',
   SITE_REQUEST_ASKED: 'Demande du chantier envoyée', SITE_REQUEST_ACCEPTED: 'Demande du chantier acceptée', SITE_REQUEST_REFUSED: 'Demande du chantier refusée',
   SITE_REQUEST_CANCELLED: 'Demande du chantier retirée', SITE_REQUEST_EXPLAINED: 'Demande urgente expliquée', SITE_REQUEST_TO_BUY: 'Demande du chantier passée aux achats', SITE_REQUEST_SERVED: 'Demande du chantier servie',

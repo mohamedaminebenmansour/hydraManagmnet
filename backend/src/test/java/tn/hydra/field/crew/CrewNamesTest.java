@@ -44,6 +44,23 @@ class CrewNamesTest extends WebCompany {
     }
 
     @Test
+    void aListFromExcel_isReadFirst_thenWrittenOnce_andOneBadLineStopsOnlyItself() {
+        String lines = "{\"lines\":[{\"name\":\"Ali Un\",\"trade\":\"Poseur\"},{\"name\":\"ALI UN\",\"trade\":\"Poseur\"},{\"name\":\"Sami Deux\"},{\"name\":\"Nour 12345678\",\"trade\":\"Maçon\"},{\"name\":\"Adel Quatre\",\"trade\":\"Maçon\"}],\"save\":%s}";
+        String boss = member("CHEF_PROJET", site);
+        refused(post(boss, "/api/crew/people/many", lines.formatted(true)), 409, "NAMES_OFF");
+        on();
+        assertThat(post(chef, "/api/crew/people/many", lines.formatted(true)).statusCode()).isEqualTo(403);
+        String r = ok(post(boss, "/api/crew/people/many", lines.formatted(false)));
+        assertThat(num(r, "$.added")).isEqualByComparingTo("2");
+        assertThat(num(r, "$.known")).isEqualByComparingTo("1");
+        assertThat(JsonPath.<List<Integer>>read(r, "$.wrong[*].line")).containsExactly(3, 4);
+        assertThat(num(ok(get(boss, "/api/crew/people")), "$.total")).as("only read").isEqualByComparingTo("0");
+        ok(post(boss, "/api/crew/people/many", lines.formatted(true)));
+        assertThat(num(ok(post(boss, "/api/crew/people/many", lines.formatted(true))), "$.added")).as("pasted twice").isEqualByComparingTo("0");
+        assertThat(num(ok(get(boss, "/api/crew/people")), "$.total")).isEqualByComparingTo("2");
+    }
+
+    @Test
     void theNames_makeTheNumbers_andAnOldPhoneErasesNone() {
         on();
         UUID id = UUID.randomUUID();
