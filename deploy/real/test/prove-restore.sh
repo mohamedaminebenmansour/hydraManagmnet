@@ -93,7 +93,8 @@ grep "STOP : Cet e-mail" "$T/out"
 "$HYDRA" company plan gerant.b@test.local stopped | grep "lecture seule"
 "$HYDRA" company plan gerant.b@test.local active | grep "sans fin"
 "$HYDRA" companies | tee "$T/out"
-grep -q "SOC-B" "$T/out" && ! grep -q "gerant.b@test.local" "$T/out" || fail "the list of the companies"
+grep -q "SOC-B" "$T/out" || fail "the list of the companies"
+if grep -q "gerant.b@test.local" "$T/out"; then fail "a person is named in the list"; fi
 
 step "Somebody works: a photo and a voice are stored"
 head -c 300000 /dev/urandom > "$T/photo.png"
