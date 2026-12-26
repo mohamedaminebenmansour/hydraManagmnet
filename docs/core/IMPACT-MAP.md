@@ -8,7 +8,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
-| `answer_voice` | V142 | answer, voice | field, mobile, need | ⚠ |
+| `answer_voice` | V142 | answer, voice | field, mobile, need, trial | ⚠ |
 | `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
