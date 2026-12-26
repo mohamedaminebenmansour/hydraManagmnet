@@ -82,6 +82,32 @@ public class MarketComing {
         return out;
     }
 
+    /** One issued décompte, without any amount: paidOn null = not paid; expected null = nobody knows when. */
+    public record ClientDay(int number, LocalDate periodEnd, LocalDate paidOn, LocalDate expected) {}
+
+    /** T177 (contrat-faits.md CF11): when the client paid, or should pay, the décomptes of these chantiers, oldest first. The same answer for everybody: a day of payment does not depend on who reads. */
+    @Transactional(readOnly = true)
+    public Map<UUID, List<ClientDay>> clientDays(AppUser me, java.util.Set<UUID> projects, LocalDate today) {
+        List<Header> all = projects.isEmpty() ? List.of() : access.ofCompany(me.getOrgId());
+        java.util.Set<UUID> clients = all.stream().filter(h -> projects.contains(h.projectId())).map(Header::partyId).collect(java.util.stream.Collectors.toSet());
+        Map<Header, List<Bill>> markets = new LinkedHashMap<>();
+        Map<UUID, List<Bill>> of = new HashMap<>();
+        for (Header h : all) {
+            if (!clients.contains(h.partyId())) continue;
+            List<Bill> mine = bills.billsOf(me, h);
+            of.computeIfAbsent(h.partyId(), k -> new ArrayList<>()).addAll(mine);
+            if (projects.contains(h.projectId())) markets.put(h, mine);
+        }
+        Map<UUID, List<ClientDay>> out = new HashMap<>();
+        markets.forEach((h, mine) -> {
+            Map<UUID, LocalDate> when = new HashMap<>();
+            for (Expected e : expected(me, h, mine, MarketBills.delay(of.get(h.partyId())), today)) when.put(e.refId(), e.when().date());
+            for (Bill b : mine) if (b.id() != null && b.number() != null) out.computeIfAbsent(h.projectId(), k -> new ArrayList<>()).add(new ClientDay(b.number(), b.day(), b.paidOn(), when.get(b.id())));
+        });
+        out.values().forEach(l -> l.sort(java.util.Comparator.comparing(ClientDay::periodEnd).thenComparing(ClientDay::number)));
+        return out;
+    }
+
     /** AA1. */
     private List<Expected> expected(AppUser me, Header h, List<Bill> of, BillLife.Delay delay, LocalDate today) {
         Map<UUID, Said> said = new HashMap<>();

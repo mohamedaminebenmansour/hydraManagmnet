@@ -204,7 +204,7 @@ class SiteDayTest extends ServerTest {
         assertThat(JsonPath.<Object>read(site1, "$.head.unitPrice")).isNull();
         assertThat(JsonPath.<Object>read(site1, "$.time.amount")).isNull();
         assertThat(JsonPath.<Number>read(site1, "$.time.peopleHours").doubleValue()).isEqualTo(32);
-        refused(get(member("CHEF_CHANTIER", project("PRJ-B", gerant)), page), 409, "PROJECT_NOT_FOUND");
+        refused(get(member("CHEF_CHANTIER", project("PRJ-B", gerant)), page), 404, "PROJECT_NOT_FOUND");
         refused(get(owner, "/api/projects/" + site + "/articles/" + UUID.randomUUID()), 404, "ARTICLE_NOT_FOUND");
     }
 }

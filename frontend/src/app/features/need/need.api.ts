@@ -3,6 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type NeedKind = 'MATERIAL' | 'MACHINE' | 'PEOPLE' | 'MONEY' | 'OTHER';
+/** T185: something this person asked before. */
+export interface NeedBefore { kind: NeedKind; what: string; itemId: string | null; resourceId: string | null; quantity: number | null; unit: string | null }
 export type NeedState = 'DECIDE' | 'SERVE' | 'DONE' | 'REFUSED' | 'CANCELLED';
 
 export interface NeedChoice { id: string; label: string; unit: string | null }
@@ -14,6 +16,8 @@ export interface NeedAnswer { code: string; tone: 'good' | 'look'; text: string 
 export interface NeedRow {
   id: string; kind: NeedKind; what: string; quantity: number | null; unit: string | null; projectId: string; projectName: string; neededOn: string | null; urgent: boolean; askedBy: string; askedAt: string;
   forWhom: string | null; state: NeedState; where: string; since: string | null; late: boolean; explain: boolean; amount: number | null;
+  /** T178: made for a subcontractor, until when we may bring it by his contract. */
+  clock?: { text: string; tone: 'ok' | 'wait' | 'bad' | 'off'; due: string | null } | null;
 }
 export interface NeedPage { items: NeedRow[]; total: number; page: number; size: number; open: number; late: number }
 export interface NeedAct { kind: 'EXIT' | 'TRANSFER' | 'ORDER' | 'DAY' | 'WORD'; quantity: number | null; text: string | null; day: string | null; orderId: string | null; by: string; at: string; live: boolean }
@@ -21,7 +25,7 @@ export interface NeedStore { id: string; name: string; projectId: string | null;
 export interface NeedMay { give: boolean; move: boolean; order: boolean; toBuy: boolean; plan: boolean; say: boolean; refuse: boolean; cancel: boolean; explain: boolean; decide: boolean }
 export interface NeedDetail {
   row: NeedRow; note: string | null; article: string | null; itemId: string | null; item: string | null; left: number | null; draftId: string | null; endReason: string | null; explanation: string | null;
-  explainBefore: string | null; photos: string[]; voice: boolean; acts: NeedAct[]; answers: NeedAnswer[]; stores: NeedStore[]; may: NeedMay; /** instead: the gérant may, in the place of the person asked. */
+  explainBefore: string | null; photos: string[]; voice: boolean; voiceErased?: boolean; acts: NeedAct[]; answers: NeedAnswer[]; stores: NeedStore[]; may: NeedMay; /** instead: the gérant may, in the place of the person asked. */
   visa: { instanceId: string; stepInstanceId: string; instead: boolean } | null;
 }
 export interface NewNeed {

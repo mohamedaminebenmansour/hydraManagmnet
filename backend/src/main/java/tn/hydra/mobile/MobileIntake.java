@@ -2,6 +2,7 @@ package tn.hydra.mobile;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -18,6 +19,8 @@ import tn.hydra.mobile.MobileEntry.Entry;
 import tn.hydra.mobile.MobileEntry.Position;
 import tn.hydra.mobile.MobileEntry.Result;
 import tn.hydra.mobile.MobileEntry.Results;
+import tn.hydra.voice.VoiceIntake;
+import tn.hydra.voice.VoicePhone;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -36,12 +39,14 @@ public class MobileIntake {
     private final MobileProblems problems;
     private final MobileTeam team;
     private final MoneyRequestService money;
+    private final VoicePhone voices;
 
-    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money) {
+    public MobileIntake(SiteEntryIntake entries, MobileProblems problems, MobileTeam team, MoneyRequestService money, VoicePhone voices) {
         this.entries = entries;
         this.problems = problems;
         this.team = team;
         this.money = money;
+        this.voices = voices;
     }
 
     Results receive(Authentication auth, Batch b) {
@@ -65,6 +70,8 @@ public class MobileIntake {
             return new Result(id, "rejected", x.getCode(), x.getMessage());
         } catch (AccessDeniedException x) {
             return new Result(id, "rejected", "FORBIDDEN", "Vous n'avez plus le droit de faire cette saisie. Voyez avec le bureau.");
+        } catch (DuplicateKeyException x) {          // the id of another company: it cannot be seen, and nothing more is said
+            return new Result(id, "rejected", "ENTRY_ID_USED", "Cet identifiant est déjà utilisé.");
         } catch (RuntimeException x) {
             log.error("Entry {} of phone {} not received", id, phone, x);
             return new Result(id, "retry", "SERVER", "HYDRA n'a pas pu recevoir cette saisie. Elle repartira seule.");
@@ -76,11 +83,18 @@ public class MobileIntake {
             require(auth, "PERM_TICKET_WRITE");
             return problems.receive(auth, e, from);
         }
+        if ("MESSAGE".equals(e.kind())) return voices.receive(auth, message(e), from);        // who may speak: VoiceIntake, the same as in the web page
         require(auth, "PAPER".equals(e.kind()) ? "PERM_PAPER_SEND" : "PERM_FIELD_CREATE");
         if ("TEAM".equals(e.kind())) return team.receive(auth, e, from);
         if ("MONEY".equals(e.kind())) return money.ask(auth, new MoneyRequestService.Ask(e.id(), e.boxId(), e.amount(), e.note(), e.projectId(), from.phoneId(), e.capturedAt()));
         return entries.receive(auth, new NewEntry(e.id(), e.projectId(), e.kind(), e.capturedAt(), null, e.note(), e.partyName(), e.paperRef(),
                 e.quantity(), e.uom(), e.amount(), e.correctsId(), e.articleId()), from);
+    }
+
+    private static VoicePhone.Sent message(Entry e) {
+        MobileEntry.Speaker s = e.speaker() == null ? new MobileEntry.Speaker(null, null, null) : e.speaker();
+        return new VoicePhone.Sent(new VoiceIntake.NewMessage(e.id(), e.projectId(), e.source() == null ? "SAID" : e.source(), s.userId(), s.partyId(), s.name(), e.capturedAt(), e.saidFrom(), e.category(), null, e.note()),
+                e.repliesTo(), e.prints());
     }
 
     /** A half position, or one outside the world, is left out: a bad sensor never blocks an entry. */

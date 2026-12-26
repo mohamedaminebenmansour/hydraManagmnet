@@ -47,6 +47,7 @@ final class SubcontractWords {
         return switch (code) {
             case "STOCK" -> "Fourni par nous";
             case "LENT" -> "Prêté par nous";
+            case "LATE" -> "Retard";
             default -> "Payé à sa place";
         };
     }

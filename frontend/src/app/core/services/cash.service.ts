@@ -197,11 +197,12 @@ export class CashService {
     );
   }
 
-  /** GET /api/cash/movements with filters. */
+  /** GET /api/cash/movements with filters. size and skip: the newest first, one part at a time (T187). null: it could not be read, and the message is already said. */
   listMovements(filters: {
+    size?: number; skip?: number;
     potId?: string; partyId?: string; projectId?: string;
     status?: string; from?: string; to?: string;
-  }): Observable<CashMovement[]> {
+  }): Observable<CashMovement[] | null> {
     let params: Record<string, string> = {};
     if (filters.potId) params['potId'] = filters.potId;
     if (filters.partyId) params['partyId'] = filters.partyId;
@@ -209,12 +210,14 @@ export class CashService {
     if (filters.status) params['status'] = filters.status;
     if (filters.from) params['from'] = filters.from;
     if (filters.to) params['to'] = filters.to;
+    if (filters.size) params['size'] = String(filters.size);
+    if (filters.skip) params['skip'] = String(filters.skip);
 
     return this.http.get<AnyRaw[]>('/api/cash/movements', { params }).pipe(
       map(list => (Array.isArray(list) ? list : []).map(mapMovement)),
       catchError(err => {
         this.toastError(err, 'Impossible de charger les opérations');
-        return of([]);
+        return of(null);
       })
     );
   }

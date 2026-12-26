@@ -116,12 +116,16 @@ public class LetterQuery {
                           'Ordre de service ' || coalesce('n°' || o.number || ' ', '') || 'du ' || to_char(o.dated_on, 'DD/MM/YYYY'),
                           case q.kind when 'ADVANCE' then 'Avance' when 'PRICE_UPDATE' then 'Actualisation des prix' when 'LATE_INTEREST' then 'Intérêts de retard' when 'INDEMNITY' then 'Indemnité d''arrêt' when 'EXTRA_WORK' then 'Travaux en plus' end),
                        l.close_note, l.closed_on is not null, l.issued_at is not null, coalesce(u.full_name, u.email), l.cancel_reason, l.version,
-                       (? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(l.project_id, ?, 'LETTER_WRITE'))), l.claim_id
-                  from let_letter l join project p on p.id = l.project_id left join let_letter a on a.id = l.reply_to_id left join mkt_stop s on s.id = l.stop_id left join mkt_stop_cause c on c.id = s.cause_id
+                       p.may_write, l.claim_id
+                  from let_letter l
+                  -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
+                  join (with once as materialized (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'LETTER_READ') as may_read, ? or (hydra_has_permission(?, 'LETTER_WRITE') and hydra_sees_project(r.id, ?, 'LETTER_WRITE')) as may_write
+                          from project r where r.org_id = ?) select * from once) p on p.id = l.project_id
+                  left join let_letter a on a.id = l.reply_to_id left join mkt_stop s on s.id = l.stop_id left join mkt_stop_cause c on c.id = s.cause_id
                   left join mkt_service_order o on o.id = l.order_id left join mkt_claim q on q.id = l.claim_id left join app_user u on u.id = l.created_by
-                 where l.org_id = ? and (?::uuid is null or l.id = ?) and (? or hydra_sees_project(l.project_id, ?, 'LETTER_READ'))
+                 where l.org_id = ? and p.may_read %s
                  order by (l.number is null) desc, l.dated_on desc, l.created_at desc
-                """, (rs, n) -> {
+                """.formatted(id == null ? "" : "and l.id = '" + id + "'"), (rs, n) -> {
             UUID letter = rs.getObject(1, UUID.class);
             List<LetterFile> mine = papers.getOrDefault(letter, List.of());
             boolean out = "OUT".equals(rs.getString(4)), dead = rs.getString(26) != null;
@@ -133,7 +137,7 @@ public class LetterQuery {
             return new Row(letter, rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4), rs.getString(5), dated, rs.getObject(7, UUID.class), rs.getString(8), rs.getString(9), rs.getString(10),
                     rs.getString(11), rs.getString(12), rs.getString(13), received, answerDays, rs.getObject(16, UUID.class), rs.getString(17), replies, rs.getObject(19, UUID.class), rs.getObject(20, UUID.class), rs.getObject(29, UUID.class),
                     rs.getString(21), rs.getString(22), r.state(), r.proven(), r.due(), r.late(), mine, rs.getString(25), rs.getString(26), rs.getInt(27), rs.getBoolean(28));
-        }, owner(me), me.getId(), me.getId(), me.getOrgId(), id, id, owner(me), me.getId());
+        }, owner(me), me.getId(), owner(me), me.getId(), me.getId(), me.getOrgId(), me.getOrgId());
     }
 
     static boolean owner(AppUser me) {

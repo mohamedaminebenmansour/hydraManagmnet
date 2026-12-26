@@ -1,4 +1,10 @@
 <router-outlet />
-<hydra-ask />
+@defer (on timer(3s); when asker.question()) { <hydra-ask /> }
+<!-- T182: the sign-in ended in the middle of a work. The page behind keeps what was typed. -->
+@defer (when auth.ended()) {
+  <hydra-panel kind="window" title="Votre connexion est terminée" [open]="auth.ended()" (openChange)="!$event && auth.later()">
+    @if (auth.ended()) { <app-login [again]="auth.me()?.email ?? ''" (entered)="auth.goOn()" (other)="auth.leave()" /> }
+  </hydra-panel>
+}
 <!-- The only place for corner messages. A second one draws every message twice (tools/guards). -->
-<p-toast position="top-right" (onClose)="messages.closed($event.message)" />
+@defer (on timer(3s); when messages.asked()) { <hydra-corner /> }

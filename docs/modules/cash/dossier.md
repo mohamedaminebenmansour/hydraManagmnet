@@ -18,6 +18,9 @@ Who: whoever may open the record: finance, gérant, buyer, conducteur, the outsi
 - **DO8 — « À regarder ce mois »**, four questions, for a person who does not follow the accounts: **one person did both acts** (typed and validated: a payment, an invoice, an attachement) · **a payment without paper** (with its reason when there is one) · **a limit or a rule was changed** · **an entry was corrected or cancelled**. It accuses nobody and blocks nothing: each line opens its dossier or its history.
 - **DO9 — Nothing is erased**: a correction is a new entry, and both stay in the list.
 
+- **DO10 — The voice that started it** (T182, D294): the story begins with « Message du chantier », its sound to listen to, then « Demande du chantier ». Found from the payment, and from the message itself. Only for who may hear it
+  (VO-11) or see the request; for the others the step is absent and the page says so (DO3). In the PDF: « Message vocal : à écouter dans HYDRA ».
+
 ## 3. Where
 Back `dossier/`: `DossierLinks` (what belongs together), `DossierQuery` (steps), `DossierPdf`, `MonthToSee`, `DossierController`:
 `GET /api/dossiers/{KIND}/{id}`, `/files/{documentId}`, `/pdf`, `GET /api/dossiers/month?month=`, `/month/export`.

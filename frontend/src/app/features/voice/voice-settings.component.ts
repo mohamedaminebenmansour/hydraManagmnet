@@ -8,12 +8,13 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { VoiceKeepComponent } from './voice-keep.component';
 import { VoiceApi, VoicePerson, VoiceSettings } from './voice.api';
 
 /** T176 « Qui écoute ? »: one person for the company, another one where a chantier needs it, and after how long a message is late. */
 @Component({
   selector: 'app-voice-settings',
-  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, PanelComponent],
+  imports: [ButtonComponent, ErrorComponent, FieldComponent, IconComponent, PanelComponent, VoiceKeepComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Qui écoute ?" [(open)]="open" [dirty]="dirty()">
@@ -30,6 +31,7 @@ import { VoiceApi, VoicePerson, VoiceSettings } from './voice.api';
             <hydra-field label="Urgent, en retard après (heures)" for="late-urgent"><input id="late-urgent" class="hy-input" type="number" min="1" max="240" [disabled]="!s.mine" [value]="s.urgentHours" (input)="set({ urgentHours: +$any($event.target).value })" /></hydra-field>
             <hydra-field label="Les autres, après (heures)" for="late-usual"><input id="late-usual" class="hy-input" type="number" min="1" max="240" [disabled]="!s.mine" [value]="s.usualHours" (input)="set({ usualHours: +$any($event.target).value })" /></hydra-field>
           </div>
+          <hydra-field label="« Peut-être déjà demandé » regarde les (jours)" for="again-days"><input id="again-days" class="hy-input" type="number" min="1" max="60" [disabled]="!s.mine" [value]="s.againDays" (input)="set({ againDays: +$any($event.target).value })" /></hydra-field>
           @if (s.sites.length) {
             <h3>Une autre personne pour un chantier</h3>
             @for (c of s.sites; track c.projectId) {
@@ -40,6 +42,7 @@ import { VoiceApi, VoicePerson, VoiceSettings } from './voice.api';
                 </select></hydra-field>
             }
           }
+          @if (s.gerant) { <app-voice-keep (typed)="months = $event; monthsTyped = true; dirty.set(true)" /> }
           @if (problem()) { <p class="bad" role="alert"><hydra-icon name="refused" /> {{ problem() }}</p> }
         </div>
       } @else { <p role="status">Chargement…</p> }
@@ -66,11 +69,13 @@ export class VoiceSettingsComponent {
   protected readonly failed = signal('');
   protected readonly problem = signal('');
   private company = false;
+  protected months: number | null = null;
+  protected monthsTyped = false;
   private readonly sites = new Set<string>();
 
   show(): void {
     this.s.set(null); this.dirty.set(false); this.failed.set(''); this.problem.set('');
-    this.company = false; this.sites.clear();
+    this.company = false; this.monthsTyped = false; this.sites.clear();
     this.open.set(true);
     this.api.settings().pipe(takeUntilDestroyed(this.gone)).subscribe({ next: s => this.s.set(s), error: e => this.failed.set(serverMessage(e, 'Impossible de lire ce réglage.')) });
   }
@@ -84,8 +89,9 @@ export class VoiceSettingsComponent {
   protected save(): void {
     const s = this.s();
     if (!s || this.busy()) return;
-    const calls: Observable<unknown>[] = [...(this.company ? [this.api.setCompany({ listenerId: s.listenerId, urgentHours: s.urgentHours, usualHours: s.usualHours })] : []),
-      ...s.sites.filter(c => this.sites.has(c.projectId)).map(c => this.api.setSite(c.projectId, c.listenerId))];
+    const calls: Observable<unknown>[] = [...(this.company ? [this.api.setCompany({ listenerId: s.listenerId, urgentHours: s.urgentHours, usualHours: s.usualHours, againDays: s.againDays })] : []),
+      ...s.sites.filter(c => this.sites.has(c.projectId)).map(c => this.api.setSite(c.projectId, c.listenerId)),
+      ...(this.monthsTyped ? [this.api.setKeep(this.months)] : [])];
     this.busy.set(true); this.problem.set('');
     forkJoin(calls).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: () => { this.busy.set(false); this.dirty.set(false); this.open.set(false); this.msgs.add({ severity: 'success', summary: 'Enregistré', detail: 'Les messages qui attendent changent de main tout de suite.' }); this.saved.emit(); },

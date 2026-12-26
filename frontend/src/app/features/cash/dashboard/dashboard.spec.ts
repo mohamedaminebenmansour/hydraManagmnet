@@ -4,7 +4,7 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { routes } from '@app/app.routes';
+import { PAGES } from '@app/app.pages';
 import { CASH_MANIFEST } from '../cash.manifest';
 import { ALERTS } from '../state/alert-words';
 import { CompanyComponentHarness } from './dashboard.spec.data';
@@ -13,7 +13,7 @@ import { compareText, dayOfInstant, daysText, decisionLink, flowLink, monthName,
 import { SiteDashboardComponent } from './site.component';
 
 const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-const paths = routes.flatMap(r => r.children ?? []).map(r => r.path ?? '');
+const paths = PAGES.map(r => r.path ?? '');
 const exists = (to: string) => paths.some(p => new RegExp('^/' + p.replace(/:\w+/g, '[^/]+') + '$').test(to));
 
 describe('Dashboards: words and links (T30)', () => {

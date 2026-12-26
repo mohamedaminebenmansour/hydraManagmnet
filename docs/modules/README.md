@@ -22,6 +22,7 @@ Working on a module? Open **its `README.md` only**, then the documents it names.
 | [`check`](check/README.md) | Deux preuves (contrôles) | `/deux-preuves` |
 | [`organization`](organization/README.md) | Entreprise et groupements | `/entreprise` |
 | [`period`](period/README.md) | Clôtures, Valider le mois | `/clotures`, `/clotures/:month` |
+| [`trial`](trial/README.md) | L'essai, Les soucis, Une fiche par rôle | `/essai`, `/soucis`, `/fiches-de-role` |
 | [`user`](user/README.md) | Utilisateurs, rôles, connexion | `/users`, `/roles`, `/mon-compte` |
 | [`platform`](platform/README.md) | Socle technique | `/`, `/audit`, `/evenements`, `/mise-en-route` |
 

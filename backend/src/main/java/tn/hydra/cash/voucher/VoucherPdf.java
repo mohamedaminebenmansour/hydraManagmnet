@@ -197,6 +197,7 @@ final class VoucherPdf {
     }
 
     static String tnd(BigDecimal a) {
+        if (a == null) return "à compléter";      // an invoice whose amount nobody typed yet (T188)
         DecimalFormatSymbols s = new DecimalFormatSymbols(Locale.FRANCE);
         s.setGroupingSeparator(' ');
         s.setDecimalSeparator(',');

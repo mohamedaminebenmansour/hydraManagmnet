@@ -19,8 +19,8 @@ Everything goes through **one command, `hydra`**. Real data waits for the gate o
 
 Proved with invented data by `deploy/real/test/prove-restore.sh`, which GitHub runs again when `deploy/` or a migration changes:
 
-- an empty server receives everything back: every table has the same rows and contents, every file is identical, HYDRA starts, a stored photo opens;
-- a damaged photo is seen by the proof; a restore refuses to write over data;
+- an empty server receives everything back: every table has the same rows and contents, every file is identical, HYDRA starts, a stored photo and a stored voice open;
+- a damaged photo, or a damaged voice, is seen by the proof; a restore refuses to write over data;
 - the backup cannot be read without its password;
 - the alert: well, no recent backup, HYDRA stopped;
 - the memory setting is really read by Java.
@@ -90,6 +90,7 @@ A proof needs free disk space: twice the size of the backup.
 - **The server is lost:** new server, steps 1 to 4 of §3 with the **old** `RESTIC_REPOSITORY`, `RESTIC_PASSWORD` and `HYDRA_SECRET_KEY`, `hydra setup`,
   `git checkout <commit>` in `/opt/hydra` (the version is written on each backup: `restic snapshots`), then `hydra restore`. Point the address to the new server.
 - **The gérant lost the phone and the paper codes** (T121): `hydra second-step-off <e-mail>`, then set up the new phone in « Mon compte ». For the others, the gérant does it in « Entreprise », « Connexion ».
+- **Notices on the phones** (T184): `HYDRA_PUSH_KEY` signs them. A server installed before has no such line: add it with the answer of `openssl rand -hex 24`, before the next `hydra update`. Lost or changed: each device says yes again by itself at its next visit.
 - **`HYDRA_SECRET_KEY` is lost** (keep a copy with `RESTIC_PASSWORD`): the codes of the phones are refused with an error. Put a new key, run the command above for the gérant, who then resets the others. The paper codes are lost too.
 - **One document was deleted by mistake:** `hydra proof --keep` opens the last backup beside the real one, on the server only
   (`ssh -L 8088:localhost:8088 <server>`, then `http://localhost:8088`). Take the document, then `hydra proof-end`.

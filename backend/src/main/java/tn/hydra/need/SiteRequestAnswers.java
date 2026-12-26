@@ -22,7 +22,7 @@ import java.util.UUID;
 @Service
 public class SiteRequestAnswers {
 
-    /** good: the answer is there; look: somebody must look at it. code: HERE, ELSEWHERE, COMING, OVER_NEED, NEED_LEFT, CONTRACT. */
+    /** good: the answer is there; look: somebody must look at it. code: TWIN, HERE, ELSEWHERE, COMING, OVER_NEED, NEED_LEFT, CONTRACT. */
     public record Answer(String code, String tone, String text) {}
 
     public record Ask(UUID projectId, UUID itemId, BigDecimal quantity, UUID partyId, String kind) {}
@@ -82,6 +82,18 @@ public class SiteRequestAnswers {
         BigDecimal price = prices.last(org, a.itemId(), unit).orElse(null);
         BigDecimal value = price == null || wanted == null ? null : price.multiply(wanted).setScale(3, RoundingMode.HALF_UP);
         return new Facts(unit, here, elsewhere, said, doubts, value);
+    }
+
+    /** T185: the same thing asked on this chantier in the last days and not served yet. Said while the form is open; it does not change the circuit. The name only to who may open that request. */
+    List<Answer> twins(AppUser me, Ask a) {
+        if (a.itemId() == null) return List.of();
+        return jdbc.query("""
+                select case when hydra_sees_request(r.id, ?) then 'par ' || coalesce(u.full_name, u.email) else 'sur ce chantier' end, r.created_at at time zone 'Africa/Tunis', r.quantity, r.unit
+                  from site_request_now r join app_user u on u.id = r.asked_by where r.org_id = ? and r.project_id = ? and r.item_id = ? and r.state in ('DECIDE', 'SERVE')
+                   and r.created_at > now() - make_interval(days => coalesce((select s.again_days from voice_setting s where s.org_id = r.org_id and s.project_id is null), 7))
+                 order by r.created_at desc limit 2
+                """, (rs, i) -> new Answer("TWIN", "look", "Déjà demandé " + rs.getString(1) + " le " + DAY.format(rs.getTimestamp(2).toLocalDateTime()) + " : " + number(rs.getBigDecimal(3)) + " " + rs.getString(4) + ", pas encore servi."),
+                me.getId(), me.getOrgId(), a.projectId(), a.itemId());
     }
 
     /** Ordered for this chantier and not received yet. */

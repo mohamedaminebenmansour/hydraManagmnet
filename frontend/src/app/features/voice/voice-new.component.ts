@@ -25,9 +25,9 @@ const NOTHING: VoiceStart = { sites: [], senders: [], listens: false, named: tru
   imports: [ButtonComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent, PickComponent, PictureComponent, VoiceRecorderComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <hydra-panel [title]="title()" [(open)]="open" [dirty]="dirty()">
+    <hydra-panel [title]="title()" [(open)]="open" [dirty]="dirty() || recording()">
       <div class="form" (input)="dirty.set(true)">
-        @if (source() === 'SAID') {
+        @if (open() && source() === 'SAID') {
           <app-voice-recorder (recorded)="spoken($event)" (recording)="recording.set($event)" />
           <hydra-photos label="Photo" hint="si elle aide" [(files)]="photos" />
         }
@@ -44,6 +44,11 @@ const NOTHING: VoiceStart = { sites: [], senders: [], listens: false, named: tru
           <hydra-field [label]="source() === 'CALL' ? 'Qui a appelé ?' : 'Qui a parlé ?'" for="voice-who">
             <hydra-pick inputId="voice-who" [options]="people()" [chosen]="who()?.label ?? ''" placeholder="Choisir ou écrire un nom" addWord="Autre personne" (picked)="pick($event)" (add)="name($event)" />
           </hydra-field>
+        }
+        @if (source() !== 'SAID' && who()?.kind === 'NAME' && teams().length) {
+          <hydra-field label="Il travaille pour" for="voice-team" [optional]="true">
+            <select id="voice-team" class="hy-input" (change)="forTeam($any($event.target).value)"><option value="">Nous, ou personne ici</option>
+              @for (t of teams(); track t.id) { <option [value]="t.id" [selected]="t.id === who()?.partyId">{{ t.label }}</option> }</select></hydra-field>
         }
         @if (sites().length !== 1) {
           <hydra-field label="Chantier" for="voice-site">
@@ -127,9 +132,10 @@ export class VoiceNewComponent {
   protected readonly guessed = signal(false);
   protected readonly now = signal('');
 
-  protected readonly people = computed<PickOption[]>(() => this.start().senders.map((s, i) => ({ id: String(i), label: s.label, icon: s.kind === 'PARTY' ? 'team' : 'person', detail: s.kind === 'PARTY' ? 'Sous-traitant' : s.kind === 'NAME' ? 'Déjà écrit' : undefined })));
+  protected readonly people = computed<PickOption[]>(() => this.start().senders.map((s, i) => ({ id: String(i), label: s.label, icon: s.kind === 'PARTY' ? 'team' : 'person', detail: s.kind === 'PARTY' ? 'Sous-traitant' : s.kind === 'NAME' ? s.party ?? 'Déjà écrit' : undefined })));
   /** A subcontractor speaks for the chantiers where he has a contract. */
-  protected readonly sites = computed(() => { const w = this.who(), all = this.start().sites; return w?.kind === 'PARTY' ? all.filter(s => w.projects.includes(s.id)) : all; });
+  protected readonly sites = computed(() => { const w = this.who(), all = this.start().sites; return w?.kind === 'PARTY' || w?.partyId ? all.filter(s => w.projects.includes(s.id)) : all; });
+  protected readonly teams = computed(() => this.start().senders.filter(s => s.kind === 'PARTY'));
   protected readonly atHelp = computed(() => this.guessed() ? 'Le nom du fichier donne le jour, pas l\'heure : vérifiez-la.' : this.how() === 'FILE' ? 'Lu dans le nom du fichier.' : '');
   /** Same id until the server answers: a double press or a retry after a cut never makes two messages. */
   private id = '';
@@ -138,7 +144,7 @@ export class VoiceNewComponent {
 
   show(source: VoiceSource, start: VoiceStart, site = '', shared: { files: File[]; text: string } = { files: [], text: '' }): void {
     this.id = crypto.randomUUID();
-    this.ending = false;
+    this.ending = false; this.recording.set(false);
     this.source.set(source);
     this.start.set(start); this.read.set(true);
     this.voice.set(null); this.photos.set([]); this.files.set([]); this.who.set(null); this.urgent.set(false); this.kind.set(null);
@@ -164,7 +170,9 @@ export class VoiceNewComponent {
   protected drop(f: File): void { this.files.update(all => all.filter(x => x !== f)); }
 
   protected pick(o: PickOption | null): void { this.from(o ? this.start().senders[Number(o.id)] : null); }
-  protected name(text: string): void { this.from(text.trim() ? { kind: 'NAME', id: null, label: text.trim(), projectId: null, projects: [] } : null); }
+  protected name(text: string): void { this.from(text.trim() ? { kind: 'NAME', id: null, label: text.trim(), projectId: null, projects: [], partyId: null, party: null } : null); }
+  /** « Le chef » of ST-A: proposed with his team the next time. */
+  protected forTeam(id: string): void { const w = this.who(), t = this.teams().find(x => x.id === id); if (w) this.from({ ...w, projectId: t?.projectId ?? null, projects: t?.projects ?? [], partyId: t?.id ?? null, party: t?.label ?? null }); }
   private from(s: VoiceSender | null): void {
     this.who.set(s);
     this.dirty.set(true);
@@ -184,7 +192,7 @@ export class VoiceNewComponent {
     const files = said ? [...(voice ? [soundFile(voice)] : []), ...this.photos()] : source === 'WHATSAPP' ? this.files() : [];
     this.busy.set(true);
     this.api.send({
-      id: this.id, projectId: this.site(), source, senderId: said || who?.kind !== 'USER' ? null : who.id, partyId: said || who?.kind !== 'PARTY' ? null : who.id, senderName: said || who?.kind !== 'NAME' ? null : who.label,
+      id: this.id, projectId: this.site(), source, senderId: said || who?.kind !== 'USER' ? null : who.id, partyId: said ? null : who?.kind === 'PARTY' ? who.id : who?.partyId ?? null, senderName: said || who?.kind !== 'NAME' ? null : who.label,
       saidAt: said ? new Date().toISOString() : this.at() ? new Date(this.at()).toISOString() : null, saidHow: said ? 'PHONE' : this.how(), kind: this.kind(), urgent: this.urgent(), note: this.note().trim() || null,
     }, files).pipe(takeUntilDestroyed(this.gone)).subscribe({
       next: r => {

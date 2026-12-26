@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, effect, input, output, signal, viewChild } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { serverMessage } from '@app/core/services/bank.service';
 import { IconComponent } from '@app/shared/ui/icon.component';
 
 const SPEEDS = [1, 1.5, 2];
@@ -9,12 +12,12 @@ const SPEEDS = [1, 1.5, 2];
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <audio #a controls preload="metadata" [src]="src()" [attr.aria-label]="label()" (play)="played()" (error)="unread.set(true)"></audio>
+    <audio #a controls preload="none" [src]="src()" [attr.aria-label]="label()" (play)="played()" (error)="failed()"></audio>
     <span class="speeds" role="group" aria-label="Vitesse">
       @for (s of speeds; track s) { <button type="button" [attr.aria-pressed]="speed() === s" (click)="speed.set(s)">×{{ s.toString().replace('.', ',') }}</button> }
       <a [href]="src()" download><hydra-icon name="download" /> Télécharger</a>
     </span>
-    @if (unread()) { <p role="alert">Cet appareil ne lit pas ce son. « Télécharger » le garde, tel qu'il a été reçu.</p> }
+    @if (unread()) { <p role="alert">{{ unread() }}</p> }
   `,
   styles: `
     :host { display: grid; gap: var(--hy-1); }
@@ -29,6 +32,8 @@ const SPEEDS = [1, 1.5, 2];
   `,
 })
 export class VoiceSoundComponent {
+  private readonly http = inject(HttpClient);
+  private readonly gone = inject(DestroyRef);
   readonly message = input.required<string>();
   readonly part = input.required<string>();
   readonly label = input('Message vocal');
@@ -38,7 +43,7 @@ export class VoiceSoundComponent {
   protected readonly src = computed(() => `/api/voices/${this.message()}/parts/${this.part()}`);
   protected readonly speeds = SPEEDS;
   protected readonly speed = signal(1);
-  protected readonly unread = signal(false);
+  protected readonly unread = signal('');
   private readonly audio = viewChild.required<ElementRef<HTMLAudioElement>>('a');
 
   constructor() {
@@ -47,5 +52,16 @@ export class VoiceSoundComponent {
     afterNextRender(() => { if (this.auto()) void this.audio().nativeElement.play()?.catch(() => {}); });
   }
 
-  protected played(): void { this.audio().nativeElement.playbackRate = this.speed(); this.unread.set(false); this.started.emit(); }
+  /** T185: the space bar. */
+  toggle(): void { const a = this.audio().nativeElement; if (a.paused) void a.play()?.catch(() => {}); else a.pause(); }
+  playing(): boolean { return !this.audio().nativeElement.paused; }
+  ended(): boolean { return this.audio().nativeElement.ended; }
+
+  /** The player does not say why: the sound was hidden meanwhile, its file is damaged, or this phone does not know this kind of sound. */
+  protected failed(): void {
+    const mine = 'Cet appareil ne lit pas ce son. « Télécharger » le garde, tel qu\'il a été reçu.';
+    this.http.get(this.src()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: () => this.unread.set(mine), error: e => this.unread.set(serverMessage(e, mine)) });
+  }
+
+  protected played(): void { this.audio().nativeElement.playbackRate = this.speed(); this.unread.set(''); this.started.emit(); }
 }

@@ -122,17 +122,21 @@ public class StopQuery {
                        s.requested_on, s.request_ref, s.refused_on, s.refuse_note, coalesce(u.full_name, u.email), s.version, k.request_days, k.answer_days,
                        (select string_agg(case o.paper when 'AVENANT' then 'Avenant' else 'OS' end || coalesce(' n°' || o.number, '') || ' du ' || to_char(o.dated_on, 'DD/MM/YYYY'), ', ' order by o.dated_on)
                           from mkt_service_order o where o.stop_id = s.id and o.cancelled_at is null),
-                       (? or (hydra_has_permission(?, 'STOP_DECLARE') and hydra_sees_project(s.project_id, ?, 'STOP_DECLARE'))),
-                       (? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(s.project_id, ?, 'MARKET_WRITE'))), m.id,
+                       p.may_declare, p.may_write, m.id,
                        (select string_agg(c2.label || ', du ' || to_char(s2.started_on, 'DD/MM/YYYY') || coalesce(' au ' || to_char(s2.ended_on, 'DD/MM/YYYY'), ', encore arrêté'), ' ; ' order by s2.started_on)
                           from mkt_stop s2 join mkt_stop_cause c2 on c2.id = s2.cause_id where s2.org_id = s.org_id and s2.project_id = s.project_id and s2.id <> s.id and s2.cancelled_at is null
                            and s2.started_on <= coalesce(s.ended_on, 'infinity') and s.started_on <= coalesce(s2.ended_on, 'infinity'))
-                  from mkt_stop s join project p on p.id = s.project_id join mkt_stop_cause c on c.id = s.cause_id left join app_user u on u.id = s.created_by
+                  from mkt_stop s
+                  -- T187: the rights are the ones of the chantier: asked once per chantier, never once per line
+                  join (with once as materialized (select r.id, r.name, ? or hydra_sees_project(r.id, ?, 'STOP_DECLARE') or hydra_sees_project(r.id, ?, 'MARKET_READ') as may_read,
+                               ? or (hydra_has_permission(?, 'STOP_DECLARE') and hydra_sees_project(r.id, ?, 'STOP_DECLARE')) as may_declare,
+                               ? or (hydra_has_permission(?, 'MARKET_WRITE') and hydra_sees_project(r.id, ?, 'MARKET_WRITE')) as may_write
+                          from project r where r.org_id = ?) select * from once) p on p.id = s.project_id
+                  join mkt_stop_cause c on c.id = s.cause_id left join app_user u on u.id = s.created_by
                   left join mkt_market m on m.project_id = s.project_id and m.archived_at is null left join mkt_contract_card k on k.market_id = m.id
-                 where s.org_id = ? and s.cancelled_at is null and (?::uuid is null or s.project_id = ?) and (?::uuid is null or s.id = ?)
-                   and (? or hydra_sees_project(s.project_id, ?, 'STOP_DECLARE') or hydra_sees_project(s.project_id, ?, 'MARKET_READ'))
+                 where s.org_id = ? and s.cancelled_at is null and p.may_read %s %s
                  order by (s.ended_on is null) desc, s.started_on desc, s.created_at desc
-                """, (rs, n) -> {
+                """.formatted(projectId == null ? "" : "and s.project_id = '" + projectId + "'", id == null ? "" : "and s.id = '" + id + "'"), (rs, n) -> {
             UUID stop = rs.getObject(1, UUID.class);
             List<StopFile> mine = papers.getOrDefault(stop, List.of());
             LocalDate first = rs.getObject(9, LocalDate.class), last = rs.getObject(10, LocalDate.class), asked = rs.getObject(15, LocalDate.class), refused = rs.getObject(17, LocalDate.class);
@@ -145,7 +149,7 @@ public class StopQuery {
             return new Row(stop, rs.getObject(2, UUID.class), rs.getString(3), rs.getObject(4, UUID.class), rs.getString(5), rs.getBoolean(6), rs.getBoolean(7), first, last,
                     Math.max(0, ChronoUnit.DAYS.between(first, until) + 1), rs.getString(11), rs.getString(12), rain, wind, asked, rs.getString(16), refused, rs.getString(18), r.state(), r.open(), r.due(),
                     r.late(), r.proof(), StopRules.askedLate(first, asked, requestDays), answer, mine, rs.getString(19), rs.getInt(20), rs.getBoolean(24), rs.getBoolean(25), rs.getBoolean(25) ? rs.getObject(26, UUID.class) : null, rs.getString(27));
-        }, owner(me), me.getId(), me.getId(), owner(me), me.getId(), me.getId(), me.getOrgId(), projectId, projectId, id, id, owner(me), me.getId(), me.getId());
+        }, owner(me), me.getId(), me.getId(), owner(me), me.getId(), me.getId(), owner(me), me.getId(), me.getId(), me.getOrgId(), me.getOrgId());
     }
 
     private static int count(List<StopFile> files, String kind) {

@@ -11,8 +11,10 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.auth.phone.PhoneService;
 import tn.hydra.field.SiteEntryQuery;
 import tn.hydra.field.WorkPictures;
+import tn.hydra.notice.push.PushService;
 import tn.hydra.ticket.TicketType;
 import tn.hydra.user.AppUser;
+import tn.hydra.voice.VoiceQuery;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -29,11 +31,15 @@ import java.util.UUID;
 @RestController
 public class MobileStart {
 
-    /** trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
-    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting) {}
+    /** news: when the phone may say « le bureau a répondu » by itself, null = the company wants none (T184). trades: the names, as an app of before T140 reads them; tradeLooks: the same trades with a picture and their name in Arabic and English. */
+    public record Start(UUID personId, String personName, List<String> rights, List<Site> sites, List<String> trades, List<Look> tradeLooks, List<Kind> problems, PhoneService.Setting setting, PushService.SiteHours news) {}
 
-    /** team: the people of the last sheet of the day, « comme hier »; for who leads a team, the last sheet of this team. */
-    public record Site(UUID id, String name, List<Article> articles, List<Last> team) {}
+    /** speakers: who may have said a voice of WhatsApp shared from this phone (T183).
+     *  team: the people of the last sheet of the day, « comme hier »; for who leads a team, the last sheet of this team. */
+    public record Site(UUID id, String name, List<Article> articles, List<Last> team, List<Speaker> speakers) {}
+
+    /** One of userId, partyId, or a name used before; company: the subcontractor of this name. */
+    public record Speaker(UUID userId, UUID partyId, String name, String company) {}
 
     /** company: the subcontractor of these people, null = ours. */
     public record Last(String trade, BigDecimal count, BigDecimal hours, UUID contractId, String company) {}
@@ -61,11 +67,15 @@ public class MobileStart {
         private final JdbcTemplate jdbc;
         private final SiteEntryQuery entries;
         private final PhoneService phones;
+        private final VoiceQuery voices;
+        private final PushService notices;
 
-        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones) {
+        Reader(JdbcTemplate jdbc, SiteEntryQuery entries, PhoneService phones, VoiceQuery voices, PushService notices) {
             this.jdbc = jdbc;
             this.entries = entries;
             this.phones = phones;
+            this.voices = voices;
+            this.notices = notices;
         }
 
         @Transactional(readOnly = true)
@@ -75,14 +85,20 @@ public class MobileStart {
                     .filter(a -> a.startsWith(RIGHT)).map(a -> a.substring(RIGHT.length())).sorted().toList();
             Map<UUID, List<Article>> articles = articles(me);
             Map<UUID, List<Last>> team = lastTeams(me);
+            List<VoiceQuery.Sender> speakers = voices.start(auth).senders();
             List<Site> sites = (rights.contains("FIELD_CREATE") ? entries.carriers(me) : entries.paperSites(me)).stream().map(p -> new Site(p.id(), p.label(), articles.getOrDefault(p.id(), List.of()),
-                    team.getOrDefault(p.id(), List.of()))).toList();
+                    team.getOrDefault(p.id(), List.of()), speakers.stream().filter(s -> s.projects().contains(p.id()) || p.id().equals(s.projectId())).map(Reader::speaker).toList())).toList();
             List<Look> trades = jdbc.query("select name, picture, name_ar, name_en from site_resource where org_id = ? and kind = 'PEOPLE' and archived_at is null order by name", (rs, i) -> {
                 WorkPictures.Trade rule = WorkPictures.trade(rs.getString(1));
                 return new Look(rs.getString(1), or(rs.getString(2), rule.picture()), or(rs.getString(3), rule.ar()), or(rs.getString(4), rule.en()));
             }, me.getOrgId());
             List<Kind> problems = TicketType.PROBLEME.categories().entrySet().stream().map(c -> new Kind(c.getKey(), c.getValue())).toList();
-            return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()));
+            return new Start(me.getId(), me.getFullName(), rights, sites, trades.stream().map(Look::name).toList(), trades, problems, phones.setting(me.getOrgId()), notices.siteHours(me));
+        }
+
+        private static Speaker speaker(VoiceQuery.Sender s) {
+            boolean user = "USER".equals(s.kind());
+            return new Speaker(user ? s.id() : null, user ? null : s.id() == null ? s.partyId() : s.id(), s.label(), s.party());
         }
 
         private static String or(String chosen, String rule) { return chosen == null ? rule : chosen; }

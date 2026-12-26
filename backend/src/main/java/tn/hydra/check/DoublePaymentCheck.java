@@ -23,7 +23,7 @@ class DoublePaymentCheck implements Check {
 
     /** Same meaning of « living » as payment_allocation_state (V70): validated and not reversed, or in a running circuit. */
     private static final String LIVING = """
-            with living as (
+            with living as materialized (
               select * from (
               select m.id, m.number, m.movement_date, m.status, m.amount,
                      case when m.delivery_refs is null then m.party_id else hydra_delivery_party(m.id, m.party_id) end as party_id, m.project_id, m.facture_id, m.delivery_refs, m.nature, m.money_kind, m.created_by

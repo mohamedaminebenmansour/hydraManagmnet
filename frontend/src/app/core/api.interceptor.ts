@@ -1,23 +1,36 @@
-import { HttpErrorResponse, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { HttpErrorResponse, HttpInterceptorFn, HttpRequest, HttpResponse } from '@angular/common/http';
+import { Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { catchError, map, throwError } from 'rxjs';
+import { catchError, map, switchMap, throwError } from 'rxjs';
 import { AskService } from '@app/shared/ui/ask.service';
+import { AuthService } from './auth.service';
 import { changedByOther, withEdition } from './edition';
 
 /** T127: without network the browser answers « Failed to fetch », in English. Every page shows the message of the answer, so it is written here once. */
 export const NO_NETWORK = 'Pas de connexion internet. Vérifiez le réseau, puis réessayez.';
+export const SIGN_IN_ENDED = 'Votre connexion est terminée : ce n\'est pas enregistré. Réessayez, HYDRA vous demandera votre mot de passe.';
 const said = (err: unknown) => err instanceof HttpErrorResponse && err.status === 0
   ? new HttpErrorResponse({ error: { code: 'NO_NETWORK', message: NO_NETWORK }, headers: err.headers, status: 0, statusText: err.statusText, url: err.url ?? undefined }) : err;
+
+/** Refused before anything was done, so it can be sent again, with the cookie of the new sign-in. */
+const again = <T>(req: HttpRequest<T>): HttpRequest<T> => {
+  const token = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1];
+  return token && req.method !== 'GET' ? req.clone({ setHeaders: { 'X-XSRF-TOKEN': decodeURIComponent(token) } }) : req;
+};
 
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const msgs = inject(MessageService);
   const asker = inject(AskService);
+  const services = inject(Injector);
   return next(req).pipe(
     map(e => e instanceof HttpResponse ? withEdition(e) : e),
     catchError(err => {
+      if (err.status === 401 && !req.url.startsWith('/api/auth/')) {
+        const auth = services.get(AuthService);
+        if (auth.me()) return auth.signedBack().pipe(switchMap(ok => ok ? next(again(req)).pipe(map(e => e instanceof HttpResponse ? withEdition(e) : e)) : throwError(() => new HttpErrorResponse({ error: { code: 'SIGN_IN_ENDED', message: SIGN_IN_ENDED }, status: 401, url: err.url ?? undefined }))));
+      }
       if (err.status === 401) router.navigate(['/login']);
       // U3: 403 PASSWORD_CHANGE_REQUIRED → redirect to /premiere-connexion
       if (err.status === 403 && err?.error?.code === 'PASSWORD_CHANGE_REQUIRED') {

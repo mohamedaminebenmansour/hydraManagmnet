@@ -138,8 +138,8 @@ class QuantitiesTest extends ServerTest {
         assertThat(JsonPath.<Object>read(chef, "$.totals.billed")).isNull();
         assertThat(chef).doesNotContain("pas facturé");
         refused(get(member("SOUS_TRAITANT", site), page()), 403, "");
-        refused(get(member("CONDUCTEUR", project("PRJ-B", gerant)), page()), 409, "PROJECT_NOT_FOUND");
+        refused(get(member("CONDUCTEUR", project("PRJ-B", gerant)), page()), 404, "PROJECT_NOT_FOUND");
         company("SOC-B");
-        refused(get(signIn(user(null, true)), page()), 409, "PROJECT_NOT_FOUND");
+        refused(get(signIn(user(null, true)), page()), 404, "PROJECT_NOT_FOUND");
     }
 }

@@ -10,6 +10,7 @@ import tn.hydra.document.service.DownloadFile;
 import tn.hydra.document.service.PaperFiles;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.exception.ResourceNotFoundException;
+import tn.hydra.subcontract.MaterialClock;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -36,7 +37,12 @@ public class SiteRequestQuery {
 
     /** state: DECIDE, SERVE, DONE, REFUSED, CANCELLED. where: the line of DM7. explain: a reason is still asked (DM5). amount: money only. */
     public record Row(UUID id, String kind, String what, BigDecimal quantity, String unit, UUID projectId, String projectName, LocalDate neededOn, boolean urgent, String askedBy, Instant askedAt,
-                      String forWhom, String state, String where, Instant since, boolean late, boolean explain, BigDecimal amount) {}
+                      String forWhom, String state, String where, Instant since, boolean late, boolean explain, BigDecimal amount, Clock clock) {
+        Row with(Clock c) { return new Row(id, kind, what, quantity, unit, projectId, projectName, neededOn, urgent, askedBy, askedAt, forWhom, state, where, since, late, explain, amount, c); }
+    }
+
+    /** T178: for a subcontractor, until when we may bring it by his contract. tone: ok, wait, bad (our last day has passed) or off (nothing is counted). */
+    public record Clock(String text, String tone, LocalDate due) {}
 
     public record Page(List<Row> items, long total, int page, int size, long open, long late) {}
 
@@ -52,7 +58,7 @@ public class SiteRequestQuery {
     public record May(boolean give, boolean move, boolean order, boolean toBuy, boolean plan, boolean say, boolean refuse, boolean cancel, boolean explain, boolean decide) {}
 
     public record Detail(Row row, String note, String article, UUID itemId, String item, BigDecimal left, UUID draftId, String endReason, String explanation, Instant explainBefore, List<UUID> photos,
-                         boolean voice, List<Act> acts, List<SiteRequestAnswers.Answer> answers, List<Store> stores, May may, Visa visa) {}
+                         boolean voice, boolean voiceErased, List<Act> acts, List<SiteRequestAnswers.Answer> answers, List<Store> stores, May may, Visa visa) {}
 
     /** The step this person decides now: the addresses of /api/processes. Null when it is somebody else's. instead: the gérant may, in the place of the person asked. */
     public record Visa(UUID instanceId, UUID stepInstanceId, boolean instead) {}
@@ -68,13 +74,15 @@ public class SiteRequestQuery {
     private final SiteRequestAnswers answers;
     private final PaperFiles papers;
     private final AnswerVoice voices;
+    private final MaterialClock clocks;
 
-    public SiteRequestQuery(JdbcTemplate jdbc, AppUserRepository users, SiteRequestAnswers answers, PaperFiles papers, AnswerVoice voices) {
+    public SiteRequestQuery(JdbcTemplate jdbc, AppUserRepository users, SiteRequestAnswers answers, PaperFiles papers, AnswerVoice voices, MaterialClock clocks) {
         this.jdbc = jdbc;
         this.users = users;
         this.answers = answers;
         this.papers = papers;
         this.voices = voices;
+        this.clocks = clocks;
     }
 
     AppUser me(Authentication auth) { return users.findByEmail(auth.getName()).orElseThrow(); }
@@ -102,7 +110,9 @@ public class SiteRequestQuery {
         if (ask == null || ask.projectId() == null) throw new BadRequestException("PROJECT_REQUIRED", "Choisissez le chantier.");
         requireSite(me, ask.projectId());
         if (ask.itemId() != null) requireItem(me, ask.itemId());
-        return answers.facts(me, ask).answers();
+        List<SiteRequestAnswers.Answer> said = new ArrayList<>(answers.twins(me, ask));
+        said.addAll(answers.facts(me, ask).answers());
+        return said;
     }
 
     void requireSite(AppUser me, UUID projectId) {
@@ -140,10 +150,7 @@ public class SiteRequestQuery {
                    r.serve, r.served, r.draft_id, r.end_reason, r.created_at, r.asked_by,
                    case r.state when 'DECIDE' then v.started_at when 'SERVE' then r.accepted_at when 'DONE' then e.at else r.ended_at end as since,
                    case r.state when 'DECIDE' then v.holder
-                        when 'SERVE' then coalesce((select string_agg(x.name, ' ou ' order by x.name) from (
-                               select coalesce(u.full_name, u.email) as name from app_user u
-                                where u.org_id = r.org_id and u.is_active and (not u.is_owner or u.id = r.serve_by) and hydra_request_turn(r.project_id, r.serve, r.serve_by, u.id)
-                                order by 1 limit 2) x), 'le gérant')
+                        when 'SERVE' then coalesce(h.names, 'le gérant')
                    end as holder,
                    e.kind as end_kind, e.day as end_day, e.words as end_words, e.expected_at, e.received, coalesce(z.full_name, z.email) as ended_name
               from site_request_now r join project p on p.id = r.project_id join app_user a on a.id = r.asked_by
@@ -155,7 +162,15 @@ public class SiteRequestQuery {
               left join lateral (select c.kind, c.day, c.words, c.created_at as at, o.expected_at,
                                         exists (select 1 from bon_livraison d where d.bc_id = o.id and d.status = 'POSTED') as received
                                    from site_request_act c left join purchase_order o on o.id = c.order_id where c.request_id = r.id order by c.created_at desc limit 1) e on true
-             where r.org_id = ? and hydra_sees_request(r.id, ?)
+              -- T187: who serves, read once per chantier. Per request, forty requests took five seconds.
+              left join (with once as materialized (select t.*, (select string_agg(x.name, ' ou ' order by x.name) from (
+                                        select coalesce(u.full_name, u.email) as name from hydra_request_turns(t.project_id, t.serve, t.serve_by) o join app_user u on u.id = o
+                                         where u.is_active and (not u.is_owner or u.id = t.serve_by) order by 1 limit 2) x) as names
+                           from (select distinct k.project_id, k.serve, k.serve_by from site_request k where k.org_id = ? and k.status = 'ACCEPTED' offset 0) t) select * from once) h
+                on r.state = 'SERVE' and h.project_id = r.project_id and h.serve is not distinct from r.serve and h.serve_by is not distinct from r.serve_by
+              left join (with once as materialized (select t.id, hydra_serves_request(t.id, 'STORE', null, ?) or hydra_serves_request(t.id, 'BUY', null, ?) or hydra_serves_request(t.id, 'SITE', null, ?) as all_of_it
+                           from project t where t.org_id = ?) select * from once) o on o.id = r.project_id
+             where r.org_id = ? and (o.all_of_it or r.asked_by = ? or hydra_sees_request(r.id, ?))
             union all
             select m.id, 'MONEY', coalesce(m.reason, c.name), null, null, coalesce(m.project_id, c.project_id), coalesce(p.name, 'Bureau'), null, false, coalesce(a.full_name, a.email), m.captured_at,
                    null, case m.status when 'PENDING' then 'DECIDE' when 'SENT' then case when v.status = 'VOID' then 'REFUSED' else 'DONE' end else 'REFUSED' end,
@@ -166,6 +181,12 @@ public class SiteRequestQuery {
              where m.org_id = ? and m.asked_by = ?
             """;
 
+    /** What ROWS asks for, in its order. */
+    private static List<Object> who(AppUser me) {
+        UUID org = me.getOrgId(), id = me.getId();
+        return List.of(org, id, id, id, org, org, id, id, org, id);
+    }
+
     private static final String OPEN = "state in ('DECIDE', 'SERVE')";
 
     @Transactional(readOnly = true)
@@ -173,8 +194,8 @@ public class SiteRequestQuery {
         int p = Math.max(page, 0), s = size <= 0 || size > 200 ? 50 : size;
         List<Object> args = new ArrayList<>();
         String from = where(me, f, args);
-        List<Row> rows = jdbc.query("select * " + from + " order by explain desc, (" + OPEN + ") desc, (" + OPEN + " and late) desc, urgent desc, needed_on nulls last, created_at desc, id limit " + s + " offset " + (long) p * s,
-                (rs, i) -> row(rs), args.toArray());
+        List<Row> rows = clocked(me, jdbc.query("select * " + from + " order by explain desc, (" + OPEN + ") desc, (" + OPEN + " and late) desc, urgent desc, needed_on nulls last, created_at desc, id limit " + s + " offset " + (long) p * s,
+                (rs, i) -> row(rs), args.toArray()));
         return jdbc.queryForObject("select count(*), count(*) filter (where " + OPEN + "), count(*) filter (where " + OPEN + " and late) " + from,
                 (rs, i) -> new Page(rows, rs.getLong(1), p, s, rs.getLong(2), rs.getLong(3)), args.toArray());
     }
@@ -198,7 +219,7 @@ public class SiteRequestQuery {
     };
 
     private static String where(AppUser me, Filter f, List<Object> args) {
-        args.addAll(List.of(me.getOrgId(), me.getId(), me.getOrgId(), me.getId()));
+        args.addAll(who(me));
         StringBuilder w = new StringBuilder(" from (" + ROWS + ") x where true");
         if (f.projectId() != null) { w.append(" and project_id = ?"); args.add(f.projectId()); }
         String state = f.state() == null ? "" : f.state();
@@ -211,7 +232,14 @@ public class SiteRequestQuery {
         }
         if (f.kind() != null && !f.kind().isBlank()) { w.append(" and kind = ?"); args.add(f.kind()); }
         if ("mine".equals(f.view())) { w.append(" and asked_by = ?"); args.add(me.getId()); }
-        if ("todo".equals(f.view())) { w.append(" and state = 'SERVE' and exists (select 1 from site_request k where k.id = x.id and hydra_request_turn(k.project_id, k.serve, k.serve_by, ?))"); args.add(me.getId()); }
+        if ("todo".equals(f.view())) {
+            w.append(" ").append("""
+                     and state = 'SERVE' and id in (select k.id from site_request k
+                       join (with once as materialized (select * from (select distinct project_id, serve, serve_by from site_request where org_id = ? and status = 'ACCEPTED' offset 0) t
+                              where hydra_request_turn(t.project_id, t.serve, t.serve_by, ?)) select * from once) o
+                         on o.project_id = k.project_id and o.serve is not distinct from k.serve and o.serve_by is not distinct from k.serve_by where k.org_id = ?)""");
+            args.addAll(List.of(me.getOrgId(), me.getId(), me.getOrgId()));
+        }
         if (f.q() != null && !f.q().isBlank()) {
             w.append(" and lower(concat_ws(' ', what, project_name, asker, for_whom)) like ?");
             args.add("%" + f.q().trim().toLowerCase(java.util.Locale.FRENCH).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
@@ -224,7 +252,16 @@ public class SiteRequestQuery {
         boolean open = "DECIDE".equals(state) || "SERVE".equals(state);
         return new Row(rs.getObject("id", UUID.class), rs.getString("kind"), rs.getString("what"), rs.getBigDecimal("quantity"), rs.getString("unit"), rs.getObject("project_id", UUID.class),
                 rs.getString("project_name"), rs.getObject("needed_on", LocalDate.class), rs.getBoolean("urgent"), rs.getString("asker"), instant(rs, "captured_at"), rs.getString("for_whom"), state,
-                where(rs, state), instant(rs, "since"), open && rs.getBoolean("late"), rs.getBoolean("explain"), rs.getBigDecimal("amount"));
+                where(rs, state), instant(rs, "since"), open && rs.getBoolean("late"), rs.getBoolean("explain"), rs.getBigDecimal("amount"), null);
+    }
+
+    /** T178 (MC10): the same day for everybody who reads the request. */
+    private List<Row> clocked(AppUser me, List<Row> rows) {
+        java.util.Map<UUID, MaterialClock.Wait> waits = clocks.of(me.getOrgId(), rows.stream().filter(r -> r.forWhom() != null).map(Row::id).toList());
+        return waits.isEmpty() ? rows : rows.stream().map(r -> {
+            MaterialClock.Wait w = waits.get(r.id());
+            return w == null ? r : r.with(new Clock(w.says(), switch (w.state()) { case OVERDUE, LATE -> "bad"; case WAITING -> "wait"; case BROUGHT -> "ok"; default -> "off"; }, w.due()));
+        }).toList();
     }
 
     /** DM7: one line. */
@@ -271,16 +308,18 @@ public class SiteRequestQuery {
 
     @Transactional(readOnly = true)
     public Detail detail(AppUser me, UUID id) {
-        List<Row> found = jdbc.query("select * from (" + ROWS + ") x where id = ? and kind <> 'MONEY'", (rs, i) -> row(rs), me.getOrgId(), me.getId(), me.getOrgId(), me.getId(), id);
+        List<Object> args = new ArrayList<>(who(me));
+        args.add(id);
+        List<Row> found = jdbc.query("select * from (" + ROWS + ") x where id = ? and kind <> 'MONEY'", (rs, i) -> row(rs), args.toArray());
         if (found.isEmpty()) throw missing();
-        Row row = found.getFirst();
+        Row row = clocked(me, found).getFirst();
         return jdbc.queryForObject("""
                 select r.*, i.name as item_name, i.uom, r.asked_by = ? as mine,
                        (select min(b.article_label) from bordereau_article b where b.org_id = r.org_id and b.project_id = r.project_id and b.article_key = r.article_id::text) as article,
-                       exists (select 1 from answer_voice v where v.id = r.id and v.org_id = r.org_id) as has_voice,
+                       v.content is not null as has_voice, v.erased_at is not null as voice_erased,
                        r.serve is not null and hydra_serves_request(r.project_id, r.serve, r.serve_by, ?) as serves,
                        hydra_serves_request(r.project_id, 'STORE', null, ?) as store, hydra_serves_request(r.project_id, 'BUY', null, ?) as buy
-                  from site_request_now r left join stock_item i on i.id = r.item_id where r.id = ? and r.org_id = ?
+                  from site_request_now r left join stock_item i on i.id = r.item_id left join answer_voice v on v.id = r.id and v.org_id = r.org_id where r.id = ? and r.org_id = ?
                 """, (rs, n) -> {
             boolean material = "MATERIAL".equals(row.kind()), serving = "SERVE".equals(row.state()), serves = rs.getBoolean("serves"), mine = rs.getBoolean("mine");
             boolean store = rs.getBoolean("store"), buy = rs.getBoolean("buy"), open = serving || "DECIDE".equals(row.state());
@@ -293,7 +332,7 @@ public class SiteRequestQuery {
             boolean helps = open && (may.give() || may.order() || may.decide() || serves);
             return new Detail(row, rs.getString("note"), rs.getString("article"), item, rs.getString("item_name"), left, buy ? rs.getObject("draft_id", UUID.class) : null, rs.getString("end_reason"),
                     rs.getString("explanation"), instant(rs, "explain_before"), jdbc.queryForList("select document_id from site_request_photo where request_id = ? order by document_id", UUID.class, id),
-                    rs.getBoolean("has_voice"), acts(id, buy),
+                    rs.getBoolean("has_voice"), rs.getBoolean("voice_erased"), acts(id, buy),
                     open && material && (helps || mine) ? answers.facts(me, new SiteRequestAnswers.Ask(row.projectId(), item, left, rs.getObject("party_id", UUID.class), "MATERIAL")).answers() : List.of(),
                     may.give() ? stores(me, row.projectId(), item) : List.of(), may, visa);
         }, me.getId(), me.getId(), me.getId(), me.getId(), id, me.getOrgId());

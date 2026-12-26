@@ -6,6 +6,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.common.ExcelTable;
+import tn.hydra.subcontract.SubDues;
 import tn.hydra.user.AppUser;
 import tn.hydra.user.AppUserRepository;
 
@@ -48,7 +49,10 @@ public class PartyListQuery {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
 
-    public PartyListQuery(JdbcTemplate jdbc, AppUserRepository users) {
+    private final SubDues dues;
+
+    public PartyListQuery(JdbcTemplate jdbc, AppUserRepository users, SubDues dues) {
+        this.dues = dues;
         this.jdbc = jdbc;
         this.users = users;
     }
@@ -82,12 +86,12 @@ public class PartyListQuery {
         }, b.args().toArray());
     }
 
-    private static Built build(AppUser me, boolean sees, Filter f) {
+    private Built build(AppUser me, boolean sees, Filter f) {
         List<Object> args = new ArrayList<>();
         StringBuilder w = new StringBuilder("select p.id, p.name, p.type, p.phone, p.tax_id, p.is_supplier, p.is_sub, p.sells, " + STATE + " as state, " + MISSING + " as missing, ");
         if (sees) {
             w.append("coalesce(o.owed, 0) as owed, coalesce(o.n, 0) as invoices, o.oldest, coalesce(o.oldest < current_date, false) as late from party p left join (");
-            w.append("select v.party_id as party, sum(v.left_to_pay) as owed, count(*) as n, min(v.due_date) as oldest from payable v")
+            w.append("select v.party_id as party, sum(v.left_to_pay) as owed, count(*) as n, min(v.due_date) as oldest from ").append(SubDues.payable(dues.of(me), args)).append(" v")
                     .append(" where v.org_id = ?");
             args.add(me.getOrgId());
             if (!Boolean.TRUE.equals(me.getIsOwner())) {

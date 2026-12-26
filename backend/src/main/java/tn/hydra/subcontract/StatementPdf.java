@@ -127,6 +127,7 @@ final class StatementPdf {
                 : "− Retenue de garantie " + SubcontractWords.released(d.contract().receivedOn(), d.contract().releaseBasis(), d.contract().releaseRef()), a.retention().negate(), false, false);
         row(t, "− Fourni par nous", a.supplied().negate(), false, false);
         row(t, "− Payé à sa place", a.paidForHim().negate(), false, false);
+        if (a.late().signum() != 0) row(t, "− Retard", a.late().negate(), false, false);
         row(t, "= Dû au sous-traitant", a.due(), true, false);
         row(t, "− Déjà payé" + (a.advanceGiven().signum() == 0 ? "" : " (dont " + Money.number(a.advanceGiven()) + " d'avance)"), a.paid().negate(), false, false);
         if (a.inCircuit().signum() != 0) row(t, "− Bons en circuit", a.inCircuit().negate(), false, false);
@@ -195,7 +196,7 @@ final class StatementPdf {
             t.addCell(text(StatementAnswers.code('D', rows.indexOf(c))));
             t.addCell(text(c.date() == null ? "" : DAY.format(c.date())));
             t.addCell(text(SubcontractWords.source(c.source())));
-            String what = !"PAYMENT".equals(c.source())
+            String what = "LATE".equals(c.source()) ? c.label() : !"PAYMENT".equals(c.source())
                     ? c.label() + " : " + AttachmentService.qty(c.quantity()) + " " + c.unit() + (c.unitPrice() == null ? "" : " × " + Money.number(c.unitPrice()))
                     : c.label() + (c.who() == null ? "" : " · " + c.who());
             t.addCell(text(what + (c.cancelled() ? " (paiement annulé)" : "")));

@@ -65,7 +65,7 @@ public class FlowQuery {
     public Summary summary(Authentication auth, FlowFilter f) {
         AppUser me = me(auth);
         FlowFilter.Where w = f.where(me);
-        List<Group> groups = jdbc.query("select f.branch, f.grp, min(f.movement_date) as first_day, max(f.movement_date) as last_day, " + SUMS + FlowFilter.FROM + w.sql
+        List<Group> groups = jdbc.query("select f.branch, f.grp, min(f.movement_date) as first_day, max(f.movement_date) as last_day, " + SUMS + w.from()
                 + " group by f.branch, f.grp order by array_position(array['REAL', 'BACK', 'INTERNAL'], f.grp)", (rs, i) -> {
             String branch = rs.getString("branch"), group = rs.getString("grp");
             return new Group(branch, node(rs, branch + "/" + group, FlowTree.group(branch, group)), rs.getDate("first_day").toLocalDate(), rs.getDate("last_day").toLocalDate());
@@ -95,7 +95,7 @@ public class FlowQuery {
         FlowTree.narrow(w, place);
         long[] total = {0};
         List<Node> nodes = jdbc.query("select " + level.key + " as k, " + (level.name == null ? "null::text" : level.name) + " as name, " + SUMS
-                + ", count(*) over () as all_rows" + FlowFilter.FROM + w.sql + " group by 1 order by "
+                + ", count(*) over () as all_rows" + w.from() + " group by 1 order by "
                 + (level == Level.MONTH ? "1" : "abs(coalesce(sum(f.amount), 0)) desc, 2, 1") + " limit ? offset ?", (rs, i) -> {
             total[0] = rs.getLong("all_rows");
             String key = rs.getString("k");

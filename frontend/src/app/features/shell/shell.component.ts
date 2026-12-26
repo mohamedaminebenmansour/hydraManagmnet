@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, Injector, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map, tap } from 'rxjs';
 import { AuthService } from '@app/core/auth.service';
+import { resumePush } from '@app/core/push-start';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
 import { buildPlaces, groupsOf, locate } from '@app/core/modules/places';
 import { navAt, navOf, worksOnSite } from '@app/core/modules/site-menu';
@@ -19,6 +20,7 @@ import { BottomBarComponent } from './bottom-bar.component';
 import { PageFinderComponent } from './page-finder.component';
 import { OperationPanelComponent } from '../cash/operation/operation-panel.component';
 import { SideNavComponent } from './side-nav.component';
+import { TroublePanelComponent } from '../trial/trouble-panel.component';
 
 /** Menu narrowed on this computer (T67). */
 const NARROW = 'hydra.menu.narrow';
@@ -30,7 +32,7 @@ function wasNarrow(): boolean {
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, IconComponent, TabGroupsComponent, TabsComponent, AccountMenuComponent, BottomBarComponent,
-    ButtonComponent, OperationPanelComponent, PageFinderComponent, SideNavComponent],
+    ButtonComponent, OperationPanelComponent, PageFinderComponent, SideNavComponent, TroublePanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'navOpen.set(false)' },
   templateUrl: './shell.component.html',
@@ -71,10 +73,16 @@ export class ShellComponent implements OnInit {
   protected readonly findable = this.all;
 
   private path = '';
-  private readonly url = toSignal(this.router.events.pipe(
+  protected readonly url = toSignal(this.router.events.pipe(
     filter(e => e instanceof NavigationEnd), tap(e => { this.navOpen.set(false); this.operation.asked.set(null); this.toTop(e.urlAfterRedirects); }), map(e => e.urlAfterRedirects)),
     { initialValue: this.router.url });
   private readonly here = computed(() => locate(this.all(), this.url()));
+  /** T189 « Un souci ? »: its panel is loaded at the first press. The page is named by its word in the menu, never by a record. */
+  protected readonly trouble = signal(false);
+  protected readonly pageName = computed(() => {
+    const here = this.here();                                                     // « Liste » alone says nothing: the menu goes first
+    return here ? [...new Set([here.place.label, here.page.tab.label])].join(', ') : null;
+  });
   protected readonly current = computed(() => (this.onSite() ? navAt(this.places(), this.url()) : this.here()?.place.code ?? null));
 
   /** Tabs only on the pages of the menu: a fiche has its own title and its own way back. */
@@ -109,6 +117,8 @@ export class ShellComponent implements OnInit {
     inject(DestroyRef).onDestroy(() => { this.operation.ready.set(false); this.operation.asked.set(null); });
     effect(() => { if (this.operation.saved()) untracked(() => this.again()); });
     effect(() => { if (this.myActions.changed()) untracked(() => this.loadTaskCount()); });
+    const injector = inject(Injector);
+    effect(() => void resumePush(injector, this.auth.me()?.id));                  // T184
     // Once the current user is known to be the owner, ask the backend (no banner for others).
     effect(() => {
       if (this.storageChecked || !this.auth.me()?.isOwner) return;

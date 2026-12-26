@@ -10,6 +10,7 @@ import { GridColumn, GridComponent, StatusLook } from '@app/shared/list/grid.com
 import { AskService } from '@app/shared/ui/ask.service';
 import { DossierLinkComponent, dossierLink } from '@app/shared/chain/dossier-link.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { DocumentFileActionsComponent } from '@app/shared/document-file-actions.component';
 import { ErrorComponent } from '@app/shared/ui/error.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { MoneyComponent, moneyText } from '@app/shared/ui/money.component';
@@ -22,6 +23,7 @@ import { AmendmentFormComponent } from './amendment-form.component';
 import { AttachmentFormComponent } from './attachment-form.component';
 import { ChargeAddComponent } from './charge-add.component';
 import { ContractFormComponent } from './contract-form.component';
+import { ContractFactsComponent } from './contract-facts.component';
 import { ContractProofsComponent } from './contract-proofs.component';
 import { OpeningFormComponent } from './opening-form.component';
 import { ReleaseFormComponent } from './release-form.component';
@@ -51,7 +53,7 @@ const ATT_LOOK: Record<string, StatusLook> = {
  */
 @Component({
   selector: 'app-contract',
-  imports: [DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFormComponent, ContractProofsComponent, ErrorComponent, GridComponent, IconComponent,
+  imports: [DossierLinkComponent, StartMarkComponent, HistoryComponent, AmendmentFormComponent, AttachmentFormComponent, ButtonComponent, ChargeAddComponent, ContractFactsComponent, ContractFormComponent, ContractProofsComponent, DocumentFileActionsComponent, ErrorComponent, GridComponent, IconComponent,
     OpeningFormComponent, ReleaseFormComponent, LawPapersComponent, ContractHandsComponent, StatementAnswerComponent, SubAdvanceComponent, SupplyTableComponent,
     MoneyComponent, PageComponent, StatusComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -122,6 +124,7 @@ export class ContractComponent {
         amount: a.retention, minus: true },
       { label: 'Fourni ou prêté par nous', amount: a.supplied, minus: true, tab: 'deductions', note: before(d.opening?.supplied) },
       { label: 'Payé à sa place', amount: a.paidForHim, minus: true, tab: 'deductions', note: before(d.opening?.paidFor) },
+      ...(a.late ? [{ label: 'Retard', amount: a.late, minus: true, tab: 'deductions' as const }] : []),
       { label: 'Dû au sous-traitant', amount: a.due, strong: true },
       { label: 'Déjà payé', amount: a.paid, minus: true, tab: 'paiements', note: a.advanceGiven ? `dont ${this.money(a.advanceGiven)} d'avance` : before(d.opening?.paid) },
     );
@@ -324,7 +327,7 @@ export class ContractComponent {
   }
 
   protected chargeWhat(c: Charge): string {
-    return c.source === 'PAYMENT' ? c.who ?? 'Paiement' : `${qtyText(c.quantity)} ${c.unit ?? ''}` + (c.unitPrice == null ? '' : ` × ${moneyText(c.unitPrice)}`);
+    return c.source === 'LATE' ? 'D\'après son contrat' : c.source === 'PAYMENT' ? c.who ?? 'Paiement' : `${qtyText(c.quantity)} ${c.unit ?? ''}` + (c.unitPrice == null ? '' : ` × ${moneyText(c.unitPrice)}`);
   }
 
   private params(b: { amount: number; label: string } | null): Record<string, string> | undefined {

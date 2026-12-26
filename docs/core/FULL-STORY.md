@@ -48,5 +48,17 @@ Corrected with T126:
 
 **Played a second time in the browser with T154 (24/12/2026)**, thirteen people, a new chantier, after pull requests 266 to 270: the same figures, the same refusals, nothing to correct in the story. The automatic tests had one failure, only between midnight and one o'clock in Tunisia: a payment typed then was dated the day before (D272).
 
+## The day of the voice (T182, 25/12/2026)
+From a WhatsApp voice to the bank. Automatic: `scenario/VoiceDayTest`. In the real application, with the mistakes: `frontend/e2e/stories/21-voice-day.mjs`; every line played is in `docs/product/SCENARIOS-2.md`.
+
+| Step | Who | Figure |
+|---|---|---|
+| ST-1 sends a voice; the office adds it, makes one request and one problem | Bureau | 40 ml |
+| Agreed, then ordered | Chef de chantier, Chef de projet; Achat | 40 ml at 50 = 2 000 HT |
+| Delivered straight to ST-1: 36 then 4, confirmed by us | Chef de chantier, Conducteur | 4 to claim, then 0 |
+| Invoice and payment | Achat; Finance, Gérant | 2 380 TTC, bank 47 620 |
+| Laid by ST-1, the pipes deducted, ST-1 paid | Métreur, Chef de projet; Finance, Gérant | 5 140,800 − 2 000 = 3 140,800; bank 44 479,200 |
+| « Le dossier » of the payment starts with the voice | Gérant | |
+
 ## Not covered by the automatic test
 The bank statement, the cash box and the close of the month: `BankReconcileTest`, `MyBoxTest`, `ScenarioFaultsTest`. Clicks in the browser: by hand (`SCREEN-TESTS.md`).

@@ -4,11 +4,11 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { routes } from '@app/app.routes';
+import { PAGES } from '@app/app.pages';
 import { SiteStartComponent } from './site-start.component';
 import { START_NAMES, StartCode, StartFile, startLine } from './site-start-words';
 
-const paths = routes.flatMap(r => r.children ?? []).map(r => r.path ?? '');
+const paths = PAGES.map(r => r.path ?? '');
 const exists = (to: string) => paths.some(p => new RegExp('^/' + p.replace(/:\w+/g, '[^/]+') + '$').test(to));
 
 /** T62: « Dossier de départ ». Invented data only. */

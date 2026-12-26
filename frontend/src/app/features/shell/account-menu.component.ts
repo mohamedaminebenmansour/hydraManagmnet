@@ -18,6 +18,8 @@ import { IconComponent } from '@app/shared/ui/icon.component';
         @for (p of pages(); track p.path) {
           <a [routerLink]="p.path" (click)="close()"><hydra-icon name="history" />{{ p.tab.label }}</a>
         }
+        <a routerLink="/fiche-de-role/moi" (click)="close()"><hydra-icon name="document" />Ma fiche</a>
+        <button type="button" (click)="close(); trouble.emit()"><hydra-icon name="info" />Un souci ?</button>
         <button type="button" (click)="signOut.emit()"><hydra-icon name="signOut" />Se déconnecter</button>
       </div>
     </details>
@@ -43,6 +45,7 @@ export class AccountMenuComponent {
   readonly name = input.required<string>();
   readonly pages = input<MenuEntry[]>([]);
   readonly signOut = output<void>();
+  readonly trouble = output<void>();
   protected readonly letters = computed(() => initials(this.name()));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 

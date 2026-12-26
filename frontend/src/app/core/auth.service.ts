@@ -1,7 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable, Subject, catchError, defer, map, of, switchMap, take, tap } from 'rxjs';
+import { silence } from './push-start';
 
 export interface Me {
   // NOTE (optional backend gap): /api/auth/me currently returns no id, so
@@ -34,7 +35,22 @@ export class AuthService {
   readonly permissions = computed(() =>
     new Set((this.meSignal()?.permissions ?? []).map(p => p.replace('PERM_', ''))));
 
+  /** T182: the sign-in ended while somebody was working. The page stays, with what was typed; the window of `AppComponent` asks for the password over it. */
+  readonly ended = signal(false);
+  private readonly back$ = new Subject<boolean>();
+
   constructor(private http: HttpClient, private router: Router) {}
+
+  /** true once the same person has signed in again: what the server refused is then sent again. false: not now. */
+  signedBack(): Observable<boolean> { return defer(() => { this.ended.set(true); return this.back$.pipe(take(1)); }); }
+
+  /** The cookie of the sign-in changes with it: one reading brings the new one before anything is sent again. */
+  goOn(): void { this.check().subscribe(ok => { if (ok) { this.ended.set(false); this.back$.next(true); } }); }
+
+  /** Closed without signing in: the page stays as it is, and the next press asks again. */
+  later(): void { this.ended.set(false); this.back$.next(false); }
+
+  leave(): void { this.meSignal.set(null); this.ended.set(false); this.back$.next(false); this.router.navigate(['/login']); }
 
   can(perm: string): boolean {
     return !perm || this.permissions().has(perm);
@@ -61,6 +77,7 @@ export class AuthService {
   }
 
   logout(): void {
+    void silence();                                  // T184: signed out, this device is told nothing more
     this.http.post('/api/auth/logout', {}).subscribe({
       complete: () => { this.meSignal.set(null); this.router.navigate(['/login']); }
     });

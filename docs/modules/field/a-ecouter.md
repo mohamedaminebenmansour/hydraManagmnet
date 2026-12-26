@@ -3,13 +3,17 @@
 **The site keeps talking. HYDRA collects. One person in the office listens, and turns the voice into a real request or a real problem.**
 Today the chantier sends a WhatsApp voice or calls. Asking it to fill a form is a second job, so the form (`besoin.md`) stays for who prefers it, and nobody has to change a habit.
 
+How one person treats ten of them quickly (next message, keys, « Confier à… », known speakers, WhatsApp answer): `ecouter-vite.md` (T185).
+
+**« Dire » is the main door, for everybody, also for who listens (T197, D304).** The others stay, as plain buttons. Which door is used is counted in « L'essai » (`docs/modules/trial/spec.md` TR13). Closing the form while somebody speaks asks first: nothing said is lost without a word (also « J'ai besoin de… » and « Un souci ? »).
+
 ## The four doors
 | Door | Who | Presses |
 |---|---|---|
+| « Dire »: speak, « Envoyer » (it also ends the recording) | who has HYDRA open | 3 |
 | Share from WhatsApp (Android, HYDRA installed from Chrome): « Partager », HYDRA, who spoke, « Ajouter » | who received it | 2 in HYDRA, and the name |
 | « Ajouter une voix WhatsApp »: one or several files, on a computer or a phone | office, chef de chantier | the button, the file, who, « Ajouter » |
 | « Noter un appel »: who called, one line. The message opens at once | who took the call | the button, who, « Enregistrer l'appel » |
-| « Dire »: speak, « Envoyer » (it also ends the recording) | who has HYDRA open | 3 |
 
 ## Rules
 | Rule | What HYDRA does | Where |
@@ -28,6 +32,7 @@ Today the chantier sends a WhatsApp voice or calls. Asking it to fill a form is 
 | VO-12 | The same sound twice on a chantier is one message: the first one opens. Known by its bytes, not by its name | `VoiceIntake.known` |
 | VO-13 | A sound is known by its first bytes; 2 MB each, 10 files a message. It is stored as received and only added, never changed | `VoiceParts` |
 | VO-14 | The request says « Dit par… », with the sound one press away | `GET /api/voices/of/{id}` |
+| VO-16 | Finished too early, or the request made from it was withdrawn (100 typed for 10): « Rouvrir ». The message comes back in my hand, what was made stays written on it, a withdrawn request is no longer counted in « Devenu » (T182) | `VoiceDesk.reopen` |
 | VO-15 | HYDRA never listens (D160): no transcription, no guess. The search reads the words people wrote | — |
 
 ## Short plan (as built)
@@ -41,6 +46,6 @@ Today the chantier sends a WhatsApp voice or calls. Asking it to fill a form is 
 ## Not done, and why
 - **To try on a real Android phone**: HYDRA in the « Partager » list of WhatsApp. It needs an https address and « Installer l'application » in Chrome. The receiver was tried here with a simulated share.
 - An iPhone web page cannot receive a share: use the file. An old iPhone may not play a WhatsApp sound: « Télécharger » is there.
-- A listener cannot hand a message to a chosen person; another one takes it (VO-4).
-- No network: the page keeps what was said while it is open, and nothing after. The phone app will queue it.
-- Later steps: a WhatsApp number of the company that sends each voice alone, sharing into `hydra_v0`, deleting after a delay, hiding a private message (lawyer first). Calls are never recorded.
+- A sign-in that ends while somebody writes no longer empties the page: the password is asked over it, then the same act is sent once (T182, `AuthService.signedBack`).
+- No network: the page keeps what was said while it is open, and nothing after. The phone app keeps it and sends it later (T183, `dire-telephone.md`).
+- A WhatsApp number of the company (T195) waits until the count of « L'essai » shows it is needed. Deleting after a delay and « Message privé »: done (`sons-gardes.md`). Calls are never recorded.

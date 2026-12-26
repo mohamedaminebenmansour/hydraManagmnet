@@ -12,6 +12,7 @@ import { FilterBarComponent, FilterDef, ListView } from '@app/shared/list/filter
 import { GridColumn, GridComponent } from '@app/shared/list/grid.component';
 import { ListQuery, cleared, emptyQuery, fromParams, isFiltered, toApiParams, toParams } from '@app/shared/list/list-query';
 import { ButtonComponent } from '@app/shared/ui/button.component';
+import { dateText } from '@app/shared/forms/date-text';
 import { moneyText } from '@app/shared/ui/money.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { NeedAskComponent } from './need-ask.component';
@@ -20,6 +21,10 @@ import { NeedApi, NeedRow } from './need.api';
 import { NEED_KINDS, NEED_STATES, needLook, needTitle } from './need-words';
 
 const KEYS = ['state', 'kind', 'view', 'projectId'];
+
+const isOpen = (r: NeedRow) => r.state === 'DECIDE' || r.state === 'SERVE';
+/** T178: by the contract of the subcontractor, our last day has passed. */
+const tooLate = (r: NeedRow) => isOpen(r) && r.clock?.tone === 'bad';
 
 /** T164 (DM7) « Demandes du chantier »: what I asked, decide or serve, one line each with where it is. `?nouveau=1` opens the form, `?demande=` one request. */
 @Component({
@@ -63,8 +68,8 @@ export class NeedsComponent {
   protected readonly query = signal<ListQuery>(emptyQuery());
   protected readonly filtered = computed(() => isFiltered(this.query()));
   private readonly list = signal<NeedRow[]>([]);
-  protected readonly rows = computed(() => this.list().map(r => ({ ...r, look: r.late ? 'LATE' : r.state, title: (r.urgent ? 'Urgent : ' : '') + (r.kind === 'MONEY' ? `${moneyText(r.amount)} TND` : needTitle(r)),
-    more: [r.explain ? 'À expliquer' : '', r.kind === 'MONEY' ? r.what : '', r.forWhom ? 'pour ' + r.forWhom : ''].filter(Boolean).join(' · ') })) as unknown as Record<string, unknown>[]);
+  protected readonly rows = computed(() => this.list().map(r => ({ ...r, look: r.late || tooLate(r) ? 'LATE' : r.state, title: (r.urgent ? 'Urgent : ' : '') + (r.kind === 'MONEY' ? `${moneyText(r.amount)} TND` : needTitle(r)),
+    more: [r.explain ? 'À expliquer' : '', r.kind === 'MONEY' ? r.what : '', r.forWhom ? 'pour ' + r.forWhom : '', r.clock?.due && isOpen(r) ? 'à apporter au plus tard le ' + dateText(r.clock.due) : ''].filter(Boolean).join(' · ') })) as unknown as Record<string, unknown>[]);
   protected readonly total = signal(0);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);

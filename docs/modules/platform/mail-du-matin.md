@@ -8,7 +8,7 @@
 A person who does not open HYDRA in the morning does not know that a payment waits. One e-mail says it: what waits for this person, how many, how many late. Nobody types anything more.
 
 ## 2. Rules
-- **MM1 — Off until the gérant turns it on**, in « Entreprise », « E-mails ». Without an e-mail service on the server (`HYDRA_MAIL_HOST`, `HYDRA_MAIL_FROM`), nothing leaves, and the page says so.
+- **MM1 — Off until the gérant turns it on**, in « Entreprise », « E-mails et notifications ». Without an e-mail service on the server (`HYDRA_MAIL_HOST`, `HYDRA_MAIL_FROM`), nothing leaves, and the page says so.
 - **MM2 — Never twice.** One line per person and day in `notice_sent`, written **before** the e-mail leaves. Two servers, a restart or a crash cannot send a second one.
 - **MM3 — Nothing waits, no e-mail.** Read once, at the hour: what arrives later waits for the next morning.
 - **MM4 — The same lines and numbers as « À faire »**, read by `HomeQuery` with the rights of this person. The words are those of the home page (`NoticeWordsTest` compares the two files).
@@ -22,7 +22,7 @@ A person who does not open HYDRA in the morning does not know that a payment wai
 ## 3. Pages and API
 | Where | What | Right |
 |---|---|---|
-| `/entreprise`, « E-mails » | On or off, hour, last sending, own example | `ORG_SETTINGS` |
+| `/entreprise`, « E-mails et notifications » | On or off, hour, last sending, own example | `ORG_SETTINGS` |
 | `/mon-compte`, « E-mail du matin » | Yes or no, for me | signed in |
 | `GET`, `PUT /api/notices/settings` · `POST /api/notices/example` | The company; the example sent to me | `ORG_SETTINGS` |
 | `GET`, `PUT /api/notices/mine` · `GET /api/notices/example` | Me | signed in |
@@ -49,7 +49,7 @@ Right: `ORG_SETTINGS`, same addresses as §3 (`mondayOn`, `readers`; `POST /api/
 - « Sent » means that the e-mail service took it, not that the person read it.
 
 ## 7. Test by hand
-1. « Entreprise », « E-mails »: read « Le vôtre, maintenant »; it is the list of your home page.
+1. « Entreprise », « E-mails et notifications »: read « Le vôtre, maintenant »; it is the list of your home page.
 2. « M'envoyer cet exemple »: it arrives in your box (look in the junk folder too).
 3. Turn it on at the next half hour, before noon. Ten minutes after the hour, each person with something to do has one e-mail.
 4. « Mon compte »: untick. The next morning, nothing.

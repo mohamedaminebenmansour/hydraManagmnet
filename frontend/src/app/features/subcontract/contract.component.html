@@ -114,7 +114,8 @@
                     <p class="what">{{ a.object }}</p>
                     <ul class="changes">@for (c of a.changes; track $index) { <li>{{ c }}</li> }</ul>
                     <div class="foot">
-                      <strong class="amount">{{ a.amount >= 0 ? '+' : '−' }}{{ money(abs(a.amount)) }} {{ d.contract.priceBasis }}</strong>
+                      @if (a.amount) { <strong class="amount">{{ a.amount >= 0 ? '+' : '−' }}{{ money(abs(a.amount)) }} {{ d.contract.priceBasis }}</strong> }
+                      @if (a.documentId) { <app-document-file-actions [documentId]="a.documentId" [autoLoadLatest]="true" /> }
                       <small>Enregistré par {{ a.createdBy ?? '—' }}</small>
                     </div>
                   </li>
@@ -221,7 +222,8 @@
             </ul>
           </section>
         }
-        @case ('contrat') { <section aria-label="Contrat"><app-contract-proofs [contract]="d.contract.id" [mark]="d" (changed)="load()" />
+        @case ('contrat') { <section aria-label="Contrat"><app-contract-facts [contract]="d.contract.id" [mark]="d" (changed)="load()" />
+          <app-contract-proofs [contract]="d.contract.id" [mark]="d" (changed)="load()" />
           <app-law-papers [contract]="d.contract.id" [mark]="d" />
           <app-supply-table [contract]="d.contract.id" [project]="d.contract.projectId" [mark]="d.signed" (changed)="load()" /></section> }
         @case ('paiements') {

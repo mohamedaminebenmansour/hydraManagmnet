@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { MODULES } from '../../app.modules';
-import { routes } from '../../app.routes';
+import { PAGES } from '../../app.pages';
 import { MenuEntry } from './menu';
 import { Place, buildPlaces, groupsOf, locate, searchPages } from './places';
 
@@ -69,8 +69,8 @@ describe('The menu in six places (T18, FRONT-V2.md §3)', () => {
   it('every list page of the app is in the menu', () => {
     // Opened from another page, by name on purpose.
     const inside = ['mon-compte', 'mes-taches', 'processes/start', 'processes/builder', 'roles/matrice', 'couts/depenses',
-      'tresorerie/a-payer/sans-facture', 'tresorerie/a-payer/on-nous-doit', 'tresorerie/non-vues', 'tresorerie/parties/importer', 'stock/articles/importer', 'soldes-de-depart', 'tresorerie/demandes'];
-    const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
+      'tresorerie/a-payer/sans-facture', 'tresorerie/a-payer/on-nous-doit', 'tresorerie/non-vues', 'tresorerie/parties/importer', 'stock/articles/importer', 'soldes-de-depart', 'tresorerie/demandes', 'soucis', 'fiches-de-role'];
+    const pages: Route[] = PAGES;
     const missing = pages.map(r => r.path ?? '').filter(p => !/:|\/(new|nouveau|reglages)$/.test(p) && !inside.includes(p))
       .filter(p => !entries.some(e => e.path === '/' + p));
     expect(missing).toEqual([]);

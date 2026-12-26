@@ -1,3 +1,5 @@
+import { csvCell } from '../../shared/csv-cell';
+
 /**
  * controle-format.ts — constants and formatting functions ported word for word
  * from docs/prototype.html. Used by every page in features/controle/.
@@ -95,8 +97,7 @@ export function csvAmount(v: number | null | undefined): string {
  * file name HYDRA_<page>_<yyyy-mm-dd>.csv. (Phase 3 replaces it with a real .xlsx export.)
  */
 export function downloadCsv(page: string, head: string[], rows: unknown[][]): void {
-  const q = (v: unknown) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [head.map(q).join(';'), ...rows.map(r => r.map(q).join(';'))];
+  const lines = [head.map(csvCell).join(';'), ...rows.map(r => r.map(csvCell).join(';'))];
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const now = new Date();
   const day = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-'

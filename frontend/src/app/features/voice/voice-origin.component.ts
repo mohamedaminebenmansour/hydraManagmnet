@@ -13,7 +13,7 @@ import { dayHour } from './voice-words';
   template: `
     @for (o of origins(); track o.id) {
       <div><p><b>Dit par {{ o.sender }}</b> le {{ at(o.saidAt) }}</p>
-        @if (o.sound) { <app-voice-sound [message]="o.id" [part]="o.sound" [label]="'Voix de ' + o.sender" /> }</div>
+        @if (o.sound) { <app-voice-sound [message]="o.id" [part]="o.sound" [label]="'Voix de ' + o.sender" /> } @else if (o.erased) { <p class="hint">Son supprimé.</p> }</div>
     }
   `,
   styles: `:host, div { display: grid; gap: var(--hy-2); } :host:empty { display: none; } p { margin: 0; }`,

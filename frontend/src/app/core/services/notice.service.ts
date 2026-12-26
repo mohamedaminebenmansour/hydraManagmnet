@@ -21,6 +21,12 @@ export interface NoticeLine { text: string; count: number; late: string }
 /** subject null: nothing waits, no e-mail would leave. */
 export interface NoticeExample { subject: string | null; lines: NoticeLine[] }
 
+/** T184 (`docs/modules/platform/prevenu.md`): a notice on this device. key: what the browser asks for. */
+export interface MyPush { ready: boolean; key: string | null; companyOn: boolean; from: string; to: string; sunday: boolean; devices: PushedDevice[] }
+export interface PushedDevice { id: string; name: string; since: string; toldAt: string | null }
+export interface PushSettings { ready: boolean; on: boolean; from: string; to: string; sunday: boolean; people: number }
+export type PushChange = Omit<PushSettings, 'ready' | 'people'>;
+
 @Injectable({ providedIn: 'root' })
 export class NoticeService {
   private readonly http = inject(HttpClient);
@@ -30,6 +36,13 @@ export class NoticeService {
   mine(): Observable<MyNotices> { return this.http.get<MyNotices>('/api/notices/mine'); }
   choose(daily: boolean): Observable<MyNotices> { return this.http.put<MyNotices>('/api/notices/mine', { daily }); }
   example(): Observable<NoticeExample> { return this.http.get<NoticeExample>('/api/notices/example'); }
+  push(): Observable<MyPush> { return this.http.get<MyPush>('/api/notices/push'); }
+  pushYes(b: { endpoint: string; p256dh: string; auth: string }): Observable<MyPush> { return this.http.post<MyPush>('/api/notices/push/devices', b); }
+  pushNo(id: string): Observable<MyPush> { return this.http.delete<MyPush>('/api/notices/push/devices/' + id); }
+  pushHere(endpoint: string): Observable<{ device: string | null; stopped: boolean }> { return this.http.post<{ device: string | null; stopped: boolean }>('/api/notices/push/here', { endpoint }); }
+  pushTry(): Observable<void> { return this.http.post<void>('/api/notices/push/try', {}); }
+  pushSettings(): Observable<PushSettings> { return this.http.get<PushSettings>('/api/notices/push/settings'); }
+  changePush(c: PushChange): Observable<PushSettings> { return this.http.put<PushSettings>('/api/notices/push/settings', c); }
   sendExample(monday: boolean): Observable<void> { return this.http.post<void>('/api/notices/example', {}, { params: { monday } }); }
 }
 

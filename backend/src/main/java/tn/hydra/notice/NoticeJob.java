@@ -107,7 +107,7 @@ public class NoticeJob {
         try {
             jdbc.queryForObject("""
                     insert into notice_sent as s (org_id, user_id, kind, day, state) values (?, ?, ?, ?, 'SENDING')
-                    on conflict (org_id, kind, day, user_id) do update set state = 'SENDING', tries = s.tries + 1, last_try = now()
+                    on conflict (org_id, kind, day, user_id) where item is null do update set state = 'SENDING', tries = s.tries + 1, last_try = now()
                           where s.state = 'FAILED' and s.tries < ?
                     returning id
                     """, UUID.class, org, user, kind, day, NoticeRules.TRIES);

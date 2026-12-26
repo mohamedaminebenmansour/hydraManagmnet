@@ -7,10 +7,8 @@ import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
-import org.apache.poi.ss.usermodel.WorkbookFactory;
 import tn.hydra.exception.BadRequestException;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -43,7 +41,7 @@ public final class SheetRows {
     }
 
     private static List<List<String>> excel(byte[] data, int max) {
-        try (Workbook wb = WorkbookFactory.create(new ByteArrayInputStream(data))) {
+        try (Workbook wb = ExcelFile.open(data)) {
             Sheet sheet = wb.getSheetAt(0);
             DataFormatter fmt = new DataFormatter(Locale.FRANCE);
             List<List<String>> out = new ArrayList<>();
@@ -56,6 +54,8 @@ public final class SheetRows {
                 out.add(cells);
             }
             return out;
+        } catch (BadRequestException e) {
+            throw e;
         } catch (IOException | RuntimeException e) {
             throw new BadRequestException("FILE_UNREADABLE",
                     "Ce fichier Excel ne peut pas être lu. Enregistrez-le en .xlsx ou en CSV et réessayez.");

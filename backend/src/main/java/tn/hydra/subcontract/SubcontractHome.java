@@ -19,9 +19,11 @@ public class SubcontractHome {
     public record Todo(String code, long count, LocalDate oldest, UUID target) {}
 
     private final JdbcTemplate jdbc;
+    private final MaterialClock clock;
 
-    public SubcontractHome(JdbcTemplate jdbc) {
+    public SubcontractHome(JdbcTemplate jdbc, MaterialClock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +76,16 @@ public class SubcontractHome {
                   from sub_dispute d join sub_contract c on c.id = d.contract_id and c.archived_at is null
                  where d.org_id = ? and d.status = 'OPEN' and (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
                 """, (rs, n) -> todo("SUB_CONTESTED", rs.getLong(1), rs.getDate(2), rs.getString(3)), me.getOrgId(), owner, me.getId());
-        return java.util.stream.Stream.of(drafts, contested, decide, invoices).filter(t -> t.count() > 0).toList();
+        // T177, T178: days that a person asked to add to a contract, and days that we were late, not decided yet.
+        List<UUID> asked = new java.util.ArrayList<>();
+        List<LocalDate> since = new java.util.ArrayList<>();
+        jdbc.query("""
+                select d.contract_id, d.first_day from sub_day_added d join sub_contract c on c.id = d.contract_id and c.archived_at is null
+                 where d.org_id = ? and d.status = 'ASKED' and (? or hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_VALIDATE'))
+                """, rs -> { asked.add(rs.getObject(1, UUID.class)); since.add(rs.getDate(2).toLocalDate()); }, me.getOrgId(), owner, me.getId());
+        for (MaterialClock.Wait w : clock.toDecide(me.getOrgId(), me.getId(), owner)) { asked.add(w.contractId()); since.add(w.first()); }
+        Todo days = new Todo("SUB_DAYS", asked.size(), since.stream().min(LocalDate::compareTo).orElse(null), asked.stream().distinct().count() == 1 ? asked.getFirst() : null);
+        return java.util.stream.Stream.of(drafts, contested, decide, days, invoices).filter(t -> t.count() > 0).toList();
     }
 
     private static Todo todo(String code, long count, java.sql.Date oldest, String target) {

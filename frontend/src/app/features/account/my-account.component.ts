@@ -10,12 +10,13 @@ import { AccountService, MyProfile } from '@app/core/services/account.service';
 import { PasswordFieldComponent } from '@app/shared/password-field.component';
 import { PhoneCodeComponent } from '@app/shared/phone-code.component';
 import { NoticeChoiceComponent } from './notice-choice.component';
+import { PushChoiceComponent } from './push-choice.component';
 import { SecondStepComponent } from './second-step.component';
 import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/shared/hydra-design';
 
 @Component({
     selector: 'app-my-account',
-    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent, PhoneCodeComponent, SecondStepComponent],
+    imports: [FormsModule, ButtonModule, InputTextModule, DatePickerModule, DialogModule, NoticeChoiceComponent, PasswordFieldComponent, PhoneCodeComponent, PushChoiceComponent, SecondStepComponent],
     template: `
     <div class="account-page">
       <h1>Mon compte</h1>
@@ -137,6 +138,7 @@ import { roleVisual, projectRoleVisual, avatarGradient, initials } from '@app/sh
             <h2><i class="pi pi-mobile"></i> Application du téléphone</h2>
             <hydra-phone-code label="Connecter mon téléphone" kind="plain" />
           </section>
+          <section class="card"><app-push-choice /></section>
           <section class="card"><app-second-step /></section> <section class="card"><app-notice-choice /></section>
         </div>
       }

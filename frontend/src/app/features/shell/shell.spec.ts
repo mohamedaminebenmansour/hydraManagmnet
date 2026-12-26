@@ -73,7 +73,7 @@ describe('ShellComponent', () => {
   it('the journal is under the name of who sets nothing', async () => {
     await open(['AUDIT_VIEW'], '/');
     expect(all('app-side-nav .place span')).toEqual(['Accueil']);
-    expect(all('app-account-menu a')).toEqual(['Mon compte', 'Journal', 'À regarder']);
+    expect(all('app-account-menu a')).toEqual(['Mon compte', 'Journal', 'À regarder', 'Ma fiche']);
   });
 
   it('another page starts at its top, a filter keeps the position', async () => {

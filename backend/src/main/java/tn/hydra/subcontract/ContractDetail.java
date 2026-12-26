@@ -55,11 +55,15 @@ public class ContractDetail {
     private final OpeningQuery openings;
     private final TaxRates rates;
     private final ContractService contracts;
+    private final ContractFacts facts;
+    private final ContractDays days;
     private final StatementAnswers answers;
     private final tn.hydra.stock.holder.HandsQuery hands;
 
     public ContractDetail(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, AmendmentService amendments, ChargeService charges,
-                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands) {
+                          OpeningQuery openings, TaxRates rates, ContractService contracts, StatementAnswers answers, tn.hydra.stock.holder.HandsQuery hands, ContractFacts facts, ContractDays days) {
+        this.facts = facts;
+        this.days = days;
         this.answers = answers;
         this.hands = hands;
         this.contracts = contracts;
@@ -131,9 +135,18 @@ public class ContractDetail {
         BigDecimal room = a.advanceCap().subtract(a.advancePaid());
         Bon advance = rights.pay() && a.left().signum() <= 0 && room.signum() > 0 ? new Bon(room, "Avance — " + h.reference() + " — " + h.partyName()) : null;
         List<ChargeService.Candidate> handed = a.handed() == 0 ? List.of() : this.charges.handed(me, h);
-        return new Detail(h, a, sentence(h, a, validated, handed, opening), lines, atts, charges, pays, rights, bon, advance, validated, draft,
-                amendments.list(h.id()), handed, opening, opening == null ? List.of() : openings.notices(me, h, opening, pays),
+        return new Detail(h, a, said(me, h, sentence(h, a, validated, handed, opening)), lines, atts, charges, pays, rights, bon, advance, validated, draft,
+                amendments.list(me.getOrgId(), h.id()), handed, opening, opening == null ? List.of() : openings.notices(me, h, opening, pays),
                 rights.validate() && opening == null && atts.isEmpty(), last, rates.of(me.getOrgId(), h.id()), contracts.signed(me, h.id()));
+    }
+
+    /** T177: the days of the contract after the money, on the page and on the relevé: he reads the same end day as we do. */
+    private List<String> said(AppUser me, Header h, List<String> sentence) {
+        if (!contracts.signed(me, h.id())) return sentence;
+        java.time.LocalDate today = java.time.LocalDate.now(SubcontractAccess.TUNIS);
+        ContractDays.State s = days.state(h, ContractFacts.counting(facts.all(me.getOrgId(), h.id()), today), days.order(h.id()), days.added(me.getOrgId(), h.id()), today);
+        if (s != null) sentence.add(s.sentence());
+        return sentence;
     }
 
     /** The attachements in order, each with what it adds to the cumul of the ones before (validated ones only count as « before »). */

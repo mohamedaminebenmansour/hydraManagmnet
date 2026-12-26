@@ -1,6 +1,6 @@
 import { Route } from '@angular/router';
 import { ChainEffect, ChainStep } from '@app/core/services/chain.service';
-import { routes } from '../../app.routes';
+import { PAGES } from '../../app.pages';
 import { stepLink, wentText } from './chain-words';
 
 const step = (x: Partial<ChainStep>): ChainStep => ({ code: 'ORDER', state: 'DONE', count: 1, ref: null, date: null, person: null, role: null, amount: null, id: null, ...x });
@@ -22,7 +22,7 @@ describe('Words of the chain (T71)', () => {
   });
 
   it('every link opens a page that exists', () => {
-    const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
+    const pages: Route[] = PAGES;
     for (const code of ['ORDER', 'DELIVERY', 'INVOICE', 'VISA', 'PAYMENT'] as const) {
       const link = stepLink(step({ code, id: 'x' })).link!;
       expect(pages.some(r => new RegExp('^/' + (r.path ?? '').replace(/:\w+/g, '[^/]+') + '$').test(link))).withContext(link).toBeTrue();

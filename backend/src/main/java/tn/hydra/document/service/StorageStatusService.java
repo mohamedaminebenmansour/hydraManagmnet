@@ -35,9 +35,13 @@ public class StorageStatusService {
             throw new AccessDeniedException("Réservé au propriétaire du compte");
         // Same property as LocalFileStorage / S3FileStorage (missing = local).
         String type = "s3".equalsIgnoreCase(env.getProperty("hydra.storage.type", "local").trim()) ? "s3" : "local";
-        boolean devOrTest = Arrays.stream(env.getActiveProfiles())
-                .anyMatch(p -> p.equalsIgnoreCase("dev") || p.equalsIgnoreCase("test"));
-        return new StorageStatus(type, "s3".equals(type) || devOrTest
-                || env.getProperty("hydra.storage.persistent", Boolean.class, false));
+        return new StorageStatus(type, lasts());
+    }
+
+    /** Files survive a redeploy: what is kept nowhere else may be moved there (T186). */
+    public boolean lasts() {
+        return "s3".equalsIgnoreCase(env.getProperty("hydra.storage.type", "local").trim())
+                || Arrays.stream(env.getActiveProfiles()).anyMatch(p -> p.equalsIgnoreCase("dev") || p.equalsIgnoreCase("test"))
+                || env.getProperty("hydra.storage.persistent", Boolean.class, false);
     }
 }

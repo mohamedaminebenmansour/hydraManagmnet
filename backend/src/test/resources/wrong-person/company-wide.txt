@@ -1,0 +1,18 @@
+# T188. Addresses of the whole company: whoever has the right sees every chantier there, by decision. address = why.
+# A new line here is a decision of the owner, not a way to make the test green.
+GET /api/bank/lines = the lines of a bank account belong to the company (BANK_READ)
+GET /api/cash/insight/alert-rules = the smallest amount of each account is a setting of the company (ORG_SETTINGS)
+PUT /api/cash/insight/alert-rules = the same page, after it is saved
+GET /api/cash/insight/forecast = the bank forecast counts all the money; the line typed for a chantier the person does not see comes without its chantier
+GET /api/company-start = « Mise en route » of the company says which chantiers have no bordereau (ORG_SETTINGS)
+GET /api/company/groupements = the groupements are papers of the company; only the id of the market's chantier is there, never its name
+GET /api/company/groupements/{id} = the same record
+POST /api/company/groupements/{id}/archiver = the settings of the company (ORG_SETTINGS)
+GET /api/controls/passes = who went on in spite of a warning, for who sets the controls (ORG_SETTINGS)
+GET /api/machines = a machine goes from chantier to chantier; a stop on a chantier the person does not see comes without the name of the chantier
+GET /api/machines/{id} = the same record
+GET /api/tax-rates/targets = where a rate of tax is used, for who changes the rates (ORG_SETTINGS)
+GET /api/users = the people of the company and their chantiers, for who manages the people
+GET /api/users/{id} = the same record
+GET /api/users/{id}/held = what a person holds before leaving, for who manages the people
+GET /api/withholdings = the withholding to pay to the State is one amount for the company

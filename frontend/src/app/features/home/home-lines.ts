@@ -84,6 +84,8 @@ export const KINDS: Record<string, Kind> = {
     date: 'La plus ancienne :', opens: l => l.target ? ['/sous-traitants/' + l.target] : ['/sous-traitants'] },
   SUB_DECIDE: { icon: 'team', one: 'Sous-traitant : déduction à décider', many: 'Sous-traitants : déductions à décider',
     date: 'La plus ancienne :', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'deductions' }] : ['/sous-traitants', { state: 'TO_DECIDE' }] },
+  SUB_DAYS: { icon: 'team', one: 'Sous-traitant : jours à ajouter à décider', many: 'Sous-traitants : jours à ajouter à décider',
+    date: 'Depuis le', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'contrat' }] : ['/sous-traitants'] },
   SUB_INVOICE: { icon: 'document', one: 'Sous-traitant : facture à rattacher', many: 'Sous-traitants : factures à rattacher',
     detail: () => 'Dire pour quelle situation elle est', opens: l => l.target ? ['/sous-traitants/' + l.target, { onglet: 'attachements' }] : ['/sous-traitants'] },
   START_CHECK: { icon: 'start', one: 'Solde de départ à vérifier', many: 'Soldes de départ à vérifier',
@@ -98,6 +100,10 @@ export const KINDS: Record<string, Kind> = {
     detail: () => 'Avance, prix, intérêts, indemnité ou travaux en plus', opens: l => ['/a-reclamer', (l.target ? { reclamation: l.target } : { state: 'FOUND,TO_ASK,LATE' }) as Record<string, string>] },
   EXTRA_PRICE: { icon: 'price', one: 'Travail en plus sans prix', many: 'Travaux en plus sans prix',
     detail: () => 'Sans prix, il ne peut pas être demandé au client', opens: (l, can) => can(PERM.EXTRA_WRITE) ? ['/travaux-en-plus', (l.target ? { travail: l.target } : { state: 'TO_PRICE' }) as Record<string, string>] : ['/a-reclamer'] },
+  TROUBLE: { icon: 'info', one: 'Souci dans HYDRA, à lire', many: 'Soucis dans HYDRA, à lire',
+    date: 'Le plus ancien :', opens: () => ['/soucis', {}] },
+  SOUND_STUCK: { icon: 'voice', one: 'Voix du chantier qui ne va pas dans le stockage', many: 'Voix du chantier qui ne vont pas dans le stockage',
+    detail: () => 'Rien n\'est perdu : elles s\'écoutent', opens: () => ['/a-ecouter', { reglage: '1' }] },
   PHONE_SILENT: { icon: 'late', one: 'Téléphone de chantier sans nouvelles', many: 'Téléphones de chantier sans nouvelles',
     date: 'Dernier contact le', opens: () => ['/entreprise', { onglet: 'connexion' }] },
   SITE_TEST_CHECK: { icon: 'test', one: 'Essai du chantier à vérifier', many: 'Essais du chantier à vérifier',
@@ -133,9 +139,12 @@ export function waitText(iso: string, today = new Date()): string {
   return days <= 0 ? 'Arrivé aujourd\'hui' : days === 1 ? 'Attend depuis hier' : `Attend depuis ${days} jours`;
 }
 
-/** One action: the action itself. Several: « À faire » with only this kind, so the number is the number of rows. */
+/** T189: the page where the work is done, with the same rows as « À faire »: one page less for the office and the storekeeper. */
+const MANY: Record<string, string> = { SITE_NEED: '/besoins', VOICE: '/a-ecouter' };
+
+/** One action: the action itself. Several: the page of the work, or « À faire » with only this kind, so the number is the number of rows. */
 function action(l: HomeLine, can: Can): Target {
-  if (l.count > 1) return ['/mes-actions', { type: l.code }];
+  if (l.count > 1) return MANY[l.code] ? [MANY[l.code], { view: 'todo' }] : ['/mes-actions', { type: l.code }];
   const a = { subjectType: l.code, stepInstanceId: l.stepInstanceId ?? '', instanceId: l.instanceId ?? '', subjectId: l.target ?? '' };
   const [link, params] = actionTarget(a, can);
   return [link.join('/'), params];

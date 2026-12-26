@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * T159 (docs/modules/cash/dossier.md DO1 to DO7): every step of the story of one record: who, when, which paper, how long it waited. Reads only.
@@ -39,8 +40,9 @@ public class DossierQuery {
 
     public record Paper(UUID id, String name, String type) {}
 
-    /** state: DONE, WAIT, REFUSED. waited: days between its first act and its last one, or until today while it waits. after: days since the step before. */
-    public record Step(Kind kind, UUID id, String title, String ref, String party, LocalDate date, BigDecimal amount, String state, List<Act> acts, List<Paper> papers, Integer waited, Integer after) {}
+    /** state: DONE, WAIT, REFUSED. sounds: of a message of the site, played on its own address (/api/voices). waited: days between its first act and its last one, or until today while it waits. after: days since the step before. */
+    public record Step(Kind kind, UUID id, String title, String ref, String party, LocalDate date, BigDecimal amount, String state, List<Act> acts, List<Paper> papers, List<UUID> sounds,
+                       Integer waited, Integer after) {}
 
     /** hidden: true when at least one step is not for this person. */
     public record Page(Kind kind, UUID id, String title, String project, String party, BigDecimal amount, List<Step> steps, boolean hidden) {}
@@ -48,45 +50,64 @@ public class DossierQuery {
     private record Row(Kind kind, UUID id, String title, String ref, String party, String project, LocalDate date, BigDecimal amount, String state, boolean seen) {}
 
     /** The rows of each kind; an entry has the rule of its own list (SiteEntryQuery: the photo of an invoice shows prices). Same columns: id, title, ref, party, project, day, amount, state, seen. */
-    private static final Map<Kind, String> ROWS = Map.of(
+    private static final Map<Kind, String> ROWS = Map.ofEntries(Map.entry(
+            Kind.MESSAGE, """
+                    select x.id, 'Message du chantier' as title, null::text as ref, hydra_speaker(coalesce(u.full_name, u.email), t.name, x.sender_name) as party, x.project_id, (x.said_at at time zone 'Africa/Tunis')::date as day,
+                           null::numeric as amount, case x.status when 'OPEN' then 'WAIT' when 'ASKED' then 'WAIT' when 'CLOSED' then 'REFUSED' else 'DONE' end as state, hydra_sees_message(x.id, ?) and %8$s as seen
+                      from site_message x left join app_user u on u.id = x.sender_id left join party t on t.id = x.party_id"""), Map.entry(
+            Kind.NEED, """
+                    select x.id, 'Demande du chantier' as title, concat_ws(' ', trim(to_char(x.quantity, 'FM999999990.999'), '.'), x.unit, x.what) as ref, t.name as party, x.project_id,
+                           (x.created_at at time zone 'Africa/Tunis')::date as day, null::numeric as amount,
+                           case x.state when 'DONE' then 'DONE' when 'REFUSED' then 'REFUSED' when 'CANCELLED' then 'REFUSED' else 'WAIT' end as state, hydra_sees_request(x.id, ?) as seen
+                      from site_request_now x left join party t on t.id = x.party_id"""), Map.entry(
             Kind.ENTRY, """
                     select x.id, case x.kind when 'PAPER' then case x.paper_kind when 'INVOICE' then 'Facture photographiée' when 'DELIVERY' then 'Bon de livraison photographié' else 'Papier déposé' end
                                  when 'CASH' then 'Ticket du chantier' when 'RECEPTION' then 'Réception vue sur le chantier' else 'Travail du chantier' end as title,
                            x.paper_ref as ref, x.party_name as party, x.project_id, (x.captured_at at time zone 'Africa/Tunis')::date as day, x.amount,
                            case x.status when 'PENDING' then 'WAIT' when 'REFUSED' then 'REFUSED' else 'DONE' end as state,
                            x.author_id = ? or %7$s or (hydra_sees_project(x.project_id, ?, 'FIELD_CHECK') and %1$s and (x.paper_kind is distinct from 'INVOICE' or %5$s)) as seen
-                      from site_entry x""",
+                      from site_entry x"""), Map.entry(
             Kind.ORDER, """
                     select x.id, 'Commande' as title, coalesce(x.number, x.reference) as ref, t.name as party, x.project_id, coalesce(x.ordered_at::date, x.created_at::date) as day, null::numeric as amount,
                            case x.status when 'DRAFT' then 'WAIT' when 'PENDING_APPROVAL' then 'WAIT' when 'CANCELLED' then 'REFUSED' else 'DONE' end as state, hydra_sees_project(x.project_id, ?, 'PURCHASE_READ') and %2$s as seen
-                      from purchase_order x left join party t on t.id = x.supplier_party_id""",
+                      from purchase_order x left join party t on t.id = x.supplier_party_id"""), Map.entry(
             Kind.DELIVERY, """
                     select x.id, 'Livraison' as title, x.reference as ref, t.name as party, x.project_id, coalesce(x.delivered_on, x.received_at::date, x.created_at::date) as day, null::numeric as amount,
                            case x.status when 'DRAFT' then 'WAIT' when 'CANCELLED' then 'REFUSED' else 'DONE' end as state, hydra_sees_project(x.project_id, ?, 'STOCK_VIEW') and %3$s as seen
-                      from bon_livraison x left join party t on t.id = x.supplier_party_id""",
+                      from bon_livraison x left join party t on t.id = x.supplier_party_id"""), Map.entry(
             Kind.CONTRACT, """
                     select x.id, 'Contrat du sous-traitant' as title, x.reference as ref, t.name as party, x.project_id, coalesce(x.signed_on, x.created_at::date) as day, null::numeric as amount,
                            'DONE' as state, hydra_sees_project(x.project_id, ?, 'SUBCONTRACT_READ') and %4$s as seen
-                      from sub_contract x left join party t on t.id = x.party_id""",
+                      from sub_contract x left join party t on t.id = x.party_id"""), Map.entry(
             Kind.ATTACHMENT, """
                     select x.id, 'Attachement' as title, 'n° ' || x.number as ref, t.name as party, c.project_id, x.period_end as day, null::numeric as amount,
                            case x.status when 'VALIDATED' then 'DONE' else 'WAIT' end as state, hydra_sees_project(c.project_id, ?, 'SUBCONTRACT_READ') and %4$s as seen
-                      from sub_attachment x join sub_contract c on c.id = x.contract_id left join party t on t.id = c.party_id""",
+                      from sub_attachment x join sub_contract c on c.id = x.contract_id left join party t on t.id = c.party_id"""), Map.entry(
             Kind.INVOICE, """
                     select x.id, 'Facture' as title, x.reference as ref, t.name as party, x.project_id, x.invoice_date as day, x.amount_ttc as amount,
                            case x.status when 'DRAFT' then 'WAIT' when 'CANCELLED' then 'REFUSED' else 'DONE' end as state, hydra_sees_project(x.project_id, ?, 'INVOICE_READ') and %5$s as seen
-                      from facture x left join party t on t.id = x.supplier_party_id""",
+                      from facture x left join party t on t.id = x.supplier_party_id"""), Map.entry(
             Kind.PAYMENT, """
                     select x.id, case x.movement_type when 'OUT' then 'Paiement' when 'IN' then 'Entrée d''argent' else 'Transfert' end as title, coalesce(x.number, x.payment_ref) as ref, t.name as party,
                            x.project_id, x.movement_date as day, x.amount, case when x.status = 'VOID' or exists (select 1 from cash_movement r where r.reverses_id = x.id and r.status = 'POSTED') then 'REFUSED'
                                 when x.status in ('DRAFT', 'IN_TRANSIT') then 'WAIT' else 'DONE' end as state,
                            hydra_sees_money(x.project_id, x.from_pot_id, x.to_pot_id, x.created_by, ?) and (%6$s or x.created_by = ?) as seen
-                      from cash_movement x left join party t on t.id = x.party_id""");
+                      from cash_movement x left join party t on t.id = x.party_id"""));
 
     /** Who did what: record, word, person, hour, note. One parameter: the ids of every step. */
     private static final String ACTS = """
             select a.id, a.what, coalesce(u.full_name, u.email, a.name), a.at at time zone 'Africa/Tunis', a.note from (
-              select id, 'Envoyé du chantier' as what, author_id as who, null::text as name, received_at as at, nullif(trim(note), '') as note from site_entry
+              select m.id, 'Dit' as what, m.sender_id as who, hydra_speaker(null, t.name, m.sender_name) as name, least(m.said_at, m.created_at) as at, null as note from site_message m left join party t on t.id = m.party_id
+              union all select id, 'Ajouté dans HYDRA', added_by, null, created_at, null from site_message where source <> 'SAID'
+              union all select id, 'Pris en main', heard_by, null, heard_at, null from site_message where heard_at is not null
+              union all select id, 'Terminé', ended_by, null, ended_at, end_reason from site_message where ended_at is not null
+              union all select id, 'Demandé', asked_by, null, created_at, note from site_request
+              union all select i.subject_id, coalesce(nullif(s.name, ''), 'Accord'), s.completed_by, null, s.completed_at, s.comment from process_instance i join process_step_instance s on s.instance_id = i.id
+                         where i.subject_type = 'SITE_REQUEST' and s.completed_at is not null and s.status <> 'SKIPPED'
+              union all select request_id, case kind when 'EXIT' then 'Donné du dépôt' when 'TRANSFER' then 'Envoyé au chantier' when 'ORDER' then 'Commande préparée' when 'DAY' then 'Prévu' else 'Terminé avec un mot' end,
+                               created_by, null, created_at, words from site_request_act
+              union all select id, case status when 'REFUSED' then 'Refusée' else 'Retirée' end, ended_by, null, ended_at, end_reason from site_request where ended_at is not null
+              union all select id, 'Envoyé du chantier', author_id, null, received_at, nullif(trim(note), '') from site_entry
               union all select id, case status when 'REFUSED' then 'Refusé' else 'Accepté' end, decided_by, null, decided_at, refuse_reason from site_entry where decided_at is not null
               union all select id, 'Saisie', created_by, null, created_at, null from purchase_order
               union all select id, 'Saisie', created_by, null, created_at, null from bon_livraison
@@ -106,13 +127,14 @@ public class DossierQuery {
               union all select id, 'Annulé', voided_by, null, voided_at, void_reason from cash_movement where voided_at is not null
               union all select r.reverses_id, 'Corrigé par une écriture inverse', r.created_by, null, r.created_at, coalesce(r.note, r.label) from cash_movement r where r.reverses_id is not null and r.status = 'POSTED'
               union all select movement_id, 'Vu sur le relevé de la banque', null, 'Banque', max(seen_on)::timestamp at time zone 'Africa/Tunis', null from bank_seen where seen_on is not null group by movement_id
-            ) a left join app_user u on u.id = a.who where a.id = any (?) and a.at is not null order by a.at, a.what
+            ) a left join app_user u on u.id = a.who where a.id = any (?) and a.at is not null order by a.at, a.what <> 'Dit', a.what
             """;
 
     /** The papers of each step, the voice of the site left out. */
     private static final String PAPERS = """
             select z.id, z.doc, z.file_name, z.mime_type from (select distinct on (p.id, p.doc) p.id, p.doc, r.file_name, r.mime_type, p.n from (
               select entry_id as id, document_id as doc, 1 as n from site_media where kind = 'PHOTO'
+              union all select message_id, document_id, 1 from site_message_part where document_id is not null union all select request_id, document_id, 1 from site_request_photo
               union all select id, document_id, 1 from purchase_order union all select id, document_id, 1 from bon_livraison union all select id, document_id, 1 from facture
               union all select contract_id, contract_document_id, 1 from sub_contract_check union all select contract_id, approval_document_id, 2 from sub_contract_check
               union all select id, document_id, 1 from cash_movement union all select movement_id, document_id, 2 from cash_movement_document
@@ -121,6 +143,8 @@ public class DossierQuery {
               join lateral (select file_name, mime_type from document_revision where document_id = d.id order by id limit 1) r on true
             where p.id = any (?) order by p.id, p.doc, p.n) z order by z.id, z.n
             """;
+
+    private static final String SOUNDS = "select message_id, id from site_message_part where playable and message_id = any (?) order by position";
 
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
@@ -142,6 +166,8 @@ public class DossierQuery {
         Row self = rows(auth, me, kind, List.of(id)).stream().filter(Row::seen).findFirst().orElseThrow(DossierQuery::notFound);
         Found f = links.of(me.getOrgId(), kind, id);
         List<Row> all = new ArrayList<>();
+        all.addAll(rows(auth, me, Kind.MESSAGE, f.messages));
+        all.addAll(rows(auth, me, Kind.NEED, f.needs));
         all.addAll(rows(auth, me, Kind.CONTRACT, f.contracts));
         all.addAll(rows(auth, me, Kind.ORDER, f.orders));
         List<Row> entries = rows(auth, me, Kind.ENTRY, f.entries);
@@ -161,13 +187,16 @@ public class DossierQuery {
         jdbc.query(PAPERS, rs -> {
             papers.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(new Paper(rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4)));
         }, me.getOrgId(), ids);
+        Map<UUID, List<UUID>> sounds = new HashMap<>();
+        jdbc.query(SOUNDS, rs -> { sounds.computeIfAbsent(rs.getObject(1, UUID.class), k -> new ArrayList<>()).add(rs.getObject(2, UUID.class)); }, (Object) ids);
         List<Step> steps = new ArrayList<>();
         LocalDateTime before = null;
         for (Row r : seen) {
             List<Act> his = acts.getOrDefault(r.id(), List.of());
             LocalDateTime first = his.isEmpty() ? null : his.getFirst().at(), last = his.isEmpty() ? null : his.getLast().at();
             Integer waited = first == null ? null : days(first, "WAIT".equals(r.state()) ? LocalDateTime.now(TUNIS) : last), after = before == null || first == null ? null : days(before, first);
-            steps.add(new Step(r.kind(), r.id(), r.title(), r.ref(), r.party(), r.date(), r.amount(), r.state(), his, papers.getOrDefault(r.id(), List.of()), waited, after));
+            steps.add(new Step(r.kind(), r.id(), r.title(), r.ref(), r.party(), r.date(), r.amount(), r.state(), his, papers.getOrDefault(r.id(), List.of()),
+                    sounds.getOrDefault(r.id(), List.of()), waited, after));
             if (last != null) before = last;
         }
         return new Page(kind, id, self.title() + (self.ref() == null ? "" : " " + self.ref()), self.project(), self.party(), self.amount(), steps, seen.size() < all.size());
@@ -191,7 +220,8 @@ public class DossierQuery {
 
     private List<Row> rows(Authentication auth, AppUser me, Kind kind, Collection<UUID> ids) {
         if (ids.isEmpty()) return List.of();
-        String sql = ROWS.get(kind).formatted(can(auth, "FIELD_CHECK"), can(auth, "PURCHASE_READ"), can(auth, "STOCK_VIEW"), can(auth, "SUBCONTRACT_READ"), can(auth, "INVOICE_READ"), can(auth, "CASH_READ"), Boolean.TRUE.equals(me.getIsOwner()) ? "true" : "false");
+        String sql = ROWS.get(kind).formatted(can(auth, "FIELD_CHECK"), can(auth, "PURCHASE_READ"), can(auth, "STOCK_VIEW"), can(auth, "SUBCONTRACT_READ"), can(auth, "INVOICE_READ"), can(auth, "CASH_READ"), Boolean.TRUE.equals(me.getIsOwner()) ? "true" : "false",
+                Stream.of("FIELD_CREATE", "VOICE_LISTEN", "STOCK_MOVE", "PURCHASE_WRITE").anyMatch(p -> "true".equals(can(auth, p))) ? "true" : "false");
         List<Object> args = new ArrayList<>(java.util.Collections.nCopies((int) sql.chars().filter(c -> c == '?').count(), me.getId()));
         args.add(me.getOrgId());
         args.add(ids.toArray(UUID[]::new));

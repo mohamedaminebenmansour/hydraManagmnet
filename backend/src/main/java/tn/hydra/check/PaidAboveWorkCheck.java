@@ -63,6 +63,7 @@ class PaidAboveWorkCheck implements Check {
         add(left, "Retenue de garantie", a.retention().negate());
         add(left, "Fournitures données", a.supplied().negate());
         add(left, "Payé pour son compte", a.paidForHim().negate());
+        if (a.late().signum() != 0) add(left, "Retard", a.late().negate());
         add(left, "Plafond d'avance du contrat", a.advanceCap());
         List<Proof> right = d.payments().stream().filter(p -> !"COVERED".equals(p.state()))
                 .map(p -> p.id() == null ? new Proof("Situation de départ", p.label(), p.date(), p.amount(), page)

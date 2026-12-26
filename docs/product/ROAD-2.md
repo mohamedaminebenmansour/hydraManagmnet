@@ -39,7 +39,7 @@ So the twenty steps follow one sentence of the owner: *the data comes to the off
 | The voice becomes words, then data, by itself | Not now. The published error rates for Tunisian speech are about one word in three, and quantities were never measured. A wrong « 110 » is a wrong order. D160 stands. Keep the sound beside each corrected request: this is the test material for later (T181), if the owner lifts D160 and people consent |
 | HYDRA reads the WhatsApp **group** | Impossible the clean way: Meta does not give groups to the connected number. Tools that read the phone's WhatsApp break its rules and can lose the number. Never |
 | Record the calls | Never. « Noter un appel » is one line |
-| Subcontractor's own account | Still later. A link without a password (T180) after three of them ask |
+| Subcontractor's own account | Still later. A link without a password (T180, step 36) after three of them ask |
 | A web page that works without network | No. The phone app does it already. Two offline systems = two ways to lose data |
 
 ## 3. The twenty steps
@@ -66,7 +66,7 @@ Same recipe and same « finished » as `ROAD.md` §5. One step = one branch. Dat
 | 34 | Before the work, before the month closes: what is missing | T42 | B | 22 Feb | — |
 | 35 | *Kept empty*: faults of the month, most frequent first | T193 | both | 28 Feb | the trial |
 | | **Block C. Less typing, more truth, after the month** | | | | |
-| 36 | The company's WhatsApp number brings the voices alone | T195 | B | March | owner, lawyer, a number |
+| 36 | The personal link of a subcontractor: he speaks, he sees the answer, without a password | T180 | B | March | three subcontractors who want it, the lawyer |
 | 37 | Material and fuel: given against laid | T41 | B | March | — |
 | 38 | Margin per price: sold, bought, left | T39 | A | March | T26 if the client is a main contractor |
 | 39 | The issued invoice, to the end | T35 S2 | A | March | accountant K-08, K-10 to K-12 |
@@ -179,12 +179,10 @@ Close the month of the trial with « Valider le mois », beside the Excel. Read 
 ---
 ## 6. Block C, after the month
 
-### Step 36 — The WhatsApp number (T195)
-**Start only when** the trial shows that people add voices by hand every day, the lawyer has answered (information of the senders, delay of keeping), and the owner has a number and a Meta business account.
-**Do**: a fifth door into `VoiceIntake`, nothing else changes. Meta calls our address → signature checked on the **raw** body → id of the message kept (sent twice = one) → answered at once → the sound fetched by the clock (its address lives 5 minutes, the sound 7 days), so an outage under 7 days loses nothing.
-**Rules**: WN1 an unknown number arrives in « Qui parle ? », tied once by a person. WN2 the chantier is proposed, never guessed alone when the person has two. WN3 one automatic answer at most: « Bien reçu »; the text is the company's, and it can be off. WN4 groups do not work: say it on the page. WN5 the token is stored encrypted, in Réglages, one per company, never shown again. WN6 cost shown before turning on: receiving is free, answers are paid beyond the free ones; **read Meta's price page again that day**.
-**Done**: tests with Meta's example calls, a false signature refused, the same call ten times = one message, a sound over the size said to the office.
-**Do not write**: any tool that drives WhatsApp Web.
+### Step 36 — The personal link of a subcontractor (T180)
+**Start only when** three subcontractors want it, and the lawyer has answered (information of the person, delay of keeping, what a link without a password may show).
+**Do**: he opens his link on his phone, presses « Dire », speaks, and sees the answer: « Envoyé », « Écouté par … », what it became. No password, no application. The message goes through `VoiceIntake` like the others.
+**Not decided yet**, to write in its own document before any code: how long a link lives, how it is taken back, what is shown when it is sent to somebody else. Never an amount, never the message of another person.
 
 ### Step 37 — Given against laid (T41, W-06, W-07, W-17)
 Per subcontractor and article: given (T144) − returned − laid (attachement × need of one unit) = to explain. Fuel: litres against machine hours. A tolerance per family, a setting. It says « à expliquer », never « volé ». **Done**: same figure as « Chez qui ? » to the unit.
@@ -201,8 +199,17 @@ Read `docs/modules/sales/spec.md`. Only with the accountant's **written** answer
 
 ---
 ## 7. What waits, on purpose
-Speech into words (T181: D160, consent, measure on our sounds first) · personal link of a subcontractor (T180) · catalogue C2 and C3 (T137, T139: when the trial shows many names for one thing) · tenders (T36) · network map (T89, T90) · workers by name and pay (step 5 of the app) · accountant's register of material (T145) · hire contract facts · loans between subcontractors · iPhone app.
+Speech into words (T181: D160, consent, measure on our sounds first) · catalogue C2 and C3 (T137, T139: when the trial shows many names for one thing) · tenders (T36) · network map (T89, T90) · workers by name and pay (step 5 of the app) · accountant's register of material (T145) · hire contract facts · loans between subcontractors · iPhone app.
 A new idea goes here, not in the step in progress.
+
+### The automatic WhatsApp number (T195), taken out of step 36 on 26/12/2026 (D304)
+« Dire » is the main door. This one waits until the count « Par où le chantier parle » of « L'essai » shows that it is needed.
+**Start only when** the count shows that people add WhatsApp voices by hand every day, the lawyer has answered (information of the senders, delay of keeping), and the owner has a number and a Meta business account.
+**Do**: a fifth door into `VoiceIntake`, nothing else changes. Meta calls our address → signature checked on the **raw** body → id of the message kept (sent twice = one) → answered at once → the sound fetched by the clock (its address lives 5 minutes, the sound 7 days), so an outage under 7 days loses nothing.
+**Rules**: WN1 an unknown number arrives in « Qui parle ? », tied once by a person. WN2 the chantier is proposed, never guessed alone when the person has two. WN3 one automatic answer at most: « Bien reçu »; the text is the company's, and it can be off. WN4 groups do not work: say it on the page. WN5 the token is stored encrypted, in Réglages, one per company, never shown again. WN6 cost shown before turning on: receiving is free, answers are paid beyond the free ones; **read Meta's price page again that day**.
+**Done**: tests with Meta's example calls, a false signature refused, the same call ten times = one message, a sound over the size said to the office.
+**Do not write**: any tool that drives WhatsApp Web.
+
 
 ## 8. The prompt for the other account
 Give it as it is, after both branches are merged.

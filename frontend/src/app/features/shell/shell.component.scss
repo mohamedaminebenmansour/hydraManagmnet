@@ -24,6 +24,14 @@ app-account-menu { margin-left: auto; }
 .todo.bad { color: var(--hy-bad); }
 .todo:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
 
+/* T189: at the end of each page, one press. It takes no room above the work. */
+.trouble {
+  display: flex; align-items: center; gap: var(--hy-2); min-height: var(--hy-touch); margin: var(--hy-5) auto 0; padding: 0 var(--hy-3); border: 0; border-radius: var(--hy-r);
+  background: none; color: var(--hy-ink-2); font: 500 var(--hy-text-s)/1.3 var(--hy-font); cursor: pointer;
+}
+.trouble:hover { color: var(--hy-ink); text-decoration: underline; }
+.trouble:focus-visible { outline: 3px solid var(--hy-focus); outline-offset: 2px; }
+
 main { flex: 1; min-width: 0; padding: var(--hy-5); outline: 0; }
 .groups { margin-bottom: var(--hy-4); }
 .tabs { margin: calc(-1 * var(--hy-3)) 0 var(--hy-4); }
@@ -53,4 +61,4 @@ main { flex: 1; min-width: 0; padding: var(--hy-5); outline: 0; }
   main { padding: var(--hy-4) var(--hy-3) calc(72px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { aside { transition: none; } }
-@media print { aside, header, .bottom, .groups, .tabs { display: none; } }
+@media print { aside, header, .bottom, .groups, .tabs, .trouble { display: none; } }

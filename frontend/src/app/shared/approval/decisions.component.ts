@@ -54,7 +54,7 @@ import { ACT, nameOf, said, sumText } from './decision-words';
     :host { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-3); }
     h2 { margin: 0; font-size: var(--hy-text-l); }
     h2 span { color: var(--hy-ink-2); }
-    .card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
+    .card { container-type: inline-size; border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); background: var(--hy-surface); overflow: hidden; }
     p { margin: 0; }
     .group { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2) var(--hy-3); color: var(--hy-ink-2); }
     .said:empty { display: none; }

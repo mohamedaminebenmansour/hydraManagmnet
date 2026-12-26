@@ -135,7 +135,7 @@ export class PayablesComponent {
     this.error.set(false);
     this.pending = this.payables.toPay(toApiParams(q)).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
-        this.rows.set(page.items.map(r => ({ ...r, given: r.paid == null ? null : r.paid + (r.inProgress ?? 0), paper: r.kind === 'INVOICE' ? r.reference ?? 'Facture sans n°' : `${r.reference} · facture à recevoir` })));
+        this.rows.set(page.items.map(r => ({ ...r, given: r.paid == null ? null : r.paid + (r.inProgress ?? 0), paper: r.kind === 'INVOICE' ? r.reference ?? 'Facture sans n°' : `${r.reference} · facture à recevoir` + (r.note ? ` · ${r.note.replace(/(\d) (?=\d{3})/g, '$1\u00a0')}` : '') })));
         this.total.set(page.total);
         this.totalLeft.set(page.totalLeft);
         this.waiting.set(page.waiting);

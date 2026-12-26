@@ -26,7 +26,9 @@
       "step": null,
       "reasonCode": null,
       "reasonNote": null,
-      "reasonVoice": false
+      "reasonVoice": false,
+      "reasonVoiceErased": false,
+      "message": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000015",
@@ -52,7 +54,9 @@
       "step": null,
       "reasonCode": null,
       "reasonNote": null,
-      "reasonVoice": false
+      "reasonVoice": false,
+      "reasonVoiceErased": false,
+      "message": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000017",
@@ -78,7 +82,9 @@
       "step": null,
       "reasonCode": null,
       "reasonNote": null,
-      "reasonVoice": false
+      "reasonVoice": false,
+      "reasonVoiceErased": false,
+      "message": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000018",
@@ -104,7 +110,97 @@
       "step": "IN_TRANSIT",
       "reasonCode": null,
       "reasonNote": null,
-      "reasonVoice": false
+      "reasonVoice": false,
+      "reasonVoiceErased": false,
+      "message": null
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000019",
+      "kind": "MESSAGE",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "state": "PENDING",
+      "stateLabel": null,
+      "capturedAt": "2026-12-24T07:58:00Z",
+      "decidedAt": null,
+      "decidedBy": null,
+      "reason": null,
+      "result": null,
+      "note": "Pour demain matin",
+      "partyName": null,
+      "paperRef": null,
+      "quantity": null,
+      "uom": null,
+      "amount": null,
+      "articleId": null,
+      "article": null,
+      "correctsId": null,
+      "files": [
+        "00000000-0000-4000-8000-000000000029"
+      ],
+      "step": null,
+      "reasonCode": null,
+      "reasonNote": null,
+      "reasonVoice": false,
+      "reasonVoiceErased": false,
+      "message": {
+        "heard": true,
+        "heardBy": "Conducteur Exemple",
+        "asked": {
+          "voice": "00000000-0000-4000-8000-000000000039",
+          "words": "Quel diamètre ?",
+          "at": "2026-12-24T08:20:00Z",
+          "erased": false
+        },
+        "answer": null,
+        "became": [],
+        "closed": null
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "kind": "MESSAGE",
+      "projectId": "00000000-0000-4000-8000-0000000000a1",
+      "state": "ACCEPTED",
+      "stateLabel": null,
+      "capturedAt": "2026-12-24T07:59:00Z",
+      "decidedAt": "2026-12-24T08:30:00Z",
+      "decidedBy": "Conducteur Exemple",
+      "reason": null,
+      "result": null,
+      "note": null,
+      "partyName": "Voisin Exemple",
+      "paperRef": null,
+      "quantity": null,
+      "uom": null,
+      "amount": null,
+      "articleId": null,
+      "article": null,
+      "correctsId": null,
+      "files": [],
+      "step": null,
+      "reasonCode": null,
+      "reasonNote": null,
+      "reasonVoice": false,
+      "reasonVoiceErased": false,
+      "message": {
+        "heard": true,
+        "heardBy": "Conducteur Exemple",
+        "asked": null,
+        "answer": {
+          "voice": null,
+          "words": "Livré demain à 8 h",
+          "at": "2026-12-24T08:30:00Z",
+          "erased": false
+        },
+        "became": [
+          {
+            "kind": "NEED",
+            "title": "6 u Coude",
+            "state": "SERVE"
+          }
+        ],
+        "closed": null
+      }
     }
   ]
 }

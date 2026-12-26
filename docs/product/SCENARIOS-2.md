@@ -1,0 +1,504 @@
+# Scenarios of the steps of ROAD-2, played in the real application
+
+Server, database and browser, with an invented company: two chantiers, three subcontractors, one person per role. Each story is a program in `frontend/e2e/stories/`: it can be played again at any time.
+« What HYDRA did » is the answer of the application, so it is in French. The faults found, and how they were corrected, are under each table.
+
+To play one: start the server (8080) and the built front (3000) on an empty database, then `PGDATABASE=<name> node e2e/stories/<story>.mjs`. It writes its pictures and a table; `write-table.mjs` puts the table here.
+
+## Step 21 — One full day with the voice (T182)
+<!-- 21 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Bureau | adds the WhatsApp voice of ST-1 | Envoyé, pas encore écouté. | OK |
+| good | Bureau | one voice, two things: one request and one problem | 40 ML Tube DN 200 ; Panne d'engin : La pelle est en panne | OK |
+| good | HYDRA | the request made from the voice of ST-1 is for ST-1 | for ST-1 | OK |
+| good | Achat, then approvals | the request becomes an order of 40 ml at 50 | CONFIRMED | OK |
+| mistake | Chef de chantier | presses « Recevoir » twice | 1 delivery | OK |
+| mistake | Fournisseur | delivers 36, the paper says 40 | the gap is in the list of the buyer: 1 | OK |
+| mistake | Chef de chantier | receives 40 when 4 are left | Quantité reçue supérieure à la quantité commandée. Commandé : 40, déjà reçu : 36, cette réception : 40, restant possible : 4. | OK |
+| mistake | Fournisseur | invoices 60 ml, 40 were delivered | Tube DN 200 : Facturé 60, reçu 40 : 20 en trop. Écrivez pourquoi la facture est quand même validée. | OK |
+| mistake | Bureau | types the invoice FA-11 twice | 409 Cette facture existe déjà : n° FA-11 du 25/12/2026 pour le même fournisseur. Cette facture existe déjà : n° FA-11 du 25/12/2026 pour le même fournisseur. | OK |
+| mistake | Finance | presses « Demander le paiement » twice | 1 payment | OK |
+| good | Finance, then gérant | the invoice of 2 380 is paid | bank 47620 | OK |
+| good | HYDRA | the same amount on every page | to pay 0, out 2380, cost HT 2000 | OK |
+| good | Gérant | opens the payment and finds the voice that started it | Message du chantier → Demande du chantier → Commande → Livraison → Livraison → Facture → Paiement | OK |
+| good | Comptable externe | opens the same file | the voice is absent and the page says so | OK |
+| mistake | Métreur | validates himself the work he wrote | 403 Vous n'avez pas cette permission | OK |
+| good | ST-1 | lays 40 ml at 120 with the pipes we gave at 50 | left to pay him 5140.8 | OK |
+| mistake | Finance | wants to pay ST-1 in full before anybody decided about the pipes given to him | Reste dû à ce sous-traitant : 5 140,800 TND, puis 0,000 TND. 2 choses données à ce sous-traitant attendent une décision sur son contrat. Déduire laisse moins à payer. | OK |
+| good | Chef de projet | deducts the pipes given to ST-1 | given 2000, left to pay 3140.8 | OK |
+| good | Finance, then gérant | ST-1 is paid, his account is at zero | left 0, bank 44479.2 | OK |
+| good | Chef d'équipe | speaks in HYDRA | Envoyé, pas encore écouté. | OK |
+| mistake | Bureau 2 | adds the same voice a second time | already there: true | OK |
+| mistake | Bureau and Bureau 2 | open the same voice at the same second | 204 et 409 : Bureau Un s'occupe de ce message depuis le 25/12 à 17:07. Prenez-le à sa place si c'est nécessaire. | OK |
+| mistake | Chef d'équipe | the voice cannot be understood: a question goes back, the answer comes on the same message | Écouté par Bureau Un. | OK |
+| mistake | Bureau | types 100 valves for 10, withdraws the request, reopens the voice and makes it again | the request of 10 is made | OK |
+| mistake | Bureau | chooses the wrong chantier, then corrects | PRJ-A Conduite nord | OK |
+| mistake | Bureau | chooses ST-1 on a chantier where he does not work | Ce sous-traitant n'a pas de contrat sur ce chantier. | OK |
+| mistake | Nobody | listens for two days, and the listener is absent | late: 1, on the list of the others: true | OK |
+| technical | Bureau | sends a sound above 2 MB | Un des messages vocaux dépasse 2 Mo. Demandez-le en plusieurs morceaux. | OK |
+| technical | Bureau | sends a file renamed .ogg | « voix.ogg » n'est ni un message vocal ni une photo. | OK |
+| technical | Bureau | sends an empty file | Un des fichiers est vide. | OK |
+| technical | Bureau | the network stops while sending, then comes back | « Pas envoyé. Pas de connexion internet. Vérifiez le réseau, puis réessayez. » The file stayed on the page, sent once only. | OK |
+| technical | Gérant of another company | tries the addresses of the voice, its sound, its file and the request | 404, 404, 404, 404 | OK |
+| technical | Chef de chantier of another chantier | tries the addresses of the voice, its sound, its file and the request | 404, 404, 404, 404 | OK |
+| technical | Bureau 2 | the sign-in ends while typing | the password is asked over the page, « Il attend le béton pour demain » is still there, 1 call recorded | OK |
+| good | Gérant | reads in the history of the voice who did what | 200, 2899 letters | OK |
+<!-- /21 -->
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| « Le dossier » of a payment stopped at the order: the voice and the request were not in it | Two new first steps, the sound can be heard there (DO10) |
+| 100 typed for 10: the request could be withdrawn, but the voice was finished and nothing more could be made from it | « Rouvrir » on a finished message, written in the history (VO-16) |
+| The sign-in ends while somebody writes: the page « Se connecter » took the place of what was typed | The password is asked over the page; the refused act is then sent once, and nothing is typed again |
+| ST-1 could be paid in full while the pipes given to him were not deducted: the page of the payment said only « Reste dû » | It now says that two things wait for a decision (AS2b) |
+| « Commandé: 40.000, déjà reçu: 36.000 » | « Commandé : 40, déjà reçu : 36 » |
+
+**Not a fault, checked**: a person of the role Bureau reads the voices of every chantier. The ready role is made for the whole company; a chef de chantier of another chantier gets « not found ».
+
+**Not tried**: a real WhatsApp file from a real telephone (the sounds are made here, in the same format); the share menu of a real Android phone.
+
+## Step 27 — Every address tried by the wrong person (T188)
+<!-- 27 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef de projet | makes a version of the bordereau of his chantier | 200, « Version 1 » | OK |
+| good | Chef de projet | adds an ouvrage on his chantier | Lot commun R1 | OK |
+| good | Achat | imports an Excel of articles | the line « Bride DN 200 » is shown before it is saved | OK |
+| mistake | Gérant and Chef de projet | approve the same payment at the same second, one of them presses twice | 1 accepted; the others read « Cette étape a déjà été traitée par une autre personne. » | OK |
+| mistake | Chef de projet of PRJ-A | deletes an ouvrage of PRJ-B, where he does not work | 404 Chantier introuvable. | OK |
+| mistake | Chef de projet of PRJ-A | makes a version of the bordereau of PRJ-B | 404 Chantier introuvable. | OK |
+| mistake | Chef de projet of PRJ-A | opens the page of PRJ-B from a link somebody sent him | Chantier introuvable, ou vous ne le voyez pas. | OK |
+| mistake | Chef de chantier | types the address of the bank forecast | / | OK |
+| mistake | Finance | names who holds the money, which only the gérant and the direction do | 403 Vous n'avez pas cette permission | OK |
+| mistake | Gérant | gives a holder to a bank account | 400 Un compte bancaire n'a pas de porteur. | OK |
+| mistake | Bureau 2, who left the company | goes on with the page still open | 401 | OK |
+| technical | Achat | gives an Excel of 60 KB that becomes 60 MB once opened | Ce fichier Excel a trop de lignes pour HYDRA. Gardez seulement la feuille utile, supprimez les lignes vides du bas, puis réessayez. | OK |
+| technical | Achat | gives an Excel of 200 000 lines | 400 Ce fichier Excel a trop de lignes pour HYDRA. Gardez seulement la feuille utile, supprimez les lignes vides du bas, puis réessayez. | OK |
+| technical | Achat | gives a text renamed .xlsx | 400 Ce fichier Excel ne peut pas être lu. Enregistrez-le en .xlsx ou en CSV et réessayez. | OK |
+| technical | A program | sends words where a file is expected | 415 HYDRA n'a pas reçu ce qu'il attendait. Rechargez la page et choisissez le fichier à nouveau. | OK |
+| technical | Somebody | writes « =2+3 » at the start of a label, the gérant opens the export in Excel | 2026-12-25;;ST-1 Terrassement;;'=2+3 Avance ST-1;OUT;VIREMENT;;;700.000;TND;DRAFT;PRJ-A Conduite nord | OK |
+| technical | Gérant of another company | tries the addresses of the payment, its dossier, the PDF of the dossier, its bon, the chantier, the bordereau | 404, 404, 404, 404, 404, 404 | OK |
+| technical | Chef de chantier of PRJ-B | tries the same addresses | 403, 404, 404, 403, 404, 404 | OK |
+| technical | Gérant of another company | ties his bordereau to a document that is not his | 404 Document introuvable sur ce chantier. | OK |
+| technical | Somebody without sign-in | asks for the list of the chantiers | 401 | OK |
+| technical | Somebody without sign-in | opens the link of a payment | /login | OK |
+| good | Everybody | the server still answers after these files | 200 | OK |
+<!-- /27 -->
+
+The 820 addresses themselves are tried by `WrongPersonTest` at each run of the tests, not by this story: `docs/modules/platform/mauvaise-personne.md` has the rules, the eleven faults it found and their corrections.
+
+## Step 26 — Fast on a cheap phone, and kept fast (T187)
+One year of work: every record of the company copied 250 times. The phone of the first lines is slowed down by the browser: slow 4G, a processor 4 times slower.
+<!-- 26 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Anybody | opens the sign-in on a cheap phone with slow 4G | 2.2 s | OK |
+| good | Chef de chantier | opens « Accueil » on a cheap phone with slow 4G | 2.7 s | OK |
+| good | Chef de chantier | opens « À écouter » on a cheap phone with slow 4G | 3.5 s | OK |
+| good | Chef de chantier | opens the requests of the chantier on a cheap phone with slow 4G | 3.3 s | OK |
+| good | Finance | opens the bank account, 502 operations in it | 100 lines in 1.5 s, then « Voir les suivantes » | OK |
+| good | HYDRA | the balance of the account, on its page and added by hand from every operation | 12519880 and 12519880; on the dashboard the same | OK |
+| mistake | Finance | presses « Voir les suivantes » twice | 200 lines | OK |
+| mistake | Somebody else | makes a payment while finance reads the list | 299 lines, then 502 to the end: none twice, none of the 502 missing | OK |
+| mistake | Finance | the network is cut while the next operations come | 100 lines still there, the button too; « Erreur Pas de connexion internet. Vérifiez le réseau, puis réessayez. Erreur Pas de connexion internet. Vérifiez le réseau, puis réessayez. » | OK |
+| mistake | Finance | opens the account while the network is cut | Les opérations n'ont pas pu être lues. | OK |
+| good | Finance | the network is back, presses « Réessayer » | 100 lines | OK |
+| mistake | Chef de chantier | opens the bank account from a link | /, 403 | OK |
+| mistake | Finance | presses « Reprendre » by mistake, then Échap in the question | the payment is still DRAFT, its approval still waits | OK |
+| technical | Gérant | the server fails at the very first question of the page | /login « HYDRA Bonjour Adresse e-mail Mot de passe Se connecter Mot de passe oublié ? » | OK |
+| technical | Chef d'équipe | a message is said before the piece that draws the messages has come | Dire Ajouter une voix WhatsApp Noter un appel Tout En retard À écouter Question posée Fait Répondu Fermé Filtres 0 ligne Exporter Excel Impossible de charger la liste | OK |
+| technical | Gérant | keeps a tab of yesterday open, a new HYDRA was installed (1 old pieces refused) | the page loads itself again: /engins | OK |
+<!-- /26 -->
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| The home page of a chef de chantier waited 70 seconds with one year of work | « Whose turn is it » is asked once per chantier; the questions of rights keep their plan (V167) |
+| The network is cut: the account said « 0 opération » and « Voir les suivantes » disappeared, as if everything was read | « Les opérations n'ont pas pu être lues », « Réessayer »; the lines and the button stay |
+| A message said while the page opens was not drawn before the next touch | The corner gives it when its drawing is over |
+| A balance of eight figures made the page of the account wider than a telephone; the table hid the amounts there | The balance goes under the name; on a telephone the operations open as cards |
+
+The time of every address is read by `SpeedTest`, not by this story: `docs/modules/platform/vitesse.md`. **Not tried**: a real cheap phone, the real server.
+
+## Road step 24 (T185): ten voices in ten minutes
+Story `frontend/e2e/stories/24-fast-listener.mjs`. Ten messages: five simple, two with two things, one already asked, one that cannot be understood, one private. The first sound to the last word: 14 seconds for the machine, so the page adds almost nothing to the time of listening.
+
+<!-- 24 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Bureau | 1. « et mes 6 tubes ? »: presses « C'est la même » | 1 request; the next message is open | OK |
+| good | Bureau | the next sound does not play alone; the space bar plays it | Écouté par Bureau Un. | OK |
+| good | Bureau | presses what he asked before | thing « Tube DN 200 », quantity « »: it is typed again | OK |
+| good | HYDRA | the same thing was asked before | Déjà demandé par Bureau Un le 25/12/2026 : 6 ML, pas encore servi. | OK |
+| mistake | Bureau | types half of the number | Ce numéro n'est pas complet : 8 chiffres, ou l'indicatif du pays avec +. | OK |
+| good | Bureau | 5. answers on WhatsApp | https://wa.me/21620999111?text=Demain à 7 h, le béton arrive à 8 h | OK |
+| good | Bureau | 6. and 7. one voice, two things: a request and a problem | 3 ML Tube DN 200 ; Autre / Une cabane ; Autre | OK |
+| good | Bureau | 9. cannot understand: asks on WhatsApp, without a number | https://wa.me/?text=Je%20n'ai%20pas%20co | OK |
+| good | Bureau | ten messages, without going back to the list | 14 s for the machine, pictures included; DONE DONE DONE DONE ANSWERED DONE DONE DONE ASKED CLOSED | OK |
+| good | HYDRA | counts what was made | 6 requests, 3 problems | OK |
+| good | Chef de chantier | receives the message that the office gave him, with the word | Confié à vous par Bureau Un, 25/12/2026 20:10 « Tu étais là quand on l'a creusé » | OK |
+| mistake | Bureau | gave it to somebody who is away since this morning | waits for the chef de chantier: 0, for the office: 1 | OK |
+| mistake | Bureau | the wrong subcontractor was chosen: « Corriger » | Le chef (ST-1 Terrassement) | OK |
+| mistake | HYDRA | keeps who was written first | the history shows ST-2, then Le chef | OK |
+| mistake | Bureau | a colleague has the next message in hand | no next message | OK |
+| mistake | Bureau | presses « Confier » twice | 204, 204; written 1 time | OK |
+| mistake | Bureau | makes the request after giving the message away | 409 Chef Projet Un s'occupe de ce message depuis le 25/12 à 20:10. Prenez-le à sa place si c'est nécessaire. | OK |
+| mistake | Chef de projet | gives it to a person who may not listen | 400 Choisissez une autre personne qui écoute les messages de ce chantier. | OK |
+| technical | Bureau | the server stops while the request leaves | « Pas envoyé. Backend indisponible »; what is typed is still there: 5 | OK |
+| technical | Bureau | presses again when the server is back, still signed in | 1 request | OK |
+| good | Chef de chantier | listens to the same person: the number is proposed | 21620999111 | OK |
+| technical | Four wrong people | try the addresses of the number directly | chef d'équipe 403, another chantier 404, another company 404, another company, gives it 404, another chantier, writes the number 404 | OK |
+| technical | HYDRA | the number is looked for in the list, the message, the history and the audit | nowhere | OK |
+<!-- /24 -->
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| Opened from « À faire », « Corriger » proposed no known speaker: the page gave the names before they were read | The panel reads them when they come |
+| « Déjà demandé » was never said to the office when it may not open that request: a second order was possible | It is said without the name (« sur ce chantier ») |
+| On a telephone « Précédent », « Suivant » and the box took a third of the screen | One row; the box is in the page |
+| The server stopped: « Backend indisponible » on the test server | « Le serveur ne répond pas. Réessayez dans un instant. » What was typed stays |
+
+**Not tried**: a real person with a watch (the « Done » of the road step), the real WhatsApp (the address is checked, nothing is sent), a real French keyboard (the keys are read by their place, tested).
+
+## Step 22 — « Dire » in the phone app, without network (T183)
+<!-- 22 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef d'équipe | opens the app where there is internet | knows PRJ-A Conduite nord and 13 people who may speak there | OK |
+| good | Chef d'équipe | says 20 messages without network; the answer is lost and the phone sends the 20 again | 20 received, 20 already known; 20 messages | OK |
+| good | Bureau | sees them before the sounds | La voix est encore sur le téléphone de Chef Équipe Un. Elle arrivera seule. | OK |
+| good | HYDRA | puts « Danger » before the others | urgent | OK |
+| mistake | Chef d'équipe | each sound leaves twice, the network is bad | 201/200; 20 sounds | OK |
+| good | Chef d'équipe | looks at « Mes envois » | not heard yet | OK |
+| good | Chef d'équipe | hears the question of the office on his phone | heard: true; « Quel diamètre ? » and its sound (200) | OK |
+| good | Chef d'équipe | answers with his voice | created, 201 | OK |
+| good | Chef d'équipe | sees what his voice became, and no amount | 12 ML Tube DN 200; ACCEPTED | OK |
+| good | Chef de chantier | shares a voice of WhatsApp into the app and says who spoke | Le chef (ST-1 Terrassement) | OK |
+| mistake | Three people | share the same voice: two phones, and the office in the web page | 1 message; the web page opens the first one; files 201, 200 | OK |
+| mistake | Bureau | closes the message while the answer is still in the trench | the phone says « Vu au téléphone »; then the voice arrives and the message is open again | OK |
+| mistake | Chef d'équipe | his phone is two hours ahead | « Heure du téléphone à vérifier », and never a day in the future | OK |
+| mistake | Bureau | corrects towards a chantier where this subcontractor has no contract | 400 Ce sous-traitant n'a pas de contrat sur ce chantier. | OK |
+| mistake | Chef de chantier | chose the wrong person and the wrong chantier; the office corrects | 204 : Le chef (ST-3 Béton), PRJ-B Réservoir | OK |
+| mistake | Chef d'équipe | sends nothing | rejected Il manque la voix, une photo ou un mot. | OK |
+| mistake | Chef de chantier | shares a voice and does not say who spoke | rejected Dites qui a parlé. | OK |
+| mistake | Chef d'équipe | has no chantier | rejected Choisissez un chantier. | OK |
+| mistake | Two people of the office | open the same message at the same second | 204 / 409 Bureau Un s'occupe de ce message depuis le 25/12 à 21:05. Prenez-le à sa place si c'est nécessaire. | OK |
+| technical | Chef d'équipe | the server restarts between the message and its sound | 201; Envoyé, pas encore écouté. | OK |
+| technical | Chef d'équipe | a sound too long, a film, an empty file, a damaged file | 400 Un des messages vocaux dépasse 2 Mo. Demandez-le en plusieurs morceaux. / 400 Ce fichier n'est ni une photo JPEG ni un message vocal. / 400 Ce fichier n'est ni une photo JPEG ni un message vocal. / 400 Le fichier est | OK |
+| technical | Chef d'équipe | after these refusals, the good one | 201 | OK |
+| technical | Chef d'équipe | the office stopped his phone; the message stays on it until he signs in again | 401 ; then created | OK |
+| technical | the chief of another chantier | speaks on this chantier, answers, takes an id, adds a sound, hears the question | PROJECT_NOT_FOUND, MESSAGE_NOT_FOUND, ENTRY_ID_USED, 404, 404 | OK |
+| technical | a person of another company | speaks on this chantier, answers, takes an id, adds a sound, hears the question | PROJECT_NOT_FOUND, MESSAGE_NOT_FOUND, ENTRY_ID_USED, 404, 404 | OK |
+| good | HYDRA | at the end: nothing lost, nothing counted twice | 26 messages: 20 of the trench, 1 shared, 5 others; every one has its sound: 0 without | OK |
+| good | The app itself (hydra_v0) | its real outbox keeps 20 voices without network, then sends them to this server | 20 messages more, 0 without sound | OK |
+| good | HYDRA | the history of the message | {"saves":[{"at":"25/12/2026 21:05","userName":"Bureau Un","origin":"Écran","reason":null,"items":[{"action":"Création","target":"Devenu : Demande du c | OK |
+<!-- /22 -->
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| **A voice could be lost**: the person leaves the page while speaking, the sound was recorded and never joined the draft | The sound (and a photo being written) joins the draft even when the page is closed |
+| An id already used by another company got « HYDRA n'a pas pu recevoir cette saisie », and the phone tried again for ever | Refused, with its reason, like any id already used |
+| A voice shared from WhatsApp and left without saying who spoke had no way back on the home page | « Un message partagé attend : dites qui a parlé », on the home page |
+| « Retour » from a shared voice closed the app | It goes to the home page |
+| Two voices shared one after the other kept the first speaker for both | Who spoke is asked again |
+| « Demandes du chantier » and « Saisies de terrain » took up to 15 seconds in a database with old statistics (found by the limit of step 26) | The rights are read once per chantier, whatever the statistics; corrected in the branch of step 24 |
+| The home page went out of a low screen by one pixel with the sixth line | The picture goes beside the word |
+
+**Not tried**: a real Android phone. The app is compiled (Kotlin of the share included) and its real outbox sent 20 voices to this server; the « Partager » list of WhatsApp, the microphone and the sending in the background need a phone.
+
+## Step 23 — A notice when something waits (T184)
+<!-- 23 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | chooses the hours of the company | 00:00:00 to 23:59:00, Sunday too | OK |
+| good | Bureau | says yes on his phone | one press; « Activé ici » and the name of the device | OK |
+| good | Bureau | presses « Essayer » | « Essai réussi : vous serez prévenu ici. » after 0 s; the device shows « HYDRA : Essai réussi : vous serez prévenu ici. » | OK |
+| good | Chef d'équipe | says something urgent; the office does not look at HYDRA | « Un message urgent attend. » after 10 s | OK |
+| good | HYDRA | writes in the notice | no name, no chantier, no amount: Essai réussi : vous serez prévenu ici. Un message urgent attend. | OK |
+| good | Bureau | touches the notice | opens /a-ecouter | OK |
+| good | Chef d'équipe | says three more things in the next minutes, two of them urgent | 0 notices in the ten minutes, then one: « 2 messages urgents attendent. » after 57 s | OK |
+| good | Chef d'équipe | signals a danger, two minutes after another notice | « Un danger est signalé. Écoutez-le maintenant. » after 20 s, not held by the ten minutes | OK |
+| good | Bureau | asks a question to the person who spoke | the chef: « Une question vous attend. » after 19 s | OK |
+| good | Chef d'équipe | answers | the office: « Une réponse vous attend. » after 20 s | OK |
+| good | Finance | sends a payment to decide | the gérante: « Un paiement attend votre décision. » after 20 s; opens /mes-actions | OK |
+| good | Gérante | refuses it | Finance: « Une de vos demandes a été refusée. » after 18 s; the gérante is told nothing of her own act | OK |
+| mistake | Bureau | was already listening when it arrived | nothing | OK |
+| mistake | Chef d'équipe | signals a danger and an urgent need when the company is closed | « Un danger est signalé. Écoutez-le maintenant. » after 15 s: the rest waits for the opening | OK |
+| good | HYDRA | at the opening | « Un message urgent attend. » after 20 s | OK |
+| mistake | Gérante | types the end before the beginning | 400 L'heure de fin doit être après l'heure de début. | OK |
+| mistake | Bureau | presses yes twice | 200 and 200; 1 device | OK |
+| mistake | Bureau | signs out and leaves the phone on the table | nothing; 0 device kept | OK |
+| mistake | Magasin | signs in on the same phone | 0 device: nobody said yes for him; his page proposes it | OK |
+| good | Bureau | comes back on his phone | « Un message urgent attend. » after 8 s, without a press | OK |
+| mistake | Bureau | lost his phone and removes it from the computer | the computer: « Un message urgent attend. » after 16 s; the phone: nothing; opened again, it proposes the yes and does not take it back alone | OK |
+| technical | The service of notices | is down | 3 tries, then given up; the message is there: 200 | OK |
+| technical | HYDRA | restarts between the message and the notice | « Un message urgent attend. » after 19 s, once: 0 more; | OK |
+| technical | Somebody | gives a false address, to make the server call it | 400 Ce navigateur utilise un service de notification que HYDRA ne connaît pas. Essayez avec Chrome, Edge, Firefox ou Safari. | OK |
+| technical | A person of another company; a chef | removes my device; reads the setting of the company | 404, 403 | OK |
+| technical | A person of another company | said yes and waits | 0 notices of all this | OK |
+| mistake | Gérante | stops the notices of the company | nothing, even for a danger; « Mon compte » says why | OK |
+| good | HYDRA | at the end | 23 things told, 0 told twice | OK |
+<!-- /23 -->
+
+The service of notices is a false one: it opens each letter with the key of the browser, as Chrome does, then the real `share-worker.js` shows it.
+
+**Faults found, all corrected, story played again from the start**
+
+| Fault | Correction |
+|---|---|
+| A person was told of his own payment, still a draft in his name | What he started himself is never news for him |
+| A phone removed from another device took its yes back by itself at the next visit | It stays silent until he says yes on it again |
+| « Votre société a arrêté les notifications » stood beside the green « Activé ici » | « En pause » |
+| The question of the phone app (« Être prévenu quand le bureau répond ? ») pushed the buttons of the home page out of a small phone, then hid a refusal on « Mes envois » | Asked on « Mes envois », only while the last entry waits for an answer |
+
+**Not tried**: the real services (Google, Mozilla, Microsoft, Apple), a real phone (screen off, « ne pas déranger », a brand that stops the background work), an iPhone.
+
+## Step 25 — The sounds in files, « Message privé », how long (T186)
+Played with `frontend/e2e/stories/25-private-sounds.mjs`: the real server and a database that begins before T186, on a storage that does not last; the server is stopped in the middle of the move. The backup is played by `deploy/real/test/prove-restore.sh`, with Docker, on this machine: a voice is said, a damaged voice is seen, the server is lost, the voice is heard again on another one: « ALL PROVED ».
+<!-- 25 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| technical | HYDRA | has a storage that does not last | 3 voices kept in the: database, database, database | OK |
+| technical | HYDRA | moves the old sounds to files; the server is stopped in the middle and started again | all in files 30 s after the start; the same bytes: true, true, true | OK |
+| mistake | Bureau | adds a voice of before a second time, after the move | known: true, the same message: true | OK |
+| good | HYDRA | receives a new voice | kept as a file, on the disk | OK |
+| good | Bureau | hears family words: « Message privé », « C'est privé »: two presses | Message privé, masqué par Bureau Un, 25/12/2026 22:17. Personne ne peut l'écouter. « C'est privé » | OK |
+| good | Bureau, gérante, chef de projet | try the address of the hidden sound | 404 Message vocal introuvable. ; 404 Message vocal introuvable. ; 404 Message vocal introuvable. | OK |
+| good | Bureau | opens the request made from it: « Dit par… » | « Dit par Le chef (ST-1 Terrassement) le 25/12/2026 22:17 », 0 sound to play | OK |
+| good | Gérante | opens the dossier of this request | the step is there, the sound is not | OK |
+| mistake | Bureau | adds the hidden voice again | known: true; still hidden: 404 | OK |
+| mistake | Bureau | hid it by mistake and wants it back | 409 Seul le gérant peut faire cela. | OK |
+| mistake | Gérante | puts it back | heard again: true | OK |
+| mistake | Bureau and Bureau 2 | hide the same sound at the same second, one presses twice | 204, 204, 204; 2 lines in the history for two acts | OK |
+| mistake | Bureau | gives no reason | 400 Dites pourquoi ce son est masqué. | OK |
+| mistake | Gérante; bureau | deletes a sound that is not hidden; deletes without being the gérante | 409 Masquez d'abord ce son avec « Message privé », puis supprimez-le. ; 409 Seul le gérant peut faire cela. | OK |
+| mistake | Gérante | presses « Supprimer pour toujours », then « Annuler » | the sound is file | OK |
+| good | Gérante | deletes it for ever | deleted at once; two hours later (moved by hand) its file leaves the disk in 43 s; the line and the request stay | OK |
+| mistake | Gérante | wants a deleted sound back | 409 Ce son a été supprimé. Il ne revient pas. | OK |
+| good | Gérante | presses « Qui a écouté ? » | Bureau Un: one line each, although some heard it several times | OK |
+| mistake | Bureau | sent the wrong question by voice, and hides it | the phone app: 200 before, 404 after; the question still waits: « Une question attend la réponse de Chef Équipe Un. » | OK |
+| technical | Another company; a chef d'équipe; the chef of another chantier; the office; the chef de projet | hide a sound; hide; hear; read who heard; choose a delay | 404, 403, 404, 409, 409 | OK |
+| mistake | Gérante | types 1 month for 12 and saves | before saving: « 2 sons sont assez anciens aujourd'hui, sur 9. Un son supprimé ne revie… »; saved 1 from 2027-01-01; a minute later nothing is deleted: file, file | OK |
+| mistake | Gérante | corrects it to 12; tries 0 and 500 | kept: 12; 400 Un délai va de 1 à 120 mois. Laissez vide pour ne jamais supprimer. ; 400 Un délai va de 1 à 120 mois. Laissez vide pour ne jamais supprimer. | OK |
+| good | HYDRA | seven days later (moved by hand): deletes the sounds finished more than 12 months ago | the old one deleted after 49 s; the young one: file; its request is open: file; contested: file; never finished: file | OK |
+| technical | Somebody | changed the file on the server | never played: 409 Ce son ne peut pas être lu : son fichier est perdu ou abîmé sur le serveur. Prévenez le gérant, la sauvegarde l'a peut-être encore. | OK |
+| technical | HYDRA | the file comes back from the backup | heard again: true | OK |
+| technical | The disk | refuses to write while a voice arrives | the voice is received: 200, kept in the database; the disk works again: a file after 52 s, the same bytes: true | OK |
+<!-- /25 -->
+
+**Faults found while building, all corrected, story played from the start on the last build**
+
+| Fault | Correction |
+|---|---|
+| A sound deleted between the copy of the database and the copy of the files would make the proof of the backup fail | The sound is refused at once; its file leaves the disk two hours later |
+| « Cet appareil ne lit pas ce son » was said for a file damaged on the server | The page asks the server why, and says its words |
+| The page asked for each sound when it opened: « who heard » would name people who heard nothing | The sound is asked only when it is played; the length is shown from then |
+| A storage that does not last, or a full disk, would lose the voice | The voice stays in the database and moves when the storage works |
+
+**Not tried**: a storage of another company (S3), a disk of a real server, 2 GB of old sounds. The two delays (seven days, two hours) were moved by hand.
+
+## Step 30 — The facts of the contract beside the signed paper (T177)
+Played with `frontend/e2e/stories/30-contract-facts.mjs`: three contracts with invented figures (levels and a notice; paid after the client; a truck without a price), on the real server and the real pages.
+<!-- 30 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Achat | opens « Contrat » of a new contract | Ce que dit le contrat Projet Rien de ceci ne compte avant la signature. Voir les 13 questions sans réponse À vérifier Personne n'a recopié ce que dit le contrat. Recopier le contrat | OK |
+| mistake | Achat | forgets a figure and saves | What is missing is said; nothing typed is lost | OK |
+| good | Achat | copies the whole paper on one page, one « Enregistrer » | Écrit dans le papier ; Le 27/10/2026 ; 400 jours ; Intempéries ; 10 j : 2 % · 20 j : 4 % de la garantie ; 30 jours après l'attachement ; Attestation CNSS | OK |
+| mistake | Achat | typed 400 days for 40, sees it, types 40 before the signature | 40 jours | OK |
+| mistake | Achat and métreur | type the same contract at the same moment | the second is refused; kept: 10 jours avant | OK |
+| mistake | Achat | a delay of 0 day | 400 « Délai » : écrivez un nombre de jours, de 1 à 3650. | OK |
+| mistake | Achat | levels in the wrong order | 400 « S'il est en retard » : chaque palier commence après le précédent (en jours). | OK |
+| mistake | Achat | closes the page before « Enregistrer » | still 40 jours | OK |
+| good | Gérante | opens it before signing | Pas encore répondu : plafond du retard, si nous sommes en retard, qui accepte l'attachement, pertes de matériel acceptées, qui mesure le travail. | OK |
+| good | HYDRA | says the work done before the signature | Travail validé avant la signature : le 10/11/2026. | OK |
+| good | HYDRA | counts the days | 20 jours de retard, fin prévue le 05/12/2026. | OK |
+| good | Finance | opens « À payer »: the day of payment is not read by a second person | due: none | OK |
+| mistake | Achat | changes the delay after the signature | 409 Ce contrat est signé : corrigez d'après le papier, avec un motif, ou enregistrez un avenant. | OK |
+| mistake | Chef de projet | reads the answers while the signed paper is not in HYDRA | 409 Ajoutez d'abord le contrat signé : on relit une réponse à côté du papier. | OK |
+| mistake | Achat | reads its own typing without the right | 403 Vous n'avez pas cette permission | OK |
+| good | Chef de projet | reads the money answers beside the paper: « Tout relu » | 0 left to read; due 24/01/2027; Selon le contrat, situation n° 1 acceptée le 25/12/2026 + 30 j | OK |
+| good | HYDRA | the same day on « Tiers » and « À payer » | 24/01/2027 and 24/01/2027 | OK |
+| good | HYDRA | calculates the price of the late days | 20 jours de retard, palier « 20 j : 4 % » de la garantie (10 000,000 TND) | OK |
+| mistake | Chef de projet | presses « Proposer cette déduction » twice | 1 proposal; left to pay 5400 and 5400 | OK |
+| good | Gérante | decides « Déduire » | left 5000 on the contract, 5000 on « À payer » | OK |
+| good | HYDRA | the line of « Déductions » was made with 20 days: now 15 | 15 jours de retard, palier « 10 j : 2 % » de la garantie (10 000,000 TND). « Déductions » garde 400,000 TND : retirez cette ligne pour la recalculer | OK |
+| good | Conducteur, chef de projet | one asks 5 days of rain, the other accepts | 15 jours de retard, fin prévue le 10/12/2026 (5 jours ajoutés). | OK |
+| mistake | Conducteur | asks the same days again | 409 Ces jours sont déjà écrits, pour la même raison. | OK |
+| mistake | Conducteur | asks days that have not come | 400 Ces jours ne sont pas encore passés : ajoutez-les quand ils sont finis. | OK |
+| mistake | Achat, then chef de projet | typed 30 days, the paper says 60: corrected with a reason | 60 jours après l'attachement; « À payer » still 24/01/2027 until a person has read it | OK |
+| good | Gérante | reads the correction | « À payer »: 23/02/2027 | OK |
+| good | Gérante | types an avenant with its paper: 50 days, paid after 15 | 5 jours de retard, fin prévue le 20/12/2026 (5 jours ajoutés). 50 jours; the old work keeps 23/02/2027 | OK |
+| mistake | Gérante | an avenant that changes nothing | 400 Un avenant change au moins une réponse. | OK |
+| good | Achat | writes the day of the order to start | Fin prévue le 19/03/2027, reste 84 jours. | OK |
+| good | Finance | opens « À payer »: 80 % waits for the client | 9000 left; 7 200,000 TND : attend le paiement du client : pas encore de décompte pour cette période | OK |
+| mistake | Finance | pays all of it before the client has paid | Contrat ST-A-1 : attend le paiement du client : pas encore de décompte pour cette période. 1 800,000 TND seulement ne l'attend pas. | OK |
+| good | Gérante | opens the 13 weeks | in the weeks 1800 + 7200 + 5000, later 0 | OK |
+| good | Gérante | opens a hire before signing | Pas encore répondu : début des travaux, délai, jours qui ne comptent pas, s'il est en retard, plafond du retard, préavis pour demander le matériel, si nous sommes en retard, qui accepte l'attachement, papiers à donner av | OK |
+| good | HYDRA | a contract of before, without answers | 0 answers, days: nothing, late: nothing | OK |
+| mistake | Another company, another chantier, chef de chantier, bureau | try the address directly | 404 Contrat de sous-traitance introuvable. ; 403 Vous n'avez pas cette permission ; 403 Vous n'avez pas cette permission ; 403 Vous n'avez pas cette permission ; 404 Contrat de sous-traitance introuvable. | OK |
+| technical | Chef de projet | corrects an answer that does not exist | 404 Réponse introuvable : rechargez la page. | OK |
+| technical | Gérante | her sign-in ended while she types | 403; nothing written: true | OK |
+| good | HYDRA | the history | SUBCONTRACT_FACTS_READ 4, SUBCONTRACT_FACTS_SAVED 4, SUBCONTRACT_FACT_CORRECTED 1 | OK |
+<!-- /30 -->
+
+**Faults found while building, all corrected, story played from the start on the last build**
+
+| Fault | Correction |
+|---|---|
+| An avenant that changed only the page number was accepted: a new avenant with nothing in it | Refused: « Un avenant change au moins une réponse » |
+| The late amount was put in « Déductions » with 20 days; then 5 days of rain were accepted: the page showed 200, « Déductions » kept 400, and nothing said it | The page says it: « Déductions » garde 400,000 TND : retirez cette ligne pour la recalculer |
+| After « Enregistrer » the page stayed far below the answers, on another part of the contract | The page goes back to the beginning of the answers |
+
+**Not tried**: a real contract (all figures are invented), a lawyer's reading, three years of contracts on one chantier.
+
+## Step 31 — The clock of material: who waits for whom (T178)
+Played with `frontend/e2e/stories/31-material-clock.mjs`: he spoke 14 days ago, his contract gives 10 days, the office listens today; three contracts with invented figures, on the real server and the real pages.
+<!-- 31 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | HYDRA | the contract is not signed yet: no clock | null | OK |
+| good | Bureau | listens today to a voice said 14 days ago, and makes the request | À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | Magasinier | opens the request: until when we may bring it | À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Magasinier | gives 2 of 3: the thing is not there yet | 204; À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Déjà apporté : 2 sur 3. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Magasinier | gives the last one and presses twice | 204, 204; Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | HYDRA | proposes the days, with the sheets | 4 days, 10 days of a stopped worker; the end: Fin prévue le 29/12/2026, reste 4 jours. | OK |
+| good | Chef de projet | one touch from « À faire » to the days | 4 jours à ajouter à son délai ? 22/12/2026 5 personnes à l'arrêt (attente) 23/12/2026 5 personnes à l'arrêt (attente) 24/12/2026 5 personnes au travail 25/12/2026 il n'est pas sur la feuille 10 journé | OK |
+| mistake | Conducteur | adds the days without the right | 403 Vous n'avez pas cette permission | OK |
+| mistake | Chef de projet | says no without a reason | 400 Écrivez pourquoi, en quelques mots. | OK |
+| mistake | Chef de projet | chooses days when nobody waited | 400 Choisissez des jours entre le 22/12/2026 et le 25/12/2026. | OK |
+| mistake | Chef de projet | opens « Seulement une partie » and closes the page | Fin prévue le 29/12/2026, reste 4 jours. | OK |
+| mistake | Chef de projet and gérante | press « Ajouter 4 jours » at the same second, twice each | 1 decision; Fin prévue le 02/01/2027 (4 jours ajoutés), reste 8 jours. | OK |
+| good | HYDRA | keeps the stopped workers, without an amount | Jours ajoutés, du 22/12/2026 au 25/12/2026, par Gérante Un. 10 journées d'ouvrier à l'arrêt, à payer d'après son contrat : le prix n'est pas écrit, à décider avec lui. | OK |
+| mistake | ST-4 | asks 2 days before, the contract says 10 | À apporter au plus tard le 04/01/2027. Demandé le 25/12/2026. Demandé 2 jours avant, le contrat dit 10 : l'attente jusqu'au 04/01/2027 n'est pas de notre côté. | OK |
+| good | Magasinier | gives it the same day all the same | Apporté le 25/12/2026, au plus tard le 04/01/2027 : à temps. Demandé le 25/12/2026. Demandé 2 jours avant, le contrat dit 10 : l'attente jusqu'au 04/01/2027 n'est pas de notre côté. | OK |
+| good | ST-4 | asks 12 days before | À apporter au plus tard le 06/01/2027. Demandé le 25/12/2026. | OK |
+| good | Magasinier | gives it before the day | Apporté le 25/12/2026, au plus tard le 06/01/2027 : à temps. Demandé le 25/12/2026. | OK |
+| good | HYDRA | a thing that he brings by his contract | Son contrat dit que c'est à lui de l'apporter : ses jours d'attente ne sont pas de notre côté. | OK |
+| good | HYDRA | a contract that says nothing of the notice | Son contrat ne dit pas combien de jours avant il doit demander : aucun jour n'est compté. | OK |
+| good | HYDRA | a request for our own team | null | OK |
+| mistake | Chef de chantier | chose the wrong subcontractor, removes the request and makes it again | ST-4 had 4 lines, now 3; ST-5 has 2 | OK |
+| mistake | Conducteur | asks 2 days of rain, on days we were already late | Fin prévue le 02/01/2027 (4 jours ajoutés), reste 8 jours. | OK |
+| mistake | Magasinier | takes the exit back after the decision | 200; À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Déjà apporté : 2 sur 3. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | Magasinier | gives the right one the same day | Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Chef de projet | said yes, then learns that the team worked elsewhere | Jours refusés, par Chef Projet Un : L'équipe posait ailleurs. Fin prévue le 31/12/2026 (2 jours ajoutés), reste 6 jours. | OK |
+| mistake | Chef de chantier | 3 is typed as 30: 3 given, the storekeeper ends the request with a word | À apporter au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Déjà apporté : 3 sur 30. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. → 204; Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours | OK |
+| mistake | Fournisseur | the paper says 40, the truck brings 36 | À apporter au plus tard le 23/12/2026 : 2 jours de retard de notre côté. Déjà apporté : 36 sur 40. Demandé le 13/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | Fournisseur | brings the 4 that were missing | Apporté le 25/12/2026, au plus tard le 23/12/2026 : 2 jours de retard de notre côté. Demandé le 13/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| good | HYDRA | the same words on the request, the list and the contract | Apporté le 25/12/2026, au plus tard le 21/12/2026 : 4 jours de retard de notre côté. Demandé le 11/12/2026, arrivé dans HYDRA le 25/12/2026. | OK |
+| mistake | Another company, another chantier, storekeeper | try the address directly | 404 Contrat de sous-traitance introuvable. ; 403 Vous n'avez pas cette permission ; 404 Contrat de sous-traitance introuvable. ; 403 Vous n'avez pas cette permission | OK |
+| technical | Gérante | decides for a request that does not exist | 404 Demande introuvable pour ce contrat. | OK |
+| good | HYDRA | the history of the decisions | SUBCONTRACT_WAIT_DECIDED, SUBCONTRACT_DAYS_ASKED, SUBCONTRACT_DAYS_DECIDED, SUBCONTRACT_DAYS_DECIDED | OK |
+| good | HYDRA | no amount was taken by the clock | 0 late amount | OK |
+<!-- /31 -->
+
+The scenarios found no fault in this step. Two limits to know: the day 24/12 had people at work and is still in the four days proposed (the page shows it; a person takes « Seulement une partie »); a request ended by a word is « brought » the day of the word.
+
+**Not tried**: a real contract and a real dispute; a word of a Friday evening (question Y-10); public holidays (the days are calendar days, Y-07).
+
+## Step 28 (T189), the trial kit
+
+`frontend/e2e/stories/28-trial-kit.mjs`. The seven sheets take their pictures from the same application: `28-role-sheets.mjs`.
+
+<!-- 28 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « L'essai »: 6 days written of the days of work | Jours de travail avec au moins une saisie Limite : 8 sur 10 au moins Sans rien : 21/12, 22/12, 23/12, 24/12, 25/12 Demandez pourquoi, sur place, avant d'ajouter quoi que ce soit. 6 sur 11 À regarder | OK |
+| good | HYDRA | nothing to measure is said, it is not a bad mark | Messages écoutés à temps Aucun message du chantier. — Rien à mesurer | OK |
+| good | HYDRA | the answer of the server holds no name of a person | 0 names in 716 letters | OK |
+| good | Chef de chantier | gives something said on a day that was empty | Jours de travail avec au moins une saisie Limite : 8 sur 10 au moins Sans rien : 22/12, 23/12, 24/12, 25/12 Demandez pourquoi, sur place, avant d'ajouter quoi que ce soit. 7 sur 11 À regarder | OK |
+| mistake | Chef de projet | presses « Envoyer » twice | 1 souci | OK |
+| good | HYDRA | the address of the page has no number of the record | /projects/… / Chantiers, Liste | OK |
+| mistake | Chef d'équipe | has no network when he sends his voice | the voice stays in the form (1), sent when the network is back: 1 souci with a voice | OK |
+| mistake | Magasinier | opens « Un souci ? » and says nothing | « Envoyer » is closed | OK |
+| mistake | Magasinier | writes, then closes the panel | Fermer sans enregistrer ? Ce que vous avez écrit sera perdu. | OK |
+| mistake | Magasinier | sends spaces | 400 Dites ce qui ne va pas : un mot, ou votre voix. | OK |
+| mistake | Magasinier | sends a page as a sound | 400 Ce fichier n'est pas un message vocal. | OK |
+| mistake | Magasinier | sends a sound that is too big | 400 Le message vocal est trop long. Une minute au plus. | OK |
+| mistake | Magasinier | writes too much | 400 1 000 lettres au plus. Dites le reste avec la voix. | OK |
+| mistake | Magasinier | sends with the number of the souci of another person | 409 Ce souci est déjà envoyé. Fermez, puis recommencez.; its words did not change | OK |
+| mistake | A page | sends an address with a number and an amount | /besoins/… | OK |
+| mistake | Achat | sends the same thing forty times | 409 30 soucis envoyés depuis hier : appelez le gérant.; 30 kept | OK |
+| mistake | Chef de projet | tries the pages of the gérant by their address | 403, 403, 403, 403, 403 | OK |
+| mistake | Bureau | tries the pages of the gérant by their address | 403, 403, 403, 403, 403 | OK |
+| mistake | Finance | tries the pages of the gérant by their address | 403, 403, 403, 403, 403 | OK |
+| mistake | The gérant of another company, and a colleague | try the voice and the souci by their address | 404 Souci introuvable. / 404 Souci introuvable. / 404 Chantier introuvable. / 404 Souci introuvable. | OK |
+| mistake | Bureau | types /essai in the browser | / | OK |
+| good | Gérante, then chef de projet | answers; the person reads it where they wrote | Réglé Je ne trouve pas la facture de Fournisseur Alpha de 12 500 dinars pour PRJ-A Conduite nord. J'ai demandé à Finance Un. Ouvrez Achats, puis Factures. | OK |
+| mistake | Gérante | closed it by mistake and opens it again | open | OK |
+| good | Gérante | « Copier pour le support »: no name, no amount | Je ne trouve pas la facture de [nom] de # dinars pour [nom]. J'ai demandé à [nom]. | OK |
+| mistake | Gérante | types 150 for a limit on 100 | Une limite va de 1 à 100 %. | OK |
+| good | Gérante | puts the limit at 50: the same number is now good | Jours de travail avec au moins une saisie Limite : 5 sur 10 au moins Sans rien : 22/12, 23/12, 24/12, 25/12 7 sur 11 Bien | OK |
+| mistake | Gérante | the last day before the first | 400 Choisissez deux dates dans l'ordre, six mois au plus. | OK |
+| good | Chef d'équipe | opens « Ma fiche » | Dire ce qui manque | OK |
+| good | HYDRA | the Arabic says that it must be read by a person | À relire par une personne qui lit l'arabe | OK |
+| good | Gérante | prints the seven sheets: one page each | chef-equipe 1+1, chef-chantier 1+1, magasinier 1+1, bureau 1, chef-projet 1, finance 1, gerant 1 | OK |
+| good | Gérante | says that the Arabic was read | {"read":true,"by":"Gérante Un","at":"2026-12-25T23:04:59.39761Z"} | OK |
+| mistake | Gérante | a sheet that does not exist | Votre fiche Aucune fiche pour vos droits. Regardez la liste. Toutes les fiches Un souci su | OK |
+| good | Conducteur | a role without a sheet of its own | Chef de chantier Fiche de prise en main العربية Imprimer Toutes les fiches Écrir | OK |
+| good | HYDRA | the history shows the answer, the limits and the Arabic | TRIAL_ARABIC, TRIAL_LIMITS, TROUBLE_ANSWERED | OK |
+<!-- /28 -->
+
+**Faults found and corrected**
+- The storekeeper opens « Demandes du chantier à servir »: « Erreur technique ». The filter « À servir par moi » had lost a space in its question to the database since step 26. A test now asks each filter alone.
+- « À faire » of the gérant on a small laptop (1000 px): the name of a request was written one letter under the other. The line now looks at its own room, not at the width of the window.
+- « Copier pour le support » took « Alpha » out but left « Finance Un », a name made of usual words. A name of several words now goes whole.
+- A souci written on a chantier was named « Liste ». It is now « Chantiers, Liste ».
+
+**Not tried**: a person who never saw HYDRA with the sheet alone (road step 28 asks it, only people can do it); the Arabic, a draft that a person must read; a real printer; « Un souci ? » in the phone app, which does not have it yet.
+
+## The ten stories again, on the last branch (26/12/2026)
+
+After step 28, on a new empty database, each story was played from the start with the code of all ten steps together: 21, 22, 23, 24, 25, 26, 27, 28, 30 and 31. Step 25 needs a server started with `HYDRA_STORAGE_PERSISTENT=false`; started otherwise, its first line fails and says nothing of the product.
+
+Result: 283 lines, 0 fault. The server tests (1,605) and the front tests (692) were run on the same code.
+
+## Voice first (T197)
+
+`FILES=<folder of the server> HYDRA_V0=<folder of the phone app> node e2e/stories/197-voice-first.mjs`, about six minutes: the story waits for the three tries of a storage that is broken. The day of an end is moved by hand in the database, as if months had passed.
+The two lines « pages of the app » are the tests of the phone app with its real pages and database; its camera, microphone and network are false there. No real phone was used.
+
+<!-- 197 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Gérante | opens « L'essai » before anybody spoke | Avec « Dire » 0 Par WhatsApp 0 Appels notés 0 | OK |
+| good | Bureau, who listens | opens « À écouter »: « Dire » is the main button, the two others stay plain | Dire, Ajouter une voix WhatsApp, Noter un appel, Qui écoute ? | OK |
+| mistake | Chef d'équipe | closes the form while he speaks (web, 390 px) | « Fermer sans enregistrer ? » : nothing is lost without a word | OK |
+| mistake | Chef d'équipe | « Dire », speaks, « Envoyer » pressed twice: three touches | 1 message | OK |
+| mistake | Chef d'équipe | spoke in a trench three hours ago; the network comes back, « Envoyer » leaves twice at the same second | created and duplicate; 1 message, 1 sound | OK |
+| good | Chef d'équipe | looks at « Mes envois »: Envoyé, Écouté par, the question, what it became | heard false; heard by Bureau Un; « Quel diamètre ? »; 12 ML Tube DN 200 | OK |
+| good | Chef d'équipe | answers the question of the office with his voice | the office reads: OPEN, 3 sounds in one message | OK |
+| good | Gérante | opens « L'essai » again: how many by each door | Avec « Dire » 2 Par WhatsApp 1 Appels notés 1 | OK |
+| good | HYDRA | the count holds three numbers: no person, no limit, no mark | {"said":2,"whatsapp":1,"calls":1} | OK |
+| good | Gérante | types 12 months: the number counts also the voices of the soucis and of the refusals | 2 sons sont assez anciens aujourd'hui, sur 11. Un son supprimé ne revient pas. La suppression commencera sept jours après l'enregistrement. Le délai compte depuis la fin du message, de la demande, du souci, ou depuis le | OK |
+| mistake | Gérante | the delay passes and a souci of 20 months is still open | kept, heard: 200; the one closed 14 months ago: deleted (59 s); closed today: kept | OK |
+| good | HYDRA | the voices of three old refusals | « Déjà envoyé », finished: deleted; sent again and not decided: kept; never corrected: kept | OK |
+| good | Gérante; chef d'équipe | open the souci and the refusal whose sound was deleted | « Son supprimé », 0 play button; the phone says it too: true; by the address: 409 Ce son a été supprimé, après le délai choisi par l'entreprise. Il ne revient pas. ; 409 Ce son a été supprimé, après le délai choisi par l | OK |
+| technical | A colleague; another company; another chantier | hear a souci; open the message; count « L'essai »; read the breakdown of the gérant | 404, 404, 404, 404, 404, 409 | OK |
+| technical | The same, with the phone app | speak on this chantier, answer the question of another | PROJECT_NOT_FOUND, PROJECT_NOT_FOUND, MESSAGE_NOT_FOUND, MESSAGE_NOT_FOUND | OK |
+| good | The app itself (hydra_v0) | its real outbox keeps 20 voices without network, then sends them to this server | 20 messages more | OK |
+| good | Chef d'équipe (pages of the app) | opens, speaks, sends without network: 3 touches | as expected | OK |
+| mistake | Chef d'équipe (pages of the app) | closes the app while he speaks | what he said is kept, and is there when he comes back | OK |
+| good | Chef de chantier (pages of the app) | « Partager » is off; a shared voice already waited | as expected | OK |
+| technical | The disk of SOC-B | refuses the sounds | told before the third time: false; after 222 s: 3 tries, one minute later still 3; next in 24 hours | OK |
+| good | Bureau of SOC-B | plays this voice during the breakdown | 200, the same bytes: true | OK |
+| good | Gérante of SOC-B | « À faire » tells her once; one press opens the explanation, « J'ai compris » | the line is gone; the setting still says it: 1 voice | OK |
+| technical | The disk of SOC-B | works again; the next day (moved by hand) | in a file after 44 s; voices that wait: 0 | OK |
+<!-- /197 -->
+
+**Faults found and corrected**
+- Before the correction, the delay deleted the voice of a souci still open, and of a refusal still discussed (`VoiceStillNeededTest` failed on 5 of 6 with the old code). The number shown before choosing did not count these voices.
+- Web, « Dire »: closing the form while speaking closed it at once. The voice was lost without a word, and the microphone stayed open. HYDRA now asks « Fermer sans enregistrer ? », and closing stops the microphone. The same in « J'ai besoin de… » and « Un souci ? ».
+- « À faire » opened a page that does not exist for the sounds that cannot move. It now opens « Qui écoute ? ».
+
+**Not tried**: a real phone, its real « Partager » list (the built manifest was read in both positions of the switch) and a real microphone; a real storage that breaks for days (one try a day was moved by hand); Windows itself (a file with Windows line endings was compared on Linux).
+
+The stories 21, 22, 24, 25 and 28 were played again on this branch: 146 lines, 0 fault.

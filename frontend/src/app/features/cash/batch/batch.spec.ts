@@ -4,7 +4,7 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { routes } from '@app/app.routes';
+import { PAGES } from '@app/app.pages';
 import { CASH_MANIFEST } from '../cash.manifest';
 import { BatchDetail, BatchLine, Change } from './batch.api';
 import { BatchLinesComponent } from './batch-lines.component';
@@ -12,7 +12,7 @@ import { CashBatchComponent } from './batch.component';
 import { afterRefill, day, lateLook, lineProblem, newLineErrors, rowState, sinceText, stateLook } from './batch-words';
 
 const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-const paths = routes.flatMap(r => r.children ?? []).map(r => r.path ?? '');
+const paths = PAGES.map(r => r.path ?? '');
 const exists = (to: string) => paths.some(p => new RegExp('^/' + p.replace(/:\w+/g, '[^/]+') + '$').test(to));
 
 /** Invented figures (PRJ-A, CHEF-1): a box of 1 000 TND with three tickets of the week. */

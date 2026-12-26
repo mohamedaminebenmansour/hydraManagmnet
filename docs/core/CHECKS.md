@@ -17,4 +17,5 @@ One file: `.github/workflows/ci.yml`. One choice: `tools/checks/checks.py` (test
 - In doubt, everything runs: an unknown file, an empty comparison, or a failure of `impact-map`.
 - **`main` is red?** Two pull requests, each green alone, are wrong together (it happened on 22/12/2026, #154 and #156).
   Correct it first, on a small branch from `main`: every open pull request is red until then.
+- The same tests on a PC: `docs/core/TESTS-ON-A-PC.md`. A class that runs zero tests is a failure here, but stays green on a PC.
 - A new test that reads a document: change `is_document` in `checks.py` in the same pull request.

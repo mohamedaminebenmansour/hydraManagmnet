@@ -11,6 +11,7 @@ import { IconName } from '@app/shared/ui/icons';
     @if (open()) {
       <label [for]="inputId()">{{ ask() }}</label>
       <span class="line">
+        @for (w of ready(); track w) { <hydra-button [label]="w" [busy]="busy()" (press)="confirmed.emit(w)" /> }
         <input #r class="hy-input" [id]="inputId()" maxlength="300" [value]="reason()" (input)="reason.set(r.value)" />
         <hydra-button kind="danger" [icon]="icon()" [label]="label()" [busy]="busy()" [disabled]="reason().trim().length < 3" (press)="confirmed.emit(reason().trim())" />
         <hydra-button kind="quiet" label="Garder" (press)="open.set(false)" />
@@ -28,6 +29,8 @@ export class ReasonButtonComponent {
   readonly label = input.required<string>();
   readonly ask = input('Pourquoi ?');
   readonly icon = input<IconName>('remove');
+  /** The usual reasons: one press is the whole act. */
+  readonly ready = input<string[]>([]);
   readonly busy = input(false);
   readonly confirmed = output<string>();
   protected readonly open = signal(false);

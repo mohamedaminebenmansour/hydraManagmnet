@@ -41,6 +41,10 @@ A contract already running starts with its « situation de départ » (T55, D190
 
 **The advance (T167, D283, V158).** Repaid at once, by a share of each situation or by a fixed amount: `AdvanceService`, one calculation `hydra_sub_advance`, read by `hydra_sub_left`. Every new sum of « left to pay » uses `hydra_sub_left`. Rules AV1 to AV7: `avance-reprise.md`.
 
+**What the contract says (T177, D301, V173).** `contrat-faits.md`: facts typed beside the signed paper, read by a second person when they move money. `SubDues` is the only calculation of the day he is paid: every new reader of « when » uses it. Days that do not count: `sub_day_added`.
+
+**Who waits for whom (T178, D302, V174).** `horloge-du-materiel.md`: the day he spoke + the notice of his contract = the last day to bring it. `MaterialClock` is the only calculation: the request, the contract and « À faire » read it. Days are proposed with the sheets, a person adds them.
+
 **Read.** `situation-de-depart.md` (SD1–SD12, also for the client market), `spec.md` (ST1–ST12, choices taken, acceptance), `docs/plan-metier/39-ARGENT-LECONS.md` §9.3 D163.
 Open questions: `docs/plan-metier/52` H-02 to H-07, H-11.
 

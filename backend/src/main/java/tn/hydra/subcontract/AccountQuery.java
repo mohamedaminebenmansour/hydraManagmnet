@@ -228,7 +228,7 @@ public class AccountQuery {
     static final String CHARGE_SQL = """
             select c.id, c.contract_id, c.source, coalesce(c.stock_move_id, c.movement_id, c.lent_ref), coalesce(sm.move_date, m.movement_date, c.lent_day),
                    coalesce(i.name || case when hydra_handed_qty(sm.id) < 0 then ' (rendu)' else '' end, c.lent_name, m.label, m.number, 'Paiement'), coalesce(t.name, mt.name, a.full_name),
-                   coalesce(hydra_handed_qty(sm.id), c.quantity), case c.source when 'STOCK' then round(hydra_handed_qty(sm.id) * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) else m.amount end, c.decision, c.note, c.unit_price,
+                   coalesce(hydra_handed_qty(sm.id), c.quantity), case c.source when 'STOCK' then round(hydra_handed_qty(sm.id) * c.unit_price, 3) when 'LENT' then coalesce(round(c.quantity * c.unit_price, 3), 0) when 'LATE' then c.unit_price else m.amount end, c.decision, c.note, c.unit_price,
                    c.source = 'STOCK' and hydra_handed_qty(sm.id) = 0 or c.source = 'PAYMENT' and not (m.status = 'POSTED' and m.reverses_id is null
                                                  and not exists (select 1 from cash_movement r where r.reverses_id = m.id and r.status = 'POSTED')),
                    coalesce(sm.uom, i.uom, c.unit), coalesce(u.full_name, u.email), c.version,

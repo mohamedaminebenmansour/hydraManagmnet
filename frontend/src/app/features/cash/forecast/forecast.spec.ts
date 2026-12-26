@@ -4,7 +4,7 @@ import { provideZoneChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
-import { routes } from '@app/app.routes';
+import { PAGES } from '@app/app.pages';
 import { plain } from '@app/shared/forms/pick.component';
 import { CASH_MANIFEST } from '../cash.manifest';
 import { ALERTS, amountText } from '../state/alert-words';
@@ -15,7 +15,7 @@ import { itemErrors } from './item-dialog.component';
 import { taxError } from './tax-dialog.component';
 
 const flat = (s: string) => s.replace(/[\s\u00a0\u202f]+/g, ' ').trim();
-const paths = routes.flatMap(r => r.children ?? []).map(r => r.path ?? '');
+const paths = PAGES.map(r => r.path ?? '');
 const exists = (to: string) => paths.some(p => new RegExp('^/' + p.replace(/:\w+/g, '[^/]+') + '$').test(to));
 const line = (o: Partial<ForecastLine> = {}): ForecastLine => ({
   date: '2027-01-08', week: 1, source: 'FACTURE', label: 'Facture FA-1', who: 'ST-1 · PRJ-A', in: null, out: 30000, late: false, assumed: false,

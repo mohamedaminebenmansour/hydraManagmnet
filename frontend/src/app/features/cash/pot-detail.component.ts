@@ -1,3 +1,6 @@
+import { LoadErrorComponent } from '@app/shared/load-error.component';
+import { ButtonComponent } from '@app/shared/ui/button.component';
+import { OperationList } from './operation-list';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -32,7 +35,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
  */
 @Component({
     selector: 'app-pot-detail',
-    imports: [StartMarkComponent, HistoryComponent, ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
+    imports: [ButtonComponent, LoadErrorComponent, StartMarkComponent, HistoryComponent, ButtonModule, RouterLink, FormsModule, DatePickerModule, TooltipModule, PotLedgerPanelComponent, CashBoxCardComponent, BankAccountCardComponent],
     styleUrl: './pot-detail.component.scss',
     template: `
     <section class="pot-detail">
@@ -176,7 +179,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
           <header class="pdm-head">
             <h2><i class="pi pi-list"></i> Opérations</h2>
             <div class="pdm-head-right">
-              <span class="pdm-count">{{ movements().length }} opération(s)</span>
+              @if (operations.rows().length || !operations.failed()) { <span class="pdm-count">{{ operations.rows().length }}{{ operations.more() ? ' premières' : operations.rows().length > 1 ? ' opérations' : ' opération' }}</span> }
               <div class="view-toggle">
                 <button aria-label="Tableau" pButton [text]="true" [outlined]="mvViewMode() !== 'table'"
                         icon="pi pi-list" pTooltip="Tableau" tooltipPosition="top"
@@ -190,9 +193,11 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
             </div>
           </header>
 
-          @if (movementsLoading()) {
+          @if (operations.loading()) {
             <div class="pdm-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
-          } @else if (movements().length === 0) {
+          } @else if (operations.failed() && !operations.rows().length) {
+            <app-load-error message="Les opérations n'ont pas pu être lues." (retry)="operations.load()" />
+          } @else if (operations.rows().length === 0) {
             <div class="pdm-empty">
               <i class="pi pi-inbox"></i>
               <p>Aucune opération sur cette caisse.</p>
@@ -215,7 +220,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
                     </tr>
                   </thead>
                   <tbody>
-                    @for (m of movements(); track m.id) {
+                    @for (m of operations.rows(); track m.id) {
                       <tr [routerLink]="['/tresorerie/operations', m.id]"
                           [class.row-posted]="m.status === 'POSTED'"
                           [class.row-draft]="m.status === 'DRAFT'">
@@ -252,7 +257,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
             } @else {
               <!-- CARDS VIEW (visual summary) -->
               <div class="pdm-list">
-                @for (m of movements(); track m.id) {
+                @for (m of operations.rows(); track m.id) {
                   <a [routerLink]="['/tresorerie/operations', m.id]" class="mv-row"
                      [style.--mv-color]="tv(m.movementType).color">
                     <div class="mv-icon">
@@ -288,6 +293,7 @@ import { StartMarkComponent } from '@app/features/depart/start-mark.component';
               </div>
             }
           }
+          @if (operations.more()) { <hydra-button kind="quiet" label="Voir les suivantes" [busy]="operations.asksMore()" (press)="operations.load(true)" /> }
         </section>
       }
       <hydra-history kind="BOX" [id]="pot()!.id" [mark]="pot()" />
@@ -312,11 +318,10 @@ export class PotDetailComponent implements OnInit {
   balance = signal<number | null | undefined>(undefined);
   readonly balanceText = balanceText;
 
-  movements = signal<CashMovement[]>([]);
-  movementsLoading = signal(true);
+  protected readonly operations = new OperationList((size, skip) => this.cashService.listMovements({ potId: this.potId, size, skip }));
 
   // Dual view toggle — defaults to 'table' (Excel mental model for BTP users)
-  mvViewMode = this.viewModeService.forPage('movements', 'table');
+  mvViewMode = this.viewModeService.forPage('movements', matchMedia('(max-width: 600px)').matches ? 'cards' : 'table'); // on a phone the table hides the amounts
 
   // TASK 4 — État de caisse
   statement = signal<StatementLine[]>([]);
@@ -354,7 +359,7 @@ export class PotDetailComponent implements OnInit {
     });
 
     this.partyService.loadParties().subscribe();
-    this.loadMovements();
+    this.operations.load();
     this.reloadStatement();
   }
 
@@ -364,16 +369,8 @@ export class PotDetailComponent implements OnInit {
   afterCount(): void {
     this.counted.update(n => n + 1);
     this.cashService.getBalance(this.potId).subscribe(b => this.balance.set(b));
-    this.loadMovements();
+    this.operations.load();
     this.reloadStatement();
-  }
-
-  loadMovements(): void {
-    this.movementsLoading.set(true);
-    this.cashService.listMovements({ potId: this.potId }).subscribe(list => {
-      this.movements.set(list);
-      this.movementsLoading.set(false);
-    });
   }
 
   /** (TASK 4) Load the état de caisse from /pots/{id}/statement with date filters. */

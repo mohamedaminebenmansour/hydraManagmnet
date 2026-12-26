@@ -181,8 +181,10 @@ public class CashController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(defaultValue = "0") int skip,
             Authentication auth) {
-        return ResponseEntity.ok(svc.listMovements(auth, potId, partyId, projectId, status, from, to));
+        return ResponseEntity.ok(svc.listMovements(auth, potId, partyId, projectId, status, from, to, size, skip));
     }
 
     /**
@@ -281,7 +283,9 @@ public class CashController {
 
     /** CSV-quote a single cell value (RFC 4180 style, ';'-delimited for FR Excel). */
     private static String csv(String v) {
-        if (v == null) return "";
+        if (v == null || v.isEmpty()) return "";
+        // T188 (MP7): a label that begins with one of these is run as a formula by Excel when the CSV is opened.
+        if ("=+-@\t\r".indexOf(v.charAt(0)) >= 0) v = "'" + v;
         if (v.contains(";") || v.contains("\"") || v.contains("\n") || v.contains("\r")) {
             return "\"" + v.replace("\"", "\"\"") + "\"";
         }

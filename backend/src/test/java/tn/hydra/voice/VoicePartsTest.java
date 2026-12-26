@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /** T176: the limits of a message, before anything is written. */
 class VoicePartsTest {
 
-    private final VoiceParts parts = new VoiceParts(null, null);
+    private final VoiceParts parts = new VoiceParts(null, null, null);
 
     private static MultipartFile ogg(int size) {
         byte[] b = Arrays.copyOf(new byte[] {'O', 'g', 'g', 'S'}, size);

@@ -4,7 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --proxy-config proxy.conf.json --host 0.0.0.0 --port 3000 --disable-host-check",
-    "build": "ng build",
+    "build": "ng build --stats-json && node tools/preload.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
@@ -46,7 +46,7 @@
   "overrides": {
     "websocket-driver": "^0.8.3",
     "tar": "^8.1.12",
-    "css-what": "^8.1.0",
+    "beasties": "^0.5.7",
     "glob@^13.0.0": "^14.0.6",
     "minimatch@^10.0.0": "^11.0.8",
     "http-proxy-middleware@3.0.7": "^3.0.10",

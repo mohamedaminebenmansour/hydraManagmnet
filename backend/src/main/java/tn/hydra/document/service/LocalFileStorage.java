@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
@@ -60,7 +61,7 @@ public class LocalFileStorage implements FileStorage {
         try {
             Path target = resolve(key);
             Files.createDirectories(target.getParent());
-            Files.write(target, content);
+            Files.write(target, content, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE, StandardOpenOption.SYNC);   // on the disk before the database says so
             log.info("LocalFileStorage.save OK key={} size={}", key, content.length);
             return new StoredFile(key, content.length, sha256(content));
         } catch (IOException e) {

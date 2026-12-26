@@ -25,12 +25,14 @@ export interface InvoiceRow {
   lineCount: number;
 }
 
-/** T149: one line of « On doit ». SUBCONTRACT: validated work whose invoice has not come; id is the contract, no due date. */
+/** T149: one line of « On doit ». SUBCONTRACT: validated work whose invoice has not come; id is the contract; its due date is the one of his contract (T177), none when it says nothing. */
 export type PayableKind = 'INVOICE' | 'SUBCONTRACT';
 export interface PayableRow {
   kind: PayableKind; id: string; projectId: string; projectName: string; supplierPartyId: string | null; supplierName: string | null;
   reference: string | null; invoiceDate: string | null; dueDate: string | null; dueBand: DueBand; daysLate: number | null;
   netToPay: number | null; paid: number | null; inProgress: number | null; leftToPay: number;
+  /** T177: where the due date of his contract comes from, or what it waits for; waitingClient: the part that waits for the client. */
+  note?: string | null; waitingClient?: number | null;
 }
 /** waiting: the part of totalLeft whose invoice has not come. */
 export interface PayablePage { items: PayableRow[]; total: number; totalLeft: number; waiting: number; page: number; size: number }

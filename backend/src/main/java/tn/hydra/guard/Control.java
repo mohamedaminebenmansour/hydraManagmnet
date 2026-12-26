@@ -20,6 +20,11 @@ public enum Control {
     SUB_PAYEE_CERTIFIES(Group.SUB, "Celui qui est payé certifie", "La personne qui valide ou saisit le travail est celle que ce contrat paie.", Mode.BLOCK),
     SUB_PRICE_RULE(Group.SUB, "Prix du sous-traitant", "Un prix dépasse la règle du contrat (prix du marché moins x %), ou le prix du client.", Mode.WARN, "Écart accepté", "%", BigDecimal.ZERO),
 
+    SUB_FACTS_OPEN(Group.SUB, "Contrat signé avec des questions ouvertes", "Au moment de signer : le contrat ne dit rien sur un point important, ou personne n'a recopié ce qu'il dit.", Mode.WARN),
+    SUB_FACT_SELF_READ(Group.SUB, "Saisi et relu par la même personne", "La personne qui a recopié une réponse du contrat qui change de l'argent la relit elle-même.", Mode.WARN),
+    SUB_ACCEPTS(Group.SUB, "Accord d'une autre partie sur l'attachement", "Le contrat du sous-traitant demande que le bureau de contrôle ou le client accepte l'attachement.", Mode.WARN),
+    SUB_PAPERS_DUE(Group.SUB, "Papiers dus avec chaque paiement", "Avant un paiement : le contrat du sous-traitant demande des papiers avec chaque paiement.", Mode.WARN),
+    SUB_BEFORE_CLIENT(Group.SUB, "Payer avant le client", "Avant un paiement : le contrat dit qu'une part se paie après le paiement du client, et il n'a pas encore payé.", Mode.WARN),
     SUB_INVOICE_GAP(Group.SUB, "Facture différente de la situation", "La facture d'un sous-traitant ne dit pas le montant des situations qu'elle couvre.", Mode.REASON, "Écart accepté", "%", BigDecimal.ONE),
     SUB_NO_INVOICE(Group.SUB, "Payer sans la facture", "Un paiement à un sous-traitant couvre un travail dont la facture n'est pas arrivée.", Mode.WARN),
     SUB_GUARANTEE(Group.SUB, "Payer sans réponse sur la garantie", "Avant un paiement : personne n'a dit s'il y a une garantie, ou elle est manquante ou finie.", Mode.WARN),

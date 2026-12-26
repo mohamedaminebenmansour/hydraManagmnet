@@ -227,7 +227,7 @@ public class MovementReads {
      */
     public List<MovementResponse> listMovements(
             Authentication auth, UUID potId, UUID partyId, UUID projectId,
-            String status, LocalDate from, LocalDate to) {
+            String status, LocalDate from, LocalDate to, Integer size, int skip) {
 
         AppUser me = cashAccess.currentUser(auth);
         // If projectId filter, enforce project access
@@ -272,7 +272,11 @@ public class MovementReads {
         }
         sql.append(" and hydra_sees_money(project_id, from_pot_id, to_pot_id, created_by, ?)");
         args.add(me.getId());
-        sql.append(" order by movement_date desc, created_at desc");
+        sql.append(" order by movement_date desc, created_at desc, id");
+        if (size != null) {
+            sql.append(" limit ? offset ?");
+            args.add(Math.clamp(size, 1, 500)); args.add(Math.max(0, skip));
+        }
 
         return jdbc.queryForList(sql.toString(), args.toArray())
                 .stream()

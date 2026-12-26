@@ -37,6 +37,7 @@ Both are correct arithmetic; only the contract says which one is right. HYDRA mu
 
 ## 3. Rules of the money
 - **AS1 — One account, one place.** Every line above is a line of the same account, with its proof. No second total anywhere.
+- **AS2b (T182) — Said before the payment**: « 2 choses données à ce sous-traitant attendent une décision ». Without it his last situation was paid in full while the pipes given to him were not deducted yet (`cash/operation/SubcontractorDue`).
 - **AS2 — The contract decides once**, for each kind of thing (material, machine, driver, fuel, lodging…): *he brings it · we give it free · we give it and deduct it, at this price*. Nothing said = « à décider », shown, never deducted (ST7).
 - **AS3 — A deduction is told the same day**, not at the end. Sources agree: say it as it happens, with photo and hours, and give the time to answer [1][2]. A surprise at the last payment is a dispute.
 - **AS4 — Three states**: proposed by HYDRA → accepted or contested → decided by the person with the right. A contested line stays visible and is not deducted until decided.

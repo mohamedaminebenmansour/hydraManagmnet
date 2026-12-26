@@ -33,11 +33,12 @@ public final class Account {
      * The lines of the account, in the order of ST1. Amounts are positive; the sign is in the name (« moins »).
      * advanceGiven, advanceOpen: 0 when the advance is repaid at once; else left = due − paid − in circuit + advanceOpen (AV1).
      * advancePaid: money paid ahead of the work (ST10); aboveCap: advancePaid over the cap; toDecide: amount linked but not decided (ST7).
+     * late: the amount for late days that a person decided to deduct (T177, CF10).
      */
     public record Lines(BigDecimal contractAmount, BigDecimal works, BigDecimal vat, BigDecimal worksTtc, BigDecimal retention,
                         BigDecimal supplied, BigDecimal paidForHim, BigDecimal due, BigDecimal paid, BigDecimal inCircuit, BigDecimal left,
                         BigDecimal advancePaid, BigDecimal advanceCap, boolean aboveCap, BigDecimal toDecide, int toDecideCount,
-                        BigDecimal offered, int handed, String state, BigDecimal advanceGiven, BigDecimal advanceOpen) {}
+                        BigDecimal offered, int handed, String state, BigDecimal advanceGiven, BigDecimal advanceOpen, BigDecimal late) {}
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
@@ -61,7 +62,8 @@ public final class Account {
         BigDecimal retention = t.received() ? BigDecimal.ZERO.setScale(3) : percent(worksTtc, t.retentionRate());
         BigDecimal supplied = total(charges, "STOCK", "DEDUCT").add(total(charges, "LENT", "DEDUCT"));   // material, and our machines and people lent (QA-8)
         BigDecimal paidForHim = total(charges, "PAYMENT", "DEDUCT");
-        BigDecimal due = worksTtc.subtract(retention).subtract(supplied).subtract(paidForHim);
+        BigDecimal late = total(charges, "LATE", "DEDUCT");
+        BigDecimal due = worksTtc.subtract(retention).subtract(supplied).subtract(paidForHim).subtract(late);
         BigDecimal out = money(paid).add(money(inCircuit));
         BigDecimal ahead = due.subtract(out);                      // money against work, whatever the contract repays later
         BigDecimal left = ahead.add(money(adv.open()));
@@ -72,7 +74,7 @@ public final class Account {
         BigDecimal toDecide = sum(open.stream().map(Charge::amount).map(Account::money).toList());
         BigDecimal offered = sum(charges.stream().filter(c -> "OFFERED".equals(c.decision())).map(Charge::amount).map(Account::money).toList());
         return new Lines(contractTtc, works, vat, worksTtc, retention, supplied, paidForHim, due, money(paid), money(inCircuit), left,
-                advance, cap, aboveCap, toDecide, open.size(), offered, handed, state(left, advance, aboveCap, open.size() + handed), money(adv.given()), money(adv.open()));
+                advance, cap, aboveCap, toDecide, open.size(), offered, handed, state(left, advance, aboveCap, open.size() + handed), money(adv.given()), money(adv.open()), late);
     }
 
     /** One word for the list (spec §8): the worst first. */

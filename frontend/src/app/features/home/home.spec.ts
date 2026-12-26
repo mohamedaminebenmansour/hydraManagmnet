@@ -8,13 +8,13 @@ import { buildPlaces, searchPages } from '@app/core/modules/places';
 import { PermGuard } from '@app/core/perm.guard';
 import { ACTION_TYPE_LABELS } from '@app/core/services/my-actions.service';
 import { MODULES } from '../../app.modules';
-import { routes } from '../../app.routes';
+import { PAGES } from '../../app.pages';
 import { actsFor, homeTiles, cashTicketFor } from './home-acts';
 import { KINDS, lineView, waitText } from './home-lines';
 import { Home, HomeLine } from './home.api';
 import { HomeComponent } from './home.component';
 
-const pages: Route[] = routes.find(r => r.path === '' && r.children)?.children ?? [];
+const pages: Route[] = PAGES;
 const pageOf = (link: string) => pages.find(r => new RegExp('^/' + (r.path ?? '').replace(/:\w+/g, '[^/]+') + '$').test(link));
 const rights = (r: Route | undefined) => (r?.canActivate ?? []).flatMap(g => [(g as PermGuard).perm, ...(g as PermGuard).or ?? []]).filter(Boolean);
 const has = (perms: string) => (p: string) => perms.split(' ').includes(p);

@@ -29,7 +29,8 @@ import java.util.UUID;
  *   GET  /api/voices, /export, /start, /{id}, /{id}/parts/{part}, /{id}/known   what I said, added, or listen to
  *   GET  /api/voices/of/{target}                                                « Dit par… » beside a request or a problem
  *   POST /api/voices                                                            multipart: message (JSON) + files; FIELD_CREATE or VOICE_LISTEN
- *   POST /{id}/take, /needs, /problems, /join, /finish, /ask, /answer, /close, /correct   VOICE_LISTEN
+ *   POST /{id}/take, /needs, /problems, /join, /finish, /ask, /answer, /close, /reopen, /correct   VOICE_LISTEN
+ *   POST /{id}/give, GET /{id}/help, PUT /{id}/phone                            VOICE_LISTEN (T185): another listener; what is known of who speaks; his number
  *   POST /{id}/reply                                                            who said it, or who listens
  *   GET, PUT /api/voices/settings, PUT /settings/{projectId}                    « Qui écoute ? »
  */
@@ -44,17 +45,23 @@ public class VoiceController {
     public record Words(String text) {}
     public record Listener(UUID listenerId) {}
     public record Target(UUID id) {}
+    public record Gift(UUID personId, String word) {}
+    public record Phone(String phone) {}
 
     private final VoiceIntake intake;
     private final VoiceQuery query;
     private final VoiceDesk desk;
     private final VoiceSettings settings;
+    private final VoiceHelp help;
+    private final VoicePrivate secret;
 
-    public VoiceController(VoiceIntake intake, VoiceQuery query, VoiceDesk desk, VoiceSettings settings) {
+    public VoiceController(VoiceIntake intake, VoiceQuery query, VoiceDesk desk, VoiceSettings settings, VoiceHelp help, VoicePrivate secret) {
         this.intake = intake;
         this.query = query;
         this.desk = desk;
         this.settings = settings;
+        this.help = help;
+        this.secret = secret;
     }
 
     @GetMapping
@@ -106,6 +113,20 @@ public class VoiceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void site(@PathVariable UUID projectId, @RequestBody Listener body, Authentication auth) { settings.site(auth, projectId, body.listenerId()); }
 
+    /** T186: after how many months the sounds are deleted; months: what another delay would do. */
+    @GetMapping("/keep")
+    @PreAuthorize(LISTEN)
+    public VoicePrivate.Keep keep(@RequestParam(required = false) Integer months, Authentication auth) { return secret.keep(auth, months); }
+
+    @PutMapping("/keep")
+    @PreAuthorize(LISTEN)
+    public VoicePrivate.Keep setKeep(@RequestBody VoicePrivate.Months body, Authentication auth) { return secret.setKeep(auth, body.months()); }
+
+    /** T197: « J'ai compris », under the sounds that cannot go to a file. */
+    @PostMapping("/keep/stuck-seen")
+    @PreAuthorize(LISTEN)
+    public VoicePrivate.Keep stuckSeen(Authentication auth) { return secret.stuckSeen(auth); }
+
     @GetMapping("/{id}")
     @PreAuthorize(READ)
     public VoiceQuery.Detail one(@PathVariable UUID id, Authentication auth) { return query.detail(auth, id); }
@@ -120,14 +141,48 @@ public class VoiceController {
     public ResponseEntity<Object> part(@PathVariable UUID id, @PathVariable UUID part, Authentication auth) {
         VoiceQuery.Sound s = query.sound(auth, id, part);
         boolean photo = s.photo() != null;
+        if (!photo) secret.heard(auth, id);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo ? s.photo().contentType() : s.contentType())).cacheControl(CacheControl.noStore())
                 .header("Content-Disposition", "inline").header("X-Content-Type-Options", "nosniff").body(photo ? s.photo().resource() : s.content());
     }
+
+    @PostMapping("/{id}/parts/{part}/hide")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void hide(@PathVariable UUID id, @PathVariable UUID part, @RequestBody Words body, Authentication auth) { secret.hide(auth, id, part, body.text()); }
+
+    @PostMapping("/{id}/parts/{part}/show")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void show(@PathVariable UUID id, @PathVariable UUID part, Authentication auth) { secret.show(auth, id, part); }
+
+    @PostMapping("/{id}/parts/{part}/erase")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void erase(@PathVariable UUID id, @PathVariable UUID part, Authentication auth) { secret.erase(auth, id, part); }
+
+    @GetMapping("/{id}/heard")
+    @PreAuthorize(LISTEN)
+    public List<VoicePrivate.Heard> heard(@PathVariable UUID id, Authentication auth) { return secret.heardBy(auth, id); }
 
     @PostMapping("/{id}/take")
     @PreAuthorize(LISTEN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void take(@PathVariable UUID id, @RequestParam(defaultValue = "false") boolean instead, Authentication auth) { desk.take(auth, id, instead); }
+
+    @PostMapping("/{id}/give")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void give(@PathVariable UUID id, @RequestBody Gift body, Authentication auth) { desk.give(auth, id, body.personId(), body.word()); }
+
+    @GetMapping("/{id}/help")
+    @PreAuthorize(LISTEN)
+    public VoiceHelp.Help help(@PathVariable UUID id, Authentication auth) { return help.read(auth, id); }
+
+    @PutMapping("/{id}/phone")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void phone(@PathVariable UUID id, @RequestBody Phone body, Authentication auth) { help.phone(auth, id, body.phone()); }
 
     @PostMapping("/{id}/needs")
     @PreAuthorize("hasAuthority('PERM_VOICE_LISTEN') and hasAuthority('PERM_FIELD_CREATE')")
@@ -163,6 +218,11 @@ public class VoiceController {
     @PreAuthorize(SEND)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void reply(@PathVariable UUID id, @RequestPart("words") Words words, @RequestPart(value = "files", required = false) List<MultipartFile> files, Authentication auth) { desk.reply(auth, id, words.text(), files); }
+
+    @PostMapping("/{id}/reopen")
+    @PreAuthorize(LISTEN)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reopen(@PathVariable UUID id, Authentication auth) { desk.reopen(auth, id); }
 
     @PostMapping("/{id}/close")
     @PreAuthorize(LISTEN)

@@ -25,10 +25,14 @@ What every module uses: company isolation, history of every change, events, numb
 - Every code written in `event_log` has French words in `features/audit/audit-words.ts` (T45); `AuditWordsTest` fails when a new one has none.
 - A list that comes back empty because of its filters says how many lines exist without them (`outside` of `hydra-grid`, `outsideParams`).
 - Work at a fixed hour goes through `notice/NoticeJob` and its line in `notice_sent`; never a second `@Scheduled` (T81, `mail-du-matin.md`). A new line of « À faire » has its words in `NoticeWords` too.
+- A notice on the device (T184, D299, `prevenu.md`) leaves from `notice/push/PushClock`, never from the act itself; a new thing worth a notice is one `select` in `PushQuery` and its words in `PushRules`, without name, amount or chantier.
 - A rate of the law (TVA, RS and retenue de TVA of the client) has a first day (T85, `tax/`, `taux-dates.md`): read it with `TaxRates.on`, never write 19 in the code. The taxes of a purchase are another list (T93, `docs/modules/purchase/taxes-achat.md`).
 - What a company does before a bill, a subcontractor's work or an order is a setting (D229, `guard/`, `controles.md`): the module finds the facts and gives them to `ControlGate`; it never decides alone to warn or to block.
 - A new kind of balance typed at the start joins `opening/StartingBalanceQuery` and its page shows `<app-start-mark>` (D246, `soldes-de-depart.md`).
 - What a new company must fill is read in the records, never ticked (T157, `start/`, `mise-en-route.md`). A new thing without which HYDRA does not work adds its need in `CompanyStartQuery` and its words in `start-words.ts`.
+- Every page has a time and a weight that CI refuses to pass (T187, D296, `vitesse.md`): a right is asked once per chantier, a new PrimeNG piece has its line in `theme-parts.ts`, a long list has pages.
+- Every address is tried by the wrong person (T188, D295, `mauvaise-personne.md`): a new `{part}` is said in `wrong-person/ids.txt`, a new door is read in `doors.txt`; an address with `{projectId}` passes by `SiteDoor`.
+- An Excel somebody gives is opened by `common/ExcelFile` only, and a word of a CSV is written by `shared/csv-cell.ts` or `CashController.csv` (T188).
 - A menu entry comes from `features/<module>/<module>.manifest.ts`; its `tab` gives the place and the name (`FRONT-V2.md` §3).
 - A new screen is built with `shared/ui/` and the tokens; see `/modeles` in development.
 

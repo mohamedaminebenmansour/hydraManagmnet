@@ -40,7 +40,8 @@ public class ContractProofService {
 
     public record Change(String approval, LocalDate approvedOn, String approvalRef, UUID payeeId, BigDecimal belowClientPct, List<UUID> clauses, Integer version) {}
 
-    public record SignRequest(LocalDate signedOn, Integer version) {}
+    /** reason: asked only when the company wants one for a contract with open questions (T177, CF7). */
+    public record SignRequest(LocalDate signedOn, Integer version, String reason) {}
 
     private final JdbcTemplate jdbc;
     private final SubcontractAccess access;
@@ -51,9 +52,11 @@ public class ContractProofService {
     private final PaperFiling papers;
     private final EventLogService audit;
     private final SupplyTermService supply;
+    private final ContractFacts facts;
 
     public ContractProofService(JdbcTemplate jdbc, SubcontractAccess access, ContractService contracts, ContractProofs proofs, CompanyLists lists, ControlGate gate, PaperFiling papers,
-                                EventLogService audit, SupplyTermService supply) {
+                                EventLogService audit, SupplyTermService supply, ContractFacts facts) {
+        this.facts = facts;
         this.supply = supply;
         this.jdbc = jdbc;
         this.access = access;
@@ -133,6 +136,7 @@ public class ContractProofService {
         }
         row(me, contractId, r.version());
         if (proofs.stored(me, contractId).signedAt() != null) throw new BusinessRuleException("SUBCONTRACT_ALREADY_SIGNED", "Ce contrat est déjà marqué signé.");
+        gate.pass(me, "sub_contract", h.id(), h.projectId(), FactService.open(ContractFacts.now(facts.all(me.getOrgId(), h.id()), LocalDate.now(SubcontractAccess.TUNIS))), r.reason());
         supply.sign(me, h);                       // before the mark: a signed contract reads only its own table
         jdbc.update("update sub_contract set signed_on = ?, version = version + 1, updated_by = ?, updated_at = now() where id = ? and org_id = ?",
                 ContractService.date(r.signedOn()), me.getId(), h.id(), me.getOrgId());

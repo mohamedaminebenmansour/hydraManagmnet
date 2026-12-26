@@ -23,9 +23,14 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
     public static final String NO_PAPER = "paper", NO_SOURCE = "source", UNSOURCED = "unsourced";
     private static final Set<String> BRANCHES = Set.of("IN", "OUT", "TRANSFER");
 
+    /**
+     * T187: `offset 0` makes the database read the money of the company once, then choose. Without it, a condition on the proof made it guess ten lines
+     * where there are thousands, and compare each payment with every other: twice the company, four times the wait.
+     */
+    private static final String FLOW = " from (select * from money_flow f where f.org_id = ?%s offset 0) f\n";
+
     /** The names used by every condition below. */
-    static final String FROM = """
-             from money_flow f
+    private static final String NAMES = """
              left join project p on p.id = f.project_id
              left join party t on t.id = f.party_id
              left join cash_pot a on a.id = f.from_pot_id
@@ -37,7 +42,7 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
 
     public Lines lines(AppUser me) {
         Where w = where(me);
-        return new Lines(FROM + w.sql, w.args.toArray());
+        return new Lines(w.from(), w.args.toArray());
     }
 
     /** Anything but the dates: the law of the money speaks of all the accounts, so it is not shown then. */
@@ -47,8 +52,16 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
 
     /** A condition with its parameters, ready to be completed by the path of the tree. */
     static final class Where {
-        final StringBuilder sql = new StringBuilder();
+        private final String flow;
+        final StringBuilder sql = new StringBuilder(" where true");
         final List<Object> args = new ArrayList<>();
+
+        /** dates: the only conditions read with the money itself. */
+        Where() { this(""); }
+
+        private Where(String dates) { flow = FLOW.formatted(dates); }
+
+        String from() { return flow + NAMES + sql; }
 
         Where and(String condition, Object... values) {
             sql.append(" and ").append(condition);
@@ -64,14 +77,13 @@ public record FlowFilter(@DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDat
     }
 
     Where where(AppUser me) {
-        Where w = new Where();
-        w.sql.append(" where f.org_id = ?");
+        Where w = new Where((from == null ? "" : " and f.movement_date >= ?") + (to == null ? "" : " and f.movement_date <= ?"));
         w.args.add(me.getOrgId());
+        if (from != null) w.args.add(Date.valueOf(from));
+        if (to != null) w.args.add(Date.valueOf(to));
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
             w.and("hydra_sees_money(f.right_project_id, f.from_pot_id, f.to_pot_id, f.created_by, ?)", me.getId());
         }
-        if (from != null) w.and("f.movement_date >= ?", Date.valueOf(from));
-        if (to != null) w.and("f.movement_date <= ?", Date.valueOf(to));
         if (given(branch)) {
             if (!BRANCHES.contains(branch)) throw new BadRequestException("FILTER_UNKNOWN", "Filtre inconnu : " + branch);
             w.and("f.branch = ?", branch);

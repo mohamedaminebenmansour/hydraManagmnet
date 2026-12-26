@@ -3,6 +3,7 @@ package tn.hydra.process;
 import tn.hydra.user.AppUser;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The one definition of « what waits, and for whom ». The bell, « Mes actions » and the home page read it for one person (D155);
@@ -35,6 +36,14 @@ final class MyActionsSql {
         return """
                 with me as (select u.id, u.org_id, u.is_owner, false as all_visas, false as sees_all
                               from app_user u where u.org_id = ? and u.is_active)""" + ITEMS;
+    }
+
+    /** The same as {@link #each}, for these persons only: the notices look every 20 seconds (T184). */
+    static String some(UUID org, UUID[] people, List<Object> args) {
+        args.addAll(List.of(org, people));
+        return """
+                with me as (select u.id, u.org_id, u.is_owner, false as all_visas, false as sees_all
+                              from app_user u where u.org_id = ? and u.is_active and u.id = any(?))""" + ITEMS;
     }
 
     private static final String ITEMS = """
@@ -206,7 +215,7 @@ final class MyActionsSql {
                    and (me.is_owner or (exists (
                          select 1 from user_role ur6 join role_permission rp6 on rp6.role_id = ur6.role_id
                           where ur6.user_id = me.id and rp6.permission_id = 'CASH_GAP_DECIDE')
-                        and eg.holder_id is distinct from me.id))
+                        and eg.holder_id is distinct from me.id and hydra_sees_pot(eg.pot_id, me.id)))
                 union all
                 select pr.id, null::uuid, null::uuid, 'Bureau', 'PARTY_RIB', pr.party_id, 'RIB d''un tiers',
                        'RIB à vérifier et à valider', 'PENDING', null::text, pr.proposed_at, null::timestamptz,
@@ -226,20 +235,30 @@ final class MyActionsSql {
                        case when se.status = 'PENDING' then 'TODO' else 'DONE' end
                   from site_entry se join project sj on sj.id = se.project_id
                  where se.org_id = me.org_id and (se.decided_by = me.id
-                                          or se.status = 'PENDING' and hydra_can_check_entry(se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind), me.id))
+                                          or se.status = 'PENDING' and (se.project_id, coalesce('PAPER_' || se.paper_kind, se.kind)) in (
+                                               select t.project_id, t.what from (select distinct w.project_id, coalesce('PAPER_' || w.paper_kind, w.kind) as what from site_entry w
+                                                                                  where w.org_id = me.org_id and w.status = 'PENDING' offset 0) t
+                                                where hydra_can_check_entry(t.project_id, t.what, me.id)))
                 union all
                 -- T164: an accepted request of the chantier waits for the store, the buyer or the person who organises
                 select sq.id, null::uuid, sq.project_id, qj.name, 'SITE_NEED', sq.id, 'Demande du chantier',
                        case sq.serve when 'STORE' then 'À préparer au dépôt' when 'BUY' then 'À commander' else 'À organiser' end, 'PENDING', null::text, sq.accepted_at, null::timestamptz,
                        sq.waits_long, concat_ws(' ', trim(to_char(sq.quantity, 'FM999999990.999'), '.'), sq.unit, sq.what), null::numeric, 'TODO'
                   from site_request_now sq join project qj on qj.id = sq.project_id
-                 where sq.org_id = me.org_id and sq.state = 'SERVE' and (me.sees_all or hydra_request_turn(sq.project_id, sq.serve, sq.serve_by, me.id))
+                  join lateral (with once as materialized (select t.project_id, t.serve, t.serve_by from (select distinct r.project_id, r.serve, r.serve_by from site_request r where r.org_id = me.org_id and r.status = 'ACCEPTED' offset 0) t
+                                 where me.sees_all or hydra_request_turn(t.project_id, t.serve, t.serve_by, me.id)) select * from once) turn
+                    on turn.project_id = sq.project_id and turn.serve is not distinct from sq.serve and turn.serve_by is not distinct from sq.serve_by
+                 where sq.org_id = me.org_id and sq.state = 'SERVE'
                 union all
                 -- T176: a message of the chantier waits for who listens; a question waits for who spoke
                 select vm.id, null::uuid, vm.project_id, vj.name, 'VOICE', vm.id, 'Message du chantier', case vm.status when 'ASKED' then 'Réponse attendue' else 'À écouter' end, 'PENDING', null::text,
-                       vm.waits_since, null::timestamptz, vm.late, coalesce(vu.full_name, vu.email, vt.name, vm.sender_name), null::numeric, 'TODO'
+                       vm.waits_since, null::timestamptz, vm.late, hydra_speaker(coalesce(vu.full_name, vu.email), vt.name, vm.sender_name), null::numeric, 'TODO'
                   from site_message_now vm join project vj on vj.id = vm.project_id left join app_user vu on vu.id = vm.sender_id left join party vt on vt.id = vm.party_id
-                 where vm.org_id = me.org_id and (vm.status = 'OPEN' or vm.status = 'ASKED' and vm.sender_id is null) and (me.sees_all or hydra_message_turn(vm.project_id, vm.held_by, me.id))
+                  -- T187: whose turn it is, asked once per chantier, never once per message
+                  join lateral (with once as materialized (select t.project_id, t.held_by from (select distinct s.project_id, s.held_by from site_message s where s.org_id = me.org_id and s.status in ('OPEN', 'ASKED') offset 0) t
+                                 where me.sees_all or (me.is_owner or hydra_listens(t.project_id, me.id)) and hydra_message_turn(t.project_id, t.held_by, me.id)) select * from once) turn
+                    on turn.project_id = vm.project_id and turn.held_by is not distinct from vm.held_by
+                 where vm.org_id = me.org_id and (vm.status = 'OPEN' or vm.status = 'ASKED' and vm.sender_id is null)
                 union all
                 select va.id, null::uuid, va.project_id, aj.name, 'VOICE_REPLY', va.id, 'Votre message', 'Répondre à la question du bureau', 'PENDING', null::text,
                        va.waits_since, null::timestamptz, va.late, null::text, null::numeric, 'TODO'

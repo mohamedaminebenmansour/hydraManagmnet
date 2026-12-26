@@ -367,6 +367,13 @@ Tout se règle dans « Entreprise », onglet « Contrôles ». Sans réponse, HY
 | Y-02 | Un numéro de chèque déjà utilisé : prévenir, demander un motif ou bloquer ? | G, F | Demander un motif | « Contrôles » |
 | Y-03 | Qui peut annuler une réception : le magasinier seul, ou avec le bureau ? | G | Celui qui reçoit, avec un motif | Rôles, « Saisir un mouvement de stock » |
 | Y-04 | Une facture fournisseur datée d'un mois clôturé doit-elle être signalée ? | G, F | Oui : prévenir, pendant la saisie et avant la validation (D253) | « Contrôles » |
+| Y-05 | Après combien de mois une voix du chantier peut-elle, ou doit-elle, être supprimée ? Une voix à l'origine d'un paiement doit-elle rester aussi longtemps que la facture ? (T186) | G, avocat, comptable | Jamais supprimée tant que rien n'est choisi | « À écouter », « Qui écoute ? » |
+| Y-06 | La personne qui a parlé doit-elle être prévenue quand sa voix est masquée ou supprimée ? (T186) | G, avocat | Non : elle voit la ligne sur son message | Code (petit) |
+| Y-07 | Les délais d'un contrat de sous-traitance se comptent-ils en jours du calendrier ou en jours ouvrés ? (T177) | G, avocat | Jours du calendrier, comme sur le papier étudié | Code (petit : `ContractClock`) |
+| Y-08 | Des paliers de retard : une part de la garantie, ou du contrat ? Que se passe-t-il au-delà du dernier palier ? (T177) | G, avocat | Part de la garantie ; le dernier palier reste | Code (petit) |
+| Y-09 | Peut-on déduire un retard, promettre des ouvriers payés pendant notre retard, ou ne payer qu'après le client ? (T177) | Avocat | HYDRA calcule et prévient ; une personne décide ; aucune règle de droit n'est affirmée | « Contrôles » |
+| Y-10 | Un message reçu le vendredi soir : le délai pour apporter commence-t-il le vendredi ou le jour ouvré suivant ? (T178) | Gérant | Le vendredi : le jour où il a parlé | le contrat du sous-traitant |
+| Y-11 | Une saisie refusée que personne ne renvoie jamais : la voix du refus est-elle gardée sans fin, ou supprimée après le délai ? (T197) | Gérant, avocat | Gardée : la saisie est encore « À corriger » | la protection des données |
 
 ## Z. Déjà répondu ou mis de côté
 

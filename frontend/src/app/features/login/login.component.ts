@@ -1,5 +1,5 @@
 import { sharedWaiting } from '@app/core/shared-files';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, codeNeeded } from '../../core/auth.service';
@@ -22,12 +22,13 @@ export function loginError(err: { status?: number; error?: { message?: string } 
   selector: 'app-login',
   imports: [FormsModule, RouterLink, ButtonComponent, ErrorComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.over]': '!!again()' },
   template: `
-    <div class="picture" aria-hidden="true"></div>
+    @if (!again()) { <div class="picture" aria-hidden="true"></div> }
     <main>
       @if (step() === 'code') {
       <form (ngSubmit)="submitCode()" novalidate>
-        <div class="logo"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</div>
+        @if (!again()) { <div class="logo"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</div> }
         <h1>Votre code</h1>
         <p class="help">Ouvrez l'application de codes sur votre téléphone et tapez les 6 chiffres affichés pour HYDRA. Téléphone perdu ? Tapez un code de secours.</p>
         @if (error()) { <hydra-error [text]="error()" [canRetry]="false" /> }
@@ -43,24 +44,27 @@ export function loginError(err: { status?: number; error?: { message?: string } 
       </form>
       } @else {
       <form (ngSubmit)="submit()" novalidate>
-        <div class="logo"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</div>
-        <h1>Bonjour</h1>
+        @if (again()) { <p class="help">Rien n'est perdu : écrivez votre mot de passe, et votre travail continue ici.</p> }
+        @else { <div class="logo"><img src="/img/hydra.svg" alt="" width="30" height="30" />HYDRA</div>
+        <h1>Bonjour</h1> }
         @if (resetOk) { <p class="done" role="status"><hydra-icon name="ok" />Mot de passe modifié. Connectez-vous.</p> }
         @if (error()) { <hydra-error [text]="error()" [canRetry]="false" /> }
         <label for="email">Adresse e-mail
-          <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"
+          <input id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" [readonly]="!!again()"
                  [ngModel]="email()" (ngModelChange)="email.set($event)" autofocus /></label>
         <label for="password">Mot de passe
           <input id="password" name="password" type="password" autocomplete="current-password"
                  [ngModel]="password()" (ngModelChange)="password.set($event)" /></label>
         <hydra-button label="Se connecter" icon="signIn" kind="main" type="submit" [busy]="loading()" />
-        <a routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a>
+        @if (!again()) { <a routerLink="/mot-de-passe-oublie">Mot de passe oublié ?</a> }
+        @else { <hydra-button label="Ce n'est pas moi" kind="quiet" (press)="other.emit()" /> }
       </form>
       }
     </main>
   `,
   styles: `
     :host { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 100vh; background: var(--hy-surface); }
+    :host(.over) { display: block; min-height: 0; } :host(.over) main { padding: 0; }
     .picture { background: var(--hy-brand-soft) url('/img/connexion.svg') center bottom / cover no-repeat; }
     main { display: grid; align-content: center; padding: var(--hy-6) clamp(20px, 6vw, 88px); }
     form { display: grid; gap: var(--hy-4); width: 100%; max-width: 440px; }
@@ -87,8 +91,13 @@ export function loginError(err: { status?: number; error?: { message?: string } 
 export class LoginComponent {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  /** T182: over a page, for this person only. Empty: the page « Se connecter ». */
+  readonly again = input('');
+  readonly entered = output<void>();
+  /** « Ce n'est pas moi »: another person on this computer. */
+  readonly other = output<void>();
 
-  protected readonly email = signal('');
+  protected readonly email = linkedSignal(() => this.again());
   protected readonly password = signal('');
   protected readonly error = signal('');
   protected readonly loading = signal(false);
@@ -101,7 +110,7 @@ export class LoginComponent {
   protected readonly resetOk = new URLSearchParams(window.location.search).get('reset') === 'ok';
 
   /** T176: a voice shared from WhatsApp before the sign-in is not lost: its page opens first. */
-  private enter(): void { void sharedWaiting().catch(() => false).then(waits => this.router.navigate([waits ? '/a-ecouter' : '/'])); }
+  private enter(): void { if (this.again()) { this.loading.set(false); this.entered.emit(); return; } void sharedWaiting().catch(() => false).then(waits => this.router.navigate([waits ? '/a-ecouter' : '/'])); }
 
   submit(): void {
     if (this.loading()) return;

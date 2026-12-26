@@ -7,6 +7,7 @@ import { AuthService } from '@app/core/auth.service';
 import { PERM } from '@app/core/permissions';
 import { serverMessage } from '@app/core/services/bank.service';
 import { MyActionsService } from '@app/core/services/my-actions.service';
+import { DossierLinkComponent } from '@app/shared/chain/dossier-link.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { dateText } from '@app/shared/forms/date-text';
 import { FieldComponent } from '@app/shared/forms/field.component';
@@ -28,7 +29,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
 /** T164: one request. First where it is and who has it; then what this person can do now, and nothing else; then what was done. */
 @Component({
   selector: 'app-need-panel',
-  imports: [ButtonComponent, DateInputComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
+  imports: [ButtonComponent, DateInputComponent, DossierLinkComponent, ErrorComponent, FieldComponent, HistoryComponent, IconComponent, PanelComponent, PickComponent, ReasonButtonComponent, StatusComponent, VoiceOriginComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel [title]="title()" [(open)]="open">
@@ -37,11 +38,13 @@ import { NEED_STATES, count, needTitle } from './need-words';
         <div class="all">
           <p class="where"><hydra-status [tone]="look(r).tone" [label]="look(r).label" />@if (r.urgent) { <hydra-status tone="bad" label="Urgent" /> }<strong>{{ r.where }}</strong></p>
           <p class="hint">{{ r.projectName }} · demandé par {{ r.askedBy }} le {{ day(r.askedAt) }}@if (r.neededOn) { · pour le {{ date(r.neededOn) }} }@if (r.forWhom) { · pour {{ r.forWhom }} }</p>
+          @if (r.clock; as c) { <p class="clock" [class.bad]="c.tone === 'bad'"><hydra-icon name="late" /> {{ c.text }}</p> }
           @if (d(); as d) {
             @if (d.article) { <p><b>Pour :</b> {{ d.article }}</p> }
             @if (d.item && d.item !== r.what) { <p><b>Matériel :</b> {{ d.item }}</p> }
             @if (d.note) { <p><b>Note :</b> {{ d.note }}</p> }
             @if (d.voice) { <audio controls preload="none" [src]="'/api/site-requests/' + r.id + '/voice'" aria-label="Message vocal"></audio> }
+            @if (d.voiceErased) { <p class="hint">Son supprimé, après le délai choisi par l'entreprise.</p> }
             <app-voice-origin [target]="r.id" />
             @if (d.photos.length) { <div class="photos">@for (p of d.photos; track p) { <a [href]="photo(p)" target="_blank" rel="noopener"><img [src]="photo(p)" alt="Photo de la demande" loading="lazy" /></a> }</div> }
             @if (d.answers.length) {
@@ -93,7 +96,8 @@ import { NEED_STATES, count, needTitle } from './need-words';
 
             @if (d.acts.length) {
               <section><h3>Ce qui a été fait</h3>
-                <ul class="done">@for (a of d.acts; track a.at) { <li [class.off]="!a.live"><strong>{{ actText(a, r) }}</strong>@if (!a.live) { <em> annulé</em> }<small>{{ a.by }}, le {{ day(a.at) }}</small></li> }</ul></section>
+                <ul class="done">@for (a of d.acts; track a.at) { <li [class.off]="!a.live"><strong>{{ actText(a, r) }}</strong>@if (!a.live) { <em> annulé</em> }<small>{{ a.by }}, le {{ day(a.at) }}</small></li> }</ul>
+                @if (ordered()) { <div><app-dossier-link kind="NEED" [id]="r.id" /></div> }</section>
             }
             @if (d.explanation) { <p><b>Pourquoi c'était urgent :</b> {{ d.explanation }}</p> }
             @if (d.may.cancel) { <div><hydra-button kind="quiet" icon="remove" label="Je n'en ai plus besoin" [busy]="busy()" (press)="cancel(r)" /></div> }
@@ -108,6 +112,7 @@ import { NEED_STATES, count, needTitle } from './need-words';
     h3, p { margin: 0; }
     h3 { font-size: var(--hy-text); }
     .where { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-l); overflow-wrap: anywhere; }
+    .clock { overflow-wrap: anywhere; }
     .hint, small { color: var(--hy-ink-2); font-size: var(--hy-text-s); }
     audio { width: 100%; }
     .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--hy-2); }
@@ -156,6 +161,8 @@ export class NeedPanelComponent {
   protected readonly needsItem = computed(() => { const d = this.d(); return !!d && d.row.kind === 'MATERIAL' && !d.itemId && (d.may.give || d.may.order); });
   /** The chosen store is not the one of this chantier: the material can be sent there. */
   protected readonly far = computed(() => { const d = this.d(), s = d?.stores.find(x => x.id === this.store()); return !!d && !!s && s.projectId !== d.row.projectId; });
+  /** From here the dossier leads to the delivery, the invoice and the payment (DO10). */
+  protected readonly ordered = computed(() => !!this.d()?.acts.some(a => a.kind === 'ORDER' && a.live));
   protected readonly date = dateText;
 
   /** With the line when it is known (money has nothing more to show); by its id from a link. */

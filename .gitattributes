@@ -1,0 +1,2 @@
+# T197: these tests compare the file with what they write themselves, line by line: the same on Windows as on Linux.
+backend/src/test/resources/wrong-person/*.txt text eol=lf

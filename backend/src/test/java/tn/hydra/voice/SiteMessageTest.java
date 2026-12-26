@@ -74,6 +74,22 @@ class SiteMessageTest extends WebCompany {
         refused(need(office, m, UUID.randomUUID().toString(), "Encore", true), 409, "MESSAGE_ENDED");
     }
 
+    /** VO-16: 100 typed for 10, « C'est tout » pressed too early: the same voice gives the good request. */
+    @Test
+    void finishedTooEarly_isReopened_andWritten() {
+        String m = say(lead, ogg("a")), wrong = UUID.randomUUID().toString();
+        ok(need(office, m, wrong, "100 vannes", true));
+        ok(post(office, "/api/site-requests/" + wrong + "/cancel", "{}"));
+        assertThat(where(lead, m)).isEqualTo("La demande a été retirée.");
+        assertThat(post(lead, PATH + "/" + m + "/reopen", "{}").statusCode()).isEqualTo(403);
+        ok(post(office, PATH + "/" + m + "/reopen", "{}"));
+        ok(post(office, PATH + "/" + m + "/reopen", "{}"));              // pressed twice
+        assertThat(waiting(office, "VOICE")).isEqualTo(1);
+        ok(need(office, m, UUID.randomUUID().toString(), "10 vannes", true));
+        assertThat(where(lead, m)).isEqualTo("Devenu : 10 vannes.");
+        assertThat(jdbc.queryForObject("select count(*) from event_log where entity_id = ?::uuid and action = 'VOICE_REOPENED'", Integer.class, m)).isEqualTo(1);
+    }
+
     @Test
     void aRefusedRequest_leavesNoLink() {
         String m = say(lead, ogg("a"));
