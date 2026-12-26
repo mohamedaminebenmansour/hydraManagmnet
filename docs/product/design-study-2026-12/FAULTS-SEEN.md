@@ -1,0 +1,11 @@
+# Design faults seen
+
+The design is chosen later, in another session (owner, 26/12/2026). Here is only what was seen while playing the application: page, what is wrong, picture size. A fault that hides a figure or stops the work is corrected at once and is not here.
+
+| Seen in | Page | What is wrong | Size |
+|---|---|---|---|
+| T199 | « Tiers » (`/tresorerie/parties/:id`) | Older look than the other pages: a red main button « Payer ce tiers », green figures, three cards on two lines | 1280, 390 |
+| T199 | « Commande » (`/stock/commandes/:id`) | The four buttons at the bottom have three colours that no other page uses (light blue, orange, plain); « Clôturer » is stronger than « Réceptionner » | 1280, 390 |
+| T199 | « Ma caisse » and « Mes papiers » | « Bon de caisse » is twice as high as the other buttons of the page | 390 |
+| T199 | « Valider le mois » | « 1 paiement(s) », « 6 dépense(s) »: the plural is not written; the links are brown and underlined, elsewhere they are blue | 1280, 390 |
+| T199 | Tabs of a page | The last tab is cut in the middle of a word, nothing says that there are others on the right | 390 |
