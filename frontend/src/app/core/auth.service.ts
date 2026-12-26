@@ -23,7 +23,11 @@ export interface Me {
   holdsCashBox?: boolean;
   /** T201: this is the support, reading until this hour. */
   support?: { until: string; role: string } | null;
+  /** T205: only when there is something to say. The days are for the gérant; the others learn that nothing is saved any more. */
+  plan?: Plan | null;
 }
+
+export interface Plan { state: 'ENDING' | 'GRACE' | 'READ_ONLY'; trial?: boolean | null; last?: string | null; readOnlyFrom?: string | null; contact?: string | null }
 
 /** T121: the password is good, the code of the phone is awaited. deviceDays 0: this device cannot be known. */
 export interface CodeNeeded { secondStep: true; deviceDays: number }

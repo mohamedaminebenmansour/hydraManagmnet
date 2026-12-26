@@ -56,7 +56,7 @@ public class NoticeJob {
     /** One turn of the clock. A company or a person that fails never stops the others. */
     public void turn(Instant now) {
         if (!mail.isEnabled()) return;
-        List<Company> on = system.query("select org_id, daily_at, daily_on, monday_on from notice_setting where daily_on or monday_on",
+        List<Company> on = system.query("select org_id, daily_at, daily_on, monday_on from notice_setting where (daily_on or monday_on) and hydra_company_writes(org_id)",
                 (rs, i) -> new Company(rs.getObject(1, UUID.class), rs.getObject(2, LocalTime.class), rs.getBoolean(3), rs.getBoolean(4)));
         for (Company c : on) {
             for (NoticeKind kind : NoticeKind.values()) {

@@ -9,7 +9,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | Table | Créée | Écrite par | Lue par | Risque |
 |---|---|---|---|---|
 | `answer_voice` | V142 | answer, voice | field, mobile, need, takeout, trial | ⚠ |
-| `app_user` | V1 | auth, config, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
+| `app_user` | V1 | auth, config, operator, user | audit, cash, check, controle, dossier, event, field, guard, history, letter, machine, market, mobile, need, notice, opening, period, process, project, purchase, quality, role, security, start, stock, subcontract, takeout, tax, ticket, timeline, trial, voice | ⚠ |
 | `article_test_need` | V119 | quality | — |  |
 | `bank_import_profile` | V67 | cash | — |  |
 | `bank_line` | V67 | cash | opening, period, process |  |
@@ -35,6 +35,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `check_month` | V98 | check | — |  |
 | `check_setting` | V95 | check | dossier |  |
 | `company_list_item` | V119 | guard | market, quality, stock |  |
+| `company_plan` | V181 | operator | — |  |
 | `company_profile` | V54 | cash, organization, process, purchase | config, field, letter, market, start, subcontract, takeout | ⚠ |
 | `company_start_mark` | V154 | start | — |  |
 | `control_pass` | V119 | guard | dossier, process, purchase |  |
@@ -57,7 +58,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `document_revision` | V10 | — | cash, document, dossier, field, letter, market, process, project, takeout, ticket |  |
 | `document_tag` | V10 | — | — | orpheline |
 | `domain_event` | V47 | event | — |  |
-| `event_log` | V1 | audit | cash, period, user |  |
+| `event_log` | V1 | audit, operator | cash, period, user | ⚠ |
 | `extra_work` | V134 | market | — |  |
 | `extra_work_file` | V134 | market | — |  |
 | `extra_work_setting` | V134 | market | — |  |
@@ -115,7 +116,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `notice_sent` | V103 | notice | — |  |
 | `notice_setting` | V103 | notice | — |  |
 | `number_format` | V121 | common | — |  |
-| `organization` | V1 | config | cash, dossier, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
+| `organization` | V1 | config, operator | cash, dossier, letter, market, organization, purchase, subcontract, takeout, tax, trial, user, voice, withholding |  |
 | `ouvrage` | V36 | project | ticket |  |
 | `party` | V20 | cash, config, withholding | article, check, cost, dossier, field, letter, machine, market, mobile, need, opening, period, process, purchase, start, stock, subcontract, tax, ticket, timeline, trial, voice | ⚠ |
 | `party_rib` | V72 | cash | process |  |
@@ -151,7 +152,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `purchase_tax_value` | V114 | purchase | — |  |
 | `push_device` | V171 | notice, security | — | ⚠ |
 | `quality_test` | V119 | quality | — |  |
-| `role` | V1 | config, role | auth, dossier, need, process, project, security, start, ticket, timeline, user |  |
+| `role` | V1 | config, role | auth, dossier, need, operator, process, project, security, start, ticket, timeline, user |  |
 | `role_permission` | V1 | config, role | cash, field, process, project, security |  |
 | `second_step` | V133 | auth | — |  |
 | `second_step_code` | V133 | auth | — |  |
@@ -229,7 +230,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `toxic_pair_override` | V1 | user | — |  |
 | `trial_setting` | V175 | trial | — |  |
 | `trouble` | V175 | trial | — |  |
-| `user_role` | V1 | auth, config, user | cash, field, process, project, role, security, start, ticket | ⚠ |
+| `user_role` | V1 | auth, config, operator, user | cash, field, process, project, role, security, start, ticket | ⚠ |
 | `voice_phone` | V168 | voice | — |  |
 | `voice_setting` | V166 | voice | need, trial |  |
 | `withholding_certificate` | V116 | market, withholding | timeline | ⚠ |

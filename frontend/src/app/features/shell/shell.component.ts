@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Subscription, filter, map, tap } from 'rxjs';
 import { until } from '@app/shared/hour-words';
+import { planWords } from './plan-words';
 import { AuthService } from '@app/core/auth.service';
 import { resumePush } from '@app/core/push-start';
 import { MODULE_MANIFESTS, MenuEntry } from '@app/core/modules/menu';
@@ -57,6 +58,8 @@ export class ShellComponent implements OnInit {
 
   /** T201: the band on every page of the support. */
   protected readonly support = computed(() => { const s = this.auth.me()?.support; return s ? { role: s.role, end: until(s.until) } : null; });
+  /** T205: the band of a company whose time ends. */
+  protected readonly plan = computed(() => planWords(this.auth.me()?.plan));
   protected readonly name = computed(() => this.auth.me()?.fullName ?? '');
   /** T71: the money form, above any page. */
   protected readonly operation = inject(OperationPanelService);

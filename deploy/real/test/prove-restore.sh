@@ -90,6 +90,8 @@ PW=$(sed -n 's/.*Mot de passe : //p' "$T/opened")
 if compose logs 2> /dev/null | grep -qF "$PW"; then fail "the password is in a log"; fi
 if "$HYDRA" company new "SOC-C" "Gérant B" gerant.b@test.local > "$T/out" 2>&1; then fail "the same e-mail twice"; fi
 grep "STOP : Cet e-mail" "$T/out"
+"$HYDRA" company plan gerant.b@test.local stopped | grep "lecture seule"
+"$HYDRA" company plan gerant.b@test.local active | grep "sans fin"
 
 step "Somebody works: a photo and a voice are stored"
 head -c 300000 /dev/urandom > "$T/photo.png"

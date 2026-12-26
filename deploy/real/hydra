@@ -9,6 +9,7 @@
 #   hydra watch             is everything well? then tell the alert service (every 5 minutes by itself)
 #   hydra status            version, last backup, last proof, disk
 #   hydra company new "<company>" "<gérant>" <e-mail>   open one more company on this server; its password is shown once (T204)
+#   hydra company plan <e-mail of the gérant> trial|active|stopped [yyyy-mm-dd]   how long it writes; after that it reads (T205)
 #   hydra second-step-off <e-mail>   the gérant lost the phone and the paper codes: the password alone opens again
 #
 # It never deletes a backup and never writes over existing data.
@@ -275,9 +276,15 @@ operator() { # <command> [settings]
 
 cmd_company() {
   local what=${1:-}
-  [ "$what" = new ] && [ $# = 4 ] || die 'write: hydra company new "<company>" "<gérant>" <e-mail>'
+  case $what:$# in
+    new:4|plan:3|plan:4) ;;
+    *) die 'write: hydra company new "<company>" "<gérant>" <e-mail>, or hydra company plan <e-mail> trial|active|stopped [yyyy-mm-dd]' ;;
+  esac
   dc exec -T api wget -q -O /dev/null http://127.0.0.1:8080/health < /dev/null > /dev/null 2>&1 || die "HYDRA is not running: hydra status"
-  operator company-new "--hydra.company=$2" "--hydra.gerant=$3" "--hydra.email=$4" || die "no company was opened"
+  case $what in
+    new) operator company-new "--hydra.company=$2" "--hydra.gerant=$3" "--hydra.email=$4" || die "no company was opened" ;;
+    plan) operator company-plan "--hydra.email=$2" "--hydra.plan=$3" "--hydra.until=${4:-}" || die "nothing was changed" ;;
+  esac
 }
 
 # ---------------------------------------------------------------- first install
@@ -319,7 +326,7 @@ main() {
     status) load_env; cmd_status ;;
     company) load_env; cmd_company "$@" ;;
     second-step-off) load_env; cmd_second_step_off "$@" ;;
-    *) sed -n '2,14p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
+    *) sed -n '2,15p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
   esac
 }
 main "$@"

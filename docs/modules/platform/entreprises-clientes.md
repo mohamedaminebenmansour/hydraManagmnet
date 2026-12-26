@@ -20,6 +20,26 @@ It answers with a password shown once. The gérant signs in, chooses another pas
 **As built**: `operator/Companies` (also used by the first start, `BootstrapRunner`), `operator/OperatorCommand` (HYDRA started for one command, `hydra.command`), `deploy/real/hydra` (`company`). No migration.
 **Tests**: `operator/CompaniesTest`; the real command in `deploy/real/test/prove-restore.sh`, on GitHub.
 
+## Trial, subscription, end (T205)
+```
+hydra company plan <e-mail of the gérant> trial|active|stopped [yyyy-mm-dd]
+```
+| Rule | What HYDRA does |
+|---|---|
+| AB1 | Three kinds: `trial` (a last day, always), `active` (a last day, or none), `stopped` (now). A new company gets a trial of 30 days: `HYDRA_TRIAL_DAYS`. A company without a line has no end |
+| AB2 | The gérant alone reads the days, in a band on every page from 14 days before, with who to call (`HYDRA_CONTACT`). The others are told only when nothing is saved any more, without a day |
+| AB3 | After the last day, 7 days more as before |
+| AB4 | Then **read-only**. Everything opens and is exported. One door before all addresses refuses writing, so an address added tomorrow is behind it by itself. Open on purpose: signing in and out, safety of the accounts, « Mes données », the support |
+| AB5 | A phone gets « later » (503), not « refused »: it keeps what was said and sends it when the company comes back |
+| AB6 | Nothing is deleted by a date, ever |
+| AB7 | No price, no card, no bill in HYDRA |
+| AB8 | The company cannot change its own plan: its connection only reads the line |
+| AB9 | The clocks are quiet for a read-only company: no morning e-mail, no late step |
+
+`warn_days` and `grace_days` are in the line of the company (14 and 7).
+
+**As built**: V181 `company_plan`, `hydra_plan_state`, `hydra_company_writes` (the one place that says when); `operator/PlanDoor` (the door), `operator/CompanyPlan` (what `/api/auth/me` says), front `features/shell/plan-words.ts`. **Tests**: `operator/CompanyPlanTest` (each day, every writing address), `plan-words.spec.ts`.
+
 ## Not done
 - No page to register alone on the internet: the first customers are opened by a person who speaks with them.
 - The company is not deleted by a command: Y-15 waits for the lawyer.

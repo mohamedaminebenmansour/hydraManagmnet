@@ -24,6 +24,7 @@ import tn.hydra.auth.AuthController.MeResponse;
 import tn.hydra.auth.second.SecondStepService;
 import tn.hydra.auth.support.SupportVisit;
 import tn.hydra.cash.count.HeldMoney;
+import tn.hydra.operator.CompanyPlan;
 import tn.hydra.security.HydraUserDetailsService;
 import tn.hydra.security.PasswordChangeRequiredFilter;
 import tn.hydra.security.PermissionService;
@@ -63,10 +64,11 @@ public class SignIn {
     private final EventLogService audit;
     private final JdbcTemplate jdbc;
     private final HeldMoney held;
+    private final CompanyPlan plan;
     private final boolean httpsOnly;
 
     public SignIn(AppUserRepository users, HydraUserDetailsService accounts, PermissionService permissions, SecondStepService steps,
-                  LoginRateLimiter rateLimiter, EventLogService audit, JdbcTemplate jdbc, HeldMoney held,
+                  LoginRateLimiter rateLimiter, EventLogService audit, JdbcTemplate jdbc, HeldMoney held, CompanyPlan plan,
                   @Value("${server.servlet.session.cookie.secure:true}") boolean httpsOnly) {
         this.users = users;
         this.accounts = accounts;
@@ -76,6 +78,7 @@ public class SignIn {
         this.audit = audit;
         this.jdbc = jdbc;
         this.held = held;
+        this.plan = plan;
         this.httpsOnly = httpsOnly;
     }
 
@@ -148,7 +151,8 @@ public class SignIn {
         return new MeResponse(u.getId(), u.getEmail(), u.getFullName(), owner, Boolean.TRUE.equals(u.getMustChangePassword()),
                 u.getPhone(), u.getJobTitle(), u.getLastLoginAt(), u.getPasswordChangedAt(), perms, held.holdsBox(u),
                 session != null && Boolean.TRUE.equals(session.getAttribute(PasswordChangeRequiredFilter.SECOND_STEP_FLAG)),
-                session != null && session.getAttribute(SupportVisit.SESSION_KEY) instanceof SupportVisit v ? v : null);
+                session != null && session.getAttribute(SupportVisit.SESSION_KEY) instanceof SupportVisit v ? v : null,
+                plan.shown(u.getOrgId(), owner));
     }
 
     private void remember(AppUser u, HttpServletResponse response) {

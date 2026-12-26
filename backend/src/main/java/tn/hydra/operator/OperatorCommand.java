@@ -43,6 +43,7 @@ public class OperatorCommand implements CommandLineRunner {
         try {
             switch (command) {
                 case "company-new" -> opened(companies.open(said.getProperty("hydra.company"), said.getProperty("hydra.gerant"), said.getProperty("hydra.email")), out);
+                case "company-plan" -> planned(companies.plan(said.getProperty("hydra.email"), said.getProperty("hydra.plan"), said.getProperty("hydra.until")), out);
                 default -> throw new BusinessRuleException("COMMAND_UNKNOWN", "Commande inconnue : " + command);
             }
             return 0;
@@ -50,6 +51,15 @@ public class OperatorCommand implements CommandLineRunner {
             out.println("STOP : " + refused.getMessage());
             return 1;
         }
+    }
+
+    private static void planned(Companies.Planned p, PrintStream out) {
+        String end = p.until() == null ? "sans fin" : "jusqu'au " + p.until();
+        out.println(p.company() + " : " + switch (p.state()) {
+            case "READ_ONLY" -> "lecture seule dès maintenant. Rien n'est effacé, tout se lit et s'exporte.";
+            case "GRACE" -> "terminé le " + p.until() + ", encore ouvert quelques jours.";
+            default -> "ouvert, " + end + ".";
+        });
     }
 
     private void opened(Companies.Opened o, PrintStream out) {

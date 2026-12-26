@@ -10,6 +10,7 @@
 [1 Entreprise et personnes]
 organization = Entreprise
 company_profile = Fiche de l'entreprise
+company_plan = Abonnement
 app_user = Personnes
 role = Rôles | shared
 user_role = Rôles des personnes | user_id > app_user

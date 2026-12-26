@@ -45,7 +45,7 @@ public class LateSteps {
                 select i.org_id, s.id from process_step_instance s join process_instance i on i.id = s.instance_id and i.status = 'RUNNING'
                   join process_version v on v.id = i.version_id and v.way is not null
                   join process_version_step k on k.version_id = v.id and k.step_order = s.step_order
-                 where s.status = 'PENDING' and k.due_days > 0 and s.late_stage < 3 and s.started_at + (s.late_stage + 1) * k.due_days * interval '1 day' <= ?
+                 where s.status = 'PENDING' and k.due_days > 0 and s.late_stage < 3 and s.started_at + (s.late_stage + 1) * k.due_days * interval '1 day' <= ? and hydra_company_writes(i.org_id)
                  order by s.started_at limit 500
                 """, Timestamp.from(now));
         for (Map<String, Object> s : late) {

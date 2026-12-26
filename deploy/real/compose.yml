@@ -50,6 +50,8 @@ services:
       OWNER_EMAIL: ${OWNER_EMAIL:?}
       OWNER_PASSWORD: ${OWNER_PASSWORD:?}
       HYDRA_APP_URL: ${HYDRA_URL:?}
+      HYDRA_TRIAL_DAYS: ${HYDRA_TRIAL_DAYS:-30} # days of trial of a new company (T205); 0: no end
+      HYDRA_CONTACT: ${HYDRA_CONTACT:-} # who a gérant calls when the trial ends
       HYDRA_ALLOWED_ORIGINS: ${HYDRA_URL:?}
       HYDRA_STORAGE_TYPE: local
       HYDRA_STORAGE_ROOT: /files

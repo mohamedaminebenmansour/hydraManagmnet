@@ -24,6 +24,7 @@
       @if (support(); as s) {
         <div class="support" role="status"><hydra-icon name="private" /><span>Support : lecture seule, jusqu'à {{ s.end }}. Vous voyez ce que voit « {{ s.role }} ».</span></div>
       }
+      @if (plan(); as p) { <div class="support" role="status"><hydra-icon name="late" /><span>{{ p }}</span></div> }
       @if (storageNotPersistent()) {
         <div class="storage-banner" role="alert">
           <hydra-icon name="late" />
