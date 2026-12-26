@@ -95,6 +95,7 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
     .hours input { width: 64px; text-align: end; }
     .fuel { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--hy-2); }
     .fuel input { width: 96px; text-align: end; }
+    .touch ~ .more { grid-column: 1 / -1; }
     @media (max-width: 520px) { .row { grid-template-columns: auto auto minmax(0, 1fr); } .name { grid-column: 1 / 3; grid-row: 1; } .drop { grid-column: 3; grid-row: 1; justify-self: end; } .more { grid-column: 3; text-align: start; } }
   `,
 })
