@@ -27,6 +27,7 @@ import { DAYS, RESULTS, blockLine, byWho, daysSay, hasDay, keptSay, mondayOf, qu
   template: `
     <hydra-page title="La semaine" sub="Ce que le chantier va faire, ce qui bloque, ce qui a été fait.">
       <ng-container ngProjectAs="[action]">
+        <hydra-button icon="team" label="Réunion" link="/reunion" [params]="{ chantier: page()?.projectId ?? null }" />
         <hydra-button icon="document" label="Imprimer" [disabled]="!page()?.tasks?.length" (press)="print()" />
         <hydra-button icon="export" label="Exporter Excel" [busy]="exporting()" [disabled]="!page()?.tasks?.length" (press)="excel()" />
         @if (page()?.mayWrite) { <hydra-button kind="main" icon="add" label="Ajouter un travail" (press)="form().show(null)" /> }

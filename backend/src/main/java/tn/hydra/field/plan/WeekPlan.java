@@ -60,7 +60,7 @@ public class WeekPlan {
     @Transactional(readOnly = true)
     public Page page(AppUser me, UUID projectId, LocalDate asked) {
         LocalDate week = monday(asked);
-        List<Choice> sites = jdbc.query("select p.id, p.name from project p where p.org_id = ? and p.status = 'ACTIF' and hydra_sees_project(p.id, ?, 'SITE_DAY_READ') order by p.name", CHOICE, me.getOrgId(), me.getId());
+        List<Choice> sites = sites(me);
         UUID site = projectId == null ? (sites.isEmpty() ? null : sites.getFirst().id()) : site(me, projectId);
         if (site == null) return new Page(sites, null, week, week.plusDays(6), List.of(), List.of(), 0, List.of(), List.of(), false, List.of(), List.of(), List.of(), List.of(), List.of());
         boolean may = may(me, site, "FIELD_CHECK");
@@ -150,13 +150,17 @@ public class WeekPlan {
 
     static LocalDate monday(LocalDate day) { return (day == null ? LocalDate.now(TUNIS) : day).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)); }
 
-    UUID site(AppUser me, UUID projectId) {
+    public List<Choice> sites(AppUser me) {
+        return jdbc.query("select p.id, p.name from project p where p.org_id = ? and p.status = 'ACTIF' and hydra_sees_project(p.id, ?, 'SITE_DAY_READ') order by p.name", CHOICE, me.getOrgId(), me.getId());
+    }
+
+    public UUID site(AppUser me, UUID projectId) {
         return jdbc.queryForList("select id from project where id = ? and org_id = ? and hydra_sees_project(id, ?, 'SITE_DAY_READ')", UUID.class, projectId, me.getOrgId(), me.getId()).stream().findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("PROJECT_NOT_FOUND", "Chantier introuvable."));
     }
 
     /** On this chantier, and with this right: a member of the chantier sees it whatever the right. */
-    boolean may(AppUser me, UUID site, String right) { return Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, ?) and hydra_has_permission(?, ?)", Boolean.class, site, me.getId(), right, me.getId(), right)); }
+    public boolean may(AppUser me, UUID site, String right) { return Boolean.TRUE.equals(jdbc.queryForObject("select hydra_sees_project(?, ?, ?) and hydra_has_permission(?, ?)", Boolean.class, site, me.getId(), right, me.getId(), right)); }
 
     private static final org.springframework.jdbc.core.RowMapper<Choice> CHOICE = (rs, i) -> new Choice(rs.getObject(1, UUID.class), rs.getString(2));
 }

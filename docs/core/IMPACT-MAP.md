@@ -166,6 +166,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `site_day_worker` | V182 | field | — |  |
 | `site_entry` | V76 | field | article, cash, dossier, mobile, notice, period, process, subcontract, trial |  |
 | `site_media` | V76 | field | cash, dossier, mobile |  |
+| `site_meeting` | V185 | field | — |  |
+| `site_meeting_decision` | V185 | field | — |  |
 | `site_message` | V166 | voice | dossier, notice, period, process, subcontract, timeline, trial |  |
 | `site_message_link` | V166 | voice | dossier, subcontract |  |
 | `site_message_part` | V166 | voice | dossier, mobile, notice, takeout |  |
@@ -229,7 +231,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `tax_calendar_item` | V86 | cash | withholding |  |
 | `tax_rate` | V109 | tax | — |  |
 | `tax_rate_use` | V109 | tax | — |  |
-| `ticket` | V1 | config, process, ticket | cash, mobile, user, voice | ⚠ |
+| `ticket` | V1 | config, process, ticket | cash, field, mobile, user, voice | ⚠ |
 | `ticket_attachment` | V49 | mobile, ticket | — | ⚠ |
 | `ticket_comment` | V50 | ticket | config |  |
 | `toxic_pair_override` | V1 | user | — |  |

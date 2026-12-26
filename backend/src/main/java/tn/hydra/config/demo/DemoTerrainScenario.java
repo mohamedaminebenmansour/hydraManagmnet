@@ -12,6 +12,7 @@ import tn.hydra.field.crew.CrewNames;
 import tn.hydra.field.crew.CrewSheet;
 import tn.hydra.field.SiteDayService.NewLine;
 import tn.hydra.field.SiteTeams;
+import tn.hydra.field.meeting.Meetings;
 import tn.hydra.field.plan.WeekTasks;
 import tn.hydra.guard.CompanyLists;
 import tn.hydra.machine.Breakdowns;
@@ -56,12 +57,14 @@ public class DemoTerrainScenario implements DemoScenario {
     private final CompanyLists lists;
     private final CrewNames names;
     private final WeekTasks week;
+    private final Meetings meetings;
 
     @Value("${HYDRA_DEMO_MONEY:false}")
     private boolean enabled;
 
     public DemoTerrainScenario(JdbcTemplate jdbc, SubcontractAccess people, ContractService contracts, AttachmentService attachments, SiteTeams teams,
-                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names, WeekTasks week) {
+                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names, WeekTasks week, Meetings meetings) {
+        this.meetings = meetings;
         this.week = week;
         this.names = names;
         this.jdbc = jdbc;
@@ -97,6 +100,7 @@ public class DemoTerrainScenario implements DemoScenario {
         sheets(ctx);
         asked(ctx, digger);
         week(ctx);
+        meeting(ctx);
         log.info("[DemoTerrainScenario] done — 1 contract, 2 attachements, 1 team, 3 sheets, 1 breakdown, 2 needs, 1 extra work");
     }
 
@@ -151,6 +155,17 @@ public class DemoTerrainScenario implements DemoScenario {
         promise(ctx, monday, "Pose de conduite, piste sud", article(ctx, 3), team, null, "500", "ML", null, null, null);
         promise(ctx, monday, "Regards R4 à R6", null, team, null, "3", "U", "Tampons en fonte", null, null);
         promise(ctx, monday, "Remblai, piste nord", article(ctx, 2), null, contract, null, null, null, null, null);
+    }
+
+    /** T229: the meeting of last week: one task for the chef, one thing the client has to do. */
+    private void meeting(DemoContext ctx) {
+        LocalDate day = ctx.today().minusDays(6);
+        as(ctx, DemoScenarioRunner.GERANT_EMAIL, a -> {
+            meetings.decide(a, people.me(a), new Meetings.NewDecision(UUID.randomUUID(), ctx.projectId(), day, "Baliser la traversée de piste", ctx.userId(CHIEF), null, ctx.today().plusDays(2)));
+            meetings.decide(a, people.me(a), new Meetings.NewDecision(UUID.randomUUID(), ctx.projectId(), day, "Donner le plan du carrefour", null, "Représentant du client Démo", ctx.today().minusDays(2)));
+            meetings.save(people.me(a), new Meetings.Write(ctx.projectId(), day, "Gérant, chef de chantier, représentant du client", "Accès par la piste nord jusqu'à la fin du mois.", 0));
+            return null;
+        });
     }
 
     private void promise(DemoContext ctx, LocalDate week, String what, UUID article, UUID team, UUID contract, String quantity, String uom, String missing, String result, String cause) {

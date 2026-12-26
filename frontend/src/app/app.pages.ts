@@ -178,6 +178,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/machine/machine.component').then(m => m.MachineComponent) },
   { path: 'semaine', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/week/week.component').then(m => m.WeekComponent) },
+  { path: 'reunion', canActivate: [permGuard(PERM.SITE_DAY_READ)],
+    loadComponent: () => import('./features/field/meeting/meeting.component').then(m => m.MeetingComponent) },
   { path: 'pointage', canActivate: [permGuard(PERM.SITE_DAY_READ)],
     loadComponent: () => import('./features/field/crew/crew-month.component').then(m => m.CrewMonthComponent) },
   { path: 'heures', canActivate: [permGuard(PERM.SITE_DAY_READ)],

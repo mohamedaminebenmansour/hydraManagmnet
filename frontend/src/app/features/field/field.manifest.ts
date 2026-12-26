@@ -14,6 +14,8 @@ export const FIELD_MANIFEST: ModuleManifest = {
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'Pointage', order: 2.1 } },
     { label: 'La semaine', icon: 'pi-list-check', path: '/semaine', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 65.5,
       tab: { place: 'chantiers', group: 'Chaque jour', label: 'La semaine', order: 1.9 } },
+    { label: 'Réunion', icon: 'pi-users', path: '/reunion', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 65.6,
+      tab: { place: 'chantiers', group: 'Chaque jour', label: 'Réunion', order: 1.95 } },
     { label: 'Heures par métier', icon: 'pi-clock', path: '/heures', perm: PERM.SITE_DAY_READ, color: 'var(--hy-brand)', order: 67,
       tab: { place: 'chantiers', group: 'Contrôler', label: 'Heures par métier', order: 4.05 } },
     { label: 'Engins', icon: 'pi-truck', path: '/engins', perm: PERM.MACHINE_READ, color: 'var(--hy-brand)', order: 68,

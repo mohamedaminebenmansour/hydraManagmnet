@@ -841,6 +841,21 @@ week = Semaine du | date
 checked_by = Vérifiée par | ref:app_user
 checked_at = Vérifiée le | time
 
+[site_meeting] Réunion de chantier (title = held_on)
+held_on = Réunion du | date
+present = Présents
+notes = Notes
+
+[site_meeting_decision] Décision de réunion (title = what)
+meeting_id = -
+what = Décision
+user_id = Qui | ref:app_user
+outside = Qui, hors de la société
+due_on = Pour le | date
+ticket_id = -
+done_at = Fait le | time
+done_by = Dit fait par | ref:app_user
+
 [site_week_task] Travail de la semaine (title = what)
 week = Semaine du | date
 what = Travail
