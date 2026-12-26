@@ -10,7 +10,9 @@ GitHub runs it on every pull request that can change a page (`docs/core/CHECKS.m
 - show no error message (`hydra-error`);
 - make no server call that fails (500 and more) or is refused (403): a page in a person's menu must work for that person;
 - write no error in the browser console;
-- not be wider than the phone.
+- not be wider than the phone;
+- have no button hidden under something else once scrolled to, on both sizes (T204);
+- show the last column of each table on a computer without pushing it (T204).
 
 All problems of all pages are listed together at the end, with the page and the size.
 

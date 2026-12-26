@@ -145,7 +145,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T201 | The company leaves with its data in one download, and the support comes in for some hours (`docs/modules/platform/partir-et-support.md`) | claude | done | `feature/leave-and-support` | T39 |
 | T202 | **The proof**: the invented month again with T42 to T201, backup and restore, speed, one page for the owner (`docs/product/TRY-BY-HAND.md`) | claude | done | `chore/the-proof` | T201 |
 | T203 | **Faults seen on the screens of 26/12**: « Nouveau signalement » hidden behind the bar of the phone, « Signalements » on the shared list with its Excel, twelve buttons on the site home, last column of « Marchés clients » cut | claude | review | `fix/phone-and-demo` | — |
-| T204 | **Ready to try, step 1.** The screen robot refuses a hidden button and a cut table | claude | todo | — | T203 |
+| T204 | **Ready to try, step 1.** The screen robot refuses a hidden button and a cut table | claude | review | `feature/robot-sees-more` | T203 |
 | T205 | **Ready to try, step 2.** The robot plays the real roles | claude | todo | — | T204 |
 | T206 | **Ready to try, step 3.** The demo company is complete (contract, attachement, sheet of the day…) | claude | todo | — | T205 |
 | T207 | **Ready to try, step 4.** A company shows only the pages it needs | claude | todo | — | T206 |
@@ -354,6 +354,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Ready to try (claude, 26/12/2026): T203 to T213, asked by the owner: « fix all problems, then the next ten steps ». No new module, no new right.** Each branch is cut from the one before: merge in the order of the numbers.
+- **T204: branch `feature/robot-sees-more`.** « Écrans » refuses a button hidden under something else (both sizes) and a table whose last column must be pushed (computer). Tests only.
 - **T203 (26/12/2026), faults of the screens: branch `fix/phone-and-demo`, cut from `main`.** « Signalements » uses `hydra-filter-bar` and `hydra-grid`: buttons « À moi, En retard, Sans responsable, À vérifier » with the number of the lines they open (same words of SQL, `TicketFilter`), late first, finished last, `GET /api/tickets/search/export`. Site home on a phone: four big buttons, three small ones, « Plus ». Tables of 7 columns and more are tighter (`hydra-grid`, `.dense`). No migration, no decision. Next free: T214, D312, V181, Y-16.
 - **Faster finance pages (account2, 26/12/2026): branch `fix/finance-pages-faster` (cut from `fix/private-voice-in-download`; also in PR 286, whose `SpeedTest` failed on GitHub without it).** « Accueil » of the finance 3.0 s to 1.0 s, « Argent à réclamer » 1.9 s to 0.1 s, dashboard 1.4 s to 0.9 s, with the large company. No amount, no right, no limit changed; no migration, no decision. `ci.yml`: 35 minutes for the server tests, 20 before. New: `cash/ledger/MoneySight`, `MarketBills.mayEach`; `docs/modules/platform/vitesse.md`. Next free: T203, D312, V181, Y-16.
 - **Review of the ten steps (account2, 26/12/2026): branch `fix/private-voice-in-download` (cut from `chore/the-proof`: merge it last).** One fault corrected: « Mes données » gave the gérant the voices marked « Message privé », without a trace (PA11, `TakeoutTest`). No migration, no decision. Next free: T203, D312, V181, Y-16.

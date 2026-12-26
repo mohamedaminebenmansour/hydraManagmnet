@@ -4,7 +4,8 @@ import { expect, Page, test } from '@playwright/test';
  * Every page of the menu, for each person, on a computer and on a phone.
  * The people are the « HYDRA Démo » company (backend config/demo, profile `demo`); their password is HYDRA_DEMO_PASSWORD.
  * A page passes when it has a title, no error message, no failed server call, no browser error,
- * and nothing wider than the phone. Each page is photographed in e2e-results/screens/.
+ * nothing wider than the phone, no button hidden under something else, and no table cut on a computer (T204).
+ * Each page is photographed in e2e-results/screens/.
  */
 const PEOPLE = [
   { who: 'gerant', email: 'gerant.demo@demo.hydra.tn' },
@@ -53,6 +54,24 @@ async function menuPages(page: Page): Promise<string[]> {
   return [...found].slice(0, MAX_PAGES);
 }
 
+/** T204: buttons and links that a finger cannot reach: once scrolled to, something else lies on their middle. */
+const hiddenButtons = (page: Page) => page.evaluate(() => {
+  const found: string[] = [], seen = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && e.checkVisibility({ visibilityProperty: true }); };   // false inside a closed <details>
+  for (const e of Array.from(document.querySelectorAll<HTMLElement>('main button, main a[href]')).filter(seen).slice(0, 150)) {
+    e.scrollIntoView({ block: 'center', inline: 'center' });
+    const r = e.getClientRects()[0], x = r.left + r.width / 2, y = r.top + r.height / 2, top = document.elementFromPoint(x, y);
+    if (top && !e.contains(top) && !top.contains(e)) found.push((e.innerText || e.getAttribute('aria-label') || e.className).trim().replace(/\s+/g, ' ').slice(0, 40));
+  }
+  window.scrollTo(0, 0);
+  return found;
+});
+
+/** T204: on a computer the last column of a table is seen without pushing it: that is where the amount left to pay is. */
+const cutTables = (page: Page) => page.evaluate(() => Array.from(document.querySelectorAll('main table')).map(t => {
+  for (let e = t.parentElement; e && e.tagName !== 'MAIN'; e = e.parentElement) if (/auto|scroll|hidden/.test(getComputedStyle(e).overflowX)) return e.scrollWidth - e.clientWidth;
+  return 0;
+}).filter(px => px > 1));
+
 const slug = (url: string) => url.replace(/^\//, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'accueil';
 
 for (const person of PEOPLE) {
@@ -90,6 +109,8 @@ for (const person of PEOPLE) {
         alerts.forEach(t => note(url, `message d'erreur: ${t.trim().replace(/\s+/g, ' ')}`));
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         if (wide > 1) note(url, `${wide} px dépassent à droite`);
+        (await hiddenButtons(page)).forEach(b => note(url, `bouton caché: ${b}`));
+        if (size.name === 'ordinateur') (await cutTables(page)).forEach(px => note(url, `tableau coupé: ${px} px`));
         await page.screenshot({
           path: `e2e-results/screens/${person.who}/${size.name}/${String(i + 1).padStart(2, '0')}-${slug(url)}.png`,
           fullPage: true,
