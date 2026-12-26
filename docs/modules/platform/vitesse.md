@@ -45,6 +45,8 @@ Seconds on the test machine, large company. The amounts and the rights did not c
 | « Machines » (milliseconds) | 1 069 on GitHub | under 216 on the computer of the owner | The right asked for each line of each daily sheet |
 
 | « Accueil » of the finance, large company **with 40 small companies on the same server** (T212) | 168 | 3,5 | The database did not know which company asks, and planned for the average one (VI-10); then the right to see a chantier asked for each cost (VI-6) |
+| « Doublons » of the tiers (GitHub, large company) | 2,3 | under 1,8 | The uses of each record counted table by table: now one question per table for all the records |
+| « Payé sans facture » of the finance (GitHub) | 2,6 | under 1,8 | The right asked for each payment (VI-6) |
 | « On doit », the same | 7,1 | under 2 | The same; and all that is owed added again for each chantier |
 
 **Written « once », asked for each line.** `project_id in (select … hydra_sees_project …)` looks like once per chantier, and PostgreSQL may ask it for each line. Write

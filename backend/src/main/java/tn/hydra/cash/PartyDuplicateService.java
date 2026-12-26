@@ -141,6 +141,7 @@ public class PartyDuplicateService {
         for (int i = 0; i < n; i++) groups.computeIfAbsent(root(parent, i), k -> new ArrayList<>()).add(i);
 
         List<Reference> refs = references();
+        Map<UUID, Map<String, Integer>> used = usage(refs, groups.values().stream().filter(g -> g.size() > 1).flatMap(List::stream).map(i -> (UUID) rows.get(i).get("id")).toList());
         List<Group> out = new ArrayList<>();
         for (Map.Entry<Integer, List<Integer>> g : groups.entrySet()) {
             if (g.getValue().size() < 2) continue;
@@ -149,7 +150,7 @@ public class PartyDuplicateService {
                 Map<String, Object> r = rows.get(i);
                 UUID id = (UUID) r.get("id");
                 members.add(new Member(id, (String) r.get("name"), (String) r.get("type"),
-                        formatTax((String) r.get("tax_id")), (String) r.get("phone"), usage(refs, id)));
+                        formatTax((String) r.get("tax_id")), (String) r.get("phone"), used.getOrDefault(id, Map.of())));
             }
             String reason = why[g.getKey()] != null ? why[g.getKey()] : "Nom proche";
             out.add(new Group(reason, members));
@@ -162,20 +163,22 @@ public class PartyDuplicateService {
         return i;
     }
 
-    /** What points to this record, by French label (only non-zero counts). */
-    Map<String, Integer> usage(List<Reference> refs, UUID id) {
-        Map<String, Integer> out = new LinkedHashMap<>();
+    /** What points to each of these records, by French label (only non-zero counts). One question per table, for all the records (VI-9). */
+    private Map<UUID, Map<String, Integer>> usage(List<Reference> refs, List<UUID> ids) {
+        Map<UUID, Map<String, Integer>> out = new HashMap<>();
+        if (ids.isEmpty()) return out;
         for (Reference ref : refs) {
-            Integer c = jdbc.queryForObject("select count(*) from " + quote(ref.table()) + " where "
-                    + quote(ref.column()) + " = ?", Integer.class, id);
-            if (c != null && c > 0) out.merge(LABELS.getOrDefault(ref.table(), ref.table()), c, Integer::sum);
+            String column = quote(ref.column());
+            jdbc.query("select " + column + ", count(*) from " + quote(ref.table()) + " where " + column + " = any (?) group by 1", rs -> {
+                out.computeIfAbsent(rs.getObject(1, UUID.class), k -> new LinkedHashMap<>()).merge(LABELS.getOrDefault(ref.table(), ref.table()), rs.getInt(2), Integer::sum);
+            }, (Object) ids.toArray(UUID[]::new));
         }
         return out;
     }
 
     /** Total number of rows that point to this record (any table). */
     int usageCount(UUID id) {
-        return usage(references(), id).values().stream().mapToInt(Integer::intValue).sum();
+        return usage(references(), List.of(id)).getOrDefault(id, Map.of()).values().stream().mapToInt(Integer::intValue).sum();
     }
 
     // ── Merge (owner) ───────────────────────────────────────────────────────

@@ -253,9 +253,8 @@ public class HomeQuery {
     }
 
     private void drafts(AppUser me, List<Line> lines) {
-        FactureQuery.FacturePage p = invoices.list(me, "INVOICE_READ",
-                new FactureQuery.Filter(null, null, "DRAFT", null, null, null, null, false), 0, 1);
-        add(lines, "INVOICE_DRAFT", p.total(), 0, null, p.total() == 1 ? text(p.items().getFirst().id()) : null);
+        FactureQuery.Drafts p = invoices.drafts(me, "INVOICE_READ");
+        add(lines, "INVOICE_DRAFT", p.count(), 0, null, text(p.id()));
     }
 
     /** T37 A8: delivered, no price, not invoiced. Never late: nothing says by when. */

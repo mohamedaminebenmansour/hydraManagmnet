@@ -156,8 +156,10 @@ public class PayableService {
                 """);
         args.add(me.getOrgId());
         if (!Boolean.TRUE.equals(me.getIsOwner())) {
-            s.append(" and (m.project_id is null and hydra_has_permission(?, 'BANK_READ') or hydra_sees_project(m.project_id, ?, '" + PERMISSION + "'))");
+            s.append(" and (m.project_id is null and hydra_has_permission(?, 'BANK_READ') or m.project_id in (with mine as materialized"
+                    + " (select x.id from project x where x.org_id = ? and hydra_sees_project(x.id, ?, '" + PERMISSION + "')) select id from mine))");    // VI-6
             args.add(me.getId());
+            args.add(me.getOrgId());
             args.add(me.getId());
         }
         if (projectId != null) { s.append(" and m.project_id = ?"); args.add(projectId); }

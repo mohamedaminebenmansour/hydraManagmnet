@@ -91,6 +91,16 @@ public class FactureQuery {
         return new FacturePage(items, (Long) t[0], (BigDecimal) t[1], (BigDecimal) t[2], page, size);
     }
 
+    /** The drafts that this person sees, only counted: no balance is read. id: the draft when there is one alone. */
+    public record Drafts(long count, UUID id) {}
+
+    public Drafts drafts(AppUser me, String visibilityPermission) {
+        List<Object> args = new ArrayList<>();
+        String where = where(me, visibilityPermission, new Filter(null, null, "DRAFT", null, null, null, null, false), args);
+        return jdbc.queryForObject("select count(*), case when count(*) = 1 then min(f.id::text)::uuid end from facture f join project p on p.id = f.project_id" + where,
+                (rs, i) -> new Drafts(rs.getLong(1), rs.getObject(2, UUID.class)), args.toArray());
+    }
+
     public byte[] export(AppUser me, String visibilityPermission, Filter f) {
         List<Object> args = new ArrayList<>();
         String where = where(me, visibilityPermission, f, args);
