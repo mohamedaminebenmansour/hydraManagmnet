@@ -40,6 +40,21 @@ hydra company plan <e-mail of the gérant> trial|active|stopped [yyyy-mm-dd]
 
 **As built**: V181 `company_plan`, `hydra_plan_state`, `hydra_company_writes` (the one place that says when); `operator/PlanDoor` (the door), `operator/CompanyPlan` (what `/api/auth/me` says), front `features/shell/plan-words.ts`. **Tests**: `operator/CompanyPlanTest` (each day, every writing address), `plan-words.spec.ts`.
 
+## Who works, who is stopping (T206)
+```
+hydra companies
+```
+One line for each company, the ones to call first: state and end, people who came in 7 days, last day, acts of 7 days and of the 7 days before, « Un souci » without an answer, size of the files.
+
+| Rule | What HYDRA does |
+|---|---|
+| SU1 | **Numbers only.** No chantier, supplier, person or amount of a customer. To see more, the gérant opens the door of the support (`partir-et-support.md`) |
+| SU2 | « À appeler » says why: nobody ever came 3 days after the opening; nobody for 7 days; half less work than the week before (from 10 acts); a souci without an answer; the end is near |
+| SU3 | An act = one press that saved something, by a person. What the clocks do alone does not count |
+| SU4 | Typed on the server; nothing of it is on the internet, and nothing is sent anywhere |
+
+**As built**: `operator/CompanyPulse`, no migration. **Tests**: `operator/CompanyPulseTest`.
+
 ## Not done
 - No page to register alone on the internet: the first customers are opened by a person who speaks with them.
 - The company is not deleted by a command: Y-15 waits for the lawyer.

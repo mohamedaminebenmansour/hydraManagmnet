@@ -77,7 +77,7 @@ Two computers at once, each half of the classes chosen by the first letters of a
 **Done**: each kind played by the clock; every writing address refused in read-only by one door, not by a list.
 
 ### 44 — `hydra companies` (T206)
-One line a company: people, people who came this week, entries of the week and of the week before, last day of work, open « Un souci », size of files, end of the trial. **Rules**: SU1 counts only: no name of chantier, supplier, person, no amount. SU2 « à appeler » when a company that worked does half less, or nobody came for 5 working days. SU3 typed on the server, nothing on the internet.
+One line a company: people, people who came this week, entries of the week and of the week before, last day of work, open « Un souci », size of files, end of the trial. **Rules**: SU1 counts only: no name of chantier, supplier, person, no amount. SU2 « à appeler » when a company that worked does half less, or nobody came for 7 days. SU3 typed on the server, nothing on the internet.
 
 ### 45 — The month of the accountant (T207)
 One ZIP for one month: purchases, sales, bank, cash boxes, withholdings, what is owed at the end, and the papers, each file named like its line. **Rules**: CP1 same figures as the pages, to the millime. CP2 a line without paper is in the list « À demander ». CP3 HYDRA writes no account number that the company did not give. CP4 a month not closed is marked « Provisoire » in the name of the file. CP5 what was sent before is said: lines changed since the last file. **Not**: no format of an accounting program before an accountant names his.

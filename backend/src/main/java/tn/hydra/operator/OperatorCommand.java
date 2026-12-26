@@ -24,11 +24,13 @@ public class OperatorCommand implements CommandLineRunner {
 
     private final Environment said;
     private final Companies companies;
+    private final CompanyPulse pulse;
     private final ApplicationContext app;
 
-    public OperatorCommand(Environment said, Companies companies, ApplicationContext app) {
+    public OperatorCommand(Environment said, Companies companies, CompanyPulse pulse, ApplicationContext app) {
         this.said = said;
         this.companies = companies;
+        this.pulse = pulse;
         this.app = app;
     }
 
@@ -44,6 +46,7 @@ public class OperatorCommand implements CommandLineRunner {
             switch (command) {
                 case "company-new" -> opened(companies.open(said.getProperty("hydra.company"), said.getProperty("hydra.gerant"), said.getProperty("hydra.email")), out);
                 case "company-plan" -> planned(companies.plan(said.getProperty("hydra.email"), said.getProperty("hydra.plan"), said.getProperty("hydra.until")), out);
+                case "companies" -> counted(pulse.read(), out);
                 default -> throw new BusinessRuleException("COMMAND_UNKNOWN", "Commande inconnue : " + command);
             }
             return 0;
@@ -51,6 +54,16 @@ public class OperatorCommand implements CommandLineRunner {
             out.println("STOP : " + refused.getMessage());
             return 1;
         }
+    }
+
+    private static void counted(java.util.List<CompanyPulse.Line> all, PrintStream out) {
+        String row = "%-26.26s %-9s %-11s %8s %-11s %15s %7s %6s  %s%n";
+        out.printf(row, "Entreprise", "État", "Fin", "Venus/7j", "Dernier", "Actes 7j/avant", "Soucis", "Mo", "À appeler");
+        for (CompanyPulse.Line l : all) {
+            out.printf(row, l.company(), l.plan(), l.until() == null ? "-" : l.until(), l.came() + "/" + l.people(), l.lastDay() == null ? "jamais" : l.lastDay(),
+                    l.acts() + " / " + l.actsBefore(), l.troubles(), l.megabytes(), l.why().isEmpty() ? "" : "→ " + String.join(", ", l.why()));
+        }
+        out.println(all.size() + (all.size() > 1 ? " entreprises. " : " entreprise. ") + "Un acte = une chose enregistrée par une personne. HYDRA ne montre ici aucun nom ni montant de leurs données.");
     }
 
     private static void planned(Companies.Planned p, PrintStream out) {

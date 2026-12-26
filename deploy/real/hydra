@@ -10,6 +10,7 @@
 #   hydra status            version, last backup, last proof, disk
 #   hydra company new "<company>" "<gérant>" <e-mail>   open one more company on this server; its password is shown once (T204)
 #   hydra company plan <e-mail of the gérant> trial|active|stopped [yyyy-mm-dd]   how long it writes; after that it reads (T205)
+#   hydra companies                  who works in HYDRA, who is stopping: numbers only, never their data (T206)
 #   hydra second-step-off <e-mail>   the gérant lost the phone and the paper codes: the password alone opens again
 #
 # It never deletes a backup and never writes over existing data.
@@ -325,8 +326,9 @@ main() {
     watch) load_env; cmd_watch ;;
     status) load_env; cmd_status ;;
     company) load_env; cmd_company "$@" ;;
+    companies) load_env; operator companies || die "HYDRA did not answer: hydra status" ;;
     second-step-off) load_env; cmd_second_step_off "$@" ;;
-    *) sed -n '2,15p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
+    *) sed -n '2,16p' "$HERE/hydra" | sed 's/^# \{0,1\}//' ;;
   esac
 }
 main "$@"

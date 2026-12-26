@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class CompaniesTest extends ServerTest {
 
     @Autowired private Companies companies;
+    @Autowired private CompanyPulse pulse;
 
     private static String email() { return "g-" + UUID.randomUUID() + "@hydra.test"; }
 
@@ -82,7 +83,7 @@ class CompaniesTest extends ServerTest {
     void theCommand_answersOnTheScreen_andThePasswordIsInNoLog(CapturedOutput log) {
         MockEnvironment said = new MockEnvironment().withProperty("hydra.company", name()).withProperty("hydra.gerant", "Gérant C").withProperty("hydra.email", email());
         ByteArrayOutputStream screen = new ByteArrayOutputStream();
-        OperatorCommand command = new OperatorCommand(said, companies, null);
+        OperatorCommand command = new OperatorCommand(said, companies, pulse, null);
         assertThat(command.answer("company-new", new PrintStream(screen, true, StandardCharsets.UTF_8))).isZero();
         String text = screen.toString(StandardCharsets.UTF_8), password = text.replaceAll("(?s).*Mot de passe : (\\S+).*", "$1");
         assertThat(password).hasSizeGreaterThanOrEqualTo(12);
