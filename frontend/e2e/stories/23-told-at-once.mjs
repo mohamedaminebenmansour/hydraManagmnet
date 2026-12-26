@@ -24,8 +24,7 @@ const NOBODY = 45;                                                              
 const hours = async (from, to) => { must(await boss.put('/api/notices/push/settings', { on: true, from, to, sunday: true }), 'hours'); };
 
 // ── The yes ──────────────────────────────────────────────────────────────────────────────
-await boss.go('/entreprise');
-await boss.press('E-mails et notifications');
+await boss.go('/entreprise?onglet=emails');
 await boss.see('Notifications sur les appareils');
 await boss.shot('23-01-reglage-societe');
 await boss.page.locator('#pu-from').selectOption('00:00');

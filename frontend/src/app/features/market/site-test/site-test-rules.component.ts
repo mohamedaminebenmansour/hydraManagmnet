@@ -38,7 +38,7 @@ interface Draft { label: string; unit: string; min: string; max: string }
           </fieldset>
         }
         @if (rows().length < max) { <hydra-button icon="add" label="Ajouter une mesure" (press)="add()" /> }
-        <hydra-button link="/entreprise" icon="settings" label="Liste des essais : Entreprise, onglet Contrôles" />
+        <hydra-button link="/entreprise" [params]="{ onglet: 'controles' }" icon="settings" label="Liste des essais : Entreprise, « Contrôles »" />
         @if (problem()) { <p class="bad" role="alert">{{ problem() }}</p> }
       </div>
       <hydra-button foot kind="main" icon="ok" label="Enregistrer" [disabled]="!!problem()" [busy]="busy()" (press)="save()" />

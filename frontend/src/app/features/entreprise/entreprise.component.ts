@@ -1,5 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { map } from 'rxjs';
 import { HistoryComponent } from '@app/shared/history/history.component';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '@app/core/auth.service';
@@ -15,6 +17,7 @@ import { GroupementsComponent } from './groupements.component';
 import { NoticeSettingsComponent } from './notice-settings.component';
 import { PushSettingsComponent } from './push-settings.component';
 import { PayCircuitComponent } from './pay-circuit.component';
+import { SettingsNavComponent, settingsFor } from './settings-nav.component';
 import { SizeCircuitComponent } from './size-circuit.component';
 import { SecondStepRuleComponent } from './second-step-rule.component';
 import { SupportAccessComponent } from './support-access.component';
@@ -26,17 +29,17 @@ import { PageComponent } from '@app/shared/ui/page.component';
 @Component({
     selector: 'app-entreprise',
     imports: [PageComponent, ButtonComponent, HistoryComponent,
-        LoadErrorComponent, CompanyFormComponent, CompanyLogoComponent, CompanyPreviewComponent, GroupementsComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
+        LoadErrorComponent, CompanyFormComponent, CompanyLogoComponent, CompanyPreviewComponent, GroupementsComponent, NoticeSettingsComponent, PayCircuitComponent, PushSettingsComponent, SizeCircuitComponent, SecondStepRuleComponent, SettingsNavComponent, SupportAccessComponent, TakeoutComponent, TaxRatesComponent, ControlsComponent, FolderDefaultsComponent
     ],
     template: `
-    <hydra-page class="page" title="Entreprise" sub="Les informations imprimées sur vos bons de commande, décomptes et factures.">
+    <hydra-page class="page" title="Entreprise" sub="Vos papiers, vos règles et vos données.">
         <ng-container ngProjectAs="[action]">
           @if (profile()) {
           <button class="completeness-chip" [class.complete]="profile()!.complet" (click)="goToFirstMissing()">
             @if (profile()!.complet) {
               <i class="pi pi-check-circle"></i> Profil complet
             } @else {
-              <i class="pi pi-exclamation-triangle"></i> {{ missingCount() }} information(s) manquante(s)
+              <i class="pi pi-exclamation-triangle"></i> {{ missingCount() }} {{ missingCount() > 1 ? 'informations manquantes' : 'information manquante' }}
             }
           </button>
         }
@@ -57,25 +60,12 @@ import { PageComponent } from '@app/shared/ui/page.component';
       }
 
       @if (profile()) {
-        <app-company-preview [edit]="edit" [logo]="profile()!.hasLogo ? logoUrl : null" />
-
-        <!-- Tabs -->
-        <div class="tabs">
-          <button class="tab" [class.active]="tab() === 'identite'" (click)="tab.set('identite')">Identité</button>
-          <button class="tab" [class.active]="tab() === 'adresse'" (click)="tab.set('adresse')">Adresse et contact</button>
-          <button class="tab" [class.active]="tab() === 'banque'" (click)="tab.set('banque')">Banque</button>
-          <button class="tab" [class.active]="tab() === 'logo'" (click)="tab.set('logo')">Logo</button>
-          <button class="tab" [class.active]="tab() === 'groupements'" (click)="tab.set('groupements')">Groupements</button>
-          <button class="tab" [class.active]="tab() === 'taux'" (click)="tab.set('taux')">Taux</button>
-          <button class="tab" [class.active]="tab() === 'emails'" (click)="tab.set('emails')">E-mails et notifications</button>
-          <button class="tab" [class.active]="tab() === 'controles'" (click)="tab.set('controles')">Contrôles</button>
-          @if (mayPay) { <button class="tab" [class.active]="tab() === 'commandes'" (click)="tab.set('commandes')">Commandes</button> }
-          @if (mayPay) { <button class="tab" [class.active]="tab() === 'paiements'" (click)="tab.set('paiements')">Paiements</button> }
-          <button class="tab" [class.active]="tab() === 'dossiers'" (click)="tab.set('dossiers')">Dossiers</button>
-          <button class="tab" [class.active]="tab() === 'connexion'" (click)="tab.set('connexion')">Connexion</button>
-          @if (owner) { <button class="tab" [class.active]="tab() === 'donnees'" (click)="tab.set('donnees')">Mes données</button> }
-          @if (owner) { <button class="tab" [class.active]="tab() === 'support'" (click)="tab.set('support')">Support</button> }
-        </div>
+        <div class="cols" [class.first]="!asked()">
+        <app-settings-nav [groups]="groups" [current]="tab()" />
+        <div class="one">
+        <hydra-button class="back" kind="quiet" icon="back" label="Tous les réglages" link="/entreprise" />
+        <h2>{{ title() }}</h2>
+        @if (onPaper()) { <app-company-preview [edit]="edit" [logo]="profile()!.hasLogo ? logoUrl : null" /> }
 
         @if (tab() === 'taux') { <div class="tab-content"><app-tax-rates /></div> }
         @if (tab() === 'controles') { <div class="tab-content"><app-controls /></div> }
@@ -90,18 +80,15 @@ import { PageComponent } from '@app/shared/ui/page.component';
         @if (tab() === 'identite' || tab() === 'adresse' || tab() === 'banque') {
           <app-company-form class="tab-content" [tab]="tab()" [edit]="edit" [errors]="fieldErrors()" [saving]="saving()" (cleared)="clearFieldError($event)" (save)="saveProfile()" />
         }
-        <!-- Logo tab -->
         @if (tab() === 'logo') {
           <app-company-logo class="tab-content" [logo]="profile()!.hasLogo ? logoUrl : null" (changed)="logoChanged()" />
         }
 
-        <!-- Groupements tab -->
-        @if (tab() === 'groupements') { <app-groupements class="tab-content" [profile]="profile()" />
-        }
+        @if (tab() === 'groupements') { <app-groupements class="tab-content" [profile]="profile()" /> }
+        </div></div>
       }
       @if (profile()) { <hydra-history kind="COMPANY" [mark]="profile()" /> }
     </hydra-page>
-
   `,
     styles: [`
     .page { display: flex; flex-direction: column; gap: var(--hy-4); }
@@ -110,10 +97,17 @@ import { PageComponent } from '@app/shared/ui/page.component';
     .state { padding: 60px; text-align: center; color: var(--hy-ink-2); }
     .banner { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); }
     .banner-warn { background: var(--hy-wait-soft); color: var(--hy-wait); }
-    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--hy-line); overflow-x: auto; }
-    .tab { padding: 10px var(--hy-4); border: none; background: none; cursor: pointer; font-size: var(--hy-text); font-weight: 600; color: var(--hy-ink-2); white-space: nowrap; border-bottom: 2px solid transparent; }
-    .tab.active { color: var(--hy-brand-strong); border-bottom-color: var(--hy-brand-strong); }
-    .tab-content { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: 0 0 12px 12px; padding: 20px; }
+    .cols { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--hy-5); align-items: start; }
+    .one { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--hy-4); }
+    h2 { margin: 0; font-size: var(--hy-text-l); }
+    .back { display: none; }
+    @media (max-width: 900px) {
+      .cols { grid-template-columns: minmax(0, 1fr); }
+      .first .one, .cols:not(.first) app-settings-nav { display: none; }
+      .back { display: inline-flex; justify-self: start; }
+      app-company-preview { order: 1; }
+    }
+    .tab-content { background: var(--hy-surface); border: 1px solid var(--hy-line); border-radius: var(--hy-r-l); padding: var(--hy-5); }
   `]
 })
 export class EntrepriseComponent implements OnInit {
@@ -128,7 +122,15 @@ export class EntrepriseComponent implements OnInit {
   protected readonly mayPay = inject(AuthService).can(PERM.PROCESS_ADMIN);
   /** T201: taking everything away and letting the support in are acts of the gérant alone. */
   protected readonly owner = !!inject(AuthService).me()?.isOwner;
-  tab = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('onglet') ?? 'identite');
+  private readonly router = inject(Router);
+  protected readonly groups = settingsFor(this.mayPay, this.owner);
+  /** The setting in the address; empty on a phone = the list of settings. */
+  protected readonly asked = toSignal(inject(ActivatedRoute).queryParamMap.pipe(map(p => p.get('onglet') ?? '')), { initialValue: '' });
+  readonly tab = computed(() => this.groups.some(g => g.items.some(i => i.key === this.asked())) ? this.asked() : 'identite');
+  protected readonly title = computed(() => this.groups.flatMap(g => g.items).find(i => i.key === this.tab())?.label ?? '');
+  /** The paper is above what it shows, and nothing else (T220). */
+  protected readonly onPaper = computed(() => ['identite', 'adresse', 'banque', 'logo'].includes(this.tab()));
+  private open(onglet: string): void { void this.router.navigate(['/entreprise'], { queryParams: { onglet } }); }
 
   logoUrl = '/api/company/logo';
 
@@ -181,9 +183,9 @@ export class EntrepriseComponent implements OnInit {
     const p = this.profile();
     if (!p || p.complet) return;
     const first = p.manquants[0];
-    if (first?.includes('raison') || first?.includes('matricule')) this.tab.set('identite');
-    else if (first?.includes('adresse') || first?.includes('ville') || first?.includes('téléphone')) this.tab.set('adresse');
-    else if (first?.includes('RIB')) this.tab.set('banque');
+    if (first?.includes('raison') || first?.includes('matricule')) this.open('identite');
+    else if (first?.includes('adresse') || first?.includes('ville') || first?.includes('téléphone')) this.open('adresse');
+    else if (first?.includes('RIB')) this.open('banque');
   }
 
   clearFieldError(field: string): void {
@@ -193,8 +195,6 @@ export class EntrepriseComponent implements OnInit {
       this.fieldErrors.set(next);
     }
   }
-
-  // ── Profile save ──────────────────────────────────────────────────────
 
   saveProfile(): void {
     this.saving.set(true);
@@ -239,13 +239,11 @@ export class EntrepriseComponent implements OnInit {
       identite: ['raisonSociale', 'nomCommercial', 'formeJuridique', 'matriculeFiscal', 'rne', 'capital'], banque: ['banque', 'rib'],
       adresse: ['adresse', 'codePostal', 'ville', 'gouvernorat', 'telephone', 'email', 'siteWeb'] };
     const place = Object.entries(fields).find(([, names]) => names.includes(field));
-    if (place) this.tab.set(place[0]);
+    if (place) this.open(place[0]);
   }
 
   protected logoChanged(): void {
     this.logoUrl = '/api/company/logo?t=' + Date.now();
     this.load();
   }
-
-
 }
