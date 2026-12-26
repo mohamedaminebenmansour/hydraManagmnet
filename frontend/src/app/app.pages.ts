@@ -201,6 +201,8 @@ export const PAGES: Routes = [
     loadComponent: () => import('./features/costs/costs.component').then(m => m.CostsComponent) },
   { path: 'couts/depenses', canActivate: [permGuard(PERM.COST_READ)],
     loadComponent: () => import('./features/costs/cost-parts.component').then(m => m.CostPartsComponent) },
+  { path: 'couts/marge', canActivate: [permGuard(PERM.COST_READ), permGuard(PERM.MARKET_READ)],
+    loadComponent: () => import('./features/costs/price-margin.component').then(m => m.PriceMarginComponent) },
   // Contrôle de trésorerie — archive of the company's cash Excel (V55)
   { path: 'controle', canActivate: [permGuard(PERM.CTL_READ)],
     loadComponent: () => import('./features/controle/controle-layout.component').then(m => m.ControleLayoutComponent),

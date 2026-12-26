@@ -177,7 +177,7 @@ export class ContractProofsComponent {
   }
 
   protected async sign(): Promise<void> {
-    const yes = await this.asker.ask({ title: 'Marquer ce contrat signé ?', text: 'Ses lignes, ses quantités et ses prix ne changeront plus que par un avenant.', yes: 'Oui, il est signé' });
+    const yes = await this.asker.ask({ title: 'Marquer ce contrat signé ?', text: [this.page()!.points.find(p => p.code === 'SUB_PRICE_RULE')?.text, 'Ses lignes, ses quantités et ses prix ne changeront plus que par un avenant.'].filter(x => x).join(' '), yes: 'Oui, il est signé' });
     if (yes) this.run(this.api.sign(this.contract(), this.signedOn(), this.page()!.version, this.reason().trim() || null), 'Contrat marqué signé');
   }
 

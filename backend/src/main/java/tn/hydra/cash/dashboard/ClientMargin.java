@@ -13,6 +13,7 @@ import java.math.RoundingMode;
 import java.sql.Date;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -31,6 +32,9 @@ public class ClientMargin {
 
     /** margin is null without COST_READ on this chantier, or before the first décompte issued in HYDRA. */
     public record Client(Position position, Margin margin) {}
+
+    /** T39: a part of the cost of the margin, not rounded. key: the article, null when nobody said it. */
+    public record Spent(String place, String lot, String key, String label, boolean subcontract, BigDecimal cost) {}
 
     private final JdbcTemplate jdbc;
     private final MarketPosition markets;
@@ -62,6 +66,16 @@ public class ClientMargin {
                   from cost_part where org_id = ? and project_id = ? and (?::date is null or doc_date > ?::date)
                 """, (rs, i) -> of(works, rs.getBigDecimal(1), rs.getBigDecimal(2), p.asOf(),
                 p.openedOn() == null ? null : p.openedOn().plusDays(1)), day, day, me.getOrgId(), p.projectId(), start, start);
+    }
+
+    /** T39: the costs of margin(), the same days, cut by what they were bought for. */
+    List<Spent> spent(AppUser me, Position p) {
+        Date day = Date.valueOf(p.asOf()), start = p.openedOn() == null ? null : Date.valueOf(p.openedOn());
+        return jdbc.query("""
+                select place, lot, article_key, min(article_label), kind = 'SUBCONTRACT', sum(cost)
+                  from cost_part where org_id = ? and project_id = ? and doc_date <= ? and (?::date is null or doc_date > ?::date) and cost <> 0
+                 group by 1, 2, 3, 5 order by 1, 2, 3, 5
+                """, (rs, i) -> new Spent(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getBoolean(5), rs.getBigDecimal(6)), me.getOrgId(), p.projectId(), day, start, start);
     }
 
     /** The amount of the market typed on the chantier; without it, the total HT of the client's contract (T125). Null when nobody wrote either. */

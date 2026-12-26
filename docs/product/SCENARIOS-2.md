@@ -688,3 +688,30 @@ Why, rules and how to play it again: `INVENTED-MONTH.md`. The clock of the serve
 <!-- /41 -->
 
 **Fault found and corrected**: the button « Enregistrer l'explication » was in the middle of the panel and not at its foot, so a long panel hid it on a phone; a machine without written litres showed « 0 L » as if somebody had said zero.
+
+## Margin per price (T39)
+
+`frontend/e2e/stories/39-margin-per-price.mjs`: chef de projet, gérante, finance, conducteur, chef de chantier; pictures at 1280 and 390 px.
+
+<!-- 39 -->
+| Kind | Who | What they did | What HYDRA did | |
+|---|---|---|---|---|
+| good | Chef de projet | opens the page of a chantier without a client market | Ce chantier n'a pas de marché client | OK |
+| mistake | Chef de projet | the trench is sold 18 and given to ST-1 at 21 | Prévision : 1 prix est acheté au sous-traitant plus cher que vendu. Si tout le travail des contrats se fait : 6 000,000 TND de perte. | OK |
+| mistake | Gérante | wants to mark this contract signed | Marquer ce contrat signé ? Prix plus haut que celui du client : « Travail » 21,000 TND HT pour 18,000 TND au plus. Ses lignes, ses quantités et ses prix ne changeront plus que par un avenant. | OK |
+| mistake | Gérante | the company blocks this case, and she signs all the same | 409 Prix plus haut que celui du client : « Travail » 21,000 TND HT pour 18,000 TND au plus. Votre entreprise bloque ce cas (Entreprise, onglet « Contrôles »). | OK |
+| good | Gérante | puts the rule back to « Prévenir » and signs | the warning stays in the history of the checks | OK |
+| good | Gérante | opens the page after the first décompte | 1 prix perd 1 500,000 TND. | OK |
+| good | Gérante | compares with the margin of the dashboard | 12449.999 there; the 7 lines add up to 12449.999 | OK |
+| good | Gérante | the valves were paid after the last day billed | Pas comptées ici : 5 000,000 TND de dépenses après ce jour. Leur vente viendra avec le prochain décompte. | OK |
+| mistake | Finance | paid 650 and said nothing about it | 3 383,334 TND de dépenses n'ont pas d'article : la marge de chaque prix est donc plus basse en réalité. | OK |
+| good | Finance | follows « Imputer » and says it was for the trench | the trench loses 2150, the margin of the chantier does not move | OK |
+| good | Gérante | filters « Perd de l'argent », then opens the line | the page of the price: contracts, work, expenses | OK |
+| good | Gérante | « Exporter Excel » | 200, attachment; filename="marge-par-prix.xlsx" | OK |
+| mistake | Chef de chantier | asks for the page | 403: neither the price of the client nor the costs | OK |
+| mistake | Chef de chantier of PRJ-B | asks for the margin of PRJ-A | 403 | OK |
+| good | Conducteur | opens it on his chantier | sees it | OK |
+| mistake | Conducteur | asks for the chantier of somebody else | 404 Chantier introuvable. | OK |
+<!-- /39 -->
+
+**Fault found and corrected**: « Reste », the figure of the page, was the last column and outside the screen at 1280 px. It is now beside the state.

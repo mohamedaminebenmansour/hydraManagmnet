@@ -18,8 +18,8 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `bon_livraison` | V33 | field, purchase | article, cash, dossier, letter, mobile, need, period, stock, subcontract, trial | ⚠ |
 | `bon_livraison_line` | V33 | purchase | article, field, letter, need, stock, subcontract |  |
 | `bon_livraison_share` | V160 | purchase | — |  |
-| `bordereau_line` | V37 | config, project | article, field, market, quality, stock, subcontract, timeline |  |
-| `bordereau_version` | V37 | project | article, config, cost, field, market, quality, stock, subcontract |  |
+| `bordereau_line` | V37 | config, project | article, cash, field, market, quality, stock, subcontract, timeline |  |
+| `bordereau_version` | V37 | project | article, cash, config, cost, field, market, quality, stock, subcontract |  |
 | `cash_batch` | V88 | cash | field |  |
 | `cash_batch_document` | V88 | cash | — |  |
 | `cash_batch_line` | V88 | cash | field |  |
@@ -194,7 +194,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `stock_move_document` | V31 | stock | — |  |
 | `sub_advance_word` | V158 | subcontract | — |  |
 | `sub_amendment` | V89 | subcontract | — |  |
-| `sub_amendment_line` | V89 | subcontract | article, stock |  |
+| `sub_amendment_line` | V89 | subcontract | article, cash, stock |  |
 | `sub_attachment` | V87 | subcontract | article, cash, dossier, opening, period, project, start, stock, tax |  |
 | `sub_attachment_line` | V87 | subcontract | article, stock, tax |  |
 | `sub_charge` | V87 | subcontract | — |  |
@@ -202,7 +202,7 @@ Méthode : `docs/core/CHANGE-IMPACT.md`.
 | `sub_contract_check` | V120 | subcontract | dossier |  |
 | `sub_contract_clause` | V120 | subcontract | — |  |
 | `sub_contract_fact` | V173 | subcontract | — |  |
-| `sub_contract_line` | V87 | subcontract | article, field, stock, tax |  |
+| `sub_contract_line` | V87 | subcontract | article, cash, field, stock, tax |  |
 | `sub_contract_text` | V178 | subcontract | — |  |
 | `sub_day_added` | V173 | subcontract | — |  |
 | `sub_dispute` | V162 | subcontract | cash |  |
