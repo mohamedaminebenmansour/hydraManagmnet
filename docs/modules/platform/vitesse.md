@@ -39,7 +39,7 @@ Seconds on the test machine, large company. The amounts and the rights did not c
 | « Argent à réclamer », its Excel | 1,9 and 2,1 | 0,1 and 0,2 | The same |
 | « Tableau de bord », its Excel, the PDF of Monday | 1,4 | 0,9 | The cost read once per chantier; the right to see money asked for each payment |
 | « Marge par prix », « Chantiers » | 0,9 to 1,1 (four people at once) | 0,3 to 0,5 | The same |
-| « Machines » | 1,07 on GitHub | see `SpeedTest` | The right asked for each line of each daily sheet |
+| « Machines » (milliseconds) | 1 069 on GitHub | under 216 on the computer of the owner | The right asked for each line of each daily sheet |
 
 **And one that was not speed.** When the network is cut, the page of an account or of a tiers said « Aucune opération ». It now says that the operations could not be read, with « Réessayer »;
 and « Voir les suivantes » keeps the lines already there.
