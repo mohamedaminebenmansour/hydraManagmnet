@@ -144,7 +144,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T200 | The faults of that month, one fault = one test | claude | done | `fix/invented-month-faults` | T199 |
 | T201 | The company leaves with its data in one download, and the support comes in for some hours (`docs/modules/platform/partir-et-support.md`) | claude | done | `feature/leave-and-support` | T39 |
 | T202 | **The proof**: the invented month again with T42 to T201, backup and restore, speed, one page for the owner (`docs/product/TRY-BY-HAND.md`) | claude | done | `chore/the-proof` | T201 |
-| T203 | **Road step 41.** Server tests on GitHub in two halves (`docs/product/ROAD-3.md`) | account2 | todo | `chore/tests-in-two` | the step before |
+| T203 | **Road step 41.** Server tests on GitHub in two halves (`docs/product/ROAD-3.md`) | account2 | done | `chore/tests-in-two` | the step before |
 | T204 | **Road step 42.** `hydra company new`: a second company in one command (`docs/product/ROAD-3.md`) | account2 | todo | `feature/new-company` | the step before |
 | T205 | **Road step 43.** Trial, subscription, read-only at the end (`docs/product/ROAD-3.md`) | account2 | todo | `feature/company-plan` | the step before |
 | T206 | **Road step 44.** `hydra companies`: who works, who stopped (`docs/product/ROAD-3.md`) | account2 | todo | `feature/company-pulse` | the step before |

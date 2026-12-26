@@ -12,6 +12,7 @@ One file: `.github/workflows/ci.yml`. One choice: `tools/checks/checks.py` (test
 
 - **A push without a pull request runs nothing.** Open the pull request, or start the checks by hand.
 - A second file, `real-server.yml` (T54): installs the real server with invented data and gives it back from its backup. Only when `deploy/`, the backend `Dockerfile` or a migration changes.
+- The server tests play in two parts at the same time (`backend-part`, T203): `tools/checks/halves.py` gives each class to one part, once, by a print of its name. `backend` is the name GitHub requires: green when both parts are. More parts later: one number in `ci.yml`, twice.
 - `backend` and `frontend` are required to merge. « Skipped » counts as accepted.
 - A new push stops the checks of the push before it: read the result of the last one.
 - In doubt, everything runs: an unknown file, an empty comparison, or a failure of `impact-map`.
