@@ -11,6 +11,8 @@ import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { CrewPeopleComponent } from './crew/crew-people.component';
+import { DraftWorker, draftWorkers, oneLess, workersBody, workersProblem } from './crew/crew-words';
 import { DayConditionsComponent } from './day-conditions.component';
 import { DayRowsComponent } from './day-rows.component';
 import { DayStart, NewDay, SiteDayApi, WHOLE } from './site-day.api';
@@ -27,7 +29,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
  */
 @Component({
   selector: 'app-day-form',
-  imports: [ButtonComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
+  imports: [ButtonComponent, CrewPeopleComponent, DateInputComponent, DayConditionsComponent, DayRowsComponent, FieldComponent, IconComponent, PanelComponent, PhotosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-panel title="Fiche du jour" [(open)]="open" [dirty]="dirty() && !said()">
@@ -67,7 +69,7 @@ const LAST_SITE = 'hydra.fiche.chantier';
               <div><hydra-button icon="read" label="Voir la journée" [link]="'/fiches/' + site() + '/' + day()" /></div>
             } @else {
               <hydra-photos label="Photos" hint="facultatives" [max]="max" [(files)]="files" />
-              @if (s.before && !s.today && !people().length && !machines().length) {
+              @if (s.before && !s.today && !people().length && !machines().length && !workers().length) {
                 <div><hydra-button icon="redo" [label]="'Reprendre l\\'équipe du ' + date(s.before.day.day)" (press)="copy()" /></div>
               }
               @if (s.articles.length) {
@@ -78,7 +80,8 @@ const LAST_SITE = 'hydra.fiche.chantier';
                   </select>
                 </hydra-field>
               }
-              <app-day-rows id="day-people" [names]="names('PEOPLE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="people" />
+              @if (s.names?.on) { <app-crew-people [trades]="names('PEOPLE')" [(workers)]="workers" (workersChange)="dirty.set(true)" (added)="named($event)" /> }
+              <app-day-rows id="day-people" [named]="!!s.names?.on" [names]="names('PEOPLE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="people" />
               <app-day-rows id="day-machines" [machine]="true" [names]="names('MACHINE')" [articles]="s.articles" [teams]="s.teams ?? []" [main]="main()" [(rows)]="machines" />
               @if (s.articles.length) {
                 <section>
@@ -155,6 +158,8 @@ export class DayFormComponent {
   protected readonly main = signal('');
   protected readonly people = signal<DraftRow[]>([]);
   protected readonly machines = signal<DraftRow[]>([]);
+  /** T216: our people by name, when the company keeps names. */
+  protected readonly workers = signal<DraftWorker[]>([]);
   protected readonly works = signal<DraftWork[]>([]);
   protected readonly conditions = signal<readonly string[]>([]);
   protected readonly note = signal('');
@@ -210,7 +215,8 @@ export class DayFormComponent {
     const offered = new Set(s.articles.map(a => a.key)), teams = new Set((s.teams ?? []).map(t => t.id));
     this.sheetId = s.today?.day.id ?? crypto.randomUUID();
     this.main.set(mainArticle(s.today ?? s.before, offered));
-    this.people.set(s.today ? rowsOf(s.today, 'PEOPLE', this.main(), offered, teams) : s.crew ? crewRows(s.crew) : []);
+    this.workers.set(s.names?.on ? draftWorkers(s.today?.workers ?? s.names.people) : []);
+    this.people.set(s.today ? rowsOf(s.today, 'PEOPLE', this.main(), offered, teams) : s.crew ? this.workers().reduce((rows, w) => oneLess(rows, w.trade), crewRows(s.crew)) : []);
     this.machines.set(s.today ? rowsOf(s.today, 'MACHINE', this.main(), offered, teams) : s.crew && s.before ? this.lastMachines(s, offered, teams) : []);
     this.conditions.set((s.today?.conditions ?? []).map(c => c.id));
     this.note.set(s.today?.day.note ?? '');
@@ -228,6 +234,8 @@ export class DayFormComponent {
     this.conditions.set(copiedConditions(s.before!, new Set((s.conditions ?? []).map(c => c.id))));
     this.dirty.set(true);
   }
+
+  protected named(trade: string): void { this.people.update(rows => oneLess(rows, trade)); }
 
   /** The machines of the last sheet, without its breakdowns nor its fuel. */
   private lastMachines(s: DayStart, offered: ReadonlySet<string>, teams: ReadonlySet<string>): DraftRow[] {
@@ -247,7 +255,7 @@ export class DayFormComponent {
 
   /** What to send, or the sentence that says what is missing. */
   private body(): NewDay | string {
-    const wrong = rowsProblem(this.people(), false) || rowsProblem(this.machines(), true);
+    const wrong = workersProblem(this.workers()) || rowsProblem(this.people(), false) || rowsProblem(this.machines(), true);
     if (wrong) return wrong;
     const done = this.works().filter(w => w.quantity.trim());
     for (const w of done) {
@@ -256,9 +264,10 @@ export class DayFormComponent {
       if (!this.articleOf(w)) return 'Choisissez l\'article de la quantité faite.';
     }
     const lines = [...linesOf(this.people(), 'PEOPLE', this.main()), ...linesOf(this.machines(), 'MACHINE', this.main())];
-    if (!lines.length && !done.length && !this.note().trim() && !this.files().length) return 'Ajoutez au moins une équipe, un engin, une quantité, une photo ou une note.';
+    if (!lines.length && !this.workers().length && !done.length && !this.note().trim() && !this.files().length) return 'Ajoutez au moins une équipe, un engin, une quantité, une photo ou une note.';
     const today = this.start()?.today, crew = this.start()?.crew;
     return { teamId: crew?.id ?? null, whole: !crew, id: this.sheetId, projectId: this.site(), day: this.day(), note: this.note().trim() || null, version: today ? today.day.version : null, lines, conditions: [...this.conditions()],
+      ...(this.start()?.names?.on ? { workers: workersBody(this.workers(), this.main()) } : {}),
       works: done.map(w => ({ id: w.id, articleId: this.articleOf(w), quantity: num(w.quantity)!, uom: this.unit(this.articleOf(w)) || null })) };
   }
 

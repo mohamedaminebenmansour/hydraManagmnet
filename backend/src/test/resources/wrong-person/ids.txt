@@ -37,6 +37,7 @@
 /api/controls/{code} = 'TEST_MISSING'
 /api/costs/key/{kind} = 'FACTURE'
 /api/costs/key/{kind}/{id} = facture
+/api/crew/people/{id} = site_worker
 /api/documents/by-reference/{reference} = 'VOISIN'
 /api/documents/{id} = document
 /api/documents/{id}/revisions/{revId} = document_revision
@@ -146,9 +147,9 @@
 /api/withholdings/payments/{id} = cash_movement
 /api/withholdings/settlements/{id} = withholding_settlement
 /api/withholdings/{month} = '2026-01'
-{projectId} = project
-{documentId} = document
-{movementId} = cash_movement
-{factureId} = facture
 {articleId} = project_article
 {a} = project_article
+{documentId} = document
+{factureId} = facture
+{movementId} = cash_movement
+{projectId} = project

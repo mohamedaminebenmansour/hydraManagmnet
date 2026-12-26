@@ -10,6 +10,7 @@ import org.springframework.web.multipart.MultipartFile;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.field.crew.CrewSheet;
 import tn.hydra.user.AppUser;
 
 import java.math.BigDecimal;
@@ -43,8 +44,10 @@ public class SiteDayService {
     public record NewWork(UUID id, UUID articleId, BigDecimal quantity, String uom) {}
 
     /** version null = a new sheet. conditions null = not said by this sender, what is written stays.
+     *  workers null = this sender does not know the names, those written stay (T216).
      *  teamId null: the team this person leads, else the whole chantier; whole: the whole chantier, said by the person (T162). The team of a sheet never changes. */
-    public record NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works, List<UUID> conditions, UUID teamId, Boolean whole) {}
+    public record NewDay(UUID id, UUID projectId, LocalDate day, String note, Integer version, List<NewLine> lines, List<NewWork> works, List<UUID> conditions, UUID teamId, Boolean whole,
+                         List<CrewSheet.NewWorker> workers) {}
 
     /** said: what the person gets back at once, in quantities (FJ7). */
     public record Saved(SiteDayQuery.Sheet sheet, List<String> said) {}
@@ -57,9 +60,11 @@ public class SiteDayService {
     private final SiteConditionService conditions;
     private final SiteTeams teams;
     private final SiteResourceService resources;
+    private final CrewSheet crew;
 
     public SiteDayService(JdbcTemplate jdbc, SiteEntryQuery entries, SiteEntryService works, SiteDayQuery query, EventLogService audit,
-                          SiteConditionService conditions, SiteTeams teams, SiteResourceService resources) {
+                          SiteConditionService conditions, SiteTeams teams, SiteResourceService resources, CrewSheet crew) {
+        this.crew = crew;
         this.teams = teams;
         this.resources = resources;
         this.conditions = conditions;
@@ -82,18 +87,21 @@ public class SiteDayService {
         List<NewWork> done = d.works() == null ? List.of() : d.works();
         List<MultipartFile> files = photos == null ? List.of() : photos;
         String note = SiteEntryService.blank(d.note());
-        if (lines.isEmpty() && done.isEmpty() && files.isEmpty() && note == null) {
+        boolean named = d.workers() != null && !d.workers().isEmpty();
+        if (lines.isEmpty() && done.isEmpty() && files.isEmpty() && note == null && !named) {
             throw new BadRequestException("DAY_EMPTY", "Ajoutez au moins une équipe, un engin, une quantité ou une note.");
         }
         if (lines.size() > MAX_LINES || done.size() > MAX_WORKS) throw new BadRequestException("DAY_TOO_LONG", "La fiche a trop de lignes (40 au plus).");
         if (note != null && note.length() > 1000) throw new BadRequestException("NOTE_TOO_LONG", "La note a 1 000 caractères au plus.");
         entries.requireCarrier(me, d.projectId());
+        if (d.workers() == null && d.version() != null && crew.hasNames(me.getOrgId(), d.id())) lines = lines.stream().filter(l -> !oursAtWork(l)).toList();   // an older phone sends them back: the names make them
         checkArticles(me, d, lines, done);
         checkContracts(me, d.projectId(), lines);
 
         if (d.version() == null) create(me, d, note);
         else change(me, d, note);
         writeLines(me, d.id(), lines);
+        crew.write(me, d.id(), d.workers());
         conditions.write(me, d.id(), d.conditions());
 
         List<String> said = new ArrayList<>();
@@ -111,6 +119,11 @@ public class SiteDayService {
                     note == null ? "Photos de la fiche du jour" : note, null, null, null, null, null, null, null), files);
         }
         return new Saved(query.sheet(me, d.id()), said);
+    }
+
+    /** PT-12: our people who worked for us; a loan, a stop and a subcontractor are never made by a name. */
+    private static boolean oursAtWork(NewLine l) {
+        return "PEOPLE".equals(l.kind()) && l.contractId() == null && l.lentTo() == null && l.idleReason() == null;
     }
 
     private void create(AppUser me, NewDay d, String note) {
@@ -178,6 +191,7 @@ public class SiteDayService {
         }
         Set<UUID> asked = new HashSet<>();
         lines.forEach(l -> { if (l.articleId() != null && !kept.contains(l.articleId())) asked.add(l.articleId()); });
+        if (d.workers() != null) d.workers().forEach(w -> { if (w.articleId() != null && !kept.contains(w.articleId())) asked.add(w.articleId()); });
         done.forEach(w -> { if (w.articleId() != null) asked.add(w.articleId()); });
         asked.forEach(a -> entries.requireArticle(me, d.projectId(), a));
     }

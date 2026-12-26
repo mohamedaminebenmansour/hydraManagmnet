@@ -10,9 +10,21 @@ export interface CrewMonth {
   sites: { id: string; name: string }[]; projectId: string | null; month: string; days: CrewDay[]; rows: CrewRow[]; personDays: number; hours: number; missing: number;
 }
 
+export type CrewMark = 'PRESENT' | 'HALF' | 'ABSENT';
+/** One of our own employees on a sheet: a name, a trade, never more (D313). */
+export interface CrewWorker { id?: string; name: string; trade: string; mark: CrewMark; hours: number; articleId?: string | null }
+export interface CrewPerson { id: string; name: string; trade: string; archived: boolean; lastDay: string | null; lastSite: string | null; version: number }
+export interface CrewPeople { on: boolean; canSwitch: boolean; canWrite: boolean; items: CrewPerson[]; total: number; page: number; size: number }
+
 @Injectable({ providedIn: 'root' })
 export class CrewApi {
   private readonly http = inject(HttpClient);
   month(params: Record<string, string>): Observable<CrewMonth> { return this.http.get<CrewMonth>('/api/crew/month', { params }); }
   export(params: Record<string, string>): Observable<Blob> { return this.http.get('/api/crew/month/export', { params, responseType: 'blob' }); }
+  people(params: Record<string, string>): Observable<CrewPeople> { return this.http.get<CrewPeople>('/api/crew/people', { params }); }
+  switchNames(on: boolean, told: boolean): Observable<void> { return this.http.put<void>('/api/crew/names', { on, told }); }
+  savePerson(id: string | null, body: { name: string; trade: string; archived: boolean; version: number | null }): Observable<void> {
+    return id ? this.http.put<void>(`/api/crew/people/${id}`, body) : this.http.post<void>('/api/crew/people', body);
+  }
+  erase(id: string): Observable<void> { return this.http.post<void>(`/api/crew/people/${id}/erase`, {}); }
 }

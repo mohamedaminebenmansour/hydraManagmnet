@@ -101,7 +101,7 @@ public class SiteResourceService {
     }
 
     /** The trade or the machine of this name; a new name is added to the list of the company (FJ4). */
-    UUID named(AppUser me, String kind, String name) {
+    public UUID named(AppUser me, String kind, String name) {
         jdbc.update("""
                 insert into site_resource (org_id, kind, name, created_by) values (?, ?, ?, ?)
                 on conflict (org_id, kind, lower(name)) where archived_at is null do nothing

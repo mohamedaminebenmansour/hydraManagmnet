@@ -1,3 +1,4 @@
+import { crewNames } from './crew/crew-words';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -60,6 +61,7 @@ import { addDays, idleText, lineText, longDay, qty, todayInTunis } from './site-
               <h2>Personnes <small>{{ num(f.day.peopleHours) }} h</small></h2>
               @for (l of of(f, 'PEOPLE'); track $index) { <p class="line"><span>{{ l.name }}@if (l.team) { <em>{{ l.team }}, sous-traitant</em> }@if (l.lentTo) { <em>À nous, prêté à {{ l.lentTo }}</em> }@if (l.article) { <em>{{ l.article }}</em> }@if (l.fuel) { <em>Gasoil : {{ num(l.fuel) }} litres</em> }</span><strong>{{ text(l) }}</strong>@if (l.idleReason) { <hydra-status tone="wait" [label]="idle(l.idleReason)" /> }</p> }
               @empty { <p class="none">Personne n'est écrit sur la fiche.</p> }
+              @if (f.workers?.length) { <p class="none">{{ crew(f.workers!) }}</p> }
             </section>
             <section>
               <h2>Engins <small>{{ num(f.day.machineHours) }} h</small></h2>
@@ -158,6 +160,7 @@ export class DayPageComponent {
     this.needs.promised(this.site(), this.day()).pipe(takeUntilDestroyed(this.gone)).subscribe({ next: p => this.promised.set(p), error: () => {} });
   }
 
+  protected readonly crew = crewNames;
   protected of(sheet: DaySheet, kind: DayKind) { return sheet.lines.filter(l => l.kind === kind); }
   protected write(sheet?: DaySheet) { return { nouveau: '1', chantier: this.site(), jour: this.day(), ...(sheet ? { equipe: sheet.day.teamId ?? WHOLE } : {}) }; }
   protected link(by: number): string { return `/fiches/${this.site()}/${addDays(this.day(), by)}`; }

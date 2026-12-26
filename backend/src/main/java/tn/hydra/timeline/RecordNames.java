@@ -57,6 +57,7 @@ public class RecordNames {
             Map.entry("site_message", "hydra_speaker((select coalesce(u.full_name, u.email) from app_user u where u.id = t.sender_id), (select p.name from party p where p.id = t.party_id), t.sender_name)"),
             Map.entry("stock_move", "'Sortie du ' || to_char(t.move_date, 'DD/MM/YYYY')"),
             Map.entry("site_team", "t.name"),
+            Map.entry("site_worker", "coalesce((select n.name from site_worker_name n where n.worker_id = t.id), 'Nom effacé')"),
             Map.entry("site_condition", "t.label"),
             Map.entry("sub_attachment", "'n° ' || t.number"),
             Map.entry("sub_contract_line", "concat_ws(' ', t.code, t.designation)"),

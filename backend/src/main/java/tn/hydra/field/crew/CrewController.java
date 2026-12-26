@@ -1,12 +1,18 @@
 package tn.hydra.field.crew;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.hydra.exception.BadRequestException;
 import tn.hydra.field.SiteEntryQuery;
@@ -27,8 +33,10 @@ public class CrewController {
 
     private final SiteEntryQuery people;
     private final CrewMonth months;
+    private final CrewNames names;
 
-    public CrewController(SiteEntryQuery people, CrewMonth months) {
+    public CrewController(SiteEntryQuery people, CrewMonth months, CrewNames names) {
+        this.names = names;
         this.people = people;
         this.months = months;
     }
@@ -43,6 +51,37 @@ public class CrewController {
     public ResponseEntity<byte[]> export(@RequestParam(required = false) UUID projectId, @RequestParam(required = false) String month, @RequestParam(required = false) String who,
                                          @RequestParam(required = false) String q, Authentication auth) {
         return ResponseEntity.ok().header("Content-Disposition", "attachment; filename=\"pointage.xlsx\"").contentType(EXCEL).body(months.export(people.me(auth), projectId, first(month), who, q));
+    }
+
+    @GetMapping("/people")
+    public CrewNames.People people(@RequestParam(required = false) String q, @RequestParam(defaultValue = "false") boolean archived, @RequestParam(defaultValue = "0") int page, Authentication auth) {
+        return names.people(people.me(auth), q, archived, page);
+    }
+
+    @PutMapping("/names")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void names(@RequestBody CrewNames.Switch body, Authentication auth) {
+        names.change(people.me(auth), body);
+    }
+
+    @PostMapping("/people")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void add(@RequestBody CrewNames.NewPerson body, Authentication auth) {
+        names.add(people.me(auth), body);
+    }
+
+    @PutMapping("/people/{id}")
+    @PreAuthorize("hasAuthority('PERM_FIELD_CHECK')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void change(@PathVariable UUID id, @RequestBody CrewNames.NewPerson body, Authentication auth) {
+        names.update(people.me(auth), id, body);
+    }
+
+    @PostMapping("/people/{id}/erase")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void erase(@PathVariable UUID id, Authentication auth) {
+        names.erase(people.me(auth), id);
     }
 
     private static LocalDate first(String month) {

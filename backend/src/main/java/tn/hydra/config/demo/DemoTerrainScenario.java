@@ -8,6 +8,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.field.SiteDayService;
+import tn.hydra.field.crew.CrewNames;
+import tn.hydra.field.crew.CrewSheet;
 import tn.hydra.field.SiteDayService.NewLine;
 import tn.hydra.field.SiteTeams;
 import tn.hydra.guard.CompanyLists;
@@ -51,12 +53,14 @@ public class DemoTerrainScenario implements DemoScenario {
     private final SiteRequestAsk needs;
     private final ExtraService extras;
     private final CompanyLists lists;
+    private final CrewNames names;
 
     @Value("${HYDRA_DEMO_MONEY:false}")
     private boolean enabled;
 
     public DemoTerrainScenario(JdbcTemplate jdbc, SubcontractAccess people, ContractService contracts, AttachmentService attachments, SiteTeams teams,
-                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists) {
+                               SiteDayService days, Breakdowns breakdowns, SiteRequestAsk needs, ExtraService extras, CompanyLists lists, CrewNames names) {
+        this.names = names;
         this.jdbc = jdbc;
         this.people = people;
         this.contracts = contracts;
@@ -114,14 +118,16 @@ public class DemoTerrainScenario implements DemoScenario {
         UUID chief = ctx.userId(CHIEF);
         UUID team = as(ctx, DemoScenarioRunner.GERANT_EMAIL, a -> teams.add(people.me(a), ctx.projectId(), new SiteTeams.NewTeam("Équipe de pose", chief, null,
                 List.of(new SiteTeams.Trade("Poseur", n("4")), new SiteTeams.Trade("Manœuvre", n("6"))), null)));
+        as(ctx, DemoScenarioRunner.GERANT_EMAIL, a -> { names.change(people.me(a), new CrewNames.Switch(true, true)); return null; });
         String[][] done = {{"3", "8", "", "120", "85"}, {"2", "8", "", "135", "90"}, {"1", "3", "BREAKDOWN", "40", "30"}};   // day before, hours of the digger, why less, metres laid, litres
         for (String[] d : done) {
             BigDecimal hours = n(d[1]);
             as(ctx, CHIEF, a -> days.save(a, new SiteDayService.NewDay(UUID.randomUUID(), ctx.projectId(), ctx.today().minusDays(Long.parseLong(d[0])), null, null, List.of(
-                    new NewLine("PEOPLE", "Poseur", n("4"), n("8"), null, null, null, null, null),
                     new NewLine("PEOPLE", "Manœuvre", n("6"), n("8"), null, null, null, null, null),
                     new NewLine("MACHINE", "Tractopelle 1", n("1"), hours, d[2].isEmpty() ? null : d[2], null, n(d[4]), null, null)),
-                    List.of(new SiteDayService.NewWork(UUID.randomUUID(), article(ctx, 3), n(d[3]), "ML")), List.of(), team, false), List.of()));
+                    List.of(new SiteDayService.NewWork(UUID.randomUUID(), article(ctx, 3), n(d[3]), "ML")), List.of(), team, false,
+                    java.util.stream.Stream.of("Ali (démo)", "Karim (démo)", "Nour (démo)", "Sami (démo)", "Walid (démo)")   // T216: four present, one absent
+                            .map(who -> new CrewSheet.NewWorker(who, "Poseur", who.startsWith(d[0].equals("2") ? "Karim" : "Walid") ? "ABSENT" : "PRESENT", null, null)).toList()), List.of()));
         }
         UUID digger = jdbc.queryForObject("select id from site_resource where org_id = ? and name = 'Tractopelle 1'", UUID.class, ctx.orgId());
         as(ctx, CHIEF, a -> {

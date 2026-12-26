@@ -26,7 +26,7 @@ import java.util.UUID;
 
 /**
  * T130 (SV11): « Équipe du jour » said on the phone writes the sheet of the day (T59), with the rules of the office page. The phone says the
- * people only: machines, note and quantities already on the sheet stay.
+ * people only: machines, note, quantities and names already on the sheet stay (PT-12); its count stays in site_day_phone.
  */
 @Service
 public class MobileTeam {
@@ -71,7 +71,7 @@ public class MobileTeam {
         if (sheet != null) sheet.lines().stream().filter(l -> !"PEOPLE".equals(l.kind()) || l.idleReason() != null || l.lentId() != null)
                 .map(l -> new NewLine(l.kind(), l.name(), l.quantity(), l.hours(), l.idleReason(), l.articleId(), l.fuel(), l.contractId(), l.lentId())).forEach(lines::add);
         String note = e.note() != null && !e.note().isBlank() ? e.note() : sheet == null ? null : sheet.day().note();
-        service.save(auth, new SiteDayService.NewDay(id, e.projectId(), day, note, sheet == null ? null : sheet.day().version(), lines, List.of(), null, null, null), List.of());
+        service.save(auth, new SiteDayService.NewDay(id, e.projectId(), day, note, sheet == null ? null : sheet.day().version(), lines, List.of(), null, null, null, null), List.of());
         jdbc.update("""
                 insert into site_day_phone (id, org_id, day_id, phone_id, author_id, people, captured_at, clock_gap_seconds, lat, lng, accuracy_m, position_mocked)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

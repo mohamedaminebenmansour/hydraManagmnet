@@ -14,6 +14,7 @@ import { IconComponent } from '@app/shared/ui/icon.component';
 import { PageComponent } from '@app/shared/ui/page.component';
 import { qty, todayInTunis } from '../site-day-words';
 import { monthName, monthPlus } from '../workforce.component';
+import { CrewNamesComponent } from './crew-names.component';
 import { CrewGridComponent } from './crew-grid.component';
 import { CrewApi, CrewMonth } from './crew.api';
 import { daySay, dayShort, people, phoneDays } from './crew-words';
@@ -21,11 +22,12 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
 /** T214 « Pointage » (PT-1 to PT-4): who worked, day by day, on one chantier. Read from the sheets of the day; a day without a sheet is in view and opens in one press. */
 @Component({
   selector: 'app-crew-month',
-  imports: [ButtonComponent, CrewGridComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, RouterLink],
+  imports: [ButtonComponent, CrewGridComponent, CrewNamesComponent, EmptyComponent, ErrorComponent, FieldComponent, IconComponent, PageComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Pointage" sub="Qui était là, jour par jour. Lu dans les fiches du jour : rien à recopier.">
       <ng-container ngProjectAs="[action]">
+        <hydra-button icon="team" label="Nos gens" (press)="names.set(true)" />
         <hydra-button icon="document" label="Imprimer" [disabled]="!page()?.rows?.length" (press)="print()" />
         <hydra-button icon="export" label="Exporter Excel" [busy]="exporting()" [disabled]="!page()?.rows?.length" (press)="excel()" />
       </ng-container>
@@ -60,6 +62,7 @@ import { daySay, dayShort, people, phoneDays } from './crew-words';
           </ul>
         }
       } @else { <p role="status">Chargement…</p> }
+      @if (names()) { <app-crew-names [open]="true" (openChange)="names.set($event)" /> }
     </hydra-page>
   `,
   styles: `
@@ -97,6 +100,7 @@ export class CrewMonthComponent {
   protected readonly who = signal('');
   protected readonly asked = signal('');
   protected readonly page = signal<CrewMonth | null>(null);
+  protected readonly names = signal(false);
   protected readonly failed = signal(false);
   protected readonly exporting = signal(false);
   protected readonly days = computed(() => phoneDays(this.page()?.days ?? []));

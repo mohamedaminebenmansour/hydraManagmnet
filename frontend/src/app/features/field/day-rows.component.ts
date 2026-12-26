@@ -13,7 +13,7 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
   template: `
     <section>
       <header>
-        <h3>{{ machine() ? 'Engins' : 'Personnes' }} @if (rows().length) { <small>{{ total() }} h</small> }</h3>
+        <h3>{{ machine() ? 'Engins' : named() ? 'Autres personnes, sans nom' : 'Personnes' }} @if (rows().length) { <small>{{ total() }} h</small> }</h3>
         @if (rows().length > 1) { <hydra-button kind="quiet" label="8 h pour tous" (press)="all8()" /> }
       </header>
       <datalist [id]="id() + '-names'">@for (n of names(); track n) { <option [value]="n"></option> }</datalist>
@@ -84,6 +84,8 @@ import { DraftRow, LENT, hoursOf, newRow, num, qty } from './site-day-words';
 export class DayRowsComponent {
   readonly id = input.required<string>();
   readonly machine = input(false);
+  /** T216: our people have their own list above; here are those without a name, the subcontractors, and the stops. */
+  readonly named = input(false);
   readonly names = input<readonly string[]>([]);
   readonly articles = input<readonly EntryArticle[]>([]);
   /** The subcontractors of the chantier. */

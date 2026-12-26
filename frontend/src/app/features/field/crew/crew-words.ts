@@ -1,5 +1,5 @@
-import { qty, todayInTunis } from '../site-day-words';
-import { CrewCell, CrewDay, CrewRow } from './crew.api';
+import { DraftRow, num, qty, todayInTunis } from '../site-day-words';
+import { CrewCell, CrewDay, CrewMark, CrewRow, CrewWorker } from './crew.api';
 
 const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay();
@@ -28,4 +28,54 @@ export function phoneDays(days: readonly CrewDay[], today = todayInTunis()): Cre
 /** « 4 poseurs, 2 maçons »: who was there one day. */
 export function daySay(rows: readonly CrewRow[], day: string): string {
   return rows.flatMap(r => { const c = r.cells.find(x => x.day === day); return c?.people ? [`${qty(c.people)} ${r.name.toLowerCase()}${r.team ? ` (${r.team})` : ''}`] : []; }).join(', ');
+}
+
+// ---- T216: the names on a sheet ----
+
+export interface DraftWorker { name: string; trade: string; mark: CrewMark; hours: string; more?: boolean }
+export const ERASED = 'Nom effacé';
+const USUAL: Record<CrewMark, string> = { PRESENT: '8', HALF: '4', ABSENT: '' };
+export const MARKS: { value: CrewMark; label: string }[] = [{ value: 'PRESENT', label: 'Présent' }, { value: 'HALF', label: 'Demi-journée' }, { value: 'ABSENT', label: 'Absent' }];
+
+export function draftWorkers(all: readonly CrewWorker[]): DraftWorker[] {
+  return all.filter(w => w.name !== ERASED).map(w => ({ name: w.name, trade: w.trade, mark: w.mark, hours: w.mark === 'ABSENT' ? '' : qty(w.hours) }));
+}
+/** One touch: the mark, with its usual hours. */
+export function marked(w: DraftWorker, mark: CrewMark): DraftWorker { return { ...w, mark, hours: USUAL[mark] }; }
+
+/** « 4 présents, 1 demi-journée, 1 absent » */
+export function crewSay(all: readonly DraftWorker[]): string {
+  const n = (m: CrewMark) => all.filter(w => w.mark === m).length, s = (k: number) => k > 1 ? 's' : '';
+  const here = n('PRESENT'), half = n('HALF'), gone = n('ABSENT');
+  return [`${here} présent${s(here)}`, half ? `${half} demi-journée${s(half)}` : '', gone ? `${gone} absent${s(gone)}` : ''].filter(Boolean).join(', ');
+}
+
+/** The first thing wrong, in one sentence; '' when all is well. */
+export function workersProblem(all: readonly DraftWorker[]): string {
+  const seen = new Set<string>();
+  for (const w of all) {
+    const key = w.name.trim().toLowerCase(), h = num(w.hours);
+    if (seen.has(key)) return `« ${w.name} » est deux fois sur la fiche. Ajoutez un surnom, ou retirez une ligne.`;
+    seen.add(key);
+    if (w.mark !== 'ABSENT' && (h == null || Number.isNaN(h) || h <= 0 || h > 24)) return `« ${w.name} » : indiquez ses heures (24 au plus).`;
+  }
+  return '';
+}
+
+export function workersBody(all: readonly DraftWorker[], article: string): { name: string; trade: string; mark: string; hours: number | null; articleId: string | null }[] {
+  return all.map(w => ({ name: w.name, trade: w.trade, mark: w.mark, hours: w.mark === 'ABSENT' ? null : num(w.hours), articleId: article || null }));
+}
+
+/** Somebody gets a name: one less in the number typed for the same trade, so nobody is counted twice. */
+export function oneLess(rows: readonly DraftRow[], trade: string): DraftRow[] {
+  const i = rows.findIndex(r => r.name.trim().toLowerCase() === trade.trim().toLowerCase() && !r.team && !r.idle);
+  if (i < 0) return [...rows];
+  const left = (num(rows[i].quantity) || 0) - 1;
+  return left > 0 ? rows.map((r, x) => x === i ? { ...r, quantity: qty(left) } : r) : rows.filter((_, x) => x !== i);
+}
+
+/** « Ali, Sami (4 h). Absent : Adel. » */
+export function crewNames(all: readonly CrewWorker[]): string {
+  const here = all.filter(w => w.mark !== 'ABSENT').map(w => w.hours === 8 ? w.name : `${w.name} (${qty(w.hours)} h)`), gone = all.filter(w => w.mark === 'ABSENT').map(w => w.name);
+  return [here.join(', '), gone.length ? `Absent${gone.length > 1 ? 's' : ''} : ${gone.join(', ')}` : ''].filter(Boolean).join('. ');
 }
