@@ -1,0 +1,59 @@
+.panel-header { display: flex; justify-content: space-between; align-items: center;
+  padding: var(--hy-4) 20px; border-bottom: 1px solid var(--hy-line); }
+.panel-header h2 { margin: 0; font-size: var(--hy-text-l); font-weight: 700; color: var(--hy-ink); }
+.close { border: none; background: none; cursor: pointer; color: var(--hy-ink-2); font-size: var(--hy-text-l); padding: var(--hy-1); }
+.panel-body { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: var(--hy-4); }
+
+.banner { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); display: flex; align-items: center; gap: var(--hy-2); font-size: var(--hy-text-s); }
+.banner-warn { background: var(--hy-wait-soft); color: var(--hy-wait); }
+
+.field { display: flex; flex-direction: column; gap: var(--hy-1); }
+.field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+.field input { font-size: var(--hy-text); }
+:host ::ng-deep .w100 { width: 100%; }
+.field-error { color: var(--hy-bad); font-size: var(--hy-text-s); margin-top: 2px; display: block; }
+
+.radio-cards { display: grid; grid-template-columns: 1fr 1fr; gap: var(--hy-2); }
+.radio-card { display: flex; flex-direction: column; gap: 2px; padding: 10px var(--hy-3); border: 2px solid var(--hy-line);
+  border-radius: var(--hy-r-s); cursor: pointer; }
+.radio-card.selected { border-color: var(--hy-brand-strong); background: var(--hy-brand-soft); }
+.radio-card input { display: none; }
+.rc-title { font-weight: 700; font-size: var(--hy-text); color: var(--hy-ink); }
+.rc-desc { font-size: var(--hy-text-s); color: var(--hy-ink-2); }
+
+.members-section { display: flex; flex-direction: column; gap: var(--hy-2); }
+.members-header { display: flex; justify-content: space-between; align-items: center; }
+.members-header label { font-size: var(--hy-text); font-weight: 700; color: var(--hy-ink); }
+
+.members-table { border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); overflow: hidden; }
+.mt-head, .mt-row { display: grid;
+  grid-template-columns: 1.6fr 1.4fr 60px 80px 1.2fr 80px; gap: var(--hy-1); padding: 6px var(--hy-2); align-items: start; }
+.mt-head { background: var(--hy-ground); font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); padding: var(--hy-2); }
+.mt-row { border-top: 1px solid var(--hy-line); }
+.mt-row.is-self { background: var(--hy-brand-soft); }
+.col-name, .col-mf, .col-part, .col-prest { display: flex; flex-direction: column; }
+.col-mand, .col-action { display: flex; align-items: center; justify-content: center; }
+.self-tag { color: var(--hy-brand-strong); font-size: var(--hy-text-s); font-weight: 600; }
+.link-btn { border: none; background: none; color: var(--hy-bad); cursor: pointer; font-size: var(--hy-text-s); padding: var(--hy-1);
+  display: inline-flex; align-items: center; gap: var(--hy-1); }
+
+.members-cards { display: flex; flex-direction: column; gap: var(--hy-2); }
+.member-card { border: 1px solid var(--hy-line); border-radius: var(--hy-r-s); padding: var(--hy-3); display: flex; flex-direction: column; gap: var(--hy-2); }
+.member-card.is-self { background: var(--hy-brand-soft); }
+.mc-field { display: flex; flex-direction: column; gap: var(--hy-1); }
+.mc-field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
+.toggle { display: flex; align-items: center; gap: 6px; font-size: var(--hy-text); }
+
+.total-footer { padding: 10px var(--hy-3); border-radius: var(--hy-r-s); font-size: var(--hy-text); font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.total-footer.ok { background: var(--hy-ok-soft); color: var(--hy-ok); }
+.total-footer.under { background: var(--hy-bad-soft); color: var(--hy-bad); }
+.total-footer.over { background: var(--hy-bad-soft); color: var(--hy-bad); }
+
+.panel-actions { display: flex; justify-content: flex-end; gap: var(--hy-2); padding-top: 8px; border-top: 1px solid var(--hy-line); }
+
+.desktop-only { display: flex; flex-direction: column; }
+.mobile-only { display: none; }
+@media (max-width: 640px) {
+  .desktop-only { display: none; }
+  .mobile-only { display: flex; flex-direction: column; }
+}

@@ -153,7 +153,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T209 | **Ready to try, step 6.** T22 for « Achats » and « Stock » | claude | review | `feature/stock-pages` | T208 |
 | T210 | **Ready to try, step 7.** T22 for « Chantiers » | claude | review | `feature/chantier-pages` | T209 |
 | T211 | **Ready to try, step 8.** T22 for « Réglages » | claude | review | `feature/settings-pages` | T210 |
-| T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | todo | — | T211 |
+| T212 | **Ready to try, step 9.** T50: the biggest screens split | claude | review | `chore/split-big-screens` | T211 |
 | T213 | **Ready to try, step 10.** Everything together again, and the page of the owner | claude | todo | — | T212 |
 | T42 | **Road step 34.** What is missing: before the work of a subcontractor (G0), before the month closes (G7) | claude | done | `feature/what-is-missing-before` | T200 |
 | T66 | **New « Prévision »**: picture of the 13 weeks, minimum and lowest week, a line tried in another week by drag or buttons, nothing stored (`docs/modules/cash/prevision-13-semaines.md` PV11, D186). No migration | claude | done (PR #176) | `claude/project-thread-b5p9kp` | T31, T45 |
@@ -182,7 +182,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T47 | **Easy to change, guards**: two-way module links, SQL in controllers, PrimeNG pieces that HYDRA replaces, fixed sizes: nothing new (`tools/guards/`) | account2 | done (PR #174) | `chore/guards-easy-to-change` | T14 |
 | T48 | **Easy to change, trial**: one more approval above an amount = 0 file; own request on the approval page = 4 files (`EASY-TO-CHANGE.md` §4.1) | account2 | done (PR #181) | `feature/own-request-page` | T14 |
 | T49 | **One theme**: the blue in one line, one small window, one question, `/modeles` complete | account2 | done (PR #182) | `feature/one-theme` | D184 |
-| T50 | **Look apart from logic** for screens over 300 lines, with T22 | — | todo | — | T22, T49 |
+| T50 | **Look apart from logic** for screens over 300 lines, with T22 | claude | review | `chore/split-big-screens` | T22, T49 |
 | T51 | **Trial of the design**: colour, corners and buttons changed from `styles` and `shared` only | — | todo | — | T22 |
 
 **Before one real site** (from the planning of 22/12/2026, `docs/product/planning-2026-12-22/`, PR #162; checked against the code)
@@ -354,6 +354,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Ready to try (claude, 26/12/2026): T203 to T213, asked by the owner: « fix all problems, then the next ten steps ». No new module, no new right.** Each branch is cut from the one before: merge in the order of the numbers.
+- **T212: branch `chore/split-big-screens`.** The biggest screens are split (T50). « Entreprise » (768 lines) is five parts: `company-preview`, `company-form`, `company-logo`, `groupements` and the page (251). For twelve others the look is in its own `.html` and `.scss` file, unchanged; no screen passes 425 lines of code. `users.component.scss` was used by nothing and is replaced by the real styles. Left: `core/models` of money, stock and processes (650 to 680 lines), `process.service` (535).
 - **T211: branch `feature/settings-pages`.** « Réglages » with the shared pieces: Entreprise, Personnes, Rôles, Journal d'activité, Mon compte, passwords. In « Personnes » a role shows its name, never its code; a role page shows no right code. Left: « Personnes » exports CSV, not Excel, and pages in the browser; `p-dialog` windows; « Entreprise » still long (T212).
 - **T210: branch `feature/chantier-pages`.** « Chantiers » with the shared pieces: tabs of a chantier, documents, register (rebuilt on the grid, it had no style), costs, entries, « Processus », journal; the colours of `core/models` and `shared/` come from the tokens; no English date and no raw code on a process or in the journal. `my-tasks` (used by no page) removed. Left: `p-dialog` windows; « Registre » and the journal have no Excel; on a phone « Coûts par lot » still scrolls sideways inside its table.
 - **T209: branch `feature/stock-pages`.** « Stock » and « Achats » with the shared pieces. « En stock » and « Mouvements » are new inside: filters, pages, total and Excel by the server (`/api/stock/lists/**`), and a panel for the acts of a row. On a phone, the open tab is brought into view. Left: `p-dialog` windows, « Emplacements » still a plain table without Excel, `move-form` still long (T212).

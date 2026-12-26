@@ -1,0 +1,143 @@
+<section class="rules-tab">
+  <!-- ═══ 1. Rôles du chantier ═══ -->
+  <div class="block">
+    <h3><i class="pi pi-users"></i> Rôles du chantier</h3>
+    <p class="hint">Pour chaque rôle, choisissez la personne responsable et un remplaçant.
+      Le remplaçant agit quand la personne principale est absente.</p>
+    @if (loadingRoles()) {
+      <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    } @else if (roles().length === 0) {
+      <p class="empty">Aucun rôle défini pour ce chantier.</p>
+    } @else {
+      <table class="rt">
+        <thead><tr><th>Rôle</th><th>Personne</th><th>Remplaçant</th></tr></thead>
+        <tbody>
+          @for (r of roles(); track r.roleCode) {
+            <tr>
+              <td class="rt-role">{{ roleLabel(r.roleCode) }}</td>
+              <td>
+                <p-select [options]="selectOptions(r)" optionValue="userId" optionLabel="label"
+                          [ngModel]="draftMain[r.roleCode]"
+                          (ngModelChange)="draftMain[r.roleCode] = $event; rolesDirty.set(true)"
+                          placeholder="Aucun" [showClear]="true" filter styleClass="rt-select"></p-select>
+                @if (mainAbsence(r)) {
+                  <div class="absence-info">
+                    <span class="absence-badge">Absent jusqu'au {{ fmtDate(mainAbsence(r)) }}</span>
+                    <hydra-button label="Fin d'absence" kind="quiet" (press)="endAbsence(r.currentAssignee?.userId || null)" />
+                  </div>
+                } @else {
+                  @if (r.currentAssignee?.userId) {
+                    <hydra-button label="Marquer absent" kind="quiet" (press)="openAbsencePicker(r.currentAssignee?.userId || '')" />
+                  }
+                }
+              </td>
+              <td>
+                <p-select [options]="selectOptions(r)" optionValue="userId" optionLabel="label"
+                          [ngModel]="draftSub[r.roleCode]"
+                          (ngModelChange)="draftSub[r.roleCode] = $event; rolesDirty.set(true)"
+                          placeholder="Aucun" [showClear]="true" filter styleClass="rt-select"></p-select>
+                @if (subAbsence(r)) {
+                  <div class="absence-info">
+                    <span class="absence-badge">Absent jusqu'au {{ fmtDate(subAbsence(r)) }}</span>
+                    <hydra-button label="Fin d'absence" kind="quiet" (press)="endAbsence(r.currentAssignee?.substituteUserId || null)" />
+                  </div>
+                } @else {
+                  @if (r.currentAssignee?.substituteUserId) {
+                    <hydra-button label="Marquer absent" kind="quiet" (press)="openAbsencePicker(r.currentAssignee?.substituteUserId || '')" />
+                  }
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (canManage) {
+        <hydra-button label="Enregistrer les rôles" icon="save" kind="main" [busy]="savingRoles()" [disabled]="!rolesDirty()" (press)="saveRoles()" />
+      }
+    }
+  </div>
+
+  <!-- ═══ 2. Règles actives ═══ -->
+  <div class="block">
+    <h3><i class="pi pi-sitemap"></i> Règles actives</h3>
+    <p class="hint">Activez les règles d'approbation pour ce chantier. Le seuil (TND) remplace
+      le montant minimum de la règle pour ce chantier.</p>
+    <p class="hint-extra">Une règle désactivée ne s'applique plus à ce chantier.</p>
+    @if (rulesError()) {
+      <app-load-error message="Impossible de charger les règles du chantier." (retry)="loadRules()" />
+    } @else if (loadingRules()) {
+      <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    } @else if (ruleConfigs.length === 0) {
+      <p class="empty">Aucune règle d'entreprise disponible.</p>
+    } @else {
+      @for (cfg of ruleConfigs; track cfg.templateId) {
+        <div class="rule-row">
+          <div class="rule-toggle">
+            <p-toggleswitch [ngModel]="cfg.enabled"
+                            (ngModelChange)="onRuleToggle(cfg, $event)" />
+            <span class="rule-name">{{ cfg.templateName }}</span>
+            <code class="rule-key">{{ cfg.templateKey }}</code>
+          </div>
+          <div class="rule-threshold">
+            <label>Seuil (TND)</label>
+            <input pInputText type="number" [ngModel]="cfg.amountThresholdOverride"
+                   (ngModelChange)="cfg.amountThresholdOverride = toNum($event)"
+                   (change)="saveThreshold(cfg)" placeholder="—" />
+          </div>
+          @if (ruleErrors[cfg.templateKey]) {
+            <div class="rule-error">{{ ruleErrors[cfg.templateKey] }}</div>
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <!-- ═══ 3. En attente ═══ -->
+  <div class="block">
+    <h3><i class="pi pi-clock"></i> En attente</h3>
+    @if (loadingPending()) {
+      <div class="loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+    } @else if (pendingError()) {
+      <app-load-error message="Impossible de charger les approbations en attente." (retry)="loadPending()" />
+    } @else if (pending().length === 0) {
+      <p class="empty">Aucune approbation en attente pour ce chantier.</p>
+    } @else {
+      <table class="pt">
+        <thead><tr><th>Document</th><th>Étape</th><th>Qui</th><th>Depuis</th></tr></thead>
+        <tbody>
+          @for (p of pending(); track p.stepInstanceId) {
+            <tr [class.late-row]="p.late">
+              <td>{{ p.subjectLabel ?? '—' }}
+                @if (p.subjectAmount != null) { <span class="amt">{{ p.subjectAmount }} TND</span> }
+              </td>
+              <td>{{ p.stepName }}</td>
+              <td>{{ p.assigneeName ?? roleLabel(p.assigneeRole) }}</td>
+              <td [class.late-text]="p.late">
+                {{ p.daysWaiting ?? 0 }} jour(s)
+                @if (p.late) { <i class="pi pi-exclamation-triangle" title="En retard"></i> }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+
+  <!-- Absence date picker dialog -->
+  @if (absencePickerUserId()) {
+    <div class="absence-overlay" (click)="absencePickerUserId.set(null)">
+      <div class="absence-dialog" (click)="$event.stopPropagation()">
+        <h4>Marquer absent</h4>
+        <p-datepicker [(ngModel)]="absenceDate" [minDate]="today" dateFormat="dd/mm/yy"
+                      placeholder="Choisir une date" [inline]="true" />
+        <div class="absence-actions">
+          <hydra-button label="Annuler" kind="quiet" (press)="absencePickerUserId.set(null)" />
+          <hydra-button label="Confirmer" kind="main" [disabled]="!absenceDate" (press)="confirmAbsence()" />
+        </div>
+        @if (absenceError()) {
+          <div class="absence-error">{{ absenceError() }}</div>
+        }
+      </div>
+    </div>
+  }
+</section>

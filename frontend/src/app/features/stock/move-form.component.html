@@ -1,0 +1,188 @@
+<hydra-page class="mf" title="Nouveau mouvement" sub="Saisie rapide : entrée, sortie, transfert ou ajustement.">
+    <ng-container ngProjectAs="[action]">
+      <hydra-button label="Mouvements" icon="back" kind="quiet" link="/stock/mouvements" />
+    </ng-container>
+
+  <!-- Type picker -->
+  <div class="type-strip">
+    @for (opt of typeOptions; track opt.type) {
+      <button type="button" class="type-tile"
+              [class.active]="moveType() === opt.type"
+              [style.--tt-color]="opt.color"
+              (click)="selectType(opt.type)">
+        <i class="pi" [class]="opt.icon"></i>
+        <span>{{ opt.label }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Form -->
+  <div class="mf-card">
+    <div class="mf-grid">
+      <!-- Article -->
+      <div class="field">
+        <label>Article <span class="req">*</span></label>
+        <p-select [options]="itemOptions()" [(ngModel)]="selectedItemId"
+                  placeholder="Sélectionner un article"
+                  optionLabel="label" optionValue="id"
+                  filter="true" filterBy="label"
+                  (onChange)="onItemChange()" styleClass="w-100" />
+        @if (!selectedItemId && canAdmin()) {
+          <small class="field-hint">
+            <a [routerLink]="'/stock/articles'">Ajouter un article…</a>
+          </small>
+        }
+      </div>
+
+      <!-- Qté -->
+      <div class="field">
+        <label>
+          Quantité <span class="req">*</span>
+          @if (moveType() === 'ADJUST') {
+            <small class="hint-inline">(peut être négative ; pour une casse ou un vol, choisissez Sortie)</small>
+          }
+        </label>
+        <p-inputNumber locale="fr-FR" [(ngModel)]="qty" mode="decimal" [minFractionDigits]="0"
+                       [maxFractionDigits]="3" [min]="minQty()"
+                       placeholder="0" [showButtons]="true" styleClass="w-100"
+                       inputId="qty" />
+        @if (selectedItem()) {
+          <small class="field-hint">Unité : {{ selectedItem()?.uom }}</small>
+        }
+      </div>
+
+      <!-- Date -->
+      <div class="field">
+        <label>Date du mouvement</label>
+        <p-datepicker [(ngModel)]="moveDate" dateFormat="dd/mm/yy"
+                      [showIcon]="true" appendTo="body" styleClass="w-100" />
+      </div>
+
+      <!-- From location -->
+      @if (needsFromLocation()) {
+        <div class="field">
+          <label>
+            {{ moveType() === 'TRANSFER' ? 'Emplacement source' : 'Emplacement' }}
+            <span class="req">*</span>
+          </label>
+          <p-select [options]="fromLocationOptions()" [(ngModel)]="fromLocationId"
+                    placeholder="Sélectionner…"
+                    optionLabel="label" optionValue="id"
+                    (onChange)="onLocationChange()" styleClass="w-100" />
+        </div>
+      }
+
+      <!-- To location -->
+      @if (needsToLocation()) {
+        <div class="field">
+          <label>
+            {{ moveType() === 'TRANSFER' ? 'Emplacement destination' : 'Emplacement' }}
+            <span class="req">*</span>
+          </label>
+          <p-select [options]="toLocationOptions()" [(ngModel)]="toLocationId"
+                    placeholder="Sélectionner…"
+                    optionLabel="label" optionValue="id"
+                    (onChange)="onLocationChange()" styleClass="w-100" />
+        </div>
+      }
+
+      <!-- Note -->
+      <div class="field field-wide">
+        <label>Note (optionnel)</label>
+        <textarea pTextarea [(ngModel)]="note" rows="2"
+                  placeholder="Ex : BL n°…, fournisseur…"></textarea>
+      </div>
+
+      <!-- Document attach (optional) — visible for IN/TRANSFER with project context -->
+      @if (canAttachDocument()) {
+        <div class="field field-wide">
+          <label>Justificatif — BL / photo <small class="hint-inline">(optionnel)</small></label>
+
+          <!-- Project selector for CENTRAL-only IN (no SITE location) -->
+          @if (needsProjectSelector()) {
+            <div class="project-sel">
+              <p-select [options]="projectOptions()" [(ngModel)]="overrideProjectIdSignal"
+                        placeholder="Sélectionnez le projet pour le justificatif…"
+                        optionLabel="name" optionValue="id"
+                        (onChange)="onOverrideProjectChange($event)"
+                        styleClass="w-100" />
+              <small class="field-hint">
+                <i class="pi pi-info-circle"></i>
+                Le justificatif sera rangé dans le dossier <strong>STOCK / BL</strong> de ce projet.
+              </small>
+            </div>
+          }
+
+          @if (!needsProjectSelector() || overrideProjectId()) {
+            <div class="doc-attach">
+              @if (!selectedExistingDocId()) {
+                <p-fileUpload mode="basic" chooseLabel="Téléverser un fichier"
+                              [auto]="true" [customUpload]="true"
+                              (uploadHandler)="onPickFile($event)"
+                              accept=".pdf,.jpg,.jpeg,.png,.webp,.heic"
+                              [maxFileSize]="maxFileSize"
+                              styleClass="doc-upload"></p-fileUpload>
+              }
+              @if (pickedFile()) {
+                <div class="picked-file">
+                  <i class="pi pi-paperclip"></i>
+                  <span class="pf-name">{{ pickedFile()!.name }}</span>
+                  <hydra-button label="Retirer le fichier" icon="close" kind="quiet" (press)="clearFile()" />
+                </div>
+              }
+              @if (uploadProgress() !== null) {
+                <p-progressBar [value]="uploadProgress()"></p-progressBar>
+              }
+              @if (selectedExistingDocId()) {
+                <div class="picked-file">
+                  <i class="pi pi-file-o"></i>
+                  <span class="pf-name">Document existant sélectionné</span>
+                  <hydra-button label="Retirer le document" icon="close" kind="quiet" (press)="clearExistingDoc()" />
+                </div>
+              }
+              @if (!pickedFile() && !selectedExistingDocId()) {
+                <div class="or-divider">
+                  <span>ou</span>
+                </div>
+                <hydra-button label="Choisir un document existant" icon="folder" kind="quiet" (press)="openPicker()" />
+              }
+              <small class="field-hint doc-hint">
+                <i class="pi pi-info-circle"></i>
+                Enregistré dans le dossier <strong>STOCK / BL</strong> du projet.
+              </small>
+            </div>
+          }
+        </div>
+      } @else if (moveType() === 'IN' || moveType() === 'TRANSFER') {
+        <div class="field field-wide">
+          <small class="hint-no-upload">
+            <i class="pi pi-info-circle"></i>
+            Sélectionnez d'abord un emplacement pour activer la pièce jointe.
+            Pour un transfert central→central, ajoutez la pièce plus tard depuis l'historique.
+          </small>
+        </div>
+      }
+
+      <!-- Document picker dialog (scoped to STOCK/BL folder) -->
+      @if (effectiveProjectId()) {
+        <app-document-picker-dialog [projectId]="effectiveProjectId()!"
+                                    [(visible)]="pickerVisibleSignal"
+                                    (picked)="onDocPicked($event)" />
+      }
+    </div>
+
+    <!-- Validation summary -->
+    @if (validationError()) {
+      <div class="mf-error">
+        <i class="pi pi-exclamation-triangle"></i>
+        {{ validationError() }}
+      </div>
+    }
+
+    <!-- Submit -->
+    <div class="mf-actions">
+      <hydra-button label="Annuler" kind="quiet" link="/stock/mouvements" />
+      <hydra-button [label]="submitLabel()" icon="approve" kind="main" [busy]="submitting()" [disabled]="!canSubmit()" (press)="submit()" />
+    </div>
+  </div>
+</hydra-page>

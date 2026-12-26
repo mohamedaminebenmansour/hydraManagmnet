@@ -1,0 +1,372 @@
+    <section class="mv-detail">
+      <nav class="md-bc">
+        <a routerLink="/tresorerie"><i class="pi pi-wallet"></i> Trésorerie</a>
+        <i class="pi pi-angle-right"></i>
+        @if (movement(); as m) {
+          <span>{{ tv(m.movementType).label }} — {{ fmt(m.amount) }}</span>
+        }
+      </nav>
+
+      @if (loading()) {
+        <div class="md-loading"><i class="pi pi-spin pi-spinner"></i> Chargement…</div>
+      } @else {
+        @let m = movement();
+        @if (m) {
+        <!-- Hero -->
+        <header class="md-hero"
+                [style.--mv-color]="tv(m.movementType).color"
+                [style.--mv-soft]="tv(m.movementType).soft">
+          <div class="md-icon"><i class="pi" [class]="tv(m.movementType).icon"></i></div>
+          <div class="md-text">
+            <h1 class="md-title">{{ m.label || tv(m.movementType).label }}</h1>
+            <div class="md-sub">{{ tv(m.movementType).label }} · {{ formatDate(m.movementDate) }}</div>
+          </div>
+          <div class="md-right">
+            <div class="md-amount" [class.in]="m.movementType === 'IN'" [class.out]="m.movementType === 'OUT'">
+              {{ m.movementType === 'IN' ? '+' : m.movementType === 'OUT' ? '−' : '' }}{{ fmt(m.amount) }}
+            </div>
+            <span class="md-status" [style.--st-color]="chip(m).color" [style.--st-soft]="chip(m).soft">
+              <i class="pi" [class]="chip(m).icon"></i> {{ chip(m).label }}
+            </span>
+          </div>
+        </header>
+
+        @if (m.reversedById) {
+          <div class="md-actions" style="margin-bottom: var(--hy-4)"><div class="md-note danger"><i class="pi pi-ban"></i> <span>Opération annulée : son effet sur les comptes est effacé par
+            <a href="" (click)="$event.preventDefault(); open(m.reversedById)">{{ m.reversedByNumber || 'la correction' }}</a>.</span></div></div>
+        }
+        <app-record-chain style="margin-bottom: var(--hy-4)" kind="payments" [id]="m.id" [version]="m" />
+        @if (!m.reversedById) { <app-bank-seen [movementId]="m.id" /> }
+        @if (m.movementType === 'OUT') { <app-payment-withholding [movementId]="m.id" /> }
+        @if (m.movementType === 'OUT') { <app-voucher-card [movementId]="m.id" />
+          @if (m.status === 'POSTED') { <app-payment-source [movementId]="m.id" /> } }
+        @if (m.paymentMode === 'VIREMENT' && m.partyId) { <app-payment-rib [movementId]="m.id" /> }
+        @if (m.movementType === 'OUT' && m.status !== 'VOID') { <app-cost-key-card kind="MOVEMENT" [docId]="m.id" /> <app-machine-paper-card kind="MOVEMENT" [docId]="m.id" [version]="m" /> }
+        <div class="md-grid">
+          <div class="md-field">
+            <div class="mdf-label">Caisse source</div>
+            <div class="mdf-value">
+              @if (m.fromPotId) {
+                <a [routerLink]="['/tresorerie/caisses', m.fromPotId]">{{ potName(m.fromPotId) || 'Caisse' }}</a>
+              } @else { — }
+            </div>
+          </div>
+          <div class="md-field">
+            <div class="mdf-label">Caisse destination</div>
+            <div class="mdf-value">
+              @if (m.toPotId) {
+                <a [routerLink]="['/tresorerie/caisses', m.toPotId]">{{ potName(m.toPotId) || 'Caisse' }}</a>
+              } @else { — }
+            </div>
+          </div>
+          <div class="md-field">
+            <div class="mdf-label">Tiers</div>
+            <div class="mdf-value">
+              @if (m.partyId) {
+                <a [routerLink]="['/tresorerie/parties', m.partyId]">{{ partyName(m.partyId) || 'Tiers' }}</a>
+              } @else { — }
+            </div>
+          </div>
+          <div class="md-field">
+            <div class="mdf-label">Devise</div>
+            <div class="mdf-value">{{ m.currency || 'TND' }}</div>
+          </div>
+          <!-- V1.1: number, type of money (R2), receipt (R3), « Contre-passer » links (A3) -->
+          @if (m.number) {
+            <div class="md-field">
+              <div class="mdf-label">Numéro</div>
+              <div class="mdf-value">{{ m.number }}</div>
+            </div>
+          }
+          <div class="md-field">
+            <div class="mdf-label">Type d'argent</div>
+            <div class="mdf-value">{{ kindLabel(m.moneyKind) }}</div>
+          </div>
+          @if (m.receivedAmount != null) {
+            <div class="md-field">
+              <div class="mdf-label">Montant reçu</div>
+              <div class="mdf-value" [class.neg]="m.receivedAmount < m.amount">
+                {{ fmt(m.receivedAmount) }}
+                @if (m.receivedAmount < m.amount) { <small>(écart {{ fmt(m.amount - m.receivedAmount) }})</small> }
+              </div>
+            </div>
+          }
+          @if (m.reversesId) {
+            <div class="md-field md-field-wide">
+              <div class="mdf-label">Contre-passe</div>
+              <div class="mdf-value">
+                <a href="" (click)="$event.preventDefault(); open(m.reversesId)">
+                  <i class="pi pi-replay" aria-hidden="true"></i> {{ m.reversesNumber || 'opération d’origine' }}
+                </a>
+              </div>
+            </div>
+          }
+          @if (m.claimedAmount != null || m.assessedAmount != null) {
+            <!-- TASK 5 — claimed vs assessed (« where every dinar went ») -->
+            <div class="md-field">
+              <div class="mdf-label">Montant demandé</div>
+              <div class="mdf-value">{{ fmt(m.claimedAmount ?? m.amount) }}</div>
+            </div>
+            <div class="md-field">
+              <div class="mdf-label">Montant à payer</div>
+              <div class="mdf-value assessed">{{ fmt(m.assessedAmount ?? m.amount) }}</div>
+            </div>
+            @if (m.varianceReason) {
+              <div class="md-field md-field-wide">
+                <div class="mdf-label">Motif de l'écart</div>
+                <div class="mdf-value">{{ m.varianceReason }}</div>
+              </div>
+            }
+          }
+          <div class="md-field md-field-wide">
+            <div class="mdf-label">Note</div>
+            <div class="mdf-value">{{ m.note || '—' }}</div>
+          </div>
+          @if (materialWarnings().length > 0) {
+            <div class="material-warn-panel">
+              <div class="mwp-header">
+                <i class="pi pi-exclamation-triangle"></i>
+                <strong>Avertissements rapprochement</strong>
+              </div>
+              <ul>
+                @for (w of materialWarnings(); track w) { <li>{{ w }}</li> }
+              </ul>
+              <div class="mwp-links">
+                @if (bcId()) {
+                  <a [routerLink]="['/stock/commandes', bcId()]" class="mwp-link">
+                    <i class="pi pi-shopping-cart"></i> Voir commande
+                  </a>
+                }
+                <a [routerLink]="'/stock/rapprochement'" class="mwp-link">
+                  <i class="pi pi-verified"></i> Rapprochement
+                </a>
+              </div>
+              <small>Le paiement n'est pas bloqué — ces alertes sont informatives.</small>
+            </div>
+          }
+          @if (m.processInstanceId) {
+            <div class="md-field md-field-wide">
+              <div class="mdf-label">Processus lié</div>
+              <div class="mdf-value">
+                <a [routerLink]="['/processes', m.processInstanceId]">
+                  <i class="pi pi-sitemap"></i> Voir le workflow
+                </a>
+              </div>
+            </div>
+            @if (processTimeline(); as pt) {
+              <div class="process-strip">
+                <div class="ps-label">Progression du processus</div>
+                <div class="ps-steps">
+                  @for (s of pt.steps; track s.stepInstanceId) {
+                    <div class="ps-step {{ s.status.toLowerCase() }}"
+                         [class.ps-current]="s.status === 'PENDING'">
+                      <div class="ps-dot">
+                        @if (s.status === 'DONE') { <i class="pi pi-check"></i> }
+                        @else if (s.status === 'PENDING') { <i class="pi pi-clock"></i> }
+                        @else if (s.status === 'REJECTED') { <i class="pi pi-times"></i> }
+                        @else { <i class="pi pi-circle"></i> }
+                      </div>
+                      <div class="ps-info">
+                        <div class="ps-name">{{ s.name }}</div>
+                        <div class="ps-role">{{ s.assigneeRole }}</div>
+                        @if (s.assigneeName) { <div class="ps-who">{{ s.assigneeName }}</div> }
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          }
+          @if (proofDocumentId()) {
+            <!-- TASK 6 — open the payment proof stored in the Finance folder -->
+            <div class="md-field md-field-wide">
+              <div class="mdf-label">Pièce justificative</div>
+              <div class="mdf-value proof">
+                <i class="pi pi-file-pdf"></i>
+                <span class="proof-name" [title]="proofDocumentName()">{{ proofDocumentName() }}</span>
+                @if (canReadDocs) {
+<span class="proof-btn">
+                  <i class="pi pi-file-pdf"></i>
+                  <span class="proof-label">{{ proofDocumentName() }}</span>
+                  <!-- PHASE-B-DOC-ACTIONS: shared Ouvrir/Télécharger -->
+                  <app-document-file-actions [documentId]="proofDocumentId()" [autoLoadLatest]="true" />
+                </span>
+                }
+              </div>
+            </div>
+          }
+          @if (m.status === 'VOID') {
+            <div class="md-field md-field-wide">
+              <div class="mdf-label">Motif d'annulation</div>
+              <div class="mdf-value void-reason">{{ voidReason || '—' }}</div>
+            </div>
+          }
+        </div>
+
+        <!-- Actions -->
+        <div class="md-actions">
+          @if (pd(m)) {
+            <div class="md-note info">
+              <i class="pi pi-clock"></i>
+              Un processus d'approbation est en cours — l'opération sera comptabilisée automatiquement à la validation.
+              <a [routerLink]="['/mes-actions']">Mes actions</a>
+            </div>
+            @if (extra()?.canTakeBack) {
+              <hydra-button label="Reprendre ma demande" icon="redo" [busy]="acting()" (press)="takeBack(m.processInstanceId!)" />
+            }
+          } @else if (m.status === 'DRAFT') {
+            @if (canDraft && m.movementType !== 'OUT') {
+              <hydra-button label="Modifier" icon="sign" [link]="'/tresorerie/operations/' + m.id + '/' + 'edit'" />
+            }
+            @if (m.movementType === 'OUT') {
+              <!-- B5: no naked post for OUT — approval workflow only -->
+              @if (isRejected()) {
+                <!-- TASK 4: the approval was refused → clear French feedback -->
+                <div class="md-note danger">
+                  <i class="pi pi-times-circle"></i>
+                  <span>Paiement refusé. @if (extra()?.refusal; as why) { Motif : « {{ why }} » } @else { Le motif est dans l'historique, plus bas. }</span>
+                </div>
+              } @else {
+                <div class="md-note muted">
+                  <i class="pi pi-shield"></i>
+                  Les sorties d'argent passent par le workflow de validation.
+                </div>
+              }
+              @if (canSubmit) {
+                <hydra-button [label]="isRejected() ? 'Corriger et renvoyer' : 'Compléter et envoyer'" icon="send" kind="main" [link]="'/tresorerie/operations/' + m.id + '/' + 'edit'" />
+              }
+            } @else {
+              <app-draft-post [allowed]="canPost" [refusal]="extra()?.otherMustPost ?? null" [busy]="acting() || asking()" (post)="post()" />
+            }
+            @if (extra()?.canCancel) {
+              <hydra-button label="Abandonner" icon="close" [busy]="acting()" (press)="giveUp()" />
+            }
+          } @else if (m.status === 'IN_TRANSIT') {
+            <div class="md-note warn">
+              <i class="pi pi-truck" aria-hidden="true"></i>
+              En transit : l'argent a quitté « {{ potName(m.fromPotId) }} » mais n'est pas encore reçu dans
+              « {{ potName(m.toPotId) }} ». Le détenteur de la caisse confirme la réception.
+            </div>
+            @if (m.canConfirm) {
+              <hydra-button label="Reçu" icon="approve" kind="main" [busy]="acting()" (press)="confirmReceived(null)" />
+              <hydra-button label="Reçu en partie" icon="taxes" (press)="showPartialDialog(m)" />
+            }
+            @if (canVoid) {
+              <hydra-button label="Annuler l'envoi" icon="stop" (press)="showVoidDialog()" />
+            }
+          } @else if (m.status === 'POSTED') {
+            <div class="md-note info">
+              <i class="pi pi-lock"></i>
+              Opération comptabilisée — elle ne change plus.
+              @if (canVoid && !m.reversedById && !m.reversesId) {
+                Mois ouvert : « Annuler ». Mois clôturé : « Contre-passer » (une opération inverse liée, datée d'aujourd'hui).
+              }
+            </div>
+            @if (canVoid && !m.reversedById && !m.reversesId) {
+              <hydra-button label="Annuler" icon="stop" (press)="showVoidDialog()" />
+              <hydra-button label="Contre-passer" icon="redo" (press)="showReverseDialog()" />
+            }
+          } @else {
+            <div class="md-note muted">
+              <i class="pi pi-ban"></i>
+              Opération annulée — ignorée dans le calcul du solde. Créez une nouvelle opération si besoin.
+            </div>
+          }
+        </div>
+
+        <!-- B6: audit timeline from GET /api/cash/movements/{id}/timeline -->
+        @if (timeline(); as t) {
+          <div class="md-timeline">
+            <h2><i class="pi pi-history"></i> Étapes</h2>
+            @if (t.events.length === 0) {
+              <div class="md-note muted"><i class="pi pi-info-circle"></i> Aucun événement enregistré.</div>
+            } @else {
+              <ol class="tl-list">
+                @for (ev of t.events; track $index) {
+                  <li class="tl-item">
+                    <span class="tl-dot" [style.background]="tav(ev.action).color">
+                      <i class="pi" [class]="tav(ev.action).icon"></i>
+                    </span>
+                    <div class="tl-body">
+                      <div class="tl-head">
+                        <span class="tl-action">{{ tav(ev.action).label }}</span>
+                        @if (sourceBadge(ev); as sb) {
+                          <span class="tl-source" [style.--sb-color]="sb.color">{{ sb.label }}</span>
+                        }
+                        @if (ev.at) { <span class="tl-date">{{ fmtDateTime(ev.at) }}</span> }
+                      </div>
+                      <div class="tl-meta">
+                        @if (ev.userName) { <span><i class="pi pi-user"></i> {{ ev.userName }}</span> }
+                        @if (eventNote(ev)) { <span class="tl-reason">{{ eventNote(ev) }}</span> }
+                      </div>
+                    </div>
+                  </li>
+                }
+              </ol>
+            }
+          </div>
+        }
+        <hydra-history kind="OPERATION" [id]="movement()!.id" [mark]="movement()" />
+        } @else {
+        <div class="md-empty">
+          <i class="pi pi-exclamation-circle"></i>
+          <p>Opération introuvable.</p>
+          <hydra-button label="Retour à la trésorerie" kind="main" link="/tresorerie" />
+        </div>
+        }
+      }
+
+      <!-- Void dialog -->
+      <p-dialog header="Annuler l'opération" [(visible)]="voidVisible" [modal]="true"
+                [style]="{ width: '440px' }">
+        <div class="void-form">
+          <p class="void-warn">
+            <i class="pi pi-exclamation-triangle"></i>
+            L'opération sera marquée <strong>Annulée</strong> et ignorée du solde.
+            Cette action est définitive.
+          </p>
+          <label>Motif (obligatoire)</label>
+          <textarea pInputTextarea [(ngModel)]="voidReason" rows="3"
+                    placeholder="Ex: erreur de saisie, paiement annulé…"></textarea>
+        </div>
+        <ng-template pTemplate="footer">
+          <hydra-button label="Retour" kind="quiet" (press)="voidVisible = false" />
+          <hydra-button label="Confirmer l'annulation" icon="stop" kind="danger" [busy]="acting()" [disabled]="!voidReason.trim()" (press)="confirmVoid()" />
+        </ng-template>
+      </p-dialog>
+
+      <!-- V1.1 (A3): « Contre-passer » -->
+      <p-dialog header="Contre-passer l'opération" [(visible)]="reverseVisible" [modal]="true"
+                [style]="{ width: '440px' }">
+        <p>Une opération inverse, liée à celle-ci, est créée et comptabilisée aujourd'hui.
+           L'opération d'origine reste visible.</p>
+        <div class="field">
+          <label for="rev-reason">Motif (obligatoire)</label>
+          <textarea id="rev-reason" style="display:block; width:100%; margin-top:4px" pInputTextarea [(ngModel)]="reverseReason" rows="3"
+                    placeholder="Ex : montant saisi deux fois"></textarea>
+        </div>
+        <ng-template pTemplate="footer">
+          <hydra-button label="Retour" kind="quiet" (press)="reverseVisible = false" />
+          <hydra-button label="Contre-passer" icon="redo" kind="danger" [busy]="acting()" [disabled]="!reverseReason.trim()" (press)="confirmReverse()" />
+        </ng-template>
+      </p-dialog>
+
+      <!-- V1.1 (R3): « Reçu en partie » -->
+      <p-dialog header="Reçu en partie" [(visible)]="partialVisible" [modal]="true"
+                [style]="{ width: '420px' }">
+        <div class="field">
+          <label for="rcv-amount">Montant reçu (TND)</label>
+          <p-inputNumber locale="fr-FR" inputId="rcv-amount" [(ngModel)]="partialAmount" mode="decimal"
+                         [minFractionDigits]="0" [maxFractionDigits]="3" [min]="0" />
+        </div>
+        <div class="field">
+          <label for="rcv-note">Note</label>
+          <textarea id="rcv-note" pInputTextarea [(ngModel)]="partialNote" rows="2"
+                    placeholder="Ex : il manque 500 TND"></textarea>
+        </div>
+        <ng-template pTemplate="footer">
+          <hydra-button label="Retour" kind="quiet" (press)="partialVisible = false" />
+          <hydra-button label="Enregistrer" icon="approve" kind="main" [busy]="acting()" [disabled]="partialAmount == null" (press)="confirmReceived(partialAmount)" />
+        </ng-template>
+      </p-dialog>
+    </section>
