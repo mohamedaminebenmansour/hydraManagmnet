@@ -119,3 +119,6 @@ flows and tests as the spec; move to B only if sites prove PWA offline is not en
 - [ ] Every icon from `hydra-icons.ts`, with a visible word (or aria-label in dense grids)
 - [ ] Understood by someone who does not read: try it with the labels hidden
 - [ ] Works offline (Terrain) or says clearly that it needs the network
+
+## Windows (T221)
+A new window is a `hydra-panel`. The windows of PrimeNG that remain take their frame, the button « Fermer » with its word, and the whole screen of a phone from one file, `frontend/src/styles/_windows.scss`: a window never styles its own frame.

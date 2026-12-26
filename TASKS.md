@@ -162,7 +162,7 @@ Every task names its module: open `docs/modules/<module>/README.md` first.
 | T218 | **Road 3, step 5.** « Semaine vérifiée », and what changed after (`docs/product/ROAD-3.md`) | claude | review | `feature/crew-week` | T217 |
 | T219 | **Road 3, step 6.** « Hier sur vos chantiers » on Accueil (`docs/product/ROAD-3.md`) | claude | review | `feature/yesterday-on-home` | T218 |
 | T220 | **Road 3, step 7.** Settings of the company in four groups (`docs/product/ROAD-3.md`) | claude | review | `feature/settings-four-groups` | T219 |
-| T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | todo | — | T220 |
+| T221 | **Road 3, step 8.** One window: small windows like the panels (`docs/product/ROAD-3.md`) | claude | review | `feature/one-window` | T220 |
 | T222 | **Road 3, step 9.** Every list complete: Excel and pages (`docs/product/ROAD-3.md`) | claude | todo | — | T221 |
 | T223 | **Road 3, step 10.** One page of balances, last design faults (`docs/product/ROAD-3.md`) | claude | todo | — | T222 |
 | T224 | **Road 3, step 11.** The touch pointage in the phone app (`docs/product/ROAD-3.md`) | — | todo | — | T223 |
@@ -374,6 +374,7 @@ The owner asked for steps 1 to 10 of `docs/product/ROAD.md` without waiting (D27
 ## Handoff notes
 
 - **Road 3 (claude, 26/12/2026): T214 to T233, asked by the owner: « study the design, pointage and all details, twenty new steps, make the first ten ».** Each branch is cut from the one before, after T213.
+- **T221: branch `feature/one-window`.** One style file (`styles/_windows.scss`): the 28 PrimeNG windows look and close like `hydra-panel`, with the word « Fermer », and take the whole screen on a phone.
 - **T220: branch `feature/settings-four-groups`.** « Entreprise »: four groups beside the setting, a list on a phone; the addresses « ?onglet= » still open; the paper only with identity, address, bank, logo. Two recorded stories open the setting by its address.
 - **T219: branch `feature/yesterday-on-home`.** Accueil: « Hier sur vos chantiers », people, hours and quantities of the last working day, a chantier without a sheet first.
 - **T218: branch `feature/crew-week`.** Built with T217: « C'est juste » checks a week in one press; what changed after is said. V183.

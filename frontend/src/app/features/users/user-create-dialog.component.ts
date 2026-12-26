@@ -97,7 +97,7 @@ import { ButtonComponent } from '@app/shared/ui/button.component';
     .field { display: flex; flex-direction: column; gap: var(--hy-1); }
     .field label { font-size: var(--hy-text-s); font-weight: 600; color: var(--hy-ink-2); }
     .field-row { display: flex; gap: var(--hy-3); }
-    .field-row .field { flex: 1; }
+    .field-row .field { flex: 1; min-width: 0; }
     .role-list { display: flex; flex-wrap: wrap; gap: 6px; }
     .role-item { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px;
       font-size: var(--hy-text-s); font-weight: 600; cursor: pointer; border: 1px solid var(--hy-line);
