@@ -30,3 +30,5 @@ One page shows what blocks the month and what only needs attention; then the mon
 
 ## 5. State and next step
 Owner to decide: a month can be closed before it ends.
+
+« Valider le mois » and the comparison with the Excel leave out an operation reversed in the same month (T200, D305, `ReversedPair`).

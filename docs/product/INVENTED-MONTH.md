@@ -12,7 +12,7 @@ Beside it, an office person writes the same money in an Excel, as today. The two
 | IM4 | After each act on money, the balances of the bank and of the two boxes are compared with the Excel. |
 | IM5 | At the end `month/compare.py` makes the .xlsx, reads it with `tools/controle/convert.py`, analyses it with `analyse.py`, and compares each account (in, out, balance), each chantier (spent, received) and each subcontractor (work, paid, left). One millime of difference = the script fails. The Java reader of HYDRA reads the same file (`ControleExcelDumpTest`): line by line it is identical to `convert.py`. |
 | IM6 | A mistake is right when HYDRA refuses it, or says it **before** the harm, or lets a person correct it without losing the trace. |
-| IM7 | A line marked `fault` is corrected in T200, with a test that failed first. The story keeps the line: it must become OK. |
+| IM7 | A line marked `fault` was corrected in T200, with a test that failed first. The story keeps the line: it must be OK. |
 
 ## Play it again
 Linux, PostgreSQL 16, Java 21, Node 22, Python 3 with `openpyxl`, and the package `faketime`. The server is the jar of `backend/target`, the pages are `frontend/dist`: build both first.
@@ -45,17 +45,21 @@ e2e/stories/clock.sh stop
 
 All lines played, with the answer of HYDRA: `SCENARIOS-2.md`, story 199.
 
-## Faults found, for T200
-| # | Kind | Fault |
-|---|---|---|
-| F1 | wrong amount | « Comparer avec l'Excel »: a payment reversed because of the wrong chantier is counted in « entrées » **and** « sorties » of the account. The Excel is right and HYDRA shows two differences of 480,000 TND |
-| F2 | wrong amount | A bank line proposes first the operation that was reversed; the good one then stays « non vue en banque » |
-| F3 | wrong amount | A receipt of the client that is not the amount he owes is not said (11 331,562 for 11 313,562) |
-| F4 | wrong amount | An attachement of 1 000 ml is validated when the contract has 500 and the site laid 100: only a warning, no reason |
-| F5 | wrong amount | A décompte of 1 000 ml is issued when the site laid 100: only a warning, no reason |
-| F6 | work stopped | The first delivery of a new chantier is refused: it has no store, and the chef de chantier cannot make one |
-| F7 | tool | `analyse.py` stopped when one of its lists of alerts was empty. Corrected here (one line, no total changes) |
-| F8 | not clear | « Nouvelle opération » from the bank proposes « Espèces » first, and then warns that there is too much cash |
+## Faults found, and their correction (T200, D305)
+Order: wrong amount, work stopped, too many presses, not clear. One fault, one test: `scenario/MonthFaultsTest`, and `operation.spec.ts` for F8. Each test failed before the correction.
+
+| # | Kind | Fault | Correction |
+|---|---|---|---|
+| F1 | wrong amount | « Comparer avec l'Excel » and « Valider le mois »: a payment reversed because of the wrong chantier was counted in « entrées » **and** « sorties ». The Excel was right; HYDRA showed two differences of 480,000 TND | An operation and its reversal of the same month are left out of both (`ReversedPair`). A transfer that the bank sent back stays: it really moved |
+| F2 | wrong amount | A bank line proposed first the operation that was reversed; the good one stayed « non vue en banque » | Only an operation still true is linked alone; it is also the first one proposed |
+| F3 | wrong amount | Money of the client that is not what he owes was not said (11 331,562 for 11 313,562) | « Ce client doit 11 313,562 TND sur ce chantier : vous écrivez 18,000 TND de plus. » Never stopped: the bank is right |
+| F4 | wrong amount | An attachement of 1 000 ml validated when the contract has 500 and the site laid 100: only a warning | Two controls ask a reason above 20 %: `SUB_OVER`, `SUB_ABOVE_SITE` |
+| F5 | wrong amount | A décompte of 1 000 ml issued when the site laid 100: only a warning | `BILL_ABOVE_SITE` asks a reason above 20 % |
+| F6 | work stopped | The first delivery of a new chantier was refused: it had no store, and who receives cannot make one | The first delivery makes « Dépôt <chantier> ». It is chosen already: one press less. Also for « Envoyer au chantier » and for a delivery typed from a photo |
+| F7 | tool | `analyse.py` stopped when one of its lists of alerts was empty | One line, no total changes (T199) |
+| F8 | not clear | « Nouvelle opération » from the bank proposed « Espèces » first, then warned that there is too much cash | From the bank « Virement » is proposed, from a box « Espèces ». The usual way of this supplier still comes first |
+
+**Looked at, not faults**: « Livraison attendue, en retard » stays after a delivery of 110 on 120: 10 are still to come, or the order is closed by hand. The invoice of a delivery without order asks a reason: there is nothing to compare it with.
 
 ## Not in this step
 The phone app (its own story is 22 and 197), a second VAT rate, a loan, a partner, a full year. The Excel has no partner line: its two « STE » sheets are there, empty, because `analyse.py` takes its list of chantiers from them.

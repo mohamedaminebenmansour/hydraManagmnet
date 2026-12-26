@@ -252,7 +252,7 @@ async function orders() {
   const bl = id();
   must(await chefB.form('/api/field-entries', 'entry', { id: bl, projectId: co.siteB, kind: 'RECEPTION', capturedAt: `${now}T08:00:00+01:00`, note: '30 sacs de ciment, pas de commande', partyName: 'Fournisseur Deux', paperRef: 'BL-701' }, 'files', [paper('bl-701')]), 'delivery without order');
   await chefProjet.go(`/terrain/${bl}`); await shot(chefProjet, '10-livraison-sans-commande');
-  const place = (await chefProjet.get(`/api/field-entries/${bl}/options`)).json.locations?.[0]?.id ?? must(await gerant.post('/api/stock/locations', { type: 'SITE', projectId: co.siteB, code: 'DEP-B', name: 'Dépôt Beta' }), 'store').id;
+  const place = (await chefProjet.get(`/api/field-entries/${bl}/options`)).json.locations?.[0]?.id ?? null;          // null: the store is made with this first delivery (T200)
   r = await chefProjet.post(`/api/field-entries/${bl}/accept`, { reception: { locationId: place, partyId: co.cement, reference: 'BL-701', lines: [{ itemId: co.bags, quantity: 30, uom: 'U' }] } });
   co.blB = r.json?.entry?.blId;
   mistake('Fournisseur Deux', 'delivers 30 bags of cement that nobody ordered', `${r.status} the chef photographs the paper, the chef de projet makes it a delivery: ${r.json?.entry?.resultStatus ?? r.says}`, r.status < 300 && !!co.blB);
@@ -260,6 +260,7 @@ async function orders() {
   // ── Friday 6: 120 on the paper, 110 on the ground ──────────────────────────────────────────
   await day(6);
   const slip = { id: id(), projectId: co.siteA, bcId: co.order, day: now, reference: 'BL-55', signer: 'US', lines: [{ bcLineId: co.orderLine, itemId: co.tube, onPaper: 120, counted: 110, refused: 0, reason: null }] }, arrives_ = () => chefA.form('/api/receptions', 'delivery', slip, 'paper', [paper('bl-55')]);
+  await chefA.go(`/stock/receptions/new?bcId=${co.order}`); await shot(chefA, '10a-premiere-livraison');
   r = await arrives_();
   wrong('Chef Alpha', 'receives the first delivery of a new chantier: nobody said where its store is', answer(r), r.status < 300);
   if (r.status > 299) { must(await gerant.post('/api/stock/locations', { type: 'SITE', projectId: co.siteA, code: 'DEP-A', name: 'Dépôt Alpha' }), 'store'); await chefA.go(`/stock/receptions/new?bcId=${co.order}`); }
@@ -403,6 +404,7 @@ async function week3() {
   await day(20);
   const attach = (ct, line, quantity, end = now) => metreur.post(`/api/subcontracts/${ct}/attachments`, { periodEnd: end, lines: [{ contractLineId: line, quantity }] });
   const big = must(await attach(co.ctAli, co.lineAli, 1000, D(19)), 'attachement 1000').id;
+  await chefProjet.go(`/sous-traitants/${co.ctAli}?onglet=attachements`); await chefProjet.page.getByText('Reprendre le brouillon').first().click(); await chefProjet.quiet(); await shot(chefProjet, '17a-attachement-trop-haut', 'hydra-control-points');
   r = await chefProjet.post(`/api/subcontracts/attachments/${big}/validate?version=0`);
   mistake('Métreur, then chef de projet', 'write and validate 1 000 ml for ST Ali: his contract has 500, the site laid 100', answer(r), r.status === 409);
   const undo = r.status < 300;                              // validated: only the next one corrects it
@@ -455,6 +457,7 @@ async function week4() {
   await day(25);
   const draft = async (q101, q102) => metreur.post(`/api/markets/${co.market}/decomptes`, { periodEnd: now, lines: [{ key: co.a[101], quantity: q101 }, { key: co.a[102], quantity: q102 }] });
   let d = must(await draft(1000, 60), 'décompte');
+  await chefProjet.go(`/marches/${co.market}?onglet=decomptes`); await chefProjet.page.getByText('Reprendre le brouillon').first().click(); await chefProjet.quiet(); await shot(chefProjet, '19a-decompte-motif', 'hydra-control-points');
   r = await chefProjet.post(`/api/markets/decomptes/${d.id}/issue`, { version: 0 });
   mistake('Métreur', 'types 1 000 ml in the décompte, the site laid 100', answer(r), r.status === 409);
   await metreur.go(`/marches/${co.market}`); await shot(metreur, '19-decompte-trop-haut');

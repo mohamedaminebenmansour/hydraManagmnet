@@ -13,7 +13,10 @@ public enum Control {
     SIGNED_DIFFERENT(Group.BILL, "Quantité différente du papier signé", "Le cumul du décompte n'est pas celui que le client a signé.", Mode.WARN),
     SIGNED_OTHER_NAME(Group.BILL, "Signé au nom d'une autre entreprise", "Le papier n'est ni à votre raison sociale ni au nom d'un de vos groupements.", Mode.WARN),
     BILL_OVER(Group.BILL, "Plus que le marché", "Le cumul d'un article dépasse de beaucoup la quantité du marché.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
+    BILL_ABOVE_SITE(Group.BILL, "Plus que le chantier", "Le cumul d'un article dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
 
+    SUB_OVER(Group.SUB, "Plus que le contrat", "Le cumul d'une ligne dépasse de beaucoup la quantité du contrat : souvent un zéro de trop.", Mode.REASON, "Dépassement accepté", "%", new BigDecimal("20")),
+    SUB_ABOVE_SITE(Group.SUB, "Plus que le chantier", "Le travail d'un sous-traitant dépasse de beaucoup ce que le chantier a accepté.", Mode.REASON, "Écart accepté", "%", new BigDecimal("20")),
     SUB_NOT_SIGNED(Group.SUB, "Contrat pas signé", "Le travail d'un sous-traitant est validé avant son contrat signé.", Mode.WARN),
     SUB_APPROVAL(Group.SUB, "Accord de l'acheteur public", "L'acheteur public n'a pas encore accepté ce sous-traitant, ou personne n'a dit s'il le faut.", Mode.WARN),
     SUB_CLAUSES(Group.SUB, "Clauses absentes", "Une clause de votre liste n'est pas dans le contrat.", Mode.WARN),

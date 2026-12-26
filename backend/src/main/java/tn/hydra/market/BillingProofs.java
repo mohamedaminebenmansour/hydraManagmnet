@@ -37,12 +37,13 @@ class BillingProofs {
         this.query = query;
     }
 
-    /** after: the cumul of each article once this décompte is issued. net: what the décompte asks. */
-    List<Found> of(AppUser me, Header h, List<Line> lines, Map<String, BigDecimal> period, BigDecimal net) {
+    /** after: the cumul of each article once this décompte is issued. site: accepted on site until the end of the period. net: what the décompte asks. */
+    List<Found> of(AppUser me, Header h, List<Line> lines, Map<String, BigDecimal> period, Map<String, BigDecimal> site, BigDecimal net) {
         Map<String, BigDecimal> after = new HashMap<>();
         for (Line l : lines) after.put(l.key(), l.done().add(period.getOrDefault(l.key(), BigDecimal.ZERO)));
         List<Found> out = new ArrayList<>(tests(me, h, lines, period, after));
         out.addAll(over(me, lines, period, after));
+        out.addAll(aboveSite(me, lines, period, after, site));
         SignedAttachment.Paper paper = signed.ofDraft(me, h, after, lines);
         if (paper == null) {
             out.add(new Found(Control.ATTACHMENT_UNSIGNED, net, "L'attachement signé par le client n'est pas enregistré pour ce décompte."));
@@ -67,6 +68,15 @@ class BillingProofs {
         return lines.stream().filter(l -> !l.gone() && period.getOrDefault(l.key(), BigDecimal.ZERO).signum() > 0 && after.get(l.key()).compareTo(l.quantity().multiply(most)) > 0)
                 .map(l -> new Found(Control.BILL_OVER, Decompte.money(after.get(l.key()).subtract(l.quantity()).multiply(l.unitPrice())),
                         "« " + l.designation() + " » : cumul de " + MarketWords.qty(after.get(l.key())) + " " + l.unit() + " pour " + MarketWords.qty(l.quantity()) + " au marché."))
+                .limit(NAMED).toList();
+    }
+
+    /** T200 (F5): 1 000 billed and 100 laid. An article the site never enters cannot be compared, and is not said here. */
+    private List<Found> aboveSite(AppUser me, List<Line> lines, Map<String, BigDecimal> period, Map<String, BigDecimal> after, Map<String, BigDecimal> site) {
+        BigDecimal most = BigDecimal.ONE.add(rules.limit(me.getOrgId(), Control.BILL_ABOVE_SITE).movePointLeft(2));
+        return lines.stream().filter(l -> !l.gone() && period.getOrDefault(l.key(), BigDecimal.ZERO).signum() > 0 && site.get(l.key()) != null && after.get(l.key()).compareTo(site.get(l.key()).multiply(most)) > 0)
+                .map(l -> new Found(Control.BILL_ABOVE_SITE, Decompte.money(after.get(l.key()).subtract(site.get(l.key())).multiply(l.unitPrice())),
+                        "« " + l.designation() + " » : " + MarketWords.qty(after.get(l.key())) + " " + l.unit() + " au client, " + MarketWords.qty(site.get(l.key())) + " acceptés sur le chantier."))
                 .limit(NAMED).toList();
     }
 

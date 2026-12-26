@@ -187,7 +187,7 @@ class SiteEntryTest {
         refused("INVALID_PHOTO_TYPE", () -> api.create(entry(UUID.randomUUID(), "WORK", null),
                 List.of(new MockMultipartFile("files", "a.exe", "application/octet-stream", new byte[] {1})), as(chef)));
         UUID r = add(chef, "RECEPTION");
-        refused("LOCATION_REQUIRED", () -> api.accept(r, null, as(conducteur)));
+        refused("LINES_REQUIRED", () -> api.accept(r, null, as(conducteur)));
         refused("LINES_REQUIRED", () -> api.accept(r, new Accept(new Reception(location, null, null, null, List.of()), null, null), as(conducteur)));
         UUID w = add(chef, "WORK");
         refused("ARTICLE_UNKNOWN", () -> api.accept(w, work("LOT 9|1", "5", "ML"), as(conducteur)));

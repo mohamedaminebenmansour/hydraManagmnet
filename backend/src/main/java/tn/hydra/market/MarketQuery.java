@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -136,6 +137,13 @@ public class MarketQuery {
         List<Decompte.Figures> issued = decomptes(me, h.id()).stream().filter(d -> d.figures() != null).map(DecompteRow::figures).toList();
         BigDecimal in = receipts(me, h).stream().filter(r -> counts(r)).map(Receipt::amount).reduce(BigDecimal.ZERO, BigDecimal::add);
         return Decompte.account(market, h.advanceAmount(), issued, in);
+    }
+
+    /** T200: what this client still owes on this chantier, for who reads its market. Empty: no market of his there, or not for this person. */
+    @Transactional(readOnly = true)
+    public Optional<BigDecimal> left(AppUser me, UUID projectId, UUID partyId) {
+        return access.headers(me, MarketAccess.READ).stream().filter(h -> h.projectId().equals(projectId) && h.partyId().equals(partyId))
+                .map(h -> account(me, h, lines(me, h)).left()).reduce(BigDecimal::add);
     }
 
     /** T40 (MK8, MK9): the checks on what is already issued. */

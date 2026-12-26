@@ -3,6 +3,7 @@ package tn.hydra.period;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import tn.hydra.cash.ledger.ReversedPair;
 import tn.hydra.common.ExcelTable;
 import tn.hydra.check.CheckMonth;
 import tn.hydra.period.MonthChecks.Check;
@@ -105,11 +106,11 @@ public class MonthReviewService {
 
     private List<Pot> pots(AppUser me, LocalDate month, UUID projectId) {
         LocalDate next = month.plusMonths(1);
-        return jdbc.query("""
+        return jdbc.query("with undone as " + ReversedPair.OF_ONE_MONTH + """
                 select p.id, p.name, p.type,
                        coalesce(sum(l.signed_amount) filter (where l.movement_date < ?), 0) as opening,
-                       coalesce(sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount > 0), 0) as money_in,
-                       coalesce(-sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount < 0), 0) as money_out,
+                       coalesce(sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount > 0 and l.movement_id not in (select * from undone)), 0) as money_in,
+                       coalesce(-sum(l.signed_amount) filter (where l.movement_date >= ? and l.signed_amount < 0 and l.movement_id not in (select * from undone)), 0) as money_out,
                        coalesce(sum(l.signed_amount), 0) as closing
                   from cash_pot p left join cash_pot_leg l on l.pot_id = p.id and l.movement_date < ?
                  where p.org_id = ? and (?::uuid is null or p.project_id = ?::uuid)
@@ -118,7 +119,7 @@ public class MonthReviewService {
                  order by p.type, p.name
                 """, (rs, i) -> new Pot(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("type"),
                 rs.getBigDecimal("opening"), rs.getBigDecimal("money_in"), rs.getBigDecimal("money_out"), rs.getBigDecimal("closing")),
-                month, month, month, next, me.getOrgId(), projectId, projectId, month);
+                me.getOrgId(), month, month, month, next, me.getOrgId(), projectId, projectId, month);
     }
 
     private List<Object[]> movements(AppUser me, LocalDate month, UUID projectId) {

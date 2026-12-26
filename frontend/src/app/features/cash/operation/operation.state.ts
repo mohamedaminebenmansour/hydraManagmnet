@@ -83,6 +83,11 @@ export class OperationState {
   readonly suggestions = signal<string[]>([]);
   readonly loadFailed = signal<string | null>(null);
   readonly pots = computed(() => this.cash.pots().filter(p => p.active !== false));
+  /** Nothing usual with this person: what leaves the bank is a transfer, what leaves a box is cash (T200). Before, the bank proposed cash, then warned of too much cash. */
+  readonly firstMode = computed(() => {
+    const type = this.pots().find(p => p.id === this.from())?.type;
+    return this.usualMode() ?? (type === 'BANK' ? 'VIREMENT' : type === 'PROJECT' || type === 'COMPANY' ? 'ESPECE' : null);
+  });
   readonly sites = signal<{ id: string; name: string }[]>([]);
 
   private key = crypto.randomUUID();

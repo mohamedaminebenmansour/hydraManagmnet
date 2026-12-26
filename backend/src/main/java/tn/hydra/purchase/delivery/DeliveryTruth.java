@@ -18,6 +18,7 @@ import tn.hydra.exception.ResourceNotFoundException;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate.Found;
 import tn.hydra.stock.HolderPlaces;
+import tn.hydra.stock.SitePlaces;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import tn.hydra.user.AppUser;
@@ -36,6 +37,7 @@ public class DeliveryTruth {
     public record Truth(LocalDate deliveredOn, Instant typedAt, String typedBy, String signer, String signerParty, String signerName, String place, boolean toConfirm, boolean canConfirm,
                         boolean waitsForOther, String confirmedBy, Instant confirmedAt, boolean missing, boolean canClaim, String claimNote, String claimedBy, Instant claimedAt, List<Line> lines) {}
 
+    /** id null: the store that this delivery will make (F6). */
     public record Place(UUID id, String name, boolean central) {}
 
     public record Start(List<Place> places, List<HolderPlaces.Holder> holders) {}
@@ -49,9 +51,11 @@ public class DeliveryTruth {
     private final JdbcTemplate jdbc;
     private final AppUserRepository users;
     private final HolderPlaces holders;
+    private final SitePlaces stores;
     private final EventLogService audit;
 
-    public DeliveryTruth(JdbcTemplate jdbc, AppUserRepository users, HolderPlaces holders, EventLogService audit) {
+    public DeliveryTruth(JdbcTemplate jdbc, AppUserRepository users, HolderPlaces holders, SitePlaces stores, EventLogService audit) {
+        this.stores = stores;
         this.jdbc = jdbc;
         this.users = users;
         this.holders = holders;
@@ -63,8 +67,11 @@ public class DeliveryTruth {
     public Start start(Authentication auth, UUID project) {
         AppUser me = me(auth);
         require(me, project, "STOCK_MOVE");
-        return new Start(jdbc.query("select id, name, type = 'CENTRAL' from stock_location where org_id = ? and active and (type = 'CENTRAL' or type = 'SITE' and project_id = ?) order by type = 'CENTRAL', created_at",
-                (rs, i) -> new Place(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3)), me.getOrgId(), project), holders.of(me, project));
+        List<Place> places = new ArrayList<>();
+        if (stores.none(me, project)) places.add(new Place(null, SitePlaces.NEW, false));
+        places.addAll(jdbc.query("select id, name, type = 'CENTRAL' from stock_location where org_id = ? and active and (type = 'CENTRAL' or type = 'SITE' and project_id = ?) order by type = 'CENTRAL', created_at",
+                (rs, i) -> new Place(rs.getObject(1, UUID.class), rs.getString(2), rs.getBoolean(3)), me.getOrgId(), project));
+        return new Start(places, holders.of(me, project));
     }
 
     @Transactional(readOnly = true)

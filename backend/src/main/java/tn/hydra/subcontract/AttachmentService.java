@@ -7,7 +7,10 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.hydra.audit.EventLogService;
 import tn.hydra.common.BusinessRuleException;
 import tn.hydra.exception.BadRequestException;
+import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
+import tn.hydra.guard.ControlGate.Found;
+import tn.hydra.guard.ControlRules;
 import tn.hydra.subcontract.AccountQuery.Line;
 import tn.hydra.subcontract.SubcontractAccess.Header;
 import tn.hydra.user.AppUser;
@@ -59,9 +62,11 @@ public class AttachmentService {
     private final SiteWorkQuery site;
     private final ContractProofs proofs;
     private final ControlGate gate;
+    private final ControlRules rules;
 
     public AttachmentService(JdbcTemplate jdbc, SubcontractAccess access, AccountQuery query, EventLogService audit, ContractProofs proofs, ControlGate gate,
-                             SiteWorkQuery site) {
+                             SiteWorkQuery site, ControlRules rules) {
+        this.rules = rules;
         this.site = site;
         this.proofs = proofs;
         this.gate = gate;
@@ -111,8 +116,37 @@ public class AttachmentService {
             afterAmount = afterAmount.add(Account.money(after.multiply(l.unitPrice())));
         }
         if (period.values().stream().allMatch(v -> v.signum() == 0)) errors.add("Saisissez au moins une quantité.");
-        return new Preview(out, periodAmount, afterAmount, warnings, errors, gate.points(me.getOrgId(), proofs.of(me, h, periodAmount, Set.of(me.getId()))));
+        List<ControlGate.Point> points = gate.points(me.getOrgId(), found(me, h, out, periodAmount, Set.of(me.getId())));
+        return new Preview(out, periodAmount, afterAmount, ControlGate.withoutSaid(warnings, points, Control.SUB_OVER), errors, points);
     }
+
+    private List<Found> found(AppUser me, Header h, List<PreviewLine> lines, BigDecimal amount, Set<UUID> certifiers) {
+        List<Found> out = new ArrayList<>(tooMuch(me, lines));
+        out.addAll(proofs.of(me, h, amount, certifiers));
+        return out;
+    }
+
+    /** T200 (F4): 1 000 typed for 100. Far above the contract, or far above what the site accepted, whoever did it. Without a quantity in the contract or work on site, there is nothing to compare. */
+    private List<Found> tooMuch(AppUser me, List<PreviewLine> lines) {
+        BigDecimal contract = most(me, Control.SUB_OVER), laid = most(me, Control.SUB_ABOVE_SITE);
+        List<Found> out = new ArrayList<>();
+        for (PreviewLine l : lines) {
+            if (l.period().signum() <= 0) continue;
+            if (l.contractQuantity().signum() > 0 && l.after().compareTo(l.contractQuantity().multiply(contract)) > 0) {
+                out.add(new Found(Control.SUB_OVER, Account.money(l.after().subtract(l.contractQuantity()).multiply(l.unitPrice())),
+                        "« " + l.designation() + " » : cumul de " + qty(l.after()) + " " + l.unit() + " pour " + qty(l.contractQuantity()) + " au contrat."));
+            }
+            if (l.onSite() == null && l.unnamed() == null) continue;
+            BigDecimal site = (l.onSite() == null ? BigDecimal.ZERO : l.onSite()).add(l.unnamed() == null ? BigDecimal.ZERO : l.unnamed());
+            if (l.after().compareTo(site.multiply(laid)) > 0) {
+                out.add(new Found(Control.SUB_ABOVE_SITE, Account.money(l.after().subtract(site).multiply(l.unitPrice())),
+                        "« " + l.designation() + " » : " + qty(l.after()) + " " + l.unit() + " pour lui, " + qty(site) + " acceptés sur le chantier."));
+            }
+        }
+        return out;
+    }
+
+    private BigDecimal most(AppUser me, Control c) { return BigDecimal.ONE.add(rules.limit(me.getOrgId(), c).movePointLeft(2)); }
 
     @Transactional
     public UUID open(AppUser me, UUID contractId, AttachmentRequest r) {
@@ -158,7 +192,7 @@ public class AttachmentService {
         Preview p = preview(me, h, stored, end);
         if (!p.errors().isEmpty()) throw new BusinessRuleException("SUB_ATTACHMENT_INVALID", String.join(" ", p.errors()));
         dateAfterLast(h.id(), end);
-        gate.pass(me, "sub_attachment", id, h.projectId(), proofs.of(me, h, p.periodAmount(), hands(me, id)), reason);
+        gate.pass(me, "sub_attachment", id, h.projectId(), found(me, h, p.lines(), p.periodAmount(), hands(me, id)), reason);
         jdbc.update("""
                 update sub_attachment set status = 'VALIDATED', validated_by = ?, validated_at = now(), version = version + 1, updated_by = ?, updated_at = now()
                  where id = ?
