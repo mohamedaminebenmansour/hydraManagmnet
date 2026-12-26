@@ -3,6 +3,7 @@ package tn.hydra.field;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tn.hydra.field.SiteEntryService.Accept;
+import tn.hydra.cash.UsualAmounts;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.guard.ControlGate.Found;
@@ -25,8 +26,10 @@ public class SiteEntryChecks {
     private final JdbcTemplate jdbc;
     private final ControlGate gate;
     private final ControlRules rules;
+    private final UsualAmounts usual;
 
-    SiteEntryChecks(JdbcTemplate jdbc, ControlGate gate, ControlRules rules) {
+    SiteEntryChecks(JdbcTemplate jdbc, ControlGate gate, ControlRules rules, UsualAmounts usual) {
+        this.usual = usual;
         this.jdbc = jdbc;
         this.gate = gate;
         this.rules = rules;
@@ -40,6 +43,9 @@ public class SiteEntryChecks {
         gate.pass(me, "site_entry", entry, project, found(me, entry, a), a == null ? null : a.reason());
     }
 
+    /** T208: said to the person who types, before anything is sent. A chantier where he writes nothing answers nothing. */
+    List<ControlGate.Point> typed(AppUser me, UUID project, BigDecimal amount) { return gate.points(me.getOrgId(), UsualAmounts.found(amount, usual.ofSite(me.getOrgId(), project, null, amount))); }
+
     private List<Found> found(AppUser me, UUID entry, Accept a) {
         if (a == null) return List.of();
         List<Found> out = new ArrayList<>();
@@ -51,6 +57,8 @@ public class SiteEntryChecks {
         if (a.cash() != null) {
             twice(me, entry, "x.kind = 'CASH' and lower(trim(coalesce(x.party_name, ''))) = lower(trim(coalesce((select party_name from site_entry where id = e.id and ? = 'CASH'), ''))) and x.amount = coalesce(?, e.amount)",
                     "le même montant au même endroit", "CASH", a.cash().amount(), out);
+            jdbc.query("select project_id, coalesce(?, amount) from site_entry where id = ? and org_id = ?", (org.springframework.jdbc.core.RowCallbackHandler) rs ->
+                    out.addAll(UsualAmounts.found(rs.getBigDecimal(2), usual.ofSite(me.getOrgId(), rs.getObject(1, UUID.class), entry, rs.getBigDecimal(2)))), a.cash().amount(), entry, me.getOrgId());
         }
         return out;
     }

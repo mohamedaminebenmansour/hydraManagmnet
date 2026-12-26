@@ -1,15 +1,18 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { catchError, debounceTime, of, switchMap } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ChoiceComponent, ChoiceOption } from '@app/shared/forms/choice.component';
 import { DateInputComponent } from '@app/shared/forms/date-input.component';
 import { FieldComponent } from '@app/shared/forms/field.component';
 import { MoneyInputComponent } from '@app/shared/forms/money-input.component';
+import { ControlPointsComponent } from '@app/shared/control-points.component';
 import { PhotosComponent } from '@app/shared/forms/photos.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { IconComponent } from '@app/shared/ui/icon.component';
 import { PanelComponent } from '@app/shared/ui/panel.component';
+import { ControlPoint } from '@app/core/services/control.service';
 import { serverMessage } from '@app/core/services/bank.service';
 import { SiteEntryService } from '@app/core/services/site-entry.service';
 import { AuthService } from '@app/core/auth.service';
@@ -34,7 +37,7 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
 @Component({
   selector: 'app-field-entry-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, NgTemplateOutlet, PanelComponent, PhotosComponent],
+  imports: [ControlPointsComponent, ButtonComponent, ChoiceComponent, DateInputComponent, FieldComponent, IconComponent, MoneyInputComponent, NgTemplateOutlet, PanelComponent, PhotosComponent],
   template: `
     <hydra-panel [title]="corrects() ? 'Corriger la saisie' : title()" [(open)]="visible" [dirty]="dirty()">
       <div class="form" (input)="dirty.set(true)" (change)="dirty.set(true)">
@@ -55,6 +58,7 @@ const TITLE: Record<EntryKind, string> = { RECEPTION: 'Photo d\'une livraison', 
           <hydra-field label="Montant" for="fe-a" [optional]="true" help="Le bureau le lit sur la photo si vous ne l'écrivez pas.">
             <hydra-money-input inputId="fe-a" [big]="true" [(value)]="amount" (unreadable)="badAmount.set($event)" [invalid]="badAmount()" />
           </hydra-field>
+          <hydra-control-points [points]="odd()" (correct)="amount.set($event)" />
         }
         @if (kind() === 'PAPER') {
           <details><summary>Ajouter une précision <small>(facultatif)</small></summary><div class="form"><ng-container [ngTemplateOutlet]="more" /></div></details>
@@ -140,6 +144,7 @@ export class FieldEntryDialogComponent {
   note = signal('');
   dirty = signal(false);
   badAmount = signal(false);
+  odd = signal<ControlPoint[]>([]);
   said = signal('');
   title = computed(() => TITLE[this.kind()]);
   saving = signal(false);
@@ -148,6 +153,9 @@ export class FieldEntryDialogComponent {
 
   constructor() {
     effect(() => { if (this.visible()) untracked(() => this.reset()); });
+    // T208: under 1,000 there is nothing to ask. No network, no question: the office reads the same one.
+    toObservable(computed(() => this.visible() && this.kind() === 'CASH' && (this.amount() ?? 0) >= 1000 ? this.project() + ' ' + this.amount() : '')).pipe(debounceTime(300),
+      switchMap(k => k && this.project() ? this.entries.amount(this.project()!, this.amount()!).pipe(catchError(() => of([]))) : of([])), takeUntilDestroyed(this.destroyRef)).subscribe(p => this.odd.set(p));
   }
 
   /** Being on the chantier is enough for a paper; the other entries ask the right to add documents. */

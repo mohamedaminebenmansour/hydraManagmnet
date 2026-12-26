@@ -20,6 +20,19 @@ describe('the checks before an action', () => {
     expect(mayGoOn([point('REASON'), point('BLOCK')], 'accord oral')).toBeFalse();
   });
 
+  it('T208: one press gives the amount that was meant', () => {
+    const f = TestBed.createComponent(ControlPointsComponent);
+    let meant = 0;
+    f.componentInstance.correct.subscribe(v => meant = v);
+    f.componentRef.setInput('points', [{ ...point('WARN'), instead: 20 }, point('WARN')]);
+    f.detectChanges();
+    const buttons = f.nativeElement.querySelectorAll('button');
+    expect(buttons.length).toBe(1);
+    expect(buttons[0].textContent).toContain('Oui, 20');
+    buttons[0].click();
+    expect(meant).toBe(20);
+  });
+
   it('what blocks comes first, and no reason is asked when nothing can go on', () => {
     const f = TestBed.createComponent(ControlPointsComponent);
     f.componentRef.setInput('points', [point('WARN'), point('REASON'), point('BLOCK')]);

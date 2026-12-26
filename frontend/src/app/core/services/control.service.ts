@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 /** docs/modules/platform/controles.md: mirrors tn.hydra.guard. What the company does when a check has something to say. */
 export type ControlMode = 'OFF' | 'WARN' | 'REASON' | 'BLOCK';
 
-export interface ControlPoint { code: string; mode: ControlMode; label: string; text: string }
+export interface ControlPoint { code: string; mode: ControlMode; label: string; text: string; /** T208: the amount that was probably meant. */ instead?: number | null }
 
 export interface ControlSetting {
   code: string; group: 'BILL' | 'SUB' | 'ORDER' | 'INVOICE' | 'PAY' | 'SITE' | 'MONTH'; label: string; help: string; mode: ControlMode; fromAmount: number; limitLabel: string | null; limitUnit: string | null;

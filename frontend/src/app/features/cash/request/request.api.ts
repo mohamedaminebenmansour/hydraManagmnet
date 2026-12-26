@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { ControlPoint } from '@app/core/services/control.service';
 import { Refusal } from '@app/shared/refusal.component';
 
 export interface MoneyRequest {
@@ -20,6 +21,8 @@ export interface MoneyRequest {
   /** The account that filled this box the last time: proposed first. */
   usualSource: string | null;
   canAnswer: boolean;
+  /** T208: what is odd in the amount asked. */
+  points?: ControlPoint[];
 }
 
 /** T130: /api/cash/money-requests. Errors are left to the caller. */

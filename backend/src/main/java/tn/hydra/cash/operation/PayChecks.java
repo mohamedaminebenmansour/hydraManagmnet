@@ -4,6 +4,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import tn.hydra.cash.alert.AlertRules;
 import tn.hydra.cash.operation.OperationPreview.Ask;
+import tn.hydra.cash.UsualAmounts;
 import tn.hydra.guard.Control;
 import tn.hydra.guard.ControlGate;
 import tn.hydra.guard.ControlGate.Found;
@@ -37,8 +38,10 @@ public class PayChecks {
     private final ControlGate gate;
     private final AlertRules alerts;
     private final SubcontractorPapers papers;
+    private final UsualAmounts usual;
 
-    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers) {
+    PayChecks(JdbcTemplate jdbc, ControlRules rules, ControlGate gate, AlertRules alerts, SubcontractorPapers papers, UsualAmounts usual) {
+        this.usual = usual;
         this.papers = papers;
         this.jdbc = jdbc;
         this.rules = rules;
@@ -47,6 +50,9 @@ public class PayChecks {
     }
 
     List<ControlGate.Point> points(AppUser me, Ask a) { return gate.points(me.getOrgId(), found(me, a)); }
+
+    /** T208: money sent to a box. Only said. */
+    List<ControlGate.Point> toBox(AppUser me, Ask a) { return usual.forBox(me.getOrgId(), a.toPotId(), a.amount()); }
 
     /** found: read before the payment was written, so that it does not see itself. */
     void pass(AppUser me, UUID movement, UUID project, List<Found> found, String reason) { gate.pass(me, "cash_movement", movement, project, found, reason); }
@@ -58,6 +64,7 @@ public class PayChecks {
         if ("CHEQUE".equals(a.paymentMode()) && a.fromPotId() != null && a.paymentRef() != null && !a.paymentRef().isBlank()) cheque(me, a, out);
         if ("ESPECE".equals(a.paymentMode())) cash(me, a, out);
         if (a.partyId() != null && a.factureId() == null && !"ADVANCE".equals(a.moneyKind())) withoutInvoice(me, a, out);
+        if (a.factureId() == null) out.addAll(UsualAmounts.found(a.amount(), usual.ofPayment(me.getOrgId(), a.fromPotId(), a.partyId(), a.replaces(), a.amount())));
         out.addAll(papers.found(me, a));
         return out;
     }

@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { serverMessage } from '@app/core/services/bank.service';
 import { CashService } from '@app/core/services/cash.service';
+import { ControlPointsComponent } from '@app/shared/control-points.component';
 import { Refusal, RefusalComponent } from '@app/shared/refusal.component';
 import { ButtonComponent } from '@app/shared/ui/button.component';
 import { EmptyComponent } from '@app/shared/ui/empty.component';
@@ -24,7 +25,7 @@ interface Choice { from: string; amount: number | null }
  */
 @Component({
   selector: 'app-money-requests',
-  imports: [ButtonComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, PageComponent, RefusalComponent, RouterLink, StatusComponent],
+  imports: [ButtonComponent, ControlPointsComponent, DatePipe, EmptyComponent, ErrorComponent, MoneyComponent, PageComponent, RefusalComponent, RouterLink, StatusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <hydra-page title="Demandes d'argent" sub="Le chantier demande depuis son téléphone. Votre réponse y revient.">
@@ -45,6 +46,7 @@ interface Choice { from: string; amount: number | null }
                 <label>Montant (TND)
                   <input type="number" inputmode="decimal" min="0.001" step="0.001" [value]="choice(r).amount" (input)="set(r, { amount: $any($event.target).valueAsNumber })" /></label>
               </div>
+              @if (r.points?.length && choice(r).amount === r.amount) { <hydra-control-points [points]="r.points!" (correct)="set(r, { amount: $event })" /> }
               @if (refusing() === r.id) { <app-refusal to="money" [busy]="busy() === r.id" (refused)="refuse(r, $event)" (back)="refusing.set('')" /> }
               @else {
                 <div class="do">

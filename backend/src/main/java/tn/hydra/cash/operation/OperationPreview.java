@@ -142,7 +142,7 @@ public class OperationPreview {
                 out.addAll(approval(me, a, ask.amount()));
                 out.addAll(alreadyThere(me, a));
                 for (ControlGate.Point p : checks.points(me, a)) {
-                    if (p.mode() == Control.Mode.REASON) asked.add(p);
+                    if (p.mode() == Control.Mode.REASON || p.instead() != null) asked.add(p);        // T208: its button is beside it
                     else out.add(new Line(p.mode().name(), p.code() == Control.PAY_CASH ? "money" : "late", p.text()));
                 }
                 subcontractors.before(me, ask).ifPresent(out::add);      // his account counts the whole (RS7)
@@ -177,7 +177,10 @@ public class OperationPreview {
                 out.add(new Line("INFO", "approve", "Une autre personne valide : l'opération reste en brouillon."));
             }
         }
-        if ("TRANSFER".equals(kind) && a.toPotId() != null) out.addAll(arrival(me, a));
+        if ("TRANSFER".equals(kind) && a.toPotId() != null) {
+            out.addAll(arrival(me, a));
+            if (amount) asked.addAll(checks.toBox(me, a));
+        }
         if (!"IN".equals(kind)) after(auth, me, a.fromPotId(), amount ? a.amount().negate() : null).ifPresent(out::add);
         if (!"OUT".equals(kind)) after(auth, me, a.toPotId(), amount ? a.amount() : null).ifPresent(out::add);
         return new Preview(out, out.stream().noneMatch(l -> "BLOCK".equals(l.level())), mayPost, noSource, tax, !"OUT".equals(a.kind()) || "ADVANCE".equals(a.moneyKind()) || a.partyId() == null && a.factureId() == null ? List.of() : withholdings.rules(me.getOrgId(), a.date()), asked);

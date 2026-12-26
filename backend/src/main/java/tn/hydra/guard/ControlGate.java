@@ -19,11 +19,13 @@ import java.util.stream.Collectors;
 @Component
 public class ControlGate {
 
-    /** What a module found. amount: the money it is about, null when it has none (the « from » amount then does not count). */
-    public record Found(Control control, BigDecimal amount, String text) {}
+    /** What a module found. instead: the amount that was probably meant, one press writes it (T208). amount: the money it is about, null when it has none (the « from » amount then does not count). */
+    public record Found(Control control, BigDecimal amount, String text, BigDecimal instead) {
+        public Found(Control control, BigDecimal amount, String text) { this(control, amount, text, null); }
+    }
 
     /** What the screen shows: the check, what the company chose, and one sentence. */
-    public record Point(Control code, Control.Mode mode, String label, String text) {}
+    public record Point(Control code, Control.Mode mode, String label, String text, BigDecimal instead) {}
 
     private final JdbcTemplate jdbc;
     private final ControlRules rules;
@@ -39,7 +41,7 @@ public class ControlGate {
         return found.stream().filter(f -> {
             ControlRules.Rule r = all.get(f.control());
             return r.mode() != Control.Mode.OFF && (f.amount() == null || f.amount().abs().compareTo(r.fromAmount()) >= 0);
-        }).map(f -> new Point(f.control(), all.get(f.control()).mode(), f.control().label, f.text())).toList();
+        }).map(f -> new Point(f.control(), all.get(f.control()).mode(), f.control().label, f.text(), f.instead())).toList();
     }
 
     /** T200: what a control asks about an article is not said a second time among the warnings of the same page. */
